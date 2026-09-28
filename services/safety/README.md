@@ -1,0 +1,36 @@
+# safety
+
+Guardian safety & compliance, ported from `packages/api/src/fixtures/safety.ts` onto Postgres,
+plus the **care read model** (athletes, guardians, teams, staff, directory, DSL rota) that
+medical, messaging and documents read through `careContext` / `relations`.
+
+| Area | Endpoints (method path) | Access |
+| --- | --- | --- |
+| Family | `familySafety` GET `/safety/family` · `pickupOverview` GET `/safety/pickup-overview/:athleteId` · `savePickupPerson` POST `/safety/pickup-people` · `revokePickupPerson` PUT `/safety/pickup-people/:id/revoke` · `issuePickupCode` POST `/safety/pickup-codes` · `cancelPickupCode` PUT `/safety/pickup-codes/cancel` · `sessionTracker` GET `/safety/tracker/:athleteId` · `consentCenter` GET / `setConsent` PUT `/safety/consents/:athleteId` · `accessLog` GET `/safety/access-log/:athleteId` · `incidents` GET `/safety/incidents` · `incident` GET `/safety/incidents/:id` · `signOffIncident` PUT `/safety/incidents/:incidentId/sign-off` · `myEmergencyAlerts` GET `/safety/alerts/mine` · `acknowledgeEmergency` PUT `/safety/alerts/:broadcastId/ack` | guardian of the child (else `not_found`); the athlete for their own tracker / incidents |
+| Coach / desk | `sessionSafety` GET `/safety/sessions/:eventId` · `advanceSession` POST `/safety/sessions/:eventId/stage` · `verifyPickup` POST `/safety/pickup-verify` · `reportIncident` POST `/safety/incidents` · `advanceRtp` PUT `/safety/incidents/:incidentId/rtp` · `raiseConcern` POST `/safety/concerns` · `emergencyBroadcast` GET `/safety/emergency-broadcasts/:id` | a coach of the session's team (own-teams) or `reception.checkin` on its node; the desk records arrivals only |
+| Console | `safeguardingCases` GET `/safety/safeguarding/cases` · `safeguardingCase` GET `…/:id` · `updateSafeguardingCase` PATCH `…/:caseId` · `credentialBoard` GET / `saveCredential` POST `/safety/credentials` · `safetySettings` GET `/safety/settings` · `saveRatioRules` / `savePickupPolicy` / `saveAutonomyPolicy` PUT `/safety/settings/{ratio,pickup,autonomy}` · `adminPickupEvents` · `consentReport` · `adminAccessLog` · `adminIncidents` GET `/safety/admin/*` · `recordRtpClearance` PUT `/safety/incidents/:incidentId/clearance` · `emergencyCandidates` GET `/safety/emergency-candidates` · `emergencyBroadcasts` GET / `sendEmergencyBroadcast` POST `/safety/emergency-broadcasts` · `closeEmergencyBroadcast` PUT `…/:id/close` | console; `safety.manage` for writes; safeguarding: the DSL rota only |
+| Internal | `syncAthlete` · `syncStaff` · `syncPerson` · `syncDslRota` · `careContext` · `relations` · `ratioCheck` · `staffClearance` · `runCredentialExpiry` | `expose: false`, caller's AuthData |
+
+Rules worth knowing:
+
+- **Pickup codes are never stored**: only an HMAC-SHA-256 (keyed by the `PickupCodePepper`
+  secret; a fixed development key in local / test) and the last two digits. The digits are
+  returned once, on `issuePickupCode`. A code is single-use and expires (`codeTtlMinutes`).
+  Unknown person / bad code ⇒ blocked, a `pickup_events` row, `safety-alert` (`pickup_blocked`)
+  and mandatory notifications to the pickup lead (or DSL rota) and guardians.
+- **Safeguarding cases** have their own table behind a RESTRICTIVE RLS policy
+  (`app.safeguarding = 'on'`, set only after the rota check), so no join, report or ad-hoc
+  query can read them. Owner / admin never hold `safeguarding.cases.read`; a DSL may assign or
+  add a reader to one case. Safeguarding reads never show in the family's access log.
+- **Credentials cron** `safety-credential-expiry` (04:00 daily): reminders at 30 / 14 / 7 / 0
+  days (once each) and `assignment_blocked` + `safety-alert` when a required credential lapses;
+  a blocked coach can't record session stages; `staffClearance` answers scheduling.
+- **Ratio rules** are saved here and pushed to scheduling (`syncRatioRules`); `ratioCheck` is
+  the internal check. A session below ratio can't start.
+- Notifications go through `notifications.emitIntents` (best effort).
+
+Events: publishes `safety-alert` v1; subscribes `people.athlete-registered`,
+`people.guardian-linked`, `people.enrollment-changed`, `medical.medical-status-changed` (the alert
+flag only), `medical.medical-accessed` (the family's access log).
+
+Tests: `safety.test.ts` (14), `isolation.test.ts` (4), `migrations.test.ts` (4) — `encore test safety/`.

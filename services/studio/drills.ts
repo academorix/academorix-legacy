@@ -1,0 +1,214 @@
+import { filterDrills, forkDrill, validateDrillDraft, type DrillQuery } from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { BoardRow, DrillRow } from "./entities";
+import { getOrm } from "./orm";
+import {
+  canEditDrill,
+  canReadDrill,
+  drillOf,
+  drillView,
+  isAcademyEditor,
+  requireStaff,
+} from "./shared";
+import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
+
+/** Drills the caller can see: their own, the academy library, templates. */
+export const studioDrills = api(
+  { expose: true, auth: true, method: "GET", path: "/studio/drills" },
+  async (q: {
+    q?: Query<"q">;
+    sportKey?: Query<"sportKey">;
+    category?: Query<"category">;
+    source?: Query<"source">;
+  }): Promise<{ drills: StudioDrillViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = (await em.find(DrillRow, { archivedAt: null }, { limit: 1000 })).filter((d) =>
+          canReadDrill(a, d),
+        );
+        const byId = new Map(rows.map((d) => [d.id as string, d]));
+        const shown = filterDrills(rows.map(drillOf), q as DrillQuery);
+        return { drills: shown.map((d) => drillView(a, byId.get(d.id)!)) };
+      });
+    }),
+);
+
+interface SaveDrillRequest extends DrillDraftWire {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id?: string;
+  sportKey: string;
+  /** own (default) | academy (studio.academy.edit). */
+  source?: string;
+  boardId?: string | null;
+  version?: number;
+}
+
+/** Create or update an own / academy drill (templates are read-only; fork them). */
+export const saveStudioDrill = api(
+  { expose: true, auth: true, method: "POST", path: "/studio/drills" },
+  async (req: SaveDrillRequest): Promise<StudioDrillViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const v = validateDrillDraft(req);
+      if (!v.ok)
+        throw APIError.invalidArgument(Object.values(v.errors)[0] ?? "the drill isn't valid");
+      const { title, category, ...rest } = v.draft;
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveStudioDrill", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const now = new Date();
+          const d = await withTenant(orm, a, async (em) => {
+            if (
+              req.boardId &&
+              !(await em.findOne(BoardRow, { id: req.boardId as never, archivedAt: null }))
+            )
+              throw APIError.notFound("board not found");
+            if (req.id) {
+              const d = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
+              if (!d || !canReadDrill(a, d)) throw APIError.notFound("drill not found");
+              if (!canEditDrill(a, d))
+                throw APIError.permissionDenied(
+                  d.source === "template"
+                    ? "templates are read-only — make a copy"
+                    : "you can't edit this drill",
+                );
+              if (req.version === undefined)
+                throw APIError.invalidArgument("a drill update needs its version");
+              if (req.version !== d.version)
+                throw APIError.aborted(
+                  "this drill was changed by someone else — reload to see their changes",
+                );
+              Object.assign(d, {
+                title,
+                category,
+                draft: rest,
+                sportKey: req.sportKey,
+                boardId: req.boardId === undefined ? d.boardId : req.boardId,
+                version: d.version + 1,
+                updatedAt: now,
+              });
+              await em.flush();
+              return d;
+            }
+            const source = req.source ?? "own";
+            if (source !== "own" && source !== "academy")
+              throw APIError.invalidArgument("source is own | academy");
+            if (source === "academy" && !isAcademyEditor(a))
+              throw APIError.permissionDenied("only owners and admins edit the academy library");
+            const d = em.create(DrillRow, {
+              id: newPublicId("drill"),
+              tenantId: a.tenantID as never,
+              sportKey: req.sportKey,
+              source,
+              ownerUserId: source === "own" ? a.userID : null,
+              boardId: req.boardId ?? null,
+              title,
+              category,
+              draft: rest,
+              version: 1,
+              updatedAt: now,
+              archivedAt: null,
+            });
+            await em.flush();
+            return d;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "drill.saved",
+            scopePath: a.grantedPaths[0] ?? "root",
+            target: { type: "drill", id: d.id, label: d.title },
+            changes: [
+              { field: "source", after: d.source, class: "public" },
+              { field: "version", after: d.version, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return drillView(a, d);
+        },
+      );
+    }),
+);
+
+/** Copy a template / academy drill (and its diagram) into the caller's own drills. */
+export const forkStudioDrill = api(
+  { expose: true, auth: true, method: "POST", path: "/studio/drills/:id/fork" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  }): Promise<StudioDrillViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "forkStudioDrill", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const d = await withTenant(orm, a, async (em) => {
+            const src = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
+            if (!src || !canReadDrill(a, src)) throw APIError.notFound("drill not found");
+            const now = new Date();
+            const copy = forkDrill(
+              drillOf(src),
+              newPublicId("drill") as never,
+              a.userID as never,
+              now.toISOString(),
+            );
+            const d = em.create(DrillRow, {
+              id: copy.id,
+              tenantId: a.tenantID as never,
+              sportKey: copy.sportKey,
+              source: "own",
+              ownerUserId: a.userID,
+              boardId: null,
+              title: copy.title,
+              category: copy.category,
+              draft: src.draft,
+              version: 1,
+              updatedAt: now,
+              archivedAt: null,
+            });
+            const diagram = src.boardId
+              ? await em.findOne(BoardRow, { id: src.boardId as never, archivedAt: null })
+              : null;
+            if (diagram) {
+              const b = em.create(BoardRow, {
+                ...diagram,
+                id: newPublicId("board"),
+                ownerUserId: a.userID as never,
+                teamId: null,
+                scopePath: null,
+                drillId: d.id,
+                version: 1,
+                updatedAt: now,
+                archivedAt: null,
+              });
+              d.boardId = b.id;
+            }
+            await em.flush();
+            return d;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "drill.saved",
+            scopePath: a.grantedPaths[0] ?? "root",
+            target: { type: "drill", id: d.id, label: d.title },
+            changes: [{ field: "forkedFrom", after: req.id, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return drillView(a, d);
+        },
+      );
+    }),
+);

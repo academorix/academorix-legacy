@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "lib": ["ES2022"],
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "types": ["node"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "~encore/*": ["./encore.gen/*"],
+      "@academorix/api/fixtures": ["../packages/api/src/fixtures/index.ts"],
+      "@academorix/identity/server": ["../packages/identity/src/server/index.ts"],
+      "@academorix/*": ["../packages/*/src/index.ts"]
+    }
+  },
+  "exclude": ["node_modules", "encore.gen/internal", ".encore"]
+}

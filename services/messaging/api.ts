@@ -1,0 +1,1264 @@
+import {
+  broadcastRecipients,
+  checkCanHide,
+  checkCanPost,
+  messageIntents,
+  messageRetainUntil,
+  planDirectThread,
+  readReceipts,
+  receiptSummary,
+  reportConcernSummary,
+  unreadIn,
+  validateMessage,
+  validateReport,
+  validateSubject,
+  type NotificationIntent,
+  type ParticipantKind,
+  type ThreadCandidate,
+  type ThreadMember,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+import log from "encore.dev/log";
+import { files, notifications, safety } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { allowedOn } from "../lib/relations";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  HiddenRow,
+  MemberRow,
+  MessageRow,
+  ReportRow,
+  ThreadRow,
+  type AttachmentJson,
+  type Member,
+  type Message,
+  type Thread,
+} from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Messaging (M10), ported from the fixture adapter onto Postgres. Contacts and relationships
+ * come from safety's care read model (`careContext`, `relations`); attachments are files
+ * already uploaded to the files service (their ids); reports go through safety's own
+ * `raiseConcern` (its rules, DSL routing, audit). Message bodies never enter the audit chain.
+ */
+
+type Em = EntityManager;
+type Caller = AuthData & { tenantID: string };
+type Ctx = Awaited<ReturnType<typeof safety.careContext>>;
+type CareAthlete = Ctx["athletes"][number];
+
+// --- wire ------------------------------------------------------------------------------------------
+
+export interface MemberWire {
+  userId: string;
+  name: string;
+  kind: string;
+  copied: boolean;
+  detail: string;
+}
+
+export interface ThreadSummaryWire {
+  id: string;
+  kind: string;
+  subject: string;
+  audience: { kind: string; teamId?: string; label: string } | null;
+  members: MemberWire[];
+  athletes: { id: string; name: string }[];
+  lastMessage: { preview: string; senderName: string; sentAt: string } | null;
+  unread: number;
+  involvesMinor: boolean;
+  postBlocked: string | null;
+  canReplyPrivately: boolean;
+  replyToThreadId: string | null;
+  retainUntil: string;
+  oversight: boolean;
+}
+
+export interface MessageWire {
+  id: string;
+  threadId: string;
+  sender: { userId: string; name: string; kind: string };
+  mine: boolean;
+  body: string;
+  attachments: AttachmentJson[];
+  sentAt: string;
+  receipts: { userId: string; name: string; readAt: string | null }[];
+  receiptSummary: string | null;
+  canHide: boolean;
+  canReport: boolean;
+  reportedByMe: boolean;
+  reportCount: number;
+}
+
+export interface ThreadDetailWire extends ThreadSummaryWire {
+  messages: MessageWire[];
+  notice: string | null;
+}
+
+export interface ContactWire {
+  userId: string;
+  name: string;
+  kind: string;
+  detail: string;
+  athleteIds: string[];
+  minor: boolean;
+}
+
+export interface InboxWire {
+  threads: ThreadSummaryWire[];
+  unread: number;
+  canCompose: boolean;
+  canBroadcast: boolean;
+  broadcastTargets: { teamId: string; label: string; recipients: number }[];
+  canOversee: boolean;
+}
+
+// --- the viewer ------------------------------------------------------------------------------------
+
+interface Viewer {
+  a: Caller;
+  childIds: string[];
+  selfAthleteId: string | null;
+  coachedTeamIds: string[];
+  isStaff: boolean;
+  canSend: boolean;
+  canReply: boolean;
+  canOversee: boolean;
+}
+
+async function viewer(a: Caller): Promise<Viewer> {
+  const rel = await safety.relations();
+  const canSend = can(a, "messages.send", null) || rel.coachedTeamIds.length > 0;
+  return {
+    a,
+    childIds: rel.childIds,
+    selfAthleteId: rel.selfAthleteId,
+    coachedTeamIds: rel.coachedTeamIds,
+    isStaff: canSend,
+    canSend,
+    canReply: rel.childIds.length > 0 || !!rel.selfAthleteId,
+    canOversee: can(a, "messages.oversee", null),
+  };
+}
+
+const fullName = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
+
+async function contextFor(v: Viewer): Promise<Ctx> {
+  if (can(v.a, "messages.send", null))
+    return safety.careContext({ allAthletes: true, allStaff: true });
+  if (v.coachedTeamIds.length && !v.childIds.length)
+    return safety.careContext({ teamIds: v.coachedTeamIds, allStaff: true });
+  const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+  return safety.careContext({ athleteIds: own, teamIds: v.coachedTeamIds, allStaff: true });
+}
+
+function contactsFor(v: Viewer, ctx: Ctx): ContactWire[] {
+  const out = new Map<string, ContactWire>();
+  const people = new Map(ctx.people.map((p) => [p.userId, p]));
+  const add = (c: ContactWire) => {
+    if (c.userId === v.a.userID) return;
+    const prev = out.get(c.userId);
+    out.set(
+      c.userId,
+      prev ? { ...prev, athleteIds: [...new Set([...prev.athleteIds, ...c.athleteIds])] } : c,
+    );
+  };
+  const familyOf = (x: CareAthlete) => {
+    for (const g of x.guardianUserIds)
+      add({
+        userId: g,
+        name: people.get(g)?.name ?? "Guardian",
+        kind: "guardian",
+        detail: `${x.firstName}'s guardian`,
+        athleteIds: [x.id],
+        minor: false,
+      });
+    if (x.athleteUserId)
+      add({
+        userId: x.athleteUserId,
+        name: fullName(x),
+        kind: "athlete",
+        detail: x.age < 18 ? `Athlete, ${x.age} — a guardian is copied` : `Athlete, ${x.age}`,
+        athleteIds: [x.id],
+        minor: x.age < 18,
+      });
+  };
+  const coached = new Set(v.coachedTeamIds);
+  if (v.canSend)
+    for (const x of ctx.athletes)
+      if (can(v.a, "messages.send", null) || x.teams.some((t) => coached.has(t.teamId)))
+        familyOf(x);
+  const own = new Set([...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])]);
+  for (const x of ctx.athletes.filter((y) => own.has(y.id))) {
+    const teams = new Set(x.teams.map((t) => t.teamId));
+    for (const p of ctx.people) {
+      if (p.kind !== "staff") continue;
+      const team = p.teamIds.find((t) => teams.has(t));
+      if (team)
+        add({
+          userId: p.userId,
+          name: p.name,
+          kind: "staff",
+          detail: `${p.title === "head_coach" ? "Head coach" : "Coach"} · ${x.teams.find((t) => t.teamId === team)?.teamName ?? "Team"}`,
+          athleteIds: [x.id],
+          minor: false,
+        });
+      else if (p.office)
+        add({
+          userId: p.userId,
+          name: p.name,
+          kind: "staff",
+          detail: "Academy office",
+          athleteIds: [x.id],
+          minor: false,
+        });
+    }
+  }
+  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function plan(v: Viewer, ctx: Ctx, userIds: readonly string[], aboutId?: string | null) {
+  if (!v.canSend && !v.canReply) throw APIError.permissionDenied("Your role can't send messages");
+  if (userIds.length === 0) throw APIError.invalidArgument("Choose who to message");
+  const contacts = contactsFor(v, ctx);
+  const chosen = userIds.map((id) => {
+    const c = contacts.find((x) => x.userId === id);
+    // Someone outside your contacts is indistinguishable from someone who doesn't exist.
+    if (!c) throw APIError.notFound("person not found");
+    return c;
+  });
+  const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
+  const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+  const shared = chosen.flatMap((c) => c.athleteIds);
+  let about: string[];
+  if (aboutId) {
+    if (!shared.includes(aboutId) && !own.includes(aboutId))
+      throw APIError.invalidArgument("The thread must be about an athlete you share");
+    about = [aboutId];
+  } else {
+    const common = shared.filter((x) => chosen.every((c) => c.athleteIds.includes(x)));
+    about = [...new Set(common.length ? common.slice(0, 1) : shared.slice(0, 1))];
+  }
+  const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
+  const guardianNames = Object.fromEntries(
+    about
+      .flatMap((id) => athletes.get(id)?.guardianUserIds ?? [])
+      .map((g) => [g, names.get(g) ?? "Guardian"]),
+  );
+  const candidate = (c: ContactWire): ThreadCandidate => {
+    if (c.kind !== "athlete")
+      return { userId: c.userId, kind: c.kind as ParticipantKind, name: c.name };
+    const x = athletes.get(c.athleteIds[0]!)!;
+    return {
+      userId: c.userId,
+      kind: "athlete",
+      name: c.name,
+      age: x.age,
+      guardianUserIds: x.guardianUserIds,
+    };
+  };
+  const self: ThreadCandidate = v.selfAthleteId
+    ? {
+        userId: v.a.userID,
+        kind: "athlete",
+        name: v.a.displayName,
+        age: athletes.get(v.selfAthleteId)?.age ?? 99,
+        guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
+      }
+    : {
+        userId: v.a.userID,
+        kind:
+          v.isStaff && !(about.length > 0 && about.every((x) => v.childIds.includes(x)))
+            ? "staff"
+            : "guardian",
+        name: v.a.displayName,
+      };
+  const p = planDirectThread(self, chosen.map(candidate), guardianNames);
+  const involvesMinor = p.involvesMinor || about.some((id) => (athletes.get(id)?.age ?? 99) < 18);
+  return { plan: p, about, involvesMinor, contacts };
+}
+
+// --- persistence -----------------------------------------------------------------------------------
+
+async function rememberTenant(em: Em, tenantId: string) {
+  await em.execute(
+    "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+    [fromPublicId("tenant", tenantId)],
+  );
+}
+
+async function attachmentsFor(
+  a: Caller,
+  fileIds: readonly string[] | undefined,
+  ownerId: string,
+  readers: string[],
+) {
+  if (!fileIds?.length) return [];
+  if (fileIds.length > 5) throw APIError.invalidArgument("Attach up to 5 files");
+  const r = await files.attachFiles({ fileIds: [...fileIds], ownerId, readers });
+  return r.files.map((f) => ({
+    id: f.id,
+    name: f.name,
+    mime: f.mime,
+    sizeBytes: f.sizeBytes,
+    sha256: f.sha256,
+    storage: f.storage,
+    url: null,
+    uploadedBy: f.uploadedBy,
+    uploadedAt: f.uploadedAt,
+  }));
+}
+
+function createThread(
+  em: Em,
+  a: Caller,
+  input: {
+    kind: "direct" | "broadcast";
+    subject: string;
+    members: ThreadMember[];
+    athleteIds: string[];
+    audience: Thread["audience"];
+    involvesMinor: boolean;
+    replyToThreadId?: string | null;
+  },
+): Thread {
+  const at = new Date();
+  const t = em.create(ThreadRow, {
+    id: newPublicId("thread") as never,
+    tenantId: a.tenantID as never,
+    kind: input.kind,
+    subject: input.subject.trim(),
+    athleteIds: input.athleteIds,
+    audience: input.audience,
+    repliesAllowed: input.kind === "direct",
+    replyToThreadId: (input.replyToThreadId ?? null) as never,
+    involvesMinor: input.involvesMinor,
+    createdBy: a.userID as never,
+    createdAt: at,
+    lastMessageAt: at,
+    retainUntil: new Date(messageRetainUntil(at.toISOString(), input.involvesMinor)),
+  });
+  for (const m of input.members)
+    em.create(MemberRow, {
+      threadId: t.id as never,
+      userId: m.userId as never,
+      tenantId: a.tenantID as never,
+      kind: m.kind,
+      name: m.name,
+      addedBy: m.addedBy,
+      minor: m.minor,
+      lastReadAt: null,
+    });
+  return t;
+}
+
+async function post(
+  em: Em,
+  a: Caller,
+  t: Thread,
+  members: Member[],
+  body: string,
+  attachments: AttachmentJson[],
+  key: string | null,
+): Promise<{ m: Message; intents: NotificationIntent[] }> {
+  const why = validateMessage(
+    body,
+    attachments.map((x) => ({ name: x.name, mime: x.mime, sizeBytes: x.sizeBytes })),
+  );
+  if (why) throw APIError.invalidArgument(why);
+  const at = new Date();
+  const me = members.find((x) => x.userId === a.userID);
+  const m = em.create(MessageRow, {
+    id: newPublicId("message") as never,
+    tenantId: a.tenantID as never,
+    threadId: t.id as never,
+    senderUserId: a.userID as never,
+    senderKind: me?.kind ?? "staff",
+    senderName: a.displayName,
+    body: body.trim(),
+    attachments,
+    sentAt: at,
+    retainUntil: new Date(messageRetainUntil(at.toISOString(), t.involvesMinor)),
+  });
+  t.lastMessageAt = at;
+  if (me) me.lastReadAt = at; // the sender has read up to their own message
+  // Content is not copied into the audit chain: the message store is the evidence.
+  await recordAudit(a, a.tenantID, {
+    action: "message.sent",
+    scopePath: a.grantedPaths[0] ?? "",
+    target: {
+      type: "message",
+      id: m.id,
+      label: null,
+      parent: { type: "message_thread", id: t.id },
+    },
+    changes: [
+      { field: "attachments", after: attachments.length, class: "internal" },
+      { field: "length", after: m.body.length, class: "internal" },
+    ],
+    idempotencyKey: key,
+  });
+  const intents = messageIntents({
+    thread: {
+      id: t.id as never,
+      subject: t.subject,
+      members: members.map((x) => ({
+        userId: x.userId as never,
+        kind: x.kind as ParticipantKind,
+        name: x.name,
+        addedBy: x.addedBy as never,
+        minor: x.minor,
+      })),
+      athleteIds: t.athleteIds as never,
+    },
+    message: {
+      id: m.id as never,
+      senderUserId: a.userID as never,
+      body: m.body,
+      attachments: attachments as never,
+      sentAt: at.toISOString(),
+    },
+    senderName: a.displayName,
+  });
+  return { m, intents };
+}
+
+async function notify(intents: readonly NotificationIntent[]) {
+  if (intents.length === 0) return;
+  try {
+    await notifications.emitIntents({
+      intents: intents.map((i) => ({
+        category: i.category,
+        kind: i.kind,
+        dedupeKey: i.dedupeKey,
+        recipientUserId: i.recipientUserId,
+        athleteId: i.athleteId ?? null,
+        title: i.title,
+        body: i.body,
+        createdAt: i.createdAt,
+        data: i.data as unknown as Record<string, string | number | boolean | null>,
+      })),
+    });
+  } catch (e) {
+    log.warn("messaging: notification hand-off failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
+}
+
+// --- views -------------------------------------------------------------------------------------------
+
+const live = (m: Message) => m.retainUntil.getTime() > Date.now();
+
+function memberDetail(m: Member, t: Thread, ctx: Ctx | null): string {
+  if (m.kind === "guardian") {
+    const kids = (ctx?.athletes ?? []).filter(
+      (x) => t.athleteIds.includes(x.id) && x.guardianUserIds.includes(m.userId),
+    );
+    return kids.length ? `${kids.map((x) => x.firstName).join(" & ")}'s guardian` : "Guardian";
+  }
+  if (m.kind === "athlete") return m.minor ? "Athlete (under 18)" : "Athlete";
+  const p = ctx?.people.find((x) => x.userId === m.userId);
+  if (p?.staffId) return p.title === "head_coach" ? "Head coach" : "Coach";
+  return "Academy office";
+}
+
+async function detail(
+  em: Em,
+  v: Viewer,
+  t: Thread,
+  oversight: boolean,
+  withMessages: true,
+): Promise<ThreadDetailWire>;
+async function detail(
+  em: Em,
+  v: Viewer,
+  t: Thread,
+  oversight: boolean,
+  withMessages: false,
+): Promise<ThreadSummaryWire>;
+async function detail(
+  em: Em,
+  v: Viewer,
+  t: Thread,
+  oversight: boolean,
+  withMessages: boolean,
+): Promise<ThreadDetailWire | ThreadSummaryWire> {
+  const me = v.a.userID;
+  const members = await em.find(MemberRow, { threadId: t.id as never });
+  const msgs = (
+    await em.find(MessageRow, { threadId: t.id as never }, { orderBy: { sentAt: "asc" } })
+  ).filter(live);
+  const ids = msgs.map((m) => m.id as string);
+  const hidden = ids.length ? await em.find(HiddenRow, { messageId: { $in: ids as never[] } }) : [];
+  const reports = ids.length
+    ? await em.find(ReportRow, { messageId: { $in: ids as never[] } })
+    : [];
+  const hiddenFor = (m: Message) =>
+    hidden.filter((h) => h.messageId === m.id).map((h) => h.userId as string);
+  const visible = msgs.filter((m) => oversight || !hiddenFor(m).includes(me));
+  const member = members.find((x) => x.userId === me);
+  const ctx = t.athleteIds.length
+    ? await safety.careContext({
+        athleteIds: t.athleteIds.slice(0, 50),
+        userIds: members.map((x) => x.userId),
+      })
+    : null;
+  const names = new Map((ctx?.athletes ?? []).map((x) => [x.id, fullName(x)]));
+  const dom = {
+    members: members.map((x) => ({
+      userId: x.userId as never,
+      kind: x.kind as ParticipantKind,
+      name: x.name,
+      addedBy: x.addedBy as never,
+      minor: x.minor,
+    })),
+    kind: t.kind as never,
+    repliesAllowed: t.repliesAllowed,
+    createdBy: t.createdBy as never,
+  };
+  const last = visible[visible.length - 1];
+  const summary: ThreadSummaryWire = {
+    id: t.id,
+    kind: t.kind,
+    subject: t.subject,
+    audience: t.audience ?? null,
+    members: members.map((x) => ({
+      userId: x.userId,
+      name: x.name,
+      kind: x.kind,
+      copied: x.addedBy === "system",
+      detail: memberDetail(x, t, ctx),
+    })),
+    athletes: t.athleteIds.map((id) => ({ id, name: names.get(id) ?? "Athlete" })),
+    lastMessage: last
+      ? {
+          preview: last.body.trim()
+            ? last.body.trim().slice(0, 120)
+            : `${last.attachments.length} attachment${last.attachments.length === 1 ? "" : "s"}`,
+          senderName: last.senderName,
+          sentAt: last.sentAt.toISOString(),
+        }
+      : null,
+    unread: member
+      ? unreadIn(
+          visible.map((m) => ({
+            senderUserId: m.senderUserId as never,
+            sentAt: m.sentAt.toISOString(),
+            hiddenFor: hiddenFor(m) as never,
+          })),
+          me,
+          member.lastReadAt?.toISOString(),
+        )
+      : 0,
+    involvesMinor: t.involvesMinor,
+    postBlocked: member
+      ? checkCanPost(dom, me)
+      : "You're reading this through safeguarding oversight",
+    canReplyPrivately:
+      !!member && t.kind === "broadcast" && !t.repliesAllowed && t.createdBy !== me,
+    replyToThreadId: t.replyToThreadId ?? null,
+    retainUntil: t.retainUntil.toISOString(),
+    oversight: oversight && !member,
+  };
+  if (!withMessages) return summary;
+  const marks = Object.fromEntries(
+    members.filter((x) => x.lastReadAt).map((x) => [x.userId, x.lastReadAt!.toISOString()]),
+  );
+  const copied = members.filter((x) => x.addedBy === "system").map((x) => x.name);
+  return {
+    ...summary,
+    messages: visible.map((m) => {
+      const mine = m.senderUserId === me;
+      const receipts = mine
+        ? readReceipts(
+            dom,
+            { senderUserId: m.senderUserId as never, sentAt: m.sentAt.toISOString() },
+            marks,
+          )
+        : [];
+      return {
+        id: m.id,
+        threadId: t.id,
+        sender: { userId: m.senderUserId, name: m.senderName, kind: m.senderKind },
+        mine,
+        body: m.body,
+        attachments: m.attachments,
+        sentAt: m.sentAt.toISOString(),
+        receipts,
+        receiptSummary: mine ? receiptSummary(receipts) : null,
+        canHide: !!member && !mine && checkCanHide(member.kind as ParticipantKind) === null,
+        canReport: !!member && !mine,
+        reportedByMe: reports.some((r) => r.messageId === m.id && r.userId === me),
+        reportCount: oversight ? reports.filter((r) => r.messageId === m.id).length : 0,
+      };
+    }),
+    notice: copied.length
+      ? `${copied.join(" and ")} ${copied.length === 1 ? "is" : "are"} copied — a guardian is always included when staff message an athlete under 18.`
+      : t.kind === "broadcast"
+        ? "Sent to guardians and adult athletes. Replies go privately to the sender."
+        : null,
+  };
+}
+
+/** Member, or the DSL's oversight (each oversight read is logged). */
+async function readable(em: Em, v: Viewer, id: string): Promise<{ t: Thread; oversight: boolean }> {
+  fromPublicId("thread", id);
+  const t = await em.findOne(ThreadRow, { id: id as never });
+  if (!t) throw APIError.notFound("conversation not found");
+  if (await em.findOne(MemberRow, { threadId: t.id as never, userId: v.a.userID as never }))
+    return { t, oversight: false };
+  if (v.canOversee) {
+    await recordAudit(v.a, v.a.tenantID, {
+      action: "record.viewed",
+      scopePath: v.a.grantedPaths[0] ?? "",
+      target: { type: "message_thread", id: t.id, label: null },
+      reason: "Safeguarding oversight",
+    });
+    return { t, oversight: true };
+  }
+  throw APIError.notFound("conversation not found");
+}
+
+// --- endpoints ---------------------------------------------------------------------------------------
+
+export const messageInbox = api(
+  { expose: true, auth: true, method: "GET", path: "/messages" },
+  async (q: {
+    folder?: Query<string>;
+    scope?: Query<string>;
+    q?: Query<string>;
+  }): Promise<InboxWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const oversight = q.scope === "oversight";
+      if (oversight && !v.canOversee)
+        throw APIError.permissionDenied("missing permission messages.oversee");
+      const ctx = v.canSend ? await contextFor(v) : null;
+      return withTenant(await getOrm(), a, async (em) => {
+        const mine = await em.find(MemberRow, { userId: a.userID as never });
+        const threads = oversight
+          ? await em.find(ThreadRow, {}, { orderBy: { lastMessageAt: "desc" }, limit: 200 })
+          : mine.length
+            ? await em.find(
+                ThreadRow,
+                { id: { $in: mine.map((m) => m.threadId) as never[] } },
+                { orderBy: { lastMessageAt: "desc" } },
+              )
+            : [];
+        let out: ThreadSummaryWire[] = [];
+        for (const t of threads) out.push(await detail(em, v, t, oversight, false));
+        const needle = q.q?.trim().toLowerCase();
+        if (needle)
+          out = out.filter(
+            (t) =>
+              t.subject.toLowerCase().includes(needle) ||
+              t.members.some((m) => m.name.toLowerCase().includes(needle)),
+          );
+        if (q.folder === "unread") out = out.filter((t) => t.unread > 0);
+        const teams = new Map<string, { label: string; ids: CareAthlete[] }>();
+        for (const x of ctx?.athletes ?? [])
+          for (const t of x.teams)
+            if (
+              can(a, "messages.broadcast", null) ||
+              allowedOn(a, "messages.broadcast", {
+                type: "team",
+                id: t.teamId,
+                scopePath: t.teamPath,
+                ownerIds: [t.teamId],
+              })
+            ) {
+              const cur = teams.get(t.teamId) ?? { label: t.teamName, ids: [] };
+              cur.ids.push(x);
+              teams.set(t.teamId, cur);
+            }
+        return {
+          threads: out,
+          unread: out.reduce((n, t) => n + t.unread, 0),
+          canCompose: v.canSend || v.canReply,
+          canBroadcast: teams.size > 0,
+          broadcastTargets: [...teams].map(([teamId, t]) => ({
+            teamId,
+            label: t.label,
+            recipients: broadcastRecipients(
+              t.ids.map((x) => ({
+                athleteUserId: x.athleteUserId,
+                age: x.age,
+                guardianUserIds: x.guardianUserIds,
+              })),
+            ).length,
+          })),
+          canOversee: v.canOversee,
+        };
+      });
+    }),
+);
+
+/** Opening a thread marks it read for the caller. */
+export const messageThread = api(
+  { expose: true, auth: true, method: "GET", path: "/messages/threads/:threadId" },
+  async ({ threadId }: { threadId: string }): Promise<ThreadDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      return withTenant(await getOrm(), a, async (em) => {
+        const { t, oversight } = await readable(em, v, threadId);
+        const me = await em.findOne(MemberRow, {
+          threadId: t.id as never,
+          userId: a.userID as never,
+        });
+        if (me) {
+          me.lastReadAt = new Date();
+          await em.flush();
+        }
+        return detail(em, v, t, oversight, true);
+      });
+    }),
+);
+
+export const messageContacts = api(
+  { expose: true, auth: true, method: "GET", path: "/messages/contacts" },
+  async (q: { q?: Query<string> }): Promise<{ contacts: ContactWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const all = contactsFor(v, await contextFor(v));
+      const needle = q.q?.trim().toLowerCase();
+      return { contacts: needle ? all.filter((c) => c.name.toLowerCase().includes(needle)) : all };
+    }),
+);
+
+export const previewThread = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/preview" },
+  async (req: {
+    userIds: string[];
+  }): Promise<{
+    ok: boolean;
+    reason: string | null;
+    notice: string | null;
+    members: MemberWire[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const { plan: p } = plan(v, await contextFor(v), req.userIds);
+      return {
+        ok: p.ok,
+        reason: p.reason,
+        notice: p.notice,
+        members: p.members.map((m) => ({
+          userId: m.userId,
+          name: m.name,
+          kind: m.kind,
+          copied: m.addedBy === "system",
+          detail:
+            m.addedBy === "system"
+              ? "Guardian (copied)"
+              : m.kind === "staff"
+                ? "Staff"
+                : m.kind === "athlete"
+                  ? "Athlete"
+                  : "Guardian",
+        })),
+      };
+    }),
+);
+
+export const startThread = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/threads" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    subject: string;
+    userIds: string[];
+    athleteId?: string | null;
+    body: string;
+    /** Files already uploaded to the files service. */
+    fileIds?: string[];
+  }): Promise<ThreadDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const why = validateSubject(req.subject);
+      if (why) throw APIError.invalidArgument(why);
+      const {
+        plan: p,
+        about,
+        involvesMinor,
+      } = plan(v, await contextFor(v), req.userIds, req.athleteId);
+      if (!p.ok) throw APIError.failedPrecondition(p.reason ?? "This conversation isn't allowed");
+      return runThreadWrite(a, v, "startThread", req.idempotencyKey, async (em) => {
+        const t = createThread(em, a, {
+          kind: "direct",
+          subject: req.subject,
+          members: p.members,
+          athleteIds: about,
+          audience: null,
+          involvesMinor,
+        });
+        return { t, body: req.body, fileIds: req.fileIds };
+      });
+    }),
+);
+
+/** Create a thread and its first message in one transaction, then notify. */
+async function runThreadWrite(
+  a: Caller,
+  v: Viewer,
+  op: string,
+  key: string | undefined,
+  make: (em: Em) => Promise<{ t: Thread; body: string; fileIds?: string[] }>,
+): Promise<ThreadDetailWire> {
+  const intents: NotificationIntent[] = [];
+  const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
+    withTenant(await getOrm(), a, async (em) => {
+      await rememberTenant(em, a.tenantID);
+      const { t, body, fileIds } = await make(em);
+      await em.flush();
+      const members = await em.find(MemberRow, { threadId: t.id as never });
+      const files_ = await attachmentsFor(
+        a,
+        fileIds,
+        t.id,
+        members.map((m) => m.userId as string),
+      );
+      const r = await post(em, a, t, members, body, files_, key ?? null);
+      intents.push(...r.intents);
+      await recordAudit(a, a.tenantID, {
+        action: "message_thread.created",
+        scopePath: a.grantedPaths[0] ?? "",
+        target: {
+          type: "message_thread",
+          id: t.id,
+          label: t.kind === "broadcast" ? (t.audience?.label ?? "Broadcast") : null,
+          athleteId: t.athleteIds.length === 1 ? t.athleteIds[0]! : null,
+        },
+        changes: [
+          { field: "kind", after: t.kind, class: "internal" },
+          { field: "members", after: members.length, class: "internal" },
+          {
+            field: "copiedGuardians",
+            after: members.filter((m) => m.addedBy === "system").length,
+            class: "internal",
+          },
+          { field: "involvesMinor", after: t.involvesMinor, class: "internal" },
+        ],
+        idempotencyKey: key ?? null,
+      });
+      await em.flush();
+      return detail(em, v, t, false, true);
+    }),
+  );
+  await notify(intents);
+  return out;
+}
+
+export const sendBroadcast = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/broadcasts" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    subject: string;
+    teamId: string;
+    body: string;
+    fileIds?: string[];
+  }): Promise<ThreadDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      fromPublicId("team", req.teamId);
+      const why = validateSubject(req.subject);
+      if (why) throw APIError.invalidArgument(why);
+      const ctx = await safety.careContext({ teamIds: [req.teamId], allStaff: false });
+      const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === req.teamId);
+      if (!team) throw APIError.notFound("team not found");
+      if (
+        !can(a, "messages.broadcast", team.teamPath) &&
+        !allowedOn(a, "messages.broadcast", {
+          type: "team",
+          id: team.teamId,
+          scopePath: team.teamPath,
+          ownerIds: [team.teamId],
+        })
+      )
+        throw APIError.permissionDenied("missing permission messages.broadcast");
+      const names = new Map(ctx.people.map((p) => [p.userId, p.name]));
+      const recipients = broadcastRecipients(
+        ctx.athletes.map((x) => ({
+          athleteUserId: x.athleteUserId,
+          age: x.age,
+          guardianUserIds: x.guardianUserIds,
+        })),
+      ).filter((r) => r.userId !== a.userID);
+      if (recipients.length === 0)
+        throw APIError.failedPrecondition("Nobody on this team can receive messages yet");
+      const members: ThreadMember[] = [
+        {
+          userId: a.userID as never,
+          kind: "staff",
+          name: a.displayName,
+          addedBy: "creator",
+          minor: false,
+        },
+        ...recipients.map((r) => ({
+          userId: r.userId as never,
+          kind: r.kind,
+          name: names.get(r.userId) ?? (r.kind === "athlete" ? "Athlete" : "Guardian"),
+          addedBy: "creator" as const,
+          minor: false,
+        })),
+      ];
+      return runThreadWrite(a, v, "sendBroadcast", req.idempotencyKey, async (em) => ({
+        t: createThread(em, a, {
+          kind: "broadcast",
+          subject: req.subject,
+          members,
+          athleteIds: ctx.athletes.map((x) => x.id),
+          audience: { kind: "team", teamId: team.teamId, label: team.teamName },
+          involvesMinor: ctx.athletes.some((x) => x.age < 18),
+        }),
+        body: req.body,
+        fileIds: req.fileIds,
+      }));
+    }),
+);
+
+export const sendMessage = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/messages" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    body: string;
+    fileIds?: string[];
+  }): Promise<MessageWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const intents: NotificationIntent[] = [];
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "sendMessage", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const { t, oversight } = await readable(em, v, req.threadId);
+            const members = await em.find(MemberRow, { threadId: t.id as never });
+            const why = oversight
+              ? "You're reading this through safeguarding oversight"
+              : checkCanPost(
+                  {
+                    members: members.map((x) => ({
+                      userId: x.userId as never,
+                      kind: x.kind as ParticipantKind,
+                      name: x.name,
+                      addedBy: x.addedBy as never,
+                      minor: x.minor,
+                    })),
+                    kind: t.kind as never,
+                    repliesAllowed: t.repliesAllowed,
+                    createdBy: t.createdBy as never,
+                  },
+                  a.userID,
+                );
+            if (why) throw APIError.failedPrecondition(why);
+            const att = await attachmentsFor(
+              a,
+              req.fileIds,
+              t.id,
+              members.map((m) => m.userId as string),
+            );
+            const r = await post(em, a, t, members, req.body, att, req.idempotencyKey);
+            intents.push(...r.intents);
+            await em.flush();
+            const d = await detail(em, v, t, false, true);
+            return d.messages.find((m) => m.id === r.m.id)!;
+          }),
+      );
+      await notify(intents);
+      return out;
+    }),
+);
+
+/** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
+export const replyPrivately = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/threads/:threadId/reply-privately" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    threadId: string;
+    body: string;
+  }): Promise<ThreadDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      const src = await withTenant(await getOrm(), a, async (em) => {
+        const { t, oversight } = await readable(em, v, req.threadId);
+        if (oversight || t.kind !== "broadcast" || t.createdBy === a.userID)
+          throw APIError.failedPrecondition("Private replies are for announcement recipients");
+        return t;
+      });
+      const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+      const about = src.athleteIds.find((x) => own.includes(x)) ?? null;
+      const ctx = await safety.careContext({
+        athleteIds: about ? [about] : [],
+        userIds: [src.createdBy],
+        allStaff: true,
+      });
+      const sender = ctx.people.find((p) => p.userId === src.createdBy);
+      const athletes = new Map(ctx.athletes.map((x) => [x.id, x]));
+      const self: ThreadCandidate = v.selfAthleteId
+        ? {
+            userId: a.userID,
+            kind: "athlete",
+            name: a.displayName,
+            age: athletes.get(v.selfAthleteId)?.age ?? 99,
+            guardianUserIds: athletes.get(v.selfAthleteId)?.guardianUserIds ?? [],
+          }
+        : { userId: a.userID, kind: "guardian", name: a.displayName };
+      const p = planDirectThread(
+        self,
+        [{ userId: src.createdBy, kind: "staff", name: sender?.name ?? "Coach" }],
+        {},
+      );
+      if (!p.ok) throw APIError.failedPrecondition(p.reason ?? "This reply isn't allowed");
+      return runThreadWrite(a, v, "replyPrivately", req.idempotencyKey, async (em) => ({
+        t: createThread(em, a, {
+          kind: "direct",
+          subject: `Re: ${src.subject}`.slice(0, 120),
+          members: p.members,
+          athleteIds: about ? [about] : [],
+          audience: null,
+          involvesMinor: p.involvesMinor || (about ? (athletes.get(about)?.age ?? 99) < 18 : false),
+          replyToThreadId: src.id,
+        }),
+        body: req.body,
+      }));
+    }),
+);
+
+export const markThreadRead = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/threads/:threadId/read" },
+  async ({ threadId }: { threadId: string }): Promise<{ unread: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("thread", threadId);
+      return withTenant(await getOrm(), a, async (em) => {
+        const me = await em.findOne(MemberRow, {
+          threadId: threadId as never,
+          userId: a.userID as never,
+        });
+        if (!me) throw APIError.notFound("conversation not found");
+        me.lastReadAt = new Date();
+        return { unread: 0 };
+      });
+    }),
+);
+
+/** Guardians / athletes only: removes it from their own view. Staff can't delete. */
+export const hideMessage = api(
+  { expose: true, auth: true, method: "PUT", path: "/messages/:messageId/hide" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    messageId: string;
+  }): Promise<{ hidden: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("message", req.messageId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "hideMessage", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const m = await em.findOne(MessageRow, { id: req.messageId as never });
+            const me = m
+              ? await em.findOne(MemberRow, {
+                  threadId: m.threadId as never,
+                  userId: a.userID as never,
+                })
+              : null;
+            if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+            const why = checkCanHide(me.kind as ParticipantKind);
+            if (why) throw APIError.permissionDenied(why);
+            if (
+              !(await em.findOne(HiddenRow, {
+                messageId: m.id as never,
+                userId: a.userID as never,
+              }))
+            ) {
+              em.create(HiddenRow, {
+                messageId: m.id as never,
+                userId: a.userID as never,
+                tenantId: a.tenantID as never,
+                at: new Date(),
+              });
+              await recordAudit(a, a.tenantID, {
+                action: "message.hidden",
+                scopePath: a.grantedPaths[0] ?? "",
+                target: {
+                  type: "message",
+                  id: m.id,
+                  label: null,
+                  parent: { type: "message_thread", id: m.threadId },
+                },
+                idempotencyKey: req.idempotencyKey,
+              });
+            }
+            return { hidden: true };
+          }),
+      );
+    }),
+);
+
+/** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */
+export const reportMessage = api(
+  { expose: true, auth: true, method: "POST", path: "/messages/:messageId/report" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    messageId: string;
+    note: string;
+    athleteId?: string;
+  }): Promise<{ concernRef: string; message: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const v = await viewer(a);
+      fromPublicId("message", req.messageId);
+      const why = validateReport(req.note);
+      if (why) throw APIError.invalidArgument(why);
+      const { m, t } = await withTenant(await getOrm(), a, async (em) => {
+        const m = await em.findOne(MessageRow, { id: req.messageId as never });
+        const me = m
+          ? await em.findOne(MemberRow, {
+              threadId: m.threadId as never,
+              userId: a.userID as never,
+            })
+          : null;
+        if (!m || !me || !live(m)) throw APIError.notFound("message not found");
+        if (m.senderUserId === a.userID)
+          throw APIError.failedPrecondition("You can't report your own message");
+        return { m, t: await em.findOneOrFail(ThreadRow, { id: m.threadId as never }) };
+      });
+      const own = [...v.childIds, ...(v.selfAthleteId ? [v.selfAthleteId] : [])];
+      const athleteId =
+        req.athleteId ?? t.athleteIds.find((x) => own.includes(x)) ?? t.athleteIds[0];
+      if (!athleteId || !t.athleteIds.includes(athleteId))
+        throw APIError.invalidArgument("Choose which athlete this is about");
+      // Safety's own write (its rules, DSL routing, audit); a derived key makes a retry safe.
+      const receipt = await safety.raiseConcern({
+        idempotencyKey: `report:${req.idempotencyKey}`.slice(0, 128),
+        athleteId,
+        category: "online",
+        severity: "high",
+        summary: reportConcernSummary({
+          reporterNote: req.note,
+          senderName: m.senderName,
+          sentAt: m.sentAt.toISOString(),
+          body: m.body,
+        }),
+      });
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "reportMessage", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            if (
+              !(await em.findOne(ReportRow, {
+                messageId: m.id as never,
+                userId: a.userID as never,
+              }))
+            )
+              em.create(ReportRow, {
+                messageId: m.id as never,
+                userId: a.userID as never,
+                tenantId: a.tenantID as never,
+                at: new Date(),
+                concernRef: receipt.reference,
+              });
+            await recordAudit(a, a.tenantID, {
+              action: "message.reported",
+              scopePath: a.grantedPaths[0] ?? "",
+              target: {
+                type: "message",
+                id: m.id,
+                label: null,
+                parent: { type: "message_thread", id: t.id },
+              },
+              changes: [{ field: "concernRef", after: receipt.reference, class: "special" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return {
+              concernRef: receipt.reference,
+              message: `Thanks — the safeguarding lead (${receipt.routedTo}) has it. Reference ${receipt.reference}.`,
+            };
+          }),
+      );
+    }),
+);
+
+// --- retention purge -----------------------------------------------------------------------------------
+
+/** One tenant: delete messages past retention (7y minors / 2y adults), then empty threads. */
+export async function purgeTenant(
+  tenantId: string,
+): Promise<{ messages: number; threads: number }> {
+  const r = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const [{ n: messages } = { n: 0 }] = await em.execute<{ n: number }[]>(
+      `WITH gone AS (DELETE FROM messages WHERE retain_until <= now() RETURNING id)
+       , h AS (DELETE FROM message_hidden WHERE message_id IN (SELECT id FROM gone))
+       , r AS (DELETE FROM message_reports WHERE message_id IN (SELECT id FROM gone))
+       SELECT count(*)::int AS n FROM gone`,
+    );
+    const [{ n: threads } = { n: 0 }] = await em.execute<{ n: number }[]>(
+      `WITH gone AS (DELETE FROM threads t WHERE t.retain_until <= now()
+                     AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.thread_id = t.id) RETURNING id)
+       , mem AS (DELETE FROM thread_members WHERE thread_id IN (SELECT id FROM gone))
+       SELECT count(*)::int AS n FROM gone`,
+    );
+    return { messages, threads };
+  });
+  if (r.messages)
+    await recordSystemAudit(tenantId, "Message retention", {
+      action: "message.purged",
+      scopePath: "",
+      target: { type: "message", id: "retention", label: `${r.messages} messages` },
+      changes: [{ field: "count", after: r.messages, class: "internal" }],
+      dedupeKey: `message.purged:${tenantId}:${new Date().toISOString().slice(0, 10)}`,
+    });
+  return r;
+}
+
+export const purgeDaily = api(
+  { expose: false, method: "POST", path: "/internal/messaging/retention/daily" },
+  async (): Promise<{ tenants: number; messages: number }> => {
+    const orm = await getOrm();
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
+    const out = { tenants: 0, messages: 0 };
+    for (const row of rows) {
+      const tenantId = toPublicId("tenant", row.tenant_id);
+      try {
+        out.messages += (await purgeTenant(tenantId)).messages;
+        out.tenants++;
+      } catch (e) {
+        log.error("message retention failed for a tenant", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
+      }
+    }
+    return out;
+  },
+);
+
+export const _retention = new CronJob("messaging-retention", {
+  title: "Purge messages past retention (7 years with a minor, 2 years otherwise)",
+  schedule: "30 3 * * *",
+  endpoint: purgeDaily,
+});

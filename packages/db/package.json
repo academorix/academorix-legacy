@@ -1,0 +1,29 @@
+{
+  "name": "@academorix/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Database helpers for the Academorix backend: MikroORM config factory over an Encore SQLDatabase connection, UUIDv7 + prefixed public ids, tenant/scoped entity schemas, withTenant/withScope (transaction + set_config + filters), scopePredicate() and the RLS migration template.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/domain": "workspace:^",
+    "@mikro-orm/core": "6.6.16",
+    "@mikro-orm/postgresql": "6.6.16"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
+  }
+}

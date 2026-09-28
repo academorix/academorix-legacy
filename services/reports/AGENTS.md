@@ -1,0 +1,20 @@
+# reports — agent notes
+
+- Never read another service's database. A new figure means a new read model fed by the
+  owner's event (or an internal sync endpoint), then a domain function.
+- Definitions (rate, no-show, churn, ageing …) are `@academorix/domain` `reports/*` only.
+- Finance data (`rpt_invoices`, `rpt_collections`) is served only with `reports.finance`.
+- A digest is computed over the recipient's own grants and re-checked at send time.
+- `schedule_index` is global by design (ids + times, no PII); everything else is RLS FORCE.
+
+## PII
+
+| Data                         | Table                               | Class    | Notes                                    |
+| ---------------------------- | ----------------------------------- | -------- | ---------------------------------------- |
+| Athlete names                | `rpt_athletes`                      | pii      | read model; report rows                  |
+| Staff / payer names + e-mail | `rpt_people`                        | pii      | recipients, arrears payer names          |
+| Register marks + RSVPs       | `rpt_marks`                         | internal | attendance analytics                     |
+| Invoices, amounts due        | `rpt_invoices`                      | internal | finance-restricted                       |
+| Collections                  | `rpt_collections`                   | internal | finance-restricted                       |
+| CRM lead facts               | `rpt_leads`                         | internal | stage / source only — no contact details |
+| Saved report / schedule      | `saved_reports`, `report_schedules` | internal | owner names; recipients are user ids     |

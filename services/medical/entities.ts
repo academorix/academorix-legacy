@@ -1,0 +1,98 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import type { Allergy, EmergencyContact, EmergencyPlan, Immunisation, MedicalCondition } from "@academorix/domain";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/* medical's tables — all tenant-owned, all special category (see AGENTS.md). */
+
+const ts = () => p.datetime().columnType("timestamptz");
+
+export const CardRow = defineEntity({
+  name: "CardRow",
+  tableName: "cards",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    allergies: p.json<Allergy[]>().defaultRaw("'[]'"),
+    conditions: p.json<MedicalCondition[]>().defaultRaw("'[]'"),
+    medications: p.json<string[]>().defaultRaw("'[]'"),
+    emergencyContacts: p.json<EmergencyContact[]>().defaultRaw("'[]'"),
+    bloodType: p.text().nullable(),
+    updatedAt: ts(),
+    updatedBy: publicIdRef("user"),
+  },
+});
+
+export const ProfileRow = defineEntity({
+  name: "ProfileRow",
+  tableName: "profiles",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    immunisations: p.json<Immunisation[]>().defaultRaw("'[]'"),
+    emergencyPlan: p.json<EmergencyPlan | null>().nullable(),
+    updatedAt: ts(),
+    updatedBy: publicIdRef("user"),
+  },
+});
+
+/** Behind a RESTRICTIVE policy: only `withClinical` (after the permission check) sees rows. */
+export const ClinicalRow = defineEntity({
+  name: "ClinicalRow",
+  tableName: "clinical_notes",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    notes: p.text(),
+    updatedAt: ts(),
+    updatedBy: publicIdRef("user"),
+  },
+});
+
+export const InjuryRow = defineEntity({
+  name: "InjuryRow",
+  tableName: "injuries",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("injury"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    label: p.text(),
+    occurredOn: p.text(),
+    incidentId: p.text().nullable(),
+    status: p.text(),
+    resolvedBy: publicIdRef("clearance").nullable(),
+    resolvedOn: p.text().nullable(),
+    recordedBy: publicIdRef("user"),
+    recordedAt: ts(),
+  },
+});
+
+export const ClearanceRow = defineEntity({
+  name: "ClearanceRow",
+  tableName: "clearances",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("clearance"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    outcome: p.text(),
+    restrictions: p.text().nullable(),
+    issuedOn: p.text(),
+    expiresOn: p.text().nullable(),
+    issuedBy: publicIdRef("user"),
+    issuedByName: p.text(),
+    reference: p.text().nullable(),
+    injuryId: publicIdRef("injury").nullable(),
+    recordedAt: ts(),
+  },
+});
+
+export const ENTITIES = [CardRow, ProfileRow, ClinicalRow, InjuryRow, ClearanceRow];
+
+export type Card = InferEntity<typeof CardRow>;
+export type Injury = InferEntity<typeof InjuryRow>;
+export type ClearanceEntity = InferEntity<typeof ClearanceRow>;

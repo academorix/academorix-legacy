@@ -1,0 +1,426 @@
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantColumns,
+  tenantFilters,
+} from "@academorix/db";
+import type { PathwayStage, WatchListEntry } from "@academorix/domain";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * development's tables. Read models (teams, athletes, enrollments, guardian links, attendance
+ * marks) are fed by their owners' events (people, attendance) and internal sync endpoints —
+ * never from request input. Everything else is this service's own record: the player card's
+ * current values and its assessment history, performance tests, the card-suggestion queue,
+ * pathways, scouting (restricted) and awards.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+/** double precision read back as a JS number (MikroORM defaults doubles to strings). */
+const num = () => p.double().$type<number>().runtimeType("number");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
+type Values = Record<string, number | string | boolean>;
+
+// --- read models --------------------------------------------------------------------------------
+
+/** Read model: a team (a scope node — its id and scope_id are the same UUID). */
+export const DevTeamRow = defineEntity({
+  name: "DevTeamRow",
+  tableName: "dev_teams",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("team"),
+    ...scopedColumns(),
+    name: p.text(),
+    sportKey: p.text(),
+    ageGroup: p.text(),
+    level: p.text(),
+    seasonId: p.text().nullable(),
+    seasonName: p.text().nullable(),
+    seasonStartsOn: p.text().nullable(),
+    status: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: the athlete facts development needs (names, age, gender, photo consent). */
+export const DevAthleteRow = defineEntity({
+  name: "DevAthleteRow",
+  tableName: "dev_athletes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("athlete"),
+    ...tenantColumns(),
+    firstName: p.text(),
+    lastName: p.text(),
+    dateOfBirth: p.text(),
+    gender: p.text().nullable(),
+    photoConsent: p.boolean(),
+    selfUserId: publicIdRef("user").nullable(),
+    status: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: a placement of an athlete on a team (the card belongs to it). */
+export const DevEnrollmentRow = defineEntity({
+  name: "DevEnrollmentRow",
+  tableName: "dev_enrollments",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("enrollment"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    sportKey: p.text(),
+    seasonId: p.text().nullable(),
+    startedOn: p.text(),
+    endedOn: p.text().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: guardian ↔ athlete links (own-children). */
+export const DevGuardianRow = defineEntity({
+  name: "DevGuardianRow",
+  tableName: "dev_guardians",
+  filters: tenantFilters(),
+  properties: {
+    userId: publicIdPk("user").fieldName("user_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: one athlete's mark on one register (attendance-submitted). */
+export const DevMarkRow = defineEntity({
+  name: "DevMarkRow",
+  tableName: "dev_attendance_marks",
+  filters: tenantFilters(),
+  properties: {
+    eventId: publicIdPk("event").fieldName("event_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    attended: p.boolean(),
+    at: ts(),
+  },
+});
+
+// --- player card ----------------------------------------------------------------------------------
+
+/** The card's current values per enrollment (the one writer of a rating). */
+export const CardRow = defineEntity({
+  name: "CardRow",
+  tableName: "cards",
+  filters: tenantFilters(),
+  properties: {
+    enrollmentId: publicIdPk("enrollment").fieldName("enrollment_id"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    sportKey: p.text(),
+    seasonId: p.text().nullable(),
+    values: p.json<Values>().fieldName("card_values"),
+    attributeSetVersion: p.integer(),
+    version: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+/** Append-only history: one row per saved assessment (card history per season). */
+export const AssessmentRow = defineEntity({
+  name: "AssessmentRow",
+  tableName: "assessments",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("assessment"),
+    ...tenantColumns(),
+    enrollmentId: publicIdRef("enrollment"),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    sportKey: p.text(),
+    seasonId: p.text().nullable(),
+    seasonName: p.text().nullable(),
+    seasonStartsOn: p.text().nullable(),
+    values: p.json<Values>().fieldName("card_values"),
+    changed: textArray(),
+    note: p.text().nullable(),
+    assessedBy: publicIdRef("user"),
+    assessedByName: p.text(),
+    assessedAt: ts(),
+  },
+});
+
+/** The card-suggestion queue: PBs, gala times and wearable data, pending a coach's review. */
+export const SuggestionRow = defineEntity({
+  name: "SuggestionRow",
+  tableName: "card_suggestions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("suggestion"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    enrollmentId: publicIdRef("enrollment"),
+    teamId: publicIdRef("team"),
+    source: p.text(),
+    testKey: p.text().nullable(),
+    value: num().nullable(),
+    attribute: p.text(),
+    fromValue: num().nullable(),
+    toValue: num(),
+    basis: p.text(),
+    status: p.text(),
+    createdAt: ts(),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedByName: p.text().nullable(),
+    decidedAt: ts().nullable(),
+    note: p.text().nullable(),
+    appliedAt: ts().nullable(),
+  },
+});
+
+// --- performance tests ------------------------------------------------------------------------------
+
+export const TestSessionRow = defineEntity({
+  name: "TestSessionRow",
+  tableName: "test_sessions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("testSession"),
+    ...tenantColumns(),
+    teamId: publicIdRef("team"),
+    title: p.text(),
+    testedOn: p.text(),
+    testKeys: textArray(),
+    source: p.text(),
+    recordedBy: publicIdRef("user"),
+    recordedByName: p.text(),
+    createdAt: ts(),
+  },
+});
+
+export const TestResultRow = defineEntity({
+  name: "TestResultRow",
+  tableName: "test_results",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("testResult"),
+    ...tenantColumns(),
+    sessionId: publicIdRef("testSession"),
+    athleteId: publicIdRef("athlete"),
+    testKey: p.text(),
+    value: num(),
+    recordedAt: ts(),
+    pb: p.boolean(),
+    baseline: p.boolean(),
+    improvement: num().nullable(),
+  },
+});
+
+// --- pathways -----------------------------------------------------------------------------------------
+
+export const PathwayRow = defineEntity({
+  name: "PathwayRow",
+  tableName: "pathways",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("pathway"),
+    ...tenantColumns(),
+    name: p.text(),
+    sportKey: p.text(),
+    stages: p.json<PathwayStage[]>(),
+    updatedAt: ts(),
+  },
+});
+
+export const RecommendationRow = defineEntity({
+  name: "RecommendationRow",
+  tableName: "pathway_recommendations",
+  filters: tenantFilters(),
+  properties: {
+    pathwayId: publicIdPk("pathway").fieldName("pathway_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    recommendedBy: publicIdRef("user"),
+    at: ts(),
+  },
+});
+
+/** A promotion that opened a transfer in people (pending until the enrollment moves). */
+export const PromotionRow = defineEntity({
+  name: "PromotionRow",
+  tableName: "promotions",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    pathwayId: publicIdRef("pathway"),
+    athleteId: publicIdRef("athlete"),
+    enrollmentId: publicIdRef("enrollment"),
+    toTeamId: publicIdRef("team"),
+    transferId: p.text(),
+    overrideReason: p.text().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+// --- scouting (restricted) -------------------------------------------------------------------------------
+
+export const ProspectRow = defineEntity({
+  name: "ProspectRow",
+  tableName: "prospects",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("prospect"),
+    ...tenantColumns(),
+    firstName: p.text(),
+    lastName: p.text(),
+    birthYear: p.integer().nullable(),
+    sportKey: p.text(),
+    currentClub: p.text().nullable(),
+    position: p.text().nullable(),
+    contactName: p.text().nullable(),
+    contactEmail: p.text().nullable(),
+    createdAt: ts(),
+    createdBy: publicIdRef("user"),
+    invitedAt: ts().nullable(),
+    trialOn: p.text().nullable(),
+    leadId: p.text().nullable(),
+  },
+});
+
+export const ScoutingNoteRow = defineEntity({
+  name: "ScoutingNoteRow",
+  tableName: "scouting_notes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("scoutingNote"),
+    ...tenantColumns(),
+    subjectKind: p.text(),
+    subjectId: p.text(),
+    authorUserId: publicIdRef("user"),
+    authorName: p.text(),
+    visibility: p.text(),
+    rating: p.integer(),
+    tags: textArray(),
+    body: p.text(),
+    context: p.text().nullable(),
+    createdAt: ts(),
+  },
+});
+
+export interface WatchEntryRec extends WatchListEntry {
+  addedByName: string;
+}
+
+export const WatchListRow = defineEntity({
+  name: "WatchListRow",
+  tableName: "watch_lists",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("watchList"),
+    ...tenantColumns(),
+    name: p.text(),
+    sportKey: p.text().nullable(),
+    ownerUserId: publicIdRef("user"),
+    ownerName: p.text(),
+    visibility: p.text(),
+    entries: p.json<WatchEntryRec[]>(),
+    updatedAt: ts(),
+  },
+});
+
+// --- awards --------------------------------------------------------------------------------------------------
+
+export const AwardTemplateRow = defineEntity({
+  name: "AwardTemplateRow",
+  tableName: "award_templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("awardTemplate"),
+    ...tenantColumns(),
+    kind: p.text(),
+    name: p.text(),
+    description: p.text(),
+    sportKey: p.text().nullable(),
+    levels: textArray(),
+    oncePerPeriod: p.boolean(),
+    certificate: p.json<{ title: string; body: string; accent: string }>(),
+    active: p.boolean(),
+    updatedAt: ts(),
+  },
+});
+
+export const AwardRow = defineEntity({
+  name: "AwardRow",
+  tableName: "awards",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("award"),
+    ...tenantColumns(),
+    templateId: publicIdRef("awardTemplate"),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team").nullable(),
+    level: p.text().nullable(),
+    period: p.text().nullable(),
+    reason: p.text().nullable(),
+    issuedAt: ts(),
+    issuedBy: publicIdRef("user"),
+    issuedByName: p.text(),
+    revokedAt: ts().nullable(),
+    revokedReason: p.text().nullable(),
+  },
+});
+
+/** Read model: the academy's display name (certificates). */
+export const DevTenantRow = defineEntity({
+  name: "DevTenantRow",
+  tableName: "dev_tenant",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    academyName: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  DevTeamRow,
+  DevAthleteRow,
+  DevEnrollmentRow,
+  DevGuardianRow,
+  DevMarkRow,
+  CardRow,
+  AssessmentRow,
+  SuggestionRow,
+  TestSessionRow,
+  TestResultRow,
+  PathwayRow,
+  RecommendationRow,
+  PromotionRow,
+  ProspectRow,
+  ScoutingNoteRow,
+  WatchListRow,
+  AwardTemplateRow,
+  AwardRow,
+  DevTenantRow,
+];
+
+export type DevTeam = InferEntity<typeof DevTeamRow>;
+export type DevAthlete = InferEntity<typeof DevAthleteRow>;
+export type DevEnrollment = InferEntity<typeof DevEnrollmentRow>;
+export type Card = InferEntity<typeof CardRow>;
+export type Assessment = InferEntity<typeof AssessmentRow>;
+export type Suggestion = InferEntity<typeof SuggestionRow>;
+export type TestSession = InferEntity<typeof TestSessionRow>;
+export type TestResult = InferEntity<typeof TestResultRow>;
+export type PathwayRec = InferEntity<typeof PathwayRow>;
+export type ProspectRec = InferEntity<typeof ProspectRow>;
+export type ScoutingNoteRec = InferEntity<typeof ScoutingNoteRow>;
+export type WatchListRec = InferEntity<typeof WatchListRow>;
+export type AwardTemplateRec = InferEntity<typeof AwardTemplateRow>;
+export type AwardRec = InferEntity<typeof AwardRow>;

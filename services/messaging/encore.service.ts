@@ -1,0 +1,9 @@
+import { Service } from "encore.dev/service";
+
+/**
+ * messaging — threads between staff and families under the safeguarding rules (guardian copied
+ * on staff ↔ minor threads, no family ↔ family threads, staff can't delete, 7y / 2y retention
+ * with a daily purge), team broadcasts with private replies, read receipts, attachments through
+ * the files service, and "report message" → a safety concern for the DSL rota.
+ */
+export default new Service("messaging");

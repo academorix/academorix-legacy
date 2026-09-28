@@ -1,0 +1,297 @@
+import { validateFile } from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
+
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
+import { careFiles } from "./bucket";
+import { idempotencyStore } from "./cache";
+import { FileRow, type FileEntity } from "./entities";
+import { fileUploaded, type FileUploadedV1 } from "./events";
+import { getOrm } from "./orm";
+
+/*
+ * Uploads: `requestUpload` checks type (PDF / images) and size (≤ 10 MB) against the domain rule,
+ * records a pending row and returns a signed PUT URL (15 minutes). The client uploads straight
+ * to the bucket, then calls `completeUpload`: the object must exist with the declared size; the
+ * file moves to `scanning` and `file-uploaded` goes out. The scanner (placeholder) marks it
+ * `clean`. Downloads: a signed GET URL (5 minutes) for a clean file, to its uploader, the readers
+ * its owning service granted, or staff with `documents.manage` for document files.
+ */
+
+const PURPOSES = ["document", "message", "signature", "pickup_photo", "template"] as const;
+const UPLOAD_TTL_S = 15 * 60;
+const DOWNLOAD_TTL_S = 5 * 60;
+
+export interface StoredFileWire {
+  id: string;
+  name: string;
+  mime: string;
+  sizeBytes: number;
+  sha256: string | null;
+  storage: string;
+  /** Always null here: a URL is minted per read by `downloadUrl`. */
+  url: string | null;
+  uploadedBy: string;
+  uploadedAt: string;
+  status: string;
+  purpose: string;
+}
+
+export const fileWire = (f: FileEntity): StoredFileWire => ({
+  id: f.id,
+  name: f.name,
+  mime: f.mime,
+  sizeBytes: f.sizeBytes,
+  sha256: f.sha256 ?? null,
+  storage: "object",
+  url: null,
+  uploadedBy: f.uploadedBy,
+  uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
+  status: f.status,
+  purpose: f.purpose,
+});
+
+export const requestUpload = api(
+  { expose: true, auth: true, method: "POST", path: "/files/uploads" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    purpose: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+    sha256?: string | null;
+  }): Promise<{ file: StoredFileWire; uploadUrl: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!(PURPOSES as readonly string[]).includes(req.purpose))
+        throw APIError.invalidArgument("unknown purpose");
+      const why = validateFile({
+        name: req.name,
+        mime: req.mime,
+        sizeBytes: req.sizeBytes,
+        sha256: req.sha256 ?? null,
+      });
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "requestUpload", key: req.idempotencyKey },
+        async () => {
+          const id = newPublicId("file");
+          const key = `${fromPublicId("tenant", a.tenantID)}/${fromPublicId("file", id)}`;
+          const f = await withTenant(await getOrm(), a, async (em) =>
+            em.create(FileRow, {
+              id: id as never,
+              tenantId: a.tenantID as never,
+              purpose: req.purpose,
+              ownerId: null,
+              name: req.name.trim(),
+              mime: req.mime,
+              sizeBytes: req.sizeBytes,
+              sha256: req.sha256 ?? null,
+              objectKey: key,
+              status: "pending",
+              uploadedBy: a.userID as never,
+              readers: [],
+              createdAt: new Date(),
+              uploadedAt: null,
+              scannedAt: null,
+            }),
+          );
+          const signed = await careFiles.signedUploadUrl(key, { ttl: UPLOAD_TTL_S });
+          return {
+            file: fileWire(f),
+            uploadUrl: signed.url,
+            expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+          };
+        },
+      );
+    }),
+);
+
+export const completeUpload = api(
+  { expose: true, auth: true, method: "PUT", path: "/files/:fileId/complete" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    fileId: string;
+  }): Promise<StoredFileWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", req.fileId);
+      let event: FileUploadedV1 | null = null;
+      const out = await withTenant(await getOrm(), a, async (em) => {
+        const f = await em.findOne(FileRow, { id: req.fileId as never });
+        if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+        if (f.status !== "pending") return fileWire(f);
+        if (!(await careFiles.exists(f.objectKey)))
+          throw APIError.failedPrecondition("The file hasn't been uploaded yet");
+        const attrs = await careFiles.attrs(f.objectKey);
+        if (attrs.size !== f.sizeBytes || attrs.size > 10 * 1024 * 1024) {
+          await careFiles.remove(f.objectKey).catch(() => undefined);
+          throw APIError.invalidArgument("The uploaded file doesn't match what was declared");
+        }
+        f.status = "scanning";
+        f.uploadedAt = new Date();
+        event = {
+          version: 1,
+          dedupeKey: `file-uploaded:${f.id}`,
+          tenantId: a.tenantID,
+          fileId: f.id,
+          purpose: f.purpose,
+          ownerId: f.ownerId ?? null,
+          mime: f.mime,
+          sizeBytes: f.sizeBytes,
+          occurredAt: new Date().toISOString(),
+        };
+        await recordAudit(a, a.tenantID, {
+          action: "file.uploaded",
+          scopePath: a.grantedPaths[0] ?? "",
+          target: { type: "file", id: f.id, label: f.purpose },
+          changes: [
+            { field: "mime", after: f.mime, class: "internal" },
+            { field: "sizeBytes", after: f.sizeBytes, class: "internal" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        return fileWire(f);
+      });
+      if (event) await fileUploaded.publish(event);
+      return out;
+    }),
+);
+
+export const downloadUrl = api(
+  { expose: true, auth: true, method: "GET", path: "/files/:fileId/download" },
+  async ({
+    fileId,
+  }: {
+    fileId: string;
+  }): Promise<{ url: string; expiresAt: string; file: StoredFileWire }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("file", fileId);
+      const f = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(FileRow, { id: fileId as never }),
+      );
+      const allowed =
+        !!f &&
+        (f.uploadedBy === a.userID ||
+          f.readers.includes(a.userID) ||
+          (f.purpose === "document" && can(a, "documents.manage", null)));
+      if (!f || !allowed) throw APIError.notFound("file not found");
+      if (f.status !== "clean")
+        throw APIError.failedPrecondition(
+          f.status === "infected"
+            ? "This file failed the virus scan"
+            : "This file is still being checked",
+        );
+      const signed = await careFiles.signedDownloadUrl(f.objectKey, { ttl: DOWNLOAD_TTL_S });
+      return {
+        url: signed.url,
+        expiresAt: new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString(),
+        file: fileWire(f),
+      };
+    }),
+);
+
+// --- internal (owner services) --------------------------------------------------------------------
+
+/** Attach uploaded files to a record and grant its readers (messaging, documents). */
+export const attachFiles = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/attach" },
+  async (req: {
+    fileIds: string[];
+    ownerId: string;
+    readers: string[];
+  }): Promise<{ files: StoredFileWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const out: StoredFileWire[] = [];
+        for (const id of req.fileIds) {
+          fromPublicId("file", id);
+          const f = await em.findOne(FileRow, { id: id as never });
+          // Only the uploader's own files can be attached by their request.
+          if (!f || f.uploadedBy !== a.userID) throw APIError.notFound("file not found");
+          if (f.status === "pending")
+            throw APIError.failedPrecondition("Finish uploading the file first");
+          if (f.status === "infected")
+            throw APIError.failedPrecondition("This file failed the virus scan");
+          f.ownerId = req.ownerId;
+          f.readers = [...new Set([...f.readers, ...req.readers])];
+          out.push(fileWire(f));
+        }
+        return { files: out };
+      });
+    }),
+);
+
+/** Grant more readers (a new thread member, a reviewer). */
+export const grantReaders = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/readers" },
+  async (req: { ownerId: string; readers: string[] }): Promise<{ files: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.find(FileRow, { ownerId: req.ownerId });
+        for (const f of rows) f.readers = [...new Set([...f.readers, ...req.readers])];
+        return { files: rows.length };
+      });
+    }),
+);
+
+/** Metadata for files (never a URL). */
+export const fileInfo = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/files/info" },
+  async (req: { fileIds: string[] }): Promise<{ files: StoredFileWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      for (const id of req.fileIds) fromPublicId("file", id);
+      return withTenant(await getOrm(), a, async (em) => ({
+        files: req.fileIds.length
+          ? (await em.find(FileRow, { id: { $in: req.fileIds as never[] } })).map(fileWire)
+          : [],
+      }));
+    }),
+);
+
+// --- virus scan hook ---------------------------------------------------------------------------------
+
+/**
+ * The scan hook. PLACEHOLDER: no scanning provider is chosen yet, so every file that reached the
+ * bucket is marked clean. Replace `scan()` with the provider call (and mark `infected` + remove
+ * the object on a hit); the state machine and the event stay as they are.
+ */
+async function scan(_f: FileEntity): Promise<"clean" | "infected"> {
+  return "clean";
+}
+
+/** Handler of `files-virus-scan` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
+export async function onFileUploaded(msg: FileUploadedV1): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    const f = await em.findOne(FileRow, { id: msg.fileId as never });
+    if (!f || f.status !== "scanning") return;
+    const verdict = await scan(f);
+    f.status = verdict;
+    f.scannedAt = new Date();
+    if (verdict === "infected") {
+      await careFiles
+        .remove(f.objectKey)
+        .catch((e) => log.warn("files: remove failed", { error: String(e) }));
+    }
+    await recordSystemAudit(msg.tenantId, "Virus scan", {
+      action: "file.scanned",
+      scopePath: "",
+      target: { type: "file", id: f.id, label: verdict },
+      dedupeKey: `file.scanned:${f.id}`,
+    });
+  });
+}
+
+export const _scan = new Subscription(fileUploaded, "files-virus-scan", {
+  handler: onFileUploaded,
+});

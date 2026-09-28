@@ -1,0 +1,24 @@
+# documents
+
+The review queue over people's document records, file slots, expiry reminders, the versioned
+template library and e-signature. People owns the records (add / edit / verify / reject); this
+service keeps a read model fed by `people.document-changed`.
+
+| Endpoint | Method | Path | Access |
+| --- | --- | --- | --- |
+| `documentQueue` | GET | `/documents/queue` | `documents.manage` |
+| `rejectDocument` | PUT | `/documents/:documentId/reject` | `documents.manage`; made in people, mirrored here, the family is told |
+| `attachDocumentFile` | PUT | `/documents/:documentId/file` | guardian of the child or staff; a new copy returns it to the queue |
+| `myDocuments` | GET | `/documents/mine` | guardian: children's records + forms to sign |
+| `runExpiryReminders` | POST | `/documents/reminders/run` | staff (the cron runs it daily for every academy) |
+| `documentTemplates` / `saveDocumentTemplate` | GET / POST | `/documents/templates` | `documents.templates.manage` (read also `documents.signatures.send`) |
+| `sendForSignature` | POST | `/documents/signature-requests` | `documents.signatures.send` |
+| `signatureRequests` / `signatureRequest` | GET | `/documents/signature-requests[/:id]` | staff; guardians see those addressed to them |
+| `signDocument` / `declineSignature` / `cancelSignatureRequest` | PUT | `/documents/signature-requests/:requestId/{sign,decline,cancel}` | signer / staff |
+
+- Cron `documents-expiry-reminders` (06:00 daily): 30 / 14 / 7 / 0 days, once per threshold.
+- Templates are **versioned** (`template_versions`, append-only); a request keeps its version.
+- A **signature is immutable** (`signatures`, append-only trigger): signer, time, typed name,
+  drawn SVG path, SHA-256 of `signingCanonical(...)`, and a hash of the device hint.
+
+Tests: `documents.test.ts` (6, incl. isolation), `migrations.test.ts` (2).

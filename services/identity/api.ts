@@ -1,0 +1,233 @@
+import { normalizeEmail } from "@academorix/identity";
+import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import { IntKeyspace, expireInMinutes } from "encore.dev/storage/cache";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import type { TenancySnapshotWire } from "../lib/contracts/tenancy";
+import { caller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { authDataFor } from "./auth";
+import { getAuth } from "./better-auth";
+import { idempotencyStore } from "./cache";
+import { cluster } from "../lib/cache-cluster";
+import { db } from "./db";
+import { MembershipRow, PersonRow } from "./entities";
+import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
+import { getOrm } from "./orm";
+
+/** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
+export const betterAuth = api.raw(
+  { expose: true, auth: false, method: "*", path: "/auth/*path" },
+  async (req, resp) => {
+    const { toNodeHandler } = await import("better-auth/node");
+    await toNodeHandler(getAuth())(req, resp);
+  },
+);
+
+const lookups = new IntKeyspace<{ email: string }>(cluster, {
+  keyPattern: "identity/lookup/:email",
+  defaultExpiry: expireInMinutes(1),
+});
+
+interface LookupRequest {
+  email: string;
+}
+
+interface LookupResult {
+  email: string;
+  methods: string[];
+  socialProviders: string[];
+  workspaces: {
+    tenantId: string;
+    slug: string;
+    name: string;
+    logoUrl: string | null;
+    brandColor: string;
+    role: string | null;
+    lastActiveAt: string | null;
+    available: boolean;
+  }[];
+  audience: string;
+  firstName: string | null;
+}
+
+/**
+ * Identifier-first lookup. Public and rate-limited; the answer has the same shape whether or
+ * not the address exists (no enumeration). The real workspace list goes to the inbox.
+ */
+export const lookup = api(
+  { expose: true, auth: false, method: "POST", path: "/identity/lookup" },
+  async (req: LookupRequest): Promise<LookupResult> =>
+    guard(async () => {
+      const email = normalizeEmail(req.email ?? "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+        throw APIError.invalidArgument("enter a valid email address");
+      let n = 0;
+      try {
+        n = await lookups.increment({ email }, 1);
+      } catch {
+        n = 0;
+      }
+      if (n > 10) throw APIError.resourceExhausted("too many attempts; try again in a minute");
+      return {
+        email,
+        methods: ["password", "passkey", "magic_link"],
+        socialProviders: [],
+        workspaces: [],
+        audience: "unknown",
+        firstName: null,
+      };
+    }),
+);
+
+interface SwitchTenantRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  /** A hint: checked against the caller's memberships. Anything else is not_found. */
+  tenantId: string;
+}
+
+/**
+ * Set the session's active tenant after a membership check, and return the new tenancy
+ * snapshot. Any tenant the caller is not an active member of answers `not_found`.
+ */
+export const switchTenant = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/switch-tenant" },
+  async (req: SwitchTenantRequest): Promise<TenancySnapshotWire> =>
+    guard(async () => {
+      const a = caller();
+      if (!a.sessionID)
+        throw APIError.failedPrecondition(
+          "switching needs a session; sign in again to get a new token",
+        );
+      return idempotent(
+        idempotencyStore,
+        { tenant: null, op: `switchTenant:${a.userID}`, key: req.idempotencyKey },
+        async () => {
+          const m = req.tenantId.startsWith("ten_")
+            ? await membershipOf(a.userID, req.tenantId)
+            : null;
+          if (!m) throw APIError.notFound("academy not found");
+          await db.exec`UPDATE session SET "activeTenantId" = ${req.tenantId} WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}`;
+          await withUser(a.userID, (em) =>
+            em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
+          );
+          const next: AuthData = await authDataFor(
+            {
+              method: a.method,
+              userUuid: fromPublicId("user", a.userID),
+              name: a.displayName,
+              personID: a.personID,
+              sessionID: a.sessionID,
+              activeTenantId: req.tenantId,
+            },
+            null,
+          );
+          return tenancy.context({ authData: next });
+        },
+      );
+    }),
+);
+
+/** Internal: the caller's active memberships (tenant switcher, tenancy snapshot). */
+export const myMemberships = api(
+  { expose: false, auth: true, method: "GET", path: "/internal/identity/my-memberships" },
+  async (): Promise<{ memberships: { tenantId: string; personas: string[] }[] }> =>
+    guard(async () => {
+      const a = caller();
+      const rows = await activeMembershipsOf(a.userID);
+      return {
+        memberships: rows.map((m) => ({ tenantId: m.tenantId, personas: [...m.personas] })),
+      };
+    }),
+);
+
+interface AddMembershipRequest {
+  userId: string;
+  tenantId: string;
+  personas: string[];
+}
+
+/** Internal: make a user a member of an academy (invites, onboarding, the dev seed). Idempotent. */
+export const addMembership = api(
+  { expose: false, method: "POST", path: "/internal/identity/memberships" },
+  async (req: AddMembershipRequest): Promise<{ id: string }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      return withUser(req.userId, async (em) => {
+        await em.execute("select set_config('app.tenant_id', ?, true)", [
+          fromPublicId("tenant", req.tenantId),
+        ]);
+        const existing = await em.findOne(MembershipRow, {
+          userId: req.userId as never,
+          tenantId: req.tenantId as never,
+        });
+        if (existing) {
+          existing.personas = [...new Set([...existing.personas, ...req.personas])];
+          existing.status = "active";
+          await em.flush();
+          return { id: existing.id };
+        }
+        const row = em.create(MembershipRow, {
+          id: newPublicId("tenantMember"),
+          tenantId: req.tenantId as never,
+          userId: req.userId as never,
+          personas: req.personas,
+          status: "active",
+          lastActiveAt: null,
+          createdAt: new Date(),
+        });
+        await em.flush();
+        return { id: row.id };
+      });
+    }),
+);
+
+interface CreateUserRequest {
+  email: string;
+  name: string;
+  /** A password for the account; null creates a passwordless account (magic link / passkey). */
+  password?: string | null;
+  givenName: string;
+  familyName: string;
+}
+
+/** Internal: create a verified user + person (the dev seed; invites later). Idempotent on email. */
+export const createUser = api(
+  { expose: false, method: "POST", path: "/internal/identity/users" },
+  async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
+    guard(async () => {
+      const email = normalizeEmail(req.email);
+      const found = await db.queryRow<{ id: string; personId: string | null }>`
+        SELECT id, "personId" FROM "user" WHERE email = ${email}`;
+      if (found?.personId)
+        return { userId: toPublicId("user", found.id), personId: found.personId };
+      let uuid = found?.id;
+      if (!uuid && req.password) {
+        const r = await getAuth().api.signUpEmail({
+          body: { email, name: req.name, password: req.password },
+        });
+        uuid = r.user.id;
+      } else if (!uuid) {
+        // Passwordless: the account signs in with a magic link or a passkey.
+        uuid = uuidv7();
+        await db.exec`INSERT INTO "user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+                      VALUES (${uuid}, ${req.name}, ${email}, true, now(), now())`;
+      }
+      const orm = await getOrm();
+      const person = await orm.em.fork().transactional(async (em) => {
+        const p = em.create(PersonRow, {
+          id: newPublicId("person"),
+          givenName: req.givenName,
+          familyName: req.familyName,
+          createdAt: new Date(),
+        });
+        await em.flush();
+        return p;
+      });
+      await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
+      return { userId: toPublicId("user", uuid), personId: person.id };
+    }),
+);

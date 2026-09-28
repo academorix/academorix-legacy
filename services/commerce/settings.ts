@@ -1,0 +1,60 @@
+import {
+  DEFAULT_DUNNING_POLICY,
+  DEFAULT_FREEZE_POLICY,
+  DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
+  DEFAULT_SIBLING_RULE,
+} from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
+
+import type { CommerceSettingsWire } from "./wire";
+
+export type Settings = Omit<CommerceSettingsWire, "can">;
+
+export const DEFAULT_SETTINGS: Settings = {
+  currency: "AED",
+  refundApprovalThreshold: { amountMinor: DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR, currency: "AED" },
+  sibling: { ...DEFAULT_SIBLING_RULE },
+  freeze: { ...DEFAULT_FREEZE_POLICY },
+  dunning: {
+    reminderDays: [...DEFAULT_DUNNING_POLICY.reminderDays],
+    retryDays: [...DEFAULT_DUNNING_POLICY.retryDays],
+    suspendAfterDays: DEFAULT_DUNNING_POLICY.suspendAfterDays,
+  },
+  prorateFirstPeriod: true,
+  maxInstalments: 6,
+  makeUpCreditExpiryDays: 90,
+  invoiceDueDays: 7,
+  numbering: { invoicePrefix: "INV", creditNotePrefix: "CN", orderPrefix: "ORD" },
+};
+
+export async function loadSettings(em: EntityManager): Promise<Settings> {
+  const rows = await em.execute<{ settings: Partial<Settings> }[]>(
+    `SELECT settings FROM commerce_settings`,
+  );
+  return { ...DEFAULT_SETTINGS, ...(rows[0]?.settings ?? {}) };
+}
+
+export async function saveSettings(em: EntityManager, s: Settings): Promise<void> {
+  await em.execute(
+    `INSERT INTO commerce_settings (tenant_id, settings, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
+     ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
+    [JSON.stringify(s)],
+  );
+}
+
+/** Gapless per-tenant document number, taken inside the write's transaction. */
+export async function nextNumber(
+  em: EntityManager,
+  kind: "invoice" | "credit_note" | "order" | "case",
+  prefix: string,
+): Promise<string> {
+  const rows = await em.execute<{ n: string }[]>(
+    `INSERT INTO counters (tenant_id, kind, next)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1)
+     ON CONFLICT (tenant_id, kind) DO UPDATE SET next = counters.next + 1
+     RETURNING next::text AS n`,
+    [kind],
+  );
+  return `${prefix}-${String(rows[0]!.n).padStart(5, "0")}`;
+}

@@ -1,0 +1,41 @@
+# reports
+
+Attendance analytics and the report catalog — revenue, arrears ageing (finance-restricted),
+retention, coach utilisation, occupancy, the enrollment funnel — over READ MODELS built from
+the owners' events in this service's own database (reports never query another service's
+database), CSV export (audited), saved reports and scheduled e-mail digests. Every figure uses
+`@academorix/domain` `reports/*`, the same definitions as the console, mobile and e-mails.
+A caller's reports cover the teams under their grants (a branch manager sees their branch).
+
+| Endpoint              | Method | Path                                      | Auth     | Notes                                                                    |
+| --------------------- | ------ | ----------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| `reportCatalog`       | GET    | `/reports/catalog`                        | yes      | `reports.view`; finance reports locked without `reports.finance`         |
+| `attendanceAnalytics` | GET    | `/reports/attendance`                     | yes      | filters + `groupBy` + `coachStaffId`                                     |
+| `athleteAttendance`   | GET    | `/reports/athletes/:athleteId/attendance` | yes      | streaks, risk, sessions                                                  |
+| `runReport`           | POST   | `/reports/run`                            | yes      | revenue / arrears need `reports.finance`                                 |
+| `exportReport`        | POST   | `/reports/export`                         | yes      | `reports.export`; RFC 4180; audited `report.exported`                    |
+| `ownerSnapshot`       | GET    | `/reports/snapshot`                       | yes      | money tiles null without `reports.finance`                               |
+| `savedReports`        | GET    | `/reports/saved`                          | yes      | own or shared                                                            |
+| `saveReport`          | POST   | `/reports/saved`                          | yes      |                                                                          |
+| `removeSavedReport`   | DELETE | `/reports/saved/:id`                      | yes      | owner (or owner / admin); schedules go with it                           |
+| `reportRecipients`    | GET    | `/reports/recipients`                     | yes      | `reports.export`; staff whose iam grants include `reports.view`          |
+| `reportSchedules`     | GET    | `/reports/schedules`                      | yes      |                                                                          |
+| `saveReportSchedule`  | POST   | `/reports/schedules`                      | yes      | recipients checked in iam (open the report; export for a CSV)            |
+| `previewReportDigest` | GET    | `/reports/schedules/:scheduleId/digest`   | yes      | the digest one recipient would get, over their grants                    |
+| `runDueDigests`       | POST   | `/internal/reports/digests/cron`          | internal | cron `reports-digests`, every 15 min                                     |
+| `runDueDigestsAt`     | POST   | `/internal/reports/digests/run`           | internal | the same at a given instant (tests, catch-up)                            |
+| `sync*` / `ingest*`   | POST   | `/internal/reports/...`                   | internal | read-model backfill + the owners' event payloads (no auth; tenant named) |
+
+**Cron.** `reports-digests` (15 min): due schedules from the global `schedule_index`; each
+recipient's permissions re-checked in iam at send time; one `report-digest-requested` v1 per
+recipient (CSV only when they may export); `lastOutcome` / `nextRunAt` updated.
+
+**Events.** Publishes `report-digest-requested` v1 (notification intent for the
+`report-digest` e-mail) and `audit-recorded`. Subscribes to `attendance-submitted`,
+`session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`,
+`scope-changed`.
+
+**Known gaps (owners' events):** `attendance-submitted` v1 has counts + unexcused absentees
+only, so late / excused / RSVP need `syncRegister` (or a `marks` field in the event);
+`session-changed` has no venue / home-away (`syncSession`); CRM leads have no event yet
+(`syncLead`); staff names + e-mails come through `syncPerson`.

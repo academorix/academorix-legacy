@@ -1,0 +1,18 @@
+# studio — agent notes
+
+- Board content is a versioned document: validate every save with `parseBoardContent`
+  (migrations live in `migrateBoardContent`); a breaking change bumps `BOARD_SCHEMA_VERSION`.
+- Nothing is deleted — archive. Archiving a plan / lineup detaches it from its session.
+- The session link lives on the scheduling event; always change it through
+  `scheduling.setSessionStudio` (studio's `linkEvent`), never by writing scheduling's data.
+- Optimistic locking on boards, drills, plans and lineups: an update without `version` is
+  `invalid_argument`, a stale one `aborted`.
+- Medical data is the coach-safe status only; never store or show clinical detail.
+
+## PII
+
+| Data                                         | Table                          | Class   | Notes                                                    |
+| -------------------------------------------- | ------------------------------ | ------- | -------------------------------------------------------- |
+| Athlete ids on boards / lineups, token labels | `studio_boards`, `lineups`     | pii     | labels are short names ("Adam H."); shown to the team's staff and, when shared, to the athlete / guardian |
+| Coach notes to a player                       | `studio_boards.content`        | internal | shown to that athlete in "My role" when shared          |
+| Medical status + coach-safe note              | `athlete_medical_status`       | special | status words only (available / injured / cleared), from medical's event |

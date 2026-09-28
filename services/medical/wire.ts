@@ -1,0 +1,152 @@
+/*
+ * medical's wire types — field for field with `@academorix/api`'s medical contract and safety's
+ * medical-card part, widened to plain strings (Encore parses these).
+ */
+
+export interface AllergyWire {
+  name: string;
+  severity: string;
+  action: string;
+}
+
+export interface ConditionWire {
+  name: string;
+  notes: string;
+}
+
+export interface ContactWire {
+  name: string;
+  relationship: string;
+  phone: string;
+}
+
+export interface CardFieldsWire {
+  allergies: AllergyWire[];
+  conditions: ConditionWire[];
+  medications: string[];
+  emergencyContacts: ContactWire[];
+  bloodType: string | null;
+}
+
+export interface MedicalCardWire extends CardFieldsWire {
+  athleteId: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface AccessWindowWire {
+  opensAt: string;
+  closesAt: string;
+}
+
+export interface MedicalAccessWire {
+  allowed: boolean;
+  basis: string;
+  reason: string;
+  eventId: string | null;
+  window: AccessWindowWire | null;
+}
+
+export interface MedicalProfileAccessWire extends MedicalAccessWire {
+  scope: string;
+  clinical: boolean;
+}
+
+export interface MedicalCardViewWire {
+  athleteId: string;
+  athleteName: string;
+  access: MedicalAccessWire;
+  /** Null when access is denied — the card never leaves the server then. */
+  card: MedicalCardWire | null;
+  canEdit: boolean;
+}
+
+export interface ImmunisationWire {
+  name: string;
+  givenOn: string | null;
+  dueOn: string | null;
+}
+
+export interface EmergencyPlanWire {
+  summary: string;
+  steps: string[];
+  hospital: string | null;
+}
+
+export interface MedicalProfileWire {
+  card: CardFieldsWire;
+  immunisations: ImmunisationWire[];
+  emergencyPlan: EmergencyPlanWire | null;
+  clinicalNotes: string;
+}
+
+export interface StatusWire {
+  status: string;
+  note: string | null;
+}
+
+export interface ClearanceViewWire {
+  id: string;
+  athleteId: string;
+  kind: string;
+  outcome: string;
+  restrictions: string | null;
+  issuedOn: string;
+  expiresOn: string | null;
+  issuedBy: string;
+  reference: string | null;
+  injuryId: string | null;
+  recordedAt: string;
+  issuedByName: string;
+  injuryLabel: string | null;
+}
+
+export interface InjuryWire {
+  id: string;
+  athleteId: string;
+  label: string;
+  occurredOn: string;
+  incidentId: string | null;
+  status: string;
+  resolvedBy: string | null;
+  resolvedOn: string | null;
+  recordedBy: string;
+}
+
+export interface MedicalProfileViewWire {
+  athleteId: string;
+  athleteName: string;
+  access: MedicalProfileAccessWire;
+  profile: MedicalProfileWire | null;
+  status: StatusWire;
+  clearance: string;
+  clearances: ClearanceViewWire[];
+  injuries: InjuryWire[];
+  canEditProfile: boolean;
+  canManageClearances: boolean;
+}
+
+export interface MedicalRosterRowWire {
+  athleteId: string;
+  name: string;
+  teamName: string | null;
+  clearance: string;
+  clearanceExpiresOn: string | null;
+  status: StatusWire;
+  openInjuries: number;
+  immunisationsDue: number | null;
+  severeAllergy: boolean | null;
+}
+
+export interface MedicalRosterWire {
+  rows: MedicalRosterRowWire[];
+  counts: { injured: number; cleared: number; clearanceExpired: number; noClearance: number };
+  clinical: boolean;
+}
+
+export interface TeamMedicalStatusWire {
+  athleteId: string;
+  name: string;
+  status: StatusWire;
+  clearance: string;
+}

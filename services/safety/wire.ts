@@ -1,0 +1,460 @@
+/*
+ * safety's wire types — field for field with `@academorix/api`'s safety contract, widened to
+ * plain strings / arrays (Encore parses these). `lib/contracts.test.ts` checks the fit.
+ */
+
+export interface SessionRefWire {
+  id: string;
+  title: string;
+  teamName: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+}
+
+export interface TimelineStepWire {
+  stage: string;
+  label: string;
+  state: string;
+  at: string | null;
+  note: string | null;
+}
+
+export interface SessionTrackerWire {
+  athleteId: string;
+  athleteName: string;
+  session: SessionRefWire | null;
+  stage: string | null;
+  steps: TimelineStepWire[];
+  pickedUpBy: string | null;
+}
+
+export interface AutonomyCapabilitiesWire {
+  level: string;
+  ownLogin: boolean;
+  seeOwnProgress: boolean;
+  selfRsvp: boolean;
+}
+
+export interface FamilySafetyChildWire {
+  athleteId: string;
+  name: string;
+  photoUrl: string | null;
+  age: number;
+  autonomy: AutonomyCapabilitiesWire;
+  tracker: SessionTrackerWire;
+  liveCodes: number;
+  incidentsAwaitingSignOff: number;
+  inTeamPhotos: boolean;
+}
+
+export interface FamilySafetyWire {
+  children: FamilySafetyChildWire[];
+  openAlerts: number;
+}
+
+export interface PickupPersonWire {
+  id: string;
+  athleteId: string;
+  name: string;
+  relationship: string;
+  phone: string | null;
+  photoRef: string | null;
+  isGuardian: boolean;
+  validFrom: string;
+  validUntil: string | null;
+  days: number[] | null;
+  addedBy: string;
+  addedAt: string;
+  revokedAt: string | null;
+  state: string;
+}
+
+export interface PickupCodeWire {
+  /** The 6 digits on the issuing response only; afterwards a mask ("••••42"). */
+  code: string;
+  /** The code's id — used to cancel it (the digits are never stored). */
+  codeId?: string;
+  athleteId: string;
+  authorisationId: string | null;
+  issuedBy: string;
+  issuedAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  cancelledAt: string | null;
+  state: string;
+  forName: string | null;
+}
+
+export interface PickupEventWire {
+  id: string;
+  athleteId: string;
+  eventId: string | null;
+  outcome: string;
+  method: string;
+  collectorName: string;
+  authorisationId: string | null;
+  code: string | null;
+  verifiedBy: string;
+  at: string;
+  reason: string;
+  verifiedByName: string;
+  eventTitle: string | null;
+}
+
+export interface PickupPolicyWire {
+  requireCodeForNonGuardians: boolean;
+  codeTtlMinutes: number;
+  alertUserId: string | null;
+}
+
+export interface PickupOverviewWire {
+  athleteId: string;
+  athleteName: string;
+  people: PickupPersonWire[];
+  codes: PickupCodeWire[];
+  history: PickupEventWire[];
+  policy: PickupPolicyWire;
+}
+
+export interface ConsentStateWire {
+  granted: boolean;
+  at: string | null;
+  byName: string | null;
+}
+
+export interface ConsentSetWire {
+  photo: ConsentStateWire;
+  video: ConsentStateWire;
+  medical_sharing: ConsentStateWire;
+  data_sharing: ConsentStateWire;
+  marketing: ConsentStateWire;
+}
+
+export interface ConsentEntryWire {
+  id: string;
+  athleteId: string;
+  kind: string;
+  granted: boolean;
+  by: string;
+  byName: string;
+  at: string;
+  note: string | null;
+}
+
+export interface ConsentCenterWire {
+  athleteId: string;
+  athleteName: string;
+  current: ConsentSetWire;
+  history: ConsentEntryWire[];
+}
+
+export interface AccessLogEntryWire {
+  id: string;
+  athleteId: string;
+  actorUserId: string;
+  actorName: string;
+  actorRole: string;
+  resource: string;
+  action: string;
+  at: string;
+  reason: string;
+  eventId: string | null;
+}
+
+export interface AccessSummaryRowWire {
+  actorUserId: string;
+  actorName: string;
+  actorRole: string;
+  count: number;
+  lastAt: string;
+  resources: string[];
+}
+
+export interface AccessLogWire {
+  athleteId: string;
+  athleteName: string;
+  entries: AccessLogEntryWire[];
+  summary: AccessSummaryRowWire[];
+}
+
+export interface AdminAccessLogRowWire extends AccessLogEntryWire {
+  athleteName: string;
+}
+
+export interface RtpStageDoneWire {
+  stage: string;
+  at: string;
+  by: string;
+}
+
+export interface RtpWire {
+  incidentId: string;
+  athleteId: string;
+  startedAt: string;
+  completed: RtpStageDoneWire[];
+  medicalClearance: { by: string; at: string; reference: string } | null;
+  status: {
+    current: string;
+    index: number;
+    canAdvance: boolean;
+    blockedReason: string | null;
+    cleared: boolean;
+    nextEligibleAt: string;
+  };
+}
+
+export interface IncidentWire {
+  id: string;
+  athleteId: string;
+  eventId: string | null;
+  kind: string;
+  occurredAt: string;
+  location: string;
+  bodyPart: string | null;
+  description: string;
+  firstAidGiven: string;
+  suspectedConcussion: boolean;
+  outcome: string;
+  reportedBy: string;
+  reportedByName: string;
+  reportedAt: string;
+  status: string;
+  signOff: {
+    by: string;
+    byName: string;
+    at: string;
+    agreed: boolean;
+    comment: string | null;
+  } | null;
+  athleteName: string;
+  eventTitle: string | null;
+  rtp: RtpWire | null;
+  canSignOff: boolean;
+}
+
+export interface EmergencyAlertWire {
+  id: string;
+  kind: string;
+  title: string;
+  message: string;
+  sentAt: string;
+  sentByName: string;
+  closedAt: string | null;
+  athleteNames: string[];
+  myAck: { at: string; status: string } | null;
+}
+
+export interface RatioRuleWire {
+  id: string;
+  label: string;
+  underAge: number | null;
+  athletesPerStaff: number;
+  minStaff: number;
+}
+
+export interface RatioCheckWire {
+  ok: boolean;
+  blocksStart: boolean;
+  rule: RatioRuleWire | null;
+  staffCount: number;
+  athleteCount: number;
+  requiredStaff: number;
+  shortBy: number;
+  ratioLabel: string;
+  message: string;
+}
+
+export interface MedicalAccessWire {
+  allowed: boolean;
+  basis: string;
+  reason: string;
+  eventId: string | null;
+  window: { opensAt: string; closesAt: string } | null;
+}
+
+export interface SafetyPickupOptionWire {
+  authorisationId: string;
+  name: string;
+  relationship: string;
+  isGuardian: boolean;
+  photoRef: string | null;
+  state: string;
+}
+
+export interface SafetyRosterRowWire {
+  athleteId: string;
+  name: string;
+  photoUrl: string | null;
+  stage: string | null;
+  pickedUpBy: string | null;
+  hasMedicalAlert: boolean;
+  mediaConsent: boolean;
+  declined: boolean;
+  pickupList: SafetyPickupOptionWire[];
+}
+
+export interface SessionStaffRowWire {
+  staffId: string;
+  name: string;
+  verified: boolean;
+  blockedReason: string | null;
+}
+
+export interface SessionSafetyWire {
+  session: SessionRefWire;
+  ratio: RatioCheckWire;
+  staff: SessionStaffRowWire[];
+  roster: SafetyRosterRowWire[];
+  medical: MedicalAccessWire;
+  canStart: boolean;
+  started: boolean;
+  activeAlerts: EmergencyAlertWire[];
+}
+
+export interface VerifyPickupResultWire {
+  outcome: string;
+  reason: string;
+  athleteId: string | null;
+  athleteName: string | null;
+  collector: { name: string; relationship: string; photoRef: string | null } | null;
+  pickupEvent: PickupEventWire | null;
+  alerted: boolean;
+}
+
+export interface ConcernReceiptWire {
+  reference: string;
+  routedTo: string;
+}
+
+export interface SafeguardingNoteWire {
+  at: string;
+  by: string;
+  byName: string;
+  text: string;
+  status: string | null;
+}
+
+export interface SafeguardingCaseRowWire {
+  id: string;
+  reference: string;
+  athleteId: string;
+  athleteName: string;
+  category: string;
+  severity: string;
+  status: string;
+  raisedByName: string;
+  raisedAt: string;
+  assignedToName: string | null;
+  triageDueAt: string;
+  overdue: boolean;
+}
+
+export interface SafeguardingCaseDetailWire extends SafeguardingCaseRowWire {
+  summary: string;
+  notes: SafeguardingNoteWire[];
+  readers: { userId: string; name: string }[];
+  allowedTransitions: string[];
+}
+
+export interface SafeguardingQueueWire {
+  queue: SafeguardingCaseRowWire[];
+  closed: SafeguardingCaseRowWire[];
+  dslNames: string[];
+}
+
+export interface CredentialCellWire {
+  kind: string;
+  status: string;
+  expiresOn: string | null;
+  issuer: string | null;
+  referenceLast4: string | null;
+}
+
+export interface CredentialRowWire {
+  staffId: string;
+  name: string;
+  title: string;
+  verified: boolean;
+  assignmentBlocked: string | null;
+  credentials: CredentialCellWire[];
+  teams: string[];
+}
+
+export interface CredentialBoardWire {
+  rows: CredentialRowWire[];
+  counts: { verified: number; expiring: number; blocked: number };
+  kinds: string[];
+}
+
+export interface AutonomyPolicyWire {
+  region: string;
+  bands: { fromAge: number; level: string }[];
+}
+
+export interface SafetySettingsWire {
+  ratioRules: RatioRuleWire[];
+  pickupPolicy: PickupPolicyWire;
+  autonomy: AutonomyPolicyWire[];
+  leadOptions: { userId: string; name: string }[];
+  dslNames: string[];
+  ratioPreview: { session: SessionRefWire; ratio: RatioCheckWire }[];
+}
+
+export interface ConsentReportRowWire {
+  athleteId: string;
+  athleteName: string;
+  teamName: string | null;
+  current: ConsentSetWire;
+}
+
+export interface ConsentReportWire {
+  rows: ConsentReportRowWire[];
+  totals: {
+    photo: { granted: number; total: number };
+    video: { granted: number; total: number };
+    medical_sharing: { granted: number; total: number };
+    data_sharing: { granted: number; total: number };
+    marketing: { granted: number; total: number };
+  };
+}
+
+export interface EmergencyRecipientWire {
+  userId: string;
+  name: string;
+  role: string;
+  athleteIds: string[];
+  ack: { at: string; status: string; note: string | null } | null;
+}
+
+export interface RollCallWire {
+  total: number;
+  acknowledged: number;
+  needHelp: number;
+  pending: EmergencyRecipientWire[];
+  rate: number;
+}
+
+export interface EmergencyBroadcastWire {
+  id: string;
+  kind: string;
+  title: string;
+  message: string;
+  eventIds: string[];
+  sentBy: string;
+  sentByName: string;
+  sentAt: string;
+  recipients: EmergencyRecipientWire[];
+  closedAt: string | null;
+  rollCall: RollCallWire;
+  sessions: SessionRefWire[];
+}
+
+export interface EmergencyCandidateWire {
+  session: SessionRefWire;
+  recipients: number;
+}
+
+export interface AdminPickupEventWire extends PickupEventWire {
+  athleteName: string;
+}

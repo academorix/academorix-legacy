@@ -1,0 +1,215 @@
+import {
+  ACADEMORIX_SCOPE_TYPES,
+  BUSINESS_TYPES,
+  scopeLabelFromName,
+  type BusinessType,
+} from "@academorix/domain";
+import { newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { api, APIError } from "encore.dev/api";
+import { CronJob } from "encore.dev/cron";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
+import { getOrm } from "./orm";
+import { activateNode, publishScope } from "./tree";
+
+/*
+ * Internal endpoints (expose: false): callable only from other services in this app.
+ */
+
+interface ResolveScopeRequest {
+  scopeId: string;
+}
+interface ResolvedScope {
+  id: string;
+  type: string;
+  path: string;
+  status: string;
+}
+
+/** A node of the caller's tenant (for services that denormalise scope_path). notFound across tenants. */
+export const resolveScope = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/resolve-scope" },
+  async (req: ResolveScopeRequest): Promise<ResolvedScope> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const n = await em.findOne(ScopeRow, { id: req.scopeId as never });
+        if (!n || n.status === "archived") throw APIError.notFound("scope not found");
+        return { id: n.id, type: n.type, path: n.path, status: n.status };
+      });
+    }),
+);
+
+interface TenantSummariesRequest {
+  ids: string[];
+}
+export interface TenantSummary {
+  id: string;
+  name: string;
+  slug: string;
+  logoUrl: string | null;
+  brandColor: string;
+  status: string;
+}
+
+/** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
+export const tenantSummaries = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/tenant-summaries" },
+  async (req: TenantSummariesRequest): Promise<{ tenants: TenantSummary[] }> =>
+    guard(async () => {
+      if (req.ids.length === 0) return { tenants: [] };
+      const orm = await getOrm();
+      return withGlobal(orm, async (em) => {
+        const rows = await em.find(TenantRow, { id: { $in: req.ids.slice(0, 200) as never[] } });
+        return {
+          tenants: rows.map((t) => ({
+            id: t.id,
+            name: t.name,
+            slug: t.slug,
+            logoUrl: t.logoUrl ?? null,
+            brandColor: t.brandColor,
+            status: t.status,
+          })),
+        };
+      });
+    }),
+);
+
+export interface ProvisionTenantRequest {
+  /** Existing account, or null to create one named `accountName`. */
+  accountId: string | null;
+  accountName: string;
+  slug: string;
+  name: string;
+  businessType: string;
+  brandColor: string;
+  reportingCurrency: string;
+  sports: { sportKey: string; enabled: boolean }[];
+  flags: Record<string, boolean>;
+  scopeConfig: {
+    enabled: string[];
+    labels?: Record<string, { label?: string; pluralLabel?: string }>;
+  };
+  /** Root label; defaults to the slug. */
+  rootLabel?: string;
+}
+
+export interface ProvisionedTenant {
+  accountId: string;
+  tenantId: string;
+  rootScopeId: string;
+  rootPath: string;
+}
+
+/**
+ * Create an academy: account (optional), tenant row, scope levels and the root node.
+ * Internal only — signup / onboarding and the dev seed drive it.
+ */
+export const provisionTenant = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/provision" },
+  async (req: ProvisionTenantRequest): Promise<ProvisionedTenant> =>
+    guard(async () => {
+      if (!BUSINESS_TYPES[req.businessType as BusinessType])
+        throw APIError.invalidArgument("unknown business type");
+      if (!/^[a-z0-9][a-z0-9-]{1,40}$/.test(req.slug))
+        throw APIError.invalidArgument("invalid slug");
+      const orm = await getOrm();
+      const now = new Date();
+      const { accountId, tenantId } = await withGlobal(orm, async (em) => {
+        if (await em.findOne(TenantRow, { slug: req.slug }))
+          throw APIError.alreadyExists("slug taken");
+        let accountId = req.accountId;
+        if (!accountId) {
+          const acc = em.create(AccountRow, {
+            id: newPublicId("account"),
+            name: req.accountName,
+            createdAt: now,
+          });
+          accountId = acc.id;
+          await em.flush();
+        } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
+          throw APIError.notFound("account not found");
+        const t = em.create(TenantRow, {
+          id: newPublicId("tenant"),
+          accountId: accountId as never,
+          slug: req.slug,
+          name: req.name,
+          businessType: req.businessType,
+          logoUrl: null,
+          brandColor: req.brandColor,
+          reportingCurrency: req.reportingCurrency,
+          sports: req.sports,
+          flags: req.flags,
+          status: "active",
+          createdAt: now,
+        });
+        await em.flush();
+        return { accountId, tenantId: t.id as string };
+      });
+      const root = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        em.create(ScopeConfigRow, {
+          tenantId: tenantId as never,
+          enabled: req.scopeConfig.enabled,
+          labels: req.scopeConfig.labels ?? {},
+          updatedAt: now,
+        });
+        const node = em.create(ScopeRow, {
+          id: newPublicId("scope"),
+          tenantId: tenantId as never,
+          type: ACADEMORIX_SCOPE_TYPES.root.key,
+          name: req.name,
+          path: req.rootLabel ?? scopeLabelFromName(req.slug.replace(/-/g, "_")),
+          parentId: null,
+          status: "active",
+          createdAt: now,
+          updatedAt: now,
+        });
+        await em.flush();
+        return node;
+      });
+      await publishScope(tenantId, root, "created");
+      return { accountId, tenantId, rootScopeId: root.id, rootPath: root.path };
+    }),
+);
+
+/** Nodes stuck in `provisioning` longer than this are reconciled. */
+const STUCK_MS = 2 * 60 * 1000;
+
+/** Reconcile nodes left in `provisioning` (a crash between create and activate). */
+export const reconcileProvisioning = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/reconcile-provisioning" },
+  async (): Promise<{ activated: number }> =>
+    guard(async () => {
+      const orm = await getOrm();
+      const tenantIds = await withGlobal(orm, async (em) =>
+        (await em.find(TenantRow, {}, { fields: ["id"] })).map((t) => t.id as string),
+      );
+      let activated = 0;
+      for (const tenantId of tenantIds) {
+        const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+          const stuck = await em.find(ScopeRow, {
+            status: "provisioning",
+            createdAt: { $lt: new Date(Date.now() - STUCK_MS) },
+          });
+          const out = [];
+          for (const n of stuck) {
+            const a = await activateNode(em, n.id);
+            if (a) out.push(a);
+          }
+          return out;
+        });
+        for (const n of done) await publishScope(tenantId, n, "activated");
+        activated += done.length;
+      }
+      return { activated };
+    }),
+);
+
+export const _reconcile = new CronJob("tenancy-reconcile-provisioning", {
+  title: "Activate scope nodes stuck in provisioning",
+  every: "5m",
+  endpoint: reconcileProvisioning,
+});

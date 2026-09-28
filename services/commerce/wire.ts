@@ -1,0 +1,430 @@
+/*
+ * commerce wire types. Field-for-field with the @academorix/domain / @academorix/api commerce
+ * contract where a type is shared (checked in lib/contracts.test.ts); ids are public prefixed
+ * ids, money is integer minor units + ISO currency, dates are ISO strings.
+ */
+
+export interface Money {
+  amountMinor: number;
+  currency: string;
+}
+
+export interface InvoiceLineWire {
+  description: string;
+  quantity: number;
+  unit: Money;
+  total: Money;
+}
+
+export interface InvoiceWire {
+  id: string;
+  number: string;
+  membershipId: string | null;
+  athleteId: string | null;
+  payerUserId: string;
+  status: string;
+  issuedOn: string;
+  dueOn: string;
+  lines: InvoiceLineWire[];
+  subtotal: Money;
+  discount: Money;
+  tax: Money;
+  total: Money;
+  /** Derived: total − payments posted to the ledger for this invoice. */
+  amountDue: Money;
+  paidOn: string | null;
+  scopeId: string;
+  orderId: string | null;
+  issuerEntityId: string | null;
+  rateBps: number;
+}
+
+export interface OrderLineWire {
+  id: string;
+  productId: string | null;
+  kind: string;
+  description: string;
+  variant: string | null;
+  athleteId: string | null;
+  quantity: number;
+  unit: Money;
+  discount: Money;
+  net: Money;
+  tax: Money;
+  returnWindowDays: number | null;
+}
+
+export interface QuotedLineWire extends OrderLineWire {
+  discountLabel: string | null;
+}
+
+export interface OrderStatusChangeWire {
+  status: string;
+  at: string;
+  byUserId: string | null;
+  note: string | null;
+}
+
+export interface OrderWire {
+  id: string;
+  number: string;
+  payerUserId: string;
+  scopeId: string;
+  status: string;
+  lines: OrderLineWire[];
+  currency: string;
+  subtotal: Money;
+  discount: Money;
+  tax: Money;
+  total: Money;
+  /** Derived from the ledger (wallet / card / desk payments, processed refunds). */
+  paidFromWallet: Money;
+  paidByCard: Money;
+  paidAtDesk?: Money;
+  refunded: Money;
+  discountIds: string[];
+  promoCode: string | null;
+  invoiceId: string | null;
+  createdAt: string;
+  createdByUserId: string;
+  paidOn: string | null;
+  fulfilledOn: string | null;
+  history: OrderStatusChangeWire[];
+}
+
+export interface OrderViewWire extends OrderWire {
+  /** Still refundable: paid − refunds that aren't rejected. */
+  refundable: Money;
+  timeline: { status: string; state: string; at: string | null }[];
+  invoice: InvoiceWire | null;
+  can: {
+    pay: boolean;
+    requestRefund: boolean;
+    requestReturn: boolean;
+    transitions: string[];
+    issueRefund: boolean;
+    takePayment: boolean;
+  };
+}
+
+export interface CreditNoteWire {
+  id: string;
+  number: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  refundId: string;
+  issuedOn: string;
+  reason: string;
+  net: Money;
+  tax: Money;
+  total: Money;
+  issuerEntityId: string | null;
+}
+
+export interface RefundWire {
+  id: string;
+  orderId: string | null;
+  invoiceId: string | null;
+  returnId: string | null;
+  payerUserId: string;
+  amount: Money;
+  destination: string;
+  reason: string;
+  note: string;
+  status: string;
+  requestedByUserId: string;
+  requestedBy: string;
+  requestedAt: string;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  processedAt: string | null;
+  creditNoteId: string | null;
+}
+
+export interface RefundViewWire extends RefundWire {
+  creditNote: CreditNoteWire | null;
+  overThreshold: boolean;
+  can: { decide: boolean; blocker: string | null };
+}
+
+export interface CreditGrantWire {
+  id: string;
+  payerUserId: string;
+  source: string;
+  amountMinor: number;
+  currency: string;
+  grantedAt: string;
+  expiresOn: string | null;
+  reason: string;
+  grantedBy: string | null;
+}
+
+export interface WalletGrantWire extends CreditGrantWire {
+  remainingMinor: number;
+  expired: boolean;
+  expiringSoon: boolean;
+}
+
+export interface WalletHistoryRowWire {
+  id: string;
+  at: string;
+  kind: string;
+  description: string;
+  amount: Money;
+  balanceAfter: Money;
+  source: string | null;
+  expiresOn: string | null;
+}
+
+export interface WalletViewWire {
+  balance: Money;
+  usable: Money;
+  grants: WalletGrantWire[];
+  history: WalletHistoryRowWire[];
+}
+
+export interface SavedPaymentMethodWire {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  provider: string;
+  providerRef: string;
+  autopay: boolean;
+  addedAt: string;
+}
+
+export interface PaymentResultWire {
+  invoice: InvoiceWire;
+  fromWallet: Money;
+  byCard: Money;
+  walletBalance: Money;
+  /** The card part: a Stripe PaymentIntent the device confirms; settled by the webhook. */
+  paymentIntent: { id: string; providerRef: string; clientSecret: string | null; status: string } | null;
+}
+
+export interface ReturnWire {
+  id: string;
+  orderId: string;
+  lineId: string;
+  payerUserId: string;
+  itemName: string;
+  quantity: number;
+  reason: string;
+  resolution: string;
+  exchangeVariant: string | null;
+  note: string;
+  status: string;
+  requestedAt: string;
+  windowEndsOn: string;
+  history: { status: string; at: string; byUserId: string | null; note: string | null }[];
+  refundId: string | null;
+}
+
+export interface DisputeWire {
+  id: string;
+  providerRef: string;
+  orderId: string | null;
+  invoiceId: string | null;
+  payerUserId: string;
+  amount: Money;
+  reason: string;
+  status: string;
+  openedAt: string;
+  evidenceDueBy: string;
+  evidence: { kind: string; name: string; addedAt: string; addedByUserId: string }[];
+  submittedAt: string | null;
+  closedAt: string | null;
+}
+
+export interface CaseNoteWire {
+  at: string;
+  byUserId: string;
+  body: string;
+  internal: boolean;
+}
+
+export interface CaseOutcomeWire {
+  kind: string;
+  amount: Money | null;
+  summary: string;
+}
+
+export interface CaseWire {
+  id: string;
+  number: string;
+  payerUserId: string;
+  athleteId: string | null;
+  orderId: string | null;
+  category: string;
+  priority: string;
+  subject: string;
+  description: string;
+  status: string;
+  openedAt: string;
+  slaDueAt: string;
+  assigneeUserId: string | null;
+  notes: CaseNoteWire[];
+  outcome: CaseOutcomeWire | null;
+  resolvedAt: string | null;
+}
+
+export interface DiscountWire {
+  id: string;
+  name: string;
+  code: string | null;
+  kind: string;
+  value: number;
+  currency: string | null;
+  appliesTo: string[];
+  validFrom: string | null;
+  validUntil: string | null;
+  maxRedemptions: number | null;
+  redemptions: number;
+  perPayerLimit: number | null;
+  minSubtotalMinor: number;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface InstalmentWire {
+  n: number;
+  dueOn: string;
+  amount: Money;
+  status: string;
+  paidOn: string | null;
+}
+
+export interface PaymentPlanWire {
+  id: string;
+  payerUserId: string;
+  invoiceId: string | null;
+  orderId: string | null;
+  description: string;
+  total: Money;
+  instalments: InstalmentWire[];
+  autopay: boolean;
+  paymentMethodId: string | null;
+  status: string;
+  createdAt: string;
+}
+
+export interface ProductWire {
+  id: string;
+  kind: string;
+  name: string;
+  description: string;
+  price: Money;
+  returnWindowDays: number | null;
+  variants: string[];
+  sessions: number | null;
+  active: boolean;
+}
+
+export interface MembershipWire {
+  id: string;
+  athleteId: string;
+  payerUserId: string;
+  planName: string;
+  price: Money;
+  cadence: string;
+  status: string;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  nextBillOn: string | null;
+  siblingDiscountBps: number;
+}
+
+export interface BulkResultWire {
+  ok: string[];
+  failed: { id: string; message: string }[];
+}
+
+export interface LedgerSummaryWire {
+  currency: string;
+  accounts: { account: string; balance: Money }[];
+  /** Sum of every account — always 0 (checked by the database at commit). */
+  net: Money;
+  transactions: number;
+}
+
+export interface TaxRegimeWire {
+  country: string;
+  name: string;
+  rateBps: number;
+  taxNumberLabel: string;
+  eInvoicing: string | null;
+}
+
+export interface ZatcaPreviewWire {
+  ready: boolean;
+  missing: string[];
+  /** ZatcaInvoiceData (UBL fields + QR TLV); null when the issuer isn't a KSA entity. */
+  data: ZatcaDataWire | null;
+}
+
+export interface ZatcaDataWire {
+  uuid: string;
+  number: string;
+  kind: string;
+  typeCode: number;
+  transactionCode: string;
+  issueDate: string;
+  issueTime: string;
+  icv: number;
+  previousInvoiceHash: string;
+  currency: string;
+  seller: ZatcaPartyWire;
+  buyer: ZatcaPartyWire | null;
+  billingReference: { invoiceNumber: string; reason: string } | null;
+  lines: {
+    id: number;
+    name: string;
+    quantity: number;
+    unitPrice: string;
+    netAmount: string;
+    vatRate: string;
+    vatAmount: string;
+    vatCategory: string;
+  }[];
+  totals: { net: string; vat: string; total: string };
+  qr: string;
+}
+
+export interface ZatcaPartyWire {
+  name: string;
+  vatNumber: string | null;
+  crNumber: string | null;
+  address: {
+    street: string;
+    buildingNumber: string;
+    district: string;
+    city: string;
+    postalCode: string;
+    country: string;
+    additionalNumber?: string;
+  } | null;
+}
+
+export interface CommerceSettingsWire {
+  currency: string;
+  refundApprovalThreshold: Money;
+  sibling: { secondChildBps: number; thirdPlusBps: number };
+  freeze: {
+    minDays: number;
+    maxDays: number;
+    maxDaysPerYear: number;
+    noticeDays: number;
+  };
+  dunning: { reminderDays: number[]; retryDays: number[]; suspendAfterDays: number };
+  prorateFirstPeriod: boolean;
+  maxInstalments: number;
+  makeUpCreditExpiryDays: number | null;
+  /** Days an issued invoice is due after issue. */
+  invoiceDueDays: number;
+  numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  can: { edit: boolean };
+}

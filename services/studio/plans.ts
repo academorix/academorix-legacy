@@ -1,0 +1,201 @@
+import { PlanContentSchema } from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { scheduling } from "~encore/clients";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { PlanRow } from "./entities";
+import { getOrm } from "./orm";
+import {
+  canEditItem,
+  canEditTeam,
+  canReadItem,
+  checkVersion,
+  planSummary,
+  planView,
+  requireStaff,
+  sessionRef,
+  teamOr404,
+  teams,
+} from "./shared";
+import type { PlanBlockWire, StudioPlanSummaryWire, StudioPlanViewWire } from "./wire";
+
+/** Session plans the caller can read (optionally one team's). */
+export const studioPlans = api(
+  { expose: true, auth: true, method: "GET", path: "/studio/plans" },
+  async (q: { teamId?: Query<"teamId"> }): Promise<{ plans: StudioPlanSummaryWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const all = await teams();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const rows = await em.find(
+          PlanRow,
+          { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
+          { orderBy: { updatedAt: "desc" }, limit: 200 },
+        );
+        return {
+          plans: rows
+            .filter((p) =>
+              canReadItem(a, {
+                teamId: p.teamId ?? null,
+                scopePath: p.scopePath ?? null,
+                ownerUserId: p.ownerUserId,
+              }),
+            )
+            .map((p) => planSummary(p, p.teamId ? (all.get(p.teamId) ?? null) : null)),
+        };
+      });
+    }),
+);
+
+/** One plan, with its attached session. */
+export const studioPlan = api(
+  { expose: true, auth: true, method: "GET", path: "/studio/plans/:id" },
+  async (q: { id: string }): Promise<StudioPlanViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const orm = await getOrm();
+      const p = await withTenant(orm, a, (em) =>
+        em.findOne(PlanRow, { id: q.id as never, archivedAt: null }),
+      );
+      if (
+        !p ||
+        !canReadItem(a, {
+          teamId: p.teamId ?? null,
+          scopePath: p.scopePath ?? null,
+          ownerUserId: p.ownerUserId,
+        })
+      )
+        throw APIError.notFound("session plan not found");
+      const t = p.teamId ? ((await teams()).get(p.teamId) ?? null) : null;
+      return planView(a, p, t, await sessionRef(p.eventId));
+    }),
+);
+
+interface SavePlanRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id?: string;
+  title: string;
+  sportKey: string;
+  teamId: string | null;
+  objectives: string;
+  blocks: PlanBlockWire[];
+  version?: number;
+}
+
+/** Create or update a plan (optimistic lock). Attaching to a session is `attachToSession`. */
+export const saveStudioPlan = api(
+  { expose: true, auth: true, method: "POST", path: "/studio/plans" },
+  async (req: SavePlanRequest): Promise<StudioPlanViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requireStaff(a);
+      const title = req.title.trim();
+      if (title.length < 2 || title.length > 80)
+        throw APIError.invalidArgument("give the plan a title");
+      const parsed = PlanContentSchema.safeParse({
+        objectives: req.objectives,
+        blocks: req.blocks,
+      });
+      if (!parsed.success)
+        throw APIError.invalidArgument(parsed.error.issues[0]?.message ?? "the plan isn't valid");
+      if (new Set(parsed.data.blocks.map((b) => b.id)).size !== parsed.data.blocks.length)
+        throw APIError.invalidArgument("two blocks share an id");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveStudioPlan", key: req.idempotencyKey },
+        async () => {
+          const t = req.teamId ? await teamOr404(a, req.teamId) : null;
+          if (t && t.sportKey !== req.sportKey)
+            throw APIError.invalidArgument("the plan's sport must match the team's");
+          const orm = await getOrm();
+          const now = new Date();
+          const p = await withTenant(orm, a, async (em) => {
+            if (req.id) {
+              const p = await em.findOne(PlanRow, { id: req.id as never, archivedAt: null });
+              if (
+                !p ||
+                !canReadItem(a, {
+                  teamId: p.teamId ?? null,
+                  scopePath: p.scopePath ?? null,
+                  ownerUserId: p.ownerUserId,
+                })
+              )
+                throw APIError.notFound("session plan not found");
+              if (
+                !canEditItem(a, {
+                  teamId: p.teamId ?? null,
+                  scopePath: p.scopePath ?? null,
+                  ownerUserId: p.ownerUserId,
+                })
+              )
+                throw APIError.permissionDenied("you can't edit this plan");
+              if (t && !canEditTeam(a, t))
+                throw APIError.permissionDenied("you can't move a plan to that team");
+              if (p.eventId && (t?.id ?? null) !== (p.teamId ?? null))
+                throw APIError.failedPrecondition(
+                  "detach the plan from its session before changing team",
+                );
+              checkVersion(p, req.version, "plan");
+              Object.assign(p, {
+                title,
+                sportKey: req.sportKey,
+                teamId: t?.id ?? null,
+                scopePath: t?.scopePath ?? null,
+                content: parsed.data,
+                version: p.version + 1,
+                updatedAt: now,
+              });
+              await em.flush();
+              return p;
+            }
+            if (t && !canEditTeam(a, t))
+              throw APIError.permissionDenied("you can't plan for this team");
+            const p = em.create(PlanRow, {
+              id: newPublicId("sessionPlan"),
+              tenantId: a.tenantID as never,
+              teamId: t?.id ?? null,
+              scopePath: t?.scopePath ?? null,
+              title,
+              sportKey: req.sportKey,
+              eventId: null,
+              ownerUserId: a.userID as never,
+              content: parsed.data as unknown as Record<string, unknown>,
+              version: 1,
+              updatedAt: now,
+              archivedAt: null,
+            });
+            await em.flush();
+            return p;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "session_plan.saved",
+            scopePath: p.scopePath ?? a.grantedPaths[0] ?? "root",
+            target: { type: "session_plan", id: p.id, label: p.title },
+            changes: [{ field: "version", after: p.version, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return planView(a, p, t, await sessionRef(p.eventId));
+        },
+      );
+    }),
+);
+
+/** Mirror an attachment onto the scheduling event (scheduling owns the field). */
+export async function linkEvent(
+  kind: "plan" | "lineup",
+  id: string,
+  from: string | null,
+  to: string | null,
+  teamId: string | null,
+) {
+  if (from && from !== to) await scheduling.setSessionStudio({ eventId: from, kind, id: null });
+  if (to) await scheduling.setSessionStudio({ eventId: to, kind, id, teamId });
+}

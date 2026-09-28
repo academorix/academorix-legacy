@@ -1,0 +1,22 @@
+# identity — agent notes
+
+- Better Auth authenticates; it never decides the tenant. Only `switchTenant` writes
+  `session.activeTenantId`, and only after `membershipOf()`.
+- `user`, `session`, `account`, `verification`, `jwks`, `passkey`, `twoFactor` and `persons`
+  are global by design (credentials are not tenant data). `memberships` has RLS with two keys:
+  the active tenant or the row's own user (`withUser`, from AuthData).
+- Regenerate `migrations/1_better_auth.up.sql` with `better-auth/db/migration`'s
+  `getMigrations()` whenever the plugin set changes, as a NEW migration.
+- Never log a magic link, token, OTP or password.
+
+## PII
+
+| Data                                                 | Table              | Class        | Notes                                                          |
+| ---------------------------------------------------- | ------------------ | ------------ | -------------------------------------------------------------- |
+| Name, email                                          | `user`             | pii          | the user themselves; staff through memberships                 |
+| Password hash                                        | `account.password` | secret       | never read outside Better Auth                                 |
+| Session tokens, IP, user agent                       | `session`          | secret / pii | never returned except the bearer token to its owner            |
+| TOTP secret, backup codes                            | `twoFactor`        | secret       |                                                                |
+| Passkey public keys                                  | `passkey`          | internal     |                                                                |
+| Given / family name                                  | `persons`          | pii          | cross-academy person; read by its user or through a membership |
+| Memberships (who belongs to which academy, personas) | `memberships`      | internal     | the user and the academy's staff                               |

@@ -1,0 +1,244 @@
+/*
+ * studio wire types — the client contract (`@academorix/api` studio.ts) with branded ids and
+ * literal unions widened to strings. Board content is the versioned board schema: its shape is
+ * checked by zod (`parseBoardContent`) on every save, so the wire keeps its elements loose.
+ * `lib/contracts.test.ts` checks these still fit the contract.
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type JsonObject = Record<string, any>;
+
+export interface BoardContentWire {
+  schemaVersion: number;
+  mode: string;
+  surfaceId: string | null;
+  formationId: string | null;
+  layers: JsonObject[];
+  tokens: JsonObject[];
+  arrows: JsonObject[];
+  zones: JsonObject[];
+  equipment: JsonObject[];
+  notes: JsonObject[];
+  frames: JsonObject[];
+  swim: JsonObject | null;
+  sequence: JsonObject | null;
+}
+
+export interface TeamRefWire {
+  id: string;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  level: string;
+}
+
+export interface StudioTeamWire extends TeamRefWire {
+  canEdit: boolean;
+}
+
+export interface StudioBoardSummaryWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  mode: string;
+  surfaceId: string | null;
+  team: TeamRefWire | null;
+  tokens: number;
+  frames: number;
+  sharedWithAthletes: boolean;
+  drillId: string | null;
+  updatedAt: string;
+}
+
+export interface StudioBoardViewWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  teamId: string | null;
+  ownerUserId: string;
+  content: BoardContentWire;
+  sharedWithAthletes: boolean;
+  drillId: string | null;
+  version: number;
+  updatedAt: string;
+  archivedAt: string | null;
+  team: TeamRefWire | null;
+  canEdit: boolean;
+}
+
+export interface StudioPlayerWire {
+  athleteId: string;
+  name: string;
+  label: string;
+  number: number | null;
+  position: string | null;
+  rsvp: string | null;
+  availability: string;
+  availabilityNote: string | null;
+  medicalStatus?: string | null;
+  eligibility: string | null;
+}
+
+export interface StudioSquadWire {
+  team: TeamRefWire;
+  eventId: string | null;
+  players: StudioPlayerWire[];
+}
+
+export interface StudioSessionRefWire {
+  id: string;
+  title: string;
+  kind: string;
+  startsAt: string;
+  endsAt: string;
+  minutes: number;
+}
+
+export interface DrillDraftWire {
+  title: string;
+  category: string;
+  objective: string;
+  durationMin: number;
+  intensity: number;
+  minPlayers: number;
+  maxPlayers: number | null;
+  equipment: string[];
+  coachingPoints: string[];
+  tags: string[];
+  ageGroups: string[];
+}
+
+export interface StudioDrillViewWire extends DrillDraftWire {
+  id: string;
+  sportKey: string;
+  source: string;
+  ownerUserId: string | null;
+  boardId: string | null;
+  version: number;
+  updatedAt: string;
+  archivedAt: string | null;
+  canEdit: boolean;
+}
+
+export interface PlanBlockWire {
+  id: string;
+  phase: string;
+  title: string;
+  drillId: string | null;
+  durationMin: number;
+  intensity: number;
+  notes: string | null;
+}
+
+export interface StudioPlanSummaryWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  team: TeamRefWire | null;
+  eventId: string | null;
+  blocks: number;
+  minutes: number;
+  updatedAt: string;
+}
+
+export interface StudioPlanViewWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  teamId: string | null;
+  eventId: string | null;
+  ownerUserId: string;
+  objectives: string;
+  blocks: PlanBlockWire[];
+  version: number;
+  updatedAt: string;
+  archivedAt: string | null;
+  team: TeamRefWire | null;
+  canEdit: boolean;
+  session: StudioSessionRefWire | null;
+}
+
+export interface LineupSlotWire {
+  slotId: string;
+  role: string;
+  athleteId: string | null;
+}
+
+export interface SetPieceWire {
+  kind: string;
+  takerId: string | null;
+  boardId: string | null;
+  note: string | null;
+}
+
+export interface LineupContentWire {
+  formationId: string | null;
+  slots: LineupSlotWire[];
+  bench: string[];
+  captainId: string | null;
+  setPieces: SetPieceWire[];
+  notes: string | null;
+}
+
+export interface StudioLineupSummaryWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  team: TeamRefWire;
+  eventId: string | null;
+  formationId: string | null;
+  starters: number;
+  bench: number;
+  updatedAt: string;
+}
+
+export interface StudioLineupViewWire extends LineupContentWire {
+  id: string;
+  title: string;
+  sportKey: string;
+  teamId: string;
+  eventId: string | null;
+  surfaceId: string | null;
+  ownerUserId: string;
+  sharedWithAthletes: boolean;
+  version: number;
+  updatedAt: string;
+  archivedAt: string | null;
+  team: TeamRefWire;
+  canEdit: boolean;
+  session: StudioSessionRefWire | null;
+}
+
+export interface SessionStudioWire {
+  eventId: string;
+  plan: StudioPlanSummaryWire | null;
+  lineup: StudioLineupSummaryWire | null;
+  attachable: { plans: StudioPlanSummaryWire[]; lineups: StudioLineupSummaryWire[] };
+  canEdit: boolean;
+}
+
+export interface MyRoleCardWire {
+  kind: string;
+  athleteId: string;
+  athleteName: string;
+  id: string;
+  title: string;
+  sportKey: string;
+  team: TeamRefWire | null;
+  role: string | null;
+  note: string | null;
+  updatedAt: string;
+}
+
+export interface MyRoleViewWire {
+  athleteId: string;
+  kind: string;
+  id: string;
+  title: string;
+  sportKey: string;
+  team: TeamRefWire | null;
+  content: BoardContentWire;
+  role: { token: JsonObject; arrows: JsonObject[]; movesInFrames: number } | null;
+  lane: string | null;
+  updatedAt: string;
+}

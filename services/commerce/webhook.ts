@@ -1,0 +1,224 @@
+import { fromPublicId, newPublicId, toPublicId, withGlobal } from "@academorix/db";
+import { api } from "encore.dev/api";
+import log from "encore.dev/log";
+
+import { applyPayment, invoiceEvent } from "./billing";
+import { DisputeRow, InvoiceRow, PaymentIntentRow } from "./entities";
+import { systemActor, writeOp } from "./op";
+import { getOrm } from "./orm";
+import { verifyStripeSignature, webhookSecret } from "./stripe";
+
+/*
+ * Stripe webhook. PUBLIC by necessity (Stripe calls it; no session) — the body is UNTRUSTED
+ * until its Stripe-Signature verifies against `StripeWebhookSecret`. Idempotent on the event id
+ * (global `stripe_events`, then `writeOp` with key `stripe:<evt>`), so a redelivery is a no-op.
+ * The tenant comes from the verified event: our own PaymentIntent metadata (`tenant_id`), or the
+ * provider_refs map for objects that carry none (disputes).
+ */
+
+interface StripeObject {
+  id: string;
+  object?: string;
+  amount?: number;
+  currency?: string;
+  status?: string;
+  reason?: string;
+  payment_intent?: string | null;
+  metadata?: Record<string, string>;
+  evidence_details?: { due_by?: number | null } | null;
+  last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
+}
+
+export interface StripeEvent {
+  id: string;
+  type: string;
+  created?: number;
+  livemode?: boolean;
+  data: { object: StripeObject };
+}
+
+export type WebhookOutcome =
+  | { status: 400 | 503; error: string }
+  | { status: 200; outcome: "applied" | "duplicate" | "ignored" | "unknown_tenant" };
+
+async function tenantFor(obj: StripeObject): Promise<string | null> {
+  const meta = obj.metadata?.tenant_id;
+  if (meta && /^ten_/.test(meta)) return meta;
+  const ref = obj.payment_intent ?? obj.id;
+  const orm = await getOrm();
+  const rows = await withGlobal(orm, (em) =>
+    em.execute<{ tenant_id: string }[]>(
+      `SELECT tenant_id::text AS tenant_id FROM provider_refs WHERE provider_ref = ?`,
+      [ref],
+    ),
+  );
+  return rows[0] ? toPublicId("tenant", rows[0].tenant_id) : null;
+}
+
+/** Verify, dedupe and apply one webhook delivery. Exported for tests (fake signer, recorded payloads). */
+export async function handleStripeWebhook(
+  rawBody: string,
+  signature: string | null | undefined,
+  secretValue: string | undefined,
+  now: Date = new Date(),
+): Promise<WebhookOutcome> {
+  if (!secretValue) return { status: 503, error: "webhook not configured" };
+  const bad = verifyStripeSignature(rawBody, signature, secretValue, now);
+  if (bad) return { status: 400, error: bad };
+  let event: StripeEvent;
+  try {
+    event = JSON.parse(rawBody) as StripeEvent;
+  } catch {
+    return { status: 400, error: "invalid json" };
+  }
+  if (!event?.id || !event.type || !event.data?.object) return { status: 400, error: "not an event" };
+
+  const tenant = await tenantFor(event.data.object);
+  const orm = await getOrm();
+  const fresh = await withGlobal(orm, (em) =>
+    em.execute<{ event_id: string }[]>(
+      `INSERT INTO stripe_events (event_id, type, tenant_id, received_at) VALUES (?, ?, ?, now())
+       ON CONFLICT (event_id) DO NOTHING RETURNING event_id`,
+      [event.id, event.type, tenant ? fromPublicId("tenant", tenant) : null],
+    ),
+  );
+  if (fresh.length === 0) {
+    const done = await withGlobal(orm, (em) =>
+      em.execute<{ processed_at: Date | null }[]>(`SELECT processed_at FROM stripe_events WHERE event_id = ?`, [event.id]),
+    );
+    if (done[0]?.processed_at) return { status: 200, outcome: "duplicate" };
+    // received before but not processed (crashed mid-way): process again — writeOp dedupes.
+  }
+  if (!tenant) {
+    await mark(event.id, "unknown_tenant");
+    return { status: 200, outcome: "unknown_tenant" };
+  }
+  const outcome = await apply(tenant, event);
+  await mark(event.id, outcome);
+  return { status: 200, outcome };
+}
+
+async function mark(eventId: string, outcome: string) {
+  const orm = await getOrm();
+  await withGlobal(orm, (em) =>
+    em.execute(`UPDATE stripe_events SET processed_at = now(), outcome = ? WHERE event_id = ?`, [outcome, eventId]),
+  );
+}
+
+async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "ignored"> {
+  const obj = event.data.object;
+  const actor = systemActor(tenant, "Stripe webhook");
+  return writeOp(actor, { op: "stripeWebhook", key: `stripe:${event.id}`, request: { id: event.id } }, async (tx) => {
+    const { em } = tx;
+    switch (event.type) {
+      case "payment_intent.succeeded": {
+        const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+        const invoiceId = pi?.invoiceId ?? obj.metadata?.invoice_id;
+        if (!invoiceId) return "ignored";
+        const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
+        if (!inv) return "ignored";
+        const amount = obj.amount ?? pi?.amountMinor ?? 0;
+        if (pi) {
+          pi.status = "succeeded";
+          pi.updatedAt = tx.now;
+        }
+        await applyPayment(tx, inv, amount, { kind: "card", providerRef: obj.id }, `card_payment:${obj.id}`);
+        return "applied";
+      }
+      case "payment_intent.payment_failed": {
+        const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+        if (!pi) return "ignored";
+        pi.status = "failed";
+        pi.updatedAt = tx.now;
+        const inv = await em.findOne(InvoiceRow, { id: pi.invoiceId as never });
+        if (!inv) return "ignored";
+        const code = obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
+        await tx.emit({
+          topic: "invoice-changed",
+          message: invoiceEvent(tx, inv, "payment_failed", pi.amountMinor, 0, `invoice-payment_failed:${obj.id}`),
+        });
+        await tx.audit({
+          action: "invoice.payment_failed",
+          scopePath: inv.scopePath,
+          target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
+          changes: [{ field: "declineCode", after: code, class: "internal" }],
+          dedupeKey: `invoice.payment_failed:${obj.id}`,
+        });
+        return "applied";
+      }
+      case "charge.dispute.created": {
+        const pi = obj.payment_intent ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent }) : null;
+        const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
+        if (!pi || !inv) return "ignored";
+        const existing = await em.findOne(DisputeRow, { providerRef: obj.id });
+        if (existing) return "ignored";
+        const due = obj.evidence_details?.due_by ? new Date(obj.evidence_details.due_by * 1000) : new Date(tx.now.getTime() + 7 * 86_400_000);
+        const d = em.create(DisputeRow, {
+          id: newPublicId("dispute"),
+          tenantId: tenant as never,
+          providerRef: obj.id,
+          orderId: (inv.orderId ?? null) as never,
+          invoiceId: inv.id as never,
+          payerUserId: inv.payerUserId as never,
+          amountMinor: obj.amount ?? pi.amountMinor,
+          currency: (obj.currency ?? inv.currency).toUpperCase(),
+          reason: obj.reason ?? "general",
+          status: "needs_response",
+          openedAt: tx.now,
+          evidenceDueBy: due,
+          evidence: [],
+          submittedAt: null,
+          closedAt: null,
+        });
+        await tx.audit({
+          action: "dispute.opened",
+          scopePath: inv.scopePath,
+          target: { type: "dispute", id: d.id, label: inv.number, parent: { type: "invoice", id: inv.id } },
+          changes: [{ field: "amountMinor", after: d.amountMinor, class: "public" }],
+          dedupeKey: `dispute.opened:${obj.id}`,
+        });
+        return "applied";
+      }
+      case "charge.dispute.closed": {
+        const d = await em.findOne(DisputeRow, { providerRef: obj.id });
+        if (!d) return "ignored";
+        d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
+        d.closedAt = tx.now;
+        return "applied";
+      }
+      default:
+        return "ignored";
+    }
+  });
+}
+
+async function readBody(req: import("node:http").IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    const b = typeof c === "string" ? Buffer.from(c) : (c as Buffer);
+    size += b.length;
+    if (size > 1_000_000) throw new Error("payload too large");
+    chunks.push(b);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** `POST /webhooks/stripe` — public (Stripe → us), signature-verified, idempotent on event id. */
+export const stripeWebhook = api.raw(
+  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe" },
+  async (req, resp) => {
+    let result: WebhookOutcome;
+    try {
+      const raw = await readBody(req);
+      const sig = req.headers["stripe-signature"];
+      result = await handleStripeWebhook(raw, Array.isArray(sig) ? sig[0] : sig, webhookSecret());
+    } catch (e) {
+      log.error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      result = { status: 503, error: "temporarily unavailable" };
+    }
+    resp.statusCode = result.status === 503 && "error" in result && result.error === "temporarily unavailable" ? 500 : result.status;
+    resp.setHeader("content-type", "application/json");
+    resp.end(JSON.stringify(result));
+  },
+);

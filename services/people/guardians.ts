@@ -1,0 +1,378 @@
+import {
+  checkGuardianRemoval,
+  CONSENT_KINDS,
+  RELATIONSHIPS,
+  validateCommunicationPrefs,
+  type CommunicationPrefs,
+  type ConsentKind,
+  type Relationship,
+} from "@academorix/domain";
+import { fromPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { guardianOrStaff, loadViewer, visibleAthlete } from "./access";
+import { identityOf, type GuardianDraftWire } from "./athletes";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  actorOf,
+  afterGuardianLinked,
+  consentsFrom,
+  linkGuardian,
+  renumber,
+  resolveGuardian,
+  toComm,
+} from "./core";
+import { GuardianLinkRow } from "./entities";
+import { getOrm } from "./orm";
+import { guardianViews, loadBundle } from "./views";
+import type { GuardianViewWire } from "./wire";
+
+/*
+ * Guardian links: link / edit (staff: `guardians.manage`), unlink (never the last guardian of
+ * a minor or the membership payer), consents and communication preferences (the guardian for
+ * themselves, or staff on a guardian's behalf). Every write is audited.
+ */
+
+async function viewOf(
+  tenantID: string,
+  athleteId: string,
+  userId: string,
+): Promise<GuardianViewWire> {
+  const orm = await getOrm();
+  return withTenant(orm, { tenantID }, async (em) => {
+    const b = await loadBundle(em, [athleteId]);
+    const g = guardianViews(b, athleteId).find((x) => x.userId === userId);
+    if (!g) throw APIError.notFound("guardian not linked to this athlete");
+    return g;
+  });
+}
+
+function checkLinkInput(input: {
+  relationship: string;
+  custodyNote?: string | null;
+  communication?: { channels: string[]; language: string };
+}) {
+  if (!RELATIONSHIPS.includes(input.relationship as Relationship))
+    throw APIError.invalidArgument("choose a relationship");
+  if ((input.custodyNote?.length ?? 0) > 300)
+    throw APIError.invalidArgument("keep the custody note under 300 characters");
+  if (input.communication) {
+    const why = validateCommunicationPrefs(input.communication as CommunicationPrefs);
+    if (why) throw APIError.invalidArgument(why);
+  }
+}
+
+interface UpsertGuardianLinkRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  /** An existing guardian (`userId`) or a new one (name + email; an account is reused). */
+  guardian: Omit<GuardianDraftWire, "relationship">;
+  relationship: string;
+  isPrimary?: boolean;
+  order?: number;
+  custodyNote?: string | null;
+  canPickUp?: boolean;
+  communication?: { channels: string[]; language: string };
+  consents?: Record<string, boolean>;
+}
+
+/** `upsertGuardianLink` — link a guardian or edit an existing link. `guardians.manage`. */
+export const upsertGuardianLink = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/guardians" },
+  async (req: UpsertGuardianLinkRequest): Promise<GuardianViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      checkLinkInput(req);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "upsertGuardianLink", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const athlete = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            if (!can(a, "guardians.manage", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't manage guardians");
+            return athlete;
+          });
+          const g = await resolveGuardian(
+            a.tenantID,
+            identityOf({ ...req.guardian, relationship: req.relationship }),
+          );
+          const { before, isNew } = await withTenant(orm, a, async (em) => {
+            const prev = await em.findOne(GuardianLinkRow, {
+              athleteId: athlete.id as never,
+              userId: g.userId as never,
+            });
+            const before = prev
+              ? { relationship: prev.relationship, isPrimary: prev.isPrimary }
+              : null;
+            if (prev && req.isPrimary === false && prev.isPrimary) {
+              const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
+              if (links.length > 1) {
+                prev.isPrimary = false;
+                const next = links
+                  .filter((l) => l.userId !== g.userId)
+                  .sort((x, y) => x.order - y.order)[0]!;
+                next.isPrimary = true;
+                renumber(links);
+              }
+            }
+            await linkGuardian(
+              em,
+              a.tenantID,
+              athlete.id,
+              g,
+              {
+                relationship: req.relationship as Relationship,
+                isPrimary: req.isPrimary === false ? undefined : req.isPrimary,
+                order: req.order,
+                custodyNote:
+                  req.custodyNote === undefined ? undefined : req.custodyNote?.trim() || null,
+                canPickUp: req.canPickUp,
+                communication: req.communication as CommunicationPrefs | undefined,
+                consents: req.consents as Partial<Record<ConsentKind, boolean>>,
+              },
+              actorOf(a),
+            );
+            await em.flush();
+            return { before, isNew: !prev };
+          });
+          if (isNew) await afterGuardianLinked(a.tenantID, athlete.id, g.userId, "linked");
+          await recordAudit(a, a.tenantID, {
+            action: "guardian_link.saved",
+            scopePath: athlete.scopePath,
+            target: {
+              type: "guardian_link",
+              id: `${athlete.id}:${g.userId}`,
+              label: `${g.firstName} ${g.lastName}`,
+              athleteId: athlete.id,
+            },
+            changes: [
+              {
+                field: "relationship",
+                before: before?.relationship,
+                after: req.relationship,
+                class: "public",
+              },
+              {
+                field: "isPrimary",
+                before: before?.isPrimary,
+                after: req.isPrimary ?? before?.isPrimary ?? false,
+                class: "public",
+              },
+              ...(req.custodyNote !== undefined
+                ? [{ field: "custodyNote", after: req.custodyNote, class: "pii" }]
+                : []),
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return viewOf(a.tenantID, athlete.id, g.userId);
+        },
+      );
+    }),
+);
+
+interface RemoveGuardianLinkRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  userId: string;
+}
+
+/** `removeGuardianLink` — failed_precondition for the last guardian of a minor or the payer. */
+export const removeGuardianLink = api(
+  {
+    expose: true,
+    auth: true,
+    method: "DELETE",
+    path: "/people/athletes/:athleteId/guardians/:userId",
+  },
+  async (req: RemoveGuardianLinkRequest): Promise<{ removed: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.userId);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "removeGuardianLink", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const athlete = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            if (!can(a, "guardians.manage", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't manage guardians");
+            const links = await em.find(GuardianLinkRow, { athleteId: athlete.id as never });
+            const why = checkGuardianRemoval({
+              athlete,
+              links: links.map((l) => ({ userId: l.userId as never })),
+              userId: req.userId,
+              payerUserIds: athlete.payerUserId ? [athlete.payerUserId] : [],
+              now: new Date(),
+            });
+            if (why) throw APIError.failedPrecondition(why);
+            const gone = links.find((l) => l.userId === req.userId)!;
+            em.remove(gone);
+            const rest = links.filter((l) => l !== gone);
+            renumber(rest);
+            await em.flush();
+            return athlete;
+          });
+          await afterGuardianLinked(a.tenantID, athlete.id, req.userId, "unlinked");
+          await recordAudit(a, a.tenantID, {
+            action: "guardian_link.removed",
+            scopePath: athlete.scopePath,
+            target: {
+              type: "guardian_link",
+              id: `${athlete.id}:${req.userId}`,
+              label: null,
+              athleteId: athlete.id,
+            },
+            changes: [{ field: "userId", before: req.userId, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { removed: true };
+        },
+      );
+    }),
+);
+
+interface SetConsentsRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  consents: Record<string, boolean>;
+  /** Staff: whose decision this is. Guardians: omitted (or themselves). */
+  guardianUserId?: string;
+}
+
+/** Guardians record their own decision; staff record one on a guardian's behalf. */
+export const setConsents = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/consents" },
+  async (req: SetConsentsRequest): Promise<GuardianViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const keys = Object.keys(req.consents);
+      if (!keys.length) throw APIError.invalidArgument("nothing to change");
+      const unknown = keys.find((k) => !CONSENT_KINDS.includes(k as ConsentKind));
+      if (unknown) throw APIError.invalidArgument(`unknown consent "${unknown}"`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setConsents", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { athlete, target, before, after } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            const as = guardianOrStaff(v, athlete, "guardians.manage", "record consent");
+            const target =
+              as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
+            if (as === "guardian" && target !== a.userID)
+              throw APIError.permissionDenied("guardians record their own consent only");
+            if (!target) throw APIError.invalidArgument("choose which guardian gave this consent");
+            const link = await em.findOne(GuardianLinkRow, {
+              athleteId: athlete.id as never,
+              userId: target as never,
+            });
+            if (!link) throw APIError.notFound("guardian not linked to this athlete");
+            const before = { ...link.consents };
+            const next = consentsFrom(
+              req.consents as Partial<Record<ConsentKind, boolean>>,
+              actorOf(a),
+              link,
+            );
+            link.consents = next.consents;
+            link.consentLog = next.consentLog;
+            link.updatedAt = new Date();
+            await em.flush();
+            return { athlete, target, before, after: { ...next.consents } };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "consent.changed",
+            scopePath: athlete.scopePath,
+            target: {
+              type: "consent",
+              id: `${athlete.id}:${target}`,
+              label: null,
+              athleteId: athlete.id,
+            },
+            changes: CONSENT_KINDS.filter((k) => before[k] !== after[k]).map((k) => ({
+              field: k,
+              before: before[k] ?? false,
+              after: after[k],
+              class: "public",
+            })),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return viewOf(a.tenantID, athlete.id, target);
+        },
+      );
+    }),
+);
+
+interface SetPreferencesRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  communication: { channels: string[]; language: string };
+  guardianUserId?: string;
+}
+
+/** Communication channels + language for one guardian ↔ athlete link. */
+export const setGuardianPreferences = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:athleteId/preferences" },
+  async (req: SetPreferencesRequest): Promise<GuardianViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const why = validateCommunicationPrefs(req.communication as CommunicationPrefs);
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setGuardianPreferences", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { athlete, target, before } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            const as = guardianOrStaff(
+              v,
+              athlete,
+              "guardians.manage",
+              "change contact preferences",
+            );
+            const target =
+              as === "guardian" ? (req.guardianUserId ?? a.userID) : req.guardianUserId;
+            if (as === "guardian" && target !== a.userID)
+              throw APIError.permissionDenied("guardians change their own preferences only");
+            if (!target) throw APIError.invalidArgument("choose a guardian");
+            const link = await em.findOne(GuardianLinkRow, {
+              athleteId: athlete.id as never,
+              userId: target as never,
+            });
+            if (!link) throw APIError.notFound("guardian not linked to this athlete");
+            const before = { ...link.communication };
+            link.communication = toComm(req.communication as CommunicationPrefs);
+            link.updatedAt = new Date();
+            await em.flush();
+            return { athlete, target, before };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "guardian_link.saved",
+            scopePath: athlete.scopePath,
+            target: {
+              type: "guardian_link",
+              id: `${athlete.id}:${target}`,
+              label: null,
+              athleteId: athlete.id,
+            },
+            changes: [
+              { field: "communication", before, after: req.communication, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return viewOf(a.tenantID, athlete.id, target);
+        },
+      );
+    }),
+);

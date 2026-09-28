@@ -1,0 +1,165 @@
+# Academorix backend (`@academorix/backend`)
+
+One Encore.ts application (`encore.app`, local id only until it is linked to Encore Cloud)
+over Postgres, with MikroORM v6 on each service's own `SQLDatabase` connection.
+
+```text
+services/
+  encore.app            the one app; global CORS lives here (a service never sets CORS)
+  lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
+  tenancy/              accounts, academies, business entities, scope levels + scope tree (ltree)
+  identity/             Better Auth, persons, memberships, the single authHandler
+  iam/                  grants, grants cache, check()
+  audit/                append-only hash-chained audit log, fed by the audit-recorded event
+  scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs
+packages/db             @academorix/db — MikroORM helpers shared by every service
+```
+
+Each service owns: `encore.service.ts`, `db.ts` (one `SQLDatabase`), `entities.ts`
+(`defineEntity`, no decorators), `orm.ts`, `migrations/` (plain SQL, applied by Encore),
+`events.ts` when it publishes a topic, `cache.ts` (keyspaces), `README.md`, `AGENTS.md`
+(with a PII table), `isolation.test.ts` and `migrations.test.ts`.
+
+## Run it
+
+Needs the Encore CLI and Docker (OrbStack) for local Postgres + Redis.
+
+```bash
+pnpm install
+pnpm --filter @academorix/backend dev            # encore run → http://127.0.0.1:4000, dashboard :9400
+ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # fixture world (local only)
+pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
+pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
+pnpm --filter @academorix/backend gen:client     # typed client → packages/api/src/generated/ (commit it)
+pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
+```
+
+## Frontends against the local backend
+
+Both apps default to the fixture adapter. The HTTP adapter (`@academorix/api/http`,
+`createHttpClient`) serves each contract method from its Encore endpoint where one is mapped
+(`packages/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
+(the dev seed loads the fixture world, so the demo accounts exist on both sides). A service's
+mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`;
+`pnpm api:coverage` prints what is http, ready (mapped, still on the fixture) and fixture-only.
+
+```bash
+# 1. backend + seed (the demo password comes from your shell; never write it down)
+pnpm --filter @academorix/backend dev                                     # encore run → :4000
+ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev
+
+# 2. console (Better Auth cookie session, credentials: include) — use localhost, not 127.0.0.1,
+#    so the session cookie is same-site with the console
+VITE_API_MODE=http VITE_API_URL=http://localhost:4000 pnpm --filter @academorix/console dev
+#    optional: VITE_API_SERVICES=all   (every mapped service over http; see api:coverage)
+
+# 3. mobile (bearer session token in SecureStore → short-lived JWT, refreshed on 401)
+EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_URL=http://<your-LAN-ip>:4000 pnpm mobile
+
+# end-to-end check of the adapter on its own port (4300), signs in as the seeded owner
+ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/api smoke:http
+```
+
+Sign in with a demo account's email and the password you seeded. Local CORS
+(`encore.app`) and Better Auth's trusted origins include the console dev server (`:3200`).
+
+`seed:dev` loads Elite Sports Academy and Ace Tennis Club (scope trees, the fixture users,
+memberships, grants) through the services. The demo password comes from your shell and is
+never stored; without it the accounts are passwordless (magic link / passkey).
+
+## Conventions (non-negotiable)
+
+**Two-layer tenant isolation, plus an ORM guard.**
+
+1. Database: every tenant-owned table has `tenant_id uuid NOT NULL`, `ENABLE` **and** `FORCE
+ROW LEVEL SECURITY`, and a policy on `current_setting('app.tenant_id', true)` (template:
+   `tenantTableSql()` in `@academorix/db`). Unset ⇒ zero rows. The runtime role
+   (`encore-service`) is neither the owner nor BYPASSRLS; FORCE covers the owner too.
+2. Application: every query on a tenant-owned table runs inside `withTenant(orm, ctx, em => …)`
+   or `withScope(…)`: a forked EntityManager, one transaction, `set_config('app.tenant_id', …,
+true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (or the
+   validated active scope): an OR-expansion of `scope_path <@ $n::ltree`; no grants ⇒ `false`.
+3. ORM: tenant-owned entities carry a default-on `tenant` filter with required arguments, so a
+   query outside `withTenant` throws instead of running; scoped entities add a `scope` filter.
+
+Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
+only inside a granted path.
+
+**Scope tree.** `tenancy.scopes.path` is `ltree` with a GiST index; a node's primary key is its
+scope id. Tables that belong to a node carry `scope_id` + a denormalised `scope_path` (GiST)
+and follow `scope-changed` (`moved`) events.
+
+**Ids.** UUIDv7 primary keys (`uuidv7()`); every id at the API boundary is a prefixed public id
+(`ath_…`, `scp_…`) via `PublicIdType` — a native `uuid` column the entity sees as the public
+id. A wrong prefix is rejected before SQL runs; internal UUIDs never leave the API.
+
+**Endpoints.** `auth: true` by default (public ones say why). One `api()` per operation with
+typed request / response wire types (`lib/contracts`, `*/wire.ts`), checked against the client
+contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists are cursor-
+paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
+in the cache (best effort; money keeps its own durable table).
+
+**Money** will be a double-entry ledger in integer minor units — no mutable balance column.
+
+**Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,
+`identity`); services hold wiring. Services never import each other's internals: they call
+`~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
+a `Topic` from another service's `events.ts`.
+
+**Events.** `audit-recorded` v1 (audit), `scope-changed` v1 (tenancy), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files). Each service publishes
+audit events from its own `audit-publish.ts`.
+
+**Workspace packages are bundled.** `services/tsconfig.json` (and the tsconfigs of `db`, `iam`,
+`audit`, `api`) map `@academorix/*` imports to source, so Encore's bundler compiles them into
+the app instead of leaving Node to load TypeScript at runtime. Third-party deps those packages
+use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependencies`.
+
+## Secrets (names only — a human sets every value)
+
+| Name                    | Service  | Required             | Purpose                                        |
+| ----------------------- | -------- | -------------------- | ---------------------------------------------- |
+| `BetterAuthSecret`      | identity | outside local / test | signs sessions, cookies and tokens             |
+| `GoogleClientSecret`    | identity | optional             | Google sign-in (with `GOOGLE_CLIENT_ID`)       |
+| `AppleClientSecret`     | identity | optional             | Sign in with Apple (with `APPLE_CLIENT_ID`)    |
+| `MicrosoftClientSecret` | identity | optional             | Microsoft sign-in (with `MICROSOFT_CLIENT_ID`) |
+| `FootbarClientSecret`            | wearables       | optional (Footbar)   | server-side OAuth code exchange + refresh                  |
+| `FootbarTokenEncryptionKey`      | wearables       | outside local / test | token keyring `<kid>:<base64 32 bytes>[,…]` (first encrypts) |
+| `FootbarWebhookPathToken`        | wearables       | optional (Footbar)   | unguessable path segment of the unsigned webhook           |
+| `GoogleCalendarClientSecret`     | calendar-sync   | optional             | Google Calendar OAuth                                      |
+| `MicrosoftCalendarClientSecret`  | calendar-sync   | optional             | Microsoft Graph calendar OAuth                             |
+| `CalendarTokenEncryptionKey`     | calendar-sync   | outside local / test | calendar token keyring                                     |
+| `PickupCodePepper`               | safety          | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored) |
+
+`encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
+
+## Tests
+
+`encore test` provisions a Postgres per service and runs Vitest. Every service has:
+
+- `isolation.test.ts` — tenant B gets zero rows / `not_found` for tenant A's data on list, get,
+  update and delete (revoke), a raw query outside `withTenant` sees zero rows (RLS fail-closed),
+  and an ORM query outside it is refused;
+- `migrations.test.ts` — RLS enabled + forced with a tenant policy on every tenant-owned table,
+  the global-by-design tables are exactly the known list, and entities match migrations.
+
+`iam/scope-predicate.explain.test.ts` pins the scope predicate's plan: BitmapOr over GiST index
+scans (Postgres 18.3). Recorded observation: `scope_path <@ ANY($1::ltree[])` also reached the
+GiST index there; `$1::ltree[] @> scope_path` seq-scans.
+
+## Adding a product service (template for the module agents)
+
+1. `services/<name>/`: `encore.service.ts`, `db.ts` (`new SQLDatabase("<name>", { migrations: "./migrations" })`),
+   `entities.ts`, `orm.ts` (`serviceOrm({ connectionString: () => db.connectionString, entities })`),
+   `cache.ts` (an idempotency keyspace on `lib/cache-cluster`), `audit-publish.ts`, `README.md`,
+   `AGENTS.md` (PII table), `isolation.test.ts`, `migrations.test.ts`.
+2. Entities: `id: publicIdPk("<kind>")`, `...scopedColumns()` (or `tenantColumns()`),
+   `filters: scopedFilters()` (or `tenantFilters()`). Add the id prefix to `@academorix/domain`'s
+   `ID_PREFIX` first.
+3. Migration: plain SQL; end each tenant-owned table with the `tenantTableSql({ table,
+ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
+4. Handlers: `const a = tenantCaller()` → `requirePermission(a, "<perm>", path)` →
+   `withScope(orm, a, em => …)` (reads) / `idempotent(store, { tenant: a.tenantID, op, key }, …)`
+   (writes) → `recordAudit(a, a.tenantID, …)`. Wire types field-for-field with the
+   `@academorix/api` contract, and a line in `lib/contracts.test.ts`.
+5. Rules stay in `@academorix/domain`; the service maps them onto rows.
+6. Subscribe to `scope-changed` if the service stores `scope_path`.

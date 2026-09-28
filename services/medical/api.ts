@@ -1,0 +1,860 @@
+import {
+  CLEARANCE_KINDS,
+  defaultExpiry,
+  eligibilityClearance,
+  immunisationsDue,
+  injuryStatus,
+  medicalProfileAccess,
+  profileForScope,
+  validateClearance,
+  validateEmergencyPlan,
+  validateImmunisations,
+  validateInjury,
+  validateMedicalCard,
+  type Clearance,
+  type DutySession,
+  type Injury,
+  type MedicalProfile,
+  type MedicalProfileAccess,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { safety, scheduling } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { allowedOn } from "../lib/relations";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  CardRow,
+  ClearanceRow,
+  ClinicalRow,
+  InjuryRow,
+  ProfileRow,
+  type Card,
+  type ClearanceEntity,
+  type Injury as InjuryEntity,
+} from "./entities";
+import { medicalAccessed, medicalStatusChanged } from "./events";
+import { getOrm } from "./orm";
+import type {
+  CardFieldsWire,
+  ClearanceViewWire,
+  EmergencyPlanWire,
+  ImmunisationWire,
+  InjuryWire,
+  MedicalCardViewWire,
+  MedicalProfileViewWire,
+  MedicalRosterWire,
+  StatusWire,
+  TeamMedicalStatusWire,
+} from "./wire";
+
+/*
+ * Medical & clearances. Access (`medicalProfileAccess`, reusing safety's on-duty window):
+ *   - guardians (and an adult athlete) read the full profile, never clinical notes;
+ *   - medical staff (restricted `medical.profile.read`) read everything; clinical notes sit
+ *     behind a RESTRICTIVE RLS policy that only `withClinical` opens, after that check;
+ *   - a coach of the athlete's team (`medical.card.read`, own-teams) reads the card + emergency
+ *     plan only from 30 minutes before to 30 minutes after a session with the athlete;
+ *   - `medical.status.read` holders see the status words; owner / admin never hold a restricted
+ *     key, so they never see a profile.
+ * Every read is audited (`record.viewed`); non-guardian content reads reach the family's access
+ * log through `medical-accessed`. Athlete names, guardians and teams come from safety's care
+ * read model (`safety.careContext`); sessions from scheduling.
+ */
+
+type Em = EntityManager;
+type Caller = AuthData & { tenantID: string };
+type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][number];
+
+const today = () => new Date().toISOString().slice(0, 10);
+const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
+
+async function athleteOr404(athleteId: string): Promise<CareAthlete> {
+  fromPublicId("athlete", athleteId);
+  const ctx = await safety.careContext({ athleteIds: [athleteId] });
+  const x = ctx.athletes[0];
+  if (!x) throw APIError.notFound("athlete not found");
+  return x;
+}
+
+const nameOf = (x: CareAthlete) => `${x.firstName} ${x.lastName}`;
+
+const teamObj = (t: CareAthlete["teams"][number]) => ({
+  type: "team",
+  id: t.teamId,
+  scopePath: t.teamPath,
+  ownerIds: [t.teamId],
+});
+
+function canStatus(a: AuthData, x: CareAthlete): boolean {
+  return (
+    can(a, "medical.status.read", x.scopePath) ||
+    x.teams.some((t) => allowedOn(a, "medical.status.read", teamObj(t)))
+  );
+}
+
+/** What this caller may see of this athlete's medical record, right now. */
+async function decide(
+  a: Caller,
+  x: CareAthlete,
+  q: { eventId?: string | null },
+): Promise<MedicalProfileAccess> {
+  const coached = x.teams.filter((t) => allowedOn(a, "medical.card.read", teamObj(t)));
+  let sessions: DutySession[] = [];
+  if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
+    const from = new Date(Date.now() - 3 * 3_600_000);
+    const to = new Date(Date.now() + 7 * 86_400_000);
+    const r = await scheduling.sessionsBetween({ from: from.toISOString(), to: to.toISOString() });
+    const teamIds = new Set(coached.map((t) => t.teamId));
+    sessions = r.sessions
+      .filter(
+        (s) =>
+          s.event.status === "scheduled" &&
+          teamIds.has(s.team.id) &&
+          s.roster.some((m) => m.athleteId === x.id) &&
+          (!q.eventId || s.event.id === q.eventId),
+      )
+      .map((s) => ({
+        eventId: s.event.id as never,
+        startsAt: s.event.startsAt,
+        endsAt: s.event.endsAt,
+        onDutyUserIds: [a.userID],
+        athleteIds: s.roster.map((m) => m.athleteId),
+      }));
+  }
+  return medicalProfileAccess({
+    viewerUserId: a.userID,
+    viewerRoles: [],
+    isGuardian: x.guardianUserIds.includes(a.userID),
+    isSelfAdult: x.athleteUserId === a.userID && x.age >= 18,
+    canReadProfile: can(a, "medical.profile.read", x.scopePath),
+    canReadStatus: canStatus(a, x),
+    athleteId: x.id,
+    now: new Date(),
+    sessions,
+  });
+}
+
+/** Clinical notes answer only inside a transaction that opened them, after the permission check. */
+async function withClinical<T>(em: Em, fn: () => Promise<T>): Promise<T> {
+  await em.execute("select set_config('app.medical_clinical', 'on', true)");
+  return fn();
+}
+
+// --- mapping ------------------------------------------------------------------------------------
+
+const cardFields = (c: Card | null): CardFieldsWire => ({
+  allergies: c?.allergies.map((x) => ({ ...x })) ?? [],
+  conditions: c?.conditions.map((x) => ({ ...x })) ?? [],
+  medications: [...(c?.medications ?? [])],
+  emergencyContacts: c?.emergencyContacts.map((x) => ({ ...x })) ?? [],
+  bloodType: c?.bloodType ?? null,
+});
+
+const toClearance = (c: ClearanceEntity): Clearance => ({
+  id: c.id as never,
+  athleteId: c.athleteId as never,
+  kind: c.kind as never,
+  outcome: c.outcome as never,
+  restrictions: c.restrictions ?? null,
+  issuedOn: c.issuedOn,
+  expiresOn: c.expiresOn ?? null,
+  issuedBy: c.issuedBy as never,
+  reference: c.reference ?? null,
+  injuryId: (c.injuryId ?? null) as never,
+  recordedAt: iso(c.recordedAt)!,
+});
+
+const toInjury = (i: InjuryEntity): Injury => ({
+  id: i.id as never,
+  athleteId: i.athleteId as never,
+  label: i.label,
+  occurredOn: i.occurredOn,
+  incidentId: i.incidentId ?? null,
+  status: i.status as never,
+  resolvedBy: (i.resolvedBy ?? null) as never,
+  resolvedOn: i.resolvedOn ?? null,
+  recordedBy: i.recordedBy as never,
+});
+
+const hasAlert = (c: Card | null) =>
+  !!c &&
+  (c.conditions.length > 0 ||
+    c.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis"));
+
+interface Record_ {
+  card: Card | null;
+  clearances: Clearance[];
+  clearanceRows: ClearanceEntity[];
+  injuries: Injury[];
+}
+
+async function load(em: Em, athleteIds: readonly string[]): Promise<Map<string, Record_>> {
+  const ids = [...new Set(athleteIds)];
+  const out = new Map<string, Record_>(
+    ids.map((id) => [id, { card: null, clearances: [], clearanceRows: [], injuries: [] }]),
+  );
+  if (ids.length === 0) return out;
+  const where = { athleteId: { $in: ids as never[] } };
+  for (const c of await em.find(CardRow, where)) out.get(c.athleteId)!.card = c;
+  for (const c of await em.find(ClearanceRow, where, {
+    orderBy: { issuedOn: "desc", recordedAt: "desc" },
+  })) {
+    out.get(c.athleteId)!.clearances.push(toClearance(c));
+    out.get(c.athleteId)!.clearanceRows.push(c);
+  }
+  for (const i of await em.find(InjuryRow, where, { orderBy: { occurredOn: "desc" } }))
+    out.get(i.athleteId)!.injuries.push(toInjury(i));
+  return out;
+}
+
+function statusOf(r: Record_): { status: StatusWire; clearance: string; expiresOn: string | null } {
+  const pre = r.clearances.find((c) => c.kind === "pre_participation");
+  return {
+    status: injuryStatus(r.injuries, r.clearances, today()),
+    clearance: eligibilityClearance(r.clearances, today()),
+    expiresOn: pre?.expiresOn ?? null,
+  };
+}
+
+async function publishStatus(
+  tenantId: string,
+  athleteId: string,
+  cause: "clearance" | "injury" | "card" | "profile",
+) {
+  const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
+  const rec = r.get(athleteId)!;
+  const s = statusOf(rec);
+  await medicalStatusChanged.publish({
+    version: 1,
+    dedupeKey: newPublicId("event"),
+    tenantId,
+    athleteId,
+    status: s.status.status,
+    statusNote: s.status.note,
+    clearance: s.clearance,
+    clearanceExpiresOn: s.expiresOn,
+    hasAlert: hasAlert(rec.card),
+    cause,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/** `record.viewed` on the chain for every read; the family's log for non-guardian content reads. */
+async function auditRead(
+  a: Caller,
+  x: CareAthlete,
+  access: MedicalProfileAccess,
+  target: "medical_profile" | "medical_card",
+  reason: string | undefined,
+): Promise<void> {
+  const why =
+    reason?.trim() ||
+    (access.basis === "on_duty"
+      ? "On duty for this session"
+      : access.basis === "medical_staff"
+        ? "Medical staff"
+        : access.reason);
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: x.scopePath,
+    target: {
+      type: target,
+      id: x.id,
+      label: x.firstName,
+      athleteId: x.id,
+      eventId: access.eventId,
+    },
+    reason: `${why} (${access.scope})`,
+  });
+  const guardian = x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID;
+  if (!guardian && (access.scope === "full" || access.scope === "emergency"))
+    await medicalAccessed.publish({
+      version: 1,
+      dedupeKey: newPublicId("event"),
+      tenantId: a.tenantID,
+      athleteId: x.id,
+      actorUserId: a.userID,
+      actorName: a.displayName,
+      actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
+      reason: why,
+      eventId: access.eventId,
+      occurredAt: new Date().toISOString(),
+    });
+}
+
+const accessWire = (d: MedicalProfileAccess) => ({
+  allowed: d.allowed,
+  basis: d.basis,
+  reason: d.reason,
+  eventId: d.eventId,
+  window: d.window ? { ...d.window } : null,
+});
+
+// --- the medical card (safety's contract) -------------------------------------------------------
+
+export const medicalCard = api(
+  { expose: true, auth: true, method: "GET", path: "/medical/cards/:athleteId" },
+  async (req: {
+    athleteId: string;
+    eventId?: Query<string>;
+    reason?: Query<string>;
+  }): Promise<MedicalCardViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      const access = await decide(a, x, { eventId: req.eventId ?? null });
+      const guardian = x.guardianUserIds.includes(a.userID);
+      // Nobody without any basis learns that the athlete exists here.
+      if (
+        !guardian &&
+        access.scope === "none" &&
+        !x.teams.some((t) => allowedOn(a, "medical.card.read", teamObj(t)))
+      )
+        throw APIError.notFound("athlete not found");
+      const card =
+        access.scope === "full" || access.scope === "emergency"
+          ? await withTenant(await getOrm(), a, (em) =>
+              em.findOne(CardRow, { athleteId: x.id as never }),
+            )
+          : null;
+      await auditRead(a, x, access, "medical_card", req.reason);
+      return {
+        athleteId: x.id,
+        athleteName: nameOf(x),
+        access: accessWire(access),
+        card:
+          access.scope === "full" || access.scope === "emergency"
+            ? {
+                athleteId: x.id,
+                ...cardFields(card),
+                updatedAt: iso(card?.updatedAt) ?? new Date(0).toISOString(),
+                updatedBy: card?.updatedBy ?? "",
+              }
+            : null,
+        canEdit: guardian,
+      };
+    }),
+);
+
+interface CardInput {
+  allergies: { name: string; severity: string; action: string }[];
+  conditions: { name: string; notes: string }[];
+  medications: string[];
+  emergencyContacts: { name: string; relationship: string; phone: string }[];
+  bloodType: string | null;
+}
+
+function cleanCard(c: CardInput): CardInput {
+  const why = validateMedicalCard(c as never);
+  if (why) throw APIError.invalidArgument(why);
+  if (c.allergies.some((x) => !["mild", "moderate", "severe", "anaphylaxis"].includes(x.severity)))
+    throw APIError.invalidArgument("Choose how severe each allergy is");
+  return {
+    allergies: c.allergies.map((x) => ({
+      name: x.name.trim(),
+      severity: x.severity,
+      action: x.action.trim(),
+    })),
+    conditions: c.conditions.map((x) => ({ name: x.name.trim(), notes: x.notes.trim() })),
+    medications: c.medications.map((m) => m.trim()).filter(Boolean),
+    emergencyContacts: c.emergencyContacts.map((x) => ({
+      name: x.name.trim(),
+      relationship: x.relationship.trim(),
+      phone: x.phone.trim(),
+    })),
+    bloodType: c.bloodType?.trim() || null,
+  };
+}
+
+async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Promise<void> {
+  const cur = await em.findOne(CardRow, { athleteId: athleteId as never });
+  if (cur) Object.assign(cur, { ...c, updatedAt: new Date(), updatedBy: a.userID });
+  else
+    em.create(CardRow, {
+      athleteId: athleteId as never,
+      tenantId: a.tenantID as never,
+      ...(c as unknown as Pick<Card, "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType">),
+      updatedAt: new Date(),
+      updatedBy: a.userID as never,
+    });
+}
+
+/** Guardians keep their child's card current (validated + audited, special category). */
+export const updateMedicalCard = api(
+  { expose: true, auth: true, method: "PUT", path: "/medical/cards/:athleteId" },
+  async (
+    req: CardInput & { idempotencyKey: Header<"Idempotency-Key">; athleteId: string },
+  ): Promise<MedicalCardViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      if (!x.guardianUserIds.includes(a.userID)) throw APIError.notFound("athlete not found");
+      const c = cleanCard(req);
+      await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateMedicalCard", key: req.idempotencyKey },
+        async () => {
+          await withTenant(await getOrm(), a, (em) => writeCard(em, a, x.id, c));
+          await recordAudit(a, a.tenantID, {
+            action: "medical_card.updated",
+            scopePath: x.scopePath,
+            target: { type: "medical_card", id: x.id, label: x.firstName, athleteId: x.id },
+            changes: [
+              { field: "allergies", after: c.allergies.length, class: "special" },
+              { field: "conditions", after: c.conditions.length, class: "special" },
+              { field: "emergencyContacts", after: c.emergencyContacts.length, class: "pii" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return true;
+        },
+      );
+      await publishStatus(a.tenantID, x.id, "card");
+      return medicalCard({ athleteId: x.id });
+    }),
+);
+
+// --- the profile --------------------------------------------------------------------------------
+
+async function profileView(
+  a: Caller,
+  x: CareAthlete,
+  access: MedicalProfileAccess,
+): Promise<MedicalProfileViewWire> {
+  return withTenant(await getOrm(), a, async (em) => {
+    const rec = (await load(em, [x.id])).get(x.id)!;
+    let profile: MedicalProfile | null = null;
+    if (access.scope === "full" || access.scope === "emergency") {
+      const p = await em.findOne(ProfileRow, { athleteId: x.id as never });
+      const notes = access.clinical
+        ? await withClinical(em, () => em.findOne(ClinicalRow, { athleteId: x.id as never }))
+        : null;
+      profile = profileForScope(
+        {
+          card: cardFields(rec.card) as never,
+          immunisations: p?.immunisations ?? [],
+          emergencyPlan: p?.emergencyPlan ?? null,
+          clinicalNotes: notes?.notes ?? "",
+        },
+        access,
+      );
+    }
+    const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
+    const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
+    const showHistory = access.scope === "full" || access.scope === "status";
+    const s = statusOf(rec);
+    return {
+      athleteId: x.id,
+      athleteName: nameOf(x),
+      access: { ...accessWire(access), scope: access.scope, clinical: access.clinical },
+      profile: profile
+        ? {
+            card: profile.card as never,
+            immunisations: profile.immunisations.map((i) => ({ ...i })),
+            emergencyPlan: profile.emergencyPlan
+              ? { ...profile.emergencyPlan, steps: [...profile.emergencyPlan.steps] }
+              : null,
+            clinicalNotes: profile.clinicalNotes,
+          }
+        : null,
+      status: s.status,
+      clearance: s.clearance,
+      clearances: showHistory
+        ? rec.clearances.map((c) => ({
+            ...c,
+            // Status-scope viewers see clearances without references.
+            reference: access.scope === "full" ? c.reference : null,
+            issuedByName: names.get(c.id) ?? "",
+            injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
+          }))
+        : [],
+      injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
+      canEditProfile: can(a, "medical.profile.edit", x.scopePath),
+      canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
+    };
+  });
+}
+
+/** Every call is audited as `record.viewed`; coaches pass the session for the window. */
+export const medicalProfile = api(
+  { expose: true, auth: true, method: "GET", path: "/medical/profiles/:athleteId" },
+  async (req: {
+    athleteId: string;
+    eventId?: Query<string>;
+    reason?: Query<string>;
+  }): Promise<MedicalProfileViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      const access = await decide(a, x, { eventId: req.eventId ?? null });
+      if (access.scope === "none") throw APIError.notFound("athlete not found");
+      await auditRead(a, x, access, "medical_profile", req.reason);
+      return profileView(a, x, access);
+    }),
+);
+
+export const updateMedicalProfile = api(
+  { expose: true, auth: true, method: "PUT", path: "/medical/profiles/:athleteId" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    athleteId: string;
+    card?: CardInput;
+    immunisations: ImmunisationWire[];
+    emergencyPlan: EmergencyPlanWire | null;
+    clinicalNotes: string;
+  }): Promise<MedicalProfileViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      if (!can(a, "medical.profile.edit", x.scopePath))
+        throw APIError.permissionDenied("missing permission medical.profile.edit");
+      const card = req.card ? cleanCard(req.card) : null;
+      const why =
+        validateImmunisations(req.immunisations) ?? validateEmergencyPlan(req.emergencyPlan);
+      if (why) throw APIError.invalidArgument(why);
+      if (req.clinicalNotes.length > 10_000)
+        throw APIError.invalidArgument("Keep clinical notes under 10,000 characters");
+      await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateMedicalProfile", key: req.idempotencyKey },
+        async () => {
+          await withTenant(await getOrm(), a, async (em) => {
+            if (card) await writeCard(em, a, x.id, card);
+            const p = await em.findOne(ProfileRow, { athleteId: x.id as never });
+            const next = {
+              immunisations: req.immunisations.map((i) => ({
+                name: i.name.trim(),
+                givenOn: i.givenOn,
+                dueOn: i.dueOn,
+              })),
+              emergencyPlan: req.emergencyPlan
+                ? {
+                    summary: req.emergencyPlan.summary.trim(),
+                    steps: req.emergencyPlan.steps.map((s) => s.trim()).filter(Boolean),
+                    hospital: req.emergencyPlan.hospital?.trim() || null,
+                  }
+                : null,
+              updatedAt: new Date(),
+              updatedBy: a.userID as never,
+            };
+            if (p) Object.assign(p, next);
+            else
+              em.create(ProfileRow, {
+                athleteId: x.id as never,
+                tenantId: a.tenantID as never,
+                ...next,
+              });
+            await withClinical(em, async () => {
+              const n = await em.findOne(ClinicalRow, { athleteId: x.id as never });
+              if (n)
+                Object.assign(n, {
+                  notes: req.clinicalNotes,
+                  updatedAt: new Date(),
+                  updatedBy: a.userID,
+                });
+              else
+                em.create(ClinicalRow, {
+                  athleteId: x.id as never,
+                  tenantId: a.tenantID as never,
+                  notes: req.clinicalNotes,
+                  updatedAt: new Date(),
+                  updatedBy: a.userID as never,
+                });
+              await em.flush();
+            });
+          });
+          // Values never enter the chain: counts and the fact of a change only.
+          await recordAudit(a, a.tenantID, {
+            action: "medical_profile.updated",
+            scopePath: x.scopePath,
+            target: { type: "medical_profile", id: x.id, label: x.firstName, athleteId: x.id },
+            changes: [
+              { field: "immunisations", after: req.immunisations.length, class: "special" },
+              { field: "emergencyPlan", after: !!req.emergencyPlan, class: "special" },
+              { field: "clinicalNotes", after: "updated", class: "special" },
+              ...(card ? [{ field: "card", after: "updated", class: "special" }] : []),
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return true;
+        },
+      );
+      await publishStatus(a.tenantID, x.id, card ? "card" : "profile");
+      return profileView(a, x, await decide(a, x, {}));
+    }),
+);
+
+export const recordClearance = api(
+  { expose: true, auth: true, method: "POST", path: "/medical/clearances" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    athleteId: string;
+    kind: string;
+    outcome: string;
+    restrictions?: string | null;
+    issuedOn: string;
+    expiresOn?: string | null;
+    reference?: string | null;
+    injuryId?: string | null;
+  }): Promise<MedicalProfileViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      if (!can(a, "medical.clearance.manage", x.scopePath))
+        throw APIError.permissionDenied("missing permission medical.clearance.manage");
+      await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "recordClearance", key: req.idempotencyKey },
+        async () => {
+          await withTenant(await getOrm(), a, async (em) => {
+            const open = await em.find(InjuryRow, { athleteId: x.id as never, status: "open" });
+            if (req.injuryId) fromPublicId("injury", req.injuryId);
+            const why = validateClearance(
+              req as never,
+              today(),
+              open.map((i) => ({ id: i.id as never })),
+            );
+            if (why) throw APIError.invalidArgument(why);
+            const c = em.create(ClearanceRow, {
+              id: newPublicId("clearance") as never,
+              tenantId: a.tenantID as never,
+              athleteId: x.id as never,
+              kind: req.kind,
+              outcome: req.outcome,
+              restrictions: req.restrictions?.trim() || null,
+              issuedOn: req.issuedOn,
+              expiresOn:
+                req.expiresOn ??
+                defaultExpiry(req.kind as keyof typeof CLEARANCE_KINDS, req.issuedOn),
+              issuedBy: a.userID as never,
+              issuedByName: a.displayName,
+              reference: req.reference?.trim() || null,
+              injuryId: (req.injuryId ?? null) as never,
+              recordedAt: new Date(),
+            });
+            if (req.kind === "return_to_play" && req.outcome !== "not_cleared") {
+              const inj = open.find((i) => i.id === req.injuryId)!;
+              inj.status = "resolved";
+              inj.resolvedBy = c.id;
+              inj.resolvedOn = req.issuedOn;
+            }
+            await recordAudit(a, a.tenantID, {
+              action: "clearance.recorded",
+              scopePath: x.scopePath,
+              target: { type: "clearance", id: c.id, label: req.kind, athleteId: x.id },
+              changes: [
+                { field: "kind", after: req.kind, class: "special" },
+                { field: "outcome", after: req.outcome, class: "special" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+          });
+          return true;
+        },
+      );
+      await publishStatus(a.tenantID, x.id, "clearance");
+      return profileView(a, x, await decide(a, x, {}));
+    }),
+);
+
+export const recordInjury = api(
+  { expose: true, auth: true, method: "POST", path: "/medical/injuries" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    athleteId: string;
+    label: string;
+    occurredOn: string;
+    incidentId?: string | null;
+  }): Promise<MedicalProfileViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const x = await athleteOr404(req.athleteId);
+      if (!can(a, "medical.clearance.manage", x.scopePath))
+        throw APIError.permissionDenied("missing permission medical.clearance.manage");
+      const why = validateInjury(req, today());
+      if (why) throw APIError.invalidArgument(why);
+      await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "recordInjury", key: req.idempotencyKey },
+        async () => {
+          await withTenant(await getOrm(), a, async (em) => {
+            const i = em.create(InjuryRow, {
+              id: newPublicId("injury") as never,
+              tenantId: a.tenantID as never,
+              athleteId: x.id as never,
+              label: req.label.trim(),
+              occurredOn: req.occurredOn,
+              incidentId: req.incidentId ?? null,
+              status: "open",
+              resolvedBy: null,
+              resolvedOn: null,
+              recordedBy: a.userID as never,
+              recordedAt: new Date(),
+            });
+            await recordAudit(a, a.tenantID, {
+              action: "injury.recorded",
+              scopePath: x.scopePath,
+              target: { type: "injury", id: i.id, label: i.label, athleteId: x.id },
+              changes: [{ field: "label", after: i.label, class: "special" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          });
+          return true;
+        },
+      );
+      await publishStatus(a.tenantID, x.id, "injury");
+      return profileView(a, x, await decide(a, x, {}));
+    }),
+);
+
+// --- rosters ------------------------------------------------------------------------------------
+
+export const medicalRoster = api(
+  { expose: true, auth: true, method: "GET", path: "/medical/roster" },
+  async (q: { q?: Query<string>; teamId?: Query<string> }): Promise<MedicalRosterWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const console_ = can(a, "medical.status.read", null);
+      let athletes: CareAthlete[];
+      if (console_)
+        athletes = (
+          await safety.careContext(q.teamId ? { teamIds: [q.teamId] } : { allAthletes: true })
+        ).athletes;
+      else {
+        const rel = await safety.relations();
+        const teams = q.teamId
+          ? rel.coachedTeamIds.filter((t) => t === q.teamId)
+          : rel.coachedTeamIds;
+        if (teams.length === 0)
+          throw APIError.permissionDenied("missing permission medical.status.read");
+        athletes = (await safety.careContext({ teamIds: teams })).athletes;
+      }
+      athletes = athletes.filter((x) => canStatus(a, x));
+      const needle = q.q?.trim().toLowerCase();
+      if (needle) athletes = athletes.filter((x) => nameOf(x).toLowerCase().includes(needle));
+      const clinical = can(a, "medical.profile.read", null);
+      const rows = await withTenant(await getOrm(), a, async (em) => {
+        const recs = await load(
+          em,
+          athletes.map((x) => x.id),
+        );
+        const profiles = clinical
+          ? new Map(
+              (
+                await em.find(ProfileRow, {
+                  athleteId: { $in: athletes.map((x) => x.id) as never[] },
+                })
+              ).map((p) => [p.athleteId as string, p]),
+            )
+          : new Map();
+        return athletes
+          .map((x) => {
+            const r = recs.get(x.id)!;
+            const s = statusOf(r);
+            return {
+              athleteId: x.id,
+              name: nameOf(x),
+              teamName: x.teams[0]?.teamName ?? null,
+              clearance: s.clearance,
+              clearanceExpiresOn: s.expiresOn,
+              status: s.status,
+              openInjuries: r.injuries.filter((i) => i.status === "open").length,
+              immunisationsDue: clinical
+                ? immunisationsDue(profiles.get(x.id)?.immunisations ?? [], today()).length
+                : null,
+              severeAllergy: clinical
+                ? (r.card?.allergies.some(
+                    (y) => y.severity === "severe" || y.severity === "anaphylaxis",
+                  ) ?? false)
+                : null,
+            };
+          })
+          .sort((x, y) => x.name.localeCompare(y.name));
+      });
+      if (clinical)
+        await recordAudit(a, a.tenantID, {
+          action: "record.viewed",
+          scopePath: a.grantedPaths[0] ?? "",
+          target: {
+            type: "medical_profile",
+            id: "roster",
+            label: "Medical roster (clinical columns)",
+          },
+          reason: "Medical roster",
+        });
+      return {
+        rows,
+        counts: {
+          injured: rows.filter((r) => r.status.status === "injured").length,
+          cleared: rows.filter((r) => r.status.status === "cleared").length,
+          clearanceExpired: rows.filter((r) => r.clearance === "expired").length,
+          noClearance: rows.filter((r) => r.clearance === "unknown").length,
+        },
+        clinical,
+      };
+    }),
+);
+
+/** Coach roster / Studio: status words for a team the caller coaches (or console staff). */
+export const teamMedicalStatus = api(
+  { expose: true, auth: true, method: "GET", path: "/medical/teams/:teamId/status" },
+  async ({ teamId }: { teamId: string }): Promise<{ athletes: TeamMedicalStatusWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("team", teamId);
+      const ctx = await safety.careContext({ teamIds: [teamId] });
+      const team = ctx.athletes.flatMap((x) => x.teams).find((t) => t.teamId === teamId);
+      if (
+        !team ||
+        !(
+          allowedOn(a, "medical.status.read", teamObj(team)) ||
+          can(a, "medical.status.read", team.teamPath)
+        )
+      )
+        throw APIError.notFound("team not found");
+      return withTenant(await getOrm(), a, async (em) => {
+        const recs = await load(
+          em,
+          ctx.athletes.map((x) => x.id),
+        );
+        return {
+          athletes: ctx.athletes
+            .map((x) => {
+              const s = statusOf(recs.get(x.id)!);
+              return { athleteId: x.id, name: nameOf(x), status: s.status, clearance: s.clearance };
+            })
+            .sort((x, y) => x.name.localeCompare(y.name)),
+        };
+      });
+    }),
+);
+
+/** Internal: status words + the eligibility input for athletes (people, Studio, scheduling). */
+export const statusFor = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/medical/status" },
+  async (req: {
+    athleteIds: string[];
+  }): Promise<{ athletes: { athleteId: string; status: StatusWire; clearance: string }[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      for (const id of req.athleteIds) fromPublicId("athlete", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const recs = await load(em, req.athleteIds.slice(0, 500));
+        return {
+          athletes: [...recs].map(([athleteId, r]) => {
+            const s = statusOf(r);
+            return { athleteId, status: s.status, clearance: s.clearance };
+          }),
+        };
+      });
+    }),
+);
+
+export type { ClearanceViewWire, InjuryWire };

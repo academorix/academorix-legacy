@@ -1,0 +1,276 @@
+import {
+  ageOn,
+  cardProposalForPb,
+  detectPersonalBests,
+  formatTestValue,
+  isPerformanceTestKey,
+  performanceTest,
+  roundTestValue,
+  sport,
+  suggestAttributeDeltas,
+  validateTestValue,
+  type AttributeValues,
+  type SportKey,
+} from "@academorix/domain";
+import { newPublicId } from "@academorix/db";
+import { APIError } from "encore.dev/api";
+
+import {
+  CardRow,
+  DevAthleteRow,
+  DevEnrollmentRow,
+  SuggestionRow,
+  TestResultRow,
+  type DevTeam,
+  type TestSession,
+} from "./entities";
+import { nameOf, normOf, rosterOf, type Caller, type Em } from "./model";
+import type { RecordedPersonalBestWire } from "./wire";
+
+/**
+ * The one write path for results (bulk grid, gala times): validates every row first (a bad
+ * cell leaves nothing behind — the caller's transaction rolls back), detects PBs against the
+ * athlete's earlier results, stores them and queues card suggestions for non-baseline PBs.
+ * A newer PB supersedes an older pending suggestion for the same attribute.
+ */
+export async function storeResults(
+  em: Em,
+  a: Caller,
+  input: {
+    session: TestSession;
+    team: DevTeam;
+    rows: readonly { athleteId: string; testKey: string; value: number }[];
+    recordedAt: Date;
+    source: "test" | "gala";
+  },
+): Promise<{ personalBests: RecordedPersonalBestWire[]; suggestions: number }> {
+  const roster = await rosterOf(em, input.team.id);
+  const onTeam = new Map(roster.map((r) => [r.athlete.id as string, r]));
+  const errors: Record<string, string> = {};
+  input.rows.forEach((row, i) => {
+    if (!isPerformanceTestKey(row.testKey))
+      errors[`results.${i}.testKey`] = `Unknown test "${row.testKey}"`;
+    else {
+      const why = validateTestValue(performanceTest(row.testKey), row.value);
+      if (why) errors[`results.${i}.value`] = why;
+    }
+    if (!onTeam.has(row.athleteId))
+      errors[`results.${i}.athleteId`] = "This athlete isn't on the team";
+  });
+  const errs = Object.entries(errors);
+  if (errs.length)
+    throw APIError.invalidArgument(errs[0]![1]).withDetails({
+      fields: errs.map(([field, message]) => ({ field, message })),
+    });
+
+  const byAthlete = new Map<string, { testKey: string; value: number }[]>();
+  for (const r of input.rows)
+    byAthlete.set(r.athleteId, [
+      ...(byAthlete.get(r.athleteId) ?? []),
+      { testKey: r.testKey, value: roundTestValue(performanceTest(r.testKey), r.value) },
+    ]);
+
+  const history = await em.find(TestResultRow, {
+    athleteId: { $in: [...byAthlete.keys()] as never[] },
+  });
+  const out: RecordedPersonalBestWire[] = [];
+  let queued = 0;
+  for (const [athleteId, rows] of byAthlete) {
+    const { athlete, enrollment } = onTeam.get(athleteId)!;
+    const pbs = detectPersonalBests(
+      history
+        .filter((h) => h.athleteId === athleteId)
+        .map((h) => ({
+          testKey: h.testKey,
+          value: h.value,
+          recordedAt: h.recordedAt.toISOString(),
+        })),
+      rows,
+    );
+    const flagged = new Set<string>();
+    for (const row of rows) {
+      const pb = pbs.find(
+        (p) => p.testKey === row.testKey && p.value === row.value && !flagged.has(p.testKey),
+      );
+      if (pb) flagged.add(pb.testKey);
+      em.create(TestResultRow, {
+        id: newPublicId("testResult"),
+        tenantId: a.tenantID as never,
+        sessionId: input.session.id,
+        athleteId: athlete.id,
+        testKey: row.testKey,
+        value: row.value,
+        recordedAt: input.recordedAt,
+        pb: !!pb && !pb.baseline,
+        baseline: !!pb?.baseline,
+        improvement: pb?.improvement ?? null,
+      });
+    }
+    for (const pb of pbs.filter((p) => !p.baseline)) {
+      const test = performanceTest(pb.testKey);
+      out.push({
+        athleteId: athlete.id,
+        athleteName: nameOf(athlete),
+        testKey: pb.testKey,
+        value: pb.value,
+        formatted: formatTestValue(test, pb.value),
+        previous: pb.previous,
+        improvement: pb.improvement,
+      });
+      const card = await em.findOne(CardRow, { enrollmentId: enrollment.id as never });
+      const values = (card?.values ?? {}) as AttributeValues;
+      const norm = normOf(athlete, pb.testKey, pb.value, input.recordedAt);
+      const basis = `New PB ${formatTestValue(test, pb.value)}${
+        pb.previous !== null ? ` (was ${formatTestValue(test, pb.previous)})` : ""
+      }${norm ? ` · P${norm.percentile} for age` : ""}`;
+      const proposal = cardProposalForPb({
+        sportKey: enrollment.sportKey as never,
+        testKey: pb.testKey,
+        value: pb.value,
+        percentile: norm?.percentile ?? null,
+        attributes: values,
+        attributeDefs: sport(enrollment.sportKey).attributeSet.attributes,
+        basis,
+      });
+      if (!proposal) continue;
+      await supersedePending(em, enrollment.id, proposal.attribute, input.recordedAt);
+      em.create(SuggestionRow, {
+        id: newPublicId("suggestion"),
+        tenantId: a.tenantID as never,
+        athleteId: athlete.id,
+        enrollmentId: enrollment.id,
+        teamId: input.team.id,
+        source: input.source,
+        testKey: pb.testKey,
+        value: pb.value,
+        attribute: proposal.attribute,
+        fromValue: proposal.from,
+        toValue: proposal.to,
+        basis: proposal.basis,
+        status: "pending",
+        createdAt: input.recordedAt,
+        decidedBy: null,
+        decidedByName: null,
+        decidedAt: null,
+        note: null,
+        appliedAt: null,
+      });
+      queued++;
+    }
+  }
+  const keys = new Set(input.session.testKeys);
+  for (const r of input.rows) keys.add(r.testKey);
+  input.session.testKeys = [...keys];
+  await em.flush();
+  return { personalBests: out, suggestions: queued };
+}
+
+/** A newer proposal for the same attribute rejects the older pending one. */
+export async function supersedePending(em: Em, enrollmentId: string, attribute: string, at: Date) {
+  const old = await em.find(SuggestionRow, {
+    enrollmentId: enrollmentId as never,
+    attribute,
+    status: "pending",
+  });
+  for (const s of old) {
+    s.status = "rejected";
+    s.note = "Superseded by a newer suggestion";
+    s.decidedAt = at;
+  }
+}
+
+/**
+ * Wearable data → card suggestions (the `wearable-session-imported` event). Runs the domain's
+ * `suggestAttributeDeltas` on the athlete's current card; a coach approves, approval only
+ * pre-fills the assessment. Redelivery is harmless: an identical pending proposal is kept.
+ */
+export async function applyWearableSession(
+  em: Em,
+  m: {
+    tenantId: string;
+    athleteId: string;
+    sportKey: string | null;
+    matchedTeamId: string | null;
+    recent: {
+      durationS: number;
+      playingTimeS: number | null;
+      maxSprintSpeedMps: number | null;
+      accelerationS: number | null;
+      shotCount: number;
+      maxShotSpeedMps: number | null;
+    }[];
+    occurredAt: string;
+  },
+): Promise<number> {
+  const athlete = await em.findOne(DevAthleteRow, { id: m.athleteId as never });
+  if (!athlete) return 0;
+  const ens = await em.find(
+    DevEnrollmentRow,
+    { athleteId: m.athleteId as never, endedOn: null },
+    { filters: { scope: false } },
+  );
+  const e =
+    ens.find((x) => x.teamId === m.matchedTeamId) ??
+    ens.find((x) => x.sportKey === (m.sportKey ?? "football")) ??
+    null;
+  if (!e) return 0;
+  const card = await em.findOne(CardRow, { enrollmentId: e.id as never });
+  const drafts = suggestAttributeDeltas(
+    e.sportKey as SportKey,
+    "footbar",
+    (card?.values ?? {}) as AttributeValues,
+    m.recent.map((r) => ({
+      ...r,
+      distanceM: 0,
+      hsrPlusM: null,
+      sprintCount: 0,
+      avgSprintSpeedMps: null,
+      runCount: null,
+      stopAndGo: null,
+      avgShotSpeedMps: null,
+      passCount: 0,
+      activityPct: null,
+      rating: null,
+      splits: [],
+    })),
+    ageOn(athlete.dateOfBirth),
+  );
+  const at = new Date(m.occurredAt);
+  let queued = 0;
+  for (const d of drafts) {
+    const same = await em.findOne(SuggestionRow, {
+      enrollmentId: e.id as never,
+      attribute: d.attribute,
+      status: "pending",
+      source: "wearable",
+      toValue: d.to,
+    });
+    if (same) continue;
+    await supersedePending(em, e.id, d.attribute, at);
+    const ev = d.evidence[0];
+    em.create(SuggestionRow, {
+      id: newPublicId("suggestion"),
+      tenantId: m.tenantId as never,
+      athleteId: e.athleteId,
+      enrollmentId: e.id,
+      teamId: e.teamId,
+      source: "wearable",
+      testKey: null,
+      value: ev?.value ?? d.to,
+      attribute: d.attribute,
+      fromValue: d.from,
+      toValue: d.to,
+      basis: d.evidence.map((x) => x.basis).join(" · ") || "Wearable data",
+      status: "pending",
+      createdAt: at,
+      decidedBy: null,
+      decidedByName: null,
+      decidedAt: null,
+      note: null,
+      appliedAt: null,
+    });
+    queued++;
+  }
+  await em.flush();
+  return queued;
+}

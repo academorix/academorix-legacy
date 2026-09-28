@@ -1,0 +1,354 @@
+import { check as iamCheck, type AcademorixPermission } from "@academorix/iam";
+import {
+  assertLtreePath,
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  withScope,
+  withTenant,
+} from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { Subscription } from "encore.dev/pubsub";
+import { tenancy } from "~encore/clients";
+
+import { scopeChanged } from "../tenancy/events";
+import { recordAudit } from "./audit-publish";
+import { can, requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "../lib/authz";
+import { raw } from "@mikro-orm/core";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { GrantRow } from "./entities";
+import {
+  bumpVersion,
+  grantWire,
+  resolveGrants,
+  restrictedIn,
+  validateGrant,
+  type GrantWire,
+  type Resolved,
+} from "./grants";
+import { getOrm } from "./orm";
+
+interface ListGrantsRequest {
+  subjectUserId?: Query<"subjectUserId">;
+  /** Only grants at or under this path (inside the caller's grants). */
+  scopePath?: Query<"scopePath">;
+  includeRevoked?: Query<boolean, "includeRevoked">;
+  cursor?: Query<"cursor">;
+  limit?: Query<number, "limit">;
+}
+
+/** Grants visible to the caller (under their granted paths), newest first. `iam.grants.view`. */
+export const listGrants = api(
+  { expose: true, auth: true, method: "GET", path: "/iam/grants" },
+  async (req: ListGrantsRequest): Promise<{ items: GrantWire[]; nextCursor: string | null }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "iam.grants.view", null);
+      const limit = pageLimit(req.limit);
+      const cursor = decodeCursor(req.cursor);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const where: Record<string, unknown> = {};
+        if (req.subjectUserId) where.subjectUserId = req.subjectUserId;
+        if (!req.includeRevoked) where.revokedAt = null;
+        if (req.scopePath) {
+          const path = scopeWithinGrants(a, assertLtreePath(req.scopePath));
+          if (!path) throw APIError.invalidArgument("scopePath is outside your access");
+          where.$and = [{ [raw((al) => `${al}.scope_path <@ ?::ltree`, [path])]: [] }];
+        }
+        if (cursor)
+          where.$or = [
+            { createdAt: { $lt: new Date(String(cursor.k)) } },
+            { createdAt: new Date(String(cursor.k)), id: { $lt: cursor.id } },
+          ];
+        const rows = await em.find(GrantRow, where, {
+          orderBy: { createdAt: "desc", id: "desc" },
+          limit: limit + 1,
+        });
+        const page = rows.slice(0, limit);
+        const last = page.at(-1);
+        return {
+          items: page.map((g) => grantWire(g)),
+          nextCursor:
+            rows.length > limit && last
+              ? encodeCursor({ k: last.createdAt.toISOString(), id: last.id })
+              : null,
+        };
+      });
+    }),
+);
+
+/** One grant. notFound outside the caller's tenant or granted paths. */
+export const getGrant = api(
+  { expose: true, auth: true, method: "GET", path: "/iam/grants/:id" },
+  async ({ id }: { id: string }): Promise<GrantWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "iam.grants.view", null);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const g = await em.findOne(GrantRow, { id: id as never });
+        if (!g) throw APIError.notFound("grant not found");
+        return grantWire(g);
+      });
+    }),
+);
+
+interface CreateGrantRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  subjectUserId: string;
+  role?: string | null;
+  permission?: string | null;
+  scopeId: string;
+  conditions?: string[];
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  note?: string | null;
+}
+
+/** Give a role (or one permission) on a scope node. `iam.grants.manage` on that node. */
+export const createGrant = api(
+  { expose: true, auth: true, method: "POST", path: "/iam/grants" },
+  async (req: CreateGrantRequest): Promise<GrantWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("user", req.subjectUserId);
+      if (!req.role === !req.permission)
+        throw APIError.invalidArgument("give exactly one of role or permission");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createGrant", key: req.idempotencyKey },
+        async () => {
+          const scope = await tenancy.resolveScope({ scopeId: req.scopeId });
+          requirePermission(a, "iam.grants.manage", scope.path);
+          const now = new Date();
+          const draft: GrantWire = {
+            id: newPublicId("grant"),
+            subjectUserId: req.subjectUserId,
+            role: req.role ?? null,
+            permission: req.permission ?? null,
+            scopeId: scope.id,
+            scopePath: scope.path,
+            conditions: req.conditions ?? [],
+            startsAt: req.startsAt ?? null,
+            expiresAt: req.expiresAt ?? null,
+            note: req.note ?? null,
+            status: "active",
+            createdAt: now.toISOString(),
+            revokedAt: null,
+          };
+          const problems = validateGrant(draft);
+          if (problems.length) throw APIError.invalidArgument(problems[0]!);
+          // No escalation: a restricted permission can only be given by someone who holds it there.
+          for (const p of restrictedIn(draft))
+            if (!can(a, p as AcademorixPermission, scope.path))
+              throw APIError.permissionDenied(`you can't give ${p}`);
+          const orm = await getOrm();
+          const g = await withTenant(orm, a, async (em) => {
+            const row = em.create(GrantRow, {
+              id: draft.id,
+              tenantId: a.tenantID as never,
+              scopeId: scope.id as never,
+              scopePath: scope.path,
+              subjectUserId: req.subjectUserId as never,
+              role: draft.role,
+              permission: draft.permission,
+              conditions: draft.conditions,
+              startsAt: draft.startsAt ? new Date(draft.startsAt) : null,
+              expiresAt: draft.expiresAt ? new Date(draft.expiresAt) : null,
+              note: draft.note,
+              createdBy: a.userID as never,
+              createdAt: now,
+              updatedAt: now,
+              revokedAt: null,
+              revokedBy: null,
+            });
+            await em.flush();
+            await bumpVersion(
+              em,
+              fromPublicId("tenant", a.tenantID),
+              fromPublicId("user", req.subjectUserId),
+            );
+            return row;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "grant.given",
+            scopePath: g.scopePath,
+            target: { type: "grant", id: g.id, label: g.role ?? g.permission ?? null },
+            changes: [
+              { field: "subjectUserId", after: g.subjectUserId, class: "internal" },
+              {
+                field: g.role ? "role" : "permission",
+                after: g.role ?? g.permission,
+                class: "public",
+              },
+              { field: "scopePath", after: g.scopePath, class: "public" },
+            ],
+            reason: req.note ?? null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return grantWire(g);
+        },
+      );
+    }),
+);
+
+interface UpdateGrantRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  expiresAt?: string | null;
+  note?: string | null;
+  conditions?: string[];
+}
+
+/** Change a grant's expiry, note or conditions. `iam.grants.manage` on its node. */
+export const updateGrant = api(
+  { expose: true, auth: true, method: "PATCH", path: "/iam/grants/:id" },
+  async (req: UpdateGrantRequest): Promise<GrantWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateGrant", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { g, before } = await withScope(orm, a, async (em) => {
+            const g = await em.findOne(GrantRow, { id: req.id as never, revokedAt: null });
+            if (!g) throw APIError.notFound("grant not found");
+            requirePermission(a, "iam.grants.manage", g.scopePath);
+            const before = grantWire(g);
+            if (req.expiresAt !== undefined)
+              g.expiresAt = req.expiresAt ? new Date(req.expiresAt) : null;
+            if (req.note !== undefined) g.note = req.note;
+            if (req.conditions !== undefined) g.conditions = req.conditions;
+            const problems = validateGrant(grantWire(g));
+            if (problems.length) throw APIError.invalidArgument(problems[0]!);
+            g.updatedAt = new Date();
+            await em.flush();
+            await bumpVersion(
+              em,
+              fromPublicId("tenant", a.tenantID),
+              fromPublicId("user", g.subjectUserId),
+            );
+            return { g, before };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "grant.changed",
+            scopePath: g.scopePath,
+            target: { type: "grant", id: g.id, label: g.role ?? g.permission ?? null },
+            changes: [
+              {
+                field: "expiresAt",
+                before: before.expiresAt,
+                after: g.expiresAt?.toISOString() ?? null,
+                class: "public",
+              },
+              {
+                field: "conditions",
+                before: before.conditions,
+                after: [...g.conditions],
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return grantWire(g);
+        },
+      );
+    }),
+);
+
+/** Revoke a grant (soft: the row stays for history). Idempotent: a second call is a no-op. */
+export const revokeGrant = api(
+  { expose: true, auth: true, method: "PUT", path: "/iam/grants/:id/revoke" },
+  async ({ id }: { id: string }): Promise<GrantWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      const { g, changed } = await withScope(orm, a, async (em) => {
+        const g = await em.findOne(GrantRow, { id: id as never });
+        if (!g) throw APIError.notFound("grant not found");
+        requirePermission(a, "iam.grants.manage", g.scopePath);
+        if (g.revokedAt) return { g, changed: false };
+        g.revokedAt = new Date();
+        g.revokedBy = a.userID as never;
+        g.updatedAt = g.revokedAt;
+        await em.flush();
+        await bumpVersion(
+          em,
+          fromPublicId("tenant", a.tenantID),
+          fromPublicId("user", g.subjectUserId),
+        );
+        return { g, changed: true };
+      });
+      if (changed)
+        await recordAudit(a, a.tenantID, {
+          action: "grant.revoked",
+          scopePath: g.scopePath,
+          target: { type: "grant", id: g.id, label: g.role ?? g.permission ?? null },
+          changes: [{ field: "revokedAt", after: g.revokedAt!.toISOString(), class: "public" }],
+          dedupeKey: `grant.revoked:${g.id}`,
+        });
+      return grantWire(g);
+    }),
+);
+
+interface CheckRequest {
+  relation: string;
+  object: { type: string; id: string; scopePath: string; ownerIds?: string[] };
+}
+
+/** `check(caller, relation, object)` — the server's answer; clients only hide UI with it. */
+export const check = api(
+  { expose: true, auth: true, method: "POST", path: "/iam/check" },
+  async (req: CheckRequest): Promise<{ allowed: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const allowed = iamCheck(
+        toIamGrants(a),
+        { id: a.userID },
+        req.relation as AcademorixPermission,
+        {
+          type: req.object.type,
+          id: req.object.id,
+          scopePath: req.object.scopePath,
+          ownerIds: req.object.ownerIds ?? [],
+        },
+      );
+      return { allowed };
+    }),
+);
+
+interface ResolveRequest {
+  userID: string;
+  tenantID: string;
+}
+
+/** Internal: the (user, tenant) grants for the authHandler. Cached by grantsVersion. */
+export const resolve = api(
+  { expose: false, method: "POST", path: "/internal/iam/resolve" },
+  async (req: ResolveRequest): Promise<Resolved> =>
+    guard(() => resolveGrants(req.userID, req.tenantID)),
+);
+
+/** Scope moves rewrite the denormalised scope_path of every grant under the old path. */
+export const _scopeMoves = new Subscription(scopeChanged, "iam-rewrite-scope-paths", {
+  handler: async (msg) => {
+    if (msg.kind !== "moved" || !msg.oldPath) return;
+    const orm = await getOrm();
+    await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+      const users = await em.execute<{ subject_user_id: string }[]>(
+        `UPDATE grants SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree)), updated_at = now()
+          WHERE scope_path <@ ?::ltree RETURNING subject_user_id`,
+        [msg.path, msg.oldPath, msg.oldPath],
+      );
+      const tenantUuid = fromPublicId("tenant", msg.tenantId);
+      for (const u of new Set(users.map((r) => r.subject_user_id)))
+        await bumpVersion(em, tenantUuid, u);
+    });
+  },
+});

@@ -1,0 +1,515 @@
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+
+import type { AttendanceSubmittedV1 } from "../attendance/events";
+import type { InvoiceChangedV1 } from "../commerce/events";
+import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../people/events";
+import type { SessionChangedV1 } from "../scheduling/events";
+import { guard } from "../lib/errors";
+import {
+  RptAthleteRow,
+  RptCollectionRow,
+  RptEnrollmentRow,
+  RptInvoiceRow,
+  RptLeadRow,
+  RptMarkRow,
+  RptPersonRow,
+  RptSessionRow,
+  RptSettingsRow,
+  RptTeamRow,
+  type CoachRef,
+} from "./entities";
+import { getOrm } from "./orm";
+
+/*
+ * Read-model upkeep. The subscriptions (subscriptions.ts) hand the owners' event payloads to
+ * the `apply*` functions below; the internal endpoints (expose: false, no auth — the calling
+ * service names the tenant) accept the same payloads for backfill and for what the events
+ * don't carry yet (team capacity + coaches, full register marks with RSVPs, CRM leads, staff
+ * names / e-mails, the reporting currency). Every apply is an upsert keyed on the owner's ids,
+ * so at-least-once redelivery is safe.
+ */
+
+type Em = Parameters<Parameters<typeof withTenant>[2]>[0];
+
+const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
+  withTenant(await getOrm(), { tenantID: tenantId }, fn);
+
+async function upsert<T extends object>(
+  em: Em,
+  // oxlint-disable-next-line typescript/no-explicit-any -- any defineEntity schema
+  entity: any,
+  where: Record<string, unknown>,
+  data: Record<string, unknown>,
+): Promise<T> {
+  const row = (await em.findOne(entity as never, where as never)) as T | null;
+  if (row) {
+    Object.assign(row, data);
+    return row;
+  }
+  return em.create(entity as never, { ...where, ...data } as never) as T;
+}
+
+// --- apply: events --------------------------------------------------------------------------------
+
+export async function applyAthleteRegistered(em: Em, m: AthleteRegisteredV1) {
+  await upsert(
+    em,
+    RptAthleteRow,
+    { id: m.athleteId },
+    {
+      tenantId: m.tenantId,
+      name: `${m.athlete.firstName} ${m.athlete.lastName}`,
+      updatedAt: new Date(),
+    },
+  );
+  if (m.enrollment)
+    await upsert(
+      em,
+      RptEnrollmentRow,
+      { id: m.enrollment.enrollmentId },
+      {
+        tenantId: m.tenantId,
+        athleteId: m.athleteId,
+        teamId: m.enrollment.teamId,
+        startedOn: m.enrollment.startedOn,
+        endedOn: null,
+        endReason: null,
+        updatedAt: new Date(),
+      },
+    );
+  await em.flush();
+}
+
+export async function applyEnrollmentChanged(em: Em, m: EnrollmentChangedV1) {
+  const row = await em.findOne(RptEnrollmentRow, { id: m.enrollmentId as never });
+  if (m.kind === "ended") {
+    if (row) {
+      row.endedOn = m.on;
+      row.endReason = m.transferId ? "transfer" : (m.endReason ?? null);
+      row.updatedAt = new Date();
+    } else
+      em.create(RptEnrollmentRow, {
+        id: m.enrollmentId as never,
+        tenantId: m.tenantId as never,
+        athleteId: m.athleteId as never,
+        teamId: m.teamId as never,
+        startedOn: m.on,
+        endedOn: m.on,
+        endReason: m.transferId ? "transfer" : (m.endReason ?? null),
+        updatedAt: new Date(),
+      });
+  } else
+    await upsert(
+      em,
+      RptEnrollmentRow,
+      { id: m.enrollmentId },
+      {
+        tenantId: m.tenantId,
+        athleteId: m.athleteId,
+        teamId: m.teamId,
+        startedOn: m.on,
+        endedOn: null,
+        endReason: null,
+        updatedAt: new Date(),
+      },
+    );
+  await em.flush();
+}
+
+export async function applySessionChanged(em: Em, m: SessionChangedV1) {
+  if (m.kind === "rsvp_reminder") return;
+  const row = await em.findOne(RptSessionRow, { eventId: m.eventId as never });
+  await upsert(
+    em,
+    RptSessionRow,
+    { eventId: m.eventId },
+    {
+      tenantId: m.tenantId,
+      teamId: m.teamId,
+      title: m.title,
+      startsAt: new Date(m.startsAt),
+      endsAt: new Date(m.endsAt),
+      status:
+        m.kind === "cancelled"
+          ? "cancelled"
+          : row?.status === "completed"
+            ? "completed"
+            : "scheduled",
+      venue: row?.venue ?? "",
+      homeAway: row?.homeAway ?? null,
+      updatedAt: new Date(),
+    },
+  );
+  await em.flush();
+}
+
+/**
+ * A register. The v1 event carries counts + unexcused absentees only: everyone else on the
+ * team's roster is recorded present. The detailed path (`syncRegister`, per-athlete status +
+ * RSVP) overwrites this when the owner sends it.
+ */
+export async function applyAttendanceSubmitted(em: Em, m: AttendanceSubmittedV1) {
+  const roster = await em.find(RptEnrollmentRow, { teamId: m.teamId as never, endedOn: null });
+  const absent = new Set(m.absentAthleteIds);
+  const ids = new Set([...roster.map((e) => e.athleteId as string), ...absent]);
+  const marks = [...ids].map((athleteId) => ({
+    athleteId,
+    status: absent.has(athleteId) ? "absent" : "present",
+    rsvp: null,
+  }));
+  await applyRegister(
+    em,
+    m.tenantId,
+    m.eventId,
+    m.state === "confirmed",
+    marks,
+    new Date(m.occurredAt),
+    true,
+  );
+}
+
+export async function applyRegister(
+  em: Em,
+  tenantId: string,
+  eventId: string,
+  confirmed: boolean,
+  marks: { athleteId: string; status: string; rsvp: string | null }[],
+  at: Date,
+  keepDetail = false,
+) {
+  for (const x of marks) {
+    const row = await em.findOne(RptMarkRow, {
+      eventId: eventId as never,
+      athleteId: x.athleteId as never,
+    });
+    if (row) {
+      // A coarse (event-derived) mark never overwrites a detailed late / excused one.
+      if (
+        !(
+          keepDetail &&
+          (row.status === "late" || row.status === "excused") &&
+          x.status === "present"
+        )
+      )
+        row.status = x.status;
+      if (x.rsvp !== null || !keepDetail) row.rsvp = x.rsvp;
+      row.confirmed = confirmed;
+      row.at = at;
+    } else
+      em.create(RptMarkRow, {
+        eventId: eventId as never,
+        athleteId: x.athleteId as never,
+        tenantId: tenantId as never,
+        status: x.status,
+        rsvp: x.rsvp,
+        confirmed,
+        at,
+      });
+  }
+  await em.flush();
+}
+
+export async function applyInvoiceChanged(em: Em, m: InvoiceChangedV1) {
+  const row = await em.findOne(RptInvoiceRow, { invoiceId: m.invoiceId as never });
+  const previousDue = row?.amountDueMinor ?? m.total.amountMinor;
+  const due = m.amountDue.amountMinor;
+  const status =
+    m.kind === "voided"
+      ? "void"
+      : due === 0
+        ? "paid"
+        : m.kind === "overdue"
+          ? "overdue"
+          : due < m.total.amountMinor
+            ? "partially_paid"
+            : row?.status === "overdue"
+              ? "overdue"
+              : "issued";
+  await upsert(
+    em,
+    RptInvoiceRow,
+    { invoiceId: m.invoiceId },
+    {
+      tenantId: m.tenantId,
+      number: m.number,
+      payerUserId: m.payerUserId,
+      athleteId: m.athleteId,
+      currency: m.total.currency,
+      totalMinor: m.total.amountMinor,
+      amountDueMinor: due,
+      issuedAt: row?.issuedAt ?? new Date(m.occurredAt),
+      dueOn: m.dueOn,
+      status,
+      updatedAt: new Date(),
+    },
+  );
+  // What came in = the drop in the amount due (a payment, a credit).
+  if (
+    m.kind !== "voided" &&
+    due < previousDue &&
+    !(await em.findOne(RptCollectionRow, { dedupeKey: `${m.tenantId}:${m.dedupeKey}` }))
+  )
+    em.create(RptCollectionRow, {
+      // Tenant-qualified: the key space is global, rows are not.
+      dedupeKey: `${m.tenantId}:${m.dedupeKey}`,
+      tenantId: m.tenantId as never,
+      invoiceId: m.invoiceId as never,
+      amountMinor: previousDue - due,
+      currency: m.amountDue.currency,
+      at: new Date(m.occurredAt),
+    });
+  await em.flush();
+}
+
+// --- internal sync endpoints ------------------------------------------------------------------------
+
+export interface RptTeamSync {
+  id: string;
+  scopePath: string;
+  name: string;
+  sportKey: string;
+  branchScopeId: string;
+  branchName: string;
+  capacity: number;
+  coaches: CoachRef[];
+  status: string;
+}
+
+export const syncTeam = api(
+  { expose: false, method: "POST", path: "/internal/reports/teams" },
+  async (req: { tenantId: string; team: RptTeamSync }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      const t = req.team;
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptTeamRow,
+          { id: t.id },
+          {
+            tenantId: req.tenantId,
+            scopeId: toPublicId("scope", fromPublicId("team", t.id)),
+            scopePath: t.scopePath,
+            name: t.name,
+            sportKey: t.sportKey,
+            branchScopeId: t.branchScopeId,
+            branchName: t.branchName,
+            capacity: t.capacity,
+            coaches: t.coaches,
+            status: t.status,
+            updatedAt: new Date(),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+export const syncAthlete = api(
+  { expose: false, method: "POST", path: "/internal/reports/athletes" },
+  async (req: {
+    tenantId: string;
+    id: string;
+    name: string;
+    photoUrl: string | null;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      fromPublicId("athlete", req.id);
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptAthleteRow,
+          { id: req.id },
+          {
+            tenantId: req.tenantId,
+            name: req.name,
+            photoUrl: req.photoUrl,
+            updatedAt: new Date(),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+export const syncSession = api(
+  { expose: false, method: "POST", path: "/internal/reports/sessions" },
+  async (req: {
+    tenantId: string;
+    eventId: string;
+    teamId: string;
+    title: string;
+    startsAt: string;
+    endsAt: string;
+    status: string;
+    venue: string;
+    homeAway: string | null;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptSessionRow,
+          { eventId: req.eventId },
+          {
+            tenantId: req.tenantId,
+            teamId: req.teamId,
+            title: req.title,
+            startsAt: new Date(req.startsAt),
+            endsAt: new Date(req.endsAt),
+            status: req.status,
+            venue: req.venue,
+            homeAway: req.homeAway,
+            updatedAt: new Date(),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+/** The detailed register: every athlete's status (present / late / absent / excused) + RSVP. */
+export const syncRegister = api(
+  { expose: false, method: "POST", path: "/internal/reports/registers" },
+  async (req: {
+    tenantId: string;
+    eventId: string;
+    confirmed: boolean;
+    marks: { athleteId: string; status: string; rsvp: string | null }[];
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(req.tenantId, (em) =>
+        applyRegister(em, req.tenantId, req.eventId, req.confirmed, req.marks, new Date()),
+      );
+      return { ok: true };
+    }),
+);
+
+/** A CRM lead's funnel facts (no contact details). */
+export const syncLead = api(
+  { expose: false, method: "POST", path: "/internal/reports/leads" },
+  async (req: {
+    tenantId: string;
+    leadId: string;
+    stage: string;
+    source: string;
+    sportKey: string | null;
+    branchScopeId: string | null;
+    trialBooked: boolean;
+    registered: boolean;
+    lostReason: string | null;
+    createdAt: string;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptLeadRow,
+          { leadId: req.leadId },
+          {
+            tenantId: req.tenantId,
+            stage: req.stage,
+            source: req.source,
+            sportKey: req.sportKey,
+            branchScopeId: req.branchScopeId,
+            trialBooked: req.trialBooked,
+            registered: req.registered,
+            lostReason: req.lostReason,
+            createdAt: new Date(req.createdAt),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+/** A staff member's (or payer's) display name + e-mail — schedule recipients, arrears. */
+export const syncPerson = api(
+  { expose: false, method: "POST", path: "/internal/reports/people" },
+  async (req: {
+    tenantId: string;
+    userId: string;
+    name: string;
+    email: string;
+  }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      fromPublicId("user", req.userId);
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptPersonRow,
+          { userId: req.userId },
+          {
+            tenantId: req.tenantId,
+            name: req.name,
+            email: req.email,
+            updatedAt: new Date(),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+export const syncSettings = api(
+  { expose: false, method: "POST", path: "/internal/reports/settings" },
+  async (req: { tenantId: string; timeZone: string; currency: string }): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(req.tenantId, async (em) => {
+        await upsert(
+          em,
+          RptSettingsRow,
+          { tenantId: req.tenantId },
+          {
+            timeZone: req.timeZone,
+            currency: req.currency,
+            updatedAt: new Date(),
+          },
+        );
+        await em.flush();
+      });
+      return { ok: true };
+    }),
+);
+
+/** The owners' event payloads, applied exactly as the subscriptions do (backfill + tests). */
+export const ingestInvoice = api(
+  { expose: false, method: "POST", path: "/internal/reports/ingest/invoice" },
+  async (m: InvoiceChangedV1): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(m.tenantId, (em) => applyInvoiceChanged(em, m));
+      return { ok: true };
+    }),
+);
+
+export const ingestAttendance = api(
+  { expose: false, method: "POST", path: "/internal/reports/ingest/attendance" },
+  async (m: AttendanceSubmittedV1): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(m.tenantId, (em) => applyAttendanceSubmitted(em, m));
+      return { ok: true };
+    }),
+);
+
+export const ingestEnrollment = api(
+  { expose: false, method: "POST", path: "/internal/reports/ingest/enrollment" },
+  async (m: EnrollmentChangedV1): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(m.tenantId, (em) => applyEnrollmentChanged(em, m));
+      return { ok: true };
+    }),
+);
+
+export const ingestSession = api(
+  { expose: false, method: "POST", path: "/internal/reports/ingest/session" },
+  async (m: SessionChangedV1): Promise<{ ok: boolean }> =>
+    guard(async () => {
+      await inTenant(m.tenantId, (em) => applySessionChanged(em, m));
+      return { ok: true };
+    }),
+);

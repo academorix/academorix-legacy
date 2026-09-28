@@ -1,0 +1,672 @@
+import {
+  GALA_EVENTS,
+  knockoutFirstRound,
+  knockoutRounds,
+  nextKnockoutPairings,
+  roundLabel,
+  roundRobin,
+  sport,
+  validateCompetitionDraft,
+  validateResult,
+  validateScorers,
+  type CompetitionFormat,
+  type GalaSwim,
+  type Scorer,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { development } from "~encore/clients";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { CompetitionRow, CompSquadRow, EntryRow, FixtureRow, type FixtureRec } from "./entities";
+import type { FixtureChangedV1 } from "./events";
+import {
+  bundleOf,
+  bundles,
+  canEnterResult,
+  canManage,
+  canSee,
+  competitionRow,
+  context,
+  detail,
+  fixtureDetail,
+  fixtureView,
+  publishFixture,
+  resultFromWire,
+  type Bundle,
+  type Caller,
+  type Ctx,
+  type Em,
+} from "./model";
+import { getOrm } from "./orm";
+import type {
+  CompetitionDetailWire,
+  CompetitionRowWire,
+  EnterResultOutcomeWire,
+  FixtureDetailWire,
+  FixtureResultWire,
+  FixtureViewWire,
+  GalaSwimWire,
+  RecordedPersonalBestWire,
+  ScorerWire,
+} from "./wire";
+
+const DAY = 86_400_000;
+const MIN = 60_000;
+
+/** The caller's top granted path (audit scope for tenant-level records). */
+const rootOf = (a: Caller) =>
+  [...a.grantedPaths].sort((x, y) => x.split(".").length - y.split(".").length)[0] ?? "";
+
+type Pending = { f: FixtureRec; kind: FixtureChangedV1["kind"] };
+
+function makeFixture(
+  em: Em,
+  a: Caller,
+  b: Bundle,
+  input: {
+    round: number;
+    roundLabel: string;
+    home: string;
+    away: string | null;
+    startsAt: Date;
+    venue: string;
+  },
+): FixtureRec {
+  const bye = input.away === null && b.c.format !== "gala";
+  const home = b.entries.find((e) => e.id === input.home);
+  const away = input.away ? b.entries.find((e) => e.id === input.away) : undefined;
+  const f = em.create(FixtureRow, {
+    id: newPublicId("fixture"),
+    tenantId: a.tenantID as never,
+    competitionId: b.c.id,
+    round: input.round,
+    roundLabel: input.roundLabel,
+    homeEntryId: input.home as never,
+    awayEntryId: (input.away ?? null) as never,
+    teamId: (home?.teamId ?? away?.teamId ?? null) as never,
+    startsAt: input.startsAt,
+    endsAt: new Date(input.startsAt.getTime() + b.c.durationMin * MIN),
+    venue: input.venue,
+    eventId: null,
+    lineupId: null,
+    status: bye ? "completed" : "scheduled",
+    result: null,
+    scorers: [],
+    swims: [],
+    pbKeys: [],
+    galaFed: [],
+    version: 1,
+    resultEnteredBy: null,
+    resultEnteredAt: null,
+  });
+  b.fixtures.push(f);
+  return f;
+}
+
+/** Draws the next knockout round once every tie of `round` is decided; completes the cup. */
+function advanceKnockout(em: Em, a: Caller, b: Bundle, round: number, out: Pending[]) {
+  if (b.c.format !== "cup") return;
+  const total = knockoutRounds(b.entries.length);
+  if (round >= total) {
+    if (b.fixtures.filter((f) => f.round === total).every((f) => f.status === "completed"))
+      b.c.status = "completed";
+    return;
+  }
+  if (b.fixtures.some((f) => f.round === round + 1)) return;
+  const current = b.fixtures.filter((f) => f.round === round);
+  const pairs = nextKnockoutPairings(
+    current.map((f) => ({
+      homeEntryId: f.homeEntryId as never,
+      awayEntryId: (f.awayEntryId ?? null) as never,
+      result: f.result ?? null,
+      status: f.status as never,
+    })),
+    round,
+  );
+  if (!pairs) return;
+  const last =
+    current
+      .filter((f) => f.awayEntryId !== null)
+      .map((f) => f.startsAt.getTime())
+      .sort()
+      .pop() ?? current[0]!.startsAt.getTime();
+  const startsAt = new Date(last + b.c.intervalDays * DAY);
+  for (const p of pairs) {
+    const home = b.entries.find((e) => e.id === p.home)!;
+    const f = makeFixture(em, a, b, {
+      round: round + 1,
+      roundLabel: roundLabel("cup", round + 1, total),
+      home: p.home,
+      away: p.away,
+      startsAt,
+      venue: home.teamId ? b.c.venue : `${home.name} ground`,
+    });
+    out.push({ f, kind: "scheduled" });
+  }
+  advanceKnockout(em, a, b, round + 1, out);
+}
+
+async function visibleFixture(ctx: Ctx, id: string): Promise<{ b: Bundle; f: FixtureRec }> {
+  const f = await ctx.em.findOne(FixtureRow, { id: id as never });
+  if (!f) throw APIError.notFound("fixture not found");
+  const b = await bundleOf(ctx.em, f.competitionId);
+  if (!canSee(ctx, b)) throw APIError.notFound("fixture not found");
+  return { b, f: b.fixtures.find((x) => x.id === f.id)! };
+}
+
+// --- endpoints -----------------------------------------------------------------------------------
+
+export const competitions = api(
+  { expose: true, auth: true, method: "GET", path: "/competition/competitions" },
+  async (req: {
+    status?: Query<"status">;
+    sportKey?: Query<"sportKey">;
+  }): Promise<{ competitions: CompetitionRowWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const ctx = await context(em, a);
+        const where: Record<string, unknown> = { status: { $ne: "archived" } };
+        if (req.status) where.status = req.status;
+        if (req.sportKey) where.sportKey = req.sportKey;
+        const cs = await em.find(CompetitionRow, where, { orderBy: { startsOn: "desc" } });
+        return {
+          competitions: (await bundles(em, cs))
+            .filter((b) => canSee(ctx, b))
+            .map((b) => competitionRow(ctx, b)),
+        };
+      });
+    }),
+);
+
+export const competition = api(
+  { expose: true, auth: true, method: "GET", path: "/competition/competitions/:id" },
+  async ({ id }: { id: string }): Promise<CompetitionDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const ctx = await context(em, a);
+        const b = await bundleOf(em, id);
+        if (!canSee(ctx, b)) throw APIError.notFound("competition not found");
+        return detail(ctx, b);
+      });
+    }),
+);
+
+interface CreateCompetitionRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  name: string;
+  format: string;
+  sportKey: string;
+  ageGroup: string;
+  organiser: string;
+  startsOn: string;
+  endsOn: string | null;
+  doubleRoundRobin: boolean;
+  entries: { name: string; teamId: string | null }[];
+  galaEvents?: string[];
+  firstFixtureAt: string;
+  intervalDays: number;
+  durationMin: number;
+  venue: string;
+}
+
+/**
+ * Creates the competition, its entries (seeded in the order given) and the generated fixtures:
+ * round robin for a league / tournament, a seeded bracket for a cup, one session for a gala.
+ * Ours are published as `fixture-changed` so scheduling adds them as match events.
+ */
+export const createCompetition = api(
+  { expose: true, auth: true, method: "POST", path: "/competition/competitions" },
+  async (req: CreateCompetitionRequest): Promise<CompetitionDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createCompetition", key: req.idempotencyKey },
+        async () => {
+          if (!canManage(a))
+            throw APIError.permissionDenied(
+              "Only owners, admins and branch managers can create competitions",
+            );
+          const cfg = sport(req.sportKey).competition;
+          const format = req.format as CompetitionFormat;
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const ctx = await context(em, a);
+            const errors = validateCompetitionDraft(
+              { ...req, format, sportKey: req.sportKey as never },
+              cfg,
+            );
+            for (const e of req.entries) {
+              if (!e.teamId) continue;
+              const t = ctx.teamRows.get(e.teamId);
+              if (!t || t.status !== "active") errors.entries = "One of your teams isn't active";
+              else if (t.sportKey !== req.sportKey)
+                errors.entries = `${t.name} plays another sport`;
+            }
+            if (format === "gala")
+              for (const k of req.galaEvents ?? [])
+                if (!GALA_EVENTS[k]) errors.galaEvents = `Unknown event "${k}"`;
+            if (
+              !Number.isInteger(req.intervalDays) ||
+              req.intervalDays < 1 ||
+              req.intervalDays > 60
+            )
+              errors.intervalDays = "Rounds are 1–60 days apart";
+            if (!Number.isInteger(req.durationMin) || req.durationMin < 20 || req.durationMin > 600)
+              errors.durationMin = "Fixtures last 20 minutes to 10 hours";
+            if (Number.isNaN(Date.parse(req.firstFixtureAt)))
+              errors.firstFixtureAt = "Pick the first fixture's date and time";
+            const first = Object.values(errors)[0];
+            if (first) throw APIError.invalidArgument(first);
+            const firstTeam = ctx.teamRows.get(req.entries.find((e) => e.teamId)?.teamId ?? "");
+            const c = em.create(CompetitionRow, {
+              id: newPublicId("competition"),
+              tenantId: a.tenantID as never,
+              name: req.name.trim(),
+              format,
+              sportKey: req.sportKey,
+              seasonId: firstTeam?.seasonId ?? "current",
+              ageGroup: req.ageGroup,
+              organiser: req.organiser.trim() || "Our academy",
+              status: "active",
+              startsOn: req.startsOn,
+              endsOn: req.endsOn,
+              doubleRoundRobin: format === "league" ? req.doubleRoundRobin : false,
+              galaEvents: format === "gala" ? [...(req.galaEvents ?? [])] : [],
+              intervalDays: req.intervalDays,
+              durationMin: req.durationMin,
+              venue: req.venue.trim() || "TBC",
+              createdBy: a.userID as never,
+              updatedAt: new Date(),
+            });
+            const b: Bundle = { c, entries: [], fixtures: [] };
+            req.entries.forEach((e, i) =>
+              b.entries.push(
+                em.create(EntryRow, {
+                  id: newPublicId("competitionEntry"),
+                  tenantId: a.tenantID as never,
+                  competitionId: c.id,
+                  name: e.name.trim(),
+                  teamId: (e.teamId ?? null) as never,
+                  seed: i + 1,
+                  groupName: null,
+                }),
+              ),
+            );
+            const t0 = Date.parse(req.firstFixtureAt);
+            const at = (round: number) => new Date(t0 + (round - 1) * req.intervalDays * DAY);
+            const venueFor = (homeId: string) => {
+              const h = b.entries.find((e) => e.id === homeId)!;
+              return h.teamId ? c.venue : `${h.name} ground`;
+            };
+            const pending: Pending[] = [];
+            if (format === "league" || format === "tournament") {
+              const pairs = roundRobin(
+                b.entries.map((e) => e.id as string),
+                { double: c.doubleRoundRobin },
+              );
+              const total = Math.max(...pairs.map((p) => p.round));
+              for (const p of pairs) {
+                const ours = [p.home, p.away].some(
+                  (id) => b.entries.find((e) => e.id === id)?.teamId,
+                );
+                // Other pairings of the round kick off two hours after ours.
+                const startsAt = ours ? at(p.round) : new Date(at(p.round).getTime() + 120 * MIN);
+                pending.push({
+                  f: makeFixture(em, a, b, {
+                    round: p.round,
+                    roundLabel: roundLabel(format, p.round, total),
+                    home: p.home,
+                    away: p.away,
+                    startsAt,
+                    venue: venueFor(p.home),
+                  }),
+                  kind: "scheduled",
+                });
+              }
+            } else if (format === "cup") {
+              const total = knockoutRounds(b.entries.length);
+              for (const p of knockoutFirstRound(b.entries.map((e) => e.id as string)))
+                pending.push({
+                  f: makeFixture(em, a, b, {
+                    round: 1,
+                    roundLabel: roundLabel("cup", 1, total),
+                    home: p.home,
+                    away: p.away,
+                    startsAt: at(1),
+                    venue: venueFor(p.home),
+                  }),
+                  kind: "scheduled",
+                });
+              advanceKnockout(em, a, b, 1, pending);
+            } else {
+              const ours = b.entries.find((e) => e.teamId) ?? b.entries[0]!;
+              pending.push({
+                f: makeFixture(em, a, b, {
+                  round: 1,
+                  roundLabel: roundLabel("gala", 1, 1),
+                  home: ours.id,
+                  away: null,
+                  startsAt: at(1),
+                  venue: c.venue,
+                }),
+                kind: "scheduled",
+              });
+            }
+            await em.flush();
+            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+            return detail(ctx, b);
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "competition.saved",
+            scopePath: rootOf(a),
+            target: { type: "competition", id: out.competition.id, label: out.competition.name },
+            changes: [
+              { field: "entries", after: out.entries.length, class: "internal" },
+              { field: "fixtures", after: out.competition.fixtures, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out;
+        },
+      );
+    }),
+);
+
+/** Fixtures (byes left out). Families, athletes and coaches get only their teams' by default. */
+export const fixtures = api(
+  { expose: true, auth: true, method: "GET", path: "/competition/fixtures" },
+  async (req: {
+    competitionId?: Query<"competitionId">;
+    teamId?: Query<"teamId">;
+    when?: Query<"when">;
+    oursOnly?: Query<boolean, "oursOnly">;
+  }): Promise<{ fixtures: FixtureViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const ctx = await context(em, a);
+        const oursOnly = req.oursOnly ?? ctx.teams !== "all";
+        const where: Record<string, unknown> = { status: { $ne: "archived" } };
+        if (req.competitionId) where.id = req.competitionId;
+        const bs = (await bundles(em, await em.find(CompetitionRow, where))).filter((b) =>
+          canSee(ctx, b),
+        );
+        const list: { b: Bundle; f: FixtureRec }[] = [];
+        for (const b of bs)
+          for (const f of b.fixtures) {
+            if (f.awayEntryId === null && b.c.format !== "gala") continue;
+            if (oursOnly && (!f.teamId || (ctx.teams !== "all" && !ctx.teams.has(f.teamId))))
+              continue;
+            if (req.teamId && f.teamId !== req.teamId) continue;
+            if (req.when === "upcoming" && f.status !== "scheduled" && f.status !== "postponed")
+              continue;
+            if (req.when === "results" && f.status !== "completed") continue;
+            list.push({ b, f });
+          }
+        list.sort((x, y) =>
+          req.when === "results"
+            ? y.f.startsAt.getTime() - x.f.startsAt.getTime()
+            : x.f.startsAt.getTime() - y.f.startsAt.getTime(),
+        );
+        return { fixtures: list.map(({ b, f }) => fixtureView(ctx, b, f)) };
+      });
+    }),
+);
+
+export const fixture = api(
+  { expose: true, auth: true, method: "GET", path: "/competition/fixtures/:id" },
+  async ({ id }: { id: string }): Promise<FixtureDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const ctx = await context(em, a);
+        const { b, f } = await visibleFixture(ctx, id);
+        return fixtureDetail(ctx, b, f);
+      });
+    }),
+);
+
+interface EnterResultRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  fixtureId: string;
+  version: number;
+  result?: FixtureResultWire | null;
+  scorers?: ScorerWire[];
+  swims?: GalaSwimWire[];
+}
+
+/**
+ * Score + scorers, tennis sets, or gala swims — validated by the sport's rules, optimistic
+ * lock on `version`. Gala times of our swimmers go to development (performance-test history →
+ * PBs → card suggestions); a decided knockout round draws the next one.
+ */
+export const enterFixtureResult = api(
+  { expose: true, auth: true, method: "POST", path: "/competition/fixtures/:fixtureId/result" },
+  async (req: EnterResultRequest): Promise<EnterResultOutcomeWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "enterFixtureResult", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          // 1. validate, and hand gala times to development first (it answers the PBs).
+          const plan = await withTenant(orm, a, async (em) => {
+            const ctx = await context(em, a);
+            const { b, f } = await visibleFixture(ctx, req.fixtureId);
+            if (!canEnterResult(ctx, b, f))
+              throw APIError.permissionDenied(
+                f.teamId
+                  ? "Only this team's coaches or academy staff can enter results"
+                  : "Only competition managers can enter other clubs' results",
+              );
+            if (f.version !== req.version)
+              throw APIError.aborted("Someone else entered this result — reload and check it");
+            if (f.status === "cancelled")
+              throw APIError.failedPrecondition("This fixture was cancelled");
+            if (f.startsAt.getTime() > Date.now())
+              throw APIError.failedPrecondition(
+                "Results can be entered once the fixture has started",
+              );
+            const cfg = sport(b.c.sportKey).competition;
+            const squad = f.teamId
+              ? new Set(
+                  (await em.find(CompSquadRow, { teamId: f.teamId as never, active: true })).map(
+                    (s) => s.athleteId as string,
+                  ),
+                )
+              : new Set<string>();
+            if (b.c.format === "gala") {
+              const swims = req.swims ?? [];
+              if (!swims.length) throw APIError.invalidArgument("Enter at least one swim");
+              const dup = new Set<string>();
+              for (const s of swims) {
+                if (!b.c.galaEvents.includes(s.eventKey))
+                  throw APIError.invalidArgument(`Event ${s.eventKey} isn't on the programme`);
+                const entry = b.entries.find((e) => e.id === s.entryId);
+                if (!entry)
+                  throw APIError.invalidArgument("A swim names a club that isn't entered");
+                if (entry.teamId && (!s.athleteId || !squad.has(s.athleteId)))
+                  throw APIError.invalidArgument("Our swims need a swimmer from the squad");
+                if (
+                  s.timeS !== null &&
+                  (!Number.isFinite(s.timeS) || s.timeS < 15 || s.timeS > 900)
+                )
+                  throw APIError.invalidArgument("Check the times — 15 s to 15 min");
+                if (s.athleteId) {
+                  const k = `${s.eventKey}:${s.athleteId}`;
+                  if (dup.has(k))
+                    throw APIError.invalidArgument("A swimmer appears twice in one event");
+                  dup.add(k);
+                }
+              }
+              const fed = new Set(f.galaFed);
+              const rows = swims
+                .filter((s) => s.athleteId && s.timeS !== null && GALA_EVENTS[s.eventKey]?.testKey)
+                .filter((s) => !fed.has(`${s.athleteId}:${s.eventKey}:${s.timeS}`))
+                .map((s) => ({
+                  athleteId: s.athleteId!,
+                  testKey: GALA_EVENTS[s.eventKey]!.testKey!,
+                  value: s.timeS!,
+                }));
+              return {
+                gala: true as const,
+                teamId: f.teamId ?? null,
+                title: `${b.c.name} · ${f.roundLabel}`,
+                date: f.startsAt.toISOString(),
+                rows,
+              };
+            }
+            if (!req.result) throw APIError.invalidArgument("Enter the result");
+            const result = resultFromWire(req.result);
+            const why = validateResult(cfg, b.c.format as CompetitionFormat, result);
+            if (why) throw APIError.invalidArgument(why);
+            const scorers = req.scorers ?? [];
+            if (scorers.length) {
+              if (!cfg.scorerLabel)
+                throw APIError.invalidArgument("This sport doesn't record scorers");
+              if (scorers.some((s) => !squad.has(s.athleteId)))
+                throw APIError.invalidArgument("Scorers must be in the squad");
+              const home = b.entries.find((e) => e.id === f.homeEntryId)!;
+              const side = home.teamId ? "home" : "away";
+              const ourScore = result.kind === "score" ? result[side] : 0;
+              const why2 = validateScorers(scorers as Scorer[], ourScore);
+              if (why2) throw APIError.invalidArgument(why2);
+            }
+            return { gala: false as const };
+          });
+          let pbs: RecordedPersonalBestWire[] = [];
+          if (plan.gala && plan.teamId && plan.rows.length)
+            pbs = (
+              await development.recordGalaTimes({
+                teamId: plan.teamId,
+                title: plan.title,
+                date: plan.date,
+                rows: plan.rows,
+              })
+            ).personalBests;
+          // 2. apply.
+          const out = await withTenant(orm, a, async (em) => {
+            const ctx = await context(em, a);
+            const { b, f } = await visibleFixture(ctx, req.fixtureId);
+            if (f.version !== req.version)
+              throw APIError.aborted("Someone else entered this result — reload and check it");
+            if (b.c.format === "gala") {
+              f.swims = (req.swims ?? []).map((s) => ({ ...s })) as GalaSwim[];
+              f.galaFed = [
+                ...new Set([
+                  ...f.galaFed,
+                  ...f.swims.map((s) => `${s.athleteId}:${s.eventKey}:${s.timeS}`),
+                ]),
+              ];
+              const keys = new Set(f.pbKeys);
+              for (const pb of pbs) {
+                const ev = Object.entries(GALA_EVENTS).find(
+                  ([, v]) => v.testKey === pb.testKey,
+                )?.[0];
+                if (ev) keys.add(`${pb.athleteId}:${ev}`);
+              }
+              f.pbKeys = [...keys];
+            } else {
+              f.result = resultFromWire(req.result!);
+              f.scorers = (req.scorers ?? []).map((s) => ({ ...s })) as Scorer[];
+            }
+            f.status = "completed";
+            f.version += 1;
+            f.resultEnteredBy = a.userID as never;
+            f.resultEnteredAt = new Date();
+            const pending: Pending[] = [{ f, kind: "result" }];
+            advanceKnockout(em, a, b, f.round, pending);
+            b.c.updatedAt = new Date();
+            await em.flush();
+            for (const p of pending) await publishFixture(a, b, p.f, p.kind, ctx.teamRows);
+            return {
+              fixture: await fixtureDetail(ctx, b, f),
+              label: `${b.c.name} · ${f.roundLabel}`,
+              competitionId: b.c.id,
+            };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "fixture.result_entered",
+            scopePath: rootOf(a),
+            target: {
+              type: "fixture",
+              id: out.fixture.id,
+              label: out.label,
+              parent: { type: "competition", id: out.competitionId },
+            },
+            changes: [
+              { field: "status", after: out.fixture.status, class: "internal" },
+              { field: "score", after: out.fixture.scoreLabel, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { fixture: out.fixture, personalBests: pbs };
+        },
+      );
+    }),
+);
+
+interface RescheduleRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  fixtureId: string;
+  startsAt: string;
+  venue?: string;
+}
+
+export const rescheduleFixture = api(
+  { expose: true, auth: true, method: "PUT", path: "/competition/fixtures/:fixtureId/schedule" },
+  async (req: RescheduleRequest): Promise<FixtureDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "rescheduleFixture", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const ctx = await context(em, a);
+            const { b, f } = await visibleFixture(ctx, req.fixtureId);
+            if (!canManage(a))
+              throw APIError.permissionDenied("Only competition managers can move fixtures");
+            if (f.status === "completed")
+              throw APIError.failedPrecondition("A played fixture can't be moved");
+            const start = Date.parse(req.startsAt);
+            if (Number.isNaN(start)) throw APIError.invalidArgument("Pick a date and time");
+            const dur = f.endsAt.getTime() - f.startsAt.getTime();
+            f.startsAt = new Date(start);
+            f.endsAt = new Date(start + dur);
+            if (req.venue?.trim()) f.venue = req.venue.trim();
+            if (f.status === "postponed") f.status = "scheduled";
+            f.version += 1;
+            await em.flush();
+            await publishFixture(a, b, f, "moved", ctx.teamRows);
+            return {
+              fixture: await fixtureDetail(ctx, b, f),
+              label: `${b.c.name} · ${f.roundLabel}`,
+            };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "fixture.scheduled",
+            scopePath: rootOf(a),
+            target: { type: "fixture", id: out.fixture.id, label: out.label },
+            changes: [{ field: "startsAt", after: out.fixture.startsAt, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.fixture;
+        },
+      );
+    }),
+);

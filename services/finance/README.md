@@ -1,0 +1,39 @@
+# finance
+
+Expenses, vendors and categories, pay profiles, pay runs, bank / WPS exports and the P&L. Rules
+are `@academorix/domain` (`finance/*`). Nothing here stores a balance: every money effect is a
+balanced posting on the ONE ledger in `commerce`.
+
+**Postings.** A write stages its ledger postings in `ledger_postings` in the same transaction as
+the record change, the durable idempotency row and the audit event (outbox). After COMMIT they
+are delivered to `commerce.postLedger` (idempotent on the posting key: `expense_accrued:exp_…`,
+`payroll_paid:prn_…:<branch>`); the `finance-deliver` cron (5 min) retries anything pending. So
+an approval never exists without its accrual reaching the ledger, and a retry never posts twice.
+
+| Endpoint | Method | Path | Gate |
+| --- | --- | --- | --- |
+| `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings` | expenses.manage (policy, WPS employer ids) |
+| `categories` / `saveCategory` | GET / POST | `/finance/categories` | expenses.submit / expenses.manage |
+| `vendors` / `saveVendor` | GET / POST | `/finance/vendors` | expenses.submit / expenses.manage |
+| `expenses` / `expense` | GET | `/finance/expenses[/:id]` | expenses.view; withScope |
+| `submitExpense` | POST | `/finance/expenses` | expenses.submit at the branch; VAT split + reclaim decided now |
+| `decideExpenses` | POST | `/finance/expenses/decide` | expenses.approve; four eyes, own reimbursement, `approve_large` over AED 5,000 |
+| `payExpenses` | POST | `/finance/expenses/pay` | expenses.pay |
+| `payProfiles` / `savePayProfile` | GET / POST | `/finance/pay-profiles` | payroll.view / payroll.manage — IBAN + MOL id masked on read |
+| `payRuns` / `payRun` | GET | `/finance/pay-runs[/:id]` | payroll.view |
+| `preparePayRun` | POST | `/finance/pay-runs` | payroll.prepare; delivered sessions from scheduling + registers |
+| `adjustPayRun` | POST | `/finance/pay-runs/:id/adjustments` | payroll.prepare; draft only |
+| `approvePayRun` | PUT | `/finance/pay-runs/:id/approve` | payroll.approve; never the preparer |
+| `exportPayRun` | POST | `/finance/pay-runs/:id/export` | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves) |
+| `markPayRunPaid` | PUT | `/finance/pay-runs/:id/paid` | payroll.manage |
+| `pnl` | GET | `/finance/pnl` | reports.finance or finance.manage; from `commerce.ledgerTransactions` |
+| `deliverPending` | POST | `/internal/finance/deliver` | internal (cron) |
+
+**Delivered sessions.** `preparePayRun` reads the period's sessions from
+`scheduling.sessionsBetween` (sessions listing the coach; first coach = head, others assistant)
+and takes a submitted / confirmed register (`attendance-submitted`, kept in `registers`) as
+evidence, through the domain's `deliveredSessions`.
+
+Events: subscribes `attendance-submitted`; publishes `audit-recorded` (`expense.*`, `vendor.saved`,
+`pay_profile.saved`, `pay_run.*`, `settings.updated`). Crons: `finance-deliver` (5 min).
+Secrets: none.

@@ -1,0 +1,167 @@
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantColumns,
+  tenantFilters,
+} from "@academorix/db";
+import type { FixtureResult, GalaSwim, Scorer } from "@academorix/domain";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * competition's tables. Read models (teams, athletes, squads, guardian links) are fed by
+ * their owners' events and internal sync endpoints; competitions, entries and fixtures are
+ * this service's own records. Standings are computed on read from the fixtures, never stored.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
+
+export const CompTeamRow = defineEntity({
+  name: "CompTeamRow",
+  tableName: "comp_teams",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("team"),
+    ...scopedColumns(),
+    name: p.text(),
+    sportKey: p.text(),
+    ageGroup: p.text(),
+    level: p.text(),
+    seasonId: p.text().nullable(),
+    status: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+export const CompAthleteRow = defineEntity({
+  name: "CompAthleteRow",
+  tableName: "comp_athletes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("athlete"),
+    ...tenantColumns(),
+    firstName: p.text(),
+    lastName: p.text(),
+    selfUserId: publicIdRef("user").nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: a placement (squads for scorers and gala entries). */
+export const CompSquadRow = defineEntity({
+  name: "CompSquadRow",
+  tableName: "comp_squads",
+  filters: tenantFilters(),
+  properties: {
+    enrollmentId: publicIdPk("enrollment").fieldName("enrollment_id"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    jersey: p.integer().nullable(),
+    active: p.boolean(),
+    updatedAt: ts(),
+  },
+});
+
+export const CompGuardianRow = defineEntity({
+  name: "CompGuardianRow",
+  tableName: "comp_guardians",
+  filters: tenantFilters(),
+  properties: {
+    userId: publicIdPk("user").fieldName("user_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    updatedAt: ts(),
+  },
+});
+
+export const CompetitionRow = defineEntity({
+  name: "CompetitionRow",
+  tableName: "competitions",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("competition"),
+    ...tenantColumns(),
+    name: p.text(),
+    format: p.text(),
+    sportKey: p.text(),
+    seasonId: p.text(),
+    ageGroup: p.text(),
+    organiser: p.text(),
+    status: p.text(),
+    startsOn: p.text(),
+    endsOn: p.text().nullable(),
+    doubleRoundRobin: p.boolean(),
+    galaEvents: textArray(),
+    intervalDays: p.integer(),
+    durationMin: p.integer(),
+    venue: p.text(),
+    createdBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+export const EntryRow = defineEntity({
+  name: "EntryRow",
+  tableName: "competition_entries",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("competitionEntry"),
+    ...tenantColumns(),
+    competitionId: publicIdRef("competition"),
+    name: p.text(),
+    teamId: publicIdRef("team").nullable(),
+    seed: p.integer().nullable(),
+    groupName: p.text().nullable(),
+  },
+});
+
+export const FixtureRow = defineEntity({
+  name: "FixtureRow",
+  tableName: "fixtures",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("fixture"),
+    ...tenantColumns(),
+    competitionId: publicIdRef("competition"),
+    round: p.integer(),
+    roundLabel: p.text(),
+    homeEntryId: publicIdRef("competitionEntry"),
+    awayEntryId: publicIdRef("competitionEntry").nullable(),
+    /** Our team in the fixture (home first), null when neither side is ours. */
+    teamId: publicIdRef("team").nullable(),
+    startsAt: ts(),
+    endsAt: ts(),
+    venue: p.text(),
+    eventId: publicIdRef("event").nullable(),
+    lineupId: p.text().nullable(),
+    status: p.text(),
+    result: p.json<FixtureResult | null>().nullable(),
+    scorers: p.json<Scorer[]>(),
+    swims: p.json<GalaSwim[]>(),
+    /** "athleteId:eventKey" of gala swims that were personal bests. */
+    pbKeys: textArray(),
+    /** "athleteId:eventKey:time" already fed to development (no double counting). */
+    galaFed: textArray(),
+    version: p.integer(),
+    resultEnteredBy: publicIdRef("user").nullable(),
+    resultEnteredAt: ts().nullable(),
+  },
+});
+
+export const ENTITIES = [
+  CompTeamRow,
+  CompAthleteRow,
+  CompSquadRow,
+  CompGuardianRow,
+  CompetitionRow,
+  EntryRow,
+  FixtureRow,
+];
+
+export type CompTeam = InferEntity<typeof CompTeamRow>;
+export type Competition = InferEntity<typeof CompetitionRow>;
+export type Entry = InferEntity<typeof EntryRow>;
+export type FixtureRec = InferEntity<typeof FixtureRow>;

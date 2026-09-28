@@ -1,0 +1,489 @@
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantColumns,
+  tenantFilters,
+} from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * people — athletes, guardians, documents, enrollments, transfers, and the enrollment / CRM
+ * pipeline (leads, trials, registrations, waitlists, offers). Every table is tenant-owned
+ * (RLS ENABLE + FORCE, migrations/1_people.up.sql) except `sweep_schedule`, which holds only
+ * tenant ids and due times for the scheduled sweep.
+ *
+ * Scoped tables (scope_id + scope_path, followed on `scope-changed`):
+ *   athletes            the branch of the athlete's first placement (the root while unplaced)
+ *   enrollments, transfers, team_refs, trial_sessions, waitlist_entries, offers   the team node
+ *   leads, registrations                                                          branch / root
+ */
+
+type Consents = Record<string, boolean>;
+type ConsentLog = Record<string, { by: string | null; at: string | null }>;
+type Communication = { channels: string[]; language: string };
+type Money = { amountMinor: number; currency: string };
+
+/** One athlete. Never deleted: archived is a leaver (history, invoices, attendance keep it). */
+export const AthleteRow = defineEntity({
+  name: "AthleteRow",
+  tableName: "athletes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("athlete"),
+    ...scopedColumns(),
+    firstName: p.text(),
+    lastName: p.text(),
+    dateOfBirth: p.date(),
+    gender: p.text(),
+    photoUrl: p.text().nullable(),
+    status: p.text(),
+    personId: publicIdRef("person").nullable(),
+    medicalNotes: p.text().nullable(),
+    /** The athlete's own login (older athletes), for `self` access. */
+    userId: publicIdRef("user").nullable(),
+    /** The payer asked for when the first membership was requested (commerce owns the truth). */
+    payerUserId: publicIdRef("user").nullable(),
+    createdBy: publicIdRef("user").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** Append-only lifecycle history (suspend / reactivate / archive). */
+export const StatusChangeRow = defineEntity({
+  name: "StatusChangeRow",
+  tableName: "athlete_status_changes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("athleteStatusChange"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    fromStatus: p.text(),
+    toStatus: p.text(),
+    action: p.text(),
+    reason: p.text().nullable(),
+    at: p.datetime().columnType("timestamptz"),
+    byUserId: publicIdRef("user").nullable(),
+    byName: p.text(),
+  },
+});
+
+/** The academy's contact record for a guardian (the identity user is the login). */
+export const GuardianRow = defineEntity({
+  name: "GuardianRow",
+  tableName: "guardians",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    firstName: p.text(),
+    lastName: p.text(),
+    email: p.text(),
+    phone: p.text().nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** Guardian ↔ athlete: relationship, contact order, consents (with who/when), preferences. */
+export const GuardianLinkRow = defineEntity({
+  name: "GuardianLinkRow",
+  tableName: "guardian_links",
+  filters: tenantFilters(),
+  properties: {
+    ...tenantColumns(),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    relationship: p.text(),
+    isPrimary: p.boolean(),
+    order: p.integer().fieldName("contact_order"),
+    consents: p.json<Consents>(),
+    consentLog: p.json<ConsentLog>(),
+    custodyNote: p.text().nullable(),
+    canPickUp: p.boolean(),
+    communication: p.json<Communication>(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A document record (the file arrives with Documents & Media). The number is never returned. */
+export const DocumentRow = defineEntity({
+  name: "DocumentRow",
+  tableName: "athlete_documents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("document"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    type: p.text(),
+    label: p.text().nullable(),
+    number: p.text().nullable(),
+    issuedOn: p.date().nullable(),
+    expiresOn: p.date().nullable(),
+    verifiedBy: publicIdRef("user").nullable(),
+    verifiedByName: p.text().nullable(),
+    verifiedAt: p.datetime().columnType("timestamptz").nullable(),
+    uploadedBy: publicIdRef("user"),
+    uploadedByName: p.text(),
+    uploadedAt: p.datetime().columnType("timestamptz"),
+    fileId: p.text().nullable(),
+    rejectedBy: publicIdRef("user").nullable(),
+    rejectedAt: p.datetime().columnType("timestamptz").nullable(),
+    rejectionReason: p.text().nullable(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A placement on a team for a season. Never deleted: ending sets ended_on + end_reason. */
+export const EnrollmentRow = defineEntity({
+  name: "EnrollmentRow",
+  tableName: "enrollments",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("enrollment"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    seasonId: publicIdRef("season"),
+    sportKey: p.text(),
+    squadRole: p.text(),
+    jerseyNumber: p.integer().nullable(),
+    startedOn: p.date(),
+    endedOn: p.date().nullable(),
+    endReason: p.text().nullable(),
+    transferId: publicIdRef("transfer").nullable(),
+    attributeSetVersion: p.integer(),
+    attributes: p.json<Record<string, number | string | boolean>>(),
+    createdBy: publicIdRef("user").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** team → team or branch → branch; requested → approved → completed (or rejected / cancelled). */
+export const TransferRow = defineEntity({
+  name: "TransferRow",
+  tableName: "transfers",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("transfer"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    fromEnrollmentId: publicIdRef("enrollment"),
+    fromTeamId: publicIdRef("team"),
+    toTeamId: publicIdRef("team"),
+    fromBranchScopeId: publicIdRef("scope"),
+    toBranchScopeId: publicIdRef("scope"),
+    effectiveOn: p.date(),
+    reason: p.text(),
+    carryOver: p.json<{ attributes: boolean; squadRole: boolean; jerseyNumber: boolean }>(),
+    status: p.text(),
+    requestedBy: publicIdRef("user"),
+    requestedByName: p.text(),
+    requestedAt: p.datetime().columnType("timestamptz"),
+    decidedBy: publicIdRef("user").nullable(),
+    decidedByName: p.text().nullable(),
+    decidedAt: p.datetime().columnType("timestamptz").nullable(),
+    decisionNote: p.text().nullable(),
+    completedBy: publicIdRef("user").nullable(),
+    completedAt: p.datetime().columnType("timestamptz").nullable(),
+    toEnrollmentId: publicIdRef("enrollment").nullable(),
+  },
+});
+
+/**
+ * Local read model of a team (structure owns teams, seasons, age rules, windows; commerce owns
+ * plans). Written by `people.syncTeam` until the structure service publishes team events.
+ */
+export const TeamRefRow = defineEntity({
+  name: "TeamRefRow",
+  tableName: "team_refs",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("team"),
+    ...scopedColumns(),
+    branchScopeId: publicIdRef("scope"),
+    branchPath: p.text(),
+    branchName: p.text(),
+    seasonId: publicIdRef("season"),
+    seasonName: p.text(),
+    seasonStatus: p.text(),
+    name: p.text(),
+    sportKey: p.text(),
+    ageGroup: p.text(),
+    level: p.text(),
+    capacity: p.integer(),
+    status: p.text(),
+    ageRule: p.json<{ cutoff: string; minAge: number | null; maxAge: number }>().nullable(),
+    coachUserIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    plan: p.json<{ id: string; name: string; price: Money }>().nullable(),
+    registrationWindow: p
+      .json<{
+        id: string;
+        name: string;
+        capacity: number | null;
+        registered: number;
+        closesAt: string;
+      }>()
+      .nullable(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** Local read model of a trial session (scheduling owns sessions). */
+export const TrialSessionRow = defineEntity({
+  name: "TrialSessionRow",
+  tableName: "trial_sessions",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("event"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team").nullable(),
+    title: p.text(),
+    sportKey: p.text(),
+    branchName: p.text(),
+    venue: p.text(),
+    startsAt: p.datetime().columnType("timestamptz"),
+    endsAt: p.datetime().columnType("timestamptz"),
+    capacity: p.integer(),
+    status: p.text(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A lead in the acquisition pipeline. */
+export const LeadRow = defineEntity({
+  name: "LeadRow",
+  tableName: "leads",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("lead"),
+    ...scopedColumns(),
+    stage: p.text(),
+    source: p.text(),
+    sourceDetail: p.text().nullable(),
+    referredByUserId: publicIdRef("user").nullable(),
+    referredByName: p.text().nullable(),
+    contact: p.json<{
+      firstName: string;
+      lastName: string;
+      email: string | null;
+      phone: string | null;
+    }>(),
+    child: p.json<{ firstName: string; dateOfBirth: string | null }>().nullable(),
+    sportKey: p.text().nullable(),
+    branchScopeId: publicIdRef("scope").nullable(),
+    ownerUserId: publicIdRef("user").nullable(),
+    ownerName: p.text().nullable(),
+    consent: p.json<{ marketing: boolean; recordedAt: string | null; via: string | null }>(),
+    followUpOn: p.date().nullable(),
+    lostReason: p.text().nullable(),
+    trialBookingId: publicIdRef("trialBooking").nullable(),
+    registrationId: publicIdRef("registration").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+    stageChangedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** Append-only lead history: notes, calls, stage changes, trial and system entries. */
+export const LeadActivityRow = defineEntity({
+  name: "LeadActivityRow",
+  tableName: "lead_activities",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("leadActivity"),
+    ...tenantColumns(),
+    leadId: publicIdRef("lead"),
+    kind: p.text(),
+    body: p.text(),
+    at: p.datetime().columnType("timestamptz"),
+    byUserId: publicIdRef("user").nullable(),
+    byName: p.text().nullable(),
+    purpose: p.text().nullable(),
+  },
+});
+
+/** A child booked onto a trial session (from a lead or a registration). */
+export const TrialBookingRow = defineEntity({
+  name: "TrialBookingRow",
+  tableName: "trial_bookings",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("trialBooking"),
+    ...tenantColumns(),
+    eventId: publicIdRef("event"),
+    leadId: publicIdRef("lead").nullable(),
+    registrationId: publicIdRef("registration").nullable(),
+    childName: p.text(),
+    status: p.text(),
+    outcome: p.text().nullable(),
+    note: p.text().nullable(),
+    bookedAt: p.datetime().columnType("timestamptz"),
+    bookedByUserId: publicIdRef("user").nullable(),
+  },
+});
+
+/** A family's request for a place. */
+export const RegistrationRow = defineEntity({
+  name: "RegistrationRow",
+  tableName: "registrations",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("registration"),
+    ...scopedColumns(),
+    channel: p.text(),
+    status: p.text(),
+    submittedAt: p.datetime().columnType("timestamptz"),
+    child: p.json<{
+      firstName: string;
+      lastName: string;
+      dateOfBirth: string;
+      gender: string;
+      medicalNotes?: string | null;
+    }>(),
+    athleteId: publicIdRef("athlete").nullable(),
+    guardian: p.json<{
+      userId: string | null;
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string | null;
+    }>(),
+    sportKey: p.text(),
+    preferredTeamId: publicIdRef("team").nullable(),
+    windowId: p.text().nullable(),
+    marketingConsent: p.boolean(),
+    message: p.text().nullable(),
+    leadId: publicIdRef("lead").nullable(),
+    decidedAt: p.datetime().columnType("timestamptz").nullable(),
+    decidedByUserId: publicIdRef("user").nullable(),
+    declineReason: p.text().nullable(),
+    result: p
+      .json<{
+        athleteId: string | null;
+        teamId: string | null;
+        enrollmentId: string | null;
+        invoiceId: string | null;
+        waitlistEntryId: string | null;
+      }>()
+      .nullable(),
+  },
+});
+
+/** One place in a team's queue. */
+export const WaitlistEntryRow = defineEntity({
+  name: "WaitlistEntryRow",
+  tableName: "waitlist_entries",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("waitlistEntry"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team"),
+    windowId: p.text().nullable(),
+    registrationId: publicIdRef("registration").nullable(),
+    athleteId: publicIdRef("athlete").nullable(),
+    child: p.json<{ firstName: string; lastName: string; dateOfBirth: string; gender?: string }>(),
+    guardianUserId: publicIdRef("user"),
+    guardianName: p.text(),
+    priority: p.text(),
+    status: p.text(),
+    joinedAt: p.datetime().columnType("timestamptz"),
+    offerId: publicIdRef("offer").nullable(),
+    note: p.text().nullable(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A held place with a deadline. */
+export const OfferRow = defineEntity({
+  name: "OfferRow",
+  tableName: "offers",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("offer"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team"),
+    waitlistEntryId: publicIdRef("waitlistEntry").nullable(),
+    registrationId: publicIdRef("registration").nullable(),
+    athleteId: publicIdRef("athlete").nullable(),
+    child: p.json<{ firstName: string; lastName: string; dateOfBirth: string; gender?: string }>(),
+    guardianUserId: publicIdRef("user"),
+    guardianName: p.text(),
+    origin: p.text(),
+    planId: publicIdRef("plan").nullable(),
+    status: p.text(),
+    sentAt: p.datetime().columnType("timestamptz"),
+    expiresAt: p.datetime().columnType("timestamptz"),
+    decidedAt: p.datetime().columnType("timestamptz").nullable(),
+    decidedByUserId: publicIdRef("user").nullable(),
+    reason: p.text().nullable(),
+    invoiceId: publicIdRef("invoice").nullable(),
+    enrollmentId: publicIdRef("enrollment").nullable(),
+  },
+});
+
+/** The tenant's root scope node (from `scope-changed`, or filled on first use). */
+export const TenantRootRow = defineEntity({
+  name: "TenantRootRow",
+  tableName: "tenant_roots",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    scopeId: publicIdRef("scope"),
+    path: p.text(),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/**
+ * Global by design: which tenants the scheduled sweep must visit and when (tenant ids and
+ * timestamps only, no tenant data). The sweep enters each due tenant with withTenant.
+ */
+export const SweepScheduleRow = defineEntity({
+  name: "SweepScheduleRow",
+  tableName: "sweep_schedule",
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    dueAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+export const PEOPLE_ENTITIES = [
+  AthleteRow,
+  StatusChangeRow,
+  GuardianRow,
+  GuardianLinkRow,
+  DocumentRow,
+  EnrollmentRow,
+  TransferRow,
+  TeamRefRow,
+  TrialSessionRow,
+  LeadRow,
+  LeadActivityRow,
+  TrialBookingRow,
+  RegistrationRow,
+  WaitlistEntryRow,
+  OfferRow,
+  TenantRootRow,
+  SweepScheduleRow,
+];
+
+export type Athlete = InferEntity<typeof AthleteRow>;
+export type GuardianLinkEntity = InferEntity<typeof GuardianLinkRow>;
+export type GuardianEntity = InferEntity<typeof GuardianRow>;
+export type DocumentEntity = InferEntity<typeof DocumentRow>;
+export type EnrollmentEntity = InferEntity<typeof EnrollmentRow>;
+export type TransferEntity = InferEntity<typeof TransferRow>;
+export type TeamRef = InferEntity<typeof TeamRefRow>;
+export type TrialSessionEntity = InferEntity<typeof TrialSessionRow>;
+export type LeadEntity = InferEntity<typeof LeadRow>;
+export type LeadActivityEntity = InferEntity<typeof LeadActivityRow>;
+export type TrialBookingEntity = InferEntity<typeof TrialBookingRow>;
+export type RegistrationEntity = InferEntity<typeof RegistrationRow>;
+export type WaitlistEntryEntity = InferEntity<typeof WaitlistEntryRow>;
+export type OfferEntity = InferEntity<typeof OfferRow>;

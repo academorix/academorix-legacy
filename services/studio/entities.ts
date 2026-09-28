@@ -1,0 +1,122 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * studio's tables. All tenant-owned (RLS ENABLE + FORCE). Team items carry the team node's
+ * `scope_path` (checked against the caller's grants); personal items (no team) are the owner's.
+ * Nothing is ever deleted: `archived_at`.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+
+/** A tactics board / drill diagram. `content` is the versioned board schema (zod). */
+export const BoardRow = defineEntity({
+  name: "BoardRow",
+  tableName: "studio_boards",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("board"),
+    ...tenantColumns(),
+    teamId: p.text().nullable(),
+    scopePath: p.text().nullable(),
+    title: p.text(),
+    sportKey: p.text(),
+    ownerUserId: publicIdRef("user"),
+    content: p.json<Record<string, unknown>>(),
+    /** Athlete ids with a token on the board (for "My role"). */
+    athleteIds: p.json<string[]>(),
+    sharedWithAthletes: p.boolean(),
+    drillId: p.text().nullable(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** A drill: `own` (its owner), `academy` (admins edit), `template` (read-only). */
+export const DrillRow = defineEntity({
+  name: "DrillRow",
+  tableName: "drills",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("drill"),
+    ...tenantColumns(),
+    sportKey: p.text(),
+    source: p.text(),
+    ownerUserId: p.text().nullable(),
+    boardId: p.text().nullable(),
+    title: p.text(),
+    category: p.text(),
+    /** The rest of the DrillDraft (objective, duration, intensity, players, lists). */
+    draft: p.json<Record<string, unknown>>(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** A session plan (warm-up → drills → game → cool-down). */
+export const PlanRow = defineEntity({
+  name: "PlanRow",
+  tableName: "session_plans",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("sessionPlan"),
+    ...tenantColumns(),
+    teamId: p.text().nullable(),
+    scopePath: p.text().nullable(),
+    title: p.text(),
+    sportKey: p.text(),
+    eventId: p.text().nullable(),
+    ownerUserId: publicIdRef("user"),
+    content: p.json<Record<string, unknown>>(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** A match-day lineup (formation slots, bench, captain, set pieces). */
+export const LineupRow = defineEntity({
+  name: "LineupRow",
+  tableName: "lineups",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("lineup"),
+    ...tenantColumns(),
+    teamId: p.text(),
+    scopePath: p.text(),
+    title: p.text(),
+    sportKey: p.text(),
+    eventId: p.text().nullable(),
+    surfaceId: p.text().nullable(),
+    ownerUserId: publicIdRef("user"),
+    content: p.json<Record<string, unknown>>(),
+    athleteIds: p.json<string[]>(),
+    sharedWithAthletes: p.boolean(),
+    version: p.integer(),
+    updatedAt: ts(),
+    archivedAt: ts().nullable(),
+  },
+});
+
+/** Coach-safe medical status per athlete (from `medical-status-changed`). */
+export const MedicalRow = defineEntity({
+  name: "MedicalRow",
+  tableName: "athlete_medical_status",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    status: p.text(),
+    statusNote: p.text().nullable(),
+    clearance: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [BoardRow, DrillRow, PlanRow, LineupRow, MedicalRow];
+export type Board = InferEntity<typeof BoardRow>;
+export type DrillEntity = InferEntity<typeof DrillRow>;
+export type Plan = InferEntity<typeof PlanRow>;
+export type LineupEntity = InferEntity<typeof LineupRow>;

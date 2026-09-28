@@ -1,0 +1,598 @@
+import {
+  NORM_SOURCE,
+  ageFromAgeGroup,
+  ageOn,
+  batteryFor,
+  formatTestValue,
+  isPerformanceTestKey,
+  normFor,
+  normTable as domainNormTable,
+  performanceTest,
+  PERFORMANCE_TESTS,
+  sport,
+  trendOf,
+} from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import { tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  DevTeamRow,
+  SuggestionRow,
+  TestResultRow,
+  TestSessionRow,
+  type DevTeam,
+  type Suggestion,
+  type TestSession,
+} from "./entities";
+import {
+  activeEnrollments,
+  athleteOr404,
+  cardOf,
+  athletesById,
+  attributeLabel,
+  canOnTeam,
+  canReadTeam,
+  canSeeAthlete,
+  genderOf,
+  isStaffView,
+  loadViewer,
+  nameOf,
+  numericValue,
+  resultView,
+  rosterOf,
+  rosterRow,
+  teamOr404,
+  teamRef,
+  teamsById,
+  testDefWire,
+  today,
+  type Caller,
+  type Em,
+} from "./model";
+import { getOrm } from "./orm";
+import { storeResults } from "./results";
+import type {
+  AthletePerformanceWire,
+  NormTableViewWire,
+  PbSuggestionViewWire,
+  RecordTestResultsOutcomeWire,
+  TeamTestBoardWire,
+  TeamTestCellWire,
+  TestBatteryViewWire,
+  TestSessionDetailWire,
+  TestSessionRowWire,
+} from "./wire";
+
+// --- helpers ----------------------------------------------------------------------------------
+
+const batteryOf = (team: DevTeam) =>
+  batteryFor(sport(team.sportKey).performance, team.ageGroup).map((k) => PERFORMANCE_TESTS[k]);
+
+async function readableTeam(em: Em, a: Caller, teamId: string): Promise<DevTeam> {
+  const team = await teamOr404(em, teamId);
+  if (!canReadTeam(a, team)) throw APIError.notFound("team not found");
+  return team;
+}
+
+async function sessionRows(em: Em, sessions: TestSession[]): Promise<TestSessionRowWire[]> {
+  if (!sessions.length) return [];
+  const teams = await teamsById(
+    em,
+    sessions.map((s) => s.teamId),
+  );
+  const results = await em.find(TestResultRow, {
+    sessionId: { $in: sessions.map((s) => s.id) as never[] },
+  });
+  return sessions.flatMap((s) => {
+    const team = teams.get(s.teamId);
+    if (!team) return [];
+    const rs = results.filter((r) => r.sessionId === s.id);
+    return [
+      {
+        id: s.id,
+        team: teamRef(team),
+        title: s.title,
+        testedOn: s.testedOn,
+        testKeys: [...s.testKeys],
+        athletes: new Set(rs.map((r) => r.athleteId)).size,
+        resultCount: rs.length,
+        personalBests: rs.filter((r) => r.pb).length,
+        recordedByName: s.recordedByName,
+      },
+    ];
+  });
+}
+
+async function sessionDetail(em: Em, a: Caller, s: TestSession): Promise<TestSessionDetailWire> {
+  const team = await teamOr404(em, s.teamId);
+  const [row] = await sessionRows(em, [s]);
+  const keys = new Set([...batteryOf(team).map((t) => t.key), ...s.testKeys]);
+  const roster = await rosterOf(em, team.id);
+  const results = await em.find(
+    TestResultRow,
+    { sessionId: s.id as never },
+    { orderBy: { recordedAt: "asc" } },
+  );
+  const athletes = await athletesById(
+    em,
+    results.map((r) => r.athleteId),
+  );
+  return {
+    ...row!,
+    tests: [...keys].map((k) => testDefWire(performanceTest(k))),
+    roster: roster.map((r) => rosterRow(r.athlete)),
+    results: results.map((r) => resultView(r, athletes.get(r.athleteId))),
+    canRecord: canOnTeam(a, "development.tests.record", team),
+  };
+}
+
+export async function suggestionViews(
+  em: Em,
+  a: Caller,
+  rows: Suggestion[],
+): Promise<PbSuggestionViewWire[]> {
+  const teams = await teamsById(
+    em,
+    rows.map((s) => s.teamId),
+  );
+  const athletes = await athletesById(
+    em,
+    rows.map((s) => s.athleteId),
+  );
+  return rows.flatMap((s) => {
+    const team = teams.get(s.teamId);
+    if (!team) return [];
+    const athlete = athletes.get(s.athleteId);
+    const test = s.testKey && isPerformanceTestKey(s.testKey) ? performanceTest(s.testKey) : null;
+    return [
+      {
+        id: s.id,
+        athleteId: s.athleteId,
+        athleteName: athlete ? nameOf(athlete) : "Unknown",
+        team: teamRef(team),
+        enrollmentId: s.enrollmentId,
+        testKey: s.testKey ?? "",
+        testLabel: test?.label ?? "Wearable data",
+        value: s.value ?? s.toValue,
+        formattedValue: test ? formatTestValue(test, s.value) : String(s.value ?? s.toValue),
+        attribute: s.attribute,
+        attributeLabel: attributeLabel(team.sportKey, s.attribute),
+        from: s.fromValue ?? null,
+        to: s.toValue,
+        basis: s.basis,
+        source: s.source,
+        status: s.status,
+        createdAt: s.createdAt.toISOString(),
+        decidedByName: s.decidedByName ?? null,
+        decidedAt: s.decidedAt?.toISOString() ?? null,
+        note: s.note ?? null,
+        canDecide: s.status === "pending" && canOnTeam(a, "development.pb.approve", team),
+      },
+    ];
+  });
+}
+
+// --- endpoints ----------------------------------------------------------------------------------
+
+/** The tests a team's sport runs at its age group. Staff over the team only. */
+export const testBattery = api(
+  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/battery" },
+  async ({ teamId }: { teamId: string }): Promise<TestBatteryViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const team = await readableTeam(em, a, teamId);
+        return {
+          team: teamRef(team),
+          age: ageFromAgeGroup(team.ageGroup),
+          tests: batteryOf(team).map(testDefWire),
+        };
+      });
+    }),
+);
+
+/** Test sessions of the teams the caller may read, newest first. */
+export const testSessions = api(
+  { expose: true, auth: true, method: "GET", path: "/development/test-sessions" },
+  async (req: { teamId?: Query<"teamId"> }): Promise<{ sessions: TestSessionRowWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const where: Record<string, unknown> = {};
+        if (req.teamId) where.teamId = req.teamId;
+        const rows = await em.find(TestSessionRow, where, {
+          orderBy: { testedOn: "desc", createdAt: "desc" },
+          limit: 300,
+        });
+        const teams = await teamsById(
+          em,
+          rows.map((s) => s.teamId),
+        );
+        const visible = rows.filter((s) => {
+          const t = teams.get(s.teamId);
+          return !!t && canReadTeam(a, t);
+        });
+        return { sessions: await sessionRows(em, visible) };
+      });
+    }),
+);
+
+export const testSession = api(
+  { expose: true, auth: true, method: "GET", path: "/development/test-sessions/:id" },
+  async ({ id }: { id: string }): Promise<TestSessionDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const s = await em.findOne(TestSessionRow, { id: id as never });
+        if (!s) throw APIError.notFound("session not found");
+        await readableTeam(em, a, s.teamId).catch(() => {
+          throw APIError.notFound("session not found");
+        });
+        return sessionDetail(em, a, s);
+      });
+    }),
+);
+
+interface RecordTestResultsRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  sessionId?: string;
+  teamId: string;
+  testedOn: string;
+  title?: string;
+  results: { athleteId: string; testKey: string; value: number }[];
+}
+
+/**
+ * Bulk entry: one call per session grid, atomic — a bad cell leaves nothing behind. The team's
+ * coaches, or academy staff with `development.tests.record`.
+ */
+export const recordTestResults = api(
+  { expose: true, auth: true, method: "POST", path: "/development/test-results" },
+  async (req: RecordTestResultsRequest): Promise<RecordTestResultsOutcomeWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "recordTestResults", key: req.idempotencyKey },
+        async () => {
+          if (req.results.length === 0) throw APIError.invalidArgument("Enter at least one result");
+          if (req.results.length > 500)
+            throw APIError.invalidArgument("At most 500 results at a time");
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(req.testedOn) || req.testedOn > today())
+            throw APIError.invalidArgument("The test date can't be in the future");
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const team = await readableTeam(em, a, req.teamId);
+            if (!canOnTeam(a, "development.tests.record", team))
+              throw APIError.permissionDenied(
+                "Only the team's coaches or academy admins can record results",
+              );
+            let session: TestSession;
+            if (req.sessionId) {
+              const s = await em.findOne(TestSessionRow, { id: req.sessionId as never });
+              if (!s || s.teamId !== team.id) throw APIError.notFound("session not found");
+              session = s;
+            } else {
+              session = em.create(TestSessionRow, {
+                id: newPublicId("testSession"),
+                tenantId: a.tenantID as never,
+                teamId: team.id,
+                title: req.title?.trim() || "Testing session",
+                testedOn: req.testedOn,
+                testKeys: [],
+                source: "test",
+                recordedBy: a.userID as never,
+                recordedByName: a.displayName,
+                createdAt: new Date(),
+              });
+            }
+            const recordedAt = new Date(`${req.testedOn}T${new Date().toISOString().slice(11)}`);
+            const outcome = await storeResults(em, a, {
+              session,
+              team,
+              rows: req.results,
+              recordedAt,
+              source: "test",
+            });
+            return {
+              session: await sessionDetail(em, a, session),
+              ...outcome,
+              scopePath: team.scopePath,
+              label: `${team.name} · ${session.title}`,
+            };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "test_session.recorded",
+            scopePath: out.scopePath,
+            target: { type: "test_session", id: out.session.id, label: out.label },
+            changes: [
+              { field: "results", after: req.results.length, class: "internal" },
+              { field: "personalBests", after: out.personalBests.length, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return {
+            session: out.session,
+            personalBests: out.personalBests,
+            suggestions: out.suggestions,
+          };
+        },
+      );
+    }),
+);
+
+/** Latest result per battery test per athlete, with band, percentile and trend. */
+export const teamTestBoard = api(
+  { expose: true, auth: true, method: "GET", path: "/development/teams/:teamId/test-board" },
+  async ({ teamId }: { teamId: string }): Promise<TeamTestBoardWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const team = await readableTeam(em, a, teamId);
+        const tests = batteryOf(team);
+        const roster = await rosterOf(em, team.id);
+        const results = roster.length
+          ? await em.find(
+              TestResultRow,
+              { athleteId: { $in: roster.map((r) => r.athlete.id) as never[] } },
+              { orderBy: { recordedAt: "asc" } },
+            )
+          : [];
+        return {
+          team: teamRef(team),
+          tests: tests.map(testDefWire),
+          rows: roster.map(({ athlete }) => {
+            const cells: Record<string, TeamTestCellWire> = {};
+            for (const test of tests) {
+              const mine = results.filter(
+                (r) => r.athleteId === athlete.id && r.testKey === test.key,
+              );
+              const last = mine[mine.length - 1];
+              const view = last ? resultView(last, athlete) : null;
+              cells[test.key] = {
+                latest: last?.value ?? null,
+                formatted: formatTestValue(test, last?.value),
+                percentile: view?.percentile ?? null,
+                band: view?.band ?? null,
+                trend: trendOf(
+                  test,
+                  mine.map((r) => ({
+                    testKey: r.testKey,
+                    value: r.value,
+                    recordedAt: r.recordedAt.toISOString(),
+                  })),
+                ).direction,
+              };
+            }
+            return { ...rosterRow(athlete), cells };
+          }),
+        };
+      });
+    }),
+);
+
+/** One athlete's tests: coach / staff over a placement, a guardian, or the athlete. */
+export const athletePerformance = api(
+  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/performance" },
+  async ({ athleteId }: { athleteId: string }): Promise<AthletePerformanceWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const athlete = await athleteOr404(em, athleteId);
+        const ens = await activeEnrollments(em, [athlete.id]);
+        const v = await loadViewer(em, a);
+        if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
+        const age = ageOn(athlete.dateOfBirth);
+        const mine = await em.find(
+          TestResultRow,
+          { athleteId: athlete.id as never },
+          { orderBy: { recordedAt: "asc" } },
+        );
+        const teams = await teamsById(
+          em,
+          ens.map((e) => e.teamId),
+        );
+        const keys = new Set<string>();
+        for (const t of teams.values()) for (const d of batteryOf(t)) keys.add(d.key);
+        for (const r of mine) keys.add(r.testKey);
+        return {
+          athleteId: athlete.id,
+          athleteName: nameOf(athlete),
+          age,
+          gender: genderOf(athlete),
+          sports: [...new Set(ens.map((e) => e.sportKey))],
+          tests: [...keys].map((key) => {
+            const test = performanceTest(key);
+            const rs = mine.filter((r) => r.testKey === key);
+            const last = rs[rs.length - 1] ?? null;
+            const best = rs.reduce<number | null>(
+              (b, r) =>
+                b === null || (test.lowerIsBetter ? r.value < b : r.value > b) ? r.value : b,
+              null,
+            );
+            return {
+              test: testDefWire(test),
+              latest: last ? resultView(last, athlete) : null,
+              best,
+              bestFormatted: formatTestValue(test, best),
+              history: rs.map((r) => ({
+                value: r.value,
+                recordedAt: r.recordedAt.toISOString(),
+                pb: r.pb,
+              })),
+              trend: trendOf(
+                test,
+                rs.map((r) => ({
+                  testKey: r.testKey,
+                  value: r.value,
+                  recordedAt: r.recordedAt.toISOString(),
+                })),
+              ),
+              median:
+                isPerformanceTestKey(key) && athlete.gender
+                  ? formatTestValue(test, normFor(key, genderOf(athlete), age).p50)
+                  : null,
+            };
+          }),
+          personalBests: mine
+            .filter((r) => r.pb)
+            .reverse()
+            .slice(0, 10)
+            .map((r) => resultView(r, athlete)),
+        };
+      });
+    }),
+);
+
+/** The coded reference norms for one test (any signed-in member). */
+export const normTable = api(
+  { expose: true, auth: true, method: "GET", path: "/development/norms/:testKey" },
+  async ({ testKey }: { testKey: string }): Promise<NormTableViewWire> =>
+    guard(async () => {
+      tenantCaller();
+      if (!isPerformanceTestKey(testKey)) throw APIError.notFound("test not found");
+      return {
+        test: testDefWire(PERFORMANCE_TESTS[testKey]),
+        source: NORM_SOURCE,
+        rows: domainNormTable(testKey).map((r) => ({ ...r })),
+      };
+    }),
+);
+
+/**
+ * The card-suggestion queue (PBs, gala times, wearable data). Staff only — families never
+ * see drafts. Pending first, newest first.
+ */
+export const pbSuggestions = api(
+  { expose: true, auth: true, method: "GET", path: "/development/suggestions" },
+  async (req: {
+    status?: Query<"status">;
+    athleteId?: Query<"athleteId">;
+  }): Promise<{ suggestions: PbSuggestionViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaffView(a)) return { suggestions: [] };
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const where: Record<string, unknown> = {};
+        if (req.status) where.status = req.status;
+        if (req.athleteId) where.athleteId = req.athleteId;
+        const rows = await em.find(SuggestionRow, where, {
+          orderBy: { createdAt: "desc" },
+          limit: 500,
+        });
+        const teams = await teamsById(
+          em,
+          rows.map((s) => s.teamId),
+        );
+        const visible = rows
+          .filter((s) => {
+            const t = teams.get(s.teamId);
+            return !!t && canReadTeam(a, t);
+          })
+          .sort(
+            (x, y) =>
+              Number(y.status === "pending") - Number(x.status === "pending") ||
+              y.createdAt.getTime() - x.createdAt.getTime(),
+          );
+        return { suggestions: await suggestionViews(em, a, visible) };
+      });
+    }),
+);
+
+interface DecideSuggestionRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  suggestionId: string;
+  decision: "approve" | "reject";
+  note?: string;
+}
+
+/**
+ * The coach's decision. Approval never writes the rating: it pre-fills the next assessment
+ * (`suggested` on the card), and saving that assessment applies it. `aborted` when the card
+ * moved since the suggestion was made; a rejection needs a note.
+ */
+export const decidePbSuggestion = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/development/suggestions/:suggestionId/decision",
+  },
+  async (req: DecideSuggestionRequest): Promise<PbSuggestionViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "decidePbSuggestion", key: req.idempotencyKey },
+        async () => {
+          if (req.decision !== "approve" && req.decision !== "reject")
+            throw APIError.invalidArgument("decision is approve | reject");
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const s = await em.findOne(SuggestionRow, { id: req.suggestionId as never });
+            const team = s
+              ? await em.findOne(
+                  DevTeamRow,
+                  { id: s.teamId as never },
+                  { filters: { scope: false } },
+                )
+              : null;
+            if (!s || !team || !canReadTeam(a, team))
+              throw APIError.notFound("suggestion not found");
+            if (s.status !== "pending")
+              throw APIError.failedPrecondition(`This suggestion was already ${s.status}`);
+            if (!canOnTeam(a, "development.pb.approve", team))
+              throw APIError.permissionDenied(
+                "Only the athlete's coach can approve suggestions into the card",
+              );
+            if (req.decision === "reject" && !req.note?.trim())
+              throw APIError.invalidArgument("Say why you're rejecting it");
+            if (req.decision === "approve") {
+              const ens = await activeEnrollments(em, [s.athleteId]);
+              if (!ens.some((e) => e.id === s.enrollmentId))
+                throw APIError.failedPrecondition("The athlete is no longer in this team");
+              const card = await cardOf(em, s.enrollmentId);
+              if (numericValue(card?.values ?? {}, s.attribute) !== (s.fromValue ?? null))
+                throw APIError.aborted(
+                  "The card changed since this suggestion was made — reload and review again",
+                );
+            }
+            s.status = req.decision === "approve" ? "approved" : "rejected";
+            s.decidedBy = a.userID as never;
+            s.decidedByName = a.displayName;
+            s.decidedAt = new Date();
+            s.note = req.note?.trim() || null;
+            await em.flush();
+            return { view: (await suggestionViews(em, a, [s]))[0]!, scopePath: team.scopePath };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "pb_suggestion.decided",
+            scopePath: out.scopePath,
+            target: {
+              type: "pb_suggestion",
+              id: out.view.id,
+              label: out.view.athleteName,
+              athleteId: out.view.athleteId,
+            },
+            changes: [
+              { field: "status", before: "pending", after: out.view.status, class: "internal" },
+            ],
+            reason: out.view.note,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return out.view;
+        },
+      );
+    }),
+);

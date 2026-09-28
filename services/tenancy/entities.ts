@@ -1,0 +1,91 @@
+import { ltree, publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/** The paying customer above academies. Global registry (no tenant_id). */
+export const AccountRow = defineEntity({
+  name: "AccountRow",
+  tableName: "accounts",
+  properties: {
+    id: publicIdPk("account"),
+    name: p.text(),
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** One academy — the isolation boundary. Global registry: its own id IS the tenant id. */
+export const TenantRow = defineEntity({
+  name: "TenantRow",
+  tableName: "tenants",
+  properties: {
+    id: publicIdPk("tenant"),
+    accountId: publicIdRef("account"),
+    slug: p.text().unique(),
+    name: p.text(),
+    businessType: p.text(),
+    logoUrl: p.text().nullable(),
+    brandColor: p.text(),
+    reportingCurrency: p.text(),
+    sports: p
+      .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()
+      .defaultRaw("'[]'"),
+    flags: p.json<Record<string, boolean>>().defaultRaw("'{}'"),
+    status: p.text(),
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A legal entity that issues invoices. Account-owned: visible from every academy of the account. */
+export const BusinessEntityRow = defineEntity({
+  name: "BusinessEntityRow",
+  tableName: "business_entities",
+  properties: {
+    id: publicIdPk("entity"),
+    ...tenantColumns(),
+    accountId: publicIdRef("account"),
+    legalName: p.text(),
+    country: p.text(),
+    type: p.text(),
+    vatNumber: p.text().nullable(),
+    crNumber: p.text().nullable(),
+    address: p.text(),
+    status: p.text(),
+    assignedScopeIds: p.array().columnType("text[]").defaultRaw("'{}'"),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** The levels a tenant uses and its label overrides (TenantScopeConfig). */
+export const ScopeConfigRow = defineEntity({
+  name: "ScopeConfigRow",
+  tableName: "scope_configs",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    enabled: p.array().columnType("text[]"),
+    labels: p.json<Record<string, { label?: string; pluralLabel?: string }>>().defaultRaw("'{}'"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** A node of the scope tree. Its id IS the scope id every scoped row refers to. */
+export const ScopeRow = defineEntity({
+  name: "ScopeRow",
+  tableName: "scopes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("scope"),
+    ...tenantColumns(),
+    type: p.text(),
+    name: p.text(),
+    path: ltree(),
+    parentId: publicIdRef("scope").nullable(),
+    status: p.text(),
+    createdAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+export type Tenant = InferEntity<typeof TenantRow>;
+export type Scope = InferEntity<typeof ScopeRow>;
+export type BusinessEntity = InferEntity<typeof BusinessEntityRow>;

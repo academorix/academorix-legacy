@@ -1,0 +1,830 @@
+import {
+  CONCERN_CATEGORIES,
+  INCIDENT_KIND_LABELS,
+  SESSION_STAGE_LABELS,
+  advanceRtp as advanceRtpPlan,
+  assignmentBlockedMessage,
+  authorisationState,
+  caseReference,
+  checkStaffAssignment,
+  checkStageAdvance,
+  concernRaisedIntents,
+  currentStage,
+  decidePickup,
+  incidentReportedIntents,
+  medicalAccess,
+  pickupBlockedIntents,
+  pickupCompletedIntents,
+  sessionStageIntents,
+  validateConcern,
+  validateIncidentDraft,
+  type PickupPresentation,
+  type SessionStage,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import type { AuthData } from "../lib/auth-data";
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  athleteOr404,
+  athletesById,
+  coachesAthlete,
+  coachesTeam,
+  consoleCovers,
+  dslRota,
+  enrolInRota,
+  fullName,
+  guardiansOf,
+  hashCode,
+  isConsole,
+  isGuardianOf,
+  loadSettings,
+  localTime,
+  notify,
+  publishAlert,
+  rememberCaller,
+  rememberTenant,
+  rolesOf,
+  selfAthleteOf,
+  sessionOr404,
+  sessionRef,
+  staffOfUser,
+  today,
+  type Caller,
+  type Em,
+  type Session,
+} from "./core";
+import {
+  AuthorisationRow,
+  BroadcastRow,
+  CaseRow,
+  CodeRow,
+  CounterRow,
+  IncidentRow,
+  MarkRow,
+  PickupEventRow,
+  RecipientRow,
+  StartRow,
+} from "./entities";
+import { incidentOr404, incidentViews } from "./family";
+import { getOrm } from "./orm";
+import {
+  alertView,
+  broadcastView,
+  consentEntries,
+  consentSet,
+  credentialsOf,
+  marksFor,
+  pickupEventView,
+  ratioFor,
+  toDomainAuth,
+  toDomainCode,
+} from "./views";
+import type {
+  ConcernReceiptWire,
+  EmergencyBroadcastWire,
+  IncidentWire,
+  SessionSafetyWire,
+  VerifyPickupResultWire,
+} from "./wire";
+
+/*
+ * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
+ * the gate, incident reports, return-to-play progress, "I'm concerned", emergency roll-calls.
+ * A session is reachable by a coach of its team (own-teams) or a desk with `reception.checkin`
+ * on its node; anyone else gets not_found.
+ */
+
+const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
+  idempotent(idempotencyStore, { tenant: a.tenantID, op, key }, async () =>
+    withTenant(await getOrm(), a, async (em) => {
+      await rememberTenant(em, a.tenantID);
+      return fn(em);
+    }),
+  );
+
+function sessionAccess(a: AuthData, s: Session) {
+  const coach = coachesTeam(a, s.team.id, s.scopePath);
+  const desk = can(a, "reception.checkin", s.scopePath);
+  return { coach, desk, any: coach || desk };
+}
+
+export async function coachSession(a: AuthData, eventId: string) {
+  const s = await sessionOr404(eventId);
+  const acc = sessionAccess(a, s);
+  if (!acc.any) throw APIError.notFound("session not found");
+  return { s, acc };
+}
+
+async function sessionView(
+  em: Em,
+  a: Caller,
+  s: Session,
+  coach: boolean,
+): Promise<SessionSafetyWire> {
+  const settings = await loadSettings(em, a.tenantID);
+  const { ratio, staff, creds } = await ratioFor(em, s, settings);
+  const ids = s.roster.map((r) => r.athleteId);
+  const kids = await athletesById(em, ids);
+  const marks = await marksFor(em, [s.event.id]);
+  const consents = await consentEntries(em, ids);
+  const auths = ids.length
+    ? await em.find(AuthorisationRow, { athleteId: { $in: ids as never[] }, revokedAt: null })
+    : [];
+  const now = new Date();
+  const day = today();
+  const staffById = new Map(staff.map((x) => [x.id as string, x]));
+  const alerts = await em.find(BroadcastRow, { closedAt: null });
+  const active = [];
+  for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
+    active.push(await alertView(em, b, a.userID));
+  return {
+    session: sessionRef(s),
+    ratio,
+    staff: s.coachStaffIds.map((id) => {
+      const x = staffById.get(id);
+      const check = checkStaffAssignment(creds, id, day);
+      const name = x?.name ?? "Coach";
+      return {
+        staffId: id,
+        name,
+        verified: check.verified,
+        blockedReason: assignmentBlockedMessage(name, check),
+      };
+    }),
+    roster: s.roster
+      .map((r) => {
+        const k = kids.get(r.athleteId);
+        const m = marks.get(`${s.event.id}:${r.athleteId}`) ?? [];
+        const picked = m.find((x) => x.stage === "picked_up");
+        return {
+          athleteId: r.athleteId,
+          name: `${r.firstName} ${r.lastName}`,
+          photoUrl: k?.photoUrl ?? null,
+          stage: currentStage({ marks: m }),
+          pickedUpBy: picked
+            ? `${picked.note ?? "Guardian"} · ${localTime(picked.at, s.timeZone)}`
+            : null,
+          hasMedicalAlert: k?.medicalAlert ?? false,
+          mediaConsent: consentSet(consents, r.athleteId).photo.granted,
+          declined: s.declined.includes(r.athleteId),
+          // Names and state only — never phone numbers or codes.
+          pickupList: auths
+            .filter((p) => p.athleteId === r.athleteId)
+            .map((p) => ({
+              authorisationId: p.id as string,
+              name: p.name,
+              relationship: p.relationship,
+              isGuardian: p.isGuardian,
+              photoRef: p.photoRef ?? null,
+              state: authorisationState(toDomainAuth(p), now),
+            })),
+        };
+      })
+      .sort((x, y) => x.name.localeCompare(y.name)),
+    medical: medicalAccess({
+      viewerUserId: a.userID,
+      viewerRoles: rolesOf(a) as never,
+      isGuardian: false,
+      athleteId: ids[0] ?? "",
+      now,
+      sessions: [
+        {
+          eventId: s.event.id as never,
+          startsAt: s.event.startsAt,
+          endsAt: s.event.endsAt,
+          onDutyUserIds: coach ? [a.userID] : [],
+          athleteIds: ids,
+        },
+      ],
+    }),
+    canStart: ratio.ok,
+    started: !!(await em.findOne(StartRow, { eventId: s.event.id as never })),
+    activeAlerts: active,
+  };
+}
+
+export const sessionSafety = api(
+  { expose: true, auth: true, method: "GET", path: "/safety/sessions/:eventId" },
+  async ({ eventId }: { eventId: string }): Promise<SessionSafetyWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const { s, acc } = await coachSession(a, eventId);
+      return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+    }),
+);
+
+async function markStage(
+  em: Em,
+  a: Caller,
+  s: Session,
+  athleteId: string,
+  stage: SessionStage,
+  note: string | null,
+  existing: Map<string, { stage: SessionStage; at: string; by: never; note: string | null }[]>,
+): Promise<boolean> {
+  const m = existing.get(`${s.event.id}:${athleteId}`) ?? [];
+  if (checkStageAdvance({ marks: m }, stage)) return false;
+  const at = new Date();
+  em.create(MarkRow, {
+    eventId: s.event.id as never,
+    athleteId: athleteId as never,
+    stage,
+    tenantId: a.tenantID as never,
+    at,
+    byUser: a.userID as never,
+    note,
+  });
+  existing.set(`${s.event.id}:${athleteId}`, [
+    ...m,
+    { stage, at: at.toISOString(), by: a.userID as never, note },
+  ]);
+  return true;
+}
+
+export const advanceSession = api(
+  { expose: true, auth: true, method: "POST", path: "/safety/sessions/:eventId/stage" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    eventId: string;
+    athleteIds: string[];
+    stage: string;
+  }): Promise<SessionSafetyWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const { s, acc } = await coachSession(a, req.eventId);
+      const stage = req.stage as SessionStage;
+      if (!["arrived", "checked_in", "running", "ended"].includes(stage))
+        throw APIError.invalidArgument("Choose arrived, checked in, running or ended");
+      if (s.event.status === "cancelled")
+        throw APIError.failedPrecondition("This session was cancelled");
+      // The desk records arrivals; starting and ending a session stays with its coaches.
+      if (!acc.coach && stage !== "arrived" && stage !== "checked_in")
+        throw APIError.permissionDenied(
+          "The front desk records arrivals and check-ins; the coach starts and ends the session",
+        );
+      const intents: Parameters<typeof notify>[0][number][] = [];
+      const result = await write(a, "advanceSession", req.idempotencyKey, async (em) => {
+        await rememberCaller(em, a, "staff");
+        const me = await staffOfUser(em, a.userID);
+        if (me) {
+          const check = checkStaffAssignment(await credentialsOf(em, [me.id]), me.id, today());
+          if (!check.ok)
+            throw APIError.failedPrecondition(assignmentBlockedMessage(me.name, check)!);
+        }
+        if (stage === "running") {
+          const { ratio } = await ratioFor(em, s, undefined, a.tenantID);
+          if (ratio.blocksStart) throw APIError.failedPrecondition(ratio.message);
+          if (!(await em.findOne(StartRow, { eventId: s.event.id as never })))
+            em.create(StartRow, {
+              eventId: s.event.id as never,
+              tenantId: a.tenantID as never,
+              startedAt: new Date(),
+              startedBy: a.userID as never,
+            });
+        }
+        const roster = new Set(s.roster.map((r) => r.athleteId));
+        const ids = req.athleteIds.length
+          ? req.athleteIds
+          : [...roster].filter((id) => !s.declined.includes(id));
+        const marks = await marksFor(em, [s.event.id]);
+        const guardians = await guardiansOf(em, ids);
+        const names = new Map(s.roster.map((r) => [r.athleteId, r.firstName]));
+        for (const id of ids) {
+          if (!roster.has(id)) throw APIError.invalidArgument("That athlete isn't on this roster");
+          const cur = currentStage({ marks: marks.get(`${s.event.id}:${id}`) ?? [] });
+          // Running / ended apply only to athletes who are here.
+          if ((stage === "running" || stage === "ended") && cur === null) continue;
+          if (await markStage(em, a, s, id, stage, null, marks as never))
+            intents.push(
+              ...sessionStageIntents({
+                athleteId: id,
+                athleteFirstName: names.get(id) ?? "Your child",
+                eventId: s.event.id,
+                eventTitle: s.event.title,
+                stage,
+                stageLabel: SESSION_STAGE_LABELS[stage],
+                guardianUserIds: guardians.get(id) ?? [],
+                at: new Date().toISOString(),
+                localTime: localTime(new Date().toISOString(), s.timeZone),
+              }),
+            );
+        }
+        await em.flush();
+        return sessionView(em, a, s, acc.coach);
+      });
+      await notify(intents);
+      return result;
+    }),
+);
+
+// --- the gate -----------------------------------------------------------------------------------
+
+interface VerifyPickupRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  eventId: string;
+  /** Required for `person` and `unknown`; found from the code otherwise. */
+  athleteId?: string;
+  /** `{ kind: "code", code }` · `{ kind: "person", authorisationId }` · `{ kind: "unknown", description }` */
+  presented: { kind: string; code?: string; authorisationId?: string; description?: string };
+}
+
+export const verifyPickup = api(
+  { expose: true, auth: true, method: "POST", path: "/safety/pickup-verify" },
+  async (req: VerifyPickupRequest): Promise<VerifyPickupResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const { s, acc } = await coachSession(a, req.eventId);
+      if (!acc.coach && !can(a, "reception.checkin", s.scopePath))
+        throw APIError.notFound("session not found");
+      const p = req.presented;
+      let presented: PickupPresentation;
+      if (p.kind === "code") presented = { kind: "code", code: (p.code ?? "").replace(/\s/g, "") };
+      else if (p.kind === "person") {
+        if (!p.authorisationId) throw APIError.invalidArgument("Choose the person from the list");
+        presented = { kind: "person", authorisationId: p.authorisationId };
+      } else if (p.kind === "unknown")
+        presented = { kind: "unknown", description: p.description ?? "" };
+      else throw APIError.invalidArgument("Unknown presentation");
+
+      const intents: Parameters<typeof notify>[0][number][] = [];
+      const alerts: Parameters<typeof publishAlert>[1][] = [];
+      const out = await write(a, "verifyPickup", req.idempotencyKey, async (em) => {
+        await rememberCaller(em, a, "staff");
+        const settings = await loadSettings(em, a.tenantID);
+        const rota = await dslRota(em);
+        const leads = settings.pickupPolicy.alertUserId
+          ? [settings.pickupPolicy.alertUserId]
+          : rota.map((r) => r.userId);
+        const roster = new Set(s.roster.map((r) => r.athleteId));
+        const at = new Date();
+        const hash = presented.kind === "code" ? hashCode(a.tenantID, presented.code) : null;
+        let athleteId = req.athleteId ?? null;
+        if (athleteId) fromPublicId("athlete", athleteId);
+        if (!athleteId && hash) {
+          const live = (
+            await em.find(CodeRow, { codeHash: hash, usedAt: null, cancelledAt: null })
+          ).find((c) => roster.has(c.athleteId) && c.expiresAt > at);
+          athleteId = live?.athleteId ?? null;
+        }
+        if (athleteId && !roster.has(athleteId))
+          throw APIError.invalidArgument("That athlete isn't on this session's roster");
+        if (!athleteId) {
+          if (presented.kind !== "code")
+            throw APIError.invalidArgument("Choose the athlete being collected");
+          // A code that matches nobody here: nothing is released; the lead is told.
+          const ref = newPublicId("pickupEvent");
+          intents.push(
+            ...pickupBlockedIntents({
+              athleteId: "",
+              athleteFirstName: "an athlete",
+              eventId: s.event.id,
+              leadUserIds: leads,
+              guardianUserIds: [],
+              at: at.toISOString(),
+              pickupEventId: ref,
+              localTime: localTime(at.toISOString(), s.timeZone),
+            }),
+          );
+          alerts.push({
+            kind: "pickup_blocked",
+            refId: ref,
+            athleteId: null,
+            eventId: s.event.id,
+            staffId: null,
+            severity: null,
+            recipientUserIds: leads,
+          });
+          return {
+            outcome: "blocked",
+            reason: "That code doesn't match anyone in this session",
+            athleteId: null,
+            athleteName: null,
+            collector: null,
+            pickupEvent: null,
+            alerted: true,
+          };
+        }
+        const x = await athleteOr404(em, athleteId);
+        const auths = await em.find(AuthorisationRow, { athleteId: x.id as never });
+        const codeRows = hash
+          ? await em.find(CodeRow, { athleteId: x.id as never, codeHash: hash })
+          : [];
+        const decision = decidePickup({
+          athleteId: x.id as never,
+          presented,
+          authorisations: auths.map(toDomainAuth),
+          // Only rows whose keyed hash matches carry the entered digits; nothing else can match.
+          codes: codeRows.map((c) =>
+            toDomainCode(c, presented.kind === "code" ? presented.code : null),
+          ),
+          policy: settings.pickupPolicy,
+          now: at,
+        });
+        const usedRow = decision.code
+          ? (codeRows.find((c) => c.issuedAt.toISOString() === decision.code!.issuedAt) ?? null)
+          : null;
+        const collectorName =
+          decision.authorisation?.name ??
+          (presented.kind === "unknown"
+            ? presented.description.trim() || "Unknown person"
+            : "Unknown person");
+        const pe = em.create(PickupEventRow, {
+          id: newPublicId("pickupEvent") as never,
+          tenantId: a.tenantID as never,
+          athleteId: x.id as never,
+          eventId: s.event.id as never,
+          eventTitle: s.event.title,
+          outcome: decision.outcome,
+          method: decision.method,
+          collectorName,
+          authorisationId: (decision.authorisation?.id ?? null) as never,
+          codeHint: hash && presented.kind === "code" ? presented.code.slice(-2) : null,
+          verifiedBy: a.userID as never,
+          verifiedByName: a.displayName,
+          at,
+          reason: decision.reason,
+        });
+        const guardians = (await guardiansOf(em, [x.id])).get(x.id) ?? [];
+        if (decision.outcome === "released") {
+          if (usedRow) usedRow.usedAt = at;
+          const who = decision.authorisation
+            ? `${decision.authorisation.name.split(" ")[0]}${decision.method === "code" ? " (code)" : ""}`
+            : "Guardian";
+          await markStage(
+            em,
+            a,
+            s,
+            x.id,
+            "picked_up",
+            who,
+            (await marksFor(em, [s.event.id])) as never,
+          );
+          intents.push(
+            ...pickupCompletedIntents({
+              athleteId: x.id,
+              athleteFirstName: x.firstName,
+              eventId: s.event.id,
+              pickedUpBy: decision.authorisation?.name ?? "a guardian",
+              guardianUserIds: guardians,
+              at: at.toISOString(),
+              pickupEventId: pe.id,
+              localTime: localTime(at.toISOString(), s.timeZone),
+            }),
+          );
+        } else
+          intents.push(
+            ...pickupBlockedIntents({
+              athleteId: x.id,
+              athleteFirstName: x.firstName,
+              eventId: s.event.id,
+              leadUserIds: leads,
+              guardianUserIds: guardians,
+              at: at.toISOString(),
+              pickupEventId: pe.id,
+              localTime: localTime(at.toISOString(), s.timeZone),
+            }),
+          );
+        alerts.push({
+          kind: decision.outcome === "released" ? "pickup_released" : "pickup_blocked",
+          refId: pe.id,
+          athleteId: x.id,
+          eventId: s.event.id,
+          staffId: null,
+          severity: null,
+          recipientUserIds:
+            decision.outcome === "released" ? guardians : [...new Set([...leads, ...guardians])],
+        });
+        await recordAudit(a, a.tenantID, {
+          action: "pickup.verified",
+          scopePath: x.scopePath,
+          target: {
+            type: "pickup_event",
+            id: pe.id,
+            label: decision.outcome,
+            athleteId: x.id,
+            eventId: s.event.id,
+          },
+          changes: [
+            { field: "outcome", after: decision.outcome, class: "internal" },
+            { field: "method", after: decision.method, class: "internal" },
+            { field: "collector", after: collectorName, class: "pii" },
+          ],
+          reason: decision.reason,
+          idempotencyKey: req.idempotencyKey,
+        });
+        await em.flush();
+        return {
+          outcome: decision.outcome,
+          reason: decision.reason,
+          athleteId: x.id,
+          athleteName: fullName(x),
+          collector: decision.authorisation
+            ? {
+                name: decision.authorisation.name,
+                relationship: decision.authorisation.relationship,
+                photoRef: decision.authorisation.photoRef,
+              }
+            : null,
+          pickupEvent: pickupEventView(pe),
+          alerted: decision.alert,
+        };
+      });
+      await notify(intents);
+      for (const al of alerts) await publishAlert(a.tenantID, al);
+      return out;
+    }),
+);
+
+// --- incidents + return-to-play -------------------------------------------------------------------
+
+interface ReportIncidentRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  eventId: string | null;
+  kind: string;
+  occurredAt: string;
+  location: string;
+  bodyPart: string | null;
+  description: string;
+  firstAidGiven: string;
+  suspectedConcussion: boolean;
+  outcome: string;
+}
+
+export const reportIncident = api(
+  { expose: true, auth: true, method: "POST", path: "/safety/incidents" },
+  async (req: ReportIncidentRequest): Promise<IncidentWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const s = req.eventId ? (await coachSession(a, req.eventId)).s : null;
+      const intents: Parameters<typeof notify>[0][number][] = [];
+      let alert: Parameters<typeof publishAlert>[1] | null = null;
+      const out = await write(a, "reportIncident", req.idempotencyKey, async (em) => {
+        const x = await athleteOr404(em, req.athleteId);
+        if (!(await coachesAthlete(em, a, x.id))) throw APIError.notFound("athlete not found");
+        await rememberCaller(em, a, "staff");
+        const draft = {
+          athleteId: x.id as never,
+          eventId: (req.eventId ?? null) as never,
+          kind: req.kind as never,
+          occurredAt: req.occurredAt,
+          location: req.location,
+          bodyPart: req.bodyPart?.trim() || null,
+          description: req.description,
+          firstAidGiven: req.firstAidGiven,
+          suspectedConcussion: req.suspectedConcussion,
+          outcome: req.outcome,
+        };
+        if (!(req.kind in INCIDENT_KIND_LABELS))
+          throw APIError.invalidArgument("Choose what happened");
+        const why = validateIncidentDraft(draft, new Date());
+        if (why) throw APIError.invalidArgument(why);
+        const occurredAt = new Date(req.occurredAt);
+        const i = em.create(IncidentRow, {
+          id: newPublicId("incident") as never,
+          tenantId: a.tenantID as never,
+          athleteId: x.id as never,
+          eventId: (req.eventId ?? null) as never,
+          eventTitle: s?.event.title ?? null,
+          kind: req.kind,
+          occurredAt,
+          location: req.location.trim(),
+          bodyPart: draft.bodyPart,
+          description: req.description.trim(),
+          firstAidGiven: req.firstAidGiven.trim(),
+          suspectedConcussion: req.suspectedConcussion,
+          outcome: req.outcome.trim(),
+          reportedBy: a.userID as never,
+          reportedByName: a.displayName,
+          reportedAt: new Date(),
+          status: "awaiting_sign_off",
+          signOff: null,
+          rtp: req.suspectedConcussion
+            ? {
+                incidentId: "",
+                athleteId: x.id as never,
+                startedAt: occurredAt.toISOString(),
+                completed: [],
+                medicalClearance: null,
+              }
+            : null,
+          version: 1,
+        });
+        if (i.rtp) i.rtp = { ...i.rtp, incidentId: i.id };
+        const guardians = (await guardiansOf(em, [x.id])).get(x.id) ?? [];
+        intents.push(
+          ...incidentReportedIntents({
+            incidentId: i.id,
+            athleteId: x.id,
+            athleteFirstName: x.firstName,
+            guardianUserIds: guardians,
+            at: new Date().toISOString(),
+          }),
+        );
+        alert = {
+          kind: "incident_reported",
+          refId: i.id,
+          athleteId: x.id,
+          eventId: req.eventId ?? null,
+          staffId: null,
+          severity: req.suspectedConcussion ? "suspected_concussion" : null,
+          recipientUserIds: guardians,
+        };
+        await recordAudit(a, a.tenantID, {
+          action: "incident.reported",
+          scopePath: x.scopePath,
+          target: {
+            type: "incident",
+            id: i.id,
+            label: req.kind,
+            athleteId: x.id,
+            eventId: req.eventId ?? null,
+          },
+          changes: [
+            { field: "kind", after: req.kind, class: "internal" },
+            { field: "suspectedConcussion", after: req.suspectedConcussion, class: "special" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        await em.flush();
+        return (await incidentViews(em, a, [i]))[0]!;
+      });
+      await notify(intents);
+      if (alert) await publishAlert(a.tenantID, alert);
+      return out;
+    }),
+);
+
+export const advanceRtp = api(
+  { expose: true, auth: true, method: "PUT", path: "/safety/incidents/:incidentId/rtp" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    incidentId: string;
+  }): Promise<IncidentWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return write(a, "advanceRtp", req.idempotencyKey, async (em) => {
+        const { i, x } = await incidentOr404(em, a, req.incidentId);
+        if (!(await coachesAthlete(em, a, x.id)) && !can(a, "safety.manage", null))
+          throw APIError.permissionDenied(
+            "Only the athlete's coach or academy staff can record return-to-play progress",
+          );
+        if (!i.rtp) throw APIError.failedPrecondition("This incident has no return-to-play plan");
+        try {
+          i.rtp = advanceRtpPlan(i.rtp, a.userID as never, new Date());
+        } catch (e) {
+          throw APIError.failedPrecondition((e as Error).message);
+        }
+        i.version += 1;
+        await recordAudit(a, a.tenantID, {
+          action: "incident.rtp_updated",
+          scopePath: x.scopePath,
+          target: { type: "incident", id: i.id, athleteId: x.id },
+          changes: [
+            { field: "rtpStage", after: i.rtp.completed.at(-1)?.stage ?? null, class: "special" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        return (await incidentViews(em, a, [i]))[0]!;
+      });
+    }),
+);
+
+// --- "I'm concerned" ----------------------------------------------------------------------------
+
+/**
+ * Raise a safeguarding concern. Routed to the DSL rota; the raiser gets a receipt only and can
+ * never read the case back (unless they are on the rota). Coaches of the athlete, console staff,
+ * the athlete's guardians and the athlete themself may raise one.
+ */
+export const raiseConcern = api(
+  { expose: true, auth: true, method: "POST", path: "/safety/concerns" },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    athleteId: string;
+    category: string;
+    severity: string;
+    summary: string;
+  }): Promise<ConcernReceiptWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!can(a, "safeguarding.concern.raise", null))
+        throw APIError.permissionDenied("missing permission safeguarding.concern.raise");
+      const intents: Parameters<typeof notify>[0][number][] = [];
+      let alert: Parameters<typeof publishAlert>[1] | null = null;
+      const out = await write(a, "raiseConcern", req.idempotencyKey, async (em) => {
+        const x = await athleteOr404(em, req.athleteId);
+        const allowed =
+          (await coachesAthlete(em, a, x.id)) ||
+          consoleCovers(a, x.scopePath) ||
+          (await isGuardianOf(em, a.userID, x.id)) ||
+          (await selfAthleteOf(em, a.userID)) === x.id;
+        if (!allowed) throw APIError.notFound("athlete not found");
+        if (!(req.category in CONCERN_CATEGORIES))
+          throw APIError.invalidArgument("Choose what the concern is about");
+        const why = validateConcern(req as never);
+        if (why) throw APIError.invalidArgument(why);
+        await enrolInRota(em, a);
+        const year = new Date().getUTCFullYear();
+        const [row] = await em.execute<{ seq: number }[]>(
+          `INSERT INTO case_counters (tenant_id, year, seq)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1)
+           ON CONFLICT (tenant_id, year) DO UPDATE SET seq = case_counters.seq + 1
+           RETURNING seq`,
+          [year],
+        );
+        void CounterRow;
+        // The case table answers only inside a transaction that opened it for safeguarding.
+        await em.execute("select set_config('app.safeguarding', 'on', true)");
+        const c = em.create(CaseRow, {
+          id: newPublicId("safeguardingCase") as never,
+          tenantId: a.tenantID as never,
+          reference: caseReference(year, row!.seq),
+          athleteId: x.id as never,
+          category: req.category,
+          severity: req.severity,
+          summary: req.summary.trim(),
+          raisedBy: a.userID as never,
+          raisedByName: a.displayName,
+          raisedAt: new Date(),
+          status: "new",
+          assignedTo: null,
+          assignedToName: null,
+          restrictedTo: [],
+          readerNames: {},
+          notes: [],
+          closedAt: null,
+          version: 1,
+        });
+        await em.flush();
+        const rota = await dslRota(em);
+        intents.push(
+          ...concernRaisedIntents({
+            caseId: c.id,
+            severity: c.severity,
+            dslUserIds: rota.map((r) => r.userId),
+            at: new Date().toISOString(),
+          }),
+        );
+        alert = {
+          kind: "concern_raised",
+          refId: c.id,
+          athleteId: null,
+          eventId: null,
+          staffId: null,
+          severity: c.severity,
+          recipientUserIds: rota.map((r) => r.userId),
+        };
+        // No child name and no summary text on the chain: the audit log is wider than the rota.
+        await recordAudit(a, a.tenantID, {
+          action: "safeguarding_case.raised",
+          scopePath: x.scopePath,
+          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: x.id },
+          changes: [
+            { field: "category", after: c.category, class: "special" },
+            { field: "severity", after: c.severity, class: "special" },
+            { field: "summary", after: c.summary, class: "special" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        return {
+          reference: c.reference,
+          routedTo: rota.length
+            ? rota.map((r) => r.name).join(", ")
+            : "The Designated Safeguarding Lead",
+        };
+      });
+      await notify(intents);
+      if (alert) await publishAlert(a.tenantID, alert);
+      return out;
+    }),
+);
+
+// --- emergency roll-call (coach view) -------------------------------------------------------------
+
+export const emergencyBroadcast = api(
+  { expose: true, auth: true, method: "GET", path: "/safety/emergency-broadcasts/:id" },
+  async ({ id }: { id: string }): Promise<EmergencyBroadcastWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("emergencyBroadcast", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const b = await em.findOne(BroadcastRow, { id: id as never });
+        const staffRecipient = b
+          ? await em.findOne(RecipientRow, {
+              broadcastId: b.id as never,
+              userId: a.userID as never,
+              role: "staff",
+            })
+          : null;
+        if (!b || !(isConsole(a) || staffRecipient)) throw APIError.notFound("alert not found");
+        return broadcastView(em, b);
+      });
+    }),
+);

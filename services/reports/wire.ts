@@ -1,0 +1,335 @@
+/*
+ * Wire types for reports, field-for-field with the @academorix/api `ReportsApi` contract
+ * (branded ids and literal unions widen to string). `lib/contracts.test.ts` checks the
+ * contract still fits these. Never `undefined` in a union (Encore's schema has no such type).
+ */
+
+export interface ReportFiltersWire {
+  period: string;
+  from?: string;
+  to?: string;
+  branchScopeId?: string | null;
+  sportKey?: string | null;
+  teamId?: string | null;
+}
+
+export interface MoneyWire {
+  amountMinor: number;
+  currency: string;
+}
+
+export interface RangeWire {
+  from: string;
+  to: string;
+}
+
+export interface ReportColumnWire {
+  key: string;
+  label: string;
+  kind: string;
+}
+
+export interface ReportTableWire {
+  columns: ReportColumnWire[];
+  rows: (string | number | null)[][];
+  currency: string | null;
+}
+
+export interface HighlightWire {
+  label: string;
+  value: string;
+  tone?: string;
+}
+
+export interface OptionWire {
+  id: string;
+  label: string;
+}
+
+export interface ReportCatalogWire {
+  reports: {
+    key: string;
+    title: string;
+    description: string;
+    financeSensitive: boolean;
+    available: boolean;
+    reason: string | null;
+  }[];
+  can: { export: boolean; finance: boolean; schedule: boolean };
+  options: {
+    branches: OptionWire[];
+    sports: OptionWire[];
+    teams: (OptionWire & { branchScopeId: string; sportKey: string })[];
+    coaches: OptionWire[];
+  };
+  timeZone: string;
+  currency: string;
+}
+
+export interface AttendanceSummaryWire {
+  sessions: number;
+  marks: number;
+  present: number;
+  late: number;
+  absent: number;
+  excused: number;
+  rate: number | null;
+  lateRate: number | null;
+  noShows: number;
+  noShowRate: number | null;
+  rsvpConfirmed: number;
+  rsvpKept: number;
+  rsvpAccuracy: number | null;
+  walkIns: number;
+}
+
+export interface TrendPointWire {
+  weekStart: string;
+  rate: number | null;
+  marks: number;
+}
+
+export interface RefWire {
+  id: string;
+  name: string;
+}
+
+export interface DropoutRiskWire {
+  athlete: RefWire;
+  team: RefWire | null;
+  level: string;
+  score: number;
+  reasons: { signal: string; text: string; weight: number }[];
+  recentRate: number | null;
+  priorRate: number | null;
+  lastAttendedAt: string | null;
+}
+
+export interface AttendanceAnalyticsWire {
+  range: RangeWire;
+  summary: AttendanceSummaryWire;
+  previous: AttendanceSummaryWire;
+  trend: TrendPointWire[];
+  groupBy: string;
+  groups: { key: string; label: string; summary: AttendanceSummaryWire }[];
+  risk: DropoutRiskWire[];
+  table: ReportTableWire;
+}
+
+export interface AthleteAttendanceWire {
+  athlete: { id: string; name: string; photoUrl: string | null };
+  teams: string[];
+  range: RangeWire;
+  summary: AttendanceSummaryWire;
+  streaks: { current: number; longest: number; missedInARow: number };
+  trend: TrendPointWire[];
+  risk: DropoutRiskWire | null;
+  sessions: {
+    eventId: string;
+    title: string;
+    startsAt: string;
+    teamName: string;
+    status: string;
+    rsvp: string | null;
+  }[];
+}
+
+export interface ArrearsLineWire {
+  invoiceId: string;
+  number: string;
+  payerUserId: string;
+  athleteId: string;
+  dueOn: string;
+  daysOverdue: number;
+  bucket: string;
+  amountDueMinor: number;
+}
+
+export interface ArrearsAgeingWire {
+  currency: string;
+  asOf: string;
+  buckets: { id: string; label: string; amountMinor: number; count: number }[];
+  totalMinor: number;
+  notYetDueMinor: number;
+  lines: ArrearsLineWire[];
+}
+
+export interface ArrearsPayerRowWire {
+  payerUserId: string;
+  payerName: string;
+  athleteNames: string[];
+  invoices: number;
+  oldestDaysOverdue: number;
+  bucket: string;
+  amountDue: MoneyWire;
+}
+
+export interface AttendanceDataWire {
+  key: "attendance";
+  attendance: AttendanceAnalyticsWire;
+}
+export interface RevenueDataWire {
+  key: "revenue";
+  months: { month: string; invoicedMinor: number; collectedMinor: number }[];
+  invoiced: MoneyWire;
+  collected: MoneyWire;
+  collectionRate: number | null;
+  pnlHref: string;
+}
+export interface ArrearsDataWire {
+  key: "arrears";
+  ageing: ArrearsAgeingWire;
+  payers: ArrearsPayerRowWire[];
+}
+export interface RetentionDataWire {
+  key: "retention";
+  months: string[];
+  cohorts: { cohort: string; size: number; retained: (number | null)[] }[];
+  churn: {
+    month: string;
+    activeAtStart: number;
+    joined: number;
+    left: number;
+    churnRate: number | null;
+  }[];
+  retainedOverRange: number | null;
+}
+export interface CoachDataWire {
+  key: "coach_utilisation";
+  weeks: number;
+  rows: {
+    coachId: string;
+    name: string;
+    title: string;
+    delivered: number;
+    cancelled: number;
+    scheduled: number;
+    deliveredMinutes: number;
+    capacity: number;
+    utilisation: number | null;
+  }[];
+}
+export interface OccupancyDataWire {
+  key: "venue_occupancy";
+  rows: {
+    venue: string;
+    sessions: number;
+    attendees: number;
+    capacity: number;
+    occupancy: number | null;
+    rosterFill: number | null;
+    avgAttendees: number;
+  }[];
+  facilitiesHref: string;
+}
+export interface FunnelDataWire {
+  key: "enrollment_funnel";
+  funnel: {
+    steps: { id: string; label: string; reached: number; conversion: number | null }[];
+    lost: number;
+    open: number;
+    overall: number | null;
+  };
+  bySource: { source: string; leads: number; won: number }[];
+}
+
+export type ReportDataWire =
+  | AttendanceDataWire
+  | RevenueDataWire
+  | ArrearsDataWire
+  | RetentionDataWire
+  | CoachDataWire
+  | OccupancyDataWire
+  | FunnelDataWire;
+
+export interface ReportRunWire {
+  key: string;
+  title: string;
+  filters: ReportFiltersWire;
+  range: RangeWire;
+  generatedAt: string;
+  scopeLabel: string;
+  highlights: HighlightWire[];
+  table: ReportTableWire;
+  data: ReportDataWire;
+}
+
+export interface ReportExportWire {
+  filename: string;
+  csv: string;
+  rows: number;
+}
+
+export interface SavedReportViewWire {
+  id: string;
+  name: string;
+  key: string;
+  filters: ReportFiltersWire;
+  groupBy?: string;
+  ownerUserId: string;
+  shared: boolean;
+  createdAt: string;
+  ownerName: string;
+  mine: boolean;
+  schedules: number;
+}
+
+export interface ReportScheduleViewWire {
+  id: string;
+  savedReportId: string;
+  cadence: string;
+  weekday: number;
+  dayOfMonth: number;
+  hour: number;
+  timeZone: string;
+  recipientUserIds: string[];
+  attachCsv: boolean;
+  active: boolean;
+  createdBy: string;
+  lastRunAt: string | null;
+  lastOutcome: string | null;
+  reportName: string;
+  reportKey: string;
+  recipients: { userId: string; name: string; email: string }[];
+  summary: string;
+  nextRunAt: string | null;
+}
+
+export interface ReportRecipientWire {
+  userId: string;
+  name: string;
+  email: string;
+  role: string;
+}
+
+export interface ReportDigestWire {
+  scheduleId: string;
+  recipientUserId: string;
+  reportTitle: string;
+  scopeLabel: string;
+  periodLabel: string;
+  highlights: HighlightWire[];
+  preview: { columns: string[]; rows: string[][] };
+  totalRows: number;
+  reportUrl: string;
+  csv: ReportExportWire | null;
+  delivery: string;
+}
+
+export interface OwnerSnapshotWire {
+  asOf: string;
+  attendance: { rate30d: number | null; delta: number | null; atRisk: number; href: string };
+  collections: {
+    collectedThisMonth: MoneyWire;
+    invoicedThisMonth: MoneyWire;
+    rate: number | null;
+    href: string;
+  } | null;
+  arrears: { total: MoneyWire; over60: MoneyWire; payers: number; href: string } | null;
+  capacity: {
+    occupancy: number | null;
+    rosterFill: number | null;
+    fullSquads: number;
+    href: string;
+  };
+}

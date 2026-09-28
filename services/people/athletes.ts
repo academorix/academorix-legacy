@@ -1,0 +1,1190 @@
+import {
+  ageOn,
+  checkAthleteStatusChange,
+  OPEN_TRANSFER_STATUSES,
+  statusAfter,
+  validateAthleteDraft,
+  validateAthleteImport,
+  type AthleteDraft,
+  type AthleteStatus,
+  type AthleteStatusAction,
+  type TransferStatus,
+} from "@academorix/domain";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromPublicId,
+  newPublicId,
+  pageLimit,
+  withScope,
+  withTenant,
+} from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header, type Query } from "encore.dev/api";
+
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { loadViewer, visibleAthlete, type Caller } from "./access";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  actorOf,
+  afterGuardianLinked,
+  branchScopeOf,
+  createEnrollment,
+  duplicateOf,
+  enrollmentBlocker,
+  homeScope,
+  linkGuardian,
+  lockTeam,
+  newAthleteRow,
+  publishEnrollment,
+  publishRegistered,
+  resolveGuardian,
+  type Actor,
+  type GuardianIdentityInput,
+  type ResolvedGuardian,
+} from "./core";
+import {
+  AthleteRow,
+  DocumentRow,
+  EnrollmentRow,
+  StatusChangeRow,
+  TeamRefRow,
+  TransferRow,
+  type Athlete,
+  type EnrollmentEntity,
+  type TeamRef,
+} from "./entities";
+import { markSweepDue } from "./crm/shared";
+import { getOrm } from "./orm";
+import {
+  adminRow,
+  athleteEligibility,
+  athleteWire,
+  consentSummary,
+  documentAlertsOf,
+  documentViews,
+  eligibilityFor,
+  enrollmentWire,
+  guardianViews,
+  loadBundle,
+  statusActions,
+  teamRefWire,
+  timelineOf,
+  today,
+  transferView,
+} from "./views";
+import type {
+  AdminAthleteDetailWire,
+  AdminAthletePageWire,
+  AdminAthleteRowWire,
+  ArchiveResultWire,
+  AthleteProfileWire,
+  AthleteWire,
+  BulkResultWire,
+  CreateAthleteResultWire,
+  ImportResultWire,
+  TimelineEntryWire,
+} from "./wire";
+
+/*
+ * Athlete profiles: the console list and page, the mobile profile (staff, guardians, coaches,
+ * the athlete), the timeline, and the athlete writes — the atomic create flow, edit,
+ * lifecycle, bulk actions, CSV import and archive. Guardians, documents and placements have
+ * their own files.
+ */
+
+const MAX_BULK = 200;
+
+// --- reads -----------------------------------------------------------------------------------
+
+interface AthleteListRequest {
+  q?: Query<"q">;
+  teamId?: Query<"teamId">;
+  membership?: Query<"membership">;
+  status?: Query<"status">;
+  sportKey?: Query<"sportKey">;
+  branchScopeId?: Query<"branchScopeId">;
+  eligibility?: Query<"eligibility">;
+  documentAlert?: Query<"documentAlert">;
+  cursor?: Query<"cursor">;
+  limit?: Query<number, "limit">;
+}
+
+/** `adminAthletePage` — the console list: filters, last name order, cursor pages. `athletes.view`. */
+export const listAthletes = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes" },
+  async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "athletes.view", null);
+      if (
+        req.limit !== undefined &&
+        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 100)
+      )
+        throw APIError.invalidArgument("limit is 1–100");
+      const limit = pageLimit(req.limit);
+      const cursor = decodeCursor(req.cursor);
+      const orm = await getOrm();
+      return withScope(orm, a, async (em) => {
+        const status = req.status ?? "not_archived";
+        const where: Record<string, unknown> = {};
+        if (status === "not_archived") where.status = { $ne: "archived" };
+        else if (status !== "all") where.status = status;
+        const athletes = await em.find(AthleteRow, where);
+        const b = await loadBundle(
+          em,
+          athletes.map((x) => x.id),
+        );
+        const needle = req.q?.trim().toLowerCase();
+        const rows = athletes
+          .filter((x) => can(a, "athletes.view", x.scopePath))
+          .map((x) => adminRow(b, x.id))
+          .filter((r) => !req.teamId || r.teams.some((t) => t.id === req.teamId))
+          .filter((r) => !req.membership || r.membershipStatus === req.membership)
+          .filter((r) => !req.sportKey || r.sports.includes(req.sportKey))
+          .filter(
+            (r) => !req.branchScopeId || r.branches.some((x) => x.scopeId === req.branchScopeId),
+          )
+          .filter((r) => !req.eligibility || r.eligibility === req.eligibility)
+          .filter((r) => {
+            const d = req.documentAlert;
+            if (!d) return true;
+            if (d === "expiring") return r.documentAlerts.expiring > 0;
+            if (d === "expired") return r.documentAlerts.expired > 0;
+            return r.documentAlerts.expiring + r.documentAlerts.expired > 0;
+          })
+          .filter(
+            (r) =>
+              !needle ||
+              `${r.athlete.firstName} ${r.athlete.lastName}`.toLowerCase().includes(needle) ||
+              r.guardians.some((g) => g.name.toLowerCase().includes(needle)),
+          )
+          .sort(byName);
+        let start = 0;
+        if (cursor) {
+          const i = rows.findIndex((r) => r.athlete.id === cursor.id);
+          if (i < 0) throw APIError.invalidArgument("that page is out of date — reload the list");
+          start = i + 1;
+        }
+        const items = rows.slice(start, start + limit);
+        const last = items.at(-1);
+        return {
+          items,
+          nextCursor:
+            start + limit < rows.length && last
+              ? encodeCursor({ k: last.athlete.lastName, id: last.athlete.id })
+              : null,
+          total: rows.length,
+        };
+      });
+    }),
+);
+
+const byName = (x: AdminAthleteRowWire, y: AdminAthleteRowWire) =>
+  x.athlete.lastName.localeCompare(y.athlete.lastName) ||
+  x.athlete.firstName.localeCompare(y.athlete.firstName) ||
+  x.athlete.id.localeCompare(y.athlete.id);
+
+/** `adminAthlete` — the console athlete page. Staff with `athletes.view` on the athlete. */
+export const getAthlete = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id" },
+  async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "athletes.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const { athlete, kind } = await visibleAthlete(em, v, id);
+        if (kind !== "staff") throw APIError.notFound("athlete not found");
+        const b = await loadBundle(em, [athlete.id], { history: true });
+        const last = b.statusChanges.at(-1);
+        const openTransfer = b.transfers.some((t) =>
+          OPEN_TRANSFER_STATUSES.includes(t.status as TransferStatus),
+        );
+        const p = athlete.scopePath;
+        const write = can(a, "athletes.edit", p);
+        return {
+          athlete: athleteWire(athlete),
+          age: ageOn(athlete.dateOfBirth, new Date()),
+          lastStatusChange: last
+            ? {
+                action: last.action,
+                reason: last.reason,
+                at: last.at.toISOString(),
+                byName: last.byName,
+              }
+            : null,
+          statusActions: statusActions(athlete, can(a, "athletes.status", p), openTransfer),
+          guardians: guardianViews(b, athlete.id),
+          consents: consentSummary(b, athlete.id),
+          documents: documentViews(b, athlete.id, v),
+          enrollments: b.enrollments
+            .map((e) => {
+              const t = b.teams.get(e.teamId);
+              return {
+                ...enrollmentWire(e),
+                team: teamRefWire(t, e.teamId),
+                branchName: t?.branchName ?? "",
+                seasonName: t?.seasonName ?? "",
+              };
+            })
+            .sort(
+              (x, y) =>
+                Number(x.endedOn !== null) - Number(y.endedOn !== null) ||
+                y.startedOn.localeCompare(x.startedOn),
+            ),
+          transfers: b.transfers
+            .sort((x, y) => y.requestedAt.getTime() - x.requestedAt.getTime())
+            .map((t) => transferView(t, b, v)),
+          timeline: timelineOf(b, athlete.id),
+          eligibility: athleteEligibility(b, athlete.id),
+          // Attendance and membership belong to their services; the console composes them.
+          attendance: { rate: null, recent: [] },
+          membership: null,
+          can: {
+            edit: write,
+            changeStatus: can(a, "athletes.status", p),
+            manageGuardians: can(a, "guardians.manage", p),
+            manageDocuments: can(a, "documents.manage", p),
+            verifyDocuments: can(a, "documents.manage", p),
+            enroll: can(a, "athletes.enroll", p),
+            requestTransfer: can(a, "transfers.request", p),
+            decideTransfers: can(a, "transfers.approve", p),
+            overrideAge: can(a, "athletes.override_age", p),
+            assess:
+              can(a, "athletes.override_age", p) ||
+              b.enrollments.some((e) => !e.endedOn && v.teamIds.has(e.teamId)),
+          },
+        };
+      });
+    }),
+);
+
+/** The mobile athlete screen: staff, the athlete's guardians and coaches, and the athlete. */
+export const athleteProfile = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/profile" },
+  async ({ id }: { id: string }): Promise<AthleteProfileWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const { athlete, kind } = await visibleAthlete(em, v, id);
+        const b = await loadBundle(em, [athlete.id]);
+        const guardian = kind === "guardian";
+        const medical = kind === "staff" || guardian || kind === "self";
+        return {
+          athlete: {
+            ...athleteWire(athlete),
+            medicalNotes: medical ? (athlete.medicalNotes ?? null) : null,
+          },
+          age: ageOn(athlete.dateOfBirth, new Date()),
+          enrollments: b.enrollments
+            .filter((e) => !e.endedOn)
+            .map((e) => ({
+              ...enrollmentWire(e),
+              team: teamRefWire(b.teams.get(e.teamId), e.teamId),
+            })),
+          // Custody notes are for staff and coaches (who hand children over), not families.
+          guardians: guardianViews(b, athlete.id).map((g) =>
+            kind === "staff" || kind === "coach" ? g : { ...g, custodyNote: null },
+          ),
+          consents: consentSummary(b, athlete.id),
+          documents: documentViews(b, athlete.id, v),
+          documentAlerts: documentAlertsOf(b, athlete.id),
+          eligibility: athleteEligibility(b, athlete.id),
+          viewer: kind,
+          can: {
+            editConsents: guardian,
+            editPreferences: guardian,
+            addDocument: guardian || can(a, "documents.manage", athlete.scopePath),
+          },
+        };
+      });
+    }),
+);
+
+/** Career timeline, newest first — anyone who can see the athlete. */
+export const athleteTimeline = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes/:id/timeline" },
+  async ({ id }: { id: string }): Promise<{ entries: TimelineEntryWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const v = await loadViewer(em, a);
+        const { athlete } = await visibleAthlete(em, v, id);
+        const b = await loadBundle(em, [athlete.id], { history: true });
+        return { entries: timelineOf(b, athlete.id) };
+      });
+    }),
+);
+
+// --- create --------------------------------------------------------------------------------
+
+export interface GuardianDraftWire {
+  /** An existing guardian of this academy … */
+  userId?: string;
+  /** … or a new one (an identity account with this email is reused). */
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  phone?: string | null;
+  relationship: string;
+  isPrimary?: boolean;
+  consents?: Record<string, boolean>;
+  custodyNote?: string | null;
+  canPickUp?: boolean;
+  communication?: { channels: string[]; language: string };
+}
+
+export interface DocumentDraftWire {
+  type: string;
+  label?: string | null;
+  number?: string | null;
+  issuedOn?: string | null;
+  expiresOn?: string | null;
+}
+
+interface CreateAthleteRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athlete: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    medicalNotes?: string | null;
+  };
+  guardians: GuardianDraftWire[];
+  documents: DocumentDraftWire[];
+  enrollment: { teamId: string; squadRole?: string; jerseyNumber?: number | null } | null;
+  /** The first membership: commerce creates it (and the first invoice) from `athlete-registered`. */
+  membership: { planId: string; payer: number } | null;
+  /** Owner / admin: enroll outside the age group. */
+  ageOverride?: boolean;
+}
+
+export const identityOf = (g: GuardianDraftWire): GuardianIdentityInput =>
+  g.userId
+    ? { userId: g.userId }
+    : {
+        firstName: g.firstName ?? "",
+        lastName: g.lastName ?? "",
+        email: g.email ?? "",
+        phone: g.phone ?? null,
+      };
+
+function toDraft(req: CreateAthleteRequest): AthleteDraft {
+  return {
+    athlete: req.athlete as AthleteDraft["athlete"],
+    guardians: req.guardians.map((g) => ({
+      ...(g.userId
+        ? { userId: g.userId as never }
+        : {
+            firstName: g.firstName ?? "",
+            lastName: g.lastName ?? "",
+            email: g.email ?? "",
+            phone: g.phone ?? null,
+          }),
+      relationship: g.relationship as never,
+      isPrimary: g.isPrimary,
+      consents: g.consents,
+      custodyNote: g.custodyNote,
+      canPickUp: g.canPickUp,
+      communication: g.communication as never,
+    })),
+    documents: req.documents as AthleteDraft["documents"],
+    enrollment: req.enrollment
+      ? {
+          teamId: req.enrollment.teamId as never,
+          squadRole: req.enrollment.squadRole as never,
+          jerseyNumber: req.enrollment.jerseyNumber,
+        }
+      : null,
+    membership: req.membership
+      ? { planId: req.membership.planId as never, payer: req.membership.payer }
+      : null,
+  };
+}
+
+export async function teamOr404(em: EntityManager, id: string): Promise<TeamRef> {
+  fromPublicId("team", id);
+  const t = await em.findOne(TeamRefRow, { id: id as never }, { filters: { scope: false } });
+  if (!t) throw APIError.notFound("team not found");
+  return t;
+}
+
+export interface PlaceChildInput {
+  profile: {
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: string;
+    medicalNotes?: string | null;
+  };
+  guardians: { resolved: ResolvedGuardian; draft: GuardianDraftWire }[];
+  documents: DocumentDraftWire[];
+  team: TeamRef | null;
+  enrollment: { squadRole?: string; jerseyNumber?: number | null; ageOverride?: boolean } | null;
+  payerUserId: string | null;
+  scope: { scopeId: string; path: string };
+}
+
+/**
+ * The atomic create: athlete + guardian links (+ consents, preferences) + document records +
+ * the first enrollment, in the caller's transaction. Fails before writing anything when the
+ * academy's data refuses it (duplicate, full team, age). Used by the console create flow, the
+ * CSV import and the CRM placements.
+ */
+export async function placeChild(
+  em: EntityManager,
+  a: Pick<Caller, "grants" | "userID" | "grantedPaths"> & { tenantID: string },
+  input: PlaceChildInput,
+  by: Actor,
+): Promise<{ athlete: Athlete; enrollment: EnrollmentEntity | null }> {
+  const dup = await duplicateOf(em, input.profile);
+  if (dup)
+    throw APIError.failedPrecondition(
+      `${input.profile.firstName} ${input.profile.lastName} (${input.profile.dateOfBirth}) is already registered`,
+    );
+  if (input.team) {
+    await lockTeam(em, input.team.id);
+    const { why } = await enrollmentBlocker(
+      em,
+      a as never,
+      {
+        id: "",
+        firstName: input.profile.firstName,
+        status: "active",
+        dateOfBirth: input.profile.dateOfBirth,
+      },
+      input.team,
+      {
+        jerseyNumber: input.enrollment?.jerseyNumber ?? null,
+        ageOverride: input.enrollment?.ageOverride,
+      },
+    );
+    if (why) throw APIError.failedPrecondition(why);
+  }
+  const athlete = newAthleteRow(
+    em,
+    a.tenantID,
+    input.scope,
+    { ...input.profile, payerUserId: input.payerUserId },
+    by,
+  );
+  for (const [i, g] of input.guardians.entries())
+    await linkGuardian(
+      em,
+      a.tenantID,
+      athlete.id,
+      g.resolved,
+      {
+        relationship: g.draft.relationship as never,
+        isPrimary: g.draft.isPrimary ?? i === 0,
+        consents: g.draft.consents,
+        custodyNote: g.draft.custodyNote?.trim() || null,
+        canPickUp: g.draft.canPickUp,
+        communication: g.draft.communication as never,
+      },
+      by,
+    );
+  const now = new Date();
+  for (const d of input.documents)
+    em.create(DocumentRow, {
+      id: newPublicId("document"),
+      tenantId: a.tenantID as never,
+      athleteId: athlete.id as never,
+      type: d.type,
+      label: d.label?.trim() || null,
+      number: d.number?.trim() || null,
+      issuedOn: d.issuedOn || null,
+      expiresOn: d.expiresOn || null,
+      verifiedBy: null,
+      verifiedByName: null,
+      verifiedAt: null,
+      uploadedBy: (by.userId ?? a.userID) as never,
+      uploadedByName: by.name,
+      uploadedAt: now,
+      fileId: null,
+      rejectedBy: null,
+      rejectedAt: null,
+      rejectionReason: null,
+      updatedAt: now,
+    });
+  const enrollment = input.team
+    ? await createEnrollment(
+        em,
+        a.tenantID,
+        athlete,
+        input.team,
+        {
+          squadRole: input.enrollment?.squadRole as never,
+          jerseyNumber: input.enrollment?.jerseyNumber ?? null,
+        },
+        by,
+        true,
+      )
+    : null;
+  await em.flush();
+  return { athlete, enrollment };
+}
+
+/**
+ * `createAthlete` — the whole create flow in one atomic write. `athletes.create` where the
+ * athlete lands; `invalid_argument` carries per-field `details.fields`. The first membership
+ * and invoice follow from `athlete-registered` (commerce).
+ */
+export const createAthlete = api(
+  { expose: true, auth: true, method: "POST", path: "/people/athletes" },
+  async (req: CreateAthleteRequest): Promise<CreateAthleteResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createAthlete", key: req.idempotencyKey },
+        async () => {
+          const errors = validateAthleteDraft("all", toDraft(req), today());
+          if (errors.length)
+            throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+          if (req.membership) fromPublicId("plan", req.membership.planId);
+          const orm = await getOrm();
+          const team = req.enrollment
+            ? await withTenant(orm, a, (em) => teamOr404(em, req.enrollment!.teamId))
+            : null;
+          const scope = team ? branchScopeOf(team) : await homeScope(a);
+          requirePermission(a, "athletes.create", scope.path);
+          if (team) requirePermission(a, "athletes.enroll", team.scopePath);
+          const resolved: ResolvedGuardian[] = [];
+          for (const g of req.guardians)
+            resolved.push(await resolveGuardian(a.tenantID, identityOf(g)));
+          const by = actorOf(a);
+          const payerUserId = req.membership
+            ? (resolved[req.membership.payer]?.userId ?? null)
+            : null;
+          const { athlete, enrollment } = await withTenant(orm, a, (em) =>
+            placeChild(
+              em,
+              a,
+              {
+                profile: req.athlete,
+                guardians: resolved.map((r, i) => ({ resolved: r, draft: req.guardians[i]! })),
+                documents: req.documents,
+                team,
+                enrollment: req.enrollment
+                  ? { ...req.enrollment, ageOverride: req.ageOverride }
+                  : null,
+                payerUserId,
+                scope,
+              },
+              by,
+            ),
+          );
+          await afterCreate(a, athlete, enrollment, resolved, {
+            membership:
+              req.membership && payerUserId ? { planId: req.membership.planId, payerUserId } : null,
+            source: "create",
+            sourceId: null,
+            idempotencyKey: req.idempotencyKey,
+          });
+          return withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const b = await loadBundle(em, [athlete.id]);
+            return {
+              athlete: athleteWire(b.athletes.get(athlete.id)!),
+              guardians: guardianViews(b, athlete.id),
+              documents: documentViews(b, athlete.id, v),
+              enrollment: enrollment ? enrollmentWire(enrollment) : null,
+              membership: null,
+              invoice: null,
+              membershipRequested: !!req.membership,
+            };
+          });
+        },
+      );
+    }),
+);
+
+/** Events + audit after a child was placed (create flow, import, CRM). */
+export async function afterCreate(
+  a: Caller | null,
+  athlete: Athlete,
+  enrollment: EnrollmentEntity | null,
+  guardians: readonly ResolvedGuardian[],
+  o: {
+    membership: { planId: string; payerUserId: string } | null;
+    source: "create" | "import" | "registration" | "offer";
+    sourceId: string | null;
+    idempotencyKey?: string | null;
+    tenantId?: string;
+    audit?: boolean;
+  },
+): Promise<void> {
+  const tenantId = a?.tenantID ?? o.tenantId!;
+  await publishRegistered({
+    tenantId,
+    scopeId: athlete.scopeId,
+    scopePath: athlete.scopePath,
+    athleteId: athlete.id,
+    athlete: {
+      firstName: athlete.firstName,
+      lastName: athlete.lastName,
+      dateOfBirth: athlete.dateOfBirth,
+    },
+    guardians: guardians.map((g, i) => ({ userId: g.userId, isPrimary: i === 0 })),
+    enrollment: enrollment
+      ? {
+          enrollmentId: enrollment.id,
+          teamId: enrollment.teamId,
+          seasonId: enrollment.seasonId,
+          sportKey: enrollment.sportKey,
+          startedOn: enrollment.startedOn,
+        }
+      : null,
+    membership: o.membership,
+    source: o.source,
+    sourceId: o.sourceId,
+    actorUserId: a?.userID ?? null,
+  });
+  if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
+  for (const g of guardians) await afterGuardianLinked(tenantId, athlete.id, g.userId, "linked");
+  if (a && o.audit !== false)
+    await recordAudit(a, tenantId, {
+      action: "athlete.created",
+      scopePath: athlete.scopePath,
+      target: {
+        type: "athlete",
+        id: athlete.id,
+        label: `${athlete.firstName} ${athlete.lastName}`,
+        athleteId: athlete.id,
+      },
+      changes: [
+        { field: "firstName", after: athlete.firstName, class: "pii" },
+        { field: "lastName", after: athlete.lastName, class: "pii" },
+        { field: "dateOfBirth", after: athlete.dateOfBirth, class: "pii" },
+        { field: "guardians", after: guardians.length, class: "internal" },
+        { field: "teamId", after: enrollment?.teamId ?? null, class: "public" },
+        { field: "source", after: o.source, class: "internal" },
+      ],
+      idempotencyKey: o.idempotencyKey ?? null,
+    });
+}
+
+// --- edit + lifecycle --------------------------------------------------------------------------
+
+interface UpdateAthleteRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  patch: {
+    firstName?: string;
+    lastName?: string;
+    dateOfBirth?: string;
+    gender?: string;
+    medicalNotes?: string | null;
+  };
+}
+
+/** Edit the profile. `athletes.edit` on the athlete. */
+export const updateAthlete = api(
+  { expose: true, auth: true, method: "PATCH", path: "/people/athletes/:id" },
+  async (req: UpdateAthleteRequest): Promise<AthleteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateAthlete", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { athlete, before } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.id);
+            if (!can(a, "athletes.edit", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't edit athletes");
+            const before = athleteWire(athlete);
+            const next = { ...before, ...req.patch };
+            const errors = validateAthleteDraft(
+              "athlete",
+              {
+                athlete: next as AthleteDraft["athlete"],
+                guardians: [],
+                documents: [],
+                enrollment: null,
+                membership: null,
+              },
+              today(),
+            );
+            if (errors.length)
+              throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
+            const dup = await duplicateOf(em, next);
+            if (dup && dup.id !== athlete.id)
+              throw APIError.failedPrecondition(
+                `${next.firstName} ${next.lastName} (${next.dateOfBirth}) is already registered`,
+              );
+            athlete.firstName = next.firstName.trim();
+            athlete.lastName = next.lastName.trim();
+            athlete.dateOfBirth = next.dateOfBirth;
+            athlete.gender = next.gender;
+            athlete.medicalNotes = next.medicalNotes?.trim() || null;
+            athlete.updatedAt = new Date();
+            await em.flush();
+            return { athlete, before };
+          });
+          const after = athleteWire(athlete);
+          await recordAudit(a, a.tenantID, {
+            action: "athlete.updated",
+            scopePath: athlete.scopePath,
+            target: {
+              type: "athlete",
+              id: athlete.id,
+              label: `${athlete.firstName} ${athlete.lastName}`,
+              athleteId: athlete.id,
+            },
+            changes: (["firstName", "lastName", "dateOfBirth", "gender", "medicalNotes"] as const)
+              .filter((f) => before[f] !== after[f])
+              .map((f) => ({
+                field: f,
+                before: before[f],
+                after: after[f],
+                class: f === "medicalNotes" ? "special" : "pii",
+              })),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return after;
+        },
+      );
+    }),
+);
+
+/**
+ * Suspend / reactivate / archive (inside the caller's transaction). Archive ends active
+ * enrollments and is refused while a transfer is open. Returns the ended enrollments.
+ */
+export async function changeStatus(
+  em: EntityManager,
+  athlete: Athlete,
+  action: AthleteStatusAction,
+  reason: string | null | undefined,
+  by: Actor,
+): Promise<{ from: string; ended: EnrollmentEntity[] }> {
+  const why = checkAthleteStatusChange(athlete.status as AthleteStatus, action, reason);
+  if (why) throw APIError.failedPrecondition(why);
+  if (action === "archive") {
+    const open = await em.count(
+      TransferRow,
+      { athleteId: athlete.id as never, status: { $in: [...OPEN_TRANSFER_STATUSES] } },
+      { filters: { scope: false } },
+    );
+    if (open)
+      throw APIError.failedPrecondition(
+        `${athlete.firstName} has an open transfer — resolve it before archiving`,
+      );
+  }
+  const from = athlete.status;
+  const now = new Date();
+  athlete.status = statusAfter(action);
+  athlete.updatedAt = now;
+  const ended: EnrollmentEntity[] = [];
+  if (action === "archive") {
+    const active = await em.find(
+      EnrollmentRow,
+      { athleteId: athlete.id as never, endedOn: null },
+      { filters: { scope: false } },
+    );
+    for (const e of active) {
+      e.endedOn = today(now) < e.startedOn ? e.startedOn : today(now);
+      e.endReason = "archived";
+      e.updatedAt = now;
+      ended.push(e);
+    }
+  }
+  if (ended.length) await markSweepDue(em, athlete.tenantId);
+  em.create(StatusChangeRow, {
+    id: newPublicId("athleteStatusChange"),
+    tenantId: athlete.tenantId,
+    athleteId: athlete.id as never,
+    fromStatus: from,
+    toStatus: athlete.status,
+    action,
+    reason: reason?.trim() || null,
+    at: now,
+    byUserId: (by.userId ?? null) as never,
+    byName: by.name,
+  });
+  await em.flush();
+  return { from, ended };
+}
+
+async function afterStatus(
+  a: Caller,
+  athlete: Athlete,
+  from: string,
+  ended: EnrollmentEntity[],
+  reason: string | null | undefined,
+  idempotencyKey: string | null,
+) {
+  for (const e of ended) await publishEnrollment(a.tenantID, e, "ended");
+  await recordAudit(a, a.tenantID, {
+    action: "athlete.status_changed",
+    scopePath: athlete.scopePath,
+    target: {
+      type: "athlete",
+      id: athlete.id,
+      label: `${athlete.firstName} ${athlete.lastName}`,
+      athleteId: athlete.id,
+    },
+    changes: [{ field: "status", before: from, after: athlete.status, class: "public" }],
+    reason: reason?.trim() || null,
+    idempotencyKey,
+  });
+}
+
+interface SetStatusRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  action: string;
+  reason?: string;
+}
+
+/** `setAthleteStatus`. `athletes.status` on the athlete; suspend + archive need a reason. */
+export const setAthleteStatus = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/athletes/:id/status" },
+  async (req: SetStatusRequest): Promise<AthleteWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!["suspend", "reactivate", "archive"].includes(req.action))
+        throw APIError.invalidArgument("action is suspend, reactivate or archive");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "setAthleteStatus", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const r = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.id);
+            if (!can(a, "athletes.status", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't change an athlete's status");
+            const r = await changeStatus(
+              em,
+              athlete,
+              req.action as AthleteStatusAction,
+              req.reason,
+              actorOf(a),
+            );
+            return { athlete, ...r };
+          });
+          await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
+          return athleteWire(r.athlete);
+        },
+      );
+    }),
+);
+
+interface BulkRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteIds: string[];
+  /** `{ kind: "status", action, reason? }` or `{ kind: "enroll", teamId }`. */
+  action: { kind: string; action?: string; reason?: string; teamId?: string };
+}
+
+/** One action on many athletes; each succeeds or fails on its own. */
+export const bulkUpdateAthletes = api(
+  { expose: true, auth: true, method: "POST", path: "/people/athletes/bulk" },
+  async (req: BulkRequest): Promise<BulkResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds)];
+      if (ids.length === 0) throw APIError.invalidArgument("select at least one athlete");
+      if (ids.length > MAX_BULK)
+        throw APIError.invalidArgument(`at most ${MAX_BULK} athletes at a time`);
+      const act = req.action;
+      if (act.kind === "status") {
+        requirePermission(a, "athletes.status", null);
+        if (!["suspend", "reactivate", "archive"].includes(act.action ?? ""))
+          throw APIError.invalidArgument("action is suspend, reactivate or archive");
+      } else if (act.kind === "enroll") {
+        requirePermission(a, "athletes.enroll", null);
+        if (!act.teamId) throw APIError.invalidArgument("choose a team");
+      } else throw APIError.invalidArgument("action.kind is status or enroll");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "bulkUpdateAthletes", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const updated: string[] = [];
+          const failed: { athleteId: string; reason: string }[] = [];
+          for (const id of ids) {
+            try {
+              if (act.kind === "status") {
+                const r = await withTenant(orm, a, async (em) => {
+                  const v = await loadViewer(em, a);
+                  const { athlete } = await visibleAthlete(em, v, id);
+                  if (!can(a, "athletes.status", athlete.scopePath))
+                    throw APIError.permissionDenied("your role can't change this athlete's status");
+                  return {
+                    athlete,
+                    ...(await changeStatus(
+                      em,
+                      athlete,
+                      act.action as AthleteStatusAction,
+                      act.reason,
+                      actorOf(a),
+                    )),
+                  };
+                });
+                await afterStatus(a, r.athlete, r.from, r.ended, act.reason, null);
+              } else {
+                const e = await withTenant(orm, a, async (em) => {
+                  const v = await loadViewer(em, a);
+                  const { athlete, activeTeamIds } = await visibleAthlete(em, v, id);
+                  const team = await teamOr404(em, act.teamId!);
+                  if (!can(a, "athletes.enroll", team.scopePath))
+                    throw APIError.permissionDenied("your role can't enroll on this team");
+                  await lockTeam(em, team.id);
+                  const { why } = await enrollmentBlocker(em, a, athlete, team, {});
+                  if (why) throw APIError.failedPrecondition(why);
+                  const e = await createEnrollment(
+                    em,
+                    a.tenantID,
+                    athlete,
+                    team,
+                    {},
+                    actorOf(a),
+                    activeTeamIds.length > 0,
+                  );
+                  await em.flush();
+                  return e;
+                });
+                await publishEnrollment(a.tenantID, e, "started");
+                await recordAudit(a, a.tenantID, {
+                  action: "enrollment.created",
+                  scopePath: e.scopePath,
+                  target: { type: "enrollment", id: e.id, label: null, athleteId: e.athleteId },
+                  changes: [{ field: "teamId", after: e.teamId, class: "public" }],
+                });
+              }
+              updated.push(id);
+            } catch (e) {
+              failed.push({ athleteId: id, reason: e instanceof Error ? e.message : "failed" });
+            }
+          }
+          return { updated, failed };
+        },
+      );
+    }),
+);
+
+// --- CSV import -------------------------------------------------------------------------------
+
+interface ImportRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  csv: string;
+  dryRun: boolean;
+}
+
+const MAX_CSV_BYTES = 2_000_000;
+
+/** `importAthletes` — dry run = the validation report only; otherwise creates every valid row. */
+export const importAthletes = api(
+  { expose: true, auth: true, method: "POST", path: "/people/athletes/import" },
+  async (req: ImportRequest): Promise<ImportResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "athletes.import", null);
+      if (req.csv.length > MAX_CSV_BYTES)
+        throw APIError.invalidArgument("the file is too large (2 MB max)");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "importAthletes", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const report = await withTenant(orm, a, (em) => importReport(em, req.csv));
+          if (req.dryRun) return { report: reportWire(report), dryRun: true, created: [] };
+          if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
+          const created: string[] = [];
+          const scope = await homeScope(a);
+          const by = actorOf(a);
+          for (const r of report.rows) {
+            if (!r.row) continue;
+            const row = r.row;
+            const g = row.guardian
+              ? await resolveGuardian(a.tenantID, {
+                  firstName: row.guardian.firstName,
+                  lastName: row.guardian.lastName,
+                  email: row.guardian.email,
+                  phone: row.guardian.phone,
+                })
+              : null;
+            const placed = await withTenant(orm, a, async (em) => {
+              const team = row.teamId ? await teamOr404(em, row.teamId) : null;
+              if (team) requirePermission(a, "athletes.enroll", team.scopePath);
+              return placeChild(
+                em,
+                a,
+                {
+                  profile: row,
+                  guardians: g
+                    ? [
+                        {
+                          resolved: g,
+                          draft: { relationship: row.guardian!.relationship, isPrimary: true },
+                        },
+                      ]
+                    : [],
+                  documents: [],
+                  team,
+                  enrollment: team ? { jerseyNumber: row.jerseyNumber } : null,
+                  payerUserId: null,
+                  scope: team ? branchScopeOf(team) : scope,
+                },
+                by,
+              );
+            });
+            await afterCreate(a, placed.athlete, placed.enrollment, g ? [g] : [], {
+              membership: null,
+              source: "import",
+              sourceId: null,
+              audit: false,
+            });
+            created.push(placed.athlete.id);
+          }
+          await recordAudit(a, a.tenantID, {
+            action: "athlete.imported",
+            scopePath: scope.path,
+            target: {
+              type: "athlete",
+              id: created[0] ?? "none",
+              label: `${created.length} athletes`,
+            },
+            changes: [{ field: "created", after: created.length, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { report: reportWire(report), dryRun: false, created };
+        },
+      );
+    }),
+);
+
+/** The dry-run report: the domain's validation over the academy's teams and athletes, plus age. */
+async function importReport(em: EntityManager, csv: string) {
+  const teams = await em.find(
+    TeamRefRow,
+    { status: "active", seasonStatus: { $nin: ["closed", "archived"] } },
+    { filters: { scope: false } },
+  );
+  const active = await em.find(
+    EnrollmentRow,
+    { endedOn: null, teamId: { $in: teams.map((t) => t.id) as never[] } },
+    { filters: { scope: false } },
+  );
+  const existing = await em.find(AthleteRow, {}, { filters: { scope: false } });
+  const report = validateAthleteImport(csv, {
+    teams: teams.map((t) => {
+      const on = active.filter((e) => e.teamId === t.id);
+      return {
+        id: t.id as never,
+        name: t.name,
+        capacity: t.capacity,
+        status: t.status as "active",
+        enrolled: on.length,
+        jerseys: on.flatMap((e) => (e.jerseyNumber == null ? [] : [e.jerseyNumber])),
+      };
+    }),
+    existing: existing.map((x) => ({
+      firstName: x.firstName,
+      lastName: x.lastName,
+      dateOfBirth: x.dateOfBirth,
+    })),
+    today: today(),
+  });
+  const byId = new Map(teams.map((t) => [t.id as string, t]));
+  const rows = report.rows.map((r) => {
+    if (!r.row?.teamId) return r;
+    const team = byId.get(r.row.teamId)!;
+    const age = eligibilityFor({ dateOfBirth: r.row.dateOfBirth }, team, []).checks.find(
+      (c) => c.key === "age" && c.state === "fail",
+    );
+    return age
+      ? {
+          ...r,
+          row: null,
+          errors: [{ field: "date_of_birth", message: `${team.name}: ${age.detail}` }],
+        }
+      : r;
+  });
+  const valid = rows.filter((r) => r.row).length;
+  return { ...report, rows, valid, invalid: rows.length - valid };
+}
+
+const reportWire = (r: Awaited<ReturnType<typeof importReport>>): ImportResultWire["report"] => ({
+  fileErrors: [...r.fileErrors],
+  columns: [...r.columns],
+  ignoredColumns: [...r.ignoredColumns],
+  rows: r.rows.map((x) => ({
+    line: x.line,
+    raw: { ...(x.raw as Record<string, string>) },
+    row: x.row ? { ...x.row, guardian: x.row.guardian ? { ...x.row.guardian } : null } : null,
+    errors: x.errors.map((e) => ({ ...e })),
+    warnings: x.warnings.map((e) => ({ ...e })),
+  })),
+  total: r.total,
+  valid: r.valid,
+  invalid: r.invalid,
+});
+
+// --- archive ------------------------------------------------------------------------------------
+
+interface ArchiveRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  ids: string[];
+  reason?: string;
+}
+
+/**
+ * `archiveRecords` for athletes: the console's only "delete". A reason is required; each id
+ * succeeds or fails on its own; an already-archived athlete succeeds (no-op).
+ */
+export const archiveAthletes = api(
+  { expose: true, auth: true, method: "POST", path: "/people/archive/athletes" },
+  async (req: ArchiveRequest): Promise<ArchiveResultWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!req.reason?.trim())
+        throw APIError.invalidArgument("a reason is required to archive athletes");
+      const ids = [...new Set(req.ids)];
+      if (!ids.length) throw APIError.invalidArgument("select at least one athlete");
+      if (ids.length > MAX_BULK) throw APIError.invalidArgument(`at most ${MAX_BULK} at a time`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "archiveAthletes", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const archived: string[] = [];
+          const failed: { id: string; reason: string }[] = [];
+          for (const id of ids) {
+            try {
+              const r = await withTenant(orm, a, async (em) => {
+                const v = await loadViewer(em, a);
+                const { athlete } = await visibleAthlete(em, v, id);
+                if (!can(a, "athletes.status", athlete.scopePath))
+                  throw APIError.permissionDenied("your role can't archive athletes");
+                if (athlete.status === "archived") return null;
+                return {
+                  athlete,
+                  ...(await changeStatus(em, athlete, "archive", req.reason, actorOf(a))),
+                };
+              });
+              if (r) await afterStatus(a, r.athlete, r.from, r.ended, req.reason, null);
+              archived.push(id);
+            } catch (e) {
+              failed.push({ id, reason: e instanceof Error ? e.message : "failed" });
+            }
+          }
+          return { archived, failed };
+        },
+      );
+    }),
+);

@@ -1,0 +1,390 @@
+import { createHash } from "node:crypto";
+
+import {
+  buildZatcaInvoice,
+  cardPaymentEntries,
+  computeTax,
+  deskPaymentEntries,
+  invoiceIssuedEntries,
+  transitionOrder,
+  walletPaymentEntries,
+  zatcaReadiness,
+  ZATCA_FIRST_PIH,
+  type LedgerEntry,
+  type Order as DomainOrder,
+  type ZatcaAddress,
+  type ZatcaParty,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { APIError } from "encore.dev/api";
+
+import { InvoiceRow, MembershipRow, OrderRow, PaymentPlanRow, type Invoice, type Order } from "./entities";
+import type { Issuer } from "./issuer";
+import { invoicePayments, post } from "./ledger";
+import { actorUserId, type Tx } from "./op";
+import { nextNumber, type Settings } from "./settings";
+import type { InvoiceWire, Money } from "./wire";
+
+export const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
+const addDays = (d: string, n: number) =>
+  new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+export interface IssueLine {
+  description: string;
+  quantity: number;
+  unitMinor: number;
+  discountMinor: number;
+}
+
+export interface IssueInput {
+  issuer: Issuer;
+  scopeId: string;
+  payerUserId: string;
+  athleteId: string | null;
+  membershipId: string | null;
+  orderId: string | null;
+  lines: IssueLine[];
+  settings: Settings;
+  dueOn?: string;
+  /** Order lines are priced already (currency decided); invoices follow them. */
+  currency?: string;
+}
+
+/** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
+export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> {
+  const { em } = tx;
+  const currency = input.currency ?? input.issuer.currency;
+  const rate = input.issuer.regime.rateBps;
+  const tax = computeTax(input.lines, rate);
+  const id = newPublicId("invoice");
+  const number = await nextNumber(em, "invoice", input.settings.numbering.invoicePrefix);
+  const row = em.create(InvoiceRow, {
+    id,
+    tenantId: tx.tenantID as never,
+    scopeId: input.scopeId as never,
+    scopePath: input.issuer.scopePath,
+    number,
+    payerUserId: input.payerUserId as never,
+    athleteId: (input.athleteId ?? null) as never,
+    membershipId: (input.membershipId ?? null) as never,
+    orderId: (input.orderId ?? null) as never,
+    status: "issued",
+    currency,
+    lines: input.lines.map((l, i) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unitMinor: l.unitMinor,
+      discountMinor: tax.lines[i]!.discountMinor,
+      netMinor: tax.lines[i]!.netMinor,
+      taxMinor: tax.lines[i]!.taxMinor,
+    })),
+    subtotalMinor: tax.subtotal,
+    discountMinor: tax.discount,
+    taxMinor: tax.tax,
+    totalMinor: tax.total,
+    rateBps: rate,
+    entityId: (input.issuer.entity?.id ?? null) as never,
+    issuedOn: tx.today,
+    dueOn: input.dueOn ?? addDays(tx.today, input.settings.invoiceDueDays),
+    paidOn: null,
+    zatca: null,
+    createdAt: tx.now,
+    updatedAt: tx.now,
+  });
+  if (input.issuer.regime.eInvoicing === "zatca" && input.issuer.entity)
+    row.zatca = (await zatcaFor(em, input.issuer, row, 388, null)) as never;
+  await em.flush();
+  if (tax.total > 0)
+    await post(em, {
+      kind: "invoice_issued",
+      memo: `Invoice ${number}`,
+      entries: invoiceIssuedEntries(input.payerUserId, tax.net, tax.tax, currency),
+      ref: { invoiceId: id, orderId: input.orderId },
+      costCentre: input.issuer.scopePath,
+      actorUserId: actorUserId(tx.actor),
+      key: `invoice_issued:${id}`,
+      at: tx.now,
+    });
+  if (tax.total === 0) {
+    row.status = "paid";
+    row.paidOn = tx.today;
+  }
+  await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, row, "issued", tax.total) });
+  await tx.audit({
+    action: "invoice.issued",
+    scopePath: row.scopePath,
+    target: { type: "invoice", id, label: number, athleteId: input.athleteId },
+    changes: [
+      { field: "total", after: tax.total, class: "public" },
+      { field: "tax", after: tax.tax, class: "public" },
+      { field: "issuerEntityId", after: input.issuer.entity?.id ?? null, class: "internal" },
+    ],
+    dedupeKey: `invoice.issued:${id}`,
+  });
+  return row;
+}
+
+export function invoiceEvent(
+  tx: Pick<Tx, "tenantID" | "now">,
+  inv: Invoice,
+  kind: "issued" | "paid" | "payment_failed" | "reminder" | "overdue" | "voided",
+  amountDueMinor: number,
+  dayOffset = 0,
+  dedupe?: string,
+) {
+  return {
+    version: 1 as const,
+    dedupeKey: dedupe ?? `invoice-${kind}:${inv.id}`,
+    tenantId: tx.tenantID,
+    kind,
+    invoiceId: inv.id,
+    number: inv.number,
+    payerUserId: inv.payerUserId,
+    athleteId: inv.athleteId ?? null,
+    scopePath: inv.scopePath,
+    total: money(inv.totalMinor, inv.currency),
+    amountDue: money(amountDueMinor, inv.currency),
+    dueOn: inv.dueOn,
+    dayOffset,
+    occurredAt: tx.now.toISOString(),
+  };
+}
+
+export async function invoiceWire(em: EntityManager, inv: Invoice): Promise<InvoiceWire> {
+  const paid = await invoicePayments(em, inv.id);
+  const c = inv.currency;
+  return {
+    id: inv.id,
+    number: inv.number,
+    membershipId: inv.membershipId ?? null,
+    athleteId: inv.athleteId ?? null,
+    payerUserId: inv.payerUserId,
+    status: inv.status,
+    issuedOn: inv.issuedOn,
+    dueOn: inv.dueOn,
+    lines: inv.lines.map((l) => ({
+      description: l.description,
+      quantity: l.quantity,
+      unit: money(l.unitMinor, c),
+      total: money(l.netMinor + l.taxMinor, c),
+    })),
+    subtotal: money(inv.subtotalMinor, c),
+    discount: money(inv.discountMinor, c),
+    tax: money(inv.taxMinor, c),
+    total: money(inv.totalMinor, c),
+    amountDue: money(Math.max(0, inv.totalMinor - paid.total), c),
+    paidOn: inv.paidOn ?? null,
+    scopeId: inv.scopeId,
+    orderId: inv.orderId ?? null,
+    issuerEntityId: inv.entityId ?? null,
+    rateBps: inv.rateBps,
+  };
+}
+
+export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
+
+export type PaymentKind =
+  | { kind: "wallet"; allocations: { grantId: string; amountMinor: number }[] }
+  | { kind: "card"; providerRef: string | null }
+  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string };
+
+/**
+ * Post a payment against an invoice (never more than is due), then move the invoice — and its
+ * order, instalment plan and membership — along. Idempotent on `key`.
+ */
+export async function applyPayment(
+  tx: Tx,
+  inv: Invoice,
+  amountMinor: number,
+  how: PaymentKind,
+  key: string,
+): Promise<{ posted: boolean; due: number }> {
+  const { em } = tx;
+  if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
+  const before = await invoicePayments(em, inv.id);
+  const due = inv.totalMinor - before.total;
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0)
+    throw APIError.invalidArgument("Payment must be a positive whole number of minor units");
+  if (amountMinor > due) throw APIError.failedPrecondition("That's more than the amount due");
+  const c = inv.currency;
+  const entries: LedgerEntry[] =
+    how.kind === "wallet"
+      ? walletPaymentEntries(inv.payerUserId, amountMinor, c)
+      : how.kind === "card"
+        ? cardPaymentEntries(inv.payerUserId, amountMinor, c)
+        : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
+  const r = await post(em, {
+    kind: how.kind === "wallet" ? "wallet_payment" : how.kind === "card" ? "card_payment" : "desk_payment",
+    memo:
+      how.kind === "wallet"
+        ? `Wallet credit · ${inv.number}`
+        : how.kind === "card"
+          ? `Card payment · ${inv.number}`
+          : `Desk payment (${how.method.replace("_", " ")}) · ${inv.number} · ${how.reference}`,
+    entries,
+    ref: { invoiceId: inv.id, orderId: inv.orderId },
+    costCentre: inv.scopePath,
+    allocations: how.kind === "wallet" ? how.allocations : [],
+    actorUserId: actorUserId(tx.actor),
+    key,
+    at: tx.now,
+  });
+  const left = due - (r.created ? amountMinor : 0);
+  inv.status = left === 0 ? "paid" : "partially_paid";
+  inv.updatedAt = tx.now;
+  if (left === 0) {
+    inv.paidOn = tx.today;
+    await settleDependents(tx, inv);
+    await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, inv, "paid", 0) });
+  }
+  if (r.created)
+    await tx.audit({
+      action: "invoice.paid",
+      scopePath: inv.scopePath,
+      target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
+      changes: [
+        { field: "method", after: how.kind === "desk" ? how.method : how.kind, class: "public" },
+        { field: "amountMinor", after: amountMinor, class: "public" },
+        ...(how.kind === "desk"
+          ? [{ field: "reference", after: how.reference, class: "internal" as const }]
+          : []),
+        { field: "status", before: before.total === 0 ? "issued" : "partially_paid", after: inv.status, class: "public" },
+      ],
+    });
+  return { posted: r.created, due: left };
+}
+
+/** An invoice became fully paid: its order → paid, its plan → completed, a past-due membership → active. */
+async function settleDependents(tx: Tx, inv: Invoice) {
+  const { em } = tx;
+  if (inv.orderId) {
+    const o = await em.findOne(OrderRow, { id: inv.orderId as never });
+    if (o && o.status === "pending_payment") {
+      applyTransition(o, "paid", { at: tx.now.toISOString(), byUserId: actorUserId(tx.actor), note: null });
+      o.paidOn = tx.today;
+    }
+  }
+  for (const p of await em.find(PaymentPlanRow, { invoiceId: inv.id as never, status: "active" })) {
+    p.instalments = p.instalments.map((i) => (i.status === "paid" ? i : { ...i, status: "paid", paidOn: tx.today }));
+    p.status = "completed";
+  }
+  if (inv.membershipId) {
+    const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+    if (m?.status === "past_due") {
+      const overdue = await em.count(InvoiceRow, { membershipId: m.id as never, status: "overdue" });
+      if (overdue === 0) m.status = "active";
+    }
+  }
+}
+
+/** Move an order row through the domain state machine (throws a precondition error if illegal). */
+export function applyTransition(
+  o: Order,
+  to: string,
+  change: { at: string; byUserId: string | null; note: string | null },
+) {
+  try {
+    const next = transitionOrder(
+      { status: o.status, history: o.history, paidOn: o.paidOn ?? null, fulfilledOn: o.fulfilledOn ?? null } as unknown as DomainOrder,
+      to as DomainOrder["status"],
+      { at: change.at, byUserId: change.byUserId as DomainOrder["createdByUserId"] | null, note: change.note },
+    );
+    o.status = next.status;
+    o.history = next.history.map((h) => ({ ...h, byUserId: h.byUserId ?? null, note: h.note ?? null }));
+    o.paidOn = next.paidOn;
+    o.fulfilledOn = next.fulfilledOn;
+    o.updatedAt = new Date(change.at);
+  } catch (e) {
+    if (e instanceof Error && e.name === "OrderTransitionError") throw APIError.failedPrecondition(e.message);
+    throw e;
+  }
+}
+
+// --- ZATCA ---------------------------------------------------------------------------------------
+
+export interface ZatcaProfileJson {
+  enabled: boolean;
+  defaultKind: "simplified" | "standard";
+  address: ZatcaAddress;
+  invoicePrefix: string;
+  onboarding: "not_started" | "compliance_csid" | "production_csid";
+}
+
+export async function zatcaProfile(em: EntityManager, entityId: string) {
+  const rows = await em.execute<{ profile: ZatcaProfileJson; icv: string; last_hash: string }[]>(
+    `SELECT profile, icv::text AS icv, last_hash FROM zatca_profiles WHERE entity_id = ?`,
+    [fromPublicId("entity", entityId)],
+  );
+  return rows[0] ? { profile: rows[0].profile, icv: Number(rows[0].icv), lastHash: rows[0].last_hash } : null;
+}
+
+export function zatcaSeller(issuer: Issuer, profile: ZatcaProfileJson | null): ZatcaParty {
+  return {
+    name: issuer.entity?.legalName ?? "",
+    vatNumber: issuer.entity?.vatNumber ?? null,
+    crNumber: issuer.entity?.crNumber ?? null,
+    address: profile?.address ?? null,
+  };
+}
+
+/**
+ * Build the ZATCA data model (UBL fields, line VAT, QR TLV tags 1–5) and advance the entity's
+ * invoice counter (ICV) and previous-invoice-hash chain. Signing / clearance (Phase 2 CSID) is a
+ * follow-up: the certificate would be an application secret, never stored here.
+ */
+async function zatcaFor(
+  em: EntityManager,
+  issuer: Issuer,
+  inv: Invoice,
+  typeCode: 388 | 381,
+  billingReference: { invoiceNumber: string; reason: string } | null,
+) {
+  const entityId = issuer.entity!.id;
+  const found = await zatcaProfile(em, entityId);
+  const icv = found?.icv ?? 1;
+  const data = buildZatcaInvoice({
+    uuid: fromPublicId("invoice", inv.id),
+    number: inv.number,
+    kind: found?.profile.defaultKind ?? "simplified",
+    typeCode,
+    issuedAt: inv.createdAt.toISOString(),
+    icv,
+    previousInvoiceHash: found?.lastHash ?? ZATCA_FIRST_PIH,
+    currency: inv.currency,
+    seller: zatcaSeller(issuer, found?.profile ?? null),
+    buyer: null,
+    billingReference,
+    rateBps: inv.rateBps,
+    lines: inv.lines.map((l) => ({
+      name: l.description,
+      quantity: l.quantity,
+      unitMinor: l.unitMinor,
+      discountMinor: l.discountMinor,
+    })),
+  });
+  const hash = createHash("sha256").update(JSON.stringify({ ...data, qr: undefined })).digest("base64");
+  await em.execute(
+    `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, ?, ?, now())
+     ON CONFLICT (tenant_id, entity_id) DO UPDATE SET icv = EXCLUDED.icv, last_hash = EXCLUDED.last_hash, updated_at = now()`,
+    [
+      fromPublicId("entity", entityId),
+      JSON.stringify(
+        found?.profile ?? {
+          enabled: false,
+          defaultKind: "simplified",
+          address: { street: "", buildingNumber: "", district: "", city: "", postalCode: "", country: "SA" },
+          invoicePrefix: "",
+          onboarding: "not_started",
+        },
+      ),
+      icv + 1,
+      hash,
+    ],
+  );
+  return { ...data, readiness: zatcaReadiness(zatcaSeller(issuer, found?.profile ?? null)) };
+}
+
+export { zatcaFor };
+export const publicInvoice = (uuid: string) => toPublicId("invoice", uuid);

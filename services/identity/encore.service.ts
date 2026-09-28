@@ -1,0 +1,7 @@
+import { Service } from "encore.dev/service";
+
+/**
+ * identity — Better Auth (authentication only: credentials, sessions, passkeys, 2FA, magic
+ * link, JWT/JWKS, bearer), persons and academy memberships, and the app's single authHandler.
+ */
+export default new Service("identity");

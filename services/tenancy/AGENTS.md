@@ -1,0 +1,18 @@
+# tenancy — agent notes
+
+- Wiring only; rules live in `@academorix/domain` (scopes, structure, entities). Add a rule
+  there, not here.
+- `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
+  Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
+  its policy admits every academy of the same account.
+- A node's path never changes on rename; it changes only on a move or a level migration, and
+  each change is published so denormalised copies follow.
+- Tenant and scope come from AuthData (`tenantCaller()`), never from input.
+
+## PII
+
+| Data                                            | Table                 | Class                                                                 | Notes                                                                        |
+| ----------------------------------------------- | --------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Business legal name, address, VAT / CR numbers  | `business_entities`   | internal (company data; an individual sole trader's name is personal) | owners / admins only; mask tax numbers with `maskTaxNumber` in any list view |
+| Account and academy names, slugs, brand colours | `accounts`, `tenants` | public                                                                | shown in switchers                                                           |
+| Scope node names                                | `scopes`              | public                                                                |                                                                              |

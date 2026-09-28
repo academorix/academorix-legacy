@@ -1,0 +1,99 @@
+# commerce
+
+The ONE double-entry ledger and everything that moves money for a family: invoices (VAT by the
+scope's business entity), orders, payments (wallet credit first, then card via Stripe, or at the
+desk), refunds, wallet credit, returns, disputes, resolution cases, discounts / promo codes /
+sibling rule, instalment plans, membership billing and dunning, ZATCA invoice data. Rules are
+`@academorix/domain` (`commerce/*`); this service maps them onto rows.
+
+## Money invariants
+
+- **Balances are derived, never stored.** Wallet balance, amount due / paid per invoice, what an
+  order was paid by, refunded totals and the trial balance are `SUM`s over `ledger_entries`.
+- **Every transaction balances** (Σ = 0, one currency, ≥ 2 entries): checked with the domain's
+  `assertBalanced` and again by a deferred constraint trigger at COMMIT. The ledger tables are
+  append-only by trigger; a mistake is reversed by a new posting (e.g. voiding an invoice).
+- **One transaction per financial operation** (`op.ts` `writeOp`): the ledger posting, the record
+  change, the durable idempotency row (`financial_idempotency`, keyed on tenant + op +
+  Idempotency-Key; a key reused for another request is refused) and the staged audit event
+  (transactional outbox) commit or roll back together. The outbox is published after commit and
+  relayed by a cron. Ledger postings carry their own unique key too, so a replay never posts twice.
+- Refunds never exceed what was paid less non-rejected refunds (checked at request and at approval);
+  over the threshold (default AED 500) or requested by a family they wait for a second person
+  (four eyes: never the staff requester). Processing issues a credit note reversing revenue + VAT at
+  the invoice's effective rate.
+
+## Endpoints
+
+| Endpoint | Method | Path | Gate |
+| --- | --- | --- | --- |
+| `wallet` | GET | `/commerce/wallet` | payer (self) |
+| `savedPaymentMethods` / `addPaymentMethod` | GET / POST | `/commerce/payment-methods` | self; brand, last4, expiry, `pm_…` ref only |
+| `setDefaultPaymentMethod` / `setAutopay` / `removePaymentMethod` | PUT | `/commerce/payment-methods/:id/{default,autopay,remove}` | self |
+| `myInvoices` / `invoice` | GET | `/commerce/invoices[/:id]` | payer |
+| `myOrders` / `order` | GET | `/commerce/orders[/:id]` | payer |
+| `paymentQuote` | GET | `/commerce/payment-quote` | payer |
+| `payWithSplit` | POST | `/commerce/pay` | payer; wallet FIFO by expiry, rest → Stripe PaymentIntent |
+| `requestRefund` | POST | `/commerce/refunds/request` | payer; always pending approval |
+| `requestReturn` | POST | `/commerce/returns` | payer; kit, inside its window |
+| `myCases` / `openCase` / `replyToCase` | GET / POST | `/commerce/cases[/:id/reply]` | payer |
+| `myMemberships` / `freezeMembership` | GET / PUT | `/commerce/memberships[/:id/freeze]` | payer; freeze policy |
+| `membershipPlans` | GET | `/commerce/plans` | any member |
+| `adminProducts` / `upsertProduct` | GET / POST | `/commerce/admin/products` | orders.manage / discounts.manage |
+| `upsertPlan` | POST | `/commerce/admin/plans` | discounts.manage |
+| `quoteOrder` / `createOrderEndpoint` | POST | `/commerce/admin/orders[/quote]` | orders.manage at the scope |
+| `adminOrders` / `adminOrder` | GET | `/commerce/admin/orders[/:id]` | orders.manage; withScope |
+| `transitionOrders` | POST | `/commerce/admin/orders/transition` | orders.manage (bulk) |
+| `recordDeskPayment` | POST | `/commerce/admin/orders/:id/desk-payment` | payments.record_desk |
+| `adminInvoices` | GET | `/commerce/admin/invoices` | finance.manage; withScope |
+| `adminRefunds` / `issueRefund` / `decideRefunds` | GET / POST | `/commerce/admin/refunds[/decide]` | refunds.request / invoices.refund |
+| `adminReturns` / `advanceReturns` | GET / POST | `/commerce/admin/returns[/advance]` | returns.manage |
+| `adminDisputes` / `addDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST | `/commerce/admin/disputes…` | disputes.manage |
+| `adminCases` / `createCase` / `updateCase` | GET / POST / PATCH | `/commerce/admin/cases[/:id]` | cases.manage (credit outcome needs wallet.adjust) |
+| `adminWallet` / `adjustWallet` | GET / POST | `/commerce/admin/wallets/…` | finance.manage / wallet.adjust |
+| `adminLedgerSummary` | GET | `/commerce/admin/ledger/summary` | finance.manage |
+| `adminDiscounts` / `upsertDiscount` / `setDiscountsActive` | GET / POST / PUT | `/commerce/admin/discounts…` | discounts.manage |
+| `adminPaymentPlans` / `createPaymentPlan` / `cancelPaymentPlans` | GET / POST | `/commerce/admin/payment-plans…` | payment_plans.manage |
+| `adminDunning` | GET | `/commerce/admin/dunning` | finance.manage |
+| `commerceSettings` / `updateCommerceSettings` | GET / PATCH | `/commerce/admin/settings` | finance.manage / tax.manage |
+| `zatcaPreview` / `updateZatcaProfile` | GET / PUT | `/commerce/admin/zatca/…` | finance.manage / tax.manage |
+| `stripeWebhook` | POST (raw) | `/webhooks/stripe` | **public**: untrusted until the Stripe-Signature verifies (`StripeWebhookSecret`); idempotent on event id |
+| `postLedger` / `ledgerTransactions` | POST | `/internal/commerce/ledger/…` | internal (finance) |
+| `startMembership` | POST | `/internal/commerce/memberships/start` | internal |
+| `runDunning` / `runCreditExpiry` / `relayOutbox` | POST | `/internal/commerce/…` | internal (crons; tests pass a day) |
+
+## Events
+
+Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
+`audit-recorded` v1. Subscribes: `athlete-registered` (people → membership + first invoice),
+`booking-created` / `booking-cancelled` (facilities → hire order + `attachBookingOrder`, void when
+cancelled unpaid), its own `invoice-changed` (paid → `facilities.confirmBookingPayment`).
+
+## Crons
+
+`commerce-outbox-relay` (1 min), `commerce-dunning` (05:00 UTC: membership billing, overdue,
+reminders, autopay retries, final notice, suspension; each step once via `dunning_steps`),
+`commerce-credit-expiry` (00:15 UTC: breakage for expired wallet credit).
+
+## Stripe
+
+REST without the SDK (`stripe.ts`). `StripeSecretKey`: outside production only a test key is
+accepted (a live key is refused); with no key in local / test a fake provider answers
+(`pi_fake_…`). Card parts settle only from the verified webhook (`payment_intent.succeeded`);
+`payment_intent.payment_failed` notifies; `charge.dispute.created|closed` opens / closes disputes.
+The tenant comes from the intent's own metadata or the `provider_refs` map.
+
+## Cross-service
+
+`tenancy.invoicingEntity` (internal, added for this service) resolves the scope's business entity
+(own or inherited): its country picks the VAT regime (AE 5 %, SA 15 % + ZATCA, BH 10 %, OM 5 %)
+and currency. ZATCA: UBL data model, line VAT, ICV + previous-invoice-hash chain, QR TLV tags 1–5.
+Phase 2 signing / clearance needs a CSID certificate — not built (would be an application secret).
+
+## Tests (`encore test`)
+
+`commerce.test.ts` (VAT by entity, ZATCA QR, split payment + signed webhook replay/tamper/stale,
+desk payments, refunds threshold / four eyes / never more than paid, credit expiry, idempotency,
+promo limit, instalments, returns, dunning), `ledger.test.ts` (invariants), `isolation.test.ts`,
+`migrations.test.ts`. Webhook tests use recorded payloads and a per-run random signing secret —
+no real keys.

@@ -1,0 +1,195 @@
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { commerce, iam, notifications } from "~encore/clients";
+
+import { makeWorld, type World } from "../commerce/test-world";
+import { authAs, grant, idem } from "../lib/testing";
+import { getOrm } from "./orm";
+import { onGuardianLinks, onInvoices, onSessions } from "./subscriptions";
+
+/*
+ * Ported from packages/api/src/fixtures/notifications.test.ts: intents → inbox + delivery log
+ * under shouldDeliver (mandatory, mutes, quiet hours, digest), dedupe, locked cells, push
+ * devices, email without ResendApiKey (skipped, redacted), retries, announcements, and a
+ * commerce event turned into a payments notification.
+ */
+
+let W: World;
+
+const intent = (over: Record<string, unknown> = {}) => ({
+  category: "payments",
+  kind: "invoice_issued",
+  dedupeKey: `k-${Math.random().toString(36).slice(2)}`,
+  recipientUserId: W.family.userID,
+  title: "Invoice INV-1",
+  body: "AED 189.00 — due soon",
+  data: { invoiceId: "inv_x", amountMinor: 18_900, currency: "AED", dueOn: "2026-10-05" },
+  ...over,
+});
+
+async function deliveries(userId: string) {
+  return withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+    em.execute<{ channel: string; mode: string; status: string; kind: string; id: string }[]>(
+      `SELECT d.id::text AS id, d.channel, d.mode, d.status, n.kind FROM deliveries d JOIN notifications n ON n.id = d.notification_id
+        WHERE d.recipient_user_id = ? ORDER BY d.created_at`,
+      [fromPublicId("user", userId)],
+    ),
+  );
+}
+
+beforeAll(async () => {
+  W = await makeWorld("ntf");
+});
+
+describe("intents → inbox + delivery log", () => {
+  it("records once per dedupeKey; in-app lands in the inbox; email is skipped without ResendApiKey", async () => {
+    const i = intent();
+    const r1 = await notifications.emitIntents({ intents: [i] }, { authData: W.owner });
+    const r2 = await notifications.emitIntents({ intents: [i] }, { authData: W.owner });
+    expect(r1).toEqual({ delivered: 1, duplicates: 0 });
+    expect(r2).toEqual({ delivered: 0, duplicates: 1 });
+    const inbox = await notifications.notifications({}, { authData: W.family });
+    expect(inbox.items.filter((n) => n.title === "Invoice INV-1")).toHaveLength(1);
+    expect(inbox.counts.unread).toBeGreaterThanOrEqual(1);
+    const d = await deliveries(W.family.userID);
+    expect(d.find((x) => x.channel === "in_app")?.status).toBe("delivered");
+    // Quiet hours may defer the email; either way it is never "sent" without a key.
+    expect(["skipped", "queued"]).toContain(d.find((x) => x.channel === "email")?.status);
+  });
+
+  it("mark read / archive moves it between folders", async () => {
+    const inbox = await notifications.notifications({ folder: "unread" }, { authData: W.family });
+    const id = inbox.items[0]!.id;
+    await notifications.markNotifications({ idempotencyKey: idem(), ids: [id], action: "archive" }, { authData: W.family });
+    const archived = await notifications.notifications({ folder: "archived" }, { authData: W.family });
+    expect(archived.items.map((n) => n.id)).toContain(id);
+  });
+
+  it("a muted category skips its channel; mandatory cells can't be turned off", async () => {
+    await notifications.updateNotificationPreferences(
+      { idempotencyKey: idem(), patch: { matrix: { payments: { email: false, push: false } }, quietHours: { enabled: false, start: "22:00", end: "07:00" } } },
+      { authData: W.family2 },
+    );
+    await notifications.emitIntents({ intents: [intent({ recipientUserId: W.family2.userID })] }, { authData: W.owner });
+    const d = await deliveries(W.family2.userID);
+    expect(d.map((x) => x.channel)).toEqual(["in_app"]);
+    await expect(
+      notifications.updateNotificationPreferences({ idempotencyKey: idem(), patch: { matrix: { safeguarding: { push: false } } } }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("mandatory (payment_failed) reaches email even when payments email is muted", async () => {
+    await notifications.emitIntents({ intents: [intent({ recipientUserId: W.family2.userID, kind: "payment_failed", data: { invoiceId: "inv_y", amountMinor: 100, currency: "AED" } })] }, { authData: W.owner });
+    const d = (await deliveries(W.family2.userID)).filter((x) => x.kind === "payment_failed");
+    expect(d.map((x) => x.channel).sort()).toEqual(["email", "in_app"]);
+  });
+
+  it("digest mode queues for the digest instead of sending now", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    await notifications.updateNotificationPreferences(
+      { idempotencyKey: idem(), patch: { mode: { payments: "digest" }, quietHours: { enabled: false, start: "22:00", end: "07:00" } } },
+      { authData: u },
+    );
+    await notifications.emitIntents({ intents: [intent({ recipientUserId: u.userID })] }, { authData: W.owner });
+    const email = (await deliveries(u.userID)).find((x) => x.channel === "email");
+    expect(email).toMatchObject({ mode: "digest", status: "queued" });
+  });
+
+  it("push goes to registered devices; a failed delivery is retried by the cron", async () => {
+    const u = authAs({ tenantID: W.tenantId, grants: [grant("guardian", W.rootPath)] });
+    await notifications.registerPushDevice({ idempotencyKey: idem(), platform: "ios", token: "ExponentPushToken[abcdefghijklmnop]" }, { authData: u });
+    await notifications.updateNotificationPreferences({ idempotencyKey: idem(), patch: { quietHours: { enabled: false, start: "22:00", end: "07:00" } } }, { authData: u });
+    await notifications.emitIntents({ intents: [intent({ recipientUserId: u.userID })] }, { authData: W.owner });
+    const push = (await deliveries(u.userID)).find((x) => x.channel === "push")!;
+    expect(push.status).toBe("sent");
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(`UPDATE deliveries SET status = 'failed', next_retry_at = now() - interval '1 minute' WHERE id = ?`, [push.id]),
+    );
+    await notifications.runDeliveries();
+    expect((await deliveries(u.userID)).find((x) => x.id === push.id)?.status).toBe("sent");
+  });
+});
+
+describe("events → intents", () => {
+  it("a commerce invoice-changed event becomes a payments notification for the payer (once)", async () => {
+    const p = await commerce.upsertProduct(
+      { idempotencyKey: idem(), kind: "event", name: "Gala entry", description: "", priceMinor: 6_000, currency: "AED", returnWindowDays: null, variants: [], sessions: null, active: true },
+      { authData: W.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      { idempotencyKey: idem(), payerUserId: W.family.userID, scopeId: W.dubai.id, lines: [{ productId: p.id, quantity: 1 }], submit: true },
+      { authData: W.owner },
+    );
+    const inv = o.invoice!;
+    const msg = {
+      version: 1 as const,
+      dedupeKey: `invoice-issued:${inv.id}`,
+      tenantId: W.tenantId,
+      kind: "issued" as const,
+      invoiceId: inv.id,
+      number: inv.number,
+      payerUserId: W.family.userID,
+      athleteId: null,
+      scopePath: W.dubai.path,
+      total: inv.total,
+      amountDue: inv.amountDue,
+      dueOn: inv.dueOn,
+      dayOffset: 0,
+      occurredAt: new Date().toISOString(),
+    };
+    await onInvoices(msg);
+    await onInvoices(msg); // redelivery
+    const found = (await notifications.notifications({ category: "payments" }, { authData: W.family })).items.filter(
+      (x) => x.data.invoiceId === inv.id,
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]!.kind).toBe("invoice_issued");
+    expect(found[0]!.deepLink).not.toBeNull();
+  });
+
+  it("a cancelled session reaches the athlete's guardians (guardian-linked read model)", async () => {
+    await onGuardianLinks({ version: 1, dedupeKey: "gl-1", tenantId: W.tenantId, athleteId: W.athleteId, userId: W.family2.userID, kind: "linked", childCount: 1, occurredAt: new Date().toISOString() });
+    await onSessions({
+      version: 1,
+      dedupeKey: "sess-1-cancelled",
+      tenantId: W.tenantId,
+      eventId: newPublicId("event"),
+      teamId: newPublicId("team"),
+      scopePath: W.dubai.path,
+      kind: "cancelled",
+      title: "U10 training",
+      startsAt: "2026-10-02T15:00:00Z",
+      endsAt: "2026-10-02T16:00:00Z",
+      previousStartsAt: null,
+      previousEndsAt: null,
+      reason: "Pitch waterlogged",
+      athleteIds: [W.athleteId],
+      occurredAt: new Date().toISOString(),
+    });
+    const inbox = await notifications.notifications({ category: "schedule" }, { authData: W.family2 });
+    expect(inbox.items[0]).toMatchObject({ kind: "session_cancelled", title: "Cancelled: U10 training", athleteId: W.athleteId });
+  });
+});
+
+describe("announcements", () => {
+  it("resolves the audience from grants and delivers to each recipient", async () => {
+    await iam.createGrant({ idempotencyKey: idem(), subjectUserId: W.family.userID, role: "guardian", scopeId: W.rootScopeId }, { authData: W.owner });
+    const preview = await notifications.previewAudience({ scopeIds: [], teamIds: [], personas: ["guardian"] }, { authData: W.owner });
+    expect(preview.recipients).toBeGreaterThanOrEqual(1);
+    const r = await notifications.sendAnnouncement(
+      { idempotencyKey: idem(), audience: { scopeIds: [], teamIds: [], personas: ["guardian"] }, channels: ["in_app", "email"], title: "Pitch closed Friday", body: "Training moves indoors.", sendAt: null },
+      { authData: W.owner },
+    );
+    expect(r.status).toBe("sent");
+    const inbox = await notifications.notifications({ category: "announcements" }, { authData: W.family });
+    expect(inbox.items.some((n) => n.title === "Pitch closed Friday")).toBe(true);
+    const log = await notifications.adminDeliveryLog({}, { authData: W.owner });
+    expect(log.items.length).toBeGreaterThan(0);
+  });
+
+  it("a family can't send announcements", async () => {
+    await expect(
+      notifications.sendAnnouncement({ idempotencyKey: idem(), audience: { scopeIds: [], teamIds: [], personas: [] }, channels: ["in_app"], title: "Hi all", body: "Hello there", sendAt: null }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});

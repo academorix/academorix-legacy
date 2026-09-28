@@ -1,0 +1,75 @@
+# people
+
+Athletes and the families around them, and the enrollment / CRM pipeline that brings them in.
+Rules come from `@academorix/domain` (`athletes.ts`, `athlete-drafts.ts`, `enrollment/*`); this
+service maps them onto rows. The behaviour reference is `packages/api/src/fixtures/athletes.ts`
+and `enrollment.ts`; their tests are ported to `athletes.test.ts`, `enrollment.test.ts` and
+`archive.test.ts`.
+
+## Files
+
+| File                                            | What                                                                                                                                                                |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `entities.ts`, `migrations/1_people.up.sql`     | 17 tables (16 tenant-owned, RLS ENABLE + FORCE; `sweep_schedule` global by design)                                                                                  |
+| `access.ts`                                     | who the caller is to an athlete: staff (iam permission at the athlete's scope), guardian / coach / self (`own-children`, `own-teams`, `self` via people's own rows) |
+| `views.ts`, `wire.ts`                           | rows → read models (field-for-field the `@academorix/api` contract, checked in `lib/contracts.test.ts`)                                                             |
+| `core.ts`                                       | shared writes: home scope, guardian resolution (identity account reuse), links + consents, enrollment rules, events                                                 |
+| `athletes.ts`                                   | list / page / profile / timeline, atomic create, edit, lifecycle, bulk, CSV import, archive                                                                         |
+| `guardians.ts`, `documents.ts`, `placements.ts` | guardian links + consents + preferences; document records (verify / reject); enroll, end, transfers, previews                                                       |
+| `family.ts`                                     | the family's children + household (scoped by guardian links)                                                                                                        |
+| `crm/*`                                         | leads + trials, registrations, waitlists + offers, the scheduled sweep                                                                                              |
+| `internal.ts`                                   | read-model sync (teams, trial sessions), roster / summaries / relationships for other services                                                                      |
+| `subscriptions.ts`                              | `scope-changed`: rewrite `scope_path` on moves, remember the tenant root                                                                                            |
+
+## Endpoints
+
+Athletes (`/people/athletes…`): `GET /people/athletes` (adminAthletePage), `GET /:id`
+(adminAthlete), `GET /:id/profile` (mobile athlete: staff, guardian, coach, self), `GET /:id/timeline`,
+`POST /people/athletes` (createAthlete), `PATCH /:id`, `PUT /:id/status`, `POST /people/athletes/bulk`,
+`POST /people/athletes/import` (dry run or commit), `POST /people/archive/athletes`.
+Guardians: `PUT /people/athletes/:athleteId/guardians`, `DELETE …/guardians/:userId`,
+`PUT …/consents`, `PUT …/preferences`. Documents: `POST /people/athletes/:athleteId/documents`,
+`PATCH /people/documents/:documentId`, `PUT …/verify`, `PUT …/reject`.
+Placements: `POST /people/enrollments`, `PUT /people/enrollments/:id/end`,
+`POST /people/eligibility-preview`, `GET /people/transfer-preview`, `GET|POST /people/transfers`,
+`PUT /people/transfers/:id/decision`, `PUT /people/transfers/:id/complete`.
+Family: `GET /people/family`, `GET /people/family/enrollment`.
+CRM: `GET|POST /people/leads`, `GET|PATCH /people/leads/:id`, `PUT /people/leads/:id/stage`,
+`POST /people/leads/:id/activities`, `POST /people/leads/message`, `GET /people/trial-sessions`,
+`POST /people/leads/:id/trial`, `PUT /people/trial-bookings/:bookingId`,
+`GET /people/registration-options`, `POST|GET /people/registrations`, `GET /people/registrations/:id`,
+`PUT /people/registrations/:id/decision`, public (no sign-in, by design):
+`GET /people/public/:tenantId/registration-options`, `POST /people/public/:tenantId/registrations`.
+Waitlist: `GET|POST /people/waitlist`, `PUT /people/waitlist/:entryId/remove`,
+`POST /people/waitlist/:entryId/offer`, `POST /people/waitlist/run`, `GET /people/offers`,
+`PUT /people/offers/:offerId/withdraw|extend|respond`.
+
+Every write takes `Idempotency-Key` and publishes `audit-recorded`.
+
+## Events
+
+Published (`events.ts`, all v1): `athlete-registered` (commerce creates the first membership +
+invoice when `membership` is set), `enrollment-changed` (started / ended), `guardian-linked`
+(iam grants / revokes the guardian role; identity membership is requested synchronously),
+`offer-changed` (notifications), `lead-message-requested` (notifications delivers).
+Consumed: `scope-changed` (tenancy).
+
+## Scheduled
+
+`people-enrollment-sweep` (every 5m → `sweep`): visits tenants due in `sweep_schedule`; expires
+lapsed offers, auto-offers freed places to the next in line, completes approved transfers whose
+date has come. Writes that set a deadline or free a place mark their tenant due.
+
+## Read models (interim)
+
+`team_refs` (structure owns teams, seasons, age rules, windows; commerce owns plans) and
+`trial_sessions` (scheduling owns sessions) are written by `people.syncTeam` /
+`people.syncTrialSession` until those services publish team / session events. The first
+membership, invoice and `payLink` come from commerce; `membership` / `invoice` in the create
+result are null and `offer.payLink` stays null until commerce reports the invoice back.
+
+## Tests
+
+`encore test people/` — `isolation.test.ts`, `migrations.test.ts`, `athletes.test.ts`,
+`enrollment.test.ts`, `archive.test.ts` (the fixture tests, ported). `testing.ts` builds a
+test academy through the real endpoints with synthetic AuthData. Zero secrets.

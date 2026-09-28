@@ -1,0 +1,304 @@
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantColumns,
+  tenantFilters,
+} from "@academorix/db";
+import type {
+  CalendarBreak,
+  OccurrenceException,
+  RatioRule,
+  RsvpSettings,
+} from "@academorix/domain";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/*
+ * scheduling's tables. Sessions (`events`) belong to their team's scope node; resources to
+ * their branch's node. Read models (teams, rosters, person links, ratio rules, facility
+ * occupancy) are fed by their owners through internal endpoints / events and are never
+ * written from request input.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
+
+/** Read model: a team IS a scope node — its id and scope_id are the same UUID (tea_ / scp_). */
+export const TeamRow = defineEntity({
+  name: "TeamRow",
+  tableName: "teams",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("team"),
+    ...scopedColumns(),
+    name: p.text(),
+    sportKey: p.text(),
+    ageGroup: p.text().nullable(),
+    branchScopeId: publicIdRef("scope").nullable(),
+    branchName: p.text(),
+    /** Public staff ids (`stf_…`), head coach first. */
+    coachStaffIds: textArray(),
+    status: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: who is on a team's active roster (names for squads, boards and feeds). */
+export const RosterRow = defineEntity({
+  name: "RosterRow",
+  tableName: "roster_members",
+  filters: tenantFilters(),
+  properties: {
+    teamId: publicIdPk("team").fieldName("team_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    firstName: p.text(),
+    lastName: p.text(),
+    dateOfBirth: p.text().nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * Read model: a user's relationship to an athlete (guardian / self) or a staff record
+ * (staff). Resolves the `own-children` and `self` conditions and "my" views.
+ */
+export const PersonLinkRow = defineEntity({
+  name: "PersonLinkRow",
+  tableName: "person_links",
+  filters: tenantFilters(),
+  properties: {
+    userId: publicIdPk("user").fieldName("user_id"),
+    relation: p.text().primary(),
+    targetId: p.text().primary(),
+    ...tenantColumns(),
+    updatedAt: ts(),
+  },
+});
+
+/** A venue, hall, court, pitch, pool, lane or coach lane; children are booked with parents. */
+export const ResourceRow = defineEntity({
+  name: "ResourceRow",
+  tableName: "resources",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("resource"),
+    ...scopedColumns(),
+    kind: p.text(),
+    name: p.text(),
+    parentId: publicIdRef("resource").nullable(),
+    capacity: p.integer().nullable(),
+    shared: p.boolean(),
+    staffId: publicIdRef("staff").nullable(),
+    sportKeys: textArray(),
+    sortOrder: p.integer(),
+    location: p.json<{ lat: number; lng: number } | null>().nullable(),
+    archivedAt: ts().nullable(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export interface SeasonWindow {
+  seasonId: string | null;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+}
+
+/** The academy's zone, current season window and breaks (the conflict engine's calendar). */
+export const CalendarRow = defineEntity({
+  name: "CalendarRow",
+  tableName: "calendar_settings",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    timeZone: p.text(),
+    season: p.json<SeasonWindow | null>().nullable(),
+    breaks: p.json<CalendarBreak[]>().defaultRaw("'[]'"),
+    version: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+/** Read model: safety's supervision-ratio rules for the tenant (defaults until safety syncs). */
+export const RatioRulesRow = defineEntity({
+  name: "RatioRulesRow",
+  tableName: "ratio_rules",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    rules: p.json<RatioRule[]>(),
+    updatedAt: ts(),
+  },
+});
+
+/** A recurring series (RRULE expanded in the academy's wall time). */
+export const SeriesRow = defineEntity({
+  name: "SeriesRow",
+  tableName: "series",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("series"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team"),
+    kind: p.text(),
+    title: p.text(),
+    timeZone: p.text(),
+    startLocal: p.text(),
+    durationMinutes: p.integer(),
+    rrule: p.text(),
+    resourceIds: textArray(),
+    coachStaffIds: textArray(),
+    skipBreaks: p.boolean(),
+    exceptions: p.json<Record<string, OccurrenceException>>().defaultRaw("'{}'"),
+    rsvp: p.json<RsvpSettings>(),
+    version: p.integer(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** One session (a one-off, or a materialised occurrence of a series). */
+export const EventRow = defineEntity({
+  name: "EventRow",
+  tableName: "events",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("event"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team"),
+    branchScopeId: publicIdRef("scope").nullable(),
+    sportKey: p.text(),
+    kind: p.text(),
+    status: p.text(),
+    title: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+    meetAt: ts().nullable(),
+    /** Coach Studio: the attached session plan / lineup (studio ids). */
+    sessionPlanId: p.text().nullable(),
+    lineupId: p.text().nullable(),
+    venue: p.text(),
+    notes: p.text().nullable(),
+    cancelReason: p.text().nullable(),
+    seriesId: publicIdRef("series").nullable(),
+    occurrenceKey: p.text().nullable(),
+    resourceIds: textArray(),
+    coachStaffIds: textArray(),
+    version: p.integer(),
+    lastChasedAt: ts().nullable(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+/** An invitation + answer (RSVP state machine, optimistic lock on `version`). */
+export const RsvpRow = defineEntity({
+  name: "RsvpRow",
+  tableName: "rsvps",
+  filters: scopedFilters(),
+  properties: {
+    eventId: publicIdPk("event").fieldName("event_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...scopedColumns(),
+    status: p.text(),
+    note: p.text().nullable(),
+    respondedBy: publicIdRef("user").nullable(),
+    respondedAt: ts().nullable(),
+    version: p.integer(),
+  },
+});
+
+/** An ICS subscription (tenant-owned half; the token hash lives in the global `feed_tokens`). */
+export const FeedRow = defineEntity({
+  name: "FeedRow",
+  tableName: "calendar_feeds",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("calendarFeed"),
+    ...tenantColumns(),
+    ownerKind: p.text(),
+    ownerId: p.text(),
+    label: p.text(),
+    createdBy: publicIdRef("user"),
+    tokenHint: p.text(),
+    createdAt: ts(),
+    revokedAt: ts().nullable(),
+    lastFetchedAt: ts().nullable(),
+  },
+});
+
+/**
+ * Global by design: resolves a public feed URL to its tenant before any tenant is set.
+ * Holds no PII — the feed id, its tenant, the SHA-256 of the token and the revocation time.
+ */
+export const FeedTokenRow = defineEntity({
+  name: "FeedTokenRow",
+  tableName: "feed_tokens",
+  properties: {
+    feedId: publicIdPk("calendarFeed").fieldName("feed_id"),
+    tenantId: publicIdRef("tenant"),
+    tokenHash: p.text(),
+    revokedAt: ts().nullable(),
+  },
+});
+
+/** A busy interval synced from a coach's own calendar — times only, never a title. */
+export const BusyRow = defineEntity({
+  name: "BusyRow",
+  tableName: "busy_blocks",
+  filters: tenantFilters(),
+  properties: {
+    id: p.uuid().primary(),
+    ...tenantColumns(),
+    staffId: publicIdRef("staff"),
+    provider: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+  },
+});
+
+/** Read model: facility bookings + blocks (from facilities' events) the engine must respect. */
+export const FacilitySlotRow = defineEntity({
+  name: "FacilitySlotRow",
+  tableName: "facility_slots",
+  filters: tenantFilters(),
+  properties: {
+    id: p.text().primary(),
+    ...tenantColumns(),
+    kind: p.text(),
+    resourceId: publicIdRef("resource"),
+    title: p.text(),
+    startsAt: ts(),
+    endsAt: ts(),
+    headcount: p.integer(),
+    live: p.boolean(),
+    updatedAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  TeamRow,
+  RosterRow,
+  PersonLinkRow,
+  ResourceRow,
+  CalendarRow,
+  RatioRulesRow,
+  SeriesRow,
+  EventRow,
+  RsvpRow,
+  FeedRow,
+  FeedTokenRow,
+  BusyRow,
+  FacilitySlotRow,
+];
+
+export type Team = InferEntity<typeof TeamRow>;
+export type Resource = InferEntity<typeof ResourceRow>;
+export type Series = InferEntity<typeof SeriesRow>;
+export type Event = InferEntity<typeof EventRow>;
+export type Rsvp = InferEntity<typeof RsvpRow>;
+export type Feed = InferEntity<typeof FeedRow>;

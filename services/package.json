@@ -1,0 +1,46 @@
+{
+  "name": "@academorix/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Academorix Encore.ts application: tenancy, identity, iam and audit services over Postgres (MikroORM, RLS ENABLE + FORCE).",
+  "scripts": {
+    "dev": "encore run",
+    "test": "node scripts/test.mjs",
+    "typecheck": "encore gen wrappers && tsc --noEmit",
+    "gen:client": "node scripts/gen-client.mjs",
+    "gen:client:check": "node scripts/gen-client.mjs --check",
+    "seed:dev": "node scripts/seed-dev.mjs",
+    "lint": "oxlint -c ../.oxlintrc.json .",
+    "format": "oxfmt -c ../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/api": "workspace:^",
+    "@academorix/audit": "workspace:^",
+    "@academorix/db": "workspace:^",
+    "@academorix/domain": "workspace:^",
+    "@academorix/emails": "workspace:^",
+    "@academorix/footbar": "workspace:^",
+    "@academorix/iam": "workspace:^",
+    "@academorix/identity": "workspace:^",
+    "@better-auth/passkey": "^1.7.6",
+    "@mikro-orm/core": "6.6.16",
+    "@mikro-orm/postgresql": "6.6.16",
+    "@react-email/components": "^1.0.12",
+    "better-auth": "^1.7.6",
+    "encore.dev": "^1.58.6",
+    "jose": "^6.2.12",
+    "pg": "^8.23.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "rrule": "^2.8.1",
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "@types/pg": "^8.15.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
+  }
+}

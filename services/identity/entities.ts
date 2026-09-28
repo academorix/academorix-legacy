@@ -1,0 +1,39 @@
+import { publicIdPk, publicIdRef, tenantColumns } from "@academorix/db";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
+
+/**
+ * A person across academies (per_…). Global by design: one parent, many children, several
+ * academies. Code enforces the boundary (a person is read by its own user or through a
+ * membership in the caller's tenant).
+ */
+export const PersonRow = defineEntity({
+  name: "PersonRow",
+  tableName: "persons",
+  properties: {
+    id: publicIdPk("person"),
+    givenName: p.text(),
+    familyName: p.text(),
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/**
+ * A user's membership of an academy. RLS: visible inside its tenant, and to its own user
+ * (the tenant switcher and the switch-tenant check run before a tenant is active).
+ */
+export const MembershipRow = defineEntity({
+  name: "MembershipRow",
+  tableName: "memberships",
+  properties: {
+    id: publicIdPk("tenantMember"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    personas: p.array().columnType("text[]").defaultRaw("'{}'"),
+    status: p.text(),
+    lastActiveAt: p.datetime().columnType("timestamptz").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+  uniques: [{ properties: ["tenantId", "userId"], name: "memberships_tenant_user_key" }],
+});
+
+export type Membership = InferEntity<typeof MembershipRow>;

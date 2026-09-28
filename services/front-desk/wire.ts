@@ -1,0 +1,201 @@
+/*
+ * frontdesk wire types — the client contract (`@academorix/api` front-desk.ts) with branded ids
+ * and literal unions widened to strings. `lib/contracts.test.ts` checks they still fit.
+ */
+
+export interface MoneyWire {
+  amountMinor: number;
+  currency: string;
+}
+
+export interface ArrivalCountsWire {
+  expected: number;
+  here: number;
+  notComing: number;
+  pickedUp: number;
+  total: number;
+}
+
+export interface ArrivalRowWire {
+  athleteId: string;
+  name: string;
+  photoUrl: string | null;
+  state: string;
+  pickedUpBy: string | null;
+  hasMedicalAlert: boolean;
+  pickupList: {
+    authorisationId: string;
+    name: string;
+    relationship: string;
+    isGuardian: boolean;
+  }[];
+}
+
+export interface ReceptionSessionWire {
+  eventId: string;
+  title: string;
+  teamName: string;
+  sportKey: string;
+  venue: string;
+  branchName: string;
+  startsAt: string;
+  endsAt: string;
+  meetAt: string | null;
+  phase: string;
+  cancelled: boolean;
+  counts: ArrivalCountsWire;
+  arrivals: ArrivalRowWire[];
+  canCheckIn: boolean;
+}
+
+export interface ReceptionBoardWire {
+  date: string;
+  sessions: ReceptionSessionWire[];
+  totals: ArrivalCountsWire;
+  visitorsOnSite: number;
+  visitorAlerts: number;
+  approvalsWaiting: number;
+  can: { checkIn: boolean; visitors: boolean; approvals: boolean; takePayment: boolean };
+}
+
+export interface WalkInMatchWire {
+  kind: string;
+  id: string;
+  name: string;
+  detail: string;
+  payerUserId: string | null;
+  todaySession: { eventId: string; title: string; state: string } | null;
+  children: { id: string; name: string }[];
+  openInvoices: number;
+  amountDue: MoneyWire | null;
+}
+
+export interface VisitorViewWire {
+  id: string;
+  name: string;
+  company: string | null;
+  purpose: string;
+  hostName: string;
+  hostUserId: string | null;
+  badge: string;
+  area: string;
+  nearMinors: boolean;
+  escortUserId: string | null;
+  escortName: string | null;
+  inAt: string;
+  outAt: string | null;
+  checkedInBy: string;
+  redactedAt: string | null;
+  flags: string[];
+  retainUntil: string | null;
+  checkedInByName: string;
+}
+
+export interface VisitorLogWire {
+  date: string;
+  onSite: VisitorViewWire[];
+  today: VisitorViewWire[];
+  recent: VisitorViewWire[];
+  escorts: { userId: string; name: string }[];
+  nextBadge: string;
+  retentionDays: number;
+}
+
+export interface DayPassVenueViewWire {
+  id: string;
+  name: string;
+  branchName: string;
+  dailyCapacity: number;
+  price: MoneyWire;
+  minUnaccompaniedAge: number;
+  date: string;
+  sold: number;
+  remaining: number;
+}
+
+export interface DayPassViewWire {
+  id: string;
+  venueId: string;
+  validOn: string;
+  holderName: string;
+  orderId: string;
+  status: string;
+  soldAt: string;
+  soldBy: string;
+  usedAt: string | null;
+  venueName: string;
+  orderNumber: string | null;
+  soldByName: string;
+}
+
+export interface DayPassSaleWire {
+  passes: DayPassViewWire[];
+  orderId: string;
+  orderNumber: string;
+  total: MoneyWire;
+}
+
+export interface ApprovalWire {
+  id: string;
+  kind: string;
+  sourceId: string;
+  title: string;
+  summary: string;
+  requestedByName: string;
+  requestedAt: string;
+  amount: MoneyWire | null;
+  athlete: { id: string; name: string } | null;
+  href: string;
+  overdue: boolean;
+  priority: string;
+  can: { decide: boolean; blocker: string | null };
+  noteRequiredToReject: boolean;
+}
+
+export interface ApprovalInboxWire {
+  rows: ApprovalWire[];
+  counts: {
+    total: number;
+    overdue: number;
+    decidable: number;
+    byKind: {
+      refund: number;
+      transfer: number;
+      playing_up: number;
+      discount: number;
+      document: number;
+      leave: number;
+    };
+  };
+  hiddenKinds: string[];
+}
+
+export interface DecideApprovalResultWire {
+  ok: string[];
+  failed: { id: string; message: string }[];
+}
+
+/** safety's pickup verdict, relayed as is. */
+export interface VerifyPickupResultWire {
+  outcome: string;
+  reason: string;
+  athleteId: string | null;
+  athleteName: string | null;
+  collector: { name: string; relationship: string; photoRef: string | null } | null;
+  pickupEvent: {
+    id: string;
+    athleteId: string;
+    eventId: string | null;
+    outcome: string;
+    method: string;
+    collectorName: string;
+    authorisationId: string | null;
+    code: string | null;
+    verifiedBy: string;
+    at: string;
+    reason: string;
+    verifiedByName: string;
+    eventTitle: string | null;
+  } | null;
+  alerted: boolean;
+}

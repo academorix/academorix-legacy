@@ -1,0 +1,230 @@
+import { missingTaxDetails } from "@academorix/domain";
+import { newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import type { EntityManager } from "@mikro-orm/postgresql";
+
+import { recordAudit } from "./audit-publish";
+import { requirePermission, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { idempotencyStore } from "./cache";
+import { AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
+import { getOrm } from "./orm";
+import { academyWire, tenantById } from "./tree";
+import type { AccountAcademyWire, AccountWire, BusinessEntityWire } from "../lib/contracts/tenancy";
+
+/*
+ * The account above the active academy and its business entities (Settings → Organization).
+ * Owners / admins only (`settings.tenant.view` / `settings.tenant.edit`).
+ */
+
+function entityWire(e: BusinessEntity): BusinessEntityWire {
+  return {
+    id: e.id,
+    accountId: e.accountId,
+    legalName: e.legalName,
+    country: e.country,
+    type: e.type,
+    vatNumber: e.vatNumber ?? null,
+    crNumber: e.crNumber ?? null,
+    address: e.address,
+    status: e.status,
+    assignedScopeIds: [...e.assignedScopeIds],
+  };
+}
+
+async function accountOf(em: EntityManager, tenantId: string) {
+  const t = await tenantById(em, tenantId);
+  const acc = await em.findOne(AccountRow, { id: t.accountId as never });
+  if (!acc) throw APIError.notFound("account not found");
+  return acc;
+}
+
+/** `GET /account` — the account that owns the active academy. */
+export const account = api(
+  { expose: true, auth: true, method: "GET", path: "/account" },
+  async (): Promise<AccountWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const acc = await accountOf(em, a.tenantID);
+        const tenants = await em.find(
+          TenantRow,
+          { accountId: acc.id as never },
+          { fields: ["id"] },
+        );
+        return { id: acc.id, name: acc.name, tenantIds: tenants.map((t) => t.id as string) };
+      });
+    }),
+);
+
+/** `GET /account/academies` — every academy under the caller's account. */
+export const accountAcademies = api(
+  { expose: true, auth: true, method: "GET", path: "/account/academies" },
+  async (): Promise<{ academies: AccountAcademyWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const acc = await accountOf(em, a.tenantID);
+        const tenants = await em.find(
+          TenantRow,
+          { accountId: acc.id as never },
+          { orderBy: { name: "asc" } },
+        );
+        return { academies: tenants.map(academyWire) };
+      });
+    }),
+);
+
+/** `GET /account/entities` — every business entity of the account, archived included. */
+export const businessEntities = api(
+  { expose: true, auth: true, method: "GET", path: "/account/entities" },
+  async (): Promise<{ entities: BusinessEntityWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.view", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => ({
+        entities: (await em.find(BusinessEntityRow, {}, { orderBy: { legalName: "asc" } })).map(
+          entityWire,
+        ),
+      }));
+    }),
+);
+
+interface CreateEntityRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  legalName: string;
+  country: string;
+  type: "company" | "individual";
+  vatNumber: string | null;
+  crNumber: string | null;
+  address: string;
+}
+
+/** `POST /account/entities` */
+export const createBusinessEntity = api(
+  { expose: true, auth: true, method: "POST", path: "/account/entities" },
+  async (req: CreateEntityRequest): Promise<BusinessEntityWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      if (!req.legalName.trim()) throw APIError.invalidArgument("legal name is required");
+      if (!/^[A-Z]{2}$/.test(req.country))
+        throw APIError.invalidArgument("country must be ISO 3166-1 alpha-2");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createBusinessEntity", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const e = await withTenant(orm, a, async (em) => {
+            const acc = await accountOf(em, a.tenantID);
+            const now = new Date();
+            const row = em.create(BusinessEntityRow, {
+              id: newPublicId("entity"),
+              tenantId: a.tenantID as never,
+              accountId: acc.id as never,
+              legalName: req.legalName.trim(),
+              country: req.country,
+              type: req.type,
+              vatNumber: req.vatNumber?.trim() || null,
+              crNumber: req.crNumber?.trim() || null,
+              address: req.address.trim(),
+              status: "active",
+              assignedScopeIds: [],
+              createdAt: now,
+              updatedAt: now,
+            });
+            await em.flush();
+            return row;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: a.grantedPaths[0] ?? "root",
+            target: { type: "settings", id: e.id, label: e.legalName },
+            changes: [{ field: "legalName", after: e.legalName, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return entityWire(e);
+        },
+      );
+    }),
+);
+
+interface UpdateEntityRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  patch: {
+    legalName?: string;
+    country?: string;
+    type?: "company" | "individual";
+    vatNumber?: string | null;
+    crNumber?: string | null;
+    address?: string;
+    status?: "active" | "archived";
+    assignedScopeIds?: string[];
+  };
+}
+
+/** `PATCH /account/entities/:id` — also archives / restores through `status`. */
+export const updateBusinessEntity = api(
+  { expose: true, auth: true, method: "PATCH", path: "/account/entities/:id" },
+  async (req: UpdateEntityRequest): Promise<BusinessEntityWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateBusinessEntity", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          return withTenant(orm, a, async (em) => {
+            const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+            if (!e) throw APIError.notFound("business entity not found");
+            em.assign(e, { ...req.patch, updatedAt: new Date() });
+            if (
+              e.status === "active" &&
+              missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]).length &&
+              req.patch.status === "active"
+            )
+              throw APIError.failedPrecondition(
+                `missing ${missingTaxDetails(e as Parameters<typeof missingTaxDetails>[0]).join(", ")}`,
+              );
+            await em.flush();
+            return entityWire(e);
+          });
+        },
+      );
+    }),
+);
+
+interface EntityStatusRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+  status: "active" | "archived";
+}
+
+/** `PUT /account/entities/:id/status` — idempotent state transition. */
+export const setBusinessEntityStatus = api(
+  { expose: true, auth: true, method: "PUT", path: "/account/entities/:id/status" },
+  async (req: EntityStatusRequest): Promise<BusinessEntityWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "settings.tenant.edit", null);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
+        if (!e) throw APIError.notFound("business entity not found");
+        if (e.status !== req.status) {
+          e.status = req.status;
+          e.updatedAt = new Date();
+          await em.flush();
+        }
+        return entityWire(e);
+      });
+    }),
+);

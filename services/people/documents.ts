@@ -1,0 +1,320 @@
+import { validateDocumentDraft, type DocumentDraft } from "@academorix/domain";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+
+import { can, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { guardianOrStaff, loadViewer, visibleAthlete, type Viewer } from "./access";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import { DocumentRow, type Athlete, type DocumentEntity } from "./entities";
+import { documentChanged } from "./events";
+import { getOrm } from "./orm";
+import { documentView, today } from "./views";
+import type { DocumentViewWire } from "./wire";
+
+/*
+ * Document records (passport, ID, medical form …) with expiry and verification. Guardians add
+ * records for their own children (`documents.upload`, own-children) and may edit what they
+ * added until it's verified; staff with `documents.manage` add, edit, verify and reject. The
+ * full number is stored and never returned (masked). The file itself arrives with Documents
+ * & Media (`fileId`).
+ */
+
+const MAX_REASON = 300;
+
+/** Tells front-desk's approvals inbox whether the record still needs a check. */
+async function publishDocumentChanged(tenantId: string, d: DocumentEntity, athlete: Athlete) {
+  const state = d.verifiedAt ? "verified" : d.rejectedAt ? "rejected" : "pending";
+  await documentChanged.publish({
+    version: 1,
+    dedupeKey: `document-changed:${d.id}:${state}:${d.updatedAt.getTime()}`,
+    tenantId,
+    scopePath: athlete.scopePath,
+    documentId: d.id,
+    state,
+    athleteId: athlete.id,
+    athleteName: `${athlete.firstName} ${athlete.lastName}`,
+    type: d.type,
+    label: d.label ?? null,
+    expiresOn: d.expiresOn ? String(d.expiresOn).slice(0, 10) : null,
+    uploadedByName: d.uploadedByName,
+    uploadedAt: d.uploadedAt.toISOString(),
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+async function documentFor(
+  em: Parameters<typeof loadViewer>[0],
+  v: Viewer,
+  id: string,
+): Promise<{ d: DocumentEntity; athlete: Athlete }> {
+  fromPublicId("document", id);
+  const d = await em.findOne(DocumentRow, { id: id as never });
+  if (!d) throw APIError.notFound("document not found");
+  const { athlete } = await visibleAthlete(em, v, d.athleteId);
+  return { d, athlete };
+}
+
+const docTarget = (d: DocumentEntity) => ({
+  type: "document",
+  id: d.id,
+  label: d.type,
+  athleteId: d.athleteId,
+});
+
+interface AddDocumentRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  athleteId: string;
+  type: string;
+  label?: string | null;
+  number?: string | null;
+  issuedOn?: string | null;
+  expiresOn?: string | null;
+}
+
+/** `addDocument` — a guardian for their child, or staff (`documents.manage`). */
+export const addDocument = api(
+  { expose: true, auth: true, method: "POST", path: "/people/athletes/:athleteId/documents" },
+  async (req: AddDocumentRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const draft: DocumentDraft = {
+        type: req.type as DocumentDraft["type"],
+        label: req.label,
+        number: req.number,
+        issuedOn: req.issuedOn,
+        expiresOn: req.expiresOn,
+      };
+      const why = validateDocumentDraft(draft, today());
+      if (why) throw APIError.invalidArgument(why);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "addDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, d, athlete } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { athlete } = await visibleAthlete(em, v, req.athleteId);
+            guardianOrStaff(v, athlete, "documents.manage", "add documents");
+            const now = new Date();
+            const d = em.create(DocumentRow, {
+              id: newPublicId("document"),
+              tenantId: a.tenantID as never,
+              athleteId: athlete.id as never,
+              type: draft.type,
+              label: draft.label?.trim() || null,
+              number: draft.number?.trim() || null,
+              issuedOn: draft.issuedOn || null,
+              expiresOn: draft.expiresOn || null,
+              verifiedBy: null,
+              verifiedByName: null,
+              verifiedAt: null,
+              uploadedBy: a.userID as never,
+              uploadedByName: a.displayName,
+              uploadedAt: now,
+              fileId: null,
+              rejectedBy: null,
+              rejectedAt: null,
+              rejectionReason: null,
+              updatedAt: now,
+            });
+            await em.flush();
+            return { view: documentView(d, v, athlete.scopePath), d, athlete };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.added",
+            scopePath: athlete.scopePath,
+            target: docTarget(d),
+            changes: [
+              { field: "type", after: d.type, class: "public" },
+              { field: "number", after: view.numberMasked, class: "pii" },
+              { field: "expiresOn", after: d.expiresOn ?? null, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await publishDocumentChanged(a.tenantID, d, athlete);
+          return view;
+        },
+      );
+    }),
+);
+
+interface UpdateDocumentRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  documentId: string;
+  type?: string;
+  label?: string | null;
+  number?: string | null;
+  issuedOn?: string | null;
+  expiresOn?: string | null;
+}
+
+/** Editing clears verification (and a rejection: it goes back to the review queue). */
+export const updateDocument = api(
+  { expose: true, auth: true, method: "PATCH", path: "/people/documents/:documentId" },
+  async (req: UpdateDocumentRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, d, athlete, before } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d, athlete } = await documentFor(em, v, req.documentId);
+            const own = v.childIds.has(d.athleteId) && d.uploadedBy === a.userID && !d.verifiedAt;
+            if (!can(a, "documents.manage", athlete.scopePath) && !own)
+              throw APIError.permissionDenied("only staff can change this document");
+            const next: DocumentDraft = {
+              type: (req.type ?? d.type) as DocumentDraft["type"],
+              label: req.label !== undefined ? req.label : (d.label ?? null),
+              number: req.number !== undefined ? req.number : (d.number ?? null),
+              issuedOn: req.issuedOn !== undefined ? req.issuedOn : (d.issuedOn ?? null),
+              expiresOn: req.expiresOn !== undefined ? req.expiresOn : (d.expiresOn ?? null),
+            };
+            const why = validateDocumentDraft(next, today());
+            if (why) throw APIError.invalidArgument(why);
+            const before = {
+              type: d.type,
+              expiresOn: d.expiresOn ?? null,
+              verified: !!d.verifiedAt,
+            };
+            d.type = next.type;
+            d.label = next.label?.trim() || null;
+            d.number = next.number?.trim() || null;
+            d.issuedOn = next.issuedOn || null;
+            d.expiresOn = next.expiresOn || null;
+            d.verifiedBy = null;
+            d.verifiedByName = null;
+            d.verifiedAt = null;
+            d.rejectedBy = null;
+            d.rejectedAt = null;
+            d.rejectionReason = null;
+            d.updatedAt = new Date();
+            await em.flush();
+            return { view: documentView(d, v, athlete.scopePath), d, athlete, before };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.updated",
+            scopePath: athlete.scopePath,
+            target: docTarget(d),
+            changes: [
+              { field: "type", before: before.type, after: d.type, class: "public" },
+              {
+                field: "expiresOn",
+                before: before.expiresOn,
+                after: d.expiresOn ?? null,
+                class: "public",
+              },
+              { field: "verified", before: before.verified, after: false, class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await publishDocumentChanged(a.tenantID, d, athlete);
+          return view;
+        },
+      );
+    }),
+);
+
+interface DocumentActionRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  documentId: string;
+}
+
+/** Mark verified (staff). A second call is a no-op. */
+export const verifyDocument = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/verify" },
+  async (req: DocumentActionRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "verifyDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, d, athlete, changed } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d, athlete } = await documentFor(em, v, req.documentId);
+            if (!can(a, "documents.manage", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't verify documents");
+            const changed = !d.verifiedAt;
+            if (changed) {
+              d.verifiedBy = a.userID as never;
+              d.verifiedByName = a.displayName;
+              d.verifiedAt = new Date();
+              d.rejectedBy = null;
+              d.rejectedAt = null;
+              d.rejectionReason = null;
+              d.updatedAt = d.verifiedAt;
+              await em.flush();
+            }
+            return { view: documentView(d, v, athlete.scopePath), d, athlete, changed };
+          });
+          if (changed)
+            await recordAudit(a, a.tenantID, {
+              action: "document.verified",
+              scopePath: athlete.scopePath,
+              target: docTarget(d),
+              changes: [{ field: "verified", before: false, after: true, class: "public" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+          await publishDocumentChanged(a.tenantID, d, athlete);
+          return view;
+        },
+      );
+    }),
+);
+
+interface RejectDocumentRequest extends DocumentActionRequest {
+  reason: string;
+}
+
+/** Return the record for a new copy (staff); clears any verification. */
+export const rejectDocument = api(
+  { expose: true, auth: true, method: "PUT", path: "/people/documents/:documentId/reject" },
+  async (req: RejectDocumentRequest): Promise<DocumentViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const reason = req.reason?.trim() ?? "";
+      if (!reason) throw APIError.invalidArgument("say why the document is returned");
+      if (reason.length > MAX_REASON)
+        throw APIError.invalidArgument(`keep the reason under ${MAX_REASON} characters`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const { view, d, athlete } = await withTenant(orm, a, async (em) => {
+            const v = await loadViewer(em, a);
+            const { d, athlete } = await documentFor(em, v, req.documentId);
+            if (!can(a, "documents.manage", athlete.scopePath))
+              throw APIError.permissionDenied("your role can't review documents");
+            const now = new Date();
+            d.verifiedBy = null;
+            d.verifiedByName = null;
+            d.verifiedAt = null;
+            d.rejectedBy = a.userID as never;
+            d.rejectedAt = now;
+            d.rejectionReason = reason;
+            d.updatedAt = now;
+            await em.flush();
+            return { view: documentView(d, v, athlete.scopePath), d, athlete };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.rejected",
+            scopePath: athlete.scopePath,
+            target: docTarget(d),
+            changes: [{ field: "rejected", after: true, class: "public" }],
+            reason,
+            idempotencyKey: req.idempotencyKey,
+          });
+          await publishDocumentChanged(a.tenantID, d, athlete);
+          return view;
+        },
+      );
+    }),
+);

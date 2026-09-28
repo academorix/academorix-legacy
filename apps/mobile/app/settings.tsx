@@ -1,7 +1,8 @@
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ListGroup, useToast } from "heroui-native";
+import { ListGroup } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
@@ -10,22 +11,25 @@ import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { setAppearance, type Appearance } from "@/lib/appearance";
-
+import { useDigitsPreference, useI18n } from "@/lib/i18n";
 
 export default function Settings() {
   const { theme, hasAdaptiveThemes } = useUniwind();
   const appearance: Appearance = hasAdaptiveThemes ? "system" : theme === "dark" ? "dark" : "light";
-  const { toast } = useToast();
+  const { t, locale, setLocale } = useI18n();
+  const { digits, setDigits } = useDigitsPreference();
   const version = Constants.expoConfig?.version ?? "—";
   const build =
     Platform.OS === "ios"
       ? Constants.expoConfig?.ios?.buildNumber
       : Constants.expoConfig?.android?.versionCode?.toString();
+  // QA pseudo-locales (accented / RTL English) only in development builds.
+  const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
 
   return (
     <Screen contentClassName="gap-8">
       <View className="gap-3">
-        <Eyebrow className="px-1">Appearance</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.settings.appearance")}</Eyebrow>
         <Segment
           value={appearance}
           onValueChange={(v: string) => {
@@ -38,7 +42,9 @@ export default function Settings() {
               <Segment.Indicator />
               {(["system", "light", "dark"] as const).map((v) => (
                 <Segment.Item key={v} value={v}>
-                  <Segment.Label className="font-body-semibold capitalize">{v}</Segment.Label>
+                  <Segment.Label className="font-body-semibold">
+                    {t(`mobile.settings.appearance.${v}`)}
+                  </Segment.Label>
                 </Segment.Item>
               ))}
             </Segment.ScrollView>
@@ -47,25 +53,33 @@ export default function Settings() {
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">Notifications</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.settings.notifications")}</Eyebrow>
         <ListGroup className="rounded-md">
           <ListGroup.Item
             accessibilityRole="button"
-            accessibilityLabel="Notification settings"
-            accessibilityHint="Channels, quiet hours, digest and per-child settings"
+            accessibilityLabel={t("mobile.settings.notificationSettings")}
+            accessibilityHint={t("mobile.settings.notificationSettingsHint")}
             onPress={() => router.push("/notifications/preferences")}
           >
             <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">Notification settings</ListGroup.ItemTitle>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.settings.notificationSettings")}
+              </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                Channels, quiet hours, daily digest and per-child settings
+                {t("mobile.settings.notificationSettingsDescription")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix />
           </ListGroup.Item>
-          <ListGroup.Item accessibilityRole="button" accessibilityLabel="Inbox" onPress={() => router.push("/notifications")}>
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("mobile.settings.inbox")}
+            onPress={() => router.push("/notifications")}
+          >
             <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">Inbox</ListGroup.ItemTitle>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.settings.inbox")}
+              </ListGroup.ItemTitle>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix />
           </ListGroup.Item>
@@ -73,43 +87,81 @@ export default function Settings() {
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">Language</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.settings.language")}</Eyebrow>
         <ListGroup className="rounded-md">
-          <ListGroup.Item
-            accessibilityRole="radio"
-            accessibilityLabel="English"
-            accessibilityState={{ selected: true }}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">English</ListGroup.ItemTitle>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Pill label="Current" tone="success" />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
-          <ListGroup.Item
-            accessibilityRole="radio"
-            accessibilityLabel="Arabic, coming soon"
-            accessibilityState={{ selected: false, disabled: true }}
-            onPress={() => toast.show({ label: "Arabic is coming soon" })}
-          >
-            <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">العربية</ListGroup.ItemTitle>
-              <ListGroup.ItemDescription className="font-body">Arabic</ListGroup.ItemDescription>
-            </ListGroup.ItemContent>
-            <ListGroup.ItemSuffix>
-              <Pill label="Coming soon" />
-            </ListGroup.ItemSuffix>
-          </ListGroup.Item>
+          {languages.map((l) => {
+            const current = l.code === locale;
+            return (
+              <ListGroup.Item
+                key={l.code}
+                accessibilityRole="radio"
+                accessibilityLabel={t("mobile.settings.languageRow", {
+                  language: l.nativeLabel,
+                  state: current ? "current" : "other",
+                })}
+                accessibilityState={{ selected: current }}
+                onPress={() => {
+                  if (current) return;
+                  void Haptics.selectionAsync();
+                  setLocale(l.code);
+                }}
+              >
+                <ListGroup.ItemContent>
+                  <ListGroup.ItemTitle className="font-body-semibold">
+                    {l.nativeLabel}
+                  </ListGroup.ItemTitle>
+                  {l.nativeLabel !== l.label ? (
+                    <ListGroup.ItemDescription className="font-body">
+                      {l.label}
+                    </ListGroup.ItemDescription>
+                  ) : null}
+                </ListGroup.ItemContent>
+                <ListGroup.ItemSuffix>
+                  {current ? <Pill label={t("common.languageCurrent")} tone="success" /> : null}
+                </ListGroup.ItemSuffix>
+              </ListGroup.Item>
+            );
+          })}
         </ListGroup>
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">About</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.settings.digits")}</Eyebrow>
+        {/* Western by default; Arabic-Indic pending the owner's confirmation. */}
+        <Segment
+          value={digits}
+          onValueChange={(v: string) => {
+            void Haptics.selectionAsync();
+            setDigits(v === "arab" ? "arab" : "latn");
+          }}
+        >
+          <Segment.Group>
+            <Segment.ScrollView>
+              <Segment.Indicator />
+              {(["latn", "arab"] as const).map((v) => (
+                <Segment.Item key={v} value={v}>
+                  <Segment.Label className="font-body-semibold">
+                    {t(`common.digits.${v}`)}
+                  </Segment.Label>
+                </Segment.Item>
+              ))}
+            </Segment.ScrollView>
+          </Segment.Group>
+        </Segment>
+        <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
+      </View>
+
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>
         <ListGroup className="rounded-md">
-          <ListGroup.Item accessible accessibilityLabel={`Version ${version}`}>
+          <ListGroup.Item
+            accessible
+            accessibilityLabel={t("mobile.settings.versionLabel", { version })}
+          >
             <ListGroup.ItemContent>
-              <ListGroup.ItemTitle className="font-body-semibold">Version</ListGroup.ItemTitle>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("mobile.settings.version")}
+              </ListGroup.ItemTitle>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Text className="font-body text-sm text-muted">
@@ -118,11 +170,11 @@ export default function Settings() {
               </Text>
             </ListGroup.ItemSuffix>
           </ListGroup.Item>
-          <ListGroup.Item accessible accessibilityLabel="Academorix, sports academy management">
+          <ListGroup.Item accessible accessibilityLabel={t("mobile.settings.aboutLabel")}>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">Academorix</ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                One app for coaches, families and athletes.
+                {t("mobile.settings.tagline")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
           </ListGroup.Item>

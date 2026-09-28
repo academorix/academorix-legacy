@@ -1,3 +1,4 @@
+import { roleCan } from "@academorix/iam";
 /**
  * The fixture adapter's Wearables module (Footbar). Two connected footballers
  * with ~6 weeks of sessions — Adam (U10, connected) and the first U12 Girls
@@ -84,7 +85,6 @@ type WearablesMethods = Pick<
 
 const DAY = 86_400_000;
 const TIER: ProviderTier = "discovery";
-const EPTS_ADMIN_ROLES = ["owner", "admin"] as const satisfies readonly Role[];
 const APP_NAME = "Academorix";
 const FIXTURE_CLIENT_ID = "academorix-fixture-client";
 const CALLBACK = "https://api.academorix.app/integrations/footbar/callback/";
@@ -196,7 +196,7 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
     if (!canSee(u, athleteId)) throw new ApiError("not_found", "Athlete not found");
   };
   const canFetchEpts = (u: User, athleteId: string) =>
-    coaches(u, athleteId) || (EPTS_ADMIN_ROLES as readonly string[]).includes(consoleRole(u) ?? "");
+    coaches(u, athleteId) || roleCan(consoleRole(u), "wearables.epts.fetch");
 
   /** Why this viewer can't connect this athlete, or null. */
   const connectBlock = (u: User, athleteId: string): string | null => {
@@ -763,7 +763,7 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
         const mayManage =
           isGuardian(u, input.athleteId) ||
           (isSelf(u, input.athleteId) && !isMinor(athlete(input.athleteId).dateOfBirth, now())) ||
-          (EPTS_ADMIN_ROLES as readonly string[]).includes(consoleRole(u) ?? "");
+          roleCan(consoleRole(u), "wearables.epts.fetch");
         if (!mayManage)
           throw new ApiError(
             "permission_denied",

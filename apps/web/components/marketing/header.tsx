@@ -5,9 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { localePath, type Locale } from "@/lib/i18n/locale";
+import { ui } from "@/lib/i18n/ui";
 import type { NavigationDoc } from "@/lib/marketing/content";
 
 import { CtaLink } from "./cta-link";
+import { LanguageSwitch } from "./language-switch";
 import { MobileMenu } from "./mobile-menu";
 import { MegaMenu } from "./nav/mega-menu";
 import { linkFocus } from "./nav-utils";
@@ -62,14 +65,14 @@ function useHeaderVolt(pathname: string, menuOpen: boolean) {
   return !menuOpen && !others;
 }
 
-export function MarketingHeader({ nav }: { nav: NavigationDoc }) {
+export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: Locale }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const volt = useHeaderVolt(pathname, menuOpen);
   return (
     <header className="sticky top-0 z-40 border-b border-separator bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
-        <Link aria-label="Academorix home" className={cn("shrink-0", linkFocus)} href="/">
+        <Link aria-label={ui(locale).home} className={cn("shrink-0", linkFocus)} href={localePath("/", locale)}>
           <span className="block lg:max-xl:hidden">
             <Wordmark className="h-6 w-auto sm:h-7" title="Academorix" />
           </span>
@@ -86,6 +89,7 @@ export function MarketingHeader({ nav }: { nav: NavigationDoc }) {
         />
 
         <div className="ms-auto flex items-center gap-1 sm:gap-2">
+          <LanguageSwitch />
           <span className="lg:max-xl:hidden">
             <ThemeToggle />
           </span>

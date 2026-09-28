@@ -1,3 +1,4 @@
+import { consoleRolesWith } from "@academorix/iam";
 import type {
   AttendanceMark,
   AttendanceSheet,
@@ -85,10 +86,13 @@ import type {
   SessionMoveResult,
 } from "./scheduling";
 
+import type { AuditApi } from "./audit";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
 import type { SafetyApi } from "./safety";
 import type { StudioApi } from "./studio";
+import type { ArchiveApi } from "./archive";
+import type { SettingsApi } from "./settings";
 import type { TenancyApi } from "./tenancy";
 import type { WearablesClient } from "./wearables";
 
@@ -239,7 +243,8 @@ interface Idempotent {
   idempotencyKey: string;
 }
 
-export interface AcademorixClient extends NotificationsApi, TenancyApi, SafetyApi, CommerceApi, WearablesClient, StudioApi {
+export interface AcademorixClient
+  extends NotificationsApi, TenancyApi, SettingsApi, ArchiveApi, SafetyApi, CommerceApi, WearablesClient, StudioApi, AuditApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;
@@ -528,13 +533,7 @@ export interface AcademorixClient extends NotificationsApi, TenancyApi, SafetyAp
 // --- console read models --------------------------------------------------------
 
 /** Roles that may open the academy console (web dashboard). */
-export const CONSOLE_ROLES = [
-  "owner",
-  "admin",
-  "branch_manager",
-  "front_desk",
-  "finance",
-] as const satisfies readonly Role[];
+export const CONSOLE_ROLES = consoleRolesWith("console.access"); // @academorix/iam
 
 export interface AdminOverview {
   kpis: {
@@ -638,7 +637,7 @@ export interface AdminStaffRow {
 // --- console · structure & seasons (M1) ----------------------------------------------
 
 /** Console roles that may change structure, seasons and the sport overlay. */
-export const STRUCTURE_ADMIN_ROLES = ["owner", "admin"] as const satisfies readonly Role[];
+export const STRUCTURE_ADMIN_ROLES = consoleRolesWith("structure.edit"); // @academorix/iam
 
 export interface StructureTeam {
   team: Team;
@@ -752,32 +751,15 @@ export interface AdminSports {
 // --- athletes (M2) --------------------------------------------------------------------
 
 /** Console roles that may create and edit athletes, guardians, consents, documents and enrollments. */
-export const ATHLETE_WRITE_ROLES = [
-  "owner",
-  "admin",
-  "front_desk",
-] as const satisfies readonly Role[];
+export const ATHLETE_WRITE_ROLES = consoleRolesWith("athletes.create"); // @academorix/iam
 /** Console roles that may suspend, reactivate and archive athletes. */
-export const ATHLETE_STATUS_ROLES = [
-  "owner",
-  "admin",
-  "branch_manager",
-] as const satisfies readonly Role[];
+export const ATHLETE_STATUS_ROLES = consoleRolesWith("athletes.status"); // @academorix/iam
 /** Console roles that may request a transfer. */
-export const TRANSFER_REQUEST_ROLES = [
-  "owner",
-  "admin",
-  "branch_manager",
-  "front_desk",
-] as const satisfies readonly Role[];
+export const TRANSFER_REQUEST_ROLES = consoleRolesWith("transfers.request"); // @academorix/iam
 /** Console roles that approve, reject and complete transfers (the approval gate, §9.1). */
-export const TRANSFER_APPROVER_ROLES = [
-  "owner",
-  "admin",
-  "branch_manager",
-] as const satisfies readonly Role[];
+export const TRANSFER_APPROVER_ROLES = consoleRolesWith("transfers.approve"); // @academorix/iam
 /** Enrolling outside the age group (playing up) — owner/admin only. */
-export const AGE_OVERRIDE_ROLES = ["owner", "admin"] as const satisfies readonly Role[];
+export const AGE_OVERRIDE_ROLES = consoleRolesWith("athletes.override_age"); // @academorix/iam
 
 export type GuardianUser = Pick<User, "id" | "firstName" | "lastName" | "phone" | "email">;
 

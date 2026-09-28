@@ -1,0 +1,82 @@
+import type {
+  Account,
+  BusinessEntity,
+  BusinessEntityId,
+  BusinessEntityStatus,
+  BusinessEntityType,
+  BusinessType,
+  Id,
+} from "@academorix/domain";
+
+/*
+ * Account settings (`platform/tenancy` account + business entities, and per-scope settings
+ * values). ONE store behind the API: commerce resolves invoice issuers from the same
+ * business entities the console's Settings → Organization page edits, so a VAT number
+ * added there shows up on the next invoice.
+ *
+ * Reads are owner / admin only (the account and its legal entities are private to the
+ * people who run the business); writes carry an idempotency key like every write.
+ */
+
+export type AcademyStatus = "active" | "setup" | "suspended";
+
+/** An academy (tenant) under the caller's account, as the Organization page lists it. */
+export interface AccountAcademy {
+  id: Id<"tenant">;
+  slug: string;
+  name: string;
+  businessType: BusinessType;
+  /** Human label for `businessType` ("Multi-sport academy"). */
+  businessTypeLabel: string;
+  status: AcademyStatus;
+  brandColor: string;
+}
+
+/** Settings values for one settings page at one scope. */
+export type SettingsValues = Record<string, string | number | boolean | readonly string[] | null>;
+
+export interface BusinessEntityInput {
+  legalName: string;
+  country: string;
+  type: BusinessEntityType;
+  vatNumber: string | null;
+  crNumber: string | null;
+  address: string;
+}
+
+export type BusinessEntityPatch = Partial<Omit<BusinessEntity, "id" | "accountId">>;
+
+export interface SettingsApi {
+  /** `GET /account` — the account that owns the active academy. */
+  account(): Promise<Account>;
+  /** `PATCH /account` */
+  renameAccount(input: { idempotencyKey: string; name: string }): Promise<Account>;
+  /** `GET /account/entities` — every business entity, archived ones included. */
+  businessEntities(): Promise<readonly BusinessEntity[]>;
+  /** `POST /account/entities` */
+  createBusinessEntity(
+    input: { idempotencyKey: string } & BusinessEntityInput,
+  ): Promise<BusinessEntity>;
+  /** `PATCH /account/entities/:id` — also archives / restores through `status`. */
+  updateBusinessEntity(input: {
+    idempotencyKey: string;
+    id: BusinessEntityId;
+    patch: BusinessEntityPatch;
+  }): Promise<BusinessEntity>;
+  /** `PUT /account/entities/:id/status` */
+  setBusinessEntityStatus(input: {
+    idempotencyKey: string;
+    id: BusinessEntityId;
+    status: BusinessEntityStatus;
+  }): Promise<BusinessEntity>;
+  /** `GET /account/academies` */
+  accountAcademies(): Promise<readonly AccountAcademy[]>;
+  /** `GET /settings/:key` — `key` = `<scopeId|tenant>:<page>`. */
+  scopeSettings(key: string): Promise<SettingsValues>;
+  /** `PATCH /settings/:key` — merges `values` into the stored ones. */
+  saveScopeSettings(input: {
+    idempotencyKey: string;
+    key: string;
+    values: SettingsValues;
+  }): Promise<SettingsValues>;
+}

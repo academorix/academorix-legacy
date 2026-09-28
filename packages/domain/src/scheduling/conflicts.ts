@@ -298,8 +298,8 @@ export function ratioCheck(guard: RatioGuard): ConflictCheck {
 }
 
 /**
- * A simple max-athletes-per-coach guard — the fallback until safety's
- * `RatioRule` is wired in (and a test double for it).
+ * A simple max-athletes-per-coach guard — a test double. Production wiring uses safety's
+ * `safetyRatioGuard` (its `RatioRule`s through `checkRatio`).
  */
 export function simpleRatioGuard(maxPerCoach: number): RatioGuard {
   return {

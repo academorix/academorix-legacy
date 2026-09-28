@@ -1,5 +1,6 @@
 import type { FormField, FormValues } from "../crud/types";
 import type { ModuleId } from "../nav";
+import { isBranch } from "../tenancy/scope-picker";
 import { defineCreateFlow, type CreateFlowDefinition, type FlowTier } from "./types";
 
 /*
@@ -71,7 +72,9 @@ function stub(
             ? false
             : f.kind === "multiselect"
               ? []
-              : f.kind === "number" || f.kind === "money"
+              : f.kind === "scope" && f.multiple
+                ? []
+                : f.kind === "number" || f.kind === "money"
                 ? null
                 : "",
         ]),
@@ -83,138 +86,6 @@ function stub(
     })),
   });
 }
-
-// --- M2 Athletes -------------------------------------------------------------------------
-
-export const registerAthleteFlow = stub(
-  "m2.register-athlete",
-  "athletes",
-  "M2",
-  "focus",
-  "Register athlete",
-  "Register athlete",
-  true,
-  [
-    [
-      "athlete",
-      "Athlete",
-      [
-        text("firstName", "First name", true),
-        text("lastName", "Last name", true),
-        date("dateOfBirth", "Date of birth", true),
-        pick("gender", "Gender", ["Female", "Male"], true),
-      ],
-    ],
-    [
-      "guardians",
-      "Guardians & consents",
-      [
-        text("guardianName", "Primary guardian", true),
-        { name: "guardianEmail", label: "Guardian email", kind: "email", required: true },
-        { name: "guardianPhone", label: "Guardian phone", kind: "phone" },
-        toggle("consentPhoto", "Photo consent"),
-        toggle("consentMedical", "Emergency medical consent"),
-        toggle("consentTransport", "Transport consent"),
-      ],
-    ],
-    [
-      "documents",
-      "Documents",
-      [
-        pick("documentType", "Document", ["Passport", "National ID", "Birth certificate"]),
-        date("documentExpiry", "Expires on"),
-      ],
-    ],
-    [
-      "enrollment",
-      "Enrollment",
-      [
-        pick("season", "Season", ["2026/27"], true),
-        pick("team", "Team", ["Choose after eligibility check"], true),
-      ],
-    ],
-    [
-      "membership",
-      "Membership & first invoice",
-      [
-        pick("plan", "Membership plan", ["Monthly", "Termly", "Annual"], true),
-        money("firstInvoice", "First invoice"),
-        date("dueOn", "Due on"),
-      ],
-    ],
-  ],
-);
-export const transferFlow = stub(
-  "m2.transfer",
-  "transfers",
-  "M2",
-  "focus",
-  "Transfer athlete",
-  "Request transfer",
-  true,
-  [
-    ["from", "From", [text("athlete", "Athlete", true)]],
-    [
-      "to",
-      "To",
-      [
-        pick("toBranch", "Branch", ["Same branch"]),
-        text("toTeam", "Team", true),
-        date("effectiveOn", "Effective date", true),
-      ],
-    ],
-    [
-      "carry",
-      "What carries over",
-      [
-        toggle("carryMembership", "Keep membership"),
-        toggle("carryCredits", "Move session credits"),
-      ],
-    ],
-    ["approval", "Approval", [area("reason", "Reason")]],
-  ],
-);
-export const documentFlow = stub(
-  "m2.document",
-  "athletes",
-  "M2",
-  "drawer",
-  "Add document",
-  "Add document",
-  false,
-  [
-    [
-      "document",
-      "Document",
-      [
-        pick("type", "Type", ["Passport", "National ID", "Medical form"], true),
-        date("expiresOn", "Expires on"),
-      ],
-    ],
-  ],
-);
-export const guardianFlow = stub(
-  "m2.guardian",
-  "guardians",
-  "M2",
-  "drawer",
-  "Add guardian",
-  "Link guardian",
-  false,
-  [
-    [
-      "guardian",
-      "Guardian",
-      [
-        text("name", "Full name", true),
-        { name: "email", label: "Email", kind: "email", required: true },
-        { name: "phone", label: "Phone", kind: "phone" },
-        pick("relationship", "Relationship", ["Mother", "Father", "Guardian"], true),
-        toggle("isPayer", "Pays invoices"),
-      ],
-    ],
-  ],
-);
 
 // --- M3 Teams & Coaching -----------------------------------------------------------------
 
@@ -231,7 +102,10 @@ export const teamFlow = stub("m3.team", "teams", "M3", "focus", "New team", "Cre
   [
     "placement",
     "Branch & season",
-    [pick("branch", "Branch", ["Main branch"], true), pick("season", "Season", ["2026/27"], true)],
+    [
+      { name: "branch", label: "Branch", kind: "scope", required: true, allow: isBranch },
+      pick("season", "Season", ["2026/27"], true),
+    ],
   ],
   ["coaches", "Coaches", [text("headCoach", "Head coach"), text("assistant", "Assistant coach")]],
   [
@@ -310,91 +184,6 @@ export const offerFlow = stub(
   ],
 );
 
-// --- M5 Scheduling & Attendance --------------------------------------------------------------
-
-export const trainingScheduleFlow = stub(
-  "m5.training",
-  "events",
-  "M5",
-  "focus",
-  "Training schedule",
-  "Create schedule",
-  true,
-  [
-    ["team", "Team & venue", [text("team", "Team", true), text("venue", "Venue", true)]],
-    [
-      "recurrence",
-      "Recurrence",
-      [
-        pick("frequency", "Repeats", ["Weekly", "Twice weekly"], true),
-        date("from", "From", true),
-        date("until", "Until", true),
-        area("exceptions", "Exceptions (one date per line)"),
-      ],
-    ],
-    [
-      "invites",
-      "Invitations & reminders",
-      [
-        toggle("invite", "Invite the squad"),
-        pick("reminder", "Reminder", ["24 hours before", "2 hours before", "None"]),
-      ],
-    ],
-  ],
-);
-export const matchFlow = stub(
-  "m5.match",
-  "events",
-  "M11",
-  "focus",
-  "New match",
-  "Schedule match",
-  true,
-  [
-    [
-      "teams",
-      "Teams / opponent",
-      [text("team", "Our team", true), text("opponent", "Opponent", true)],
-    ],
-    [
-      "when",
-      "Date, venue, meet time",
-      [
-        { name: "kickoff", label: "Kick-off", kind: "datetime", required: true },
-        text("venue", "Venue", true),
-        { name: "meetAt", label: "Meet time", kind: "datetime" },
-      ],
-    ],
-    ["squad", "Squad", [area("squad", "Selected athletes")]],
-    [
-      "notify",
-      "Notify",
-      [toggle("notifyFamilies", "Notify families"), toggle("notifyCoaches", "Notify coaches")],
-    ],
-  ],
-);
-export const sessionFlow = stub(
-  "m5.session",
-  "events",
-  "M5",
-  "drawer",
-  "One-off session",
-  "Add session",
-  false,
-  [
-    [
-      "session",
-      "Session",
-      [
-        text("team", "Team", true),
-        { name: "startsAt", label: "Starts", kind: "datetime", required: true },
-        num("durationMin", "Duration (min)", 15),
-        text("venue", "Venue"),
-      ],
-    ],
-  ],
-);
-
 // --- M6 Billing & Payments -------------------------------------------------------------------
 
 export const invoiceFlow = stub(
@@ -416,25 +205,6 @@ export const invoiceFlow = stub(
     ],
   ],
 );
-export const refundFlow = stub(
-  "m6.refund",
-  "refunds",
-  "M6",
-  "focus",
-  "Refund or credit",
-  "Request refund",
-  true,
-  [
-    ["payment", "Payment", [text("payment", "Payment", true)]],
-    [
-      "amount",
-      "Amount",
-      [pick("kind", "Refund", ["Full", "Partial"], true), money("amount", "Amount")],
-    ],
-    ["reason", "Reason & approval", [area("reason", "Reason")]],
-  ],
-);
-
 // --- M7 Memberships ----------------------------------------------------------------------
 
 export const membershipPlanFlow = stub(
@@ -505,7 +275,7 @@ export const staffFlow = stub(
       "Role & branches",
       [
         pick("role", "Role", ["Head coach", "Coach", "Front desk", "Admin"], true),
-        text("branches", "Branches"),
+        { name: "branches", label: "Branches", kind: "scope", multiple: true, allow: isBranch },
       ],
     ],
     ["pay", "Pay", [money("rate", "Rate per session")]],
@@ -543,7 +313,7 @@ export const leaveFlow = stub(
   ],
 );
 
-// --- M9 Reception, M10 Communication, M11 Competition ------------------------------------------
+// --- M9 Reception, M11 Competition ------------------------------------------------------------
 
 export const visitorFlow = stub(
   "m9.visitor",
@@ -564,42 +334,6 @@ export const visitorFlow = stub(
         money("fee", "Fee"),
       ],
     ],
-  ],
-);
-export const announcementFlow = stub(
-  "m10.announcement",
-  "announcements",
-  "M10",
-  "focus",
-  "New announcement",
-  "Publish",
-  true,
-  [
-    [
-      "message",
-      "Message (EN/AR)",
-      [
-        text("titleEn", "Title (English)", true),
-        area("bodyEn", "Message (English)"),
-        text("titleAr", "Title (Arabic)"),
-        area("bodyAr", "Message (Arabic)"),
-      ],
-    ],
-    [
-      "audience",
-      "Audience",
-      [pick("audience", "Send to", ["Everyone", "A team", "A branch"], true)],
-    ],
-    [
-      "channels",
-      "Channels & schedule",
-      [
-        toggle("push", "Push"),
-        toggle("email", "Email"),
-        { name: "sendAt", label: "Send at", kind: "datetime" },
-      ],
-    ],
-    ["preview", "Preview"],
   ],
 );
 export const competitionFlow = stub(

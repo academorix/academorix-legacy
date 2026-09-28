@@ -14,6 +14,7 @@ import { useSearchParams } from "react-router";
 
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
+import { isBranch } from "../tenancy/scope-picker";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useBoard, useDraftPreview, useScheduleCommand } from "./data";
 import { ConflictList } from "./move-dialog";
@@ -31,6 +32,8 @@ import { formatClockRange, formatDay } from "./time";
 export interface NewSessionValues {
   [k: string]: unknown;
   idempotencyKey: string;
+  /** Branch the team list is narrowed to (ScopePicker; not sent). */
+  branchScopeId: string | null;
   teamId: string | null;
   kind: EventKind;
   title: string;
@@ -230,6 +233,7 @@ export function buildNewSessionFlow() {
       const team = prefill.team ? board.teams.find((t) => t.id === prefill.team) : undefined;
       return {
         idempotencyKey: crypto.randomUUID(),
+        branchScopeId: team?.branchScopeId ?? null,
         teamId: team?.id ?? null,
         kind: "training",
         title: "",
@@ -260,14 +264,24 @@ export function buildNewSessionFlow() {
       {
         id: "team",
         title: "Team",
-        fields: ({ board }) => [
+        fields: ({ board }, v) => [
+          {
+            name: "branchScopeId",
+            label: "Branch",
+            kind: "scope",
+            wide: true,
+            allow: isBranch,
+            description: "Narrows the teams below.",
+          },
           {
             name: "teamId",
             label: "Team",
             kind: "select",
             required: true,
             wide: true,
-            options: board.teams.map((t) => ({
+            options: board.teams
+              .filter((t) => !v.branchScopeId || t.branchScopeId === v.branchScopeId)
+              .map((t) => ({
               id: t.id,
               label: `${t.name} · ${board.branches.find((b) => b.scopeId === t.branchScopeId)?.name ?? ""} · ${t.rosterSize} athletes`,
             })),

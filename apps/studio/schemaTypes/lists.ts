@@ -13,7 +13,16 @@ export type ListOption = string | { title: string; value: string };
 export const ICONS: readonly string[] = ICON_KEYS;
 export const PICTOGRAM_NAMES: readonly string[] = Object.keys(PICTOGRAMS);
 
-export const PATTERNS = ["pitch", "lanes", "tennisCourt", "basketballCourt", "mat", "track", "floor", "grid"];
+export const PATTERNS = [
+  "pitch",
+  "lanes",
+  "tennisCourt",
+  "basketballCourt",
+  "mat",
+  "track",
+  "floor",
+  "grid",
+];
 export const TONES = [
   { title: "Default", value: "default" },
   { title: "Muted", value: "muted" },
@@ -29,7 +38,16 @@ export const PERSONAS = ["owner", "coach", "parent", "athlete"];
 export const PERSONA_PHONES = ["coach", "family", "athlete", "owner"];
 export const PERSONA_CONSOLES = ["overview", "schedule", "finance", "progress"];
 
-export const SPORT_TINTS = ["team", "aquatic", "individual", "combat", "community", "youth", "academic", "elite"];
+export const SPORT_TINTS = [
+  "team",
+  "aquatic",
+  "individual",
+  "combat",
+  "community",
+  "youth",
+  "academic",
+  "elite",
+];
 export const SPORT_HERO_VARIANTS = [
   "pitchDiagonal",
   "laneRipple",
@@ -39,7 +57,15 @@ export const SPORT_HERO_VARIANTS = [
   "apparatus",
   "trackCurve",
 ];
-export const SPORT_MOTIONS = ["ballArc", "ripple", "rally", "bounce", "beltStripe", "levelFill", "sprint"];
+export const SPORT_MOTIONS = [
+  "ballArc",
+  "ripple",
+  "rally",
+  "bounce",
+  "beltStripe",
+  "levelFill",
+  "sprint",
+];
 
 export const ASSISTANTS = ["coach", "owner", "athlete", "parent", "video"];
 export const CREDENTIAL_STATUSES = ["valid", "expiring", "expired"];
@@ -83,7 +109,14 @@ export const SOLUTION_MOCKUPS = [
   "passes",
 ];
 
-export const NAV_GROUP_LAYOUTS = ["feature", "tiles", "list", "numbered", "sportTiles", "helpTiles"];
+export const NAV_GROUP_LAYOUTS = [
+  "feature",
+  "tiles",
+  "list",
+  "numbered",
+  "sportTiles",
+  "helpTiles",
+];
 export const NAV_PREVIEW_KINDS = ["persona", "sport"];
 
 export const SPORT_STATUSES = [

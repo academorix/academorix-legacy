@@ -1,6 +1,5 @@
 import { isApiError, type CommerceBulkResult } from "@academorix/api";
 import {
-  commerceCan,
   formatMoney,
   type CaseOutcomeKind,
   type CasePriority,
@@ -27,6 +26,7 @@ import {
   Clock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
+import { roleCan } from "@academorix/iam";
 import { Button, Chip, toast, Tooltip } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 
@@ -64,10 +64,10 @@ export interface Allowed {
   reason: string;
 }
 
-/** Hide / disable what the console role can't do (mirrors the server's COMMERCE_PERMISSIONS). */
+/** Hide / disable what the console role can't do (iam's commerce permissions; the server decides). */
 export function useCommerceCan(permission: CommercePermission): Allowed {
   const { me } = useConsoleSession();
-  const can = commerceCan(me?.consoleRole ?? null, permission);
+  const can = roleCan(me?.consoleRole ?? null, permission); // @academorix/iam
   return { can, reason: can ? "" : `Your role can't ${PERMISSION_VERB[permission]}.` };
 }
 

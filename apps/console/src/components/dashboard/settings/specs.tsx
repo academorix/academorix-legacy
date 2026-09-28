@@ -2,7 +2,7 @@ import type { AdminStructure } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { SettingsValues } from "@/lib/fixture-settings";
+import type { SettingsValues } from "@academorix/api";
 
 import type { FormField, FormValues } from "../crud/types";
 import type { SettingsScope } from "./scope";
@@ -642,43 +642,6 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
               ],
             },
           })),
-      },
-    ],
-  },
-  safeguarding: {
-    id: "safeguarding",
-    title: "Safeguarding",
-    description: "Supervision ratios, pickup and the designated safeguarding lead.",
-    defaults: () => ({ ratioU8: 6, ratioU12: 10, ratioOlder: 15, pickup: "guardian_list" }),
-    cards: [
-      {
-        id: "ratios",
-        title: "Coach-to-athlete ratios",
-        helper: "Sessions over the ratio are flagged before they start.",
-        fields: () => [
-          num("ratioU8", "Under 8 — athletes per coach", 1),
-          num("ratioU12", "Under 12", 1),
-          num("ratioOlder", "12 and over", 1),
-        ],
-      },
-      {
-        id: "pickup",
-        title: "Pickup policy",
-        fields: () => [
-          pick("pickup", "Who may collect a child", [
-            ["guardian_list", "Guardians and named adults only"],
-            ["guardian_only", "Guardians only"],
-            ["self_12", "Guardians; 12+ may leave alone with consent"],
-          ]),
-        ],
-      },
-      {
-        id: "dsl",
-        title: "Designated safeguarding lead",
-        fields: () => [
-          text("dslName", "Name"),
-          { name: "dslPhone", label: "Phone", kind: "phone" },
-        ],
       },
     ],
   },

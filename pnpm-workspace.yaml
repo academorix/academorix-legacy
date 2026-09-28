@@ -1,6 +1,7 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "services"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:

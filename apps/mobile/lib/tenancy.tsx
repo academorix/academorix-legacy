@@ -1,7 +1,8 @@
 import { useSwitchTenant, useTenancy } from "@academorix/api/react";
+import { grantsFromMe, subjectFromMe, tenancyPermissionCheck } from "@academorix/iam";
 import { TenantProvider, type ScopeStorage } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 
 import { useSession } from "./session";
 
@@ -23,11 +24,18 @@ const storage: ScopeStorage = {
 };
 
 export function AppTenancy({ children }: { children: ReactNode }) {
-  const { status } = useSession();
+  const { status, me } = useSession();
+  // `useCan(permission, scope)` answered by @academorix/iam over the session's grants
+  // (presentation only — the server re-checks every request).
+  const can = useMemo(
+    () => tenancyPermissionCheck(() => (me ? { grants: grantsFromMe(me), subject: subjectFromMe(me) } : null)),
+    [me],
+  );
   const tenancy = useTenancy(status === "signedIn");
   const switcher = useSwitchTenant();
   return (
     <TenantProvider
+      can={can}
       snapshot={status === "signedIn" ? tenancy.data : undefined}
       storage={storage}
       onSwitchTenant={(tenantId) => switcher.mutateAsync({ tenantId })}

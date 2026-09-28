@@ -1,28 +1,11 @@
 
-import { currencyExponent } from "@academorix/domain";
-import {
-  Button,
-  Calendar,
-  Checkbox,
-  CheckboxGroup,
-  DateField,
-  DatePicker,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  ListBox,
-  NumberField,
-  Select,
-  Switch,
-  TextArea,
-  TextField,
-} from "@heroui/react";
-import { parseDate } from "@internationalized/date";
+import type { FieldDef } from "@academorix/forms";
+import { FieldControl } from "@academorix/forms/web";
 import { useEffect, useMemo, useState } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
+import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -150,7 +133,11 @@ export function ResourceForm<V extends FormValues>({
           {fields.map((f) => (
             <div
               key={f.name}
-              className={f.wide || f.kind === "textarea" || f.kind === "multiselect" ? "sm:col-span-2" : undefined}
+              className={
+                f.wide || f.kind === "textarea" || f.kind === "multiselect" || (f.kind === "scope" && f.multiple)
+                  ? "sm:col-span-2"
+                  : undefined
+              }
               data-field={f.name}
             >
               <Field
@@ -168,6 +155,11 @@ export function ResourceForm<V extends FormValues>({
   );
 }
 
+/**
+ * One coded field. Rendering lives in `@academorix/forms/web` (HeroUI v3) so the console,
+ * the landing and every create flow share one set of controls; the console supplies its
+ * scope-tree picker through the adapter's `scope` slot.
+ */
 export function Field<V extends FormValues>({
   field: f,
   value,
@@ -181,244 +173,30 @@ export function Field<V extends FormValues>({
   onChange: (v: FieldValue) => void;
   onBlur: () => void;
 }) {
-  const invalid = Boolean(error);
-  const help = f.description ? <Description>{f.description}</Description> : null;
-  const err = <FieldError>{error}</FieldError>;
-
-  switch (f.kind) {
-    case "text":
-    case "email":
-    case "phone":
-      return (
-        <TextField
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          type={f.kind === "phone" ? "tel" : f.kind}
-          value={typeof value === "string" ? value : ""}
-          onBlur={onBlur}
-          onChange={onChange}
-        >
-          <Label>{f.label}</Label>
-          <Input className="w-full" placeholder={f.placeholder} />
-          {help}
-          {err}
-        </TextField>
-      );
-    case "datetime":
-      return (
-        <TextField
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          type="datetime-local"
-          value={typeof value === "string" ? value : ""}
-          onBlur={onBlur}
-          onChange={onChange}
-        >
-          <Label>{f.label}</Label>
-          <Input className="w-full" />
-          {help}
-          {err}
-        </TextField>
-      );
-    case "textarea":
-      return (
-        <TextField
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          value={typeof value === "string" ? value : ""}
-          onBlur={onBlur}
-          onChange={onChange}
-        >
-          <Label>{f.label}</Label>
-          <TextArea className="w-full" placeholder={f.placeholder} rows={4} />
-          {help}
-          {err}
-        </TextField>
-      );
-    case "select":
-      return (
-        <Select
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          placeholder={f.placeholder ?? "Choose…"}
-          value={typeof value === "string" && value ? value : null}
-          onBlur={onBlur}
-          onChange={(k) => onChange(k === null ? null : String(k))}
-        >
-          <Label>{f.label}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          {help}
-          {err}
-          <Select.Popover>
-            <ListBox>
-              {f.options.map((o) => (
-                <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-                  {o.label}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
-      );
-    case "multiselect":
-      return (
-        <CheckboxGroup
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          value={Array.isArray(value) ? [...value] : []}
-          onBlur={onBlur}
-          onChange={(v) => onChange(v)}
-        >
-          <Label>{f.label}</Label>
-          {help}
-          <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {f.options.map((o) => (
-              <Checkbox key={o.id} value={o.id}>
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  {o.label}
-                </Checkbox.Content>
-              </Checkbox>
-            ))}
-          </div>
-          {err}
-        </CheckboxGroup>
-      );
-    case "date": {
-      let parsed = null;
-      try {
-        parsed = typeof value === "string" && value ? parseDate(value) : null;
-      } catch {
-        parsed = null;
-      }
-      return (
-        <DatePicker
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          value={parsed}
-          onBlur={onBlur}
-          onChange={(d) => onChange(d ? d.toString() : null)}
-        >
-          <Label>{f.label}</Label>
-          <DateField.Group fullWidth>
-            <DateField.Input>
-              {(segment) => <DateField.Segment segment={segment} />}
-            </DateField.Input>
-            <DateField.Suffix>
-              <DatePicker.Trigger>
-                <DatePicker.TriggerIndicator />
-              </DatePicker.Trigger>
-            </DateField.Suffix>
-          </DateField.Group>
-          {help}
-          {err}
-          <DatePicker.Popover>
-            <Calendar aria-label={f.label}>
-              <Calendar.Header>
-                <Calendar.YearPickerTrigger>
-                  <Calendar.YearPickerTriggerHeading />
-                  <Calendar.YearPickerTriggerIndicator />
-                </Calendar.YearPickerTrigger>
-                <Calendar.NavButton slot="previous" />
-                <Calendar.NavButton slot="next" />
-              </Calendar.Header>
-              <Calendar.Grid>
-                <Calendar.GridHeader>
-                  {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
-                </Calendar.GridHeader>
-                <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
-              </Calendar.Grid>
-              <Calendar.YearPickerGrid>
-                <Calendar.YearPickerGridBody>
-                  {({ year }) => <Calendar.YearPickerCell year={year} />}
-                </Calendar.YearPickerGridBody>
-              </Calendar.YearPickerGrid>
-            </Calendar>
-          </DatePicker.Popover>
-        </DatePicker>
-      );
-    }
-    case "number":
-      return (
-        <NumberField
-          className="w-full"
-          isInvalid={invalid}
-          isRequired={f.required}
-          maxValue={f.max}
-          minValue={f.min}
-          name={f.name}
-          value={typeof value === "number" ? value : NaN}
-          onBlur={onBlur}
-          onChange={(n) => onChange(Number.isNaN(n) ? null : n)}
-        >
-          <Label>{f.label}</Label>
-          <NumberField.Group>
-            <NumberField.DecrementButton />
-            <NumberField.Input className="w-full" />
-            <NumberField.IncrementButton />
-          </NumberField.Group>
-          {help}
-          {err}
-        </NumberField>
-      );
-    case "money": {
-      const exp = currencyExponent(f.currency);
-      return (
-        <NumberField
-          className="w-full"
-          formatOptions={{ style: "currency", currency: f.currency }}
-          isInvalid={invalid}
-          isRequired={f.required}
-          minValue={0}
-          name={f.name}
-          step={1 / 10 ** exp}
-          value={typeof value === "number" ? value / 10 ** exp : NaN}
-          onBlur={onBlur}
-          // Stored as integer minor units — never a float.
-          onChange={(n) => onChange(Number.isNaN(n) ? null : Math.round(n * 10 ** exp))}
-        >
-          <Label>{f.label}</Label>
-          <NumberField.Group>
-            <NumberField.Input className="w-full" />
-          </NumberField.Group>
-          {help}
-          {err}
-        </NumberField>
-      );
-    }
-    case "switch":
-      return (
-        <Switch
-          isSelected={value === true}
-          name={f.name}
-          onBlur={onBlur}
-          onChange={(on) => onChange(on)}
-        >
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content>
-            <Label>{f.label}</Label>
-            {help}
-          </Switch.Content>
-        </Switch>
-      );
-  }
+  return (
+    <FieldControl
+      error={error}
+      field={f as unknown as FieldDef<any>}
+      slots={{
+        scope: () =>
+          f.kind === "scope" ? (
+            <ScopeField
+              allow={f.allow}
+              description={f.description}
+              errorMessage={error}
+              isRequired={f.required}
+              label={f.label}
+              multiple={f.multiple}
+              name={f.name}
+              value={value as string | readonly string[] | null}
+              onBlur={onBlur}
+              onChange={onChange}
+            />
+          ) : null,
+      }}
+      value={value}
+      onBlur={onBlur}
+      onChange={(v) => onChange(v as FieldValue)}
+    />
+  );
 }

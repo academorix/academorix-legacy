@@ -15,6 +15,7 @@ import {
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { RowsSkeleton } from "@/components/dashboard/ui";
+import { ConsoleAnalytics } from "@/lib/analytics";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { ConsoleTenancy } from "@/lib/tenancy";
 
@@ -29,9 +30,11 @@ export function AppRoot() {
   const navigate = useNavigate();
   return (
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
-      <ConsoleSessionProvider>
-        <Outlet />
-      </ConsoleSessionProvider>
+      <ConsoleAnalytics>
+        <ConsoleSessionProvider>
+          <Outlet />
+        </ConsoleSessionProvider>
+      </ConsoleAnalytics>
     </AriaRouterProvider>
   );
 }

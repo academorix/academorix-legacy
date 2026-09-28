@@ -1,5 +1,9 @@
 # Academorix: status, gap analysis and master checklist
 
+> **Backend decision (2026-09-28, user):** Encore.ts + **MikroORM v6** + Postgres (in-region, e.g. AWS me-central-1). One Encore app in `services/`. Better Auth runs inside identity. Tenant isolation is `withTenant` / `withScope` + RLS ENABLE + FORCE. Standalone Academorix conventions; no Basalt / Figentra rules. MikroORM `defineEntity` (no decorators) + a global tenant/scope filter on top of RLS. No Supabase, no Drizzle.
+
+> The next batch of work, queued to start when Phase 1 finishes, is in `PHASE2.md`.
+
 As of 2026-09-28. This file is the roll-up. `TASKLIST.md` holds the per-module detail, and `TASKS.md` holds each agent's delivery log.
 
 Legend: ✅ done and verified · 🟡 built on fixtures / partially verified · ⬜ not started · 🔒 needs a human (account, secret, decision).
@@ -8,17 +12,17 @@ Legend: ✅ done and verified · 🟡 built on fixtures / partially verified · 
 
 ## 1. Where every surface stands
 
-| Surface                        | Stack                                                                  | State   | Honest summary                                                                                                                                                                                                                                                                                                                       |
-| ------------------------------ | ---------------------------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Mobile** (`apps/mobile`)     | Expo SDK 57, HeroUI Native (+Pro), Uniwind Pro, Expo Router NativeTabs | 🟡      | Feature-rich on **fixtures**. Three role-aware personas, about 90 screens. It runs on the iPhone 17 Pro simulator dev build. Not yet built:<br>• a real backend and real auth;<br>• the native modules camera, push, calendar, Stripe, Skia and view-shot;<br>• EAS builds and store listings;<br>• Arabic/RTL;<br>• offline sync.   |
-| **Console** (`apps/console`)   | Vite + React Router 7 + Refine + HeroUI Pro, PWA                       | 🟡      | About 145 components. Refine runs on our fixture data provider. It has:<br>• the drawer system and stepped create flows;<br>• Shopify-style settings;<br>• every module's pages.<br><br>It's partly clicked through as owner and front desk. The ~1 MB UI chunk needs splitting. There's no real auth, no deploy and no Tauri shell. |
-| **Landing** (`apps/web`)       | Next 16 + Sanity (next-sanity 11), OG/JSON-LD                          | 🟡      | Its 71 pages build and read **live Sanity content** (42 docs published), with a local fallback. Not yet done:<br>• the Arabic routes;<br>• real forms (waitlist, demo, DPA are client-only);<br>• analytics and consent;<br>• the revalidate webhook;<br>• the deploy;<br>• the rename to `apps/landing`.                            |
-| **Studio** (`apps/studio`)     | Sanity Studio **v4.22** (maintenance line; v6 is current)              | 🟡      | It has 7 document types and 62 section types, EN/AR, Presentation and typegen, and it runs locally. It is **not deployed**, because `sanity deploy` hasn't been run. The Sanity v6 upgrade is still to decide.                                                                                                                       |
-| **Domain** (`packages/domain`) | TypeScript, zod, rrule                                                 | ✅      | 328 tests. It holds the rules for every module: athletes, scopes, scheduling, safety, notifications, commerce ledger, player cards, studio, wearables.                                                                                                                                                                               |
-| **API** (`packages/api`)       | Client contract + **fixture adapter** + React Query hooks              | 🟡      | 170 tests. The contract is complete for the fixture world. There is **no real transport**: no Encore client, HTTP adapter or auth headers.                                                                                                                                                                                           |
-| **Other packages**             | `brand`, `tenancy`, `footbar`, `emails`                                | ✅ / 🟡 | The tenancy package (10 tests), Footbar client (33) and React Email (9) are done. `iam`, `identity`, `audit`, `forms`, `analytics` and `i18n` **don't exist yet**.                                                                                                                                                                   |
-| **Backend**                    | none                                                                   | ⬜      | Everything above runs on fixtures. This is the biggest remaining block.                                                                                                                                                                                                                                                              |
-| **Repo hygiene**               | pnpm + Turbo                                                           | ⬜      | Missing:<br>• **Git commits:** there are none at all.<br>• **Lint/format:** no oxlint, oxfmt, lefthook or changesets.<br>• **CI:** none.<br>• **Remote:** none.<br><br>`verify` is typecheck + test only.                                                                                                                            |
+| Surface                        | Stack                                                                  | State   | Honest summary                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------------ | ---------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Mobile** (`apps/mobile`)     | Expo SDK 57, HeroUI Native (+Pro), Uniwind Pro, Expo Router NativeTabs | 🟡      | Feature-rich on **fixtures**. Three role-aware personas, about 90 screens. It runs on the iPhone 17 Pro simulator dev build. Not yet built:<br>• a real backend and real auth;<br>• the native modules camera, push, calendar, Stripe, Skia and view-shot;<br>• EAS builds and store listings;<br>• Arabic/RTL;<br>• offline sync.                                                                                                        |
+| **Console** (`apps/console`)   | Vite + React Router 7 + Refine + HeroUI Pro, PWA                       | 🟡      | About 145 components. Refine runs on our fixture data provider. It has:<br>• the drawer system and stepped create flows;<br>• Shopify-style settings;<br>• every module's pages.<br><br>It's partly clicked through as owner and front desk. The ~1 MB UI chunk needs splitting. There's no real auth, no deploy and no Tauri shell.                                                                                                      |
+| **Landing** (`apps/web`)       | Next 16 + Sanity (next-sanity 13), OG/JSON-LD                          | 🟡      | Its 71 pages build and read **live Sanity content** (42 docs published), with a local fallback. `/ar` (RTL, Arabic fonts, hreflang) and the three form endpoints landed 2026-09-28. Not yet done:<br>• Arabic body copy (headings only; pages show "translation pending");<br>• the `ResendApiKey` secret on the deployment;<br>• analytics and consent;<br>• the revalidate webhook;<br>• the deploy;<br>• the rename to `apps/landing`. |
+| **Studio** (`apps/studio`)     | Sanity Studio **v6.16** (upgraded 2026-09-28)                          | 🟡      | It has 7 document types and 62 section types, EN/AR, Presentation and typegen, and it runs locally. It is **not deployed**, because `sanity deploy` hasn't been run. Upgraded to Sanity v6 on 2026-09-28; the translation-link data migration 🔒 is a human step (studio README).                                                                                                                                                         |
+| **Domain** (`packages/domain`) | TypeScript, zod, rrule                                                 | ✅      | 328 tests. It holds the rules for every module: athletes, scopes, scheduling, safety, notifications, commerce ledger, player cards, studio, wearables.                                                                                                                                                                                                                                                                                    |
+| **API** (`packages/api`)       | Client contract + **fixture adapter** + React Query hooks              | 🟡      | 170 tests. The contract is complete for the fixture world. There is **no real transport**: no Encore client, HTTP adapter or auth headers.                                                                                                                                                                                                                                                                                                |
+| **Other packages**             | `brand`, `tenancy`, `footbar`, `emails`                                | ✅ / 🟡 | The tenancy package (10 tests), Footbar client (33) and React Email (9) are done. `forms` (19 tests) and `analytics` (23 tests) landed 2026-09-28; `iam`, `identity`, `audit` and `i18n` are in progress.                                                                                                                                                                                                                                 |
+| **Backend**                    | none                                                                   | ⬜      | Everything above runs on fixtures. This is the biggest remaining block.                                                                                                                                                                                                                                                                                                                                                                   |
+| **Repo hygiene**               | pnpm + Turbo                                                           | ⬜      | Missing:<br>• **Git commits:** there are none at all.<br>• **Lint/format:** no oxlint, oxfmt, lefthook or changesets.<br>• **CI:** none.<br>• **Remote:** none.<br><br>`verify` is typecheck + test only.                                                                                                                                                                                                                                 |
 
 ---
 
@@ -70,10 +74,10 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
   - `@shopify/react-native-skia`: board renderer.
   - `expo-local-authentication`: Face ID.
   - `expo-web-browser`: Footbar OAuth.
-- **Arabic / RTL** ⬜: `packages/i18n`, `I18nManager` + reload, logical styles, Hijri option, Arabic fonts.
+- **Arabic / RTL** 🟡: `packages/i18n` ✅, `I18nManager` + reload prompt ✅, tabs / headers / Settings (language + digits rows) translated ✅. Still to do: screens beyond the shell, logical-style audit of screens, Arabic fonts, a Hijri toggle in Settings.
 - **Offline** ⬜: attendance + RSVP mutation queue with idempotency keys and a conflict inbox (no sync engine).
-- **Analytics** ⬜: PostHog RN, typed event catalog, `<Trackable>`, consent, masked replay (off on medical and safeguarding screens).
-- **Forms** ⬜: `packages/forms` (zod + native field adapter) replacing ad-hoc forms; a native date/time picker.
+- **Analytics** 🟡: typed event catalog, `<Trackable>`, screen views, RSVP / pay events done (debug adapter). Left: PostHog RN native SDK + a native consent sheet; masked replay on native.
+- **Forms** 🟡: `packages/forms` native adapter done; pickup-person sheet ported. Left: port the other ad-hoc forms; a native date/time picker.
 - **Quality** ⬜:
   - device QA on all personas and light mode;
   - accessibility (VoiceOver, dynamic type);
@@ -99,9 +103,9 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 - **Backend wiring** 🔒⬜:
   - a Refine data provider over the HTTP client;
   - `authProvider` on Better Auth (cookie session);
-  - `accessControlProvider` from `@academorix/iam`;
-  - audit log + History tabs from `@academorix/audit`.
-- **Integration fixes** ⬜:
+  - ✅ `accessControlProvider` from `@academorix/iam` (done on fixtures, 2026-09-28);
+  - ✅ audit log + History tabs from `@academorix/audit` (done on fixtures, 2026-09-28).
+- **Integration fixes** ✅ (agent-console-fixes, 2026-09-28 — TASKS.md "Console integration fixes"):
   - merge the duplicate business-entity stores (console `fixture-settings.ts` vs API fixture);
   - remove the duplicate Finance "Refunds";
   - delete the dead `flows/stubs.ts` entries (M2, M10 announcement) and the unreachable safeguarding spec;
@@ -109,7 +113,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
   - make the Agenda "now" line use academy time;
   - wire `ScopePicker` into every create flow;
   - make the `archive` API real (delete/bulk delete).
-- **Performance** ⬜: split the ~1 MB `ui-kit` chunk and audit route-level lazy loading.
+- **Performance** ✅: `ui-kit` split (1.39 MB → 135 KB kit + `aria` 727 KB + `aria-components` 140 KB + `intl` 39 KB; HeroUI Pro per component group, `pro-agenda` loads with Schedule only); routes were already `lazy()` per page. A performance budget in CI is still ⬜.
 - **Known limitation** ⬜: only one `useBlocker` can be active at a time (a dirty settings page plus a dirty drawer).
 - **Click-through QA** ⬜:
   - DSL case queue (reem@);
@@ -119,9 +123,9 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
   - transfer flow;
   - bulk actions;
   - commerce forms;
-  - 375px on every page.
-- **Analytics** ⬜: PostHog web + `<Trackable>` + consent.
-- **i18n** ⬜: Arabic/RTL for the console.
+  - 375px on every page — 🟡 10 key pages checked at 375px, no horizontal overflow (Overview, Athletes, Schedule, Safeguarding, Orders, Refunds, Wallets, Announcements, Organization, Finance). The overlay flows above still need a visible-browser pass: the shared Browser pane was hidden (no frames → drawers never mount) and the Chrome extension was offline.
+- **Analytics** ✅: PostHog web (after consent) + nav / CreateFlow step tracking + consent banner; `VITE_POSTHOG_KEY` to be set by a human.
+- **i18n** 🟡: shell, nav, settings sidebar and ⌘K palette are translated; the user menu switches language (sets `<html lang dir>`) and digits. Module screens still use English literals.
 - **Desktop** ⬜: Tauri v2 shell, auto-update, code signing 🔒.
 - **Deploy** 🔒⬜:
   - Workers static assets with the SPA fallback;
@@ -131,20 +135,20 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 ## 5. Remaining work: landing and Studio
 
 - **Landing:**
-  - Arabic routes (`/ar`), wired to the EN/AR documents;
-  - form endpoints (waitlist, demo, DPA) → backend + Resend;
+  - ~~Arabic routes (`/ar`), wired to the EN/AR documents~~ ✅ (import `seed/landing-ar.ndjson` 🔒; Arabic body copy);
+  - ~~form endpoints (waitlist, demo, DPA)~~ ✅ Next route handlers + Resend (set `ResendApiKey` 🔒; shared rate limit before launch);
   - GA4 + Search Console + consent banner;
   - revalidate webhook 🔒 (`SANITY_REVALIDATE_SECRET`);
   - draft mode 🔒 (`SANITY_API_READ_TOKEN`);
-  - move `/features` and `/demo` onto the page builder;
-  - delete the unused `audiences.tsx` / `testimonials.tsx`;
+  - ~~move `/features` and `/demo` onto the page builder~~ ✅;
+  - ~~delete the unused `audiences.tsx` / `testimonials.tsx`~~ ✅;
   - rename `apps/web` → `apps/landing`;
   - legal texts (lawyer) 🔒;
   - confirm pricing (36 TODO markers) 🔒;
   - real testimonials and logos 🔒.
 - **Studio:**
   - `npx sanity deploy` 🔒;
-  - decide the **v4 → v6 upgrade** (studio, next-sanity, doc-i18n move together);
+  - ~~decide the **v4 → v6 upgrade**~~ — done 2026-09-28 (agent-sanity-v6); 🔒 run the `translation-metadata-language-field` migration before editors use the Translations menu;
   - roles for the marketing team;
   - the academy public-site content model (Refine `sanityDataProvider` via the backend; write token stays server-side).
 
@@ -172,6 +176,8 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
    - Lighthouse / Core Web Vitals on the landing;
    - an `expo-doctor` check on mobile.
 
+**Status (2026-09-28, agent-tooling):** written as GitHub Actions in `.github/workflows/` (`verify.yml`, `preview.yml`, `release.yml`) with a GitLab port guide in `ci/README.md`. Secrets by name only, fetched from Infisical `/ci` via OIDC (`.github/actions/vault-secrets`); every deploy step skips while its secret is absent. Landing: `@opennextjs/cloudflare` + `apps/web/wrangler.jsonc` (no ISR cache yet). Mobile: `eas.json` profiles development / preview / production with matching channels. Guards live: `pnpm audit`, console bundle budget (`pnpm budget:console`, gzip 1372.6 KiB total / 400.7 KiB largest chunk, budget +10%), `expo-doctor` (1 finding: duplicate `react` 19.2.3 vs 19.3.0). Licence check and Lighthouse not yet.
+
 ---
 
 ## 7. Master checklist (merged with everything pending)
@@ -180,7 +186,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 - [ ] **First git commit** (the repo has none) + choose a remote (GitHub/GitLab)
 - [ ] Revoke the two Sanity tokens printed at project creation; create a read token + revalidate secret and set them on the landing deployment
-- [ ] `npx sanity deploy` (Studio), and decide Sanity v4 → v6
+- [ ] `npx sanity deploy` (Studio) — Sanity v6 upgrade done 2026-09-28; run the translation-metadata migration first
 - [ ] Cloudflare account + go-ahead for the first deploys; the `academorix.app` domain
 - [ ] Apple Developer + Google Play accounts; the Expo (EAS) account
 - [ ] Footbar developer app (scope `read_from_trackers`); store the client secret in the vault; register the academy fleet; choose the tier (Starter)
@@ -192,10 +198,14 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Platform
 
-- [ ] Repo tooling: oxlint + oxfmt + lefthook + changesets; `verify` = fmt + lint + typecheck + test + build
-- [ ] CI pipeline (§6) + Turbo remote cache
+- [x] Repo tooling: oxlint + oxfmt + lefthook + changesets; `verify` = fmt + lint + typecheck + test + build (`verify:fast` = typecheck + test). Repo-wide `pnpm format` pass still pending (lead, after agents finish); 34 lint errors open
+- [~] CI pipeline (§6) + Turbo remote cache — GitHub Actions written (`verify` / `preview` / `release`, `ci/README.md` for GitLab); waits on 🔒 host choice + vault OIDC wiring
 - [ ] `packages/identity`, `packages/iam`, `packages/audit` (§2)
-- [ ] `packages/forms`, `packages/analytics`, `packages/i18n`, `packages/api-react` split, `packages/config`
+  - [x] `packages/iam` — catalog, roles, scoped grants, `check`/`explain`, Refine + React adapters, console parity, Users & access page (agent-iam, 2026-09-28)
+  - [x] `packages/identity` — core contract + policy, Better Auth adapter (web cookie / Expo bearer), fixture adapter, `BiometricGate` (no-op), server sketch; console sign-in + mobile session wired (fixture mode), 29 tests (agent-identity, 2026-09-28)
+  - [x] `packages/audit` — typed action catalog (`defineAuditActions`), `AuditEvent`, field classification + redaction (reveal via `audit.reveal_pii` / `audit.reveal_special`), before/after diffs, SHA-256 hash chain + `verifyChain`, cursor query model, retention classes, access-log projection onto safety's `AccessLogEntry`; 23 tests. Fixture `recordAudit()` on athletes / billing / structure / safety / settings writes; console `/settings/audit` + `<HistoryTab>` on athlete, order, invoice, season, branch (agent-audit, 2026-09-28)
+- [x] `packages/i18n` (agent-i18n)
+- [ ] `packages/forms`, `packages/analytics`, `packages/api-react` split, `packages/config`
 - [ ] Backend (Stage 4): identity, iam, audit, tenancy, academy (all modules), payments ledger, notifications (Resend/push), footbar integration (OAuth callback, encrypted token store, webhook), calendar sync, files/object storage. Two-layer tenant isolation (app + RLS FORCE) with isolation tests.
 - [ ] HTTP API client + swap the fixture adapter on mobile and console
 - [ ] Feature flags + plan entitlements per tenant
@@ -211,16 +221,18 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Console
 
-- [ ] Integration fixes (§4), `ScopePicker` everywhere, archive API
-- [ ] Real auth / IAM / audit providers; History tabs
-- [ ] Chunk split, performance budget
+- [x] Integration fixes (§4), `ScopePicker` everywhere, archive API
+- [ ] Real auth / IAM / audit providers; History tabs ✅ on fixtures (agent-audit)
+- [x] Chunk split — [ ] performance budget
 - [ ] Full click-through QA (owner, front desk, coach, DSL) at desktop + 375px
 - [ ] Arabic/RTL; PostHog; Tauri desktop; deploy + wildcard subdomains
 
 ### Landing + Studio
 
-- [ ] `/ar` routes; form endpoints; GA4/consent; revalidate webhook; draft mode
-- [ ] `/features` + `/demo` onto the page builder; delete unused components; rename to `apps/landing`
+- [x] `/ar` routes; form endpoints (agent-landing, 2026-09-28)
+- [ ] GA4/consent; revalidate webhook; draft mode
+- [x] `/features` + `/demo` onto the page builder; delete unused components (agent-landing, 2026-09-28)
+- [ ] rename to `apps/landing`
 - [ ] Studio deploy; marketing roles; academy public-site model + console "Website" section
 
 ### Modules still open (detail in TASKLIST.md)

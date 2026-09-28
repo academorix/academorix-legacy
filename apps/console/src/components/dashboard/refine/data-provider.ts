@@ -1,5 +1,14 @@
-import { newIdempotencyKey, type AcademorixClient, type AdminAthleteQuery } from "@academorix/api";
-import type { Id, InvoiceStatus, MembershipStatus, SportKey } from "@academorix/domain";
+import {
+  ARCHIVE_REASON_REQUIRED,
+  isArchivable,
+  newIdempotencyKey,
+  type AcademorixClient,
+  type AdminAthleteQuery,
+  type BusinessEntityInput,
+  type BusinessEntityPatch,
+  type SettingsValues,
+} from "@academorix/api";
+import type { BusinessEntityId, Id, InvoiceStatus, MembershipStatus, SportKey } from "@academorix/domain";
 import type {
   BaseRecord,
   CrudFilter,
@@ -12,7 +21,6 @@ import type {
   Pagination,
 } from "@refinedev/core";
 
-import { fixtureSettings, type SettingsValues } from "@/lib/fixture-settings";
 import { activeScope } from "@/lib/tenancy";
 
 import { mapped } from "./http-error";
@@ -212,29 +220,30 @@ const HANDLERS: Readonly<Record<string, ResourceHandler>> = {
     },
   },
 
-  // --- settings (console fixture adapter until identity / tenancy / billing serve them) ---
+  // --- settings (API: account, business entities, academies, scope settings) ---
   account: {
-    one: () => fixtureSettings.account(),
-    update: (_api, _id, vars: { name: string }) => fixtureSettings.renameAccount(vars.name),
+    one: (api) => api.account(),
+    update: (api, _id, vars: { name: string }, key) =>
+      api.renameAccount({ idempotencyKey: key, name: vars.name }),
   },
   "business-entities": {
-    async list() {
-      return { rows: await fixtureSettings.entities() };
+    async list(api) {
+      return { rows: await api.businessEntities() };
     },
-    create: (_api, vars: Parameters<typeof fixtureSettings.createEntity>[0]) => fixtureSettings.createEntity(vars),
-    update: (_api, id, vars: Parameters<typeof fixtureSettings.updateEntity>[1]) =>
-      fixtureSettings.updateEntity(id, vars),
+    create: (api, vars: BusinessEntityInput, key) => api.createBusinessEntity({ idempotencyKey: key, ...vars }),
+    update: (api, id, vars: BusinessEntityPatch, key) =>
+      api.updateBusinessEntity({ idempotencyKey: key, id: id as BusinessEntityId, patch: vars }),
   },
   academies: {
-    async list() {
-      return { rows: await fixtureSettings.academies() };
+    async list(api) {
+      return { rows: await api.accountAcademies() };
     },
   },
   "scope-settings": {
-    one: async (_api, id) => ({ id, values: await fixtureSettings.settings(id) }),
-    update: async (_api, id, vars: { values: SettingsValues }) => ({
+    one: async (api, id) => ({ id, values: await api.scopeSettings(id) }),
+    update: async (api, id, vars: { values: SettingsValues }, key) => ({
       id,
-      values: await fixtureSettings.saveSettings(id, vars.values),
+      values: await api.saveScopeSettings({ idempotencyKey: key, key: id, values: vars.values }),
     }),
   },
 };
@@ -319,7 +328,7 @@ const handlerFor = (resource: string): ResourceHandler => {
 const unsupported = (resource: string, op: string) => ({
   statusCode: 501,
   code: "unavailable",
-  message: `${op} for ${resource} arrives with its module.`,
+  message: `${op} isn't available for ${resource}.`,
 });
 
 // --- custom (non-list reads and one-off commands) ------------------------------------
@@ -346,6 +355,16 @@ const CUSTOM: Readonly<Record<string, CustomRoute>> = {
 };
 
 export function createDataProvider(api: AcademorixClient): DataProvider {
+  const archive = async (resource: string, ids: string[], meta?: MetaQuery) => {
+    if (!isArchivable(resource)) throw unsupported(resource, "Archiving");
+    const reason = (meta?.reason as string | undefined)?.trim();
+    if (ARCHIVE_REASON_REQUIRED.has(resource) && !reason)
+      throw { statusCode: 400, code: "invalid_argument", message: "Give a reason for archiving." };
+    const key = (meta?.idempotencyKey as string | undefined) ?? newIdempotencyKey();
+    return mapped(() =>
+      api.archiveRecords({ idempotencyKey: key, resource, ids, ...(reason ? { reason } : {}) }),
+    );
+  };
   return {
     getApiUrl: () => "academorix://console",
 
@@ -417,13 +436,22 @@ export function createDataProvider(api: AcademorixClient): DataProvider {
       return { data: data as never[] };
     },
 
-    async deleteOne({ resource }) {
-      // Nothing in the console hard-deletes (records are archived); archive arrives per module.
-      throw unsupported(resource, "Archiving");
+    // Nothing in the console hard-deletes: `useDelete` / `useDeleteMany` archive through
+    // `archiveRecords`. `meta.reason` carries the reason where the domain needs one
+    // (ARCHIVE_REASON_REQUIRED); `meta.idempotencyKey` makes a retry replay.
+    async deleteOne({ resource, id, meta }) {
+      const r = await archive(resource, [String(id)], meta);
+      const failed = r.failed[0];
+      if (failed) throw { statusCode: 412, code: "failed_precondition", message: failed.reason };
+      return { data: { id } as never };
     },
 
-    async deleteMany({ resource }) {
-      throw unsupported(resource, "Archiving");
+    async deleteMany({ resource, ids, meta }) {
+      const r = await archive(resource, ids.map(String), meta);
+      // Partial success is success: the caller reads `failed` from the response to report it.
+      if (r.archived.length === 0 && r.failed.length)
+        throw { statusCode: 412, code: "failed_precondition", message: r.failed[0]!.reason };
+      return { data: r.archived.map((id) => ({ id })) as never[], failed: r.failed } as never;
     },
 
     async custom({ url, method, ...params }) {

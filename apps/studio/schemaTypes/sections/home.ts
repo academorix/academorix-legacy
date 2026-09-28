@@ -28,8 +28,16 @@ export const personaHero = defineSection(
         str("label", { required: true }),
         str("headline", { required: true }),
         strList("points", { required: true }),
-        str("phone", { required: true, list: PERSONA_PHONES, description: "Which phone mockup to show." }),
-        str("console", { required: true, list: PERSONA_CONSOLES, description: "Which console mockup to show." }),
+        str("phone", {
+          required: true,
+          list: PERSONA_PHONES,
+          description: "Which phone mockup to show.",
+        }),
+        str("console", {
+          required: true,
+          list: PERSONA_CONSOLES,
+          description: "Which console mockup to show.",
+        }),
         str("href", { required: true }),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "headline" } } },
@@ -89,7 +97,9 @@ export const roiCalculator = defineSection("roiCalculator", "ROI calculator", [
   text("note", { required: true }),
 ]);
 
-export const rtlDemo = defineSection("rtlDemo", "RTL demo", [strList("points", { required: true })]);
+export const rtlDemo = defineSection("rtlDemo", "RTL demo", [
+  strList("points", { required: true }),
+]);
 
 export const HOME_SECTIONS = [
   personaHero,

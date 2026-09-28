@@ -4,6 +4,7 @@ import { cn } from "@heroui/styles";
 import Link from "next/link";
 
 import type {
+  AnchorNavSection,
   AppShowcaseSection,
   AudienceGridSection,
   ComingSoonSection,
@@ -11,6 +12,7 @@ import type {
   ComparisonSection,
   CoreSection,
   CtaSection,
+  DemoBookingSection,
   FactsSection,
   FaqSection,
   FeatureGridSection,
@@ -25,6 +27,7 @@ import type {
 
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
+import { DemoForm } from "../demo-form";
 import { Display, Eyebrow } from "../display";
 import { Faq } from "../faq";
 import { Icon } from "../icon";
@@ -36,7 +39,7 @@ import { PLANS } from "../pricing-data";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import { StoreBadges } from "../store-badges";
-import { MarkedTitle, SectionShell, cardCls, textLinkCls } from "./shell";
+import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
 
 const COLS: Record<2 | 3 | 4, string> = {
@@ -614,8 +617,66 @@ function AppShowcase({ section }: SectionProps<AppShowcaseSection>) {
   );
 }
 
+const chipCls =
+  "inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium hover:border-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
+function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
+  return (
+    <div
+      className={cn(
+        "px-4 pb-12 sm:px-6 md:pb-16 lg:px-10",
+        TONE[section.tone ?? "night"],
+      )}
+    >
+      <nav aria-label={section.label} className="mx-auto max-w-7xl">
+        <ul className="flex flex-wrap gap-2">
+          {section.items.map((l) => (
+            <li key={l.href}>
+              <a className={chipCls} href={l.href}>
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}
+
+function DemoBooking({ section }: SectionProps<DemoBookingSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section aria-labelledby={`${id}-heading`} className="px-4 py-14 sm:px-6 md:py-20 lg:px-10" id={id}>
+      <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.35fr]">
+        <div className="flex flex-col gap-6">
+          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          <div className="flex gap-4">
+            <SpeedBar className="w-2.5 sm:w-3.5" />
+            <Display as="h1" id={`${id}-heading`}>
+              <MarkedTitle mark={section.titleMark} title={section.title} />
+            </Display>
+          </div>
+          <p className="type-body-lg text-muted">{section.body}</p>
+          <h2 className="type-label mt-4 text-foreground">{section.expectTitle}</h2>
+          <ul className="flex flex-col gap-3">
+            {section.expect.map((e) => (
+              <li key={e} className="flex gap-3">
+                <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0 text-mark" />
+                <span className="type-body">{e}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <DemoForm />
+      </div>
+    </section>
+  );
+}
+
 export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
   hero: Hero,
+  anchorNav: AnchorNav,
+  demoBooking: DemoBooking,
   facts: Facts,
   featureGrid: FeatureGrid,
   audienceGrid: AudienceGrid,

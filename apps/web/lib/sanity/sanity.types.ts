@@ -12,7 +12,96 @@
  * ---------------------------------------------------------------------------------
  */
 
+export declare const internalGroqTypeReferenceTo: unique symbol;
+
 // Source: schema.json
+export type Defaults = {
+  athletes: number;
+  adminHours: number;
+  overduePct: number;
+  monthlyFee: number;
+};
+
+export type Assumptions = {
+  adminSavedPct: number;
+  overdueRecoveredPct: number;
+  hourlyCost: number;
+  currency: "AED" | "SAR" | "USD";
+};
+
+export type Toast = {
+  app: string;
+  title: string;
+  body: string;
+};
+
+export type Blocked = {
+  title: string;
+  detail: string;
+  alerted: string;
+};
+
+export type Session = {
+  name: string;
+  time: string;
+  athletes: number;
+  coaches: number;
+  required: number;
+};
+
+export type CaseLog = {
+  reference: string;
+  status: string;
+  access: Array<string>;
+};
+
+export type Alert = {
+  kind: string;
+  title: string;
+  body: string;
+  time: string;
+  action: string;
+};
+
+export type Pickup = {
+  childName: string;
+  by: string;
+  time: string;
+  method: string;
+};
+
+export type Example = {
+  insight: string;
+  basedOn: string;
+};
+
+export type Checklist = {
+  heading: string;
+  items: Array<string>;
+};
+
+export type Athletes = {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  initial: number;
+};
+
+export type Branches = {
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  initial: number;
+};
+
+export type OverLimit = {
+  title: string;
+  body: string;
+  cta: LinkRef;
+};
+
 export type PricingEnterprise = {
   _type: "pricingEnterprise";
   eyebrow?: string;
@@ -24,7 +113,38 @@ export type PricingEnterprise = {
   body: string;
   points: Array<string>;
   cta: LinkRef;
-  pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
 };
 
 export type PricingAddOns = {
@@ -42,7 +162,38 @@ export type PricingAddOns = {
     price?: PriceTable;
     unit?: string;
     badge?: string;
-    pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
     _type: "pricingAddOn";
     _key: string;
   }>;
@@ -60,12 +211,45 @@ export type PricingComparison = {
   planIds: Array<string>;
   groups: Array<{
     module: string;
-    pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
     rows: Array<{
       feature: string;
-      values: Array<{
-        _key: string;
-      } & PricingCell>;
+      values: Array<
+        {
+          _key: string;
+        } & PricingCell
+      >;
       _type: "pricingComparisonRow";
       _key: string;
     }>;
@@ -83,27 +267,11 @@ export type PricingEstimator = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  athletes: {
-    label: string;
-    min: number;
-    max: number;
-    step: number;
-    initial: number;
-  };
-  branches: {
-    label: string;
-    min: number;
-    max: number;
-    step: number;
-    initial: number;
-  };
+  athletes: Athletes;
+  branches: Branches;
   extraBranchAddOn: string;
   note: string;
-  overLimit: {
-    title: string;
-    body: string;
-    cta: LinkRef;
-  };
+  overLimit: OverLimit;
   cta?: LinkRef;
 };
 
@@ -155,7 +323,64 @@ export type SolutionIntegrations = {
   items: Array<{
     name: string;
     body: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     status: "live" | "planned";
     _type: "integration";
     _key: string;
@@ -174,14 +399,68 @@ export type Procurement = {
   items: Array<{
     title: string;
     body: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     _type: "procurementItem";
     _key: string;
   }>;
-  checklist?: {
-    heading: string;
-    items: Array<string>;
-  };
+  checklist?: Checklist;
 };
 
 export type SolutionSteps = {
@@ -213,7 +492,37 @@ export type Jobs = {
     title: string;
     body: string;
     bullets: Array<string>;
-    mockup: "arrearsBoard" | "branchCapacity" | "staffAccess" | "offlineRegister" | "assessmentEntry" | "sessionPlan" | "familyWeek" | "pickupCode" | "familyWallet" | "progressCard" | "goals" | "streaks" | "multiBranch" | "pathway" | "trialsFunnel" | "squadsFixtures" | "clubMembership" | "teamManagers" | "termTimetable" | "schoolInvoice" | "coachCover" | "laneSets" | "pbTimes" | "levelBadges" | "sportProgrammes" | "venueClash" | "familyBundle" | "classTimetable" | "capacityWaitlist" | "passes";
+    mockup:
+      | "arrearsBoard"
+      | "branchCapacity"
+      | "staffAccess"
+      | "offlineRegister"
+      | "assessmentEntry"
+      | "sessionPlan"
+      | "familyWeek"
+      | "pickupCode"
+      | "familyWallet"
+      | "progressCard"
+      | "goals"
+      | "streaks"
+      | "multiBranch"
+      | "pathway"
+      | "trialsFunnel"
+      | "squadsFixtures"
+      | "clubMembership"
+      | "teamManagers"
+      | "termTimetable"
+      | "schoolInvoice"
+      | "coachCover"
+      | "laneSets"
+      | "pbTimes"
+      | "levelBadges"
+      | "sportProgrammes"
+      | "venueClash"
+      | "familyBundle"
+      | "classTimetable"
+      | "capacityWaitlist"
+      | "passes";
     mockupLabel: string;
     badge?: string;
     _type: "job";
@@ -248,13 +557,103 @@ export type SolutionHero = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  ctas: Array<{
-    _key: string;
-  } & CtaLink>;
-  pictogram: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  pictogram:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
   cardLabel: string;
   highlights: Array<{
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     text: string;
     _type: "highlight";
     _key: string;
@@ -276,7 +675,64 @@ export type AiTeaser = {
   assistants: Array<{
     name: string;
     line: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     _type: "teaserAssistant";
     _key: string;
   }>;
@@ -320,7 +776,64 @@ export type AiPrinciples = {
   items: Array<{
     title: string;
     body: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     _type: "principle";
     _key: string;
   }>;
@@ -342,7 +855,64 @@ export type AssistantShowcase = {
   capabilities: Array<{
     title: string;
     body: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     _type: "capability";
     _key: string;
   }>;
@@ -363,7 +933,64 @@ export type AiEngine = {
   inputsLabel: string;
   inputs: Array<{
     label: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     note?: string;
     later?: boolean;
     _type: "aiEngineItem";
@@ -372,7 +999,64 @@ export type AiEngine = {
   analysisLabel: string;
   analysis: Array<{
     label: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     note?: string;
     later?: boolean;
     _type: "aiEngineItem";
@@ -382,16 +1066,70 @@ export type AiEngine = {
   outputsLabel: string;
   outputs: Array<{
     label: string;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     note?: string;
     later?: boolean;
     _type: "aiEngineItem";
     _key: string;
   }>;
-  example: {
-    insight: string;
-    basedOn: string;
-  };
+  example: Example;
   note: string;
 };
 
@@ -405,9 +1143,11 @@ export type Disclosure = {
   tone?: "default" | "muted" | "night";
   contact: string;
   guidelines: Array<string>;
-  links?: Array<{
-    _key: string;
-  } & LinkRef>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
 };
 
 export type DpaRequest = {
@@ -419,9 +1159,11 @@ export type DpaRequest = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   points: Array<string>;
-  links: Array<{
-    _key: string;
-  } & LinkRef>;
+  links: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
 };
 
 export type CertRoadmap = {
@@ -471,9 +1213,11 @@ export type DataResidency = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   stores: Array<string>;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
   note: string;
 };
 
@@ -485,9 +1229,11 @@ export type TrustPractices = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  items: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  items: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type SafetyHighlight = {
@@ -498,16 +1244,13 @@ export type SafetyHighlight = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  pickup: {
-    childName: string;
-    by: string;
-    time: string;
-    method: string;
-  };
+  pickup: Pickup;
   stages: Array<string>;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
   link: LinkRef;
 };
 
@@ -525,9 +1268,11 @@ export type DataProtection = {
     _type: "recordField";
     _key: string;
   }>;
-  pillars: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  pillars: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
   rights: Array<{
     title: string;
     body: string;
@@ -564,22 +1309,18 @@ export type EmergencyBroadcast = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  alert: {
-    kind: string;
-    title: string;
-    body: string;
-    time: string;
-    action: string;
-  };
+  alert: Alert;
   rollCall: Array<{
     name: string;
     confirmed: boolean;
     _type: "rollCallEntry";
     _key: string;
   }>;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type MessagingRules = {
@@ -605,9 +1346,11 @@ export type MessagingRules = {
     _type: "threadMessage";
     _key: string;
   }>;
-  rules: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  rules: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type ConcernButton = {
@@ -625,14 +1368,12 @@ export type ConcernButton = {
     _type: "concernStep";
     _key: string;
   }>;
-  caseLog: {
-    reference: string;
-    status: string;
-    access: Array<string>;
-  };
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  caseLog: CaseLog;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type MedicalCard = {
@@ -654,9 +1395,11 @@ export type MedicalCard = {
     _key: string;
   }>;
   lockedMessage: string;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type RatioGuard = {
@@ -673,17 +1416,13 @@ export type RatioGuard = {
     _type: "ratioRule";
     _key: string;
   }>;
-  session: {
-    name: string;
-    time: string;
-    athletes: number;
-    coaches: number;
-    required: number;
-  };
+  session: Session;
   blockedMessage: string;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type VerifiedCoaches = {
@@ -708,9 +1447,11 @@ export type VerifiedCoaches = {
     _key: string;
   }>;
   blockedMessage: string;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type PhotoConsent = {
@@ -734,9 +1475,11 @@ export type PhotoConsent = {
     _type: "consentToggle";
     _key: string;
   }>;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type AccessLog = {
@@ -757,9 +1500,11 @@ export type AccessLog = {
     _type: "accessEntry";
     _key: string;
   }>;
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
   note?: string;
 };
 
@@ -780,14 +1525,12 @@ export type SafePickup = {
   }>;
   code: string;
   codeExpiry: string;
-  blocked: {
-    title: string;
-    detail: string;
-    alerted: string;
-  };
-  points: Array<{
-    _key: string;
-  } & SafetyPoint>;
+  blocked: Blocked;
+  points: Array<
+    {
+      _key: string;
+    } & SafetyPoint
+  >;
 };
 
 export type SafetyTracker = {
@@ -799,9 +1542,11 @@ export type SafetyTracker = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  ctas?: Array<{
-    _key: string;
-  } & CtaLink>;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
   badge?: string;
   childName: string;
   sessionLabel: string;
@@ -813,11 +1558,7 @@ export type SafetyTracker = {
     _type: "trackerStep";
     _key: string;
   }>;
-  toast: {
-    app: string;
-    title: string;
-    body: string;
-  };
+  toast: Toast;
   caption: string;
   bullets?: Array<string>;
 };
@@ -886,9 +1627,11 @@ export type SportHero = {
   tone?: "default" | "muted" | "night";
   sport: string;
   body: string;
-  ctas: Array<{
-    _key: string;
-  } & CtaLink>;
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
   bullets: Array<string>;
 };
 
@@ -922,18 +1665,8 @@ export type RoiCalculator = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  defaults: {
-    athletes: number;
-    adminHours: number;
-    overduePct: number;
-    monthlyFee: number;
-  };
-  assumptions: {
-    adminSavedPct: number;
-    overdueRecoveredPct: number;
-    hourlyCost: number;
-    currency: "AED" | "SAR" | "USD";
-  };
+  defaults: Defaults;
+  assumptions: Assumptions;
   note: string;
 };
 
@@ -985,7 +1718,38 @@ export type DayTimeline = {
     title: string;
     body: string;
     who: string;
-    pictogram: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+    pictogram:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
     _type: "timelineStep";
     _key: string;
   }>;
@@ -1000,9 +1764,11 @@ export type PersonaHero = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  ctas: Array<{
-    _key: string;
-  } & CtaLink>;
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
   bullets?: Array<string>;
   personas: Array<{
     key: "owner" | "coach" | "parent" | "athlete";
@@ -1073,9 +1839,11 @@ export type Comparison = {
   }>;
   rows: Array<{
     feature: string;
-    values: Array<{
-      _key: string;
-    } & ComparisonCell>;
+    values: Array<
+      {
+        _key: string;
+      } & ComparisonCell
+    >;
     _type: "comparisonRow";
     _key: string;
   }>;
@@ -1109,9 +1877,11 @@ export type Table = {
   tone?: "default" | "muted" | "night";
   caption: string;
   columns: Array<string>;
-  rows: Array<{
-    _key: string;
-  } & TableRow>;
+  rows: Array<
+    {
+      _key: string;
+    } & TableRow
+  >;
   note?: string;
 };
 
@@ -1124,9 +1894,11 @@ export type ComingSoon = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  links?: Array<{
-    _key: string;
-  } & LinkRef>;
+  links?: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
 };
 
 export type LinkGrid = {
@@ -1142,8 +1914,96 @@ export type LinkGrid = {
     body: string;
     href: string;
     badge?: string;
-    icon?: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
-    pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
     _type: "linkGridItem";
     _key: string;
   }>;
@@ -1209,7 +2069,64 @@ export type AudienceGrid = {
     who: string;
     headline: string;
     points: Array<string>;
-    icon: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+    icon:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
     where: string;
     href: string;
     _type: "audience";
@@ -1228,8 +2145,96 @@ export type FeatureGrid = {
   items: Array<{
     title: string;
     body: string;
-    icon?: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
-    pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    pictogram?:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
     badge?: string;
     href?: string;
     _type: "featureItem";
@@ -1255,6 +2260,35 @@ export type Facts = {
   }>;
 };
 
+export type DemoBooking = {
+  _type: "demoBooking";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  expectTitle: string;
+  expect: Array<string>;
+};
+
+export type AnchorNav = {
+  _type: "anchorNav";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  items: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
+};
+
 export type Hero = {
   _type: "hero";
   eyebrow?: string;
@@ -1264,13 +2298,54 @@ export type Hero = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   body: string;
-  ctas?: Array<{
-    _key: string;
-  } & CtaLink>;
+  ctas?: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
   bullets?: Array<string>;
   badge?: string;
-  pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
-  pattern?: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
+  pattern?:
+    | "pitch"
+    | "lanes"
+    | "tennisCourt"
+    | "basketballCourt"
+    | "mat"
+    | "track"
+    | "floor"
+    | "grid";
   visual?: "none" | "phoneCoach" | "phoneFamily" | "phoneAthlete" | "pictogram";
 };
 
@@ -1279,9 +2354,48 @@ export type NavItem = {
   title: string;
   description?: string;
   href: string;
-  icon?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+  icon?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
   badge?: string;
-  motif?: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
+  motif?:
+    | "pitch"
+    | "lanes"
+    | "tennisCourt"
+    | "basketballCourt"
+    | "mat"
+    | "track"
+    | "floor"
+    | "grid";
   preview?: NavPreview;
 };
 
@@ -1295,7 +2409,14 @@ export type NavPreview = {
 
 export type SportTheme = {
   _type: "sportTheme";
-  heroVariant: "pitchDiagonal" | "laneRipple" | "courtPerspective" | "keyArc" | "matGrid" | "apparatus" | "trackCurve";
+  heroVariant:
+    | "pitchDiagonal"
+    | "laneRipple"
+    | "courtPerspective"
+    | "keyArc"
+    | "matGrid"
+    | "apparatus"
+    | "trackCurve";
   motif: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
   tint: "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
   motion: "ballArc" | "ripple" | "rally" | "bounce" | "beltStripe" | "levelFill" | "sprint";
@@ -1329,7 +2450,64 @@ export type SafetyPoint = {
   _type: "safetyPoint";
   title: string;
   body: string;
-  icon?: "bell" | "calendar" | "chart" | "chartLine" | "check" | "card" | "globe" | "heartPulse" | "layers" | "megaphone" | "personsLock" | "qr" | "shield" | "shieldAlert" | "stopwatch" | "receipt" | "medal" | "branches" | "persons" | "person" | "console" | "eye" | "eyeOff" | "lock" | "server" | "database" | "clock" | "warning" | "alert" | "search" | "sparkles" | "mic" | "comments" | "mail" | "file" | "book" | "video" | "phone" | "flag" | "bolt" | "key" | "fingerprint" | "cloud" | "briefcase" | "home" | "pin" | "graduation" | "checklist" | "gear" | "wallet" | "code" | "target" | "rocket" | "bulb" | "tag" | "pulse" | "heart";
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
 };
 
 export type CtaLink = {
@@ -1353,14 +2531,16 @@ export type Seo = {
   ogImage?: AccessibleImage;
 };
 
+export type SanityImageAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
+};
+
 export type AccessibleImage = {
   _type: "accessibleImage";
-  asset?: {
-    _ref: string;
-    _type: "reference";
-    _weak?: boolean;
-    [internalGroqTypeReferenceTo]?: "sanity.imageAsset";
-  };
+  asset?: SanityImageAssetReference;
   media?: unknown;
   hotspot?: SanityImageHotspot;
   crop?: SanityImageCrop;
@@ -1380,9 +2560,11 @@ export type NavFeaturedTrust = {
   eyebrow: string;
   title: string;
   body: string;
-  links: Array<{
-    _key: string;
-  } & LinkRef>;
+  links: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
 };
 
 export type NavFeaturedWhatsNew = {
@@ -1427,24 +2609,32 @@ export type NavMenu = {
     title?: string;
     layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
     columns?: 1 | 2;
-    items: Array<{
-      _key: string;
-    } & NavItem>;
+    items: Array<
+      {
+        _key: string;
+      } & NavItem
+    >;
     link?: LinkRef;
     _type: "navGroup";
     _key: string;
   }>;
-  featured?: Array<{
-    _key: string;
-  } & NavFeaturedAi | {
-    _key: string;
-  } & NavFeaturedPreview | {
-    _key: string;
-  } & NavFeaturedWhatsNew | {
-    _key: string;
-  } & NavFeaturedTrust | {
-    _key: string;
-  } & NavFeaturedEngine>;
+  featured?: Array<
+    | ({
+        _key: string;
+      } & NavFeaturedAi)
+    | ({
+        _key: string;
+      } & NavFeaturedPreview)
+    | ({
+        _key: string;
+      } & NavFeaturedWhatsNew)
+    | ({
+        _key: string;
+      } & NavFeaturedTrust)
+    | ({
+        _key: string;
+      } & NavFeaturedEngine)
+  >;
 };
 
 export type SiteSettings = {
@@ -1466,17 +2656,23 @@ export type Navigation = {
   _updatedAt: string;
   _rev: string;
   language?: string;
-  menus: Array<{
-    _key: string;
-  } & NavMenu>;
-  footerLinks: Array<{
-    _key: string;
-  } & LinkRef>;
+  menus: Array<
+    {
+      _key: string;
+    } & NavMenu
+  >;
+  footerLinks: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
   footer: Array<{
     heading: string;
-    items: Array<{
-      _key: string;
-    } & NavItem>;
+    items: Array<
+      {
+        _key: string;
+      } & NavItem
+    >;
     _type: "footerColumn";
     _key: string;
   }>;
@@ -1498,133 +2694,204 @@ export type Legal = {
   summary: string;
   updated: string;
   seo: Seo;
-  sections: Array<{
-    _key: string;
-  } & Hero | {
-    _key: string;
-  } & Facts | {
-    _key: string;
-  } & FeatureGrid | {
-    _key: string;
-  } & AudienceGrid | {
-    _key: string;
-  } & Faq | {
-    _key: string;
-  } & Cta | {
-    _key: string;
-  } & Prose | {
-    _key: string;
-  } & LinkGrid | {
-    _key: string;
-  } & ComingSoon | {
-    _key: string;
-  } & Table | {
-    _key: string;
-  } & Stats | {
-    _key: string;
-  } & Comparison | {
-    _key: string;
-  } & Testimonials | {
-    _key: string;
-  } & PricingTeaser | {
-    _key: string;
-  } & AppShowcase | {
-    _key: string;
-  } & PersonaHero | {
-    _key: string;
-  } & DayTimeline | {
-    _key: string;
-  } & SportSwitcher | {
-    _key: string;
-  } & SportGrid | {
-    _key: string;
-  } & AcademyCharts | {
-    _key: string;
-  } & RoiCalculator | {
-    _key: string;
-  } & RtlDemo | {
-    _key: string;
-  } & CardGallery | {
-    _key: string;
-  } & SportHero | {
-    _key: string;
-  } & SportRoles | {
-    _key: string;
-  } & SportTerminology | {
-    _key: string;
-  } & SportAttributes | {
-    _key: string;
-  } & PlayerCard | {
-    _key: string;
-  } & SafetyTracker | {
-    _key: string;
-  } & SafePickup | {
-    _key: string;
-  } & AccessLog | {
-    _key: string;
-  } & PhotoConsent | {
-    _key: string;
-  } & VerifiedCoaches | {
-    _key: string;
-  } & RatioGuard | {
-    _key: string;
-  } & MedicalCard | {
-    _key: string;
-  } & ConcernButton | {
-    _key: string;
-  } & MessagingRules | {
-    _key: string;
-  } & EmergencyBroadcast | {
-    _key: string;
-  } & AutonomyLadder | {
-    _key: string;
-  } & DataProtection | {
-    _key: string;
-  } & SafetyHighlight | {
-    _key: string;
-  } & TrustPractices | {
-    _key: string;
-  } & DataResidency | {
-    _key: string;
-  } & SubProcessors | {
-    _key: string;
-  } & CertRoadmap | {
-    _key: string;
-  } & DpaRequest | {
-    _key: string;
-  } & Disclosure | {
-    _key: string;
-  } & AiEngine | {
-    _key: string;
-  } & AssistantShowcase | {
-    _key: string;
-  } & AiPrinciples | {
-    _key: string;
-  } & AiWaitlist | {
-    _key: string;
-  } & AiTeaser | {
-    _key: string;
-  } & SolutionHero | {
-    _key: string;
-  } & PainOutcome | {
-    _key: string;
-  } & Jobs | {
-    _key: string;
-  } & SolutionSteps | {
-    _key: string;
-  } & Procurement | {
-    _key: string;
-  } & SolutionIntegrations | {
-    _key: string;
-  } & PricingPlans | {
-    _key: string;
-  } & PricingEstimator | {
-    _key: string;
-  } & PricingComparison | {
-    _key: string;
-  } & PricingAddOns | {
-    _key: string;
-  } & PricingEnterprise>;
+  translationPending?: boolean;
+  sections: Array<
+    | ({
+        _key: string;
+      } & Hero)
+    | ({
+        _key: string;
+      } & AnchorNav)
+    | ({
+        _key: string;
+      } & DemoBooking)
+    | ({
+        _key: string;
+      } & Facts)
+    | ({
+        _key: string;
+      } & FeatureGrid)
+    | ({
+        _key: string;
+      } & AudienceGrid)
+    | ({
+        _key: string;
+      } & Faq)
+    | ({
+        _key: string;
+      } & Cta)
+    | ({
+        _key: string;
+      } & Prose)
+    | ({
+        _key: string;
+      } & LinkGrid)
+    | ({
+        _key: string;
+      } & ComingSoon)
+    | ({
+        _key: string;
+      } & Table)
+    | ({
+        _key: string;
+      } & Stats)
+    | ({
+        _key: string;
+      } & Comparison)
+    | ({
+        _key: string;
+      } & Testimonials)
+    | ({
+        _key: string;
+      } & PricingTeaser)
+    | ({
+        _key: string;
+      } & AppShowcase)
+    | ({
+        _key: string;
+      } & PersonaHero)
+    | ({
+        _key: string;
+      } & DayTimeline)
+    | ({
+        _key: string;
+      } & SportSwitcher)
+    | ({
+        _key: string;
+      } & SportGrid)
+    | ({
+        _key: string;
+      } & AcademyCharts)
+    | ({
+        _key: string;
+      } & RoiCalculator)
+    | ({
+        _key: string;
+      } & RtlDemo)
+    | ({
+        _key: string;
+      } & CardGallery)
+    | ({
+        _key: string;
+      } & SportHero)
+    | ({
+        _key: string;
+      } & SportRoles)
+    | ({
+        _key: string;
+      } & SportTerminology)
+    | ({
+        _key: string;
+      } & SportAttributes)
+    | ({
+        _key: string;
+      } & PlayerCard)
+    | ({
+        _key: string;
+      } & SafetyTracker)
+    | ({
+        _key: string;
+      } & SafePickup)
+    | ({
+        _key: string;
+      } & AccessLog)
+    | ({
+        _key: string;
+      } & PhotoConsent)
+    | ({
+        _key: string;
+      } & VerifiedCoaches)
+    | ({
+        _key: string;
+      } & RatioGuard)
+    | ({
+        _key: string;
+      } & MedicalCard)
+    | ({
+        _key: string;
+      } & ConcernButton)
+    | ({
+        _key: string;
+      } & MessagingRules)
+    | ({
+        _key: string;
+      } & EmergencyBroadcast)
+    | ({
+        _key: string;
+      } & AutonomyLadder)
+    | ({
+        _key: string;
+      } & DataProtection)
+    | ({
+        _key: string;
+      } & SafetyHighlight)
+    | ({
+        _key: string;
+      } & TrustPractices)
+    | ({
+        _key: string;
+      } & DataResidency)
+    | ({
+        _key: string;
+      } & SubProcessors)
+    | ({
+        _key: string;
+      } & CertRoadmap)
+    | ({
+        _key: string;
+      } & DpaRequest)
+    | ({
+        _key: string;
+      } & Disclosure)
+    | ({
+        _key: string;
+      } & AiEngine)
+    | ({
+        _key: string;
+      } & AssistantShowcase)
+    | ({
+        _key: string;
+      } & AiPrinciples)
+    | ({
+        _key: string;
+      } & AiWaitlist)
+    | ({
+        _key: string;
+      } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionHero)
+    | ({
+        _key: string;
+      } & PainOutcome)
+    | ({
+        _key: string;
+      } & Jobs)
+    | ({
+        _key: string;
+      } & SolutionSteps)
+    | ({
+        _key: string;
+      } & Procurement)
+    | ({
+        _key: string;
+      } & SolutionIntegrations)
+    | ({
+        _key: string;
+      } & PricingPlans)
+    | ({
+        _key: string;
+      } & PricingEstimator)
+    | ({
+        _key: string;
+      } & PricingComparison)
+    | ({
+        _key: string;
+      } & PricingAddOns)
+    | ({
+        _key: string;
+      } & PricingEnterprise)
+  >;
 };
 
 export type Slug = {
@@ -1645,133 +2912,204 @@ export type Resource = {
   summary: string;
   status: "live" | "comingSoon";
   seo: Seo;
-  sections: Array<{
-    _key: string;
-  } & Hero | {
-    _key: string;
-  } & Facts | {
-    _key: string;
-  } & FeatureGrid | {
-    _key: string;
-  } & AudienceGrid | {
-    _key: string;
-  } & Faq | {
-    _key: string;
-  } & Cta | {
-    _key: string;
-  } & Prose | {
-    _key: string;
-  } & LinkGrid | {
-    _key: string;
-  } & ComingSoon | {
-    _key: string;
-  } & Table | {
-    _key: string;
-  } & Stats | {
-    _key: string;
-  } & Comparison | {
-    _key: string;
-  } & Testimonials | {
-    _key: string;
-  } & PricingTeaser | {
-    _key: string;
-  } & AppShowcase | {
-    _key: string;
-  } & PersonaHero | {
-    _key: string;
-  } & DayTimeline | {
-    _key: string;
-  } & SportSwitcher | {
-    _key: string;
-  } & SportGrid | {
-    _key: string;
-  } & AcademyCharts | {
-    _key: string;
-  } & RoiCalculator | {
-    _key: string;
-  } & RtlDemo | {
-    _key: string;
-  } & CardGallery | {
-    _key: string;
-  } & SportHero | {
-    _key: string;
-  } & SportRoles | {
-    _key: string;
-  } & SportTerminology | {
-    _key: string;
-  } & SportAttributes | {
-    _key: string;
-  } & PlayerCard | {
-    _key: string;
-  } & SafetyTracker | {
-    _key: string;
-  } & SafePickup | {
-    _key: string;
-  } & AccessLog | {
-    _key: string;
-  } & PhotoConsent | {
-    _key: string;
-  } & VerifiedCoaches | {
-    _key: string;
-  } & RatioGuard | {
-    _key: string;
-  } & MedicalCard | {
-    _key: string;
-  } & ConcernButton | {
-    _key: string;
-  } & MessagingRules | {
-    _key: string;
-  } & EmergencyBroadcast | {
-    _key: string;
-  } & AutonomyLadder | {
-    _key: string;
-  } & DataProtection | {
-    _key: string;
-  } & SafetyHighlight | {
-    _key: string;
-  } & TrustPractices | {
-    _key: string;
-  } & DataResidency | {
-    _key: string;
-  } & SubProcessors | {
-    _key: string;
-  } & CertRoadmap | {
-    _key: string;
-  } & DpaRequest | {
-    _key: string;
-  } & Disclosure | {
-    _key: string;
-  } & AiEngine | {
-    _key: string;
-  } & AssistantShowcase | {
-    _key: string;
-  } & AiPrinciples | {
-    _key: string;
-  } & AiWaitlist | {
-    _key: string;
-  } & AiTeaser | {
-    _key: string;
-  } & SolutionHero | {
-    _key: string;
-  } & PainOutcome | {
-    _key: string;
-  } & Jobs | {
-    _key: string;
-  } & SolutionSteps | {
-    _key: string;
-  } & Procurement | {
-    _key: string;
-  } & SolutionIntegrations | {
-    _key: string;
-  } & PricingPlans | {
-    _key: string;
-  } & PricingEstimator | {
-    _key: string;
-  } & PricingComparison | {
-    _key: string;
-  } & PricingAddOns | {
-    _key: string;
-  } & PricingEnterprise>;
+  translationPending?: boolean;
+  sections: Array<
+    | ({
+        _key: string;
+      } & Hero)
+    | ({
+        _key: string;
+      } & AnchorNav)
+    | ({
+        _key: string;
+      } & DemoBooking)
+    | ({
+        _key: string;
+      } & Facts)
+    | ({
+        _key: string;
+      } & FeatureGrid)
+    | ({
+        _key: string;
+      } & AudienceGrid)
+    | ({
+        _key: string;
+      } & Faq)
+    | ({
+        _key: string;
+      } & Cta)
+    | ({
+        _key: string;
+      } & Prose)
+    | ({
+        _key: string;
+      } & LinkGrid)
+    | ({
+        _key: string;
+      } & ComingSoon)
+    | ({
+        _key: string;
+      } & Table)
+    | ({
+        _key: string;
+      } & Stats)
+    | ({
+        _key: string;
+      } & Comparison)
+    | ({
+        _key: string;
+      } & Testimonials)
+    | ({
+        _key: string;
+      } & PricingTeaser)
+    | ({
+        _key: string;
+      } & AppShowcase)
+    | ({
+        _key: string;
+      } & PersonaHero)
+    | ({
+        _key: string;
+      } & DayTimeline)
+    | ({
+        _key: string;
+      } & SportSwitcher)
+    | ({
+        _key: string;
+      } & SportGrid)
+    | ({
+        _key: string;
+      } & AcademyCharts)
+    | ({
+        _key: string;
+      } & RoiCalculator)
+    | ({
+        _key: string;
+      } & RtlDemo)
+    | ({
+        _key: string;
+      } & CardGallery)
+    | ({
+        _key: string;
+      } & SportHero)
+    | ({
+        _key: string;
+      } & SportRoles)
+    | ({
+        _key: string;
+      } & SportTerminology)
+    | ({
+        _key: string;
+      } & SportAttributes)
+    | ({
+        _key: string;
+      } & PlayerCard)
+    | ({
+        _key: string;
+      } & SafetyTracker)
+    | ({
+        _key: string;
+      } & SafePickup)
+    | ({
+        _key: string;
+      } & AccessLog)
+    | ({
+        _key: string;
+      } & PhotoConsent)
+    | ({
+        _key: string;
+      } & VerifiedCoaches)
+    | ({
+        _key: string;
+      } & RatioGuard)
+    | ({
+        _key: string;
+      } & MedicalCard)
+    | ({
+        _key: string;
+      } & ConcernButton)
+    | ({
+        _key: string;
+      } & MessagingRules)
+    | ({
+        _key: string;
+      } & EmergencyBroadcast)
+    | ({
+        _key: string;
+      } & AutonomyLadder)
+    | ({
+        _key: string;
+      } & DataProtection)
+    | ({
+        _key: string;
+      } & SafetyHighlight)
+    | ({
+        _key: string;
+      } & TrustPractices)
+    | ({
+        _key: string;
+      } & DataResidency)
+    | ({
+        _key: string;
+      } & SubProcessors)
+    | ({
+        _key: string;
+      } & CertRoadmap)
+    | ({
+        _key: string;
+      } & DpaRequest)
+    | ({
+        _key: string;
+      } & Disclosure)
+    | ({
+        _key: string;
+      } & AiEngine)
+    | ({
+        _key: string;
+      } & AssistantShowcase)
+    | ({
+        _key: string;
+      } & AiPrinciples)
+    | ({
+        _key: string;
+      } & AiWaitlist)
+    | ({
+        _key: string;
+      } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionHero)
+    | ({
+        _key: string;
+      } & PainOutcome)
+    | ({
+        _key: string;
+      } & Jobs)
+    | ({
+        _key: string;
+      } & SolutionSteps)
+    | ({
+        _key: string;
+      } & Procurement)
+    | ({
+        _key: string;
+      } & SolutionIntegrations)
+    | ({
+        _key: string;
+      } & PricingPlans)
+    | ({
+        _key: string;
+      } & PricingEstimator)
+    | ({
+        _key: string;
+      } & PricingComparison)
+    | ({
+        _key: string;
+      } & PricingAddOns)
+    | ({
+        _key: string;
+      } & PricingEnterprise)
+  >;
 };
 
 export type Solution = {
@@ -1785,135 +3123,237 @@ export type Solution = {
   slug: Slug;
   kind: "role" | "organisation";
   summary: string;
-  pictogram?: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+  pictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
   seo: Seo;
-  sections: Array<{
-    _key: string;
-  } & Hero | {
-    _key: string;
-  } & Facts | {
-    _key: string;
-  } & FeatureGrid | {
-    _key: string;
-  } & AudienceGrid | {
-    _key: string;
-  } & Faq | {
-    _key: string;
-  } & Cta | {
-    _key: string;
-  } & Prose | {
-    _key: string;
-  } & LinkGrid | {
-    _key: string;
-  } & ComingSoon | {
-    _key: string;
-  } & Table | {
-    _key: string;
-  } & Stats | {
-    _key: string;
-  } & Comparison | {
-    _key: string;
-  } & Testimonials | {
-    _key: string;
-  } & PricingTeaser | {
-    _key: string;
-  } & AppShowcase | {
-    _key: string;
-  } & PersonaHero | {
-    _key: string;
-  } & DayTimeline | {
-    _key: string;
-  } & SportSwitcher | {
-    _key: string;
-  } & SportGrid | {
-    _key: string;
-  } & AcademyCharts | {
-    _key: string;
-  } & RoiCalculator | {
-    _key: string;
-  } & RtlDemo | {
-    _key: string;
-  } & CardGallery | {
-    _key: string;
-  } & SportHero | {
-    _key: string;
-  } & SportRoles | {
-    _key: string;
-  } & SportTerminology | {
-    _key: string;
-  } & SportAttributes | {
-    _key: string;
-  } & PlayerCard | {
-    _key: string;
-  } & SafetyTracker | {
-    _key: string;
-  } & SafePickup | {
-    _key: string;
-  } & AccessLog | {
-    _key: string;
-  } & PhotoConsent | {
-    _key: string;
-  } & VerifiedCoaches | {
-    _key: string;
-  } & RatioGuard | {
-    _key: string;
-  } & MedicalCard | {
-    _key: string;
-  } & ConcernButton | {
-    _key: string;
-  } & MessagingRules | {
-    _key: string;
-  } & EmergencyBroadcast | {
-    _key: string;
-  } & AutonomyLadder | {
-    _key: string;
-  } & DataProtection | {
-    _key: string;
-  } & SafetyHighlight | {
-    _key: string;
-  } & TrustPractices | {
-    _key: string;
-  } & DataResidency | {
-    _key: string;
-  } & SubProcessors | {
-    _key: string;
-  } & CertRoadmap | {
-    _key: string;
-  } & DpaRequest | {
-    _key: string;
-  } & Disclosure | {
-    _key: string;
-  } & AiEngine | {
-    _key: string;
-  } & AssistantShowcase | {
-    _key: string;
-  } & AiPrinciples | {
-    _key: string;
-  } & AiWaitlist | {
-    _key: string;
-  } & AiTeaser | {
-    _key: string;
-  } & SolutionHero | {
-    _key: string;
-  } & PainOutcome | {
-    _key: string;
-  } & Jobs | {
-    _key: string;
-  } & SolutionSteps | {
-    _key: string;
-  } & Procurement | {
-    _key: string;
-  } & SolutionIntegrations | {
-    _key: string;
-  } & PricingPlans | {
-    _key: string;
-  } & PricingEstimator | {
-    _key: string;
-  } & PricingComparison | {
-    _key: string;
-  } & PricingAddOns | {
-    _key: string;
-  } & PricingEnterprise>;
+  translationPending?: boolean;
+  sections: Array<
+    | ({
+        _key: string;
+      } & Hero)
+    | ({
+        _key: string;
+      } & AnchorNav)
+    | ({
+        _key: string;
+      } & DemoBooking)
+    | ({
+        _key: string;
+      } & Facts)
+    | ({
+        _key: string;
+      } & FeatureGrid)
+    | ({
+        _key: string;
+      } & AudienceGrid)
+    | ({
+        _key: string;
+      } & Faq)
+    | ({
+        _key: string;
+      } & Cta)
+    | ({
+        _key: string;
+      } & Prose)
+    | ({
+        _key: string;
+      } & LinkGrid)
+    | ({
+        _key: string;
+      } & ComingSoon)
+    | ({
+        _key: string;
+      } & Table)
+    | ({
+        _key: string;
+      } & Stats)
+    | ({
+        _key: string;
+      } & Comparison)
+    | ({
+        _key: string;
+      } & Testimonials)
+    | ({
+        _key: string;
+      } & PricingTeaser)
+    | ({
+        _key: string;
+      } & AppShowcase)
+    | ({
+        _key: string;
+      } & PersonaHero)
+    | ({
+        _key: string;
+      } & DayTimeline)
+    | ({
+        _key: string;
+      } & SportSwitcher)
+    | ({
+        _key: string;
+      } & SportGrid)
+    | ({
+        _key: string;
+      } & AcademyCharts)
+    | ({
+        _key: string;
+      } & RoiCalculator)
+    | ({
+        _key: string;
+      } & RtlDemo)
+    | ({
+        _key: string;
+      } & CardGallery)
+    | ({
+        _key: string;
+      } & SportHero)
+    | ({
+        _key: string;
+      } & SportRoles)
+    | ({
+        _key: string;
+      } & SportTerminology)
+    | ({
+        _key: string;
+      } & SportAttributes)
+    | ({
+        _key: string;
+      } & PlayerCard)
+    | ({
+        _key: string;
+      } & SafetyTracker)
+    | ({
+        _key: string;
+      } & SafePickup)
+    | ({
+        _key: string;
+      } & AccessLog)
+    | ({
+        _key: string;
+      } & PhotoConsent)
+    | ({
+        _key: string;
+      } & VerifiedCoaches)
+    | ({
+        _key: string;
+      } & RatioGuard)
+    | ({
+        _key: string;
+      } & MedicalCard)
+    | ({
+        _key: string;
+      } & ConcernButton)
+    | ({
+        _key: string;
+      } & MessagingRules)
+    | ({
+        _key: string;
+      } & EmergencyBroadcast)
+    | ({
+        _key: string;
+      } & AutonomyLadder)
+    | ({
+        _key: string;
+      } & DataProtection)
+    | ({
+        _key: string;
+      } & SafetyHighlight)
+    | ({
+        _key: string;
+      } & TrustPractices)
+    | ({
+        _key: string;
+      } & DataResidency)
+    | ({
+        _key: string;
+      } & SubProcessors)
+    | ({
+        _key: string;
+      } & CertRoadmap)
+    | ({
+        _key: string;
+      } & DpaRequest)
+    | ({
+        _key: string;
+      } & Disclosure)
+    | ({
+        _key: string;
+      } & AiEngine)
+    | ({
+        _key: string;
+      } & AssistantShowcase)
+    | ({
+        _key: string;
+      } & AiPrinciples)
+    | ({
+        _key: string;
+      } & AiWaitlist)
+    | ({
+        _key: string;
+      } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionHero)
+    | ({
+        _key: string;
+      } & PainOutcome)
+    | ({
+        _key: string;
+      } & Jobs)
+    | ({
+        _key: string;
+      } & SolutionSteps)
+    | ({
+        _key: string;
+      } & Procurement)
+    | ({
+        _key: string;
+      } & SolutionIntegrations)
+    | ({
+        _key: string;
+      } & PricingPlans)
+    | ({
+        _key: string;
+      } & PricingEstimator)
+    | ({
+        _key: string;
+      } & PricingComparison)
+    | ({
+        _key: string;
+      } & PricingAddOns)
+    | ({
+        _key: string;
+      } & PricingEnterprise)
+  >;
 };
 
 export type Sport = {
@@ -1928,137 +3368,239 @@ export type Sport = {
   sport: string;
   summary: string;
   tagline: string;
-  pictogram: "symbol" | "programme-aquatic" | "programme-academic" | "programme-elite" | "programme-team" | "programme-individual" | "programme-combat" | "programme-youth" | "programme-community" | "session" | "attendance" | "athlete" | "coach" | "guardian" | "invoice" | "schedule" | "venue" | "report" | "message" | "payment" | "next" | "sport-football" | "sport-swimming" | "sport-basketball" | "sport-martial-arts" | "sport-tennis" | "sport-gymnastics" | "sport-athletics" | "sport-other" | "class" | "exam";
+  pictogram:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
   status: "registry" | "roadmap";
   theme: SportTheme;
   seo: Seo;
-  sections: Array<{
-    _key: string;
-  } & Hero | {
-    _key: string;
-  } & Facts | {
-    _key: string;
-  } & FeatureGrid | {
-    _key: string;
-  } & AudienceGrid | {
-    _key: string;
-  } & Faq | {
-    _key: string;
-  } & Cta | {
-    _key: string;
-  } & Prose | {
-    _key: string;
-  } & LinkGrid | {
-    _key: string;
-  } & ComingSoon | {
-    _key: string;
-  } & Table | {
-    _key: string;
-  } & Stats | {
-    _key: string;
-  } & Comparison | {
-    _key: string;
-  } & Testimonials | {
-    _key: string;
-  } & PricingTeaser | {
-    _key: string;
-  } & AppShowcase | {
-    _key: string;
-  } & PersonaHero | {
-    _key: string;
-  } & DayTimeline | {
-    _key: string;
-  } & SportSwitcher | {
-    _key: string;
-  } & SportGrid | {
-    _key: string;
-  } & AcademyCharts | {
-    _key: string;
-  } & RoiCalculator | {
-    _key: string;
-  } & RtlDemo | {
-    _key: string;
-  } & CardGallery | {
-    _key: string;
-  } & SportHero | {
-    _key: string;
-  } & SportRoles | {
-    _key: string;
-  } & SportTerminology | {
-    _key: string;
-  } & SportAttributes | {
-    _key: string;
-  } & PlayerCard | {
-    _key: string;
-  } & SafetyTracker | {
-    _key: string;
-  } & SafePickup | {
-    _key: string;
-  } & AccessLog | {
-    _key: string;
-  } & PhotoConsent | {
-    _key: string;
-  } & VerifiedCoaches | {
-    _key: string;
-  } & RatioGuard | {
-    _key: string;
-  } & MedicalCard | {
-    _key: string;
-  } & ConcernButton | {
-    _key: string;
-  } & MessagingRules | {
-    _key: string;
-  } & EmergencyBroadcast | {
-    _key: string;
-  } & AutonomyLadder | {
-    _key: string;
-  } & DataProtection | {
-    _key: string;
-  } & SafetyHighlight | {
-    _key: string;
-  } & TrustPractices | {
-    _key: string;
-  } & DataResidency | {
-    _key: string;
-  } & SubProcessors | {
-    _key: string;
-  } & CertRoadmap | {
-    _key: string;
-  } & DpaRequest | {
-    _key: string;
-  } & Disclosure | {
-    _key: string;
-  } & AiEngine | {
-    _key: string;
-  } & AssistantShowcase | {
-    _key: string;
-  } & AiPrinciples | {
-    _key: string;
-  } & AiWaitlist | {
-    _key: string;
-  } & AiTeaser | {
-    _key: string;
-  } & SolutionHero | {
-    _key: string;
-  } & PainOutcome | {
-    _key: string;
-  } & Jobs | {
-    _key: string;
-  } & SolutionSteps | {
-    _key: string;
-  } & Procurement | {
-    _key: string;
-  } & SolutionIntegrations | {
-    _key: string;
-  } & PricingPlans | {
-    _key: string;
-  } & PricingEstimator | {
-    _key: string;
-  } & PricingComparison | {
-    _key: string;
-  } & PricingAddOns | {
-    _key: string;
-  } & PricingEnterprise>;
+  translationPending?: boolean;
+  sections: Array<
+    | ({
+        _key: string;
+      } & Hero)
+    | ({
+        _key: string;
+      } & AnchorNav)
+    | ({
+        _key: string;
+      } & DemoBooking)
+    | ({
+        _key: string;
+      } & Facts)
+    | ({
+        _key: string;
+      } & FeatureGrid)
+    | ({
+        _key: string;
+      } & AudienceGrid)
+    | ({
+        _key: string;
+      } & Faq)
+    | ({
+        _key: string;
+      } & Cta)
+    | ({
+        _key: string;
+      } & Prose)
+    | ({
+        _key: string;
+      } & LinkGrid)
+    | ({
+        _key: string;
+      } & ComingSoon)
+    | ({
+        _key: string;
+      } & Table)
+    | ({
+        _key: string;
+      } & Stats)
+    | ({
+        _key: string;
+      } & Comparison)
+    | ({
+        _key: string;
+      } & Testimonials)
+    | ({
+        _key: string;
+      } & PricingTeaser)
+    | ({
+        _key: string;
+      } & AppShowcase)
+    | ({
+        _key: string;
+      } & PersonaHero)
+    | ({
+        _key: string;
+      } & DayTimeline)
+    | ({
+        _key: string;
+      } & SportSwitcher)
+    | ({
+        _key: string;
+      } & SportGrid)
+    | ({
+        _key: string;
+      } & AcademyCharts)
+    | ({
+        _key: string;
+      } & RoiCalculator)
+    | ({
+        _key: string;
+      } & RtlDemo)
+    | ({
+        _key: string;
+      } & CardGallery)
+    | ({
+        _key: string;
+      } & SportHero)
+    | ({
+        _key: string;
+      } & SportRoles)
+    | ({
+        _key: string;
+      } & SportTerminology)
+    | ({
+        _key: string;
+      } & SportAttributes)
+    | ({
+        _key: string;
+      } & PlayerCard)
+    | ({
+        _key: string;
+      } & SafetyTracker)
+    | ({
+        _key: string;
+      } & SafePickup)
+    | ({
+        _key: string;
+      } & AccessLog)
+    | ({
+        _key: string;
+      } & PhotoConsent)
+    | ({
+        _key: string;
+      } & VerifiedCoaches)
+    | ({
+        _key: string;
+      } & RatioGuard)
+    | ({
+        _key: string;
+      } & MedicalCard)
+    | ({
+        _key: string;
+      } & ConcernButton)
+    | ({
+        _key: string;
+      } & MessagingRules)
+    | ({
+        _key: string;
+      } & EmergencyBroadcast)
+    | ({
+        _key: string;
+      } & AutonomyLadder)
+    | ({
+        _key: string;
+      } & DataProtection)
+    | ({
+        _key: string;
+      } & SafetyHighlight)
+    | ({
+        _key: string;
+      } & TrustPractices)
+    | ({
+        _key: string;
+      } & DataResidency)
+    | ({
+        _key: string;
+      } & SubProcessors)
+    | ({
+        _key: string;
+      } & CertRoadmap)
+    | ({
+        _key: string;
+      } & DpaRequest)
+    | ({
+        _key: string;
+      } & Disclosure)
+    | ({
+        _key: string;
+      } & AiEngine)
+    | ({
+        _key: string;
+      } & AssistantShowcase)
+    | ({
+        _key: string;
+      } & AiPrinciples)
+    | ({
+        _key: string;
+      } & AiWaitlist)
+    | ({
+        _key: string;
+      } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionHero)
+    | ({
+        _key: string;
+      } & PainOutcome)
+    | ({
+        _key: string;
+      } & Jobs)
+    | ({
+        _key: string;
+      } & SolutionSteps)
+    | ({
+        _key: string;
+      } & Procurement)
+    | ({
+        _key: string;
+      } & SolutionIntegrations)
+    | ({
+        _key: string;
+      } & PricingPlans)
+    | ({
+        _key: string;
+      } & PricingEstimator)
+    | ({
+        _key: string;
+      } & PricingComparison)
+    | ({
+        _key: string;
+      } & PricingAddOns)
+    | ({
+        _key: string;
+      } & PricingEnterprise)
+  >;
 };
 
 export type Page = {
@@ -2072,133 +3614,204 @@ export type Page = {
   slug: Slug;
   path: string;
   seo: Seo;
-  sections: Array<{
-    _key: string;
-  } & Hero | {
-    _key: string;
-  } & Facts | {
-    _key: string;
-  } & FeatureGrid | {
-    _key: string;
-  } & AudienceGrid | {
-    _key: string;
-  } & Faq | {
-    _key: string;
-  } & Cta | {
-    _key: string;
-  } & Prose | {
-    _key: string;
-  } & LinkGrid | {
-    _key: string;
-  } & ComingSoon | {
-    _key: string;
-  } & Table | {
-    _key: string;
-  } & Stats | {
-    _key: string;
-  } & Comparison | {
-    _key: string;
-  } & Testimonials | {
-    _key: string;
-  } & PricingTeaser | {
-    _key: string;
-  } & AppShowcase | {
-    _key: string;
-  } & PersonaHero | {
-    _key: string;
-  } & DayTimeline | {
-    _key: string;
-  } & SportSwitcher | {
-    _key: string;
-  } & SportGrid | {
-    _key: string;
-  } & AcademyCharts | {
-    _key: string;
-  } & RoiCalculator | {
-    _key: string;
-  } & RtlDemo | {
-    _key: string;
-  } & CardGallery | {
-    _key: string;
-  } & SportHero | {
-    _key: string;
-  } & SportRoles | {
-    _key: string;
-  } & SportTerminology | {
-    _key: string;
-  } & SportAttributes | {
-    _key: string;
-  } & PlayerCard | {
-    _key: string;
-  } & SafetyTracker | {
-    _key: string;
-  } & SafePickup | {
-    _key: string;
-  } & AccessLog | {
-    _key: string;
-  } & PhotoConsent | {
-    _key: string;
-  } & VerifiedCoaches | {
-    _key: string;
-  } & RatioGuard | {
-    _key: string;
-  } & MedicalCard | {
-    _key: string;
-  } & ConcernButton | {
-    _key: string;
-  } & MessagingRules | {
-    _key: string;
-  } & EmergencyBroadcast | {
-    _key: string;
-  } & AutonomyLadder | {
-    _key: string;
-  } & DataProtection | {
-    _key: string;
-  } & SafetyHighlight | {
-    _key: string;
-  } & TrustPractices | {
-    _key: string;
-  } & DataResidency | {
-    _key: string;
-  } & SubProcessors | {
-    _key: string;
-  } & CertRoadmap | {
-    _key: string;
-  } & DpaRequest | {
-    _key: string;
-  } & Disclosure | {
-    _key: string;
-  } & AiEngine | {
-    _key: string;
-  } & AssistantShowcase | {
-    _key: string;
-  } & AiPrinciples | {
-    _key: string;
-  } & AiWaitlist | {
-    _key: string;
-  } & AiTeaser | {
-    _key: string;
-  } & SolutionHero | {
-    _key: string;
-  } & PainOutcome | {
-    _key: string;
-  } & Jobs | {
-    _key: string;
-  } & SolutionSteps | {
-    _key: string;
-  } & Procurement | {
-    _key: string;
-  } & SolutionIntegrations | {
-    _key: string;
-  } & PricingPlans | {
-    _key: string;
-  } & PricingEstimator | {
-    _key: string;
-  } & PricingComparison | {
-    _key: string;
-  } & PricingAddOns | {
-    _key: string;
-  } & PricingEnterprise>;
+  translationPending?: boolean;
+  sections: Array<
+    | ({
+        _key: string;
+      } & Hero)
+    | ({
+        _key: string;
+      } & AnchorNav)
+    | ({
+        _key: string;
+      } & DemoBooking)
+    | ({
+        _key: string;
+      } & Facts)
+    | ({
+        _key: string;
+      } & FeatureGrid)
+    | ({
+        _key: string;
+      } & AudienceGrid)
+    | ({
+        _key: string;
+      } & Faq)
+    | ({
+        _key: string;
+      } & Cta)
+    | ({
+        _key: string;
+      } & Prose)
+    | ({
+        _key: string;
+      } & LinkGrid)
+    | ({
+        _key: string;
+      } & ComingSoon)
+    | ({
+        _key: string;
+      } & Table)
+    | ({
+        _key: string;
+      } & Stats)
+    | ({
+        _key: string;
+      } & Comparison)
+    | ({
+        _key: string;
+      } & Testimonials)
+    | ({
+        _key: string;
+      } & PricingTeaser)
+    | ({
+        _key: string;
+      } & AppShowcase)
+    | ({
+        _key: string;
+      } & PersonaHero)
+    | ({
+        _key: string;
+      } & DayTimeline)
+    | ({
+        _key: string;
+      } & SportSwitcher)
+    | ({
+        _key: string;
+      } & SportGrid)
+    | ({
+        _key: string;
+      } & AcademyCharts)
+    | ({
+        _key: string;
+      } & RoiCalculator)
+    | ({
+        _key: string;
+      } & RtlDemo)
+    | ({
+        _key: string;
+      } & CardGallery)
+    | ({
+        _key: string;
+      } & SportHero)
+    | ({
+        _key: string;
+      } & SportRoles)
+    | ({
+        _key: string;
+      } & SportTerminology)
+    | ({
+        _key: string;
+      } & SportAttributes)
+    | ({
+        _key: string;
+      } & PlayerCard)
+    | ({
+        _key: string;
+      } & SafetyTracker)
+    | ({
+        _key: string;
+      } & SafePickup)
+    | ({
+        _key: string;
+      } & AccessLog)
+    | ({
+        _key: string;
+      } & PhotoConsent)
+    | ({
+        _key: string;
+      } & VerifiedCoaches)
+    | ({
+        _key: string;
+      } & RatioGuard)
+    | ({
+        _key: string;
+      } & MedicalCard)
+    | ({
+        _key: string;
+      } & ConcernButton)
+    | ({
+        _key: string;
+      } & MessagingRules)
+    | ({
+        _key: string;
+      } & EmergencyBroadcast)
+    | ({
+        _key: string;
+      } & AutonomyLadder)
+    | ({
+        _key: string;
+      } & DataProtection)
+    | ({
+        _key: string;
+      } & SafetyHighlight)
+    | ({
+        _key: string;
+      } & TrustPractices)
+    | ({
+        _key: string;
+      } & DataResidency)
+    | ({
+        _key: string;
+      } & SubProcessors)
+    | ({
+        _key: string;
+      } & CertRoadmap)
+    | ({
+        _key: string;
+      } & DpaRequest)
+    | ({
+        _key: string;
+      } & Disclosure)
+    | ({
+        _key: string;
+      } & AiEngine)
+    | ({
+        _key: string;
+      } & AssistantShowcase)
+    | ({
+        _key: string;
+      } & AiPrinciples)
+    | ({
+        _key: string;
+      } & AiWaitlist)
+    | ({
+        _key: string;
+      } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionHero)
+    | ({
+        _key: string;
+      } & PainOutcome)
+    | ({
+        _key: string;
+      } & Jobs)
+    | ({
+        _key: string;
+      } & SolutionSteps)
+    | ({
+        _key: string;
+      } & Procurement)
+    | ({
+        _key: string;
+      } & SolutionIntegrations)
+    | ({
+        _key: string;
+      } & PricingPlans)
+    | ({
+        _key: string;
+      } & PricingEstimator)
+    | ({
+        _key: string;
+      } & PricingComparison)
+    | ({
+        _key: string;
+      } & PricingAddOns)
+    | ({
+        _key: string;
+      } & PricingEnterprise)
+  >;
 };
 
 export type SanityImageCrop = {
@@ -2250,6 +3863,7 @@ export type SanityImageMetadata = {
   palette?: SanityImagePalette;
   lqip?: string;
   blurHash?: string;
+  thumbHash?: string;
   hasAlpha?: boolean;
   isOpaque?: boolean;
 };
@@ -2265,14 +3879,14 @@ export type SanityFileAsset = {
   title?: string;
   description?: string;
   altText?: string;
-  sha1hash?: string;
-  extension?: string;
-  mimeType?: string;
-  size?: number;
-  assetId?: string;
+  sha1hash: string;
+  extension: string;
+  mimeType: string;
+  size: number;
+  assetId: string;
   uploadId?: string;
-  path?: string;
-  url?: string;
+  path: string;
+  url: string;
   source?: SanityAssetSourceData;
 };
 
@@ -2294,14 +3908,14 @@ export type SanityImageAsset = {
   title?: string;
   description?: string;
   altText?: string;
-  sha1hash?: string;
-  extension?: string;
-  mimeType?: string;
-  size?: number;
-  assetId?: string;
+  sha1hash: string;
+  extension: string;
+  mimeType: string;
+  size: number;
+  assetId: string;
   uploadId?: string;
-  path?: string;
-  url?: string;
+  path: string;
+  url: string;
   metadata?: SanityImageMetadata;
   source?: SanityAssetSourceData;
 };
@@ -2313,1422 +3927,2388 @@ export type Geopoint = {
   alt?: number;
 };
 
-export type AllSanitySchemaTypes = PricingEnterprise | PricingAddOns | PricingComparison | PricingEstimator | PricingPlans | SolutionIntegrations | Procurement | SolutionSteps | Jobs | PainOutcome | SolutionHero | AiTeaser | AiWaitlist | AiPrinciples | AssistantShowcase | AiEngine | Disclosure | DpaRequest | CertRoadmap | SubProcessors | DataResidency | TrustPractices | SafetyHighlight | DataProtection | AutonomyLadder | EmergencyBroadcast | MessagingRules | ConcernButton | MedicalCard | RatioGuard | VerifiedCoaches | PhotoConsent | AccessLog | SafePickup | SafetyTracker | PlayerCard | SportAttributes | SportTerminology | SportRoles | SportHero | CardGallery | RtlDemo | RoiCalculator | AcademyCharts | SportGrid | SportSwitcher | DayTimeline | PersonaHero | AppShowcase | PricingTeaser | Testimonials | Comparison | Stats | Table | ComingSoon | LinkGrid | Prose | Cta | Faq | AudienceGrid | FeatureGrid | Facts | Hero | NavItem | NavPreview | SportTheme | TableRow | PricingCell | ComparisonCell | PriceTable | SafetyPoint | CtaLink | LinkRef | Seo | AccessibleImage | NavFeaturedEngine | NavFeaturedTrust | NavFeaturedWhatsNew | NavFeaturedPreview | NavFeaturedAi | NavMenu | SiteSettings | Navigation | Legal | Slug | Resource | Solution | Sport | Page | SanityImageCrop | SanityImageHotspot | SanityImagePaletteSwatch | SanityImagePalette | SanityImageDimensions | SanityImageMetadata | SanityFileAsset | SanityAssetSourceData | SanityImageAsset | Geopoint;
-export declare const internalGroqTypeReferenceTo: unique symbol;
+export type AllSanitySchemaTypes =
+  | Defaults
+  | Assumptions
+  | Toast
+  | Blocked
+  | Session
+  | CaseLog
+  | Alert
+  | Pickup
+  | Example
+  | Checklist
+  | Athletes
+  | Branches
+  | OverLimit
+  | PricingEnterprise
+  | PricingAddOns
+  | PricingComparison
+  | PricingEstimator
+  | PricingPlans
+  | SolutionIntegrations
+  | Procurement
+  | SolutionSteps
+  | Jobs
+  | PainOutcome
+  | SolutionHero
+  | AiTeaser
+  | AiWaitlist
+  | AiPrinciples
+  | AssistantShowcase
+  | AiEngine
+  | Disclosure
+  | DpaRequest
+  | CertRoadmap
+  | SubProcessors
+  | DataResidency
+  | TrustPractices
+  | SafetyHighlight
+  | DataProtection
+  | AutonomyLadder
+  | EmergencyBroadcast
+  | MessagingRules
+  | ConcernButton
+  | MedicalCard
+  | RatioGuard
+  | VerifiedCoaches
+  | PhotoConsent
+  | AccessLog
+  | SafePickup
+  | SafetyTracker
+  | PlayerCard
+  | SportAttributes
+  | SportTerminology
+  | SportRoles
+  | SportHero
+  | CardGallery
+  | RtlDemo
+  | RoiCalculator
+  | AcademyCharts
+  | SportGrid
+  | SportSwitcher
+  | DayTimeline
+  | PersonaHero
+  | AppShowcase
+  | PricingTeaser
+  | Testimonials
+  | Comparison
+  | Stats
+  | Table
+  | ComingSoon
+  | LinkGrid
+  | Prose
+  | Cta
+  | Faq
+  | AudienceGrid
+  | FeatureGrid
+  | Facts
+  | DemoBooking
+  | AnchorNav
+  | Hero
+  | NavItem
+  | NavPreview
+  | SportTheme
+  | TableRow
+  | PricingCell
+  | ComparisonCell
+  | PriceTable
+  | SafetyPoint
+  | CtaLink
+  | LinkRef
+  | Seo
+  | SanityImageAssetReference
+  | AccessibleImage
+  | NavFeaturedEngine
+  | NavFeaturedTrust
+  | NavFeaturedWhatsNew
+  | NavFeaturedPreview
+  | NavFeaturedAi
+  | NavMenu
+  | SiteSettings
+  | Navigation
+  | Legal
+  | Slug
+  | Resource
+  | Solution
+  | Sport
+  | Page
+  | SanityImageCrop
+  | SanityImageHotspot
+  | SanityImagePaletteSwatch
+  | SanityImagePalette
+  | SanityImageDimensions
+  | SanityImageMetadata
+  | SanityFileAsset
+  | SanityAssetSourceData
+  | SanityImageAsset
+  | Geopoint;
+
 // Source: ../web/lib/sanity/queries.ts
 // Variable: DOC_BY_SLUG_QUERY
-// Query: {  "doc": *[_type in ["page", "sport", "solution", "resource", "legal"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language][0]{    ...,    "slug": slug.current  },  "count": count(*[_type == $type])}
-export type DOC_BY_SLUG_QUERYResult = {
-  doc: {
-    _id: string;
-    _type: "legal";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    summary: string;
-    updated: string;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "page";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    path: string;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "resource";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    summary: string;
-    status: "comingSoon" | "live";
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "solution";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    kind: "organisation" | "role";
-    summary: string;
-    pictogram?: "athlete" | "attendance" | "class" | "coach" | "exam" | "guardian" | "invoice" | "message" | "next" | "payment" | "programme-academic" | "programme-aquatic" | "programme-combat" | "programme-community" | "programme-elite" | "programme-individual" | "programme-team" | "programme-youth" | "report" | "schedule" | "session" | "sport-athletics" | "sport-basketball" | "sport-football" | "sport-gymnastics" | "sport-martial-arts" | "sport-other" | "sport-swimming" | "sport-tennis" | "symbol" | "venue";
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "sport";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    sport: string;
-    summary: string;
-    tagline: string;
-    pictogram: "athlete" | "attendance" | "class" | "coach" | "exam" | "guardian" | "invoice" | "message" | "next" | "payment" | "programme-academic" | "programme-aquatic" | "programme-combat" | "programme-community" | "programme-elite" | "programme-individual" | "programme-team" | "programme-youth" | "report" | "schedule" | "session" | "sport-athletics" | "sport-basketball" | "sport-football" | "sport-gymnastics" | "sport-martial-arts" | "sport-other" | "sport-swimming" | "sport-tennis" | "symbol" | "venue";
-    status: "registry" | "roadmap";
-    theme: SportTheme;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | null;
+// Query: {  "doc": *[_type in ["page", "sport", "solution", "resource", "legal"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language][0]{    ...,    "slug": slug.current  },  "count": count(*[_type == $type]),  "langCount": count(*[_type == $type && coalesce(language, "en") == $language])}
+export type DOC_BY_SLUG_QUERY_RESULT = {
+  doc:
+    | {
+        _id: string;
+        _type: "legal";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        updated: string;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "page";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        path: string;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "resource";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "comingSoon" | "live";
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "solution";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        kind: "organisation" | "role";
+        summary: string;
+        pictogram?:
+          | "athlete"
+          | "attendance"
+          | "class"
+          | "coach"
+          | "exam"
+          | "guardian"
+          | "invoice"
+          | "message"
+          | "next"
+          | "payment"
+          | "programme-academic"
+          | "programme-aquatic"
+          | "programme-combat"
+          | "programme-community"
+          | "programme-elite"
+          | "programme-individual"
+          | "programme-team"
+          | "programme-youth"
+          | "report"
+          | "schedule"
+          | "session"
+          | "sport-athletics"
+          | "sport-basketball"
+          | "sport-football"
+          | "sport-gymnastics"
+          | "sport-martial-arts"
+          | "sport-other"
+          | "sport-swimming"
+          | "sport-tennis"
+          | "symbol"
+          | "venue";
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "sport";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        sport: string;
+        summary: string;
+        tagline: string;
+        pictogram:
+          | "athlete"
+          | "attendance"
+          | "class"
+          | "coach"
+          | "exam"
+          | "guardian"
+          | "invoice"
+          | "message"
+          | "next"
+          | "payment"
+          | "programme-academic"
+          | "programme-aquatic"
+          | "programme-combat"
+          | "programme-community"
+          | "programme-elite"
+          | "programme-individual"
+          | "programme-team"
+          | "programme-youth"
+          | "report"
+          | "schedule"
+          | "session"
+          | "sport-athletics"
+          | "sport-basketball"
+          | "sport-football"
+          | "sport-gymnastics"
+          | "sport-martial-arts"
+          | "sport-other"
+          | "sport-swimming"
+          | "sport-tennis"
+          | "symbol"
+          | "venue";
+        status: "registry" | "roadmap";
+        theme: SportTheme;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | null;
   count: number;
+  langCount: number;
 };
+
+// Source: ../web/lib/sanity/queries.ts
 // Variable: DOCS_BY_TYPE_QUERY
 // Query: {  "docs": *[_type in ["page", "sport", "solution", "resource", "legal"] && _type == $type && coalesce(language, "en") == $language && defined(slug.current)]    | order(_createdAt asc, _id asc){      ...,      "slug": slug.current    },  "count": count(*[_type == $type])}
-export type DOCS_BY_TYPE_QUERYResult = {
-  docs: Array<{
-    _id: string;
-    _type: "legal";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    summary: string;
-    updated: string;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "page";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    path: string;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "resource";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    summary: string;
-    status: "comingSoon" | "live";
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "solution";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    kind: "organisation" | "role";
-    summary: string;
-    pictogram?: "athlete" | "attendance" | "class" | "coach" | "exam" | "guardian" | "invoice" | "message" | "next" | "payment" | "programme-academic" | "programme-aquatic" | "programme-combat" | "programme-community" | "programme-elite" | "programme-individual" | "programme-team" | "programme-youth" | "report" | "schedule" | "session" | "sport-athletics" | "sport-basketball" | "sport-football" | "sport-gymnastics" | "sport-martial-arts" | "sport-other" | "sport-swimming" | "sport-tennis" | "symbol" | "venue";
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  } | {
-    _id: string;
-    _type: "sport";
-    _createdAt: string;
-    _updatedAt: string;
-    _rev: string;
-    language?: string;
-    title: string;
-    slug: string;
-    sport: string;
-    summary: string;
-    tagline: string;
-    pictogram: "athlete" | "attendance" | "class" | "coach" | "exam" | "guardian" | "invoice" | "message" | "next" | "payment" | "programme-academic" | "programme-aquatic" | "programme-combat" | "programme-community" | "programme-elite" | "programme-individual" | "programme-team" | "programme-youth" | "report" | "schedule" | "session" | "sport-athletics" | "sport-basketball" | "sport-football" | "sport-gymnastics" | "sport-martial-arts" | "sport-other" | "sport-swimming" | "sport-tennis" | "symbol" | "venue";
-    status: "registry" | "roadmap";
-    theme: SportTheme;
-    seo: Seo;
-    sections: Array<{
-      _key: string;
-    } & AcademyCharts | {
-      _key: string;
-    } & AccessLog | {
-      _key: string;
-    } & AiEngine | {
-      _key: string;
-    } & AiPrinciples | {
-      _key: string;
-    } & AiTeaser | {
-      _key: string;
-    } & AiWaitlist | {
-      _key: string;
-    } & AppShowcase | {
-      _key: string;
-    } & AssistantShowcase | {
-      _key: string;
-    } & AudienceGrid | {
-      _key: string;
-    } & AutonomyLadder | {
-      _key: string;
-    } & CardGallery | {
-      _key: string;
-    } & CertRoadmap | {
-      _key: string;
-    } & ComingSoon | {
-      _key: string;
-    } & Comparison | {
-      _key: string;
-    } & ConcernButton | {
-      _key: string;
-    } & Cta | {
-      _key: string;
-    } & DataProtection | {
-      _key: string;
-    } & DataResidency | {
-      _key: string;
-    } & DayTimeline | {
-      _key: string;
-    } & Disclosure | {
-      _key: string;
-    } & DpaRequest | {
-      _key: string;
-    } & EmergencyBroadcast | {
-      _key: string;
-    } & Facts | {
-      _key: string;
-    } & Faq | {
-      _key: string;
-    } & FeatureGrid | {
-      _key: string;
-    } & Hero | {
-      _key: string;
-    } & Jobs | {
-      _key: string;
-    } & LinkGrid | {
-      _key: string;
-    } & MedicalCard | {
-      _key: string;
-    } & MessagingRules | {
-      _key: string;
-    } & PainOutcome | {
-      _key: string;
-    } & PersonaHero | {
-      _key: string;
-    } & PhotoConsent | {
-      _key: string;
-    } & PlayerCard | {
-      _key: string;
-    } & PricingAddOns | {
-      _key: string;
-    } & PricingComparison | {
-      _key: string;
-    } & PricingEnterprise | {
-      _key: string;
-    } & PricingEstimator | {
-      _key: string;
-    } & PricingPlans | {
-      _key: string;
-    } & PricingTeaser | {
-      _key: string;
-    } & Procurement | {
-      _key: string;
-    } & Prose | {
-      _key: string;
-    } & RatioGuard | {
-      _key: string;
-    } & RoiCalculator | {
-      _key: string;
-    } & RtlDemo | {
-      _key: string;
-    } & SafePickup | {
-      _key: string;
-    } & SafetyHighlight | {
-      _key: string;
-    } & SafetyTracker | {
-      _key: string;
-    } & SolutionHero | {
-      _key: string;
-    } & SolutionIntegrations | {
-      _key: string;
-    } & SolutionSteps | {
-      _key: string;
-    } & SportAttributes | {
-      _key: string;
-    } & SportGrid | {
-      _key: string;
-    } & SportHero | {
-      _key: string;
-    } & SportRoles | {
-      _key: string;
-    } & SportSwitcher | {
-      _key: string;
-    } & SportTerminology | {
-      _key: string;
-    } & Stats | {
-      _key: string;
-    } & SubProcessors | {
-      _key: string;
-    } & Table | {
-      _key: string;
-    } & Testimonials | {
-      _key: string;
-    } & TrustPractices | {
-      _key: string;
-    } & VerifiedCoaches>;
-  }>;
+export type DOCS_BY_TYPE_QUERY_RESULT = {
+  docs: Array<
+    | {
+        _id: string;
+        _type: "legal";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        updated: string;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "page";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        path: string;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "resource";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "comingSoon" | "live";
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "solution";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        kind: "organisation" | "role";
+        summary: string;
+        pictogram?:
+          | "athlete"
+          | "attendance"
+          | "class"
+          | "coach"
+          | "exam"
+          | "guardian"
+          | "invoice"
+          | "message"
+          | "next"
+          | "payment"
+          | "programme-academic"
+          | "programme-aquatic"
+          | "programme-combat"
+          | "programme-community"
+          | "programme-elite"
+          | "programme-individual"
+          | "programme-team"
+          | "programme-youth"
+          | "report"
+          | "schedule"
+          | "session"
+          | "sport-athletics"
+          | "sport-basketball"
+          | "sport-football"
+          | "sport-gymnastics"
+          | "sport-martial-arts"
+          | "sport-other"
+          | "sport-swimming"
+          | "sport-tennis"
+          | "symbol"
+          | "venue";
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+    | {
+        _id: string;
+        _type: "sport";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        sport: string;
+        summary: string;
+        tagline: string;
+        pictogram:
+          | "athlete"
+          | "attendance"
+          | "class"
+          | "coach"
+          | "exam"
+          | "guardian"
+          | "invoice"
+          | "message"
+          | "next"
+          | "payment"
+          | "programme-academic"
+          | "programme-aquatic"
+          | "programme-combat"
+          | "programme-community"
+          | "programme-elite"
+          | "programme-individual"
+          | "programme-team"
+          | "programme-youth"
+          | "report"
+          | "schedule"
+          | "session"
+          | "sport-athletics"
+          | "sport-basketball"
+          | "sport-football"
+          | "sport-gymnastics"
+          | "sport-martial-arts"
+          | "sport-other"
+          | "sport-swimming"
+          | "sport-tennis"
+          | "symbol"
+          | "venue";
+        status: "registry" | "roadmap";
+        theme: SportTheme;
+        seo: Seo;
+        translationPending?: boolean;
+        sections: Array<
+          | ({
+              _key: string;
+            } & AcademyCharts)
+          | ({
+              _key: string;
+            } & AccessLog)
+          | ({
+              _key: string;
+            } & AiEngine)
+          | ({
+              _key: string;
+            } & AiPrinciples)
+          | ({
+              _key: string;
+            } & AiTeaser)
+          | ({
+              _key: string;
+            } & AiWaitlist)
+          | ({
+              _key: string;
+            } & AnchorNav)
+          | ({
+              _key: string;
+            } & AppShowcase)
+          | ({
+              _key: string;
+            } & AssistantShowcase)
+          | ({
+              _key: string;
+            } & AudienceGrid)
+          | ({
+              _key: string;
+            } & AutonomyLadder)
+          | ({
+              _key: string;
+            } & CardGallery)
+          | ({
+              _key: string;
+            } & CertRoadmap)
+          | ({
+              _key: string;
+            } & ComingSoon)
+          | ({
+              _key: string;
+            } & Comparison)
+          | ({
+              _key: string;
+            } & ConcernButton)
+          | ({
+              _key: string;
+            } & Cta)
+          | ({
+              _key: string;
+            } & DataProtection)
+          | ({
+              _key: string;
+            } & DataResidency)
+          | ({
+              _key: string;
+            } & DayTimeline)
+          | ({
+              _key: string;
+            } & DemoBooking)
+          | ({
+              _key: string;
+            } & Disclosure)
+          | ({
+              _key: string;
+            } & DpaRequest)
+          | ({
+              _key: string;
+            } & EmergencyBroadcast)
+          | ({
+              _key: string;
+            } & Facts)
+          | ({
+              _key: string;
+            } & Faq)
+          | ({
+              _key: string;
+            } & FeatureGrid)
+          | ({
+              _key: string;
+            } & Hero)
+          | ({
+              _key: string;
+            } & Jobs)
+          | ({
+              _key: string;
+            } & LinkGrid)
+          | ({
+              _key: string;
+            } & MedicalCard)
+          | ({
+              _key: string;
+            } & MessagingRules)
+          | ({
+              _key: string;
+            } & PainOutcome)
+          | ({
+              _key: string;
+            } & PersonaHero)
+          | ({
+              _key: string;
+            } & PhotoConsent)
+          | ({
+              _key: string;
+            } & PlayerCard)
+          | ({
+              _key: string;
+            } & PricingAddOns)
+          | ({
+              _key: string;
+            } & PricingComparison)
+          | ({
+              _key: string;
+            } & PricingEnterprise)
+          | ({
+              _key: string;
+            } & PricingEstimator)
+          | ({
+              _key: string;
+            } & PricingPlans)
+          | ({
+              _key: string;
+            } & PricingTeaser)
+          | ({
+              _key: string;
+            } & Procurement)
+          | ({
+              _key: string;
+            } & Prose)
+          | ({
+              _key: string;
+            } & RatioGuard)
+          | ({
+              _key: string;
+            } & RoiCalculator)
+          | ({
+              _key: string;
+            } & RtlDemo)
+          | ({
+              _key: string;
+            } & SafePickup)
+          | ({
+              _key: string;
+            } & SafetyHighlight)
+          | ({
+              _key: string;
+            } & SafetyTracker)
+          | ({
+              _key: string;
+            } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIntegrations)
+          | ({
+              _key: string;
+            } & SolutionSteps)
+          | ({
+              _key: string;
+            } & SportAttributes)
+          | ({
+              _key: string;
+            } & SportGrid)
+          | ({
+              _key: string;
+            } & SportHero)
+          | ({
+              _key: string;
+            } & SportRoles)
+          | ({
+              _key: string;
+            } & SportSwitcher)
+          | ({
+              _key: string;
+            } & SportTerminology)
+          | ({
+              _key: string;
+            } & Stats)
+          | ({
+              _key: string;
+            } & SubProcessors)
+          | ({
+              _key: string;
+            } & Table)
+          | ({
+              _key: string;
+            } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustPractices)
+          | ({
+              _key: string;
+            } & VerifiedCoaches)
+        >;
+      }
+  >;
   count: number;
 };
+
+// Source: ../web/lib/sanity/queries.ts
 // Variable: NAVIGATION_QUERY
 // Query: *[_type == "navigation" && coalesce(language, "en") == $language][0]{  ...,  menus[]{    ...,    "featured": featured[0]{      ...,      "kind": select(        _type == "navFeaturedAi" => "ai",        _type == "navFeaturedPreview" => "preview",        _type == "navFeaturedWhatsNew" => "whatsNew",        _type == "navFeaturedTrust" => "trust",        _type == "navFeaturedEngine" => "engine"      )    }  }}
-export type NAVIGATION_QUERYResult = {
+export type NAVIGATION_QUERY_RESULT = {
   _id: string;
   _type: "navigation";
   _createdAt: string;
@@ -3747,72 +6327,86 @@ export type NAVIGATION_QUERYResult = {
       title?: string;
       layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
       columns?: 1 | 2;
-      items: Array<{
-        _key: string;
-      } & NavItem>;
+      items: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
       link?: LinkRef;
       _type: "navGroup";
       _key: string;
     }>;
-    featured: {
-      _key: string;
-      _type: "navFeaturedAi";
-      eyebrow: string;
-      title: string;
-      body: string;
-      badge: string;
-      href: string;
-      cta: string;
-      kind: "ai";
-    } | {
-      _key: string;
-      _type: "navFeaturedEngine";
-      eyebrow: string;
-      steps: Array<string>;
-      body: string;
-      cta: LinkRef;
-      kind: "engine";
-    } | {
-      _key: string;
-      _type: "navFeaturedPreview";
-      eyebrow: string;
-      defaultPreview: NavPreview;
-      note: string;
-      kind: "preview";
-    } | {
-      _key: string;
-      _type: "navFeaturedTrust";
-      eyebrow: string;
-      title: string;
-      body: string;
-      links: Array<{
-        _key: string;
-      } & LinkRef>;
-      kind: "trust";
-    } | {
-      _key: string;
-      _type: "navFeaturedWhatsNew";
-      eyebrow: string;
-      items: Array<{
-        label: string;
-        title: string;
-        body: string;
-        href: string;
-        badge?: string;
-        _type: "whatsNewItem";
-        _key: string;
-      }>;
-      kind: "whatsNew";
-    } | null;
+    featured:
+      | {
+          _key: string;
+          _type: "navFeaturedAi";
+          eyebrow: string;
+          title: string;
+          body: string;
+          badge: string;
+          href: string;
+          cta: string;
+          kind: "ai";
+        }
+      | {
+          _key: string;
+          _type: "navFeaturedEngine";
+          eyebrow: string;
+          steps: Array<string>;
+          body: string;
+          cta: LinkRef;
+          kind: "engine";
+        }
+      | {
+          _key: string;
+          _type: "navFeaturedPreview";
+          eyebrow: string;
+          defaultPreview: NavPreview;
+          note: string;
+          kind: "preview";
+        }
+      | {
+          _key: string;
+          _type: "navFeaturedTrust";
+          eyebrow: string;
+          title: string;
+          body: string;
+          links: Array<
+            {
+              _key: string;
+            } & LinkRef
+          >;
+          kind: "trust";
+        }
+      | {
+          _key: string;
+          _type: "navFeaturedWhatsNew";
+          eyebrow: string;
+          items: Array<{
+            label: string;
+            title: string;
+            body: string;
+            href: string;
+            badge?: string;
+            _type: "whatsNewItem";
+            _key: string;
+          }>;
+          kind: "whatsNew";
+        }
+      | null;
   }>;
-  footerLinks: Array<{
-    _key: string;
-  } & LinkRef>;
+  footerLinks: Array<
+    {
+      _key: string;
+    } & LinkRef
+  >;
   footer: Array<{
     heading: string;
-    items: Array<{
-      _key: string;
-    } & NavItem>;
+    items: Array<
+      {
+        _key: string;
+      } & NavItem
+    >;
     _type: "footerColumn";
     _key: string;
   }>;
@@ -3821,11 +6415,12 @@ export type NAVIGATION_QUERYResult = {
     signIn: LinkRef;
   };
 } | null;
+
+// Source: ../web/lib/sanity/queries.ts
 // Variable: SITE_SETTINGS_QUERY
 // Query: *[_type == "siteSettings" && coalesce(language, "en") == $language][0]{  siteName,  description,  ogImage}
-export type SITE_SETTINGS_QUERYResult = {
+export type SITE_SETTINGS_QUERY_RESULT = {
   siteName: string;
   description: string;
   ogImage: AccessibleImage | null;
 } | null;
-

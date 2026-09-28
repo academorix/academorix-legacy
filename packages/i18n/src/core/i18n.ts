@@ -1,0 +1,78 @@
+import type { LocaleSet, ResolvedLocale } from "./define-locales";
+import {
+  createFormatters,
+  resolveFormatLocale,
+  type CalendarSystem,
+  type Digits,
+  type Formatters,
+} from "./format";
+import type { Direction } from "./rtl";
+import { createTranslator, type Catalog, type Translate } from "./translator";
+
+export interface I18nOptions<L extends string> {
+  locales: LocaleSet<L>;
+  /** Catalog per catalog code (`ResolvedLocale.catalog`). The default locale's is the fallback. */
+  catalogs: Readonly<Record<string, Catalog>>;
+  locale: L;
+  /** The active scope's region locale ("en-AE") — drives number/date/currency conventions. */
+  region?: string | null;
+  timeZone?: string | null;
+  /** Overrides the locale's default digits (Western unless the person opts in). */
+  digits?: Digits;
+  calendar?: CalendarSystem;
+  /** Tenant label overrides and other per-tenant wording (`tenantLabelOverrides`). */
+  overrides?: Catalog;
+  onMissing?: (key: string, locale: L) => void;
+}
+
+export interface I18n<L extends string = string, K extends string = string> {
+  locale: L;
+  definition: ResolvedLocale<L>;
+  dir: Direction;
+  /** The BCP 47 tag used for formatting (language + region + digits). */
+  formatLocale: string;
+  digits: Digits;
+  calendar: CalendarSystem;
+  t: Translate<K>;
+  format: Formatters;
+}
+
+/**
+ * The platform-neutral i18n instance — what the React providers hold, and what a server
+ * component (the landing's `/ar`) builds per request.
+ */
+export function createI18n<L extends string, K extends string = string>(
+  opts: I18nOptions<L>,
+): I18n<L, K> {
+  const definition = opts.locales.get(opts.locale);
+  const digits = opts.digits ?? definition.digits;
+  const calendar = opts.calendar ?? "gregory";
+  const ctx = {
+    // Pseudo-locales format like their base catalog's language.
+    locale: definition.pseudo ? definition.catalog : definition.code,
+    region: opts.region ?? null,
+    timeZone: opts.timeZone ?? null,
+    digits,
+    calendar,
+  };
+  const fallbackCode = opts.locales.get(opts.locales.defaultLocale).catalog;
+  const formatLocale = resolveFormatLocale(ctx, { calendar: null });
+  return {
+    locale: opts.locale,
+    definition,
+    // The bidi pseudo-locale lays the UI out right-to-left.
+    dir: definition.pseudo === "bidi" ? "rtl" : definition.dir,
+    formatLocale,
+    digits,
+    calendar,
+    format: createFormatters(ctx),
+    t: createTranslator<K>({
+      locale: formatLocale,
+      messages: opts.catalogs[definition.catalog] ?? {},
+      fallback: opts.catalogs[fallbackCode],
+      overrides: opts.overrides,
+      pseudo: definition.pseudo,
+      onMissing: opts.onMissing ? (key) => opts.onMissing?.(key, opts.locale) : undefined,
+    }),
+  };
+}

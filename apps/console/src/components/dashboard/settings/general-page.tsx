@@ -10,7 +10,7 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo, useState } from "react";
 import { Outlet } from "react-router";
 
-import type { SettingsValues } from "@/lib/fixture-settings";
+import type { SettingsValues } from "@academorix/api";
 
 import type { FieldValue } from "../crud/types";
 import { useConsoleList } from "../refine";

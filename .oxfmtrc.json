@@ -1,0 +1,33 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "useTabs": false,
+  "semi": true,
+  "singleQuote": false,
+  "jsxSingleQuote": false,
+  "quoteProps": "as-needed",
+  "trailingComma": "all",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    ".agents/**",
+    ".claude/**",
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/.next/**",
+    "**/.open-next/**",
+    "**/.expo/**",
+    "**/.wrangler/**",
+    "**/.turbo/**",
+    "**/.sanity/**",
+    "**/ios/**",
+    "**/android/**",
+    "**/generated/**",
+    "pnpm-lock.yaml",
+    "**/CHANGELOG.md",
+    "apps/studio/schema.json"
+  ],
+  "sortPackageJson": false
+}

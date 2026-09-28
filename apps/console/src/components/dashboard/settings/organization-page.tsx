@@ -21,7 +21,7 @@ import { useCan, useCreate, useOne, useUpdate, type HttpError } from "@refinedev
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
-import type { AcademyRow } from "@/lib/fixture-settings";
+import type { AccountAcademy as AcademyRow } from "@academorix/api";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
@@ -344,7 +344,7 @@ export function OrganizationSettingsPage() {
                             </span>
                           </span>
                         </Table.Cell>
-                        <Table.Cell className="text-sm">{a.businessType}</Table.Cell>
+                        <Table.Cell className="text-sm">{a.businessTypeLabel}</Table.Cell>
                         <Table.Cell>
                           <Chip color={st.color} size="sm" variant="soft">
                             <st.icon aria-hidden className="size-3" />

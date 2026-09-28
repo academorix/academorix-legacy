@@ -1,0 +1,433 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+import { debugAdapter } from "../adapters/debug";
+import { ga4Adapter } from "../adapters/ga4";
+import { posthogNativeAdapter, type PostHogNativeLike } from "../adapters/posthog-native";
+import { posthogWebAdapter } from "../adapters/posthog-web";
+import { AnalyticsProvider } from "../react/context";
+import { Trackable } from "../web/trackable";
+import { CatalogError, defineEvents, p } from "./catalog";
+import {
+  allows,
+  consentReducer,
+  createConsentStore,
+  initialConsent,
+  memoryConsentStorage,
+  readStoredConsent,
+} from "./consent";
+import { ACADEMORIX_EVENTS } from "./events";
+import { normalizePath, REDACTED, sanitizeProps, scrubLabel } from "./redact";
+import { replayAllowedOn } from "./replay";
+import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tracker";
+
+const NOW = new Date("2026-09-28T12:00:00.000Z");
+
+function recorder(category: "local" | "analytics" = "analytics") {
+  const events: TrackedEvent[] = [];
+  const replay: boolean[] = [];
+  const adapter: AnalyticsAdapter = {
+    id: `rec-${category}`,
+    category,
+    track: (e) => events.push(e),
+    setReplay: (on) => replay.push(on),
+  };
+  return { adapter, events, replay };
+}
+
+function setup(consentRaw: string | null = null) {
+  const provider = recorder("analytics");
+  const local = recorder("local");
+  const consent = createConsentStore({ storage: memoryConsentStorage(consentRaw), now: () => NOW });
+  const analytics = createAnalytics({
+    catalog: ACADEMORIX_EVENTS,
+    adapters: [local.adapter, provider.adapter],
+    consent,
+    context: { surface: "console" },
+    now: () => NOW,
+  });
+  return { analytics, consent, provider, local };
+}
+
+describe("no child PII — catalog", () => {
+  it("refuses a property whose name looks like personal data", () => {
+    for (const key of [
+      "athlete_name",
+      "child_dob",
+      "email",
+      "guardian_phone",
+      "medical_note",
+      "first_name",
+      "photo_url",
+      "allergies",
+    ]) {
+      expect(() => defineEvents({ bad_event: { [key]: p.label() } }), key).toThrow(CatalogError);
+    }
+    expect(() => defineEvents({ BadName: {} })).toThrow(CatalogError);
+  });
+
+  it("the standard catalog passes its own check", () => {
+    expect(() => defineEvents(ACADEMORIX_EVENTS)).not.toThrow();
+  });
+});
+
+describe("no child PII — redaction", () => {
+  it("drops undeclared keys and ill-typed values", () => {
+    const r = sanitizeProps(ACADEMORIX_EVENTS.rsvp_answered, {
+      event_id: "evt_42",
+      response: "going",
+      event_kind: "training",
+      persona: "family",
+      athlete_name: "Adam Haddad",
+      dob: "2016-04-02",
+      guardian_email: "reem@example.com",
+    });
+    expect(r.props).toEqual({
+      event_id: "evt_42",
+      response: "going",
+      event_kind: "training",
+      persona: "family",
+    });
+    expect(r.dropped.sort()).toEqual(["athlete_name", "dob", "guardian_email"]);
+    expect(
+      sanitizeProps(ACADEMORIX_EVENTS.rsvp_answered, { response: "yes please" }).props,
+    ).toEqual({});
+  });
+
+  it("never lets a person id through, even into an id property", () => {
+    const spec = { thing: p.id() };
+    expect(sanitizeProps(spec, { thing: "ath_adam" }).props.thing).toBe(REDACTED);
+    expect(sanitizeProps(spec, { thing: "per_123" }).props.thing).toBe(REDACTED);
+    expect(sanitizeProps(spec, { thing: "not an id" }).props.thing).toBe(REDACTED);
+    expect(sanitizeProps(spec, { thing: "inv_2026_001" }).props.thing).toBe("inv_2026_001");
+  });
+
+  it("scrubs labels that carry an email, a phone, a date or a person id", () => {
+    expect(scrubLabel("cta.book_demo")).toBe("cta.book_demo");
+    expect(scrubLabel("reem@example.com")).toBe(REDACTED);
+    expect(scrubLabel("Call +973 3312 3456")).toBe(REDACTED);
+    expect(scrubLabel("born 2016-04-02")).toBe(REDACTED);
+    expect(scrubLabel("ath_adam")).toBe(REDACTED);
+    expect(scrubLabel("x".repeat(200))).toHaveLength(80);
+  });
+
+  it("normalises paths: ids, numbers and emails become :id; query and hash are dropped", () => {
+    expect(normalizePath("/players/ath_adam?tab=medical#top")).toBe("/players/:id");
+    expect(normalizePath("/invoices/inv_77/pay")).toBe("/invoices/:id/pay");
+    expect(normalizePath("/u/reem%40example.com")).toBe("/u/:id");
+    expect(normalizePath("/teams/12345")).toBe("/teams/:id");
+    expect(normalizePath("")).toBe("/");
+  });
+
+  it("end to end: what reaches a provider has no PII", () => {
+    const { analytics, consent, provider } = setup();
+    consent.dispatch({ type: "accept_all" });
+    analytics.track("click", {
+      target: "family.child_card",
+      href: "/players/ath_adam",
+      // Not in the catalog: dropped even though the caller passed it.
+      ...({ child_name: "Adam", email: "reem@example.com" } as object),
+    } as never);
+    expect(provider.events).toHaveLength(1);
+    const sent = JSON.stringify(provider.events[0]);
+    expect(sent).not.toMatch(/Adam|adam|reem|@/);
+    expect(provider.events[0]!.props).toEqual({
+      target: "family.child_card",
+      href: "/players/:id",
+    });
+    expect(provider.events[0]!.context).toEqual({ surface: "console" });
+  });
+
+  it("athlete personas (children) are never identified", () => {
+    const identify = vi.fn();
+    const consent = createConsentStore();
+    consent.dispatch({ type: "accept_all" });
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [{ id: "x", category: "analytics", track: () => undefined, identify }],
+      consent,
+    });
+    a.identify("usr_kid", "athlete");
+    expect(identify).not.toHaveBeenCalled();
+    a.identify("usr_reem", "family");
+    expect(identify).toHaveBeenCalledWith("usr_reem");
+  });
+});
+
+describe("consent state machine", () => {
+  it("starts unset: only necessary is allowed", () => {
+    const s = initialConsent();
+    expect(allows(s, "necessary")).toBe(true);
+    expect(allows(s, "analytics")).toBe(false);
+    expect(allows(s, "replay")).toBe(false);
+  });
+
+  it("accept / reject / save / withdraw / reset", () => {
+    let s = consentReducer(initialConsent(), { type: "accept_all" }, NOW);
+    expect(s).toMatchObject({
+      status: "set",
+      choices: { analytics: true, replay: true },
+      updatedAt: NOW.toISOString(),
+    });
+    s = consentReducer(s, { type: "withdraw" }, NOW);
+    expect(s.choices).toEqual({ necessary: true, analytics: false, replay: false });
+    expect(s.status).toBe("set");
+    s = consentReducer(s, { type: "save", analytics: false, replay: true }, NOW);
+    expect(s.choices.replay).toBe(false); // replay needs analytics
+    s = consentReducer(s, { type: "save", analytics: true, replay: false }, NOW);
+    expect(allows(s, "analytics")).toBe(true);
+    expect(allows(s, "replay")).toBe(false);
+    s = consentReducer(s, { type: "reset" }, NOW);
+    expect(s.status).toBe("unset");
+    expect(consentReducer(s, { type: "reject_all" }, NOW).choices.analytics).toBe(false);
+  });
+
+  it("persists, and a new policy version asks again", () => {
+    const storage = memoryConsentStorage();
+    createConsentStore({ storage, policyVersion: 2 }).dispatch({ type: "accept_all" });
+    expect(createConsentStore({ storage, policyVersion: 2 }).get().choices.analytics).toBe(true);
+    expect(createConsentStore({ storage, policyVersion: 3 }).get().status).toBe("unset");
+    expect(readStoredConsent("{not json", 1).status).toBe("unset");
+    expect(
+      readStoredConsent(
+        JSON.stringify({
+          status: "set",
+          policyVersion: 1,
+          choices: { analytics: false, replay: true },
+        }),
+        1,
+      ).choices.replay,
+    ).toBe(false);
+  });
+
+  it("storage that throws doesn't break consent", () => {
+    const store = createConsentStore({
+      storage: {
+        get: () => {
+          throw new Error("blocked");
+        },
+        set: () => {
+          throw new Error("blocked");
+        },
+      },
+    });
+    expect(store.dispatch({ type: "accept_all" }).choices.analytics).toBe(true);
+  });
+});
+
+describe("consent gating", () => {
+  it("providers get nothing before consent; the local debug adapter always does", () => {
+    const { analytics, provider, local } = setup();
+    analytics.track("click", { target: "nav.athletes" });
+    expect(provider.events).toHaveLength(0);
+    expect(local.events).toHaveLength(1);
+  });
+
+  it("after accept, providers receive; after withdraw, they stop", () => {
+    const { analytics, consent, provider } = setup();
+    consent.dispatch({ type: "accept_all" });
+    analytics.track("click", { target: "nav.athletes" });
+    consent.dispatch({ type: "withdraw" });
+    analytics.track("click", { target: "nav.teams" });
+    expect(provider.events.map((e) => e.props.target)).toEqual(["nav.athletes"]);
+  });
+
+  it("'necessary only' sends nothing to providers", () => {
+    const { analytics, consent, provider } = setup();
+    consent.dispatch({ type: "reject_all" });
+    analytics.page("/athletes");
+    analytics.track("form_step_completed", {
+      form_id: "m1.branch",
+      step_id: "details",
+      step_index: 0,
+    });
+    expect(provider.events).toHaveLength(0);
+  });
+
+  it("unknown events are refused", () => {
+    const onUnknownEvent = vi.fn();
+    const consent = createConsentStore();
+    const local = recorder("local");
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [local.adapter],
+      consent,
+      onUnknownEvent,
+    });
+    a.track("not_an_event" as never, {} as never);
+    expect(onUnknownEvent).toHaveBeenCalledWith("not_an_event");
+    expect(local.events).toHaveLength(0);
+  });
+});
+
+describe("masked replay gating", () => {
+  it("blocks medical and safeguarding routes", () => {
+    for (const path of [
+      "/safety/medical/ath_1",
+      "/safety/medical-edit",
+      "/cases/sgc_1",
+      "/safety/concern",
+      "/safety/incident/inc_1",
+      "/safety/report-incident",
+      "/safeguarding",
+      "/medical",
+    ]) {
+      expect(replayAllowedOn(path), path).toBe(false);
+    }
+    for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
+      expect(replayAllowedOn(path), path).toBe(true);
+    }
+  });
+
+  it("replay runs only with replay consent AND an allowed route", () => {
+    const { analytics, consent, provider } = setup();
+    analytics.page("/athletes");
+    expect(analytics.replaying).toBe(false);
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    expect(analytics.replaying).toBe(false);
+    consent.dispatch({ type: "accept_all" });
+    expect(analytics.replaying).toBe(true);
+    analytics.page("/safety/medical/ath_1");
+    expect(analytics.replaying).toBe(false);
+    analytics.page("/schedule");
+    expect(analytics.replaying).toBe(true);
+    consent.dispatch({ type: "withdraw" });
+    expect(analytics.replaying).toBe(false);
+    expect(provider.replay).toEqual([true, false, true, false]);
+  });
+});
+
+describe("adapters", () => {
+  it("debug adapter records locally and flags dropped props", () => {
+    const log = vi.fn();
+    const debug = debugAdapter({ log });
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [debug],
+      consent: createConsentStore(),
+    });
+    a.track("click", { target: "x", ...({ email: "a@b.co" } as object) } as never);
+    expect(debug.events).toHaveLength(1);
+    expect(log).toHaveBeenCalledWith("[analytics] click: dropped undeclared/invalid props", [
+      "email",
+    ]);
+  });
+
+  it("posthog web: not loaded before consent; masked config; opt out on withdraw", async () => {
+    const ph = {
+      init: vi.fn(),
+      capture: vi.fn(),
+      identify: vi.fn(),
+      reset: vi.fn(),
+      opt_in_capturing: vi.fn(),
+      opt_out_capturing: vi.fn(),
+      startSessionRecording: vi.fn(),
+      stopSessionRecording: vi.fn(),
+    };
+    const load = vi.fn(async () => ph as never);
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [posthogWebAdapter({ apiKey: "test-project", load })],
+      consent,
+    });
+    a.track("click", { target: "nav.home" });
+    expect(load).not.toHaveBeenCalled();
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    a.track("click", { target: "nav.athletes" });
+    await vi.waitFor(() => expect(ph.capture).toHaveBeenCalled());
+    expect(load).toHaveBeenCalledTimes(1);
+    const config = ph.init.mock.calls[0]![1];
+    expect(config).toMatchObject({
+      autocapture: false,
+      capture_pageview: false,
+      disable_session_recording: true,
+      session_recording: { maskAllInputs: true, maskTextSelector: "*" },
+    });
+    expect(ph.capture).toHaveBeenCalledWith("click", { target: "nav.athletes" });
+    consent.dispatch({ type: "withdraw" });
+    expect(ph.opt_out_capturing).toHaveBeenCalled();
+  });
+
+  it("posthog native: a no-op without a client; gated with one", () => {
+    expect(() =>
+      posthogNativeAdapter().track({ name: "x", props: {}, context: {}, at: "", dropped: [] }),
+    ).not.toThrow();
+    const client: PostHogNativeLike = {
+      capture: vi.fn(),
+      screen: vi.fn(),
+      identify: vi.fn(),
+      reset: vi.fn(),
+      optIn: vi.fn(),
+      optOut: vi.fn(),
+    };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [posthogNativeAdapter({ client })],
+      consent,
+    });
+    a.screen("family.home");
+    expect(client.screen).not.toHaveBeenCalled();
+    expect(client.optOut).toHaveBeenCalled();
+    consent.dispatch({ type: "accept_all" });
+    a.screen("family.home");
+    expect(client.screen).toHaveBeenCalledWith("family.home", { screen: "family.home" });
+  });
+
+  it("GA4: consent mode denied by default, no gtag before consent", () => {
+    const win = {} as Window & { dataLayer?: unknown[] };
+    const consent = createConsentStore();
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [ga4Adapter({ measurementId: "G-TEST", win, loadScript: false })],
+      consent,
+    });
+    a.page("/pricing");
+    expect(win.dataLayer).toBeUndefined();
+    consent.dispatch({ type: "accept_all" });
+    a.page("/players/ath_1");
+    const calls = (win.dataLayer ?? []).map((args) => Array.from(args as ArrayLike<unknown>));
+    expect(calls[0]).toEqual([
+      "consent",
+      "default",
+      {
+        analytics_storage: "denied",
+        ad_storage: "denied",
+        ad_user_data: "denied",
+        ad_personalization: "denied",
+      },
+    ]);
+    expect(calls).toContainEqual(["consent", "update", { analytics_storage: "granted" }]);
+    expect(calls).toContainEqual(["event", "page_view", { page_path: "/players/:id" }]);
+  });
+});
+
+describe("<Trackable> (web)", () => {
+  it("wraps onPress for React Aria children and keeps the original handler", () => {
+    const local = recorder("local");
+    const a = createAnalytics({
+      catalog: ACADEMORIX_EVENTS,
+      adapters: [local.adapter],
+      consent: createConsentStore(),
+    });
+    const original = vi.fn();
+    // A probe that "presses" itself during render — enough to prove the wiring without a DOM.
+    function Probe({ onPress }: { onPress?: () => void }) {
+      onPress?.();
+      return <button type="button">Go</button>;
+    }
+    const html = renderToStaticMarkup(
+      <AnalyticsProvider analytics={a}>
+        <Trackable props={{ target: "cta.book_demo", area: "hero" }}>
+          <Probe onPress={original} />
+        </Trackable>
+      </AnalyticsProvider>,
+    );
+    expect(html).toBe('<button type="button">Go</button>');
+    expect(original).toHaveBeenCalledTimes(1);
+    expect(local.events.map((e) => [e.name, e.props])).toEqual([
+      ["click", { target: "cta.book_demo", area: "hero" }],
+    ]);
+  });
+});

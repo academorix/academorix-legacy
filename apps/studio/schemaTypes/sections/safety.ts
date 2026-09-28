@@ -15,14 +15,19 @@ import {
 import { CREDENTIAL_STATUSES, ROADMAP_STATUSES } from "../lists";
 
 const points = (name = "points") => typedList(name, "safetyPoint", { required: true });
-const childName = str("childName", { required: true, description: "First name only — no school or location." });
+const childName = str("childName", {
+  required: true,
+  description: "First name only — no school or location.",
+});
 const nameRelation = (name: string, member: string) =>
   objList(name, member, [str("name", { required: true }), str("relation", { required: true })], {
     required: true,
     preview: { select: { title: "name", subtitle: "relation" } },
   });
 const titleBodyList = (name: string, member: string) =>
-  objList(name, member, [str("title", { required: true }), text("body", { required: true })], { required: true });
+  objList(name, member, [str("title", { required: true }), text("body", { required: true })], {
+    required: true,
+  });
 
 export const safetyTracker = defineSection(
   "safetyTracker",
@@ -44,10 +49,18 @@ export const safetyTracker = defineSection(
       ],
       { required: true, preview: { select: { title: "label", subtitle: "time" } } },
     ),
-    obj("toast", [str("app", { required: true }), str("title", { required: true }), str("body", { required: true })], {
-      required: true,
-      description: "Push notification shown when the last step completes.",
-    }),
+    obj(
+      "toast",
+      [
+        str("app", { required: true }),
+        str("title", { required: true }),
+        str("body", { required: true }),
+      ],
+      {
+        required: true,
+        description: "Push notification shown when the last step completes.",
+      },
+    ),
     str("caption", { required: true }),
     strList("bullets"),
   ],
@@ -61,7 +74,11 @@ export const safePickup = defineSection("safePickup", "Safe pickup", [
   str("codeExpiry", { required: true }),
   obj(
     "blocked",
-    [str("title", { required: true }), str("detail", { required: true }), str("alerted", { required: true })],
+    [
+      str("title", { required: true }),
+      str("detail", { required: true }),
+      str("alerted", { required: true }),
+    ],
     { required: true },
   ),
   points(),
@@ -86,14 +103,23 @@ export const accessLog = defineSection("accessLog", "Access log", [
 ]);
 
 export const photoConsent = defineSection("photoConsent", "Photo consent", [
-  objList("athletes", "photoAthlete", [str("name", { required: true }), bool("consent", { required: true })], {
-    required: true,
-    preview: { select: { title: "name", subtitle: "consent" } },
-  }),
+  objList(
+    "athletes",
+    "photoAthlete",
+    [str("name", { required: true }), bool("consent", { required: true })],
+    {
+      required: true,
+      preview: { select: { title: "name", subtitle: "consent" } },
+    },
+  ),
   objList(
     "toggles",
     "consentToggle",
-    [str("label", { required: true }), bool("on", { required: true }), str("changed", { required: true })],
+    [
+      str("label", { required: true }),
+      bool("on", { required: true }),
+      str("changed", { required: true }),
+    ],
     { required: true, preview: { select: { title: "label", subtitle: "changed" } } },
   ),
   points(),
@@ -124,10 +150,15 @@ export const verifiedCoaches = defineSection("verifiedCoaches", "Verified coache
 ]);
 
 export const ratioGuard = defineSection("ratioGuard", "Ratio guard", [
-  objList("rules", "ratioRule", [str("group", { required: true }), str("ratio", { required: true })], {
-    required: true,
-    preview: { select: { title: "group", subtitle: "ratio" } },
-  }),
+  objList(
+    "rules",
+    "ratioRule",
+    [str("group", { required: true }), str("ratio", { required: true })],
+    {
+      required: true,
+      preview: { select: { title: "group", subtitle: "ratio" } },
+    },
+  ),
   obj(
     "session",
     [
@@ -158,7 +189,11 @@ export const concernButton = defineSection("concernButton", "Concern button", [
   titleBodyList("steps", "concernStep"),
   obj(
     "caseLog",
-    [str("reference", { required: true }), str("status", { required: true }), strList("access", { required: true })],
+    [
+      str("reference", { required: true }),
+      str("status", { required: true }),
+      strList("access", { required: true }),
+    ],
     { required: true },
   ),
   points(),
@@ -166,10 +201,15 @@ export const concernButton = defineSection("concernButton", "Concern button", [
 
 export const messagingRules = defineSection("messagingRules", "Messaging rules", [
   str("threadTitle", { required: true }),
-  objList("participants", "participant", [str("name", { required: true }), str("role", { required: true })], {
-    required: true,
-    preview: { select: { title: "name", subtitle: "role" } },
-  }),
+  objList(
+    "participants",
+    "participant",
+    [str("name", { required: true }), str("role", { required: true })],
+    {
+      required: true,
+      preview: { select: { title: "name", subtitle: "role" } },
+    },
+  ),
   objList(
     "thread",
     "threadMessage",
@@ -196,10 +236,15 @@ export const emergencyBroadcast = defineSection("emergencyBroadcast", "Emergency
     ],
     { required: true },
   ),
-  objList("rollCall", "rollCallEntry", [str("name", { required: true }), bool("confirmed", { required: true })], {
-    required: true,
-    preview: { select: { title: "name", subtitle: "confirmed" } },
-  }),
+  objList(
+    "rollCall",
+    "rollCallEntry",
+    [str("name", { required: true }), bool("confirmed", { required: true })],
+    {
+      required: true,
+      preview: { select: { title: "name", subtitle: "confirmed" } },
+    },
+  ),
   points(),
 ]);
 
@@ -219,11 +264,16 @@ export const autonomyLadder = defineSection("autonomyLadder", "Autonomy ladder",
 ]);
 
 export const dataProtection = defineSection("dataProtection", "Data protection", [
-  objList("record", "recordField", [str("field", { required: true }), bool("kept", { required: true })], {
-    required: true,
-    description: "Example child record: which fields are kept and which are never collected.",
-    preview: { select: { title: "field", subtitle: "kept" } },
-  }),
+  objList(
+    "record",
+    "recordField",
+    [str("field", { required: true }), bool("kept", { required: true })],
+    {
+      required: true,
+      description: "Example child record: which fields are kept and which are never collected.",
+      preview: { select: { title: "field", subtitle: "kept" } },
+    },
+  ),
   points("pillars"),
   titleBodyList("rights", "right"),
   typed("link", "linkRef"),
@@ -258,8 +308,16 @@ export const subProcessors = defineSection("subProcessors", "Sub-processors", [
   objList(
     "rows",
     "subProcessor",
-    [str("purpose", { required: true }), str("data", { required: true }), str("region", { required: true })],
-    { required: true, description: "Categories only; vendor names are published later.", preview: { select: { title: "purpose", subtitle: "region" } } },
+    [
+      str("purpose", { required: true }),
+      str("data", { required: true }),
+      str("region", { required: true }),
+    ],
+    {
+      required: true,
+      description: "Categories only; vendor names are published later.",
+      preview: { select: { title: "purpose", subtitle: "region" } },
+    },
   ),
   str("status", { required: true }),
   text("note", { required: true }),

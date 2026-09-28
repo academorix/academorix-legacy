@@ -1,6 +1,13 @@
 import { isApiError } from "@academorix/api";
 import { queryKeys, useApi, useMe } from "@academorix/api/react";
 import type { Me } from "@academorix/domain";
+import {
+  IdentityError,
+  isIdentityError,
+  refuseOnConsole,
+  type SignInMethod,
+  type SignInOutcome,
+} from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
@@ -12,31 +19,16 @@ import {
   type ReactNode,
 } from "react";
 
+import { identity, magicLinkOutbox } from "./identity";
+
 /**
- * Console (web dashboard) session. The token lives in localStorage so a reload keeps
- * you signed in — with the in-memory fixture the data itself resets on reload, which
- * is expected. Only accounts whose `Me.consoleRole` is set may stay signed in here;
- * families and coaches are sent to the mobile app. The server's answer is the
- * authority: every console read also returns `permission_denied` for them.
+ * Console (web dashboard) session, through `@academorix/identity` (fixture adapter today, Better
+ * Auth cookie session later). The fixture token lives in localStorage so a reload keeps you
+ * signed in — with the in-memory fixture the data itself resets on reload, which is expected.
+ * Only accounts whose `Me.consoleRole` is set may stay signed in here (`refuseOnConsole`);
+ * families and coaches are sent to the mobile app. The server's answer is the authority: every
+ * console read also returns `permission_denied` for them.
  */
-
-const STORAGE_KEY = "academorix.console.token";
-
-function readToken(): string | null {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-function writeToken(token: string | null) {
-  try {
-    if (token) window.localStorage.setItem(STORAGE_KEY, token);
-    else window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* private mode / blocked storage — the session just won't survive a reload */
-  }
-}
 
 export type ConsoleStatus = "loading" | "signed_out" | "ready";
 
@@ -45,10 +37,15 @@ export type SignInResult =
   | { ok: false; reason: "no_console"; name: string }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
+/** How the sign-in page proves the account. `magic_link` opens the link from the demo outbox. */
+export type ConsoleSignIn =
+  | { email: string; method: "password"; password: string }
+  | { email: string; method: Exclude<SignInMethod, "password" | "social"> };
+
 interface ConsoleSession {
   status: ConsoleStatus;
   me: Me | null;
-  signIn(email: string): Promise<SignInResult>;
+  signIn(input: ConsoleSignIn): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
 
@@ -61,19 +58,23 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null | undefined>(undefined);
 
   useEffect(() => {
-    const t = readToken();
-    api.setToken(t);
-    setToken(t);
-  }, [api]);
+    let live = true;
+    identity
+      .session()
+      .then((s) => live && setToken(s?.token ?? null))
+      .catch(() => live && setToken(null));
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const meQuery = useMe(Boolean(token));
 
   const clear = useCallback(() => {
-    api.setToken(null);
-    writeToken(null);
+    void identity.signOut().catch(() => undefined);
     setToken(null);
     qc.removeQueries({ queryKey: queryKeys.me });
-  }, [api, qc]);
+  }, [qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
@@ -84,28 +85,34 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   }, [token, unauthenticated, notConsole, clear]);
 
   const signIn = useCallback(
-    async (email: string): Promise<SignInResult> => {
+    async (input: ConsoleSignIn): Promise<SignInResult> => {
       try {
-        const { token: t } = await api.signIn({ email });
-        api.setToken(t);
+        const outcome = await start(input);
+        if (outcome.status !== "signed_in")
+          return {
+            ok: false,
+            reason: "error",
+            message: "Two-step verification isn't available in the demo.",
+          };
         const who = await api.me();
-        if (!who.consoleRole) {
-          await api.signOut();
-          api.setToken(null);
+        try {
+          refuseOnConsole(Boolean(who.consoleRole));
+        } catch {
+          await identity.signOut();
           return { ok: false, reason: "no_console", name: who.user.firstName };
         }
         qc.clear();
         qc.setQueryData(queryKeys.me, who);
-        writeToken(t);
-        setToken(t);
+        setToken(outcome.session.token);
         return { ok: true };
       } catch (e) {
-        if (isApiError(e, "unauthenticated"))
+        if (isIdentityError(e, "invalid_credentials"))
           return { ok: false, reason: "unknown_account", message: "No account with that email." };
         return {
           ok: false,
           reason: "error",
-          message: isApiError(e) ? e.message : "Sign-in failed. Try again.",
+          message:
+            isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
         };
       }
     },
@@ -114,12 +121,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     try {
-      await api.signOut();
+      await identity.signOut();
     } finally {
       clear();
       qc.clear();
     }
-  }, [api, clear, qc]);
+  }, [clear, qc]);
 
   const status: ConsoleStatus =
     token === undefined
@@ -138,6 +145,22 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+}
+
+/** Runs the chosen method against the identity client. */
+function start(input: ConsoleSignIn): Promise<SignInOutcome> {
+  switch (input.method) {
+    case "password":
+      return identity.signInPassword({ email: input.email, password: input.password });
+    case "passkey":
+      return identity.signInPasskey({ email: input.email });
+    case "magic_link": {
+      const token = magicLinkOutbox.take(input.email);
+      if (!token)
+        return Promise.reject(new IdentityError("link_expired", "That link has expired. Send a new one."));
+      return identity.verifyMagicLink({ token });
+    }
+  }
 }
 
 export function useConsoleSession(): ConsoleSession {

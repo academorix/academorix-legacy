@@ -73,6 +73,8 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
     title: "Page basics",
     of: [
       "hero",
+      "anchorNav",
+      "demoBooking",
       "facts",
       "featureGrid",
       "audienceGrid",
@@ -211,6 +213,15 @@ function pageBuilderDoc(
       }),
       ...fields.map((f) => ({ ...f, group: (f as { group?: string }).group ?? "content" })),
       defineField({ name: "seo", type: "seo", group: "seo", validation: (r) => r.required() }),
+      defineField({
+        name: "translationPending",
+        title: "Translation pending",
+        type: "boolean",
+        group: "content",
+        description:
+          "On while parts of this translation are still in the base language: the site shows a “translation pending” notice. Turn off when the translation is complete.",
+        initialValue: false,
+      }),
       sectionsField,
     ],
     preview: {

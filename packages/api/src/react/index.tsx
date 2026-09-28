@@ -158,7 +158,8 @@ type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: inf
   : never;
 
 const invalidate = (qc: QueryClient, ...roots: string[]) =>
-  Promise.all(roots.map((r) => qc.invalidateQueries({ queryKey: [r] })));
+  // Every write also records an audit event, so open History tabs refresh too.
+  Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
 function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Arg<K>) => string[]) {
   const api = useApi();
@@ -367,3 +368,6 @@ export * from "./wearables";
 
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
+
+// --- audit log (viewer, per-record history, reveal, chain check) ---------------------
+export * from "./audit";

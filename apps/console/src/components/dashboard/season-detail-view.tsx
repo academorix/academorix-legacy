@@ -6,6 +6,7 @@ import { useCustomMutation, useUpdate, type HttpError } from "@refinedev/core";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { HistoryTab } from "./audit";
 import { ConfirmDialog } from "./crud/confirm-dialog";
 import { formatDate, formatShortDate, formatTime } from "./format";
 import { SportTag } from "./programme";
@@ -228,6 +229,10 @@ export function SeasonDetailView({ id }: { id: string }) {
       </div>
 
       {d && d.rolloverTargets.length > 0 ? <RolloverPanel detail={d} /> : null}
+
+      <Panel description="Who changed this season, and when." title="History">
+        <HistoryTab id={id} limit={10} targetType="season" />
+      </Panel>
 
       {d ? (
         <TransitionConfirm detail={d} to={confirm} onClose={() => setConfirm(null)} />

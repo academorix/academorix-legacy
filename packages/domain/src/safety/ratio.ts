@@ -4,8 +4,9 @@
  *
  * Consumed by scheduling through `checkRatio(session, staffCount, athletes, rules)`.
  */
-import type { IsoDate } from "../ids";
+import type { Id, IsoDate } from "../ids";
 import { ageOn } from "../people";
+import type { RatioGuard } from "../scheduling/conflicts";
 import { parseAgeGroup } from "../seasons";
 
 export interface RatioRule {
@@ -133,5 +134,44 @@ export function checkRatio(
     message: ok
       ? `In ratio — ${staffCount} staff for ${athleteCount} athletes (${rule.label}, 1:${rule.athletesPerStaff})`
       : `Below ratio — needs ${requiredStaff} staff for ${athleteCount} athletes, has ${staffCount}. Can't start.`,
+  };
+}
+
+// --- scheduling adapter ---------------------------------------------------------------------
+
+export interface SafetyRatioGuardOptions {
+  /** The tenant's current ratio rules (read on every check, so a settings save applies at once). */
+  rules: () => readonly RatioRule[];
+  /** The team's age group ("U10"), used when individual athletes aren't known. */
+  ageGroupOf: (teamId: Id<"team">) => string | null;
+  /** The team's athletes with birth dates — the youngest one's rule applies (strictest). */
+  athletesOf?: (teamId: Id<"team">) => readonly RatioAthlete[];
+}
+
+/**
+ * Safety's `RatioRule`s as scheduling's {@link RatioGuard}: scheduling asks the question
+ * (athletes, coaches, team), safety answers with its rules through {@link checkRatio}.
+ * No coach at all for athletes blocks the slot; below ratio warns (the session can still be
+ * planned — staff may be added — but it can't be started until it's in ratio).
+ */
+export function safetyRatioGuard(opts: SafetyRatioGuardOptions): RatioGuard {
+  return {
+    evaluate({ teamId, athleteCount, coachCount }) {
+      if (athleteCount === 0) return null;
+      if (coachCount === 0)
+        return { severity: "block", message: "A session with athletes needs at least one coach" };
+      const athletes = opts.athletesOf?.(teamId);
+      const r = checkRatio(
+        { ageGroup: opts.ageGroupOf(teamId) },
+        coachCount,
+        athletes && athletes.length === athleteCount ? athletes : athleteCount,
+        opts.rules(),
+      );
+      if (r.ok || !r.rule) return null;
+      return {
+        severity: "warn",
+        message: `Below ratio (${r.rule.label}, ${r.ratioLabel}${r.rule.minStaff > 1 ? `, at least ${r.rule.minStaff} staff` : ""}) — ${athleteCount} athletes need ${r.requiredStaff} coaches, ${coachCount} assigned`,
+      };
+    },
   };
 }

@@ -45,7 +45,11 @@ export const seo = defineType({
   title: "SEO",
   type: "object",
   fields: [
-    str("title", { required: true, max: 70, description: "Page <title>; the site name is appended." }),
+    str("title", {
+      required: true,
+      max: 70,
+      description: "Page <title>; the site name is appended.",
+    }),
     defineField({
       name: "description",
       type: "text",
@@ -127,7 +131,9 @@ export const comparisonCell = defineType({
       hidden: ({ parent }) => (parent as { verdict?: string } | undefined)?.verdict !== "text",
       validation: (r) =>
         r.custom((v, ctx) =>
-          (ctx.parent as { verdict?: string } | undefined)?.verdict === "text" && !v ? "Text is required" : true,
+          (ctx.parent as { verdict?: string } | undefined)?.verdict === "text" && !v
+            ? "Text is required"
+            : true,
         ),
     }),
   ],
@@ -263,4 +269,3 @@ export const SUPPORT_TYPES = [
   navPreview,
   navItem,
 ];
-

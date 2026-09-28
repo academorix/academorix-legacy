@@ -15,8 +15,11 @@ export function CtaLink({
   size = "md",
   className,
   onClick,
+  track,
 }: {
   href: string;
+  /** Analytics id for the click (`data-cta`); defaults to the href. */
+  track?: string;
   children: ReactNode;
   variant?: Variant;
   size?: "sm" | "md" | "lg";
@@ -30,7 +33,7 @@ export function CtaLink({
     className,
   );
   return (
-    <Link className={String(cls ?? "")} data-volt={variant === "primary" ? "" : undefined} href={href} onClick={onClick}>
+    <Link className={String(cls ?? "")} data-cta={track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`} data-volt={variant === "primary" ? "" : undefined} href={href} onClick={onClick}>
       {children}
     </Link>
   );

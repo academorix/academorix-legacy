@@ -17,6 +17,7 @@ import {
   type RowAction,
 } from "./crud";
 import { useConsoleList, type InvoiceRecord } from "./refine";
+import { HistoryTab } from "./audit";
 import { formatDate } from "./format";
 import { moneyTotals, plural } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
@@ -203,6 +204,7 @@ function InvoiceDetail({ row, onClose }: { row: AdminInvoiceRow; onClose: () => 
             </table>
           ),
         },
+        { title: "History", content: <HistoryTab id={row.id} limit={8} targetType="invoice" /> },
       ]}
       subtitle={`${row.athleteName} · ${row.payerName}`}
       title={`Invoice ${row.number}`}

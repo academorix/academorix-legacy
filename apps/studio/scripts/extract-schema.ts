@@ -17,6 +17,6 @@ import { schemaTypes } from "../schemaTypes";
 
 const schema = createSchema({ name: "academorix-web", types: schemaTypes });
 const extracted = extractSchema(schema, { enforceRequiredFields: true });
-const out = resolve(__dirname, "..", "schema.json");
+const out = resolve(import.meta.dirname, "..", "schema.json");
 writeFileSync(out, `${JSON.stringify(extracted, null, 2)}\n`);
 console.log(`Wrote ${extracted.length} schema types to ${out}`);

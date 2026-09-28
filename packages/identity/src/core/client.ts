@@ -1,0 +1,79 @@
+import type {
+  IdentitySession,
+  LookupResult,
+  PasskeySummary,
+  SecondFactor,
+  SessionSummary,
+  SignInOutcome,
+  SocialProvider,
+  TwoFactorEnrollment,
+} from "./types";
+
+/**
+ * The one authentication contract every app talks to. Adapters: Better Auth (web cookie,
+ * Expo bearer) and the fixture (demo world). Screens never see which one is behind it.
+ *
+ * Tenancy, IAM and audit are NOT here — only who you are and the session.
+ */
+export interface IdentityClient {
+  /** Identifier-first: which methods and workspaces this email gets. */
+  lookup(email: string): Promise<LookupResult>;
+
+  signInPassword(input: { email: string; password: string }): Promise<SignInOutcome>;
+  /** WebAuthn; `email` is optional (discoverable credentials / autofill). */
+  signInPasskey(input?: { email?: string }): Promise<SignInOutcome>;
+  /** Starts OAuth; web returns `redirect`, native completes in the auth session. */
+  signInSocial(input: { provider: SocialProvider; callbackURL: string }): Promise<SignInOutcome>;
+  /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
+  requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
+  /** Completes a magic link opened on this device. */
+  verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
+  /** Answers a `two_factor_required` outcome. */
+  verify2FA(input: {
+    factor: SecondFactor;
+    code: string;
+    trustDevice?: boolean;
+  }): Promise<SignInOutcome>;
+
+  signOut(): Promise<void>;
+  /** The current session, or null when signed out. */
+  session(): Promise<IdentitySession | null>;
+  /**
+   * Enter a tenant. `tenantId` is only a hint: the server checks it against the caller's
+   * memberships and answers `not_a_member` otherwise.
+   */
+  switchTenant(tenantId: string): Promise<IdentitySession>;
+
+  listSessions(): Promise<readonly SessionSummary[]>;
+  revokeSession(sessionId: string): Promise<void>;
+  revokeOtherSessions(): Promise<void>;
+
+  registerPasskey(input?: { name?: string }): Promise<PasskeySummary>;
+  listPasskeys(): Promise<readonly PasskeySummary[]>;
+  removePasskey(id: string): Promise<void>;
+
+  /** Starts TOTP enrolment; the password re-proves identity. */
+  enrollTwoFactor(input: { password: string }): Promise<TwoFactorEnrollment>;
+  disableTwoFactor(input: { password: string }): Promise<void>;
+}
+
+/** Where a bearer token is kept between launches (native / fixture). Async by design. */
+export interface TokenStore {
+  get(): Promise<string | null>;
+  set(token: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
+/** An in-memory store (tests, SSR, private mode fallback). */
+export function memoryTokenStore(initial: string | null = null): TokenStore {
+  let value = initial;
+  return {
+    get: async () => value,
+    set: async (t) => {
+      value = t;
+    },
+    clear: async () => {
+      value = null;
+    },
+  };
+}

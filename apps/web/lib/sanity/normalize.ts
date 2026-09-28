@@ -19,13 +19,13 @@ import type { AnyDoc, NavigationDoc, PriceTable, Section } from "@/lib/marketing
 
 import type {
   ComparisonCell as SanityComparisonCell,
-  DOC_BY_SLUG_QUERYResult,
-  NAVIGATION_QUERYResult,
+  DOC_BY_SLUG_QUERY_RESULT,
+  NAVIGATION_QUERY_RESULT,
   PriceTable as SanityPriceTable,
   PricingCell as SanityPricingCell,
 } from "./sanity.types";
 
-export type RawDoc = NonNullable<DOC_BY_SLUG_QUERYResult["doc"]>;
+export type RawDoc = NonNullable<DOC_BY_SLUG_QUERY_RESULT["doc"]>;
 type RawSection = RawDoc["sections"][number];
 
 function cell(c: SanityComparisonCell | SanityPricingCell) {
@@ -77,7 +77,7 @@ export function toDoc(raw: RawDoc): AnyDoc {
   return { ...raw, sections: (raw.sections ?? []).map(normalizeSection) } as unknown as AnyDoc;
 }
 
-export function toNavigation(raw: NonNullable<NAVIGATION_QUERYResult>): NavigationDoc {
+export function toNavigation(raw: NonNullable<NAVIGATION_QUERY_RESULT>): NavigationDoc {
   return {
     ...raw,
     _id: "navigation",

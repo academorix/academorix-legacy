@@ -1,6 +1,7 @@
 # @academorix/studio
 
-Sanity Studio v4 for the Academorix landing site (`apps/web`). Standalone workspace.
+Sanity Studio **v6** (`sanity` 6.16) for the Academorix landing site (`apps/web`). Standalone
+workspace. Needs Node ≥ 22.12.
 
 |                    |                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------ |
@@ -49,7 +50,9 @@ the seed (it fails on any field the schema doesn't declare) and typegen.
 Document-level EN/AR via `@sanity/document-internationalization`: every document has a hidden
 `language` field; the Translations menu creates the Arabic version. Slugs are unique per type
 **and** language. `navigation` and `siteSettings` are singletons with one fixed id per language
-(`navigation-en`, `navigation-ar`), pinned under **Settings**. The landing renders EN today.
+(`navigation-en`, `navigation-ar`), pinned under **Settings**. The landing serves Arabic at `/ar`:
+an AR document when one exists, else the English one with a "translation pending" notice. The
+`translationPending` switch on a document shows that notice on a partial translation.
 
 ## Commands
 
@@ -58,24 +61,49 @@ pnpm --filter @academorix/studio dev        # Studio on :3333 (landing dev must 
 pnpm --filter @academorix/studio typecheck
 pnpm --filter @academorix/studio build      # static Studio in dist/
 pnpm --filter @academorix/studio typegen    # schema.json → apps/web/lib/sanity/sanity.types.ts
-pnpm --filter @academorix/studio seed       # writes seed/landing.ndjson (never touches the dataset)
+pnpm --filter @academorix/studio seed       # writes seed/landing.ndjson + seed/landing-ar.ndjson (never touches the dataset)
 ```
 
+`sanity dev` runs React in strict mode (v6), so effects run twice in development. The Studio
+has no custom React components today; any added later must clean up its effects.
+
 `typegen` reads the GROQ in `apps/web/lib/sanity/**` and writes the result types next to it.
-Re-run it after changing a schema or a query, and commit `sanity.types.ts`.
+Re-run it after changing a schema or a query, and commit `sanity.types.ts`. Query result types
+are named `<QUERY_NAME>_RESULT` (e.g. `DOC_BY_SLUG_QUERY_RESULT`) since TypeGen v5, and inline
+object shapes are hoisted into their own named types.
 
 ## Seeding the dataset (a human runs this once)
 
 ```bash
 cd apps/studio
 npx sanity login                                      # once, in a browser
-pnpm seed                                             # → seed/landing.ndjson (42 documents)
-npx sanity dataset import seed/landing.ndjson production
+pnpm seed                                             # → seed/landing.ndjson (44 documents)
+npx sanity dataset import seed/landing.ndjson production --missing
+npx sanity dataset import seed/landing-ar.ndjson production --missing   # AR stubs + translation links, after EN
 ```
 
 Ids are deterministic (`page-home`, `sport-football`, `navigation-en`…). To re-import after
 editing the TS content: `--missing` only creates documents that do not exist yet;
 `--replace` overwrites them (and **discards edits made in the Studio**).
+
+`seed` runs under `jiti`, not `sanity exec`: since v6 `sanity exec` loads scripts through Vite's
+SSR module runner, which rejects named imports from CommonJS packages (`rrule`, via
+`@academorix/domain`). `typegen` still uses `sanity exec`.
+
+### Migration: translation links (v6 upgrade, a human runs this once)
+
+`@sanity/document-internationalization` 6 stores `translation.metadata` links through
+`sanity-plugin-internationalized-array` 5, which reads the language from a `language` field
+instead of `_key`. The 4 metadata documents already in `production` are in the old shape, so
+the Studio's **Translations** menu does not see their EN↔AR links until this runs (the landing
+does not read `translation.metadata`; the site is unaffected). New seeds already write `language`.
+
+```bash
+cd apps/studio
+npx sanity dataset export production                                   # backup first
+npx sanity migration run translation-metadata-language-field           # dry run: 8 patches on 4 docs
+npx sanity migration run translation-metadata-language-field --no-dry-run
+```
 
 Until a type has at least one document in the dataset, the landing serves its local TS content
 for that type, so the site never breaks mid-migration.
@@ -117,5 +145,10 @@ sanity.io/manage → API → Webhooks → Create:
 - `sanity schema extract` / `sanity schema validate` resolve the whole workspace and call the API
   for the current user first, so they need network access to `api.sanity.io`; `pnpm typegen`
   uses `scripts/extract-schema.ts` instead and works offline.
-- Studio v4 is Sanity's maintenance line (latest is v6). `next-sanity` in the landing is pinned
-  to 11.x, the last major whose peer range covers Studio v4.
+- Versions move together: `sanity` / `@sanity/vision` / `@sanity/schema` 6.16,
+  `@sanity/document-internationalization` 6.2 + `sanity-plugin-internationalized-array` 5.3 +
+  `@sanity/language-filter` 5.0 (its required peer; pnpm otherwise resolves a v4-only 4.1), and
+  `next-sanity` 13.3 in the landing (peers `sanity ^5.29 || ^6`).
+- `sanity build` with auto-updates builds only our code (the Studio runtime is served from
+  Sanity's CDN). No `appId` is set yet, so a deployed Studio follows the `latest` channel;
+  add `deployment.appId` after the first `sanity deploy` for version pinning.

@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+
+import ar from "../../locales/ar.json";
+import en from "../../locales/en.json";
+import { compareCatalogs, findHardcodedStrings, icuArguments, usedKeys } from "./check";
+
+describe("compareCatalogs", () => {
+  it("reports missing, extra, mismatched, invalid and untranslated keys", () => {
+    const r = compareCatalogs(
+      {
+        a: "Hello {name}",
+        b: "Bye",
+        c: "{n, plural, one {# x} other {# xs}}",
+        d: "Same",
+        e: "Broken {",
+      },
+      { a: "مرحبًا {user}", c: "{n, plural, other {# س}}", d: "Same", e: "x", z: "stale" },
+    );
+    expect(r.missing).toEqual(["b"]);
+    expect(r.extra).toEqual(["z"]);
+    expect(r.argumentMismatch).toEqual([{ key: "a", source: ["name"], target: ["user"] }]);
+    expect(r.invalid.map((i) => i.key)).toEqual(["e"]);
+    expect(r.untranslated).toEqual(["d"]);
+    expect(
+      compareCatalogs({ d: "Same" }, { d: "Same" }, { allowIdentical: ["d"] }).untranslated,
+    ).toEqual([]);
+  });
+
+  it("collects arguments inside plural and select branches", () => {
+    expect(icuArguments("{a} {b, select, x {{c}} other {}} {n, plural, other {# {d}}}")).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "n",
+    ]);
+  });
+
+  it("keeps the shipped Arabic catalog complete and argument-compatible", () => {
+    const r = compareCatalogs(en, ar, { allowIdentical: ["nav.item.ai-overview"] });
+    expect(r.missing).toEqual([]);
+    expect(r.extra).toEqual([]);
+    expect(r.argumentMismatch).toEqual([]);
+    expect(r.invalid).toEqual([]);
+    expect(r.untranslated).toEqual([]);
+  });
+});
+
+describe("findHardcodedStrings", () => {
+  const src = [
+    "export function A({ n }: { n: number }) {",
+    "  const m = new Map<string, number[]>();",
+    "  if (n > 2 && n < 5) return null;",
+    "  // A comment with <b>words</b> is not UI",
+    "  return (",
+    '    <Button aria-label="Open navigation" className="gap-2" onPress={() => go()}>',
+    "      Save changes",
+    '      <Label>{t("common.ok")}</Label>',
+    '      <Input placeholder={t("x.y")} title={`Account: ${name}`} />',
+    '      <Stack.Screen options={{ title: "Wallet", headerShown: false }} />',
+    "      <span>Academorix</span>",
+    "      <em>Ignored text</em> {/* i18n-ignore */}",
+    "      <Kbd>K</Kbd>",
+    '      <Item textValue={`${a.nativeLabel} ${a.label}`} />',
+    "    </Button>",
+    "  );",
+    "}",
+  ].join("\n");
+
+  it("finds JSX text, text props and title options — and nothing else", () => {
+    expect(findHardcodedStrings(src, { allow: ["Academorix"] })).toEqual([
+      { line: 6, text: "Open navigation", kind: "attribute" },
+      { line: 7, text: "Save changes", kind: "jsx-text" },
+      { line: 9, text: "Account: ${name}", kind: "attribute" },
+      { line: 10, text: "Wallet", kind: "option" },
+    ]);
+  });
+
+  it("lists literal keys passed to t() and <T>", () => {
+    expect(usedKeys('t("a.b"); <T k="c.d" />; format(x); obj.t("no")')).toEqual(["a.b", "c.d"]);
+  });
+});

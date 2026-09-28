@@ -1,5 +1,6 @@
 import type { DemoAccount } from "@academorix/api";
 import { useApi, useDemoAccounts } from "@academorix/api/react";
+import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, Link, Skeleton, TextField } from "@heroui/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
@@ -8,9 +9,9 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
-import { safeNext, useConsoleSession } from "@/lib/console-session";
+import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
+import { identity } from "@/lib/identity";
 import {
-  isAppOnlyAccount,
   lookupWorkspaces,
   markWorkspaceActive,
   workspaceBySlug,
@@ -27,14 +28,15 @@ import { currentWorkspaceHint } from "@/lib/workspace-host";
  *   4. session    → the active tenant comes from the SESSION after a membership check,
  *                   never from the host.
  *
- * Methods are UI stubs over the fixture session, shaped after Better Auth's client:
- * `signIn.email({ email, password })`, `signIn.passkey()`, `signIn.magicLink({ email })`.
+ * Every step goes through `@academorix/identity` (`lookup` → `routeLookup` → `signIn*`), the
+ * fixture adapter today and Better Auth later. Demo: any password works, a passkey needs the
+ * email, and the magic link lands in an in-memory outbox that "Open the link" reads.
  */
 
-type Chosen = { email: string; workspace: Workspace; workspaces: Workspace[] };
+type Chosen = { email: string; workspace: Workspace; workspaces: readonly Workspace[] };
 type Step =
   | { kind: "identify" }
-  | { kind: "workspace"; email: string; workspaces: Workspace[] }
+  | { kind: "workspace"; email: string; workspaces: readonly Workspace[] }
   | ({ kind: "method" } & Chosen)
   | ({ kind: "magic-sent" } & Chosen)
   | { kind: "find" };
@@ -109,29 +111,31 @@ export default function SignInPage() {
     setError(null);
     setAppOnly(null);
     try {
-      const workspaces = await lookupWorkspaces(api, address);
-      if (workspaces.length === 0) {
-        const first = await isAppOnlyAccount(api, address);
-        if (first) setAppOnly(first);
-        else setError("We couldn't find a console account for that email.");
-        return;
-      }
-      const usable = workspaces.filter((w) => w.available);
-      const hinted = usable.find((w) => w.slug === hint);
-      if (hinted) setStep({ kind: "method", email: address, workspace: hinted, workspaces });
-      else if (workspaces.length === 1 && usable.length === 1)
-        setStep({ kind: "method", email: address, workspace: usable[0]!, workspaces });
+      const result = await lookupWorkspaces(address);
+      const workspaces = result.workspaces;
+      const route = routeLookup(result, { surface: "console", hint });
+      if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
+      else if (route.next === "app_only" || route.next === "not_found")
+        setError("We couldn't find a console account for that email.");
+      else if (route.next === "method")
+        setStep({ kind: "method", email: address, workspace: route.workspace, workspaces });
       else setStep({ kind: "workspace", email: address, workspaces });
+    } catch {
+      setError("Something went wrong. Try again.");
     } finally {
       setBusy(null);
     }
   }
 
   /** Every method ends here: create the session, then check membership of the chosen academy. */
-  async function complete(method: string, target: Chosen) {
+  async function complete(method: ConsoleSignIn["method"], target: Chosen) {
     setBusy(method);
     setError(null);
-    const r = await signIn(target.email);
+    const input: ConsoleSignIn =
+      method === "password"
+        ? { email: target.email, method, password }
+        : { email: target.email, method };
+    const r = await signIn(input);
     if (!r.ok) {
       setBusy(null);
       setError(r.reason === "no_console" ? `${r.name} uses the mobile app.` : r.message);
@@ -140,7 +144,10 @@ export default function SignInPage() {
     // The session decides the tenant: it must be the academy that was chosen.
     const me = await api.me();
     setBusy(null);
-    if (!me.memberships.some((m) => m.tenant.id === target.workspace.tenantId)) {
+    try {
+      validateTenantSwitch(me.memberships, target.workspace.tenantId);
+    } catch (e) {
+      if (!isIdentityError(e, "not_a_member")) throw e;
       setError(`You're not a member of ${target.workspace.name}.`);
       return;
     }
@@ -232,9 +239,9 @@ export default function SignInPage() {
               </p>
               <Button
                 fullWidth
-                isPending={busy === "magic"}
+                isPending={busy === "magic_link"}
                 variant="secondary"
-                onPress={() => void complete("magic", chosen)}
+                onPress={() => void complete("magic_link", chosen)}
               >
                 Open the link (demo)
               </Button>
@@ -286,7 +293,12 @@ export default function SignInPage() {
                 </Button>
                 <Button
                   variant="secondary"
-                  onPress={() => setStep({ kind: "magic-sent", ...chosen })}
+                  onPress={() => {
+                    void identity
+                      .requestMagicLink({ email: chosen.email, callbackURL: "/sign-in" })
+                      .then(() => setStep({ kind: "magic-sent", ...chosen }))
+                      .catch(() => setError("We couldn't send the link. Try again."));
+                  }}
                 >
                   <Envelope aria-hidden className="size-4" />
                   Email me a link

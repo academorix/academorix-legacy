@@ -107,8 +107,10 @@ export const announcementSendFlow = defineCreateFlow<AnnouncementFlowValues, Aud
         {
           name: "scopeIds",
           label: "Where",
-          kind: "multiselect",
-          options: d.scopes.map((s) => ({ id: s.id, label: `${s.name} (${s.kind})` })),
+          kind: "scope",
+          multiple: true,
+          // Any node above a team (teams have their own field below); ScopePicker's tree.
+          allow: (n) => n.type !== "team" && d.scopes.some((s) => s.id === n.id),
         },
         {
           name: "teamIds",

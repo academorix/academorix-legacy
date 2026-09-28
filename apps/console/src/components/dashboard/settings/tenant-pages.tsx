@@ -2,7 +2,7 @@ import { useCan } from "@refinedev/core";
 import { useTenant } from "@academorix/tenancy";
 import { Outlet } from "react-router";
 
-import type { SettingsValues } from "@/lib/fixture-settings";
+import type { SettingsValues } from "@academorix/api";
 
 import { GatedButton } from "../crud/gated-button";
 import { initialsOf, STAFF_TITLE } from "../labels";
@@ -21,6 +21,7 @@ import {
 } from "./kit";
 import { useSettingsScope } from "./scope";
 import { StructureLevelsCard, StructureTreeCard } from "./structure-builder";
+import { UsersAccessContent } from "./users-access-page";
 
 /* Bespoke tenant-level settings pages: Users & access, Structure. */
 
@@ -44,49 +45,10 @@ function Gate({ title, children }: { title: string; children: React.ReactNode })
 }
 
 export function UsersSettingsPage() {
-  const staff = useConsoleList<StaffRecord>("staff");
+  // Staff, grants (role @ scope) and "Explain access" — @academorix/iam (users-access-page.tsx).
   return (
     <Gate title="Users & access">
-      <SettingsPage
-        actions={
-          <GatedButton module="M8" variant="primary">
-            Invite staff
-          </GatedButton>
-        }
-        description="Who can open the console, with which role, over which organizations and branches."
-        title="Users & access"
-      >
-        <SettingsCard
-          flush
-          helper="Grants are per scope: a branch manager's grant covers their branches only."
-          title="Staff"
-        >
-          {!staff.data ? (
-            <div className="p-4">
-              <RowsSkeleton label="Loading staff" rows={4} />
-            </div>
-          ) : (
-            <SettingsRows>
-              {staff.data.map((s) => (
-                <SettingsRow
-                  key={s.id}
-                  description={s.email}
-                  icon={<InitialsAvatar text={initialsOf(s.staff.displayName)} />}
-                  label={s.staff.displayName}
-                  value={STAFF_TITLE[s.staff.title]}
-                />
-              ))}
-            </SettingsRows>
-          )}
-        </SettingsCard>
-        <SettingsCard flush helper="Roles are coded; custom roles arrive later." title="Roles">
-          <SettingsRows>
-            {Object.entries(ROLE_HELP).map(([role, help]) => (
-              <SettingsRow key={role} description={help} label={ROLE_LABEL[role] ?? role} />
-            ))}
-          </SettingsRows>
-        </SettingsCard>
-      </SettingsPage>
+      <UsersAccessContent />
     </Gate>
   );
 }

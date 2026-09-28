@@ -1,3 +1,4 @@
+import { consoleRolesWith } from "@academorix/iam";
 import type {
   AnnouncementAudience,
   AnnouncementPersona,
@@ -29,7 +30,8 @@ interface Idempotent {
 }
 
 /** Roles that may send announcements and edit the academy's notification defaults. */
-export const ANNOUNCE_ROLES = ["owner", "admin", "branch_manager"] as const;
+/** Derived from @academorix/iam (`announcements.send`). */
+export const ANNOUNCE_ROLES = consoleRolesWith("announcements.send");
 
 export interface NotificationQuery {
   folder?: InboxFolder;

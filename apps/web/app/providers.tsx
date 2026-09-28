@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
+import { LandingAnalytics } from "@/lib/analytics";
 import { api } from "@/lib/api";
 
 declare module "react-aria-components" {
@@ -30,8 +31,10 @@ export function Providers({ children }: { children: ReactNode }) {
       <RouterProvider navigate={router.push}>
         <QueryClientProvider client={queryClient}>
           <ApiProvider client={api}>
-            {children}
-            <Toast.Provider placement="bottom end" />
+            <LandingAnalytics>
+              {children}
+              <Toast.Provider placement="bottom end" />
+            </LandingAnalytics>
           </ApiProvider>
         </QueryClientProvider>
       </RouterProvider>

@@ -1,7 +1,7 @@
 import type { Me } from "@academorix/domain";
 import type { AuthProvider } from "@refinedev/core";
 
-import type { SignInResult } from "@/lib/console-session";
+import type { ConsoleSignIn, SignInResult } from "@/lib/console-session";
 
 import { toHttpError } from "./http-error";
 
@@ -15,14 +15,14 @@ import { toHttpError } from "./http-error";
 
 export interface ConsoleSessionView {
   me: Me | null;
-  signIn(email: string): Promise<SignInResult>;
+  signIn(input: ConsoleSignIn): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
 
 export function createAuthProvider(get: () => ConsoleSessionView): AuthProvider {
   return {
-    async login({ email }: { email: string }) {
-      const r = await get().signIn(email);
+    async login({ email, password }: { email: string; password: string }) {
+      const r = await get().signIn({ email, method: "password", password });
       if (r.ok) return { success: true, redirectTo: "/" };
       const message = r.reason === "no_console" ? `${r.name} uses the mobile app.` : r.message;
       return { success: false, error: { name: "SignInError", message } };

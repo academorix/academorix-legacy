@@ -1,0 +1,323 @@
+import { passkeyClient } from "@better-auth/passkey/client";
+import { createAuthClient } from "better-auth/client";
+import { jwtClient, magicLinkClient, twoFactorClient } from "better-auth/client/plugins";
+
+import type { IdentityClient, TokenStore } from "../core/client";
+import { IdentityError, type IdentityErrorCode } from "../core/errors";
+import { normalizeEmail } from "../core/policy";
+import type {
+  AuthMethod,
+  IdentitySession,
+  LookupResult,
+  PasskeySummary,
+  SessionSummary,
+  SignInOutcome,
+} from "../core/types";
+
+/*
+ * Better Auth adapter.
+ *
+ * Better Auth covers credentials, sessions, passkeys, 2FA, OAuth, magic link and JWT. Two calls
+ * are OURS, not Better Auth's, and go to the identity service (`apiBaseURL`):
+ *
+ *   POST /identity/lookup         identifier-first lookup (rate-limited, no enumeration)
+ *   POST /identity/switch-tenant  sets the session's active tenant after a membership check
+ *
+ * Web uses the HttpOnly session cookie (`credentials: "include"`); native uses a bearer token
+ * (server `bearer()` plugin → `set-auth-token` response header) kept in secure storage.
+ * The server is not built here — see `src/server/README.md`.
+ */
+
+export interface BetterAuthIdentityOptions {
+  /** Better Auth's mount point, e.g. `https://api.academorix.app/auth`. */
+  baseURL: string;
+  /** The identity service base for `lookup` / `switch-tenant`. Defaults to `baseURL`'s origin. */
+  apiBaseURL?: string;
+  /** Custom fetch (tests, Expo's fetch). */
+  fetch?: typeof fetch;
+  /** Bearer mode: where the token lives. Omit for cookie sessions (web). */
+  bearer?: TokenStore;
+}
+
+/** The slice of the Better Auth client this adapter uses — keeps us honest about the surface. */
+type Result<T> = Promise<{
+  data: T | null;
+  error: { status?: number; code?: string; message?: string } | null;
+}>;
+type Loose = Record<string, unknown>;
+
+export interface BetterAuthClientLike {
+  signIn: {
+    email(input: { email: string; password: string }): Result<Loose>;
+    passkey(input?: Loose): Result<Loose>;
+    social(input: {
+      provider: string;
+      callbackURL: string;
+      disableRedirect?: boolean;
+    }): Result<Loose>;
+    magicLink(input: { email: string; callbackURL: string }): Result<Loose>;
+  };
+  magicLink: { verify(input: { query: { token: string } }): Result<Loose> };
+  twoFactor: {
+    verifyTotp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
+    verifyOtp(input: { code: string; trustDevice?: boolean }): Result<Loose>;
+    verifyBackupCode(input: { code: string; trustDevice?: boolean }): Result<Loose>;
+    enable(input: { password: string }): Result<{ totpURI: string; backupCodes: string[] }>;
+    disable(input: { password: string }): Result<Loose>;
+  };
+  passkey: {
+    addPasskey(input?: { name?: string }): Result<Loose>;
+    listUserPasskeys(): Result<Loose[]>;
+    deletePasskey(input: { id: string }): Result<Loose>;
+  };
+  signOut(): Result<Loose>;
+  getSession(): Result<{ session: Loose; user: Loose }>;
+  listSessions(): Result<Loose[]>;
+  revokeSession(input: { token: string }): Result<Loose>;
+  revokeOtherSessions(): Result<Loose>;
+}
+
+function mapError(e: { status?: number; code?: string; message?: string }): IdentityError {
+  const code = (e.code ?? "").toUpperCase();
+  let c: IdentityErrorCode = "unknown";
+  if (e.status === 429) c = "rate_limited";
+  else if (
+    code.includes("INVALID_EMAIL_OR_PASSWORD") ||
+    code.includes("INVALID_PASSWORD") ||
+    code.includes("USER_NOT_FOUND")
+  )
+    c = "invalid_credentials";
+  else if (
+    code.includes("INVALID_CODE") ||
+    code.includes("INVALID_TWO_FACTOR") ||
+    code.includes("OTP")
+  )
+    c = "invalid_code";
+  else if (code.includes("EXPIRED") || code.includes("INVALID_TOKEN")) c = "link_expired";
+  else if (code.includes("CANCEL") || code.includes("NOT_ALLOWED")) c = "cancelled";
+  else if (e.status === 401) c = "unauthenticated";
+  else if (e.status === 404) c = "not_a_member";
+  return new IdentityError(c, e.message);
+}
+
+async function unwrap<T>(r: Result<T>): Promise<T> {
+  let res: Awaited<Result<T>>;
+  try {
+    res = await r;
+  } catch (e) {
+    throw new IdentityError("network", e instanceof Error ? e.message : "Network error");
+  }
+  if (res.error) throw mapError(res.error);
+  return res.data as T;
+}
+
+const str = (v: unknown): string | null =>
+  typeof v === "string" ? v : v instanceof Date ? v.toISOString() : null;
+
+/** Wraps a Better Auth client (real or fake) as an `IdentityClient`. */
+export function fromBetterAuthClient(
+  ba: BetterAuthClientLike,
+  opts: Omit<BetterAuthIdentityOptions, "baseURL"> & { apiBaseURL: string },
+): IdentityClient {
+  const doFetch = opts.fetch ?? fetch;
+  const method: AuthMethod = opts.bearer ? "bearer" : "session_cookie";
+
+  async function api<T>(
+    path: string,
+    body: unknown,
+    headers: Record<string, string> = {},
+  ): Promise<T> {
+    const token = opts.bearer ? await opts.bearer.get() : null;
+    let res: Response;
+    try {
+      res = await doFetch(`${opts.apiBaseURL.replace(/\/$/, "")}${path}`, {
+        method: "POST",
+        credentials: opts.bearer ? "omit" : "include",
+        headers: {
+          "content-type": "application/json",
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      });
+    } catch (e) {
+      throw new IdentityError("network", e instanceof Error ? e.message : "Network error");
+    }
+    if (!res.ok) {
+      const err = (await res.json().catch(() => ({}))) as { code?: string; message?: string };
+      throw mapError({ status: res.status, ...err });
+    }
+    return (await res.json()) as T;
+  }
+
+  async function currentSession(): Promise<IdentitySession | null> {
+    const data = await unwrap(ba.getSession()).catch((e: unknown) => {
+      if (e instanceof IdentityError && e.code === "unauthenticated") return null;
+      throw e;
+    });
+    if (!data?.session || !data.user) return null;
+    const s = data.session;
+    const u = data.user;
+    return {
+      sessionId: str(s["id"]) ?? "",
+      userId: str(u["id"]) ?? "",
+      personId: str(u["personId"]),
+      method,
+      activeTenantId: str(s["activeTenantId"]),
+      expiresAt: str(s["expiresAt"]),
+      token: opts.bearer ? await opts.bearer.get() : null,
+    };
+  }
+
+  /** Every successful sign-in step funnels here. */
+  async function outcome(data: Loose | null): Promise<SignInOutcome> {
+    if (data && data["twoFactorRedirect"] === true) {
+      return { status: "two_factor_required", factors: ["totp", "otp", "backup_code"] };
+    }
+    if (data && typeof data["url"] === "string" && data["redirect"] === true) {
+      return { status: "redirect", url: data["url"] };
+    }
+    // Bearer: the token also comes back in the body for email / magic-link sign-in.
+    if (opts.bearer && data && typeof data["token"] === "string")
+      await opts.bearer.set(data["token"]);
+    const session = await currentSession();
+    if (!session) throw new IdentityError("unauthenticated", "Sign-in didn't create a session.");
+    return { status: "signed_in", session };
+  }
+
+  const client: IdentityClient = {
+    async lookup(email) {
+      const r = await api<LookupResult>("/identity/lookup", { email: normalizeEmail(email) });
+      return { ...r, email: normalizeEmail(email) };
+    },
+
+    signInPassword: async ({ email, password }) =>
+      outcome(await unwrap(ba.signIn.email({ email: normalizeEmail(email), password }))),
+
+    signInPasskey: async () => outcome(await unwrap(ba.signIn.passkey())),
+
+    signInSocial: async ({ provider, callbackURL }) =>
+      outcome(await unwrap(ba.signIn.social({ provider, callbackURL, disableRedirect: true }))),
+
+    async requestMagicLink({ email, callbackURL }) {
+      await unwrap(ba.signIn.magicLink({ email: normalizeEmail(email), callbackURL }));
+    },
+
+    verifyMagicLink: async ({ token }) =>
+      outcome(await unwrap(ba.magicLink.verify({ query: { token } }))),
+
+    async verify2FA({ factor, code, trustDevice }) {
+      const input = { code: code.trim(), trustDevice: trustDevice ?? false };
+      const r =
+        factor === "totp"
+          ? ba.twoFactor.verifyTotp(input)
+          : factor === "otp"
+            ? ba.twoFactor.verifyOtp(input)
+            : ba.twoFactor.verifyBackupCode(input);
+      return outcome(await unwrap(r));
+    },
+
+    async signOut() {
+      try {
+        await unwrap(ba.signOut());
+      } finally {
+        await opts.bearer?.clear();
+      }
+    },
+
+    session: currentSession,
+
+    async switchTenant(tenantId) {
+      const key = `idem_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      await api("/identity/switch-tenant", { tenantId }, { "idempotency-key": key });
+      const s = await currentSession();
+      if (!s) throw new IdentityError("unauthenticated");
+      return s;
+    },
+
+    async listSessions() {
+      const [rows, cur] = await Promise.all([unwrap(ba.listSessions()), currentSession()]);
+      return (rows ?? []).map((r): SessionSummary => ({
+        sessionId: str(r["token"]) ?? str(r["id"]) ?? "",
+        current: str(r["id"]) === cur?.sessionId,
+        createdAt: str(r["createdAt"]) ?? "",
+        lastActiveAt: str(r["updatedAt"]),
+        device: str(r["userAgent"]),
+      }));
+    },
+
+    async revokeSession(sessionId) {
+      await unwrap(ba.revokeSession({ token: sessionId }));
+    },
+
+    async revokeOtherSessions() {
+      await unwrap(ba.revokeOtherSessions());
+    },
+
+    async registerPasskey(input) {
+      const pk = await unwrap(
+        ba.passkey.addPasskey(input?.name ? { name: input.name } : undefined),
+      );
+      return toPasskey(pk ?? {});
+    },
+
+    async listPasskeys() {
+      return ((await unwrap(ba.passkey.listUserPasskeys())) ?? []).map(toPasskey);
+    },
+
+    async removePasskey(id) {
+      await unwrap(ba.passkey.deletePasskey({ id }));
+    },
+
+    async enrollTwoFactor({ password }) {
+      const r = await unwrap(ba.twoFactor.enable({ password }));
+      return { totpURI: r.totpURI, backupCodes: r.backupCodes };
+    },
+
+    async disableTwoFactor({ password }) {
+      await unwrap(ba.twoFactor.disable({ password }));
+    },
+  };
+  return client;
+}
+
+function toPasskey(r: Loose): PasskeySummary {
+  const dt = r["deviceType"];
+  return {
+    id: str(r["id"]) ?? "",
+    name: str(r["name"]),
+    createdAt: str(r["createdAt"]) ?? "",
+    deviceType: dt === "singleDevice" || dt === "multiDevice" ? dt : null,
+  };
+}
+
+/** The Better Auth client with the plugins our server enables (see `src/server`). */
+export function createBetterAuthClient(opts: BetterAuthIdentityOptions) {
+  const bearer = opts.bearer;
+  return createAuthClient({
+    baseURL: opts.baseURL,
+    plugins: [passkeyClient(), twoFactorClient(), magicLinkClient(), jwtClient()],
+    fetchOptions: {
+      ...(opts.fetch ? { customFetchImpl: opts.fetch } : {}),
+      ...(bearer
+        ? {
+            credentials: "omit" as const,
+            auth: { type: "Bearer" as const, token: async () => (await bearer.get()) ?? "" },
+            onSuccess: async (ctx: { response: Response }) => {
+              const t = ctx.response.headers.get("set-auth-token");
+              if (t) await bearer.set(t);
+            },
+          }
+        : { credentials: "include" as const }),
+    },
+  });
+}
+
+/** `IdentityClient` over Better Auth. Pass `bearer` for native, omit it for web cookies. */
+export function createBetterAuthIdentityClient(opts: BetterAuthIdentityOptions): IdentityClient {
+  const ba = createBetterAuthClient(opts) as unknown as BetterAuthClientLike;
+  return fromBetterAuthClient(ba, {
+    ...opts,
+    apiBaseURL: opts.apiBaseURL ?? new URL(opts.baseURL).origin,
+  });
+}

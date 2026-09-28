@@ -1,0 +1,21 @@
+name: Setup workspace
+description: pnpm (version from package.json#packageManager) + Node 24 + pnpm store cache + frozen install + Turbo local cache.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4 # reads packageManager from package.json
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: pnpm
+    - name: Install (frozen lockfile)
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    # Local Turbo cache fallback. With TURBO_TOKEN + TURBO_TEAM set the remote cache is used too.
+    - uses: actions/cache@v4
+      with:
+        path: .turbo/cache
+        key: turbo-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
+        restore-keys: |
+          turbo-${{ runner.os }}-${{ github.job }}-
+          turbo-${{ runner.os }}-

@@ -14,6 +14,12 @@
         var t = localStorage.getItem("academorix.console.theme");
         if (t === "light") document.documentElement.classList.replace("dark", "light");
       } catch (e) {}
+      /* Apply the saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
+      try {
+        var l = localStorage.getItem("academorix.console.locale");
+        if (l === "ar" || l === "ar-XB") document.documentElement.dir = "rtl";
+        if (l === "ar") document.documentElement.lang = "ar";
+      } catch (e) {}
     </script>
   </head>
   <body class="min-h-screen bg-background text-foreground antialiased">

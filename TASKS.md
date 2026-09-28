@@ -93,12 +93,14 @@ four-layer access, sport registry, modules §10–§16, waves §17, locked decis
 Verified on iPhone 17 Pro Max (iOS 26): sign-in + demo accounts, persona routing, coach Today, event detail (registry terms: Match/Pitch/Practice/Court), coach panel (reply buckets, reminder + 24h note), attendance register (prefill from RSVPs, head-coach submit → Confirmed + locked), profile switcher (Coach ↔ Family), family Home, player card (tennis rating card, Bronze), Payments, invoice detail (520 + 26 VAT = 546). Session survives app restart.
 
 Fixed during QA:
+
 - [x] Attendance % shown as 10000% — family/athlete screens multiplied an already-0–100 value; scale now documented on `attendanceRate` in `client.ts`
 - [x] Profile switcher opened by deep link (cold start) couldn't switch — `dismissAll()` threw with nothing to dismiss; guarded with `canDismiss()`, plus safe-area inset
 - [x] Pay sheet never appeared — HeroUI `BottomSheet` portal renders beneath screens pushed on the native stack; moved to a native `formSheet` route `app/pay/[invoiceId].tsx`
 - [x] "Last reminded in 0m" → "just now"
 
 Open:
+
 - [ ] HeroUI `Button` presses from simulator synthetic taps register late or not at all (native tab taps too); card presses (`PressableFeedback`) are immediate. Confirm by hand in the simulator / on device before assuming an app bug. Unverified: family RSVP "Going", pay flow end-to-end, membership actions.
 - [ ] Audit other HeroUI `BottomSheet` uses on pushed screens (`components/family/reason-sheet.tsx` is Android-only; coach `reason-prompt.tsx`) — same portal issue likely
 
@@ -111,17 +113,20 @@ Open:
 One Next app: marketing at `/`, academy console at `/dashboard`. Main owns `app/layout.tsx`, `app/providers.tsx`, `styles/globals.css`, `lib/api.ts`. API: `@academorix/api/react` `useAdmin*` hooks; demo owner `reem@elite.academy` (console only).
 
 ### Landing (owner: agent-landing)
+
 - [x] L1 Marketing shell: `app/(marketing)/layout.tsx` (skip link, `<main id="main">`), `components/marketing/header.tsx` (inline theme-aware wordmark, nav with skewed active bar, Sign in → /dashboard/sign-in, Book a demo, theme toggle, HeroUI Pro `Sheet` mobile menu), `footer.tsx`
 - [x] L2 Home `app/(marketing)/page.tsx`: night hero (display-xl + speed bar), facts strip, audiences, every-sport grid from `SPORTS` (programme colour tabs/tags, registry terminology), feature grid, CSS phone showcase (coach / family / athlete), placeholder testimonials (labelled), pricing teaser, volt CTA band
 - [x] L3 `/pricing` (3 illustrative AED tiers via `formatMoney`, monthly/annual `Segment`, included list, FAQ), L4 `/features` (6 blueprint-grounded groups + sport grid), L5 `/families` (store buttons → `#`, steps, FAQ), L6 `/demo` (client-validated form, focus-to-first-error, success state, `?plan=` preselect note; no network submit)
 
 ### Dashboard (owner: agent-dashboard)
+
 - [x] D1 Console session + sign-in (`/dashboard/sign-in`, demo accounts with `consoleRole`)
 - [x] D2 App shell: sidebar, top bar (academy, season, theme toggle, user menu)
 - [x] D3 Overview: KPIs, attendance trend, revenue chart, athletes by sport, today, recent payments
 - [x] D4 Athletes (search, team + membership filters, detail drawer), D5 Teams, D6 Schedule, D7 Finance (invoices, arrears), D8 Staff
 
 ### Mobile rebrand (owner: agent-mobile-brand)
+
 - [x] M1 Apply `@academorix/brand/native.css` + Barlow / Barlow Condensed; remove the Phase-1 green palette and hard-coded colours; tight radius; wordmark on sign-in
 
 ## Later stages
@@ -145,6 +150,7 @@ One Next app: marketing at `/`, academy console at `/dashboard`. Main owns `app/
 - **Numerals**: data = Barlow 600 tabular upright; display = Barlow Condensed 900 italic (energy 3–4 only). Numbers never count up. Currency with minor units ("96.50 SAR").
 
 ## UI revision (owner: agent-mobile-ui) — see prompt; mobile only
+
 - [x] U1 Dark default + role fixes (one volt action, status teal, italics display-only)
 - [x] U2 Header: academy lockup + persona + greeting/date/branch
 - [x] U3 Tab sets per brand mocks (new tabs: Coach Roster/Plans/Notes, Family Progress/Family, Athlete Goals)
@@ -152,19 +158,19 @@ One Next app: marketing at `/`, academy console at `/dashboard`. Main owns `app/
 
 ## Modules (each = domain types + rules + tests → API contract + fixture + tests → mobile persona screens → console screens)
 
-| # | Module | Blueprint § | Scope |
-|---|--------|-------------|-------|
-| M1 ✅ | Structure & Seasons | §10.2–10.4, §11.3 | organizations/branches/regions in console, seasons + registration windows + age cut-offs, rollover, tenant sport overlay |
-| M2 ✅ | Athletes | §12.1, §9.1 | profile, guardians + consents, documents w/ expiry, multi-sport enrollment, transfers (team/branch), eligibility, career timeline |
-| M3 | Teams & Coaching | §12.2–12.3 | roster ops + capacity, captain, trials, coach assignments, availability |
-| M4 | Enrollment & Waitlist | §12.4, §16.8 | public registration, trial booking, waitlist + auto-offer, offer expiry → athlete + membership + invoice, leads |
-| M5 | Scheduling & Attendance | §13.1–13.2, §13.5 | recurring training (RRULE), RSVP (done) + reminders, attendance review/delegation, analytics, QR/NFC check-in |
-| M6 | Billing & Payments | §16.3 | invoices + lines + tax by region, ledger (transactions), full/partial refunds, credit memos, dunning, session credits (Stripe adapter later) |
-| M7 | Memberships | §16.5 | plans, proration, pause/resume/cancel, sibling discount rules, family view |
-| M8 | Staff & HR | §10.18 | profiles, pay rates, documents w/ expiry, leave, onboarding/offboarding |
-| M9 | Reception & Approvals | §10.20 | visitors, day passes, approval queue (registration, refunds, transfers, attendance) |
-| M10 | Communication | §16.1–16.2 | announcements (targeted publish), messaging threads, notification preferences |
-| M11+ | Wave 2–3 | §13.3, §14, §15 | matches + lineups + scoring strategies, progress/belt grading, medical & clearance, safeguarding, competition, drills, reporting, awards |
+| #     | Module                  | Blueprint §       | Scope                                                                                                                                        |
+| ----- | ----------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| M1 ✅ | Structure & Seasons     | §10.2–10.4, §11.3 | organizations/branches/regions in console, seasons + registration windows + age cut-offs, rollover, tenant sport overlay                     |
+| M2 ✅ | Athletes                | §12.1, §9.1       | profile, guardians + consents, documents w/ expiry, multi-sport enrollment, transfers (team/branch), eligibility, career timeline            |
+| M3    | Teams & Coaching        | §12.2–12.3        | roster ops + capacity, captain, trials, coach assignments, availability                                                                      |
+| M4    | Enrollment & Waitlist   | §12.4, §16.8      | public registration, trial booking, waitlist + auto-offer, offer expiry → athlete + membership + invoice, leads                              |
+| M5    | Scheduling & Attendance | §13.1–13.2, §13.5 | recurring training (RRULE), RSVP (done) + reminders, attendance review/delegation, analytics, QR/NFC check-in                                |
+| M6    | Billing & Payments      | §16.3             | invoices + lines + tax by region, ledger (transactions), full/partial refunds, credit memos, dunning, session credits (Stripe adapter later) |
+| M7    | Memberships             | §16.5             | plans, proration, pause/resume/cancel, sibling discount rules, family view                                                                   |
+| M8    | Staff & HR              | §10.18            | profiles, pay rates, documents w/ expiry, leave, onboarding/offboarding                                                                      |
+| M9    | Reception & Approvals   | §10.20            | visitors, day passes, approval queue (registration, refunds, transfers, attendance)                                                          |
+| M10   | Communication           | §16.1–16.2        | announcements (targeted publish), messaging threads, notification preferences                                                                |
+| M11+  | Wave 2–3                | §13.3, §14, §15   | matches + lineups + scoring strategies, progress/belt grading, medical & clearance, safeguarding, competition, drills, reporting, awards     |
 
 ### M1 — Structure & Seasons (owner: agent-m1) ✅
 
@@ -190,29 +196,32 @@ All from `@academorix/api` (types) and `@academorix/api/react` (hooks). Errors a
 
 **Who can do what** (console roles; `can` / `canDecide` / `blockedReason` in the reads already say so — never recompute):
 
-| Action | owner | admin | branch_manager | front_desk | finance |
-| --- | --- | --- | --- | --- | --- |
-| Read everything below | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Create / edit / import / enroll / end enrollment / guardians / consents (on a guardian's behalf) / documents + verify | ✓ | ✓ | – | ✓ | – |
-| Suspend / reactivate / archive (single + bulk) | ✓ | ✓ | ✓ | – | – |
-| Request a transfer | ✓ | ✓ | ✓ | ✓ | – |
-| Approve / reject / complete a transfer | ✓ | ✓ | ✓ | – | – |
-| Enroll outside the age group (`ageOverride`) | ✓ | ✓ | – | – | – |
+| Action                                                                                                                | owner | admin | branch_manager | front_desk | finance |
+| --------------------------------------------------------------------------------------------------------------------- | ----- | ----- | -------------- | ---------- | ------- |
+| Read everything below                                                                                                 | ✓     | ✓     | ✓              | ✓          | ✓       |
+| Create / edit / import / enroll / end enrollment / guardians / consents (on a guardian's behalf) / documents + verify | ✓     | ✓     | –              | ✓          | –       |
+| Suspend / reactivate / archive (single + bulk)                                                                        | ✓     | ✓     | ✓              | –          | –       |
+| Request a transfer                                                                                                    | ✓     | ✓     | ✓              | ✓          | –       |
+| Approve / reject / complete a transfer                                                                                | ✓     | ✓     | ✓              | –          | –       |
+| Enroll outside the age group (`ageOverride`)                                                                          | ✓     | ✓     | –              | –          | –       |
 
 Guardians (family app) may only: `setConsents` / `setGuardianPreferences` for their own link, `addDocument` for their children, `updateDocument` on records they added until verified.
 
 **Reads**
+
 - `useAdminAthletes(q)` → `AdminAthleteRow[]` (unchanged shape + `sports`, `branches`, `eligibility`, `documentAlerts {expiring, expired, missing}`, `openTransfer`, guardians' `userId/relationship/isPrimary`). Filters: `q`, `teamId`, `membership`, `status` (default hides archived; `"all"`), `sportKey`, `branchScopeId`, `eligibility`, `documentAlert: "expiring"|"expired"|"any"`.
 - `useAdminAthletePage({...filters, cursor, limit})` → `{ items, nextCursor, total }` (limit 1–100, default 50; stale cursor → `invalid_argument`). Use this for the server-paged grid; `useAdminAthletes` stays for the current client-side grid.
 - `useAdminAthlete(id)` → `AdminAthleteDetail`: `athlete`, `age`, `lastStatusChange`, `statusActions [{action, blockedReason, reasonRequired}]`, `guardians` (ordered `GuardianView`: consents + `consentLog`, `order`, `custodyNote`, `canPickUp`, `communication`, `isPayer`), `consents` (effective + `byName`), `documents` (`DocumentView`: masked number, `status`, `daysToExpiry`, `verifiedByName`, `canEdit`), `enrollments` (all, active first; `endReason`, `transferId`), `transfers` (`TransferView`: names, `canDecide`, `canComplete`, `completeBlockedReason`), `timeline`, `eligibility` (per placement: checks age/documents/medical + requirement states), `attendance {rate, recent}`, `membership`, `can {...}`.
 - `useAthleteTimeline(id)`, `useAdminTransfers({ status: "open" | TransferStatus, athleteId })` (the approval queue), `useAdminPlans()`.
 
 **Create flow** (Athlete → Guardians & consents → Documents → Enrollment → Membership & first invoice → Review)
+
 - Per step, client-side: `validateAthleteDraft(step, draft, today)` from `@academorix/domain` → `FieldError[]` (steps `athlete`, `guardians`, `documents`, `enrollment`, `membership`; `"all"` for Review). `AthleteDraft = { athlete, guardians: GuardianDraft[] ({userId} or {firstName,lastName,email,phone} + relationship, isPrimary, consents, custodyNote, canPickUp, communication), documents: DocumentDraft[], enrollment: {teamId, squadRole?, jerseyNumber?} | null, membership: {planId, payer: guardianIndex} | null }`.
 - Enrollment step: `useAdminEligibilityPreview({ teamId, dateOfBirth, documents: [{type, expiresOn}] })` → `{ team {capacity, enrolled, seasonName…}, ageGroupForDob, result (checks), enrollmentBlockedReason, canOverrideAge }`. Documents/medical never block enrollment; age, capacity, duplicates and archived teams do.
 - Commit: `useCreateAthlete().mutate({ ...draft, ageOverride? })` — one atomic write: athlete + guardian accounts (existing email reused) + links (first guardian primary unless set) + consents (recorded by the staff user) + document records + enrollment + membership (`status: active`, payer = `guardians[payer]`) + first invoice (issued today, due +7 days, tax from the team's branch region). Returns `CreateAthleteResult`. Refuses duplicates (same name + DOB) with `failed_precondition` before writing anything. Membership plans/proration are minimal here (M6/M7 own billing).
 
 **Transfer flow** (From → To → What carries over → Approval → Review)
+
 - `useAdminTransferPreview({ enrollmentId, toTeamId, effectiveOn })` → `{ kind: "team"|"branch", from, to, carryOver (defaults), eligibility (at the target), blockedReason, approverRoles, canRequest }`.
 - `useRequestTransfer({ enrollmentId, toTeamId, effectiveOn, reason, carryOver? })` → `requested`. Same sport only; one open transfer per enrollment; target capacity.
 - `useDecideTransfer({ transferId, decision: "approve"|"reject"|"cancel", note? })` — reject needs a note; cancel by the requester or an approver.
@@ -225,6 +234,7 @@ Demo data: `reem@` (owner) and `hessa@` (front desk). Try Adam (expiring passpor
 #### M2 — console athletes (owner: agent-athletes-console, 2026-09-28) ✅
 
 Everything lives in `apps/console/src/components/dashboard/athletes/` (+ `athletes-view.tsx`, `routes/athletes.tsx`); routes under `/athletes` in `app/router.tsx`.
+
 - [x] **List** `/athletes` — Pro DataGrid (cards below 768px) server-paged by cursor through `useAdminAthletePage` (Previous/Next keeps a cursor stack; a stale cursor restarts at page 1). Columns: photo/initials + name (open transfer note), age, sport tags, team, status chip, eligibility badge + document alerts, primary guardian, balance, last attended (+ overall %). Search + filters (status incl. archived/everyone, sport, branch, team, eligibility, documents) all run in the API; below 768px the filters sit in a bottom sheet. Saved views: 6 built-ins + your own (localStorage, per browser). Selection survives paging; "Select all" fetches up to 200 matches. ActionBar: Suspend / Reactivate / Archive (`useBulkUpdateAthletes`, reason dialog, per-athlete failures in the toast), Export CSV, Message guardians (gated M10). Export CSV (toolbar) exports every match. Row menu: open, status actions.
 - [x] **Register athlete** `/athletes/new` — `buildRegisterFlow` (CreateFlow focus): Athlete → Guardians & consents (stacked "Add guardian" drawer: new or existing family account, relationship, primary, pick-up, custody note, 3 consents, channels + language) → Documents → Enrollment (live `useAdminEligibilityPreview`: capacity, age group for DOB, checks, requirement chips; a blocked placement stops Continue; "Enroll outside the age group" only when the server says `canOverrideAge`) → Membership & first invoice (plans for the team, payer, invoice preview) → Review. Every step runs `validateAthleteDraft(step, draft, today)`; domain paths map onto inputs. One idempotency key per registration (kept in the draft, reused on retry); server `invalid_argument` details map back onto the steps. Lands on the new profile.
 - [x] **Profile** `/athletes/:id` — RouteDrawer xl (bottom sheet < 900px), tabs: Overview (facts, status note, eligibility per placement, recent sessions, Edit details stacked drawer), Guardians (order, payer, contacts, add/edit/make primary/remove), Documents (missing / expired / expiring first, days left, verify, add/edit stacked drawer), Consents (effective + per guardian, staff record on a named guardian's behalf, latest-decision history), Enrollments & transfers (enroll in another team with preview + override, end enrollment, request → approve / reject (note) / complete / cancel), Timeline, Billing (membership, balance, invoices), History (placeholder until the audit log). Suspend / reactivate / archive with reasons from the header menu (`statusActions`). Every button reads the server's `can` / `canDecide` / `canComplete`. (Card and Footbar tabs were added by agent-playercard / agent-footbar.)
@@ -245,13 +255,13 @@ The academy console left Next: `apps/console` (`@academorix/console`) is a Vite 
 
 ### Console overlays (`components/dashboard/drawer/`) — Medusa pattern on HeroUI Pro Sheet
 
-| Size | Width | Use |
-|---|---|---|
-| `sm` | 400 | one-or-two-field edits, filters (age rule) |
-| `md` | 560 | standard create / edit — default |
-| `lg` | 760 | record detail with sections (branch) |
-| `xl` | 1040 | a drawer holding a sub-table (a branch's teams) |
-| `full` | screen | focus flows (stepped creates) |
+| Size   | Width  | Use                                             |
+| ------ | ------ | ----------------------------------------------- |
+| `sm`   | 400    | one-or-two-field edits, filters (age rule)      |
+| `md`   | 560    | standard create / edit — default                |
+| `lg`   | 760    | record detail with sections (branch)            |
+| `xl`   | 1040   | a drawer holding a sub-table (a branch's teams) |
+| `full` | screen | focus flows (stepped creates)                   |
 
 ≥ 900px right placement; below, bottom sheet with snap points [0.6, 1] and a handle.
 
@@ -265,11 +275,14 @@ The academy console left Next: `apps/console` (`@academorix/console`) is a Vite 
 - ConfirmDialog (AlertDialog) only for confirmations (discard, season transitions, rollover). No Modal forms remain.
 
 ### CreateFlow (`components/dashboard/flows/`)
+
 One `<CreateFlow flow data onSubmit mode>` for every create; definitions are coded (`defineCreateFlow`), tier per resource: `focus` (RouteFocusSheet + ProgressTabs on Pro Stepper: not-started / in-progress / completed; Continue validates the step, Back, Enter advances, last step saves), `drawer` (RouteDrawer or StackedDrawer), `inline` (`<InlineEdit>` popover). Shared: Field components, per-step validation, guard, permission-aware footer, Review step for money/notification creates, local draft (resumed, cleared on success). Edit drawers reuse it with `action: "edit"`.
+
 - Live: M1 Season (focus: Details → Windows → Age rules → Review; season then children, each with a derived idempotency key), M1 Branch (focus: Details → Region & currency → Sports & facilities → Review), branch/window/age-rule/sport-terms edits.
 - Typed stubs (`flows/stubs.ts`, gated): M1 Region; M2 Register athlete (route `/athletes/new`, + stacked Add guardian), Transfer, Document, Guardian; M3 Team, Trial; M4 Registration, Offer; M5 Training schedule, Match, One-off session; M6 Invoice, Refund/credit; M7 Plan, Membership; M8 Staff member, Leave; M9 Visitor; M10 Announcement; M11 Competition.
 
 ### Other console work
+
 - Workspace sign-in: email → workspace picker (skipped for one / hinted) → password · passkey · magic link (fixture stubs, Better Auth shaped) → membership check on the session. "Find your academy" (UI only). `lib/workspace-host.ts` parses `<slug>.academorix.app` / `?workspace=` as a hint only. Sidebar academy card → switcher (same picker). Directory fixture in `lib/workspace-directory.ts`.
 - Academorix AI "Coming soon": sidebar group (badge + New dots), `/ai`, `/ai/{coach,academy,athlete,parent,video}` — detail, labelled illustrative mock, principles, local "Notify me".
 - Settings shell (Shopify-style): `/settings/*` collapses the sidebar to its icon rail, secondary sidebar (back, search, tenant block for owners/admins, scope picker + scope items, user), 720px column, contextual save bar. Routes: `organization` (+ `entities/new`, `entities/:entityId`, `academies/new`), `general`, `users`, `structure`, `sports` (+ `:sportKey`), and `:page` / `:page/:row` for profile, plan, billing, domains, security, audit, privacy, integrations, seasons, payments, invoicing, memberships, notifications, safeguarding, documents, locations, calendar, languages, website, policies. Fixture adapter `lib/fixture-settings.ts` served through Refine. Domain: `packages/domain/src/entities.ts` (Account, BusinessEntity, `missingTaxDetails`, `maskTaxNumber`, `invoicingEntityFor` + tests).
@@ -281,8 +294,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 - [x] Sports: `/sports` + `/sports/[slug]` (5 registry + gymnastics/athletics as roadmap), per-sport hero variant + `sportTheme`, live `PlayerCard` (7 layouts), terminology, attributes, OG images.
 - [x] Home: persona hero, day timeline, sport switcher, safety highlight, charts, AI teaser, ROI calculator, comparison, EN⇄AR RTL demo, phone carousel (< 768px), FAQ JSON-LD.
 - [x] `/safety`, `/trust`, `/ai`, `/pricing` (overhaul), `/solutions` + 10 solution pages (`/families` → 308), resources/company/legal stubs, `sitemap.xml`, `robots.txt`, Organization + SoftwareApplication + FAQPage JSON-LD.
-- [ ] Move `lib/marketing/sport-cards.ts` into `SportConfig.card` (domain); `apps/studio` + Sanity schemas from the type list; wire demo/waitlist/DPA forms to a real endpoint.
-
+- [ ] Move `lib/marketing/sport-cards.ts` into `SportConfig.card` (domain); `apps/studio` + Sanity schemas from the type list; ~~wire demo/waitlist/DPA forms to a real endpoint~~ (done 2026-09-28, `/api/forms/*`).
 
 ## Sanity CMS for the landing (agent-sanity) — 2026-09-28
 
@@ -290,7 +302,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 - [x] Landing `apps/web/lib/sanity/*`: `next-sanity` 11 client (CDN, fail-fast), `defineQuery` GROQ, generated types, `normalize.ts` (Sanity shape → TS model), `sanityFetch` (tags `sanity`, `sanity:<type>`, `sanity:<type>:<slug>`, 1h safety net; drafts + stega on prose only in draft mode with `SANITY_API_READ_TOKEN`), `urlFor` (`@sanity/image-url`). `getPage/getAll/getNavigation/getSiteSettings` read Sanity; the TS content (`content/local.ts`) is the fallback when Sanity is unreachable or has no documents of a type. Routes: `/api/revalidate` (signed webhook, `SANITY_REVALIDATE_SECRET`), `/api/draft-mode/{enable,disable}`; `<VisualEditing />` in the marketing layout.
 - [x] Seed: `pnpm --filter @academorix/studio seed` → `apps/studio/seed/landing.ndjson` (42 docs, deterministic `_id`/`_key`; fails on any TS field the schema lacks). Round-trip (seed → normalize) matches the TS content.
 - [ ] **Human:** `npx sanity login`, then `cd apps/studio && pnpm seed && npx sanity dataset import seed/landing.ndjson production`; create the revalidate webhook; set `SANITY_API_READ_TOKEN` + `SANITY_REVALIDATE_SECRET` on the landing deployment; `npx sanity deploy`.
-- [ ] Arabic routes (`/ar`) on the landing — the loader queries `language == "en"` today.
+- [x] Arabic routes (`/ar`) on the landing (agent-landing, 2026-09-28 — see "Landing: Arabic, forms, page builder").
 
 ## Sport-dynamic player card & sport theming (agent-playercard) — 2026-09-28
 
@@ -331,6 +343,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 ## Scheduling — agenda, recurrence, conflicts, calendar sync (owner: agent-scheduling, 2026-09-28)
 
 **Domain** (`packages/domain/src/scheduling/`, exported from the root; `rrule` added to `@academorix/domain`):
+
 - `timezone.ts` — wall time ↔ UTC without a date library (`zonedWallToUtc` resolves a spring-forward gap forward and a fall-back overlap to the earlier instant, like Temporal's `"compatible"`), `utcToLocal`, `localDateOf`, `formatRange`.
 - `recurrence.ts` — `SessionSeries` (RRULE body, local `startLocal`, duration, resources, coaches, `skipBreaks`, `exceptions` keyed by the original local start, `rsvp: RsvpSettings`, `version`). `buildRRule` / `validateRecurrence` / `describeRecurrence` / `shortRecurrenceLabel`; `expandSeries` (expanded in the floating wall-clock frame so 17:00 stays 17:00 across DST; duration is elapsed time; season bounds + term breaks → `skipped`); `applySeriesEdit(series, key, "this" | "following" | "all", change, { now, newSeriesId })` — `this` = exception, `following` = split (COUNT totals kept, later exceptions move), `all` = shift rule + weekdays (a shift across midnight moves BYDAY); **an `all` edit of a series that already started is applied as `following` from the next occurrence — history is never rewritten**; edits of started sessions or into the past are refused.
 - `conflicts.ts` — `detectConflicts(slot, ctx)` / `previewMove(slot, start, end, ctx, { resourceIds?, coachStaffIds? })` / `detectAllConflicts`. Kinds: `venue_double_booked` (a parent resource books its children), `coach_double_booked`, `athlete_double_booked` (warn), `capacity` (shared resources fill up to capacity = block; roster > exclusive space = warn), `outside_season`, `term_break` (closed day = block, else warn), `coach_unavailable` (synced free/busy, warn), `in_the_past`, `invalid_time`, plus pluggable `checks`. **Ratio:** safety owns `RatioRule`; scheduling consumes it through `RatioGuard` + `ratioCheck(guard)` (`simpleRatioGuard(n)` is the fallback until safety wires theirs in).
@@ -340,6 +353,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 - Ids: `series` `ser_`, `resource` `res_`, `calendarFeed` `cal_`, `calendarLink` `ccl_`, `calendarBreak` `brk_`.
 
 **API** (`packages/api/src/scheduling.ts` types, `fixtures/scheduling.ts` module, `react/scheduling.tsx` hooks). `SCHEDULE_ADMIN_ROLES` = owner / admin / branch_manager write; any console role reads the board.
+
 - `scheduleBoard({ from, to, branchScopeId?, teamId?, coachStaffId?, resourceId?, includeBusy? })` (≤ 62 days) → sessions with `series` ref, `conflicts`, `canEdit`; resources, coaches, teams, branches, `busy`, season calendar.
 - `previewSessionMove` (no write) · `moveSession({ …, scope?, acknowledgeWarnings })` — blocking → `failed_precondition` with the reason; warnings need `acknowledgeWarnings`; series edits re-materialise future events only · `cancelSession({ eventId, scope?, reason })`.
 - `previewSessionDraft(draft)` / `createSessions({ …draft, acknowledgeWarnings })` — the "New session" flow; any blocked occurrence refuses the whole create.
@@ -350,6 +364,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 - Tests: `fixtures/scheduling.test.ts` (23).
 
 **Console** (`apps/console/src/components/dashboard/schedule/`; `schedule-view.tsx` re-exports it). Reads/writes via Refine `useCustom` / `useCustomMutation` over `refine/schedule-routes.ts` (spread into the data provider's custom routes); `events` policy now writable by `SCHEDULE_ADMIN_ROLES`.
+
 - HeroUI Pro `Agenda` day / week / month used as-is; the drop preview is recoloured by a **local** `previewMove` (red = blocked, amber = warning) with a pointer-following reason chip; resize tracked the same way. Dropping opens `ChangeDialog`: server re-check, scope prompt for series ("This session / This and following / All sessions"), "Move anyway" for warnings, one idempotency key per dialog.
 - Resource view: one day, lanes per pitch / court / pool / lane (+ whole venue when used) and per coach, on the Agenda's time-grid classes; drag across lanes re-books (or re-assigns the coach), bottom edge resizes, double-click a lane to create; busy blocks hatched on coach lanes.
 - List view (default below 900px; week/month hidden there). Filters: branch, team, coach, venue; "Coach availability" toggle.
@@ -370,7 +385,7 @@ One `<CreateFlow flow data onSubmit mode>` for every create; definitions are cod
 
 ## Coach Studio — tactics board, formations, session planner (agent-studio) — 2026-09-28
 
-Separate from the Agenda (what happens *inside* a session). The only link: a plan / lineup attaches to a session, mirrored onto the event's optional `sessionPlanId` / `lineupId` (fields owned by scheduling; Studio writes them structurally).
+Separate from the Agenda (what happens _inside_ a session). The only link: a plan / lineup attaches to a session, mirrored onto the event's optional `sessionPlanId` / `lineupId` (fields owned by scheduling; Studio writes them structurally).
 
 - [x] Domain `packages/domain/src/studio/*` (zod added to `@academorix/domain`), 42 tests:
   - `schema.ts` — versioned board JSON (`schemaVersion: 1`, v0 → v1 migration), modes `field | sets | sequence`, layers, tokens (athlete-linked or generic, role, instructions), typed arrows `pass | run | dribble | shot` with `appearsAt`, zones, equipment, notes, keyframes; `parseBoardContent` / `safeParseBoardContent`.
@@ -386,3 +401,222 @@ Separate from the Agenda (what happens *inside* a session). The only link: a pla
   - Session plan builder (dnd-kit sortable blocks, drag drills in, totals / load / phase bar, advice, fit to session, Attach to session); lineup builder (drag squad ↔ slots ↔ bench, sortable bench, formation / pitch, captain, set-piece takers, checks, attach to a match, share); drill library (filters, detail with diagram, edit own, copy template, draw diagram, archive).
 - [x] Mobile: coach Plans tab lists lineups / plans / boards; `app/studio/board/[id]` (react-native-svg, Reanimated playback, Gesture Handler drag with 0.5 m snap, undo, save), `app/studio/lineup/[id]` (match day: shape, starting, bench, set pieces, availability), `app/studio/plan/[id]`; athlete `app/my-role` + `[id]` (highlighted token, instructions, playback, swim lane) and a "My role" teaser on athlete home.
 - Follow-ups: Skia renderer on mobile (native module — not installed now); offline board drafts on mobile; video export; Encore `studio` service; real injury status from safety's incidents / RTP instead of medical clearance; handball / volleyball / futsal as first-class registry sports; the scheduling session screens can read `sessionPlanId` / `lineupId` to deep-link into Studio; set-piece routines linked to boards in the lineup UI; AI drafting onto the board.
+
+## i18n — `@academorix/i18n` (agent-i18n) — 2026-09-28 ✅ (package + shell adoption)
+
+**Stable API (landing's `/ar` can consume it now):**
+
+- `@academorix/i18n` (platform-neutral, safe in RSC / Node): `createI18n({ locales, catalogs, locale, region?, timeZone?, digits?, calendar?, overrides? })` → `{ locale, dir, formatLocale, t, format }`; `defineLocales`, `createTranslator` (ICU via `intl-messageformat`), `createFormatters` (`number`, `percent`, `money` (minor units, domain `formatMoney` rules), `date`, `time`, `dateTime`, `hijri`, `relative`, `list`), `resolveFormatLocale`, RTL helpers (`dirOf`, `isRtlLocale`, `physicalSide`, `logicalSide`, `forwardSide`, `flipX`, `mirrorKeys`, `isolate`), `tenantLabelOverrides`, `pseudoLocalize`.
+- `@academorix/i18n/definitions`: `ACADEMORIX_LOCALES` (`en`, `ar`, QA `en-XA` / `ar-XB`), `ACADEMORIX_CATALOGS` (`locales/en.json` source, `locales/ar.json` reviewable Arabic), type `AcademorixMessageKey`.
+- `@academorix/i18n/react`: `I18nProvider` (`syncDocument` sets `<html lang dir>`), `I18nOverrides`, `useI18n`, `useT`, `useFormat`, `<T k>`, `createI18nHooks<Key>()`.
+- `@academorix/i18n/native`: the React bindings + `applyNativeDirection`, `needsDirectionReload`, `promptDirectionReload` (expo-updates reload when the build has it, dev reload, else close-and-reopen instructions).
+- Check: `pnpm --filter @academorix/i18n check` (AR parity + ICU argument match + hard-coded strings in `check.config.json`'s shell files).
+- Landing usage: `const i18n = createI18n({ locales: ACADEMORIX_LOCALES, catalogs: { en: landingEn, ar: landingAr }, locale: "ar" })` — landing keeps its own catalogs; add them as `locales/landing.*.json` or in the app, whichever it prefers.
+
+## Forms + analytics — `@academorix/forms`, `@academorix/analytics` (agent-forms-analytics) — 2026-09-28 [x]
+
+**Stable API for agent-landing (route handlers can import it now):**
+
+- `@academorix/forms/schemas` (pure zod, safe in a route handler / RSC): `waitlistSchema`, `demoSchema`, `dpaSchema` (+ `*Input` / `*Request` types, `WAITLIST_EMPTY` / `DEMO_EMPTY` / `DPA_EMPTY`, `DEMO_ROLES`, `DEMO_SIZES`, `LANDING_COUNTRIES`) and `waitlistForm` / `demoForm` / `dpaForm` field definitions. Messages are the landing's current ones; outputs are trimmed. In a handler: `const r = demoSchema.safeParse(body); if (!r.success) return 400 with zodIssuesToFieldErrors(r.error.issues)` (from `@academorix/forms`) — the client maps that back with `form.serverErrors({ details })`.
+- `@academorix/forms` core: `defineForm`, `FORM_ERROR`, `zodIssuesToFieldErrors`, `serverErrorToFieldErrors` (ApiError.details paths like `guardians.0.email`), `formResolver`, `applyServerErrors`, `errorAt`.
+- `@academorix/forms/web`: `FieldControl` / `FormFields` (HeroUI v3), `useZodForm` (react-hook-form). `@academorix/forms/native`: `NativeFieldControl` / `NativeFormField` (HeroUI Native).
+
+**Done:**
+
+- [x] `packages/forms` (19 tests): `defineForm({ id, schema, fields | (ctx) => fields, steps })` → `validate`, `validateStep` (visible fields of one step), `stepOf(path)`, `parse`, `serverErrors(apiError)`; field kinds text, email, phone, textarea, number, money (minor units), date, datetime, select, multiselect, switch, file-ref, scope (app slot). **react-hook-form chosen over TanStack Form**: one `Controller` binding for DOM and RN, its error paths are zod's and `ApiError.details` (`guardians.0.email`) verbatim, uncontrolled inputs for long flows, and our own resolver keeps the zod mapping tested here. Apps get RHF through `@academorix/forms/web|native` (one copy).
+- [x] Ported, behaviour unchanged: console **New branch** (`flows/m1.tsx` steps now take fields + per-step rules from `branchForm`; messages identical) and the console `Field` now renders through `@academorix/forms/web` (`FieldControl`, console scope picker via the `scope` slot); mobile **pickup person** sheet (`app/safety/pickup-person.tsx`) on `useZodForm(pickupPersonForm)` + `NativeFormField` (FilterChip + haptics via slots), still one form-level message from `validatePickupAuthorisation`.
+- [x] `packages/analytics` (23 tests): `defineEvents` + `p` builders (throws on PII-looking prop names), `ACADEMORIX_EVENTS` (page/screen views, click, impression, form step started/completed/error, submitted/failed, consent_updated, rsvp_answered, invoice_paid, athlete_registered), `sanitizeProps` (allowlist; person ids `ath_ per_ usr_ …` redacted; emails / phones / dates scrubbed; paths normalised to `:id`), consent reducer + store (necessary / analytics / replay; replay needs analytics; policy version re-asks), `createAnalytics` (provider adapters gated on consent, replay gated on consent AND route; athlete personas never identified), adapters: `debugAdapter` (local), `posthogWebAdapter` (posthog-js lazy-loaded only after consent, autocapture off, masked replay), `posthogNativeAdapter` (seam; no-op without a client), `ga4Adapter` (Consent Mode v2, gtag loaded after consent). `<Trackable>` web (onPress/onClick + impression) and native, `<ConsentBanner>` (HeroUI v3), `useTrack`, `useTrackPage`, `useTrackScreen`, `useConsent`.
+- [x] Wiring: console `lib/analytics.tsx` (`VITE_POSTHOG_KEY`, optional `VITE_POSTHOG_HOST`; debug when unset) in `AppRoot`, sidebar + ⌘K nav clicks, CreateFlow step start / complete / error + submit outcome; landing `lib/analytics.tsx` (`NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY`) in `app/providers.tsx`, consent banner, page views, CTA clicks by delegation on `data-cta` (CtaLink sets it; optional `track` prop); mobile `lib/analytics.tsx` in the root layout: screen view per route (tabs included), `rsvp_answered` in `useRsvpAction` (optional `eventKind`), pay button `<Trackable>` + `invoice_paid`.
+- Config touched: console `vite.config.ts` dedupe `@heroui/react` + `@internationalized/date`; landing `next.config.mjs` transpiles `@academorix/analytics` and aliases `@heroui/react` (the packages carry dev copies).
+- Follow-ups: PostHog RN (`posthog-react-native` needs expo-application / expo-device / expo-file-system / expo-localization native modules — then pass the client, env `EXPO_PUBLIC_POSTHOG_KEY`) + a native consent sheet; port the remaining create flows / landing forms onto `defineForm` (agent-landing owns the landing ones); a native date picker for the `date` kind; Search Console verification + GA4 / PostHog projects (human); set the env values (human).
+
+## Repo tooling + CI (agent-tooling) — 2026-09-28
+
+- [x] oxlint: root `.oxlintrc.json` (typescript, react + hooks, import cycles, unicorn, vitest; `no-console` except warn/error; React Compiler rules at warn). `lint` script in every member → turbo task `lint`.
+- [x] oxfmt: root `.oxfmtrc.json` matching the existing style (double quotes, semicolons, width 100, trailing commas, no package.json sorting). `format` / `format:check` scripts + turbo tasks (`format` uncached). **Repo-wide `pnpm format` not run** — the lead runs it once the parallel agents finish.
+- [x] lefthook: pre-commit = `oxfmt --check` + `oxlint` on staged files (check-only, never re-stages); pre-push = typecheck + test `--affected`. Root `prepare` installs it. Bypass: `LEFTHOOK=0`.
+- [x] Changesets: `.changeset/config.json` — all members private, versioned only (`privatePackages.version: true`, no tags, nothing published).
+- [x] Scripts: `verify` = format:check + lint + typecheck + test + build; `verify:fast` = typecheck + test; `verify:affected`; `boundaries` (turbo tags: `app` / `lib`, lib never depends on app).
+- [x] CI (GitHub Actions): `verify.yml` (affected + pnpm/turbo cache + audit + expo-doctor + bundle budget + changeset status), `preview.yml` (OpenNext + console Worker preview versions, EAS Update `preview`), `release.yml` (changesets PR → landing/console/Studio deploy → EAS Build production behind `mobile-production` approval → EAS Submit). Secrets by name, from Infisical `/ci` via OIDC. `ci/README.md` = GitLab port guide.
+- [x] `apps/web`: `@opennextjs/cloudflare` + `wrangler.jsonc` + `open-next.config.ts` (`build:cf`, `preview:cf`); `apps/mobile/eas.json` profiles + channels; `apps/console` `preview:cf`.
+- [x] Console bundle budget `ci/scripts/console-bundle-budget.mjs`: measured gzip 1372.6 KiB total, 400.7 KiB largest (`ui-kit`); budget +10%.
+- [ ] Open: 34 lint errors (14 `import/no-cycle` in `packages/api/src/react`), 304 files unformatted, `pnpm audit` high/critical (tar via uniwind-pro, adm-zip via sanity CLI), expo-doctor duplicate `react`, 4 `turbo boundaries` relative-path escapes (studio seed → web, mobile script → brand).
+
+## Identity — `@academorix/identity` (agent-identity, 2026-09-28)
+
+Better Auth for **authentication only**. Tenancy, IAM and audit stay ours, and the organization plugin is not used (STATUS §2).
+
+- [x] **Core** (`packages/identity/src/core`, root entry):
+  - session types (`IdentitySession`: sessionId, userId, personId, method, activeTenantId, expiresAt, token);
+  - `LookupResult` / `WorkspaceHint`;
+  - the `IdentityClient` contract: `lookup`, `signInPassword|Passkey|Social`, `requestMagicLink` / `verifyMagicLink`, `verify2FA`, `signOut`, `session`, `switchTenant` (server-validated), `listSessions` / `revokeSession` / `revokeOtherSessions`, passkey register/list/remove, `enrollTwoFactor` / `disableTwoFactor`;
+  - `IdentityError` codes;
+  - `TokenStore`.
+- [x] **Policy:**
+  - `routeLookup` (not_found / app_only / method / workspace picker, with the host hint);
+  - `selectMethods` (server order, drops passkey without device support, last-used first);
+  - `validateTenantSwitch` (→ `not_a_member`);
+  - `isConsoleOnly` / `refuseOnMobile` / `refuseOnConsole`.
+- [x] **BiometricGate** interface (unlock + payment re-auth) and `noopBiometricGate()`.
+- [x] **`/better-auth`:**
+  - `createBetterAuthIdentityClient({ baseURL, apiBaseURL?, fetch?, bearer? })` over `better-auth/client` 1.7 with the `passkeyClient` (`@better-auth/passkey`), `twoFactorClient`, `magicLinkClient` and `jwtClient` plugins;
+  - `fromBetterAuthClient` for tests;
+  - `lookup` and `switch-tenant` call **our** identity service (`POST /identity/lookup`, `POST /identity/switch-tenant` + Idempotency-Key).
+- [x] **`/web`:** `createWebIdentityClient` (cookie session) and `localStorageTokenStore` (fixture).
+- [x] **`/native`:** `secureTokenStore(SecureStore, key)`, pluggable and free of native imports. **`/native/live`:** `createNativeIdentityClient` (bearer). It is a separate subpath so fixture builds don't bundle better-auth into Metro.
+- [x] **`/server`:** `defineAuthServerConfig()` + `ACADEMORIX_AUTH_SERVER` sketch, plus `src/server/README.md`. It lists the plugins and the secrets **by name**: `BetterAuthSecret`, `GoogleClientSecret`, `AppleClientSecret`, `MicrosoftClientSecret`. No server is built.
+- [x] **`/fixtures`:**
+  - `createFixtureIdentityClient({ api }, { surface, tokenStore, outbox })` over the demo world. Any password works, a passkey needs the email, and magic links land in `createMagicLinkOutbox()`. Demo 2FA uses code `123456` plus single-use backup codes, and `switchTenant` goes through the fixture's membership check. `signInDemo(email)` covers the mobile demo list.
+  - The workspace directory (Elite + picker-only Coastal, reem → Coastal admin) moved here from the console.
+- [x] **Console:**
+  - `lib/identity.ts`;
+  - `console-session.tsx` restores, signs in and signs out through identity, with `signIn({ email, method, password? })` and `refuseOnConsole`;
+  - `routes/sign-in.tsx` uses `lookup` → `routeLookup` → method, and "Email me a link" now requests a link and opens it from the outbox;
+  - `workspace-directory.ts` wraps `identity.lookup` plus the local "last active";
+  - the Refine `authProvider.login` takes `{ email, password }`.
+  - Behaviour is unchanged: clicked through as owner (picker → magic link → dashboard), front desk (password) and parent (the "uses the mobile app" note).
+- [x] **Mobile:**
+  - `lib/identity.ts` (same SecureStore key `academorix.session`, so existing sessions survive);
+  - `lib/session.tsx` via identity + `isConsoleOnly` / `refuseOnMobile`;
+  - `app/sign-in.tsx` maps `invalid_credentials` / `console_only`;
+  - `biometricGate` (no-op).
+- [x] **Tests (29):** policy 12, fixture adapter 14, Better Auth adapter mapping 3.
+- **Follow-ups:**
+  - `expo-local-authentication` (native module, dev-build rebuild), then a real `BiometricGate` for unlock + payment re-auth;
+  - the backend identity service: Better Auth server, `/identity/lookup`, `/identity/switch-tenant`, the `authHandler`;
+  - switch to the live adapters. The console session's `status` treats a null token as signed out, so it needs a session flag for cookie mode;
+  - 2FA challenge UI on the console and mobile;
+  - social buttons + the native OAuth session;
+  - passkey / session / 2FA management screens in settings.
+
+**Delivered:**
+
+- [x] Package `packages/i18n` (28 tests: formatting incl. Hijri / relative / digits / money, RTL helpers, Arabic plurals, overrides, pseudo-locales, catalog parity, the hard-coded-string scanner). Deps `intl-messageformat` 12.1.2 + `@formatjs/icu-messageformat-parser` 3.5.20 (pinned, no catalog in this repo).
+- [x] Catalogs: `locales/en.json` (284 keys: common, `scope.<level>.one|other`, `nav.group.*`, `nav.item.*`, `settings.item.*` (+ descriptions), `console.shell.*`, `console.palette.*`, `console.settings.*`, `mobile.tab.*`, `mobile.header.*`, `mobile.settings.*`) and `locales/ar.json` — **Arabic needs a native-speaker review** before launch.
+- [x] Console: `lib/i18n.tsx` (`ConsoleI18n` in `app/providers.tsx`, React Aria locale, `TenantLabels`, typed `useT`, `useLabel`), `index.html` pre-paint `lang`/`dir`; `shell.tsx` (nav, search, academy card, header, ⌘K palette, user menu with a Language section + an Arabic-Indic digits toggle, nav sheet from the start edge) and `settings/settings-shell.tsx` translated. `nav.ts` / `settings/registry.ts` untouched: labels translate by id with the English label as fallback.
+- [x] Mobile: `lib/i18n.tsx` (`AppI18n`, `applyStoredDirection()` before first render, restart prompt on an LTR↔RTL switch, `TenantLabels`, `useTabTitle`), tab labels (3 personas), tab page titles (13 nested layouts), all root stack headers, `ProfileButton`, Settings (language rows incl. Arabic, digits segment).
+- Western digits are the default everywhere; Arabic-Indic is a per-person setting — **pending the owner's confirmation**.
+
+**Follow-ups:**
+
+- Migrate screens beyond the shell (add each file to `check.config.json` once adopted); wire `pnpm --filter @academorix/i18n check` into `verify` / CI once the shell files are stable (not wired now to avoid breaking concurrent agents).
+- `expo-updates` isn't installed, so on device the restart prompt falls back to the dev reload (development) or close-and-reopen instructions. `promptDirectionReload` picks up `ExpoUpdates.reload` automatically once the module is in a build.
+- Hermes: formatting degrades gracefully when `Intl.RelativeTimeFormat` / `ListFormat` / `PluralRules` are missing (absolute date, comma join, `{arg}` substitution). Check Arabic plurals on device.
+- A Hijri date toggle in Settings (`calendar: "islamic-umalqura"` is supported by the provider); an Arabic font pairing; console `ScopeSwitcher` / tenancy's "All …" label still come from `@academorix/tenancy` in English (move to `scope.all`).
+- The domain's scope `ScopeLabelOverride` has no per-language renames yet; `tenantLabelOverrides` accepts `localized` when it does.
+
+## Landing: Arabic, forms, page builder (agent-landing) — 2026-09-28
+
+- [x] **`/ar` for every page.** Two literal route trees with their own root layout (`app/(en)` unprefixed, `app/ar`), so `<html lang dir>` is static and no middleware sits in front of the pages (safe for OpenNext/Workers). Route files are two-liners over locale-aware factories (`components/marketing/page-route.tsx`, `routes/sport-route.tsx`, `routes/solutions-index.tsx`). `components/site/root-shell.tsx` renders html/body/providers/header/footer per locale; brand Arabic fonts via next/font (Tajawal text, Changa display, IBM Plex Sans Arabic endorse) mapped in `globals.css` under `:root:lang(ar)` (no italics/uppercase on Arabic display). Language switch in header + footer (`language-switch.tsx`, full reload by design). `lib/i18n/locale.ts` (routing facts only; catalogs stay in `@academorix/i18n`).
+- [x] **Content per locale** (`lib/marketing/content/index.ts`): Sanity AR document → else the local AR stub (`content/ar.ts`) while the dataset has no AR docs of the type → else the EN document marked `translationPending`; every internal `href` is rewritten to `/ar/...`. New `translationPending` field on page-builder documents (TS + Studio) drives the "translation pending" notice. Navigation/siteSettings fall back the same way. Fixed-route `page` docs missing from the dataset fall back to local by slug (so `/features` + `/demo` render before their import).
+- [x] **SEO:** canonical + `hreflang` (en, ar, x-default) on every document route, OG locale/alternateLocale, sitemap lists both locales with `xhtml:link` alternates.
+- [x] **Seed:** `pnpm --filter @academorix/studio seed` now also writes `seed/landing-ar.ndjson` (10 docs: AR home/pricing/safety/ai with Arabic headings, their `translation.metadata` links, `navigation-ar`, `siteSettings-ar`). Not imported. 🔒 Human: `cd apps/studio && npx sanity dataset import seed/landing.ndjson production --missing` (adds `page-features`, `page-demo`), then `npx sanity dataset import seed/landing-ar.ndjson production --missing`.
+- [x] **Forms:** `POST /api/forms/{demo,waitlist,dpa}` (`lib/forms/handler.ts`): JSON only, 16 KB cap, in-memory rate limit (5 / 10 min per hashed client IP per form), honeypot (`website`, silent 200), zod via `@academorix/forms/schemas` (+ `zodIssuesToFieldErrors`), email via `@academorix/emails` (`announcement` template) + Resend HTTP API with an idempotency key. Secret **`ResendApiKey`** (name only, human-set Worker secret); unset ⇒ dev logs a redacted line and returns success, production returns 503. Public config `LEADS_TO` / `LEADS_FROM`. Logs carry form kind + random ref + outcome only. Client forms post, show pending/server errors, lost the "preview only" notes.
+- [x] **Page builder:** `/features` and `/demo` are `page` documents (`content/docs/product.ts`); new section types `anchorNav` and `demoBooking` (TS model, renderers, Studio schemas, insert menu). Deleted `audiences.tsx`, `testimonials.tsx`, and the now-unused `features.ts`, `feature-card.tsx`, `final-cta.tsx`, `section.tsx`, `nav.ts`.
+- [ ] Follow-ups: a dedicated `lead-received` template in `@academorix/emails` (the `announcement` template stands in); shared rate limit (Workers rate-limit binding/KV) before launch; Arabic OG images (Satori needs an Arabic font); Arabic body copy + form labels; Resend send path is untested without a key.
+- **Sanity v4 → v6 evaluation (not upgraded).** Latest: `sanity` 6.16, `next-sanity` 13.3, `@sanity/document-internationalization` 6.2. They must move together: next-sanity 13 peers `sanity ^5.29 || ^6`, `next ^16`, `react ^19.2.3`; doc-i18n 6 peers `sanity ^5 || ^6` **and adds `sanity-plugin-internationalized-array` ^5.3**. Breaking changes: v5 — React ≥ 19.2.2 (we have 19.3 ✓), TypeGen names `PAGE_QUERY` → `PAGE_QUERY_RESULT` (our 4 query types + imports in `content/index.ts`, `normalize.ts` change), type hoisting changes generated shapes; v6 — Node ≥ 22.12 (repo engines say `>=22` → raise), React strict mode on in `sanity dev`, `auth.providers` array replaces defaults (we don't set it), search default `groq2024`, Vite 8/Rolldown (no custom vite config ✓); next-sanity 12→13 — `<SanityLive>` `revalidateSyncTags` → `action`, removed props/hooks, `tag` → `requestTag` (we use none of Live; `VisualEditing`, `defineQuery`, `createClient`, `stegaClean` unchanged). **Effort: ~0.5–1 day** — bump 4 Studio deps + next-sanity, add the internationalized-array plugin, regenerate types and rename imports, re-run seed/typegen round-trip, smoke-test Presentation + draft mode. Recommendation: do it as one change before `sanity deploy` (so the deployed Studio starts on the auto-update channel of v6).
+
+## IAM: `@academorix/iam` (agent-iam) — 2026-09-28
+
+- [x] **Package `packages/iam`** (68 tests). Factory in `src/core`: `definePermissions` (dotted keys, `restricted` never reached by `*` / `prefix.*`), `defineRole` / `defineRoles` (entries with `when` conditions, `except`), `defineConditions`, grants on scope paths (role _or_ single permission, grant-level conditions, `startsAt` / `expiresAt`), `createIam` → `resolvePermissions(grants, scopePath)` (a grant covers descendants via domain `isWithin`), Zanzibar-shaped `check(subject, relation, object)` with objects `{ type, id, scopePath, ownerIds? }`, `explain` (per-grant verdicts: allowed / expired / scheduled / out-of-scope / no-permission / condition-failed), `rolesWith`, `roleCan`, `validateGrant`.
+- [x] **Academorix definitions** (`src/academorix/*`): 60+ permissions across console, structure, settings, users & access, athletes/guardians/documents/transfers, teams & scheduling, communication, safety, safeguarding (DSL-only, restricted), medical card (restricted), commerce (same keys as `COMMERCE_PERMISSIONS`), coach studio, player cards, wearables, `site.content.edit`. Roles: owner, admin (all but billing/ownership), branch_manager, front_desk, finance, head_coach, coach, dsl, guardian, athlete, medical, viewer. Conditions: `own-teams`, `own-children`, `self`, `own-records`. Domain `parent_guardian` ↔ iam `guardian` via `fromDomainRole`.
+- [x] **Adapters:** `@academorix/iam/refine` (`createIamAccessControl`, structurally typed — no Refine dep) + `createConsoleAccessControl` preset; `@academorix/iam/react` (`IamProvider`, `useCan`, `useCanFn`, `useExplain`, `<Can>` — no DOM, web + native); `tenancyPermissionCheck` for `@academorix/tenancy`'s `useCan`.
+- [x] **Migration:**
+  - console `refine/access-control.ts` is now a thin wrapper over iam (`CONSOLE_RESOURCE_POLICIES`); **parity test** (`console-resources.test.ts`) enumerates every legacy resource × 15 actions × signed-out + 5 console roles against a frozen copy of the old matrix — same `can`, same reason;
+  - console `lib/tenancy.tsx` `consoleCan` → iam (was a role table; its unused `athletes.create` row wrongly included branch_manager — iam follows the API's ATHLETE_WRITE_ROLES);
+  - console commerce `useCommerceCan` → `roleCan`;
+  - mobile `lib/tenancy.tsx` gives `TenantProvider` an iam check over `Me.grants` (mobile had no `useCan` call sites; it was deny-all);
+  - `@academorix/api` role constants (`CONSOLE_ROLES`, `STRUCTURE_ADMIN_ROLES`, `ATHLETE_*`, `TRANSFER_*`, `AGE_OVERRIDE_ROLES`, `SCHEDULE_ADMIN_ROLES`, `ANNOUNCE_ROLES`, `SAFETY_ADMIN_ROLES`) are now derived from iam (`consoleRolesWith`), so every fixture check using them goes through iam; direct swaps in fixtures: commerce `commerceCan` → `roleCan`, wearables `EPTS_ADMIN_ROLES` → `wearables.epts.fetch`, tenancy `STRUCTURE_ROLES` → `structure.edit`, studio `isAdmin` → `studio.academy.edit`.
+- [x] **Console Settings → Users & access** (`settings/users-access-page.tsx`, `access-store.ts`): staff with grant chips (role @ scope name, conditions, expiry / not-started word), Add / Edit / Revoke grant drawer (role, scope picker, conditions, end date, note; validated by `validateGrant`), "Explain access" drawer (permission × scope → yes/no, iam's summary with scope names, every grant's verdict, effective permissions at the scope). Fixture-backed, in-memory; gated by the new `users-access` resource (owners + admins). Checked in the browser as owner.
+- **Left alone (not a straight swap), for the backend `iam` service:** safeguarding case access (`canReadCase`, DSL rota `DSL_USER_IDS`, "people they add"); medical-card on-duty window (30 min before → after); studio `canReadTeam` / `canEditTeam` / board & drill ownership; wearables `canSee` / `coaches()` relationships; athletes `viewerKind` (staff / guardian / self), payer-only billing (D5), coach-only attendance and RSVP rules; notifications audience resolution; `consoleSession` gate in `fixtures/client.ts` (uses `CONSOLE_ROLES`, now iam-derived). These need relationship data the fixture computes inline; the target is `check()` with `own-teams` / `own-children` / `self` objects once the server resolves subjects.
+- **Follow-ups:** grants API in `@academorix/api` (`iam.listGrants/grant/revoke`) to replace `access-store.ts`; audit events on grant changes (`@academorix/audit`); the console still checks list-level "anywhere" by default — pass the active scope (`getScopePath`) once branch-scoped console roles exist; `COMMERCE_PERMISSIONS` in domain could be removed once nothing reads it (iam test pins parity meanwhile).
+
+## Audit — `@academorix/audit`, fixture wiring, audit log viewer, History tabs (agent-audit, 2026-09-28)
+
+- [x] **Package** `packages/audit` (`@academorix/audit`, pure TS, depends on `@academorix/domain` only), 23 tests:
+  - `actions.ts`: `defineAuditActions()` + the `AUDIT_ACTIONS` catalog (`<noun>.<verb>`, with module, target type, verb and retention class). `AuditAction` is its key union.
+  - `event.ts`: `AuditEvent` (id `aud_…`, seq, tenantId, scopePath, actor `{ userId, personId, name, role, onBehalfOf }`, action, target `{ type, id, label, athleteId?, eventId?, parent? }`, changes, reason, requestId, idempotencyKey, ipHash / uaHash, occurredAt, retention, retainUntil, contentDigest, prevHash, hash).
+  - `classification.ts` + `redaction.ts`:
+    - field classes are `public` / `internal` / `pii` / `special`;
+    - target floors: medical card, safeguarding, documents and incidents are special; pickup people are PII;
+    - field rules: phone / email / DOB / address are PII; allergies / medical / document numbers are special;
+    - `redactEvent(e, grant)` masks values (never field names) and masks the reason on special records;
+    - grants come from `audit.reveal_pii` / `audit.reveal_special` (read is `audit.view`, matching `@academorix/iam`);
+    - classes are re-checked at read time.
+  - `diff.ts`: `diffRecords()` flattens to dotted paths, compares arrays whole, ignores `version` / `updatedAt`, and classifies each change.
+  - `chain.ts`: `hash = sha256(prevHash ‖ canonical(header + contentDigest))`, with a pure-JS sync SHA-256 (`sha256.ts`). `verifyChain()` names the first break (`sequence_gap` / `prev_hash_mismatch` / `hash_mismatch` / `content_mismatch`). It takes an `anchor` for purged chains and `isRedacted`, so a redacted copy verifies link by link.
+  - Also in the package:
+    - `query.ts`: an allow-listed filter (actor, action, module, target / parent, athlete, from / to, scope subtree, q) plus an opaque cursor, newest first;
+    - `retention.ts`: `standard` 3y, `financial` 10y, `safeguarding` 25y, `security` 1y, `access` 3y;
+    - `store.ts`: `createAuditLog()`;
+    - `hashClientHint(value, salt)`: the backend salt is `secret("AuditHashPepper")`, and a human sets its value.
+  - `access-log.ts`: `projectAccessLog()` / `guardianAccessLog()` turn `record.viewed` / `record.exported` events into safety's existing `AccessLogEntry`. It reuses the domain type and `guardianAccessView`, and no second log shape.
+- [x] **API**
+  - The contract is in `src/audit.ts` (`AuditApi`, merged into `AcademorixClient`):
+    - `auditLog(filter)` returns a redacted page plus the chain status, `canReveal`, and the actor / scope filter options;
+    - `recordHistory(targetType, id)`: an athlete's history includes everything with `target.athleteId`, and an order's or invoice's includes refunds via `parent`;
+    - `revealAuditEvent({ eventId, reason })` needs a reason and records its own `record.viewed`;
+    - `verifyAuditChain()`.
+  - The fixture module is `fixtures/audit.ts`:
+    - `recordAudit()` takes the actor from the session, derives scope from the child's team, and hashes hints;
+    - it seeds 6 events;
+    - readers are owner / admin, and history readers also include branch_manager;
+    - owner holds the demo reveal grant.
+  - The helper is passed as an optional `recordAudit` dep into the athletes, commerce, safety and settings modules. It is called in these writes:
+    - athletes: create, update, status, guardian upsert / remove, consents, document verify, transfer complete;
+    - billing: `payInvoice`, order create, refund issue / decide, wallet adjust, discount save, billing settings;
+    - structure: season create / status, branch upsert, sport toggle / terminology;
+    - safety: medical card, pickup person, concern raised, safeguarding update, the ratio / pickup / autonomy policies, plus every `recordAccess` read as `record.viewed`;
+    - settings: `saveScopeSettings`, `updateBusinessEntity`.
+  - Hooks are in `react/audit.tsx`: `useAuditLog`, `useAuditLogPages` (infinite), `useRecordHistory`, `useRevealAuditEvent` and `useVerifyAuditChain`. `useWrite` now also invalidates `["audit"]`.
+  - Tests: 8, in `fixtures/audit.test.ts`.
+- [x] **Console** (`components/dashboard/audit/`):
+  - `/settings/audit` → `AuditLogSettingsPage`:
+    - a DataGrid via `ResourceTable`, with filters for who / area / action / record / date range / scope;
+    - "Load older" follows the cursor;
+    - a chain-verified badge plus Verify;
+    - a row opens `AuditEventDrawer`, which shows the facts, a before → after diff with masked values, reveal with a reason (only where `canReveal` covers the class), and the trail (request, idempotency key, hashed IP / device, hash links).
+  - `<HistoryTab targetType id limit? />` is plugged into:
+    - the athlete profile's History tab (it replaces the placeholder);
+    - the order drawer;
+    - the invoice detail (Finance);
+    - the season page;
+    - the branch drawer (`routes/structure.tsx`).
+  - Checked live on the dev server as owner: 6 seeded events and "Chain verified · 6".
+- **Follow-ups:**
+  - `@academorix/iam` should add `audit.reveal_pii` / `audit.reveal_special` to its catalog. They're not added, because that's agent-iam's file. The fixture binds both to owner for the demo, but the backend must make `reveal_special` a restricted grant: the safeguarding DSL only, never implied by owner.
+  - Build the Encore `audit` service:
+    - an append-only table with RLS `FORCE` and an INSERT-only grant;
+    - a chain head anchored outside the table;
+    - fed by a versioned event from every write.
+  - Remaining work:
+    - wire safety's family access log to `guardianAccessLog()` once the service exists (both logs are written today);
+    - audit grant changes (iam's `access-store.ts`);
+    - audit the scheduling / studio / wearables writes;
+    - add a mobile "History" surface if wanted.
+  - `react/audit.tsx` has the same `import(no-cycle)` lint finding as the other `react/*.tsx` hook files, which import `useApi` from `./index`.
+
+## Console integration fixes (agent-console-fixes, 2026-09-28) ✅
+
+1. **One business-entity store, behind the API.** `packages/api/src/settings.ts` (`SettingsApi`: `account`, `renameAccount`, `businessEntities`, `create/updateBusinessEntity`, `setBusinessEntityStatus`, `accountAcademies`, `scopeSettings`, `saveScopeSettings`) + `fixtures/settings.ts`. Same entity ids (`ent_elite_llc`, `ent_aquatics_ksa`, `ent_haddad`); the account is tenancy's `acc_elite_group`, academies are the account's tenants. Commerce gets the **same array by reference** (`CommerceModuleContext.entities`) — its mirrored `SEED_ENTITIES` is gone, so an entity edit reaches invoicing at once. Owner/admin only (reads too); scope settings namespaced by tenant. Console `lib/fixture-settings.ts` deleted; the Refine `account` / `business-entities` / `academies` / `scope-settings` handlers call the client. Tests: `fixtures/settings.test.ts`.
+2. **Nav / dead code.** Finance → "Refunds & credit memos" removed (Commerce → Refunds stays). Dead stubs removed from `flows/stubs.ts` (and so from `CREATE_FLOWS`): register athlete, transfer, document, guardian (M2), training schedule, match, one-off session (live `/schedule/new`), refund (live commerce flow), announcement (M10). The shadowed `settings/specs.tsx` safeguarding spec is gone (`/settings/safeguarding` renders safety's page).
+3. **Ratio guard.** `safetyRatioGuard({ rules, ageGroupOf, athletesOf })` in `domain/safety/ratio.ts` adapts safety's `RatioRule`s (`checkRatio`: youngest athlete's rule, `minStaff`) to scheduling's `RatioGuard`; no coach blocks, below ratio warns. The fixture wires it with late-bound `safety.ratioRules()` (a settings save applies to the next preview); `ratioGuard` is now required in `schedulingModule` — `simpleRatioGuard` is a test double only. Tests: `domain/src/safety/ratio-guard.test.ts`, a new case in `fixtures/scheduling.test.ts`.
+4. **Agenda "now" line** — `AcademyNowLine` (schedule/agenda-board.tsx) replaces Pro's `CurrentTimeIndicator` (browser clock) with `now(board.timeZone)`, on Pro's own classes; hidden outside the grid hours, bright segment on the academy's today.
+5. **ScopePicker in create flows** — new `scope` `FormField` kind (`{ kind: "scope", allow?, multiple? }`) rendered by `ScopeField` (single → `ScopePicker`, auto-selects a lone option; multiple → indented checkbox tree) and shown in review by `ScopeNames`. Used by: season + branch (organization), team stub (branch), staff stub (branches), new session + register athlete (branch narrows the team list), announcement audience ("Where"), order (branch).
+6. **Archive API** — `packages/api/src/archive.ts` (`archiveRecords({ resource, ids, reason? })`, `ARCHIVABLE_RESOURCES`, `ARCHIVE_REASON_REQUIRED` = athletes). Fixture: athletes → bulk status archive (reason required); seasons → `updateSeasonStatus`; business entities → the settings store; teams (refused while athletes are enrolled) and branches (refused while active teams remain; archived branches drop out of `adminStructure`). Refine `deleteOne` / `deleteMany` → archive (`meta.reason`, `meta.idempotencyKey`; partial results return `failed`). Tests: `fixtures/archive.test.ts`. **Open for agent-iam:** `access-control.ts` has no `delete` rule per resource yet.
+7. **Chunks** (`vite.config.ts`) — matched on the package path after the last `node_modules/` (pnpm dir names carry peers and matched everything). Before: `ui-kit` 1,385 KB (409 KB gz). After: `ui-kit` 135 KB (37 KB gz), `aria` 727 KB (209 KB gz), `aria-components` 140 KB (38 KB gz), `intl` 39 KB (13 KB gz); HeroUI Pro by group (`pro-agenda` 171 KB loads with Schedule only; charts/chat/editor/data-grid/kanban/map/emoji groups declared). Entry `index` grew 352 → 488 KB (shell-level Pro: sheet, sidebar, command). No chunk cycles.
+8. **QA** — pages at 375px: no horizontal overflow on 10 key pages. Settings → Organization reads entities/academies from the API store. Overlay flows (DSL case drawer, EPTS, announcement, register, transfer, bulk bar, commerce forms) and the hessa@ pass are **not yet clicked through**: the shared Browser pane was hidden (overlays wait on animation frames) and the Chrome extension was offline; hessa@'s permissions are covered by API tests instead.
+
+## Sanity v6 upgrade (agent-sanity-v6) — 2026-09-28
+
+Follows the evaluation in "Landing: Arabic, forms, page builder". One change; nothing deployed, no dataset writes.
+
+- [x] **Versions** — Studio: `sanity` / `@sanity/vision` / `@sanity/schema` 4.22.1 → 6.16.0; `@sanity/document-internationalization` 4.1.1 → 6.2.38; new `sanity-plugin-internationalized-array` 5.3.1 and `@sanity/language-filter` 5.0.18 (its required peer — pnpm auto-installed a v4-only 4.1.0 otherwise); `@sanity/icons` 5.2.2 (unchanged); `jiti` 2.7.0 (dev, seed runner). Landing: `next-sanity` 11.6.13 → 13.3.4; `@sanity/image-url` 2.1.1 (already current).
+- [x] **Node engines** — root `package.json` `>=22` → `>=22.12` (only place it is set). Local: Node 24.21.0, pnpm 10.12.4.
+- [x] **TypeGen** — regenerated via the offline `scripts/extract-schema.ts` path: `*_QUERYResult` → `*_QUERY_RESULT` (4 types, imports renamed in `lib/sanity/normalize.ts` and `lib/marketing/content/index.ts`); hoisting adds named types for inline shapes. `schema.json` unchanged. `extract-schema.ts` / `seed.ts` use `import.meta.dirname` (v6 `sanity exec` runs scripts as ESM).
+- [x] **Landing** — `useDraftModeEnvironment` is gone in next-sanity 13: the "Exit preview" pill now uses `useVisualEditingEnvironment()` and shows only in `"standalone"`. `createClient`, `defineEnableDraftMode`, `parseBody`, `VisualEditing`, `stegaClean` unchanged.
+- [x] **Studio config** — `sanity.config.ts`, structure and Presentation `resolve` needed no change. No custom React components, so strict mode in `sanity dev` has nothing to double-run.
+- [x] **Seed** — `translation.metadata` items now carry `language` (internationalized-array v5 shape); `pnpm seed` runs under `jiti` because v6 `sanity exec` (Vite SSR runner) rejects `rrule`'s CJS named exports.
+- [x] **Verify** — studio typecheck + build ✓; web typecheck ✓, `next build` ✓ with Sanity reachable and with `SANITY_DISABLED=1` (118 pages each); `sanity dev` on :3333 boots to the login screen (then stopped); landing dev :3100 `/`, `/ar`, `/pricing` 200. `verify:fast`: all Sanity/landing tasks green; red only in `@academorix/backend` (Encore runtime lib / encore.dev types) and the new untracked `packages/db` (no inputs) — other agents' work in progress.
+- [ ] 🔒 **Human: migrate translation links** — the 4 `translation.metadata` docs in `production` still key languages by `_key`; until migrated, the Studio's Translations menu does not see the EN↔AR links (the site is unaffected). `cd apps/studio && npx sanity dataset export production && npx sanity migration run translation-metadata-language-field --no-dry-run` (dry run shows 8 patches on 4 docs).
+- [ ] After the first `sanity deploy`: add `deployment.appId` to `sanity.cli.ts` for channel/version pinning.

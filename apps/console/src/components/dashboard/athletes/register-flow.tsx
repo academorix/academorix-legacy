@@ -34,6 +34,7 @@ import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow, type StepRenderProps } from "../flows/types";
+import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
 
@@ -112,6 +113,8 @@ export interface RegisterValues {
   medicalNotes: string;
   guardians: GuardianEntry[];
   documents: DocumentEntry[];
+  /** Branch the team list is narrowed to (ScopePicker; not sent). */
+  branchScopeId: string | null;
   teamId: string | null;
   squadRole: string | null;
   jerseyNumber: number | null;
@@ -995,6 +998,7 @@ export function buildRegisterFlow(
       medicalNotes: "",
       guardians: [],
       documents: [],
+      branchScopeId: null,
       teamId: null,
       squadRole: "player",
       jerseyNumber: null,
@@ -1082,7 +1086,15 @@ export function buildRegisterFlow(
         id: "enrollment",
         title: "Enrollment",
         description: "Team for this season. Eligibility is checked as you choose.",
-        fields: (d) => [
+        fields: (d, v) => [
+          {
+            name: "branchScopeId",
+            label: "Branch",
+            kind: "scope",
+            wide: true,
+            allow: isBranch,
+            description: "Narrows the teams below. Leave empty to see every team.",
+          },
           {
             name: "teamId",
             label: "Team",
@@ -1091,6 +1103,7 @@ export function buildRegisterFlow(
             placeholder: "No team yet",
             options: d.teams
               .filter((t) => t.team.status !== "archived")
+              .filter((t) => !v.branchScopeId || t.team.branchScopeId === v.branchScopeId)
               .map((t) => ({ id: t.team.id as string, label: `${t.team.name} · ${t.branchName}` }))
               .sort((a, b) => a.label.localeCompare(b.label)),
           },

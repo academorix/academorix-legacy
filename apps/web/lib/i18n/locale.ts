@@ -1,0 +1,53 @@
+/**
+ * Landing locales and URL shape. English is served unprefixed (`/pricing`), Arabic under
+ * `/ar` (`/ar/pricing`). Two literal route trees — `app/(en)` and `app/ar` — each with its own
+ * root layout, so `<html lang dir>` is static and no middleware sits in front of the pages.
+ *
+ * Message catalogs, number/date formatting and RTL helpers belong to `@academorix/i18n`; this
+ * file only owns the routing facts the landing needs.
+ */
+export const LOCALES = ["en", "ar"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "en";
+
+export const LOCALE_META: Record<Locale, { dir: "ltr" | "rtl"; label: string; htmlLang: string; ogLocale: string }> = {
+  en: { dir: "ltr", label: "English", htmlLang: "en", ogLocale: "en_US" },
+  ar: { dir: "rtl", label: "العربية", htmlLang: "ar", ogLocale: "ar_AE" },
+};
+
+export function isLocale(value: string | undefined): value is Locale {
+  return (LOCALES as readonly string[]).includes(value ?? "");
+}
+
+/** The locale a pathname is in (`/ar/...` → `ar`, anything else → `en`). */
+export function localeOfPath(pathname: string): Locale {
+  const first = pathname.split("/")[1];
+  return first && isLocale(first) && first !== DEFAULT_LOCALE ? first : DEFAULT_LOCALE;
+}
+
+/** Removes the locale prefix: `/ar/pricing` → `/pricing`, `/ar` → `/`. */
+export function stripLocale(pathname: string): string {
+  const locale = localeOfPath(pathname);
+  if (locale === DEFAULT_LOCALE) return pathname || "/";
+  const rest = pathname.slice(locale.length + 1);
+  return rest === "" ? "/" : rest;
+}
+
+/**
+ * A site path in `locale`. Only internal page paths are rewritten: absolute URLs, anchors,
+ * `mailto:`/`tel:`, API routes and already-prefixed paths pass through untouched.
+ */
+export function localePath(href: string, locale: Locale): string {
+  if (locale === DEFAULT_LOCALE || !href.startsWith("/") || href.startsWith("//")) return href;
+  if (href.startsWith("/api/") || href.startsWith(`/${locale}/`) || href === `/${locale}`) return href;
+  // Static files (images, OG cards, feeds) are shared between locales.
+  if (/\.[a-z0-9]{2,5}($|[?#])/i.test(href.split("/").pop() ?? "")) return href;
+  if (href === "/") return `/${locale}`;
+  if (href.startsWith("/?") || href.startsWith("/#")) return `/${locale}${href.slice(1)}`;
+  return `/${locale}${href}`;
+}
+
+/** The same page in another locale (for the language switch and hreflang). */
+export function switchLocalePath(pathname: string, to: Locale): string {
+  return localePath(stripLocale(pathname), to);
+}

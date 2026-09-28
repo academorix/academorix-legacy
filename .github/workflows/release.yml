@@ -1,0 +1,188 @@
+# release — on main.
+#
+#   1. changesets: opens / updates the "Version Packages" PR while changesets are pending.
+#      Every member is private, so nothing is published to npm (.changeset/config.json).
+#   2. When that PR merges (no pending changesets) → deploy landing + console + Studio to
+#      production, each behind the `production` GitHub environment.
+#   3. EAS Build production (iOS + Android) behind the `mobile-production` environment —
+#      configure it with required reviewers so a human approves every store build — then
+#      EAS Submit (TestFlight / Play internal track, draft).
+#
+# Secrets are referenced by NAME only: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
+# EXPO_TOKEN, SANITY_DEPLOY_TOKEN, TURBO_TOKEN. Their values come from the Infisical vault
+# (/ci, env prod) via GitHub OIDC (.github/actions/vault-secrets); a human sets each one.
+# Nothing is stored as a GitHub secret. Each deploy is skipped while its secret is absent.
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mobile:
+        description: Run EAS Build + Submit (production) even without a version release
+        type: boolean
+        default: false
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false # never cancel a half-done deploy
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  TURBO_TELEMETRY_DISABLED: 1
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - id: changesets
+        uses: changesets/action@v1
+        with:
+          version: pnpm version-packages
+          commit: "chore(release): version packages"
+          title: "chore(release): version packages"
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
+
+  deploy-landing:
+    needs: version
+    if: needs.version.outputs.hasChangesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - id: guard
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Cloudflare secrets not in the vault — landing deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        name: Build + deploy landing (OpenNext → Workers)
+        working-directory: apps/web
+        run: |
+          pnpm build:cf
+          pnpm exec opennextjs-cloudflare deploy
+
+  deploy-console:
+    needs: version
+    if: needs.version.outputs.hasChangesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - id: guard
+        run: |
+          if [ -n "${CLOUDFLARE_API_TOKEN:-}" ] && [ -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Cloudflare secrets not in the vault — console deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        name: Build console + budget
+        run: |
+          pnpm exec turbo run build --filter=@academorix/console
+          pnpm budget:console
+      - if: steps.guard.outputs.ok == 'true'
+        name: Deploy console (Workers static assets)
+        working-directory: apps/console
+        run: pnpm exec wrangler deploy
+
+  deploy-studio:
+    needs: version
+    if: needs.version.outputs.hasChangesets == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - id: guard
+        run: |
+          if [ -n "${SANITY_DEPLOY_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::SANITY_DEPLOY_TOKEN not in the vault — Studio deploy skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        name: sanity deploy (Sanity-hosted Studio)
+        working-directory: apps/studio
+        # `pnpm run deploy`, not `pnpm deploy` (that is a pnpm builtin).
+        run: SANITY_AUTH_TOKEN="$SANITY_DEPLOY_TOKEN" pnpm run deploy --yes
+
+  mobile-build:
+    needs: version
+    if: needs.version.outputs.hasChangesets == 'false' || inputs.mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: mobile-production # required reviewers = manual approval gate
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: prod
+      - id: guard
+        run: |
+          if [ -n "${EXPO_TOKEN:-}" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::EXPO_TOKEN not in the vault — EAS Build/Submit skipped."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.guard.outputs.ok == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.guard.outputs.ok == 'true'
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ env.EXPO_TOKEN }} # exported by the vault step
+      - if: steps.guard.outputs.ok == 'true'
+        name: expo-doctor
+        run: pnpm --filter @academorix/mobile doctor
+      - if: steps.guard.outputs.ok == 'true'
+        name: EAS Build (production, iOS + Android)
+        working-directory: apps/mobile
+        run: eas build --profile production --platform all --non-interactive --wait
+      - if: steps.guard.outputs.ok == 'true'
+        name: EAS Submit (TestFlight / Play internal)
+        working-directory: apps/mobile
+        # Store credentials (ASC API key, Play service account) live in EAS, uploaded by a human.
+        run: eas submit --profile production --platform all --latest --non-interactive

@@ -9,6 +9,29 @@ import { VitePWA } from "vite-plugin-pwa";
  * The academy console: a static SPA. Deployed later as Cloudflare Workers static assets
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
  */
+/**
+ * HeroUI Pro components → chunk. Heavy, route-specific groups get a named chunk; anything
+ * unlisted is left to Rollup (it lands with the routes that import it, or a shared chunk).
+ */
+const PRO_GROUP: Readonly<Record<string, string>> = {
+  agenda: "pro-agenda",
+  ...Object.fromEntries(
+    ["area-chart", "bar-chart", "composed-chart", "line-chart", "pie-chart", "radar-chart", "radial-chart", "chart-tooltip"].map(
+      (c) => [c, "pro-charts"],
+    ),
+  ),
+  ...Object.fromEntries(
+    ["chain-of-thought", "chat-attachment", "chat-conversation", "chat-list-view", "chat-loader", "chat-message", "chat-message-actions", "chat-source", "chat-tool", "prompt-input", "prompt-suggestion", "text-shimmer"].map(
+      (c) => [c, "pro-chat"],
+    ),
+  ),
+  ...Object.fromEntries(["rich-text-editor", "markdown", "code-block"].map((c) => [c, "pro-editor"])),
+  "data-grid": "pro-data-grid",
+  kanban: "pro-kanban",
+  map: "pro-map",
+  "emoji-picker": "pro-emoji",
+};
+
 export default defineConfig({
   plugins: [
     react(),
@@ -51,7 +74,9 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
     // @academorix/api carries its own dev copies of react / react-query: one instance only,
     // so its hooks share the console's QueryClientProvider.
-    dedupe: ["react", "react-dom", "@tanstack/react-query"],
+    // @academorix/forms and /analytics carry dev copies of HeroUI + @internationalized/date:
+    // resolve one instance (React Aria contexts and CalendarDate must be shared).
+    dedupe: ["react", "react-dom", "@tanstack/react-query", "@heroui/react", "@internationalized/date"],
   },
   server: { port: 3200, strictPort: true },
   preview: { port: 3200, strictPort: true },
@@ -63,11 +88,22 @@ export default defineConfig({
         // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
         manualChunks(id) {
           if (!id.includes("node_modules")) return id.includes("packages/api/src/fixtures") ? "fixtures" : undefined;
-          // The UI kit and its React Aria base travel together (they import each other).
-          if (/@heroui|react-aria|react-stately|@react-aria|@react-stately|@internationalized|tailwind-(variants|merge)/.test(id))
-            return "ui-kit";
-          if (/@refinedev|@tanstack|lodash|papaparse|pluralize|qs[\\/]/.test(id)) return "refine";
-          if (/recharts|d3-|victory-vendor/.test(id)) return "charts";
+          // Match on the package path after the LAST node_modules/ — pnpm's store directory
+          // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
+          const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);
+          // HeroUI Pro is split by component group, not forced into the kit: the agenda, charts,
+          // chat, data grid… each land in their own chunk and load with the route that uses
+          // them (a Pro component imports the core kit; the kit never imports Pro).
+          const pro = /^@heroui-pro\/react\/dist\/components\/([^/]+)/.exec(pkg);
+          if (pro) return PRO_GROUP[pro[1]!] ?? undefined;
+          // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
+          if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg)) return "ui-kit";
+          // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
+          if (/^react-aria-components\//.test(pkg)) return "aria-components";
+          if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
+          if (/^@internationalized\//.test(pkg)) return "intl";
+          if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg)) return "refine";
+          if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
           return undefined;
         },
       },

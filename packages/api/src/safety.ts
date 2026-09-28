@@ -1,3 +1,4 @@
+import { consoleRolesWith } from "@academorix/iam";
 import type {
   AccessLogEntry,
   AccessResource,
@@ -54,7 +55,8 @@ interface Idempotent {
 }
 
 /** Console roles that manage safety settings, credentials and broadcasts. */
-export const SAFETY_ADMIN_ROLES = ["owner", "admin", "branch_manager"] as const;
+/** Derived from @academorix/iam (`safety.manage`). */
+export const SAFETY_ADMIN_ROLES = consoleRolesWith("safety.manage");
 
 // --- family: pickup ---------------------------------------------------------------------
 

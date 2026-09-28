@@ -14,6 +14,7 @@ import {
   useStackedOverlay,
   type DrawerAction,
 } from "../drawer";
+import { HistoryTab } from "../audit";
 import { formatDate } from "../format";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
@@ -243,6 +244,9 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             ) : (
               <p className="type-small text-muted">No resolution cases.</p>
             )}
+          </DrawerSection>
+          <DrawerSection title="History">
+            <HistoryTab id={o.id} limit={8} targetType="order" />
           </DrawerSection>
         </div>
       </ResourceDrawer>

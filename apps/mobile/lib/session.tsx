@@ -1,6 +1,6 @@
-import { ApiError, isApiError } from "@academorix/api";
 import { queryKeys } from "@academorix/api/react";
 import type { Me, Persona } from "@academorix/domain";
+import { isConsoleOnly, refuseOnMobile } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -14,8 +14,8 @@ import {
 } from "react";
 
 import { api } from "./api";
+import { identity } from "./identity";
 
-const TOKEN_KEY = "academorix.session";
 const PERSONA_KEY = "academorix.persona";
 
 type Status = "loading" | "signedOut" | "signedIn";
@@ -39,8 +39,8 @@ const store = {
 };
 
 /**
- * Owns the session token (SecureStore) and the active persona. Persona is a
- * presentation choice — the server re-checks every request against grants.
+ * Owns the session (through `@academorix/identity`, token in SecureStore) and the active
+ * persona. Persona is a presentation choice — the server re-checks every request against grants.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
@@ -51,12 +51,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const load = useCallback(
     async (preferred: string | null) => {
       const next = await qc.fetchQuery({ queryKey: queryKeys.me, queryFn: () => api.me() });
-      if (next.personas.length === 0) {
+      if (isConsoleOnly(next)) {
         // Console-only staff (owner, finance …) use the web dashboard, not the app.
-        await api.signOut();
-        api.setToken(null);
-        await store.del(TOKEN_KEY);
-        throw new ApiError("permission_denied", "This account uses the Academorix web dashboard.");
+        await identity.signOut();
+        refuseOnMobile(true);
       }
       const p = next.personas.find((x) => x === preferred) ?? next.personas[0] ?? null;
       setMe(next);
@@ -68,13 +66,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void (async () => {
-      const [token, preferred] = await Promise.all([store.get(TOKEN_KEY), store.get(PERSONA_KEY)]);
-      if (!token) return setStatus("signedOut");
-      api.setToken(token);
       try {
+        const [session, preferred] = await Promise.all([identity.session(), store.get(PERSONA_KEY)]);
+        if (!session) return setStatus("signedOut");
         await load(preferred);
-      } catch (e) {
-        if (isApiError(e, "unauthenticated")) await store.del(TOKEN_KEY);
+      } catch {
         api.setToken(null);
         setStatus("signedOut");
       }
@@ -83,8 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(
     async (email: string) => {
-      const { token } = await api.signIn({ email });
-      await store.set(TOKEN_KEY, token);
+      await identity.signInDemo(email);
       qc.clear();
       await load(await store.get(PERSONA_KEY));
     },
@@ -92,9 +87,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
-    await api.signOut();
-    api.setToken(null);
-    await Promise.all([store.del(TOKEN_KEY), store.del(PERSONA_KEY)]);
+    await identity.signOut();
+    await store.del(PERSONA_KEY);
     qc.clear();
     setMe(null);
     setPersonaState(null);

@@ -1,0 +1,79 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { memoryTokenStore } from "../core/client";
+import { isIdentityError } from "../core/errors";
+import { fromBetterAuthClient, type BetterAuthClientLike } from "./client";
+
+/** A fake Better Auth client: only what each test needs, the rest rejects loudly. */
+function fake(over: Partial<{ [K in keyof BetterAuthClientLike]: unknown }>): BetterAuthClientLike {
+  const session = {
+    data: {
+      session: { id: "s1", activeTenantId: "ten_elite", expiresAt: new Date("2026-10-01T00:00:00Z") },
+      user: { id: "u1", personId: "per_1" },
+    },
+    error: null,
+  };
+  return { getSession: async () => session, ...over } as unknown as BetterAuthClientLike;
+}
+
+describe("Better Auth adapter", () => {
+  it("maps a password sign-in to a session and keeps the bearer token", async () => {
+    const bearer = memoryTokenStore();
+    const id = fromBetterAuthClient(
+      fake({ signIn: { email: async () => ({ data: { token: "tok" }, error: null }) } }),
+      { apiBaseURL: "https://api.test", bearer },
+    );
+    const o = await id.signInPassword({ email: "A@B.C", password: "pw" });
+    expect(o).toEqual({
+      status: "signed_in",
+      session: {
+        sessionId: "s1",
+        userId: "u1",
+        personId: "per_1",
+        method: "bearer",
+        activeTenantId: "ten_elite",
+        expiresAt: "2026-10-01T00:00:00.000Z",
+        token: "tok",
+      },
+    });
+  });
+
+  it("2FA redirect becomes a challenge; errors map to codes", async () => {
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          email: async ({ password }: { password: string }) =>
+            password === "ok"
+              ? { data: { twoFactorRedirect: true }, error: null }
+              : { data: null, error: { status: 401, code: "INVALID_EMAIL_OR_PASSWORD" } },
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    expect((await id.signInPassword({ email: "a@b.c", password: "ok" })).status).toBe(
+      "two_factor_required",
+    );
+    await expect(id.signInPassword({ email: "a@b.c", password: "bad" })).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));
+  });
+
+  it("lookup and switch-tenant go to our identity service", async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/identity/lookup"))
+        return new Response(
+          JSON.stringify({ methods: ["password"], socialProviders: [], workspaces: [], audience: "unknown", firstName: null }),
+        );
+      expect(new Headers(init?.headers).get("idempotency-key")).toBeTruthy();
+      return JSON.parse(String(init?.body)).tenantId === "ten_elite"
+        ? new Response("{}")
+        : new Response(JSON.stringify({ code: "not_found" }), { status: 404 });
+    });
+    const id = fromBetterAuthClient(fake({}), {
+      apiBaseURL: "https://api.test/",
+      fetch: fetchMock as unknown as typeof fetch,
+    });
+    expect((await id.lookup(" X@Y.Z ")).email).toBe("x@y.z");
+    expect(fetchMock.mock.calls[0]![0]).toBe("https://api.test/identity/lookup");
+    expect((await id.switchTenant("ten_elite")).activeTenantId).toBe("ten_elite");
+    await expect(id.switchTenant("ten_other")).rejects.toSatisfy((e) => isIdentityError(e, "not_a_member"));
+  });
+});

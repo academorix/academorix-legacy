@@ -115,8 +115,12 @@ import {
   type SessionTrackerView,
 } from "../safety";
 import { rsvpKey, type World } from "./world";
+import { TARGET_BY_ACCESS_RESOURCE } from "@academorix/audit";
+import { auditSnapshot, type RecordAudit } from "./audit";
 
 export interface SafetyModuleDeps {
+  /** Records an audit event for a write (see fixtures/audit.ts). Optional so modules test alone. */
+  recordAudit?: RecordAudit;
   world: World;
   now: () => Date;
   currentUser: () => User;
@@ -147,6 +151,12 @@ const MIN = 60_000;
 
 export function safetyModule(deps: SafetyModuleDeps) {
   const { world, now, currentUser, run, idempotent } = deps;
+  // --- audit: special-category writes + every sensitive read (fixtures/audit.ts) ------
+  const audit = (input: Parameters<RecordAudit>[0]) => void deps.recordAudit?.(input);
+  const childLabel = (athleteId: string) => {
+    const a = world.athletes.find((x) => x.id === athleteId);
+    return a ? `${a.firstName} ${a.lastName}` : null;
+  };
   const outbox: NotificationIntent[] = [];
   const send = (intents: readonly NotificationIntent[]) => {
     for (const i of intents) {
@@ -1052,6 +1062,19 @@ export function safetyModule(deps: SafetyModuleDeps) {
         now().getTime() - new Date(x.at).getTime() < 10 * MIN,
     );
     if (recent) return;
+    // The same read, on the tamper-evident audit chain (`record.viewed`).
+    audit({
+      action: "record.viewed",
+      target: {
+        type: TARGET_BY_ACCESS_RESOURCE[resource],
+        id: athleteId,
+        label: resource === "safeguarding_case" ? null : childLabel(athleteId),
+        athleteId,
+        eventId,
+      },
+      changes: [],
+      reason,
+    });
     access.push({
       id: nextId("acc"),
       athleteId,
@@ -1406,7 +1429,15 @@ export function safetyModule(deps: SafetyModuleDeps) {
           if (!cur) throw new ApiError("not_found", "Pickup person not found");
           if (cur.isGuardian)
             throw new ApiError("failed_precondition", "Guardians are managed on the family record");
+          const personBefore = auditSnapshot(cur);
           Object.assign(cur, draft, { photoRef: input.photoRef });
+          audit({
+            action: "pickup_person.saved",
+            target: { type: "pickup_person", id: cur.id, label: cur.name, athleteId: cur.athleteId },
+            before: personBefore,
+            after: cur,
+            idempotencyKey: input.idempotencyKey,
+          });
           return personView(cur);
         }
         if (
@@ -1424,6 +1455,14 @@ export function safetyModule(deps: SafetyModuleDeps) {
           revokedAt: null,
         };
         authorisations.push(a);
+        audit({
+          action: "pickup_person.saved",
+          target: { type: "pickup_person", id: a.id, label: a.name, athleteId: a.athleteId },
+          before: null,
+          after: a,
+          ignore: ["addedAt", "addedBy"],
+          idempotencyKey: input.idempotencyKey,
+        });
         return personView(a);
       });
     },
@@ -1553,6 +1592,7 @@ export function safetyModule(deps: SafetyModuleDeps) {
         requireGuardian(u, input.athleteId);
         const why = validateMedicalCard(input);
         if (why) throw new ApiError("invalid_argument", why);
+        const cardBefore = auditSnapshot(medical.get(input.athleteId) ?? null);
         medical.set(input.athleteId, {
           athleteId: input.athleteId,
           allergies: input.allergies.map((a) => ({
@@ -1570,6 +1610,14 @@ export function safetyModule(deps: SafetyModuleDeps) {
           bloodType: input.bloodType?.trim() || null,
           updatedAt: nowIso(),
           updatedBy: u.id,
+        });
+        audit({
+          action: "medical_card.updated",
+          target: { type: "medical_card", id: input.athleteId, label: childLabel(input.athleteId), athleteId: input.athleteId },
+          before: cardBefore,
+          after: medical.get(input.athleteId) ?? null,
+          ignore: ["updatedBy", "athleteId"],
+          idempotencyKey: input.idempotencyKey,
         });
         return medicalView(u, input.athleteId);
       });
@@ -1925,6 +1973,13 @@ export function safetyModule(deps: SafetyModuleDeps) {
           closedAt: null,
         };
         cases.push(c);
+        // No child name on the event label: the audit log is wider than the DSL rota.
+        audit({
+          action: "safeguarding_case.raised",
+          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: c.athleteId },
+          after: { category: c.category, severity: c.severity, summary: c.summary, status: c.status },
+          idempotencyKey: input.idempotencyKey,
+        });
         send(
           concernRaisedIntents({
             caseId: c.id,
@@ -1977,6 +2032,7 @@ export function safetyModule(deps: SafetyModuleDeps) {
       const u = currentUser();
       return idempotent("updateSafeguardingCase", input.idempotencyKey, () => {
         const c = caseOr404(u, input.caseId);
+        const caseBefore = { status: c.status, assignedTo: c.assignedTo, readers: c.restrictedTo.length };
         const note = input.note.trim();
         if (input.status && input.status !== c.status) {
           const why = checkSafeguardingTransition(c.status, input.status, note);
@@ -2007,6 +2063,14 @@ export function safetyModule(deps: SafetyModuleDeps) {
             ...c.notes,
             { at: nowIso(), by: u.id, byName: userName(u.id), text: note, status },
           ];
+        audit({
+          action: "safeguarding_case.updated",
+          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: c.athleteId },
+          before: caseBefore,
+          after: { status: c.status, assignedTo: c.assignedTo, readers: c.restrictedTo.length },
+          reason: note || null,
+          idempotencyKey: input.idempotencyKey,
+        });
         return caseDetail(c);
       });
     },
@@ -2076,6 +2140,13 @@ export function safetyModule(deps: SafetyModuleDeps) {
         }));
         const why = validateRatioRules(rules);
         if (why) throw new ApiError("invalid_argument", why);
+        audit({
+          action: "policy.updated",
+          target: { type: "policy", id: "ratio_rules", label: "Coach-to-athlete ratios" },
+          before: { rules: ratioRules },
+          after: { rules },
+          idempotencyKey: input.idempotencyKey,
+        });
         ratioRules = rules;
         return settingsView();
       });
@@ -2094,6 +2165,13 @@ export function safetyModule(deps: SafetyModuleDeps) {
           throw new ApiError("invalid_argument", "A code lives between 15 minutes and 24 hours");
         if (p.alertUserId && !world.users.some((x) => x.id === p.alertUserId))
           throw new ApiError("invalid_argument", "Choose a pickup lead");
+        audit({
+          action: "policy.updated",
+          target: { type: "policy", id: "pickup", label: "Pickup policy" },
+          before: pickupPolicy,
+          after: p,
+          idempotencyKey: input.idempotencyKey,
+        });
         pickupPolicy = { ...p };
         return settingsView();
       });
@@ -2105,6 +2183,13 @@ export function safetyModule(deps: SafetyModuleDeps) {
         requireSafetyAdmin(u);
         const why = validateAutonomyPolicy(input.policy);
         if (why) throw new ApiError("invalid_argument", why);
+        audit({
+          action: "policy.updated",
+          target: { type: "policy", id: `autonomy:${input.policy.region}`, label: "Independent pickup" },
+          before: autonomy.find((p) => p.region === input.policy.region) ?? null,
+          after: input.policy,
+          idempotencyKey: input.idempotencyKey,
+        });
         autonomy = [...autonomy.filter((p) => p.region !== input.policy.region), input.policy];
         return settingsView();
       });
@@ -2276,6 +2361,8 @@ export function safetyModule(deps: SafetyModuleDeps) {
     },
     /** Test hook: every intent this module emitted. */
     intents: () => outbox as readonly NotificationIntent[],
+    /** The tenant's current ratio rules — scheduling's `RatioGuard` reads them per check. */
+    ratioRules: (): readonly RatioRule[] => ratioRules,
   };
 }
 

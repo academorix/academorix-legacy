@@ -1,0 +1,27 @@
+// Cloudflare Workers config for the landing site via OpenNext — NOT deployed yet.
+// Build: `pnpm --filter @academorix/web build:cf`. Local Workers preview: `preview:cf`.
+// Deploys run from CI (.github/workflows/preview.yml / release.yml), a human approves them.
+// Runtime values (Sanity read token, revalidate secret) are Worker secrets a human sets with
+// `wrangler secret put <NAME>`; never put a value in this file.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "academorix-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-28",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    {
+      // Self-reference binding, required by OpenNext; must match "name".
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "academorix-web",
+    },
+  ],
+  "images": {
+    "binding": "IMAGES",
+  },
+  "observability": { "enabled": true },
+}

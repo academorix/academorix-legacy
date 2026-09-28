@@ -88,8 +88,11 @@ import {
 } from "../client";
 import { ApiError } from "../errors";
 import type { World } from "./world";
+import { auditSnapshot, type RecordAudit } from "./audit";
 
 export interface AthleteModuleContext {
+  /** Records an audit event for a write (see fixtures/audit.ts). Optional so modules test alone. */
+  recordAudit?: RecordAudit;
   world: World;
   now: () => Date;
   currentUser: () => User;
@@ -143,6 +146,16 @@ export function athleteModule(ctx: AthleteModuleContext) {
   const today = () => toIsoDate(now());
   const bad = (why: string) => new ApiError("failed_precondition", why);
   const invalid = (why: string) => new ApiError("invalid_argument", why);
+  // --- audit: every main write records who changed what (fixtures/audit.ts) -------
+  const audit = (input: Parameters<RecordAudit>[0]) => void ctx.recordAudit?.(input);
+  const athleteTarget = (a: Athlete) => ({
+    type: "athlete" as const,
+    id: a.id,
+    label: `${a.firstName} ${a.lastName}`,
+    athleteId: a.id,
+  });
+  const linkOf = (athleteId: string, userId: string) =>
+    world.guardians.find((l) => l.athleteId === athleteId && l.userId === userId);
 
   // --- roles & visibility ----------------------------------------------------------
   const roleOf = (u: User): Role | null => {
@@ -1175,6 +1188,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
           input.membership && team
             ? createMembership(a, input.membership.planId, users[input.membership.payer]!, team)
             : null;
+        audit({
+          action: "athlete.created",
+          target: athleteTarget(a),
+          after: { ...a, guardians: links.length, documents: docs.length, teamId: team?.id ?? null },
+          idempotencyKey: input.idempotencyKey,
+        });
         return {
           athlete: a,
           guardians: guardianViews(a.id),
@@ -1190,6 +1209,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         const u = currentUser();
         requireRoles(u, ATHLETE_WRITE_ROLES, "edit athletes");
         const a = ctx.athleteOr404(input.athleteId);
+        const before = auditSnapshot(a);
         const next = { ...a, ...input.patch };
         const errors = validateAthleteDraft(
           "athlete",
@@ -1209,6 +1229,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
           gender: next.gender,
           medicalNotes: next.medicalNotes?.trim() || null,
         });
+        audit({ action: "athlete.updated", target: athleteTarget(a), before, after: a, idempotencyKey: input.idempotencyKey });
         return a;
       }),
 
@@ -1216,7 +1237,18 @@ export function athleteModule(ctx: AthleteModuleContext) {
       idempotent("setAthleteStatus", input.idempotencyKey, () => {
         const u = currentUser();
         requireRoles(u, ATHLETE_STATUS_ROLES, "change an athlete's status");
-        return changeStatus(u, ctx.athleteOr404(input.athleteId), input.action, input.reason);
+        const a = ctx.athleteOr404(input.athleteId);
+        const before = { status: a.status };
+        const result = changeStatus(u, a, input.action, input.reason);
+        audit({
+          action: "athlete.status_changed",
+          target: athleteTarget(a),
+          before,
+          after: { status: a.status },
+          reason: input.reason,
+          idempotencyKey: input.idempotencyKey,
+        });
+        return result;
       }),
 
     bulkUpdateAthletes: (input) =>
@@ -1275,6 +1307,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         const a = ctx.athleteOr404(input.athleteId);
         checkLinkInput(input);
         const g = resolveGuardian(input.guardian);
+        const linkBefore = auditSnapshot(linkOf(a.id, g.id) ?? null);
         const links = linksOf(a.id).map((l) => ({ ...l }));
         let link = links.find((l) => l.userId === g.id);
         if (link) {
@@ -1294,6 +1327,13 @@ export function athleteModule(ctx: AthleteModuleContext) {
           next.isPrimary = true;
         }
         writeLinks(a.id, links, input.order ? { userId: g.id, toOrder: input.order } : undefined);
+        audit({
+          action: "guardian_link.saved",
+          target: { type: "guardian_link", id: `${a.id}:${g.id}`, label: `${g.firstName} ${g.lastName}`, athleteId: a.id },
+          before: linkBefore,
+          after: linkOf(a.id, g.id) ?? null,
+          idempotencyKey: input.idempotencyKey,
+        });
         return guardianView(a.id, g.id);
       }),
 
@@ -1311,10 +1351,18 @@ export function athleteModule(ctx: AthleteModuleContext) {
           now: now(),
         });
         if (why) throw bad(why);
+        const removed = auditSnapshot(linkOf(a.id, input.userId) ?? null);
         writeLinks(
           a.id,
           links.filter((l) => l.userId !== input.userId),
         );
+        audit({
+          action: "guardian_link.removed",
+          target: { type: "guardian_link", id: `${a.id}:${input.userId}`, label: null, athleteId: a.id },
+          before: removed,
+          after: null,
+          idempotencyKey: input.idempotencyKey,
+        });
         return { removed: true as const };
       }),
 
@@ -1331,7 +1379,15 @@ export function athleteModule(ctx: AthleteModuleContext) {
         );
         if (!link) throw new ApiError("not_found", "Guardian not linked to this athlete");
         if (Object.keys(input.consents).length === 0) throw invalid("Nothing to change");
+        const consentsBefore = auditSnapshot({ consents: link.consents });
         recordConsents(link, input.consents, u);
+        audit({
+          action: "consent.changed",
+          target: { type: "consent", id: `${input.athleteId}:${target}`, label: null, athleteId: input.athleteId },
+          before: consentsBefore,
+          after: { consents: link.consents },
+          idempotencyKey: input.idempotencyKey,
+        });
         return guardianView(input.athleteId, target);
       }),
 
@@ -1401,6 +1457,13 @@ export function athleteModule(ctx: AthleteModuleContext) {
         if (!d.verifiedAt) {
           d.verifiedBy = u.id;
           d.verifiedAt = now().toISOString();
+          audit({
+            action: "document.verified",
+            target: { type: "document", id: d.id, label: null, athleteId: d.athleteId },
+            before: { verified: false },
+            after: { verified: true },
+            idempotencyKey: input.idempotencyKey,
+          });
         }
         return documentView(d, u);
       }),
@@ -1535,6 +1598,13 @@ export function athleteModule(ctx: AthleteModuleContext) {
         t.completedBy = u.id;
         t.completedAt = now().toISOString();
         t.toEnrollmentId = opened.id;
+        audit({
+          action: "transfer.completed",
+          target: { type: "transfer", id: t.id, label: toTeam.name, athleteId: t.athleteId },
+          before: { status: "approved", teamId: from.teamId },
+          after: { status: "completed", teamId: toTeam.id },
+          idempotencyKey: input.idempotencyKey,
+        });
         return transferView(t, u);
       }),
   };

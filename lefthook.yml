@@ -1,0 +1,23 @@
+# Git hooks (lefthook). Installed by `pnpm install` via the root `prepare` script.
+# Bypass once with LEFTHOOK=0 git commit … (e.g. before the repo-wide format pass lands).
+#
+# pre-commit CHECKS staged files; it never rewrites them. Several agent sessions share this
+# working tree, and a hook that formats + re-stages could sweep another session's edits
+# into your commit. Fix with `pnpm format` (or `pnpm exec oxfmt <file>`) and re-stage.
+pre-commit:
+  parallel: true
+  commands:
+    oxfmt:
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts,json,jsonc,md,mdx,css,yml,yaml}"
+      run: pnpm exec oxfmt --check --no-error-on-unmatched-pattern {staged_files}
+    oxlint:
+      glob: "*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      run: pnpm exec oxlint -c .oxlintrc.json {staged_files}
+
+pre-push:
+  parallel: true
+  commands:
+    typecheck:
+      run: pnpm exec turbo run typecheck --affected
+    test:
+      run: pnpm exec turbo run test --affected

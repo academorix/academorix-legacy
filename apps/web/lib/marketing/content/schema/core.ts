@@ -200,8 +200,30 @@ export interface AppShowcaseSection extends SectionBase {
   _type: "appShowcase";
 }
 
+/** A row of chips linking to anchors further down the page (`href: "#schedule"`). */
+export interface AnchorNavSection extends SectionBase {
+  _type: "anchorNav";
+  /** Accessible name of the navigation, e.g. "Feature areas". */
+  label: string;
+  items: LinkRef[];
+}
+
+/**
+ * Book-a-demo layout: the pitch and "what to expect" on the start side, the demo request form
+ * on the end side. `?plan=` on the URL preselects the plan the visitor came from.
+ */
+export interface DemoBookingSection extends SectionBase {
+  _type: "demoBooking";
+  title: string;
+  body: string;
+  expectTitle: string;
+  expect: string[];
+}
+
 export type CoreSection =
   | HeroSection
+  | AnchorNavSection
+  | DemoBookingSection
   | FactsSection
   | FeatureGridSection
   | AudienceGridSection

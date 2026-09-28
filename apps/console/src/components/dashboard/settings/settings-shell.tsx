@@ -6,6 +6,7 @@ import { Suspense, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
@@ -41,11 +42,20 @@ function lastRoute(): string {
   }
 }
 
-const matches = (i: SettingsItem, q: string) =>
-  !q || [i.label, i.description, ...(i.keywords ?? [])].some((s) => s.toLowerCase().includes(q));
+/** Matches translated and English label/description + keywords. */
+const matches = (i: SettingsItem, q: string, label: (kind: "settings.item", id: string, fallback: string) => string) =>
+  !q ||
+  [
+    label("settings.item", i.id, i.label),
+    label("settings.item", `${i.id}.description`, i.description),
+    i.label,
+    i.description,
+    ...(i.keywords ?? []),
+  ].some((s) => s.toLowerCase().includes(q));
 
 function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () => void }) {
   const Icon = item.icon;
+  const label = useLabel();
   return (
     <li>
       <NavLink
@@ -60,7 +70,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
         onClick={onNavigate}
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">{item.label}</span>
+        <span className="min-w-0 flex-1 truncate">{label("settings.item", item.id, item.label)}</span>
       </NavLink>
     </li>
   );
@@ -69,6 +79,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
 /** The mobile index variant: bigger rows with descriptions and a chevron. */
 function IndexRow({ item }: { item: SettingsItem }) {
   const Icon = item.icon;
+  const label = useLabel();
   return (
     <li className="border-t border-separator first:border-t-0">
       <Link
@@ -77,10 +88,12 @@ function IndexRow({ item }: { item: SettingsItem }) {
       >
         <Icon aria-hidden className="size-5 shrink-0 text-muted" />
         <span className="min-w-0 flex-1">
-          <span className="block font-medium">{item.label}</span>
-          <span className="type-small block text-muted">{item.description}</span>
+          <span className="block font-medium">{label("settings.item", item.id, item.label)}</span>
+          <span className="type-small block text-muted">
+            {label("settings.item", `${item.id}.description`, item.description)}
+          </span>
         </span>
-        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
       </Link>
     </li>
   );
@@ -92,9 +105,11 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
+  const { t, locale } = useI18n();
+  const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
-  const tenantItems = SETTINGS_ITEMS.filter((i) => i.level === "tenant" && matches(i, q));
-  const scopeItems = SETTINGS_ITEMS.filter((i) => i.level === "scope" && matches(i, q));
+  const tenantItems = SETTINGS_ITEMS.filter((i) => i.level === "tenant" && matches(i, q, label));
+  const scopeItems = SETTINGS_ITEMS.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
   const List = variant === "sidebar" ? "ul" : "ul";
   const Row = variant === "sidebar" ? ItemLink : IndexRow;
@@ -110,26 +125,26 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
         className="type-small inline-flex w-fit items-center gap-1.5 rounded-md px-1 py-0.5 font-semibold hover:bg-surface-secondary"
         to={lastRoute()}
       >
-        <ArrowLeft aria-hidden className="size-4" />
-        Settings
+        <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+        {t("console.settings.title")}
       </Link>
 
       <SearchField
-        aria-label="Search settings"
+        aria-label={t("console.settings.search")}
         className="w-full"
         value={filter}
         onChange={setFilter}
       >
         <SearchField.Group>
           <SearchField.SearchIcon />
-          <SearchField.Input placeholder="Search settings" />
+          <SearchField.Input placeholder={t("console.settings.search")} />
           <SearchField.ClearButton />
         </SearchField.Group>
       </SearchField>
 
       {showTenant && tenantItems.length ? (
         <section
-          aria-label="Academy settings"
+          aria-label={t("console.settings.academySettings")}
           className={
             variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
           }
@@ -142,10 +157,14 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           >
             <span className="min-w-0">
               <span className="block truncate text-sm font-semibold">
-                {structure?.tenant.name ?? "Academy"}
+                {structure?.tenant.name ?? t("common.academy")}
               </span>
               <span className="type-caption block text-muted tabular-nums">
-                {branchCount} {branchCount === 1 ? "branch" : "branches"}
+                {t("scope.count", {
+                  count: branchCount,
+                  level: t("scope.branch.one").toLocaleLowerCase(locale),
+                  levelPlural: t("scope.branch.other").toLocaleLowerCase(locale),
+                })}
               </span>
             </span>
           </div>
@@ -160,7 +179,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       {showTenant ? <hr className="border-separator" /> : null}
 
       <section
-        aria-label="Organization and branch settings"
+        aria-label={t("console.settings.scopeSettings")}
         className={
           variant === "index" ? "rounded-xl border border-separator bg-surface" : undefined
         }
@@ -179,12 +198,12 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           ) : null}
           {scopes.length > 1 ? (
             <Select
-              aria-label="Organization or branch"
+              aria-label={t("console.settings.scopePicker")}
               className="w-full"
               selectedKey={scope?.id ?? null}
               onSelectionChange={(k) => k !== null && setScope(String(k))}
             >
-              <Label className="sr-only">Organization or branch</Label>
+              <Label className="sr-only">{t("console.settings.scopePicker")}</Label>
               <Select.Trigger>
                 <Select.Value />
                 <Select.Indicator />
@@ -212,7 +231,7 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
       </section>
 
       {!tenantItems.length && !scopeItems.length ? (
-        <p className="type-small px-2 text-muted">No settings match “{filter}”.</p>
+        <p className="type-small px-2 text-muted">{t("console.settings.noMatch", { filter })}</p>
       ) : null}
 
       {variant === "sidebar" ? <div className="flex-1" /> : null}
@@ -243,9 +262,10 @@ function FirstItemRedirect() {
 }
 
 function ContentSkeleton() {
+  const t = useT();
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-6">
-      <RowsSkeleton label="Loading settings" rows={6} />
+      <RowsSkeleton label={t("console.settings.loading")} rows={6} />
     </div>
   );
 }
@@ -255,13 +275,14 @@ export function SettingsLayout() {
   const wide = useMediaQuery("(min-width: 900px)");
   const { pathname } = useLocation();
   const atIndex = pathname.replace(/\/$/, "") === "/settings";
+  const t = useT();
 
   return (
     <SettingsScopeProvider>
       {wide ? (
         <div className="flex min-h-[calc(100dvh-3.5rem)]">
           <aside
-            aria-label="Settings"
+            aria-label={t("console.settings.title")}
             className="sticky top-14 flex h-[calc(100dvh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto border-e border-separator"
           >
             <SettingsNav variant="sidebar" />
@@ -272,8 +293,8 @@ export function SettingsLayout() {
         </div>
       ) : atIndex ? (
         <div className="mx-auto w-full max-w-[720px] px-4 py-5">
-          <title>Settings · Academorix Console</title>
-          <h1 className="type-h2 mb-4">Settings</h1>
+          <title>{t("console.settings.documentTitle")}</title>
+          <h1 className="type-h2 mb-4">{t("console.settings.title")}</h1>
           <SettingsNav variant="index" />
         </div>
       ) : (
@@ -283,8 +304,8 @@ export function SettingsLayout() {
               className="type-small inline-flex items-center gap-1.5 font-semibold"
               to="/settings"
             >
-              <ArrowLeft aria-hidden className="size-4" />
-              Settings
+              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+              {t("console.settings.title")}
             </Link>
           </div>
           <Suspense fallback={<ContentSkeleton />}>

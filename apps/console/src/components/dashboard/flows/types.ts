@@ -84,3 +84,16 @@ export function defineCreateFlow<V extends FlowValues, D = unknown>(
 ): CreateFlowDefinition<V, D> {
   return def;
 }
+
+/**
+ * A step's coded fields from an `@academorix/forms` definition (hidden ones included —
+ * CreateFlow applies `hidden` itself). The package's field kinds are a superset of the kit's.
+ */
+export function stepFields<C>(
+  form: { steps: readonly { id: string; fields: readonly string[] }[]; fieldsFor: (ctx: C) => readonly { name: string }[] },
+  stepId: string,
+  ctx: C,
+): readonly FormField<FormValues>[] {
+  const own = new Set(form.steps.find((s) => s.id === stepId)?.fields ?? []);
+  return form.fieldsFor(ctx).filter((f) => own.has(f.name)) as unknown as readonly FormField<FormValues>[];
+}

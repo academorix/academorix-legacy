@@ -15,10 +15,13 @@ import {
   TextArea,
   TextField,
 } from "@heroui/react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { submitForm } from "@/lib/forms/submit";
 
 import { Display } from "./display";
 import { CtaLink } from "./cta-link";
+import { FormAlert, Honeypot } from "./honeypot";
 
 const ROLES = [
   { id: "owner", label: "Owner or director" },
@@ -107,16 +110,25 @@ const EMPTY: Values = {
 const fieldCls = "flex flex-col gap-1.5";
 
 /**
- * Book-a-demo form. Validation is client-side only and nothing is sent anywhere yet —
- * submitting shows the confirmation state. Wire it to a real endpoint in the backend stage.
+ * Book-a-demo form. Validated here for inline errors, then posted to `/api/forms/demo`, which
+ * validates again with the same schema and emails the team. `?plan=` preselects a plan.
  */
-export function DemoForm({ plan }: { plan?: string }) {
+export function DemoForm() {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const [done, setDone] = useState<Values | null>(null);
+  const [pending, setPending] = useState(false);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [trap, setTrap] = useState("");
+  const [plan, setPlan] = useState<string | undefined>(undefined);
   const successRef = useRef<HTMLDivElement>(null);
   const planLabel = plan ? PLAN_LABEL[plan] : undefined;
+
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("plan") ?? undefined;
+    if (p && p in PLAN_LABEL) setPlan(p);
+  }, []);
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     const next = { ...values, [k]: val };
@@ -124,16 +136,32 @@ export function DemoForm({ plan }: { plan?: string }) {
     if (submitted) setErrors(validate(next));
   };
 
-  const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
+  const focusFirst = (form: HTMLFormElement, e: Errors) => {
+    const first = Object.keys(e)[0];
+    if (!first) return false;
+    // Move focus to the first field that needs attention.
+    form
+      .querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] textarea`)
+      ?.focus();
+    return true;
+  };
+
+  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    const form = ev.currentTarget;
     setSubmitted(true);
+    setAlert(null);
     const e = validate(values);
     setErrors(e);
-    const first = Object.keys(e)[0];
-    if (first) {
-      // Move focus to the first field that needs attention.
-      const el = ev.currentTarget.querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] textarea`);
-      el?.focus();
+    if (focusFirst(form, e)) return;
+    setPending(true);
+    const res = await submitForm("demo", { ...values, plan, website: trap });
+    setPending(false);
+    if (!res.ok) {
+      const server = (res.errors ?? {}) as Errors;
+      setErrors(server);
+      setAlert(res.message);
+      focusFirst(form, server);
       return;
     }
     setDone(values);
@@ -160,9 +188,6 @@ export function DemoForm({ plan }: { plan?: string }) {
           a time that suits {done.academy.trim()}. Bring your questions — and your trickiest
           timetable.
         </p>
-        <p className="type-caption text-muted">
-          Preview only: this form isn&apos;t connected yet, so nothing was sent.
-        </p>
         <div className="flex flex-wrap gap-3">
           <CtaLink href="/features" variant="secondary">
             Explore features
@@ -188,10 +213,12 @@ export function DemoForm({ plan }: { plan?: string }) {
 
   return (
     <Form
-      className="flex flex-col gap-6 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:p-8"
+      className="relative flex flex-col gap-6 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:p-8"
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
+      <Honeypot value={trap} onChange={setTrap} />
+      <FormAlert message={alert} />
       {planLabel ? (
         <p className="type-small rounded-(--radius) bg-accent-soft px-3 py-2 text-accent-soft-foreground">
           You&apos;re asking about the <strong>{planLabel}</strong> plan.
@@ -421,7 +448,7 @@ export function DemoForm({ plan }: { plan?: string }) {
         <p className="type-caption text-muted" id="demo-form-note">
           All fields are required unless marked optional.
         </p>
-        <Button className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]" size="lg" type="submit">
+        <Button className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]" isPending={pending} size="lg" type="submit">
           Book my demo
         </Button>
       </div>

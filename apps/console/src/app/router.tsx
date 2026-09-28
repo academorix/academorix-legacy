@@ -56,6 +56,7 @@ const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
 const SpecRow = named(settings, "SpecRowDrawer");
+const AuditSettings = named(() => import("@/components/dashboard/audit"), "AuditLogSettingsPage");
 const footbar = () => import("@/components/dashboard/footbar");
 const FootbarSettings = named(footbar, "FootbarSettingsPage");
 const TeamLoad = named(footbar, "TeamLoadView");
@@ -182,6 +183,7 @@ const routes: RouteObject[] = [
               { path: "integrations/footbar", element: <FootbarSettings /> },
               { path: "invoicing", element: <InvoicingSettings /> },
               { path: "memberships", element: <MembershipsSettings /> },
+              { path: "audit", element: <AuditSettings /> },
               { path: ":page", element: <SpecSettings />, children: [{ path: ":row", element: <SpecRow /> }] },
             ],
           },

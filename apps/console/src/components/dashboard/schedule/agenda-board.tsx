@@ -2,14 +2,17 @@ import type { BoardSession, ScheduleBoard } from "@academorix/api";
 import type { FreeBusyBlock } from "@academorix/domain";
 import { ArrowsRotateRight, CircleExclamation, TriangleExclamation } from "@gravity-ui/icons";
 import { Agenda, type AgendaEventType, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import type { CalendarDate } from "@internationalized/date";
+import { now as nowIn, type CalendarDate } from "@internationalized/date";
+import { useEffect, useState } from "react";
 
 import { formatClock, toWall } from "./time";
 
 /*
  * Day / week / month on HeroUI Pro's Agenda, used as-is: its drag-to-move, resize,
- * create-by-drag, all-day row and current-time line. We only supply the event body
- * (team, time, series + conflict marks) and the busy overlay for a filtered coach.
+ * create-by-drag and all-day row. We supply the event body (team, time, series +
+ * conflict marks), the busy overlay for a filtered coach, and the "now" line: Pro's
+ * `CurrentTimeIndicator` reads the browser's clock, but the grid is in academy time
+ * (`board.timeZone`), so a viewer abroad would see the line at the wrong hour.
  */
 
 export const SPORT_COLOR: Readonly<Record<string, string>> = {
@@ -114,6 +117,56 @@ function BusyBlocks({
   );
 }
 
+/**
+ * The current-time line in ACADEMY time (`timeZone`), on Pro's own indicator styles.
+ * Hidden outside the grid's hours; the bright segment marks today's column (academy date).
+ */
+export function AcademyNowLine({ agenda, timeZone }: { agenda: UseAgendaReturn; timeZone: string }) {
+  const [wall, setWall] = useState(() => nowIn(timeZone));
+  useEffect(() => {
+    const tick = () => setWall(nowIn(timeZone));
+    tick();
+    const id = setInterval(tick, 60_000);
+    return () => clearInterval(id);
+  }, [timeZone]);
+  const minutes = wall.hour * 60 + wall.minute;
+  const start = agenda.startHour * 60;
+  if (minutes < start || minutes > agenda.endHour * 60) return null;
+  const today = agenda.visibleDays.findIndex(
+    (d) => d.year === wall.year && d.month === wall.month && d.day === wall.day,
+  );
+  const cols = agenda.visibleDays.length;
+  const label = formatClock(wall.toDate().toISOString(), timeZone);
+  return (
+    <div
+      className="agenda__current-time-indicator"
+      data-slot="agenda-current-time-indicator"
+      data-testid="academy-now-line"
+      data-time-zone={timeZone}
+      style={{ top: `calc(var(--agenda-slot-height) * ${(minutes - start) / agenda.slotDuration})` }}
+    >
+      <div className="agenda__current-time-label-wrap">
+        <span
+          className="agenda__current-time-label"
+          data-slot="agenda-current-time-label"
+          title={`Academy time (${timeZone})`}
+        >
+          {label}
+        </span>
+      </div>
+      {today >= 0 ? (
+        <div className="agenda__current-time-track" data-slot="agenda-current-time-line">
+          <div className="agenda__current-time-line--faded" />
+          <div
+            className="agenda__current-time-line--active"
+            style={{ left: `${(today / cols) * 100}%`, width: `${100 / cols}%` }}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function AgendaBoard({
   agenda,
   board,
@@ -185,7 +238,7 @@ export function AgendaBoard({
                   })}
                 </Agenda.DayColumn>
               ))}
-              <Agenda.CurrentTimeIndicator />
+              <AcademyNowLine agenda={agenda} timeZone={board.timeZone} />
             </Agenda.TimeGrid>
           </>
         )}

@@ -1,3 +1,4 @@
+import { consoleRolesWith } from "@academorix/iam";
 /**
  * Scheduling read models and inputs (agenda board, recurrence, conflict preview,
  * resources, ICS feeds, staff calendar sync). The methods live on
@@ -17,7 +18,6 @@ import type {
   Iso,
   LocalDateTime,
   RecurrenceDraft,
-  Role,
   RsvpSettings,
   RsvpSummary,
   SchedulingResource,
@@ -26,7 +26,8 @@ import type {
 } from "@academorix/domain";
 
 /** Console roles that change the schedule (move, resize, create, cancel). */
-export const SCHEDULE_ADMIN_ROLES = ["owner", "admin", "branch_manager"] as const satisfies readonly Role[];
+/** Derived from @academorix/iam (`events.manage`). */
+export const SCHEDULE_ADMIN_ROLES = consoleRolesWith("events.manage");
 
 export interface BoardSeriesRef {
   id: Id<"series">;

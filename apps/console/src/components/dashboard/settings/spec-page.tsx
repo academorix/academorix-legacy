@@ -2,7 +2,7 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 
-import type { SettingsValues } from "@/lib/fixture-settings";
+import type { SettingsValues } from "@academorix/api";
 
 import type { FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";

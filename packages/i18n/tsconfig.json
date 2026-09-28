@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "resolveJsonModule": true,
+    /*
+     * The native entry is bundled by the app's Metro, which resolves react-native from the app,
+     * so the package has no copy of its own (a second react-native would break the app).
+     * Types come from the mobile app's install — the same arrangement as @academorix/tenancy.
+     */
+    "paths": {
+      "react-native": ["../../apps/mobile/node_modules/react-native"]
+    }
+  },
+  "include": ["src", "definitions", "native-env.d.ts"]
+}

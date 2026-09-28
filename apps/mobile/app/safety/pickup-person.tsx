@@ -1,24 +1,15 @@
 import { usePickupOverview, useSavePickupPerson } from "@academorix/api/react";
+import { toIsoDate, type Id } from "@academorix/domain";
+import { FORM_ERROR } from "@academorix/forms";
+import { NativeFormField, useWatch, useZodForm, type NativeFieldSlots } from "@academorix/forms/native";
 import {
-  PICKUP_RELATIONSHIPS,
-  toIsoDate,
-  validatePickupAuthorisation,
-  type Id,
-  type PickupRelationship,
-  type Weekday,
-} from "@academorix/domain";
+  pickupPersonForm,
+  type PickupPersonContext,
+  type PickupPersonValues,
+} from "@academorix/forms/schemas";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  Switch,
-  TextField,
-  useToast,
-} from "heroui-native";
+import { Button, FieldError, TextField, useToast } from "heroui-native";
 import { Camera } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -30,7 +21,22 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 
-/** Add or edit a person allowed to collect a child. A native formSheet route. */
+const CTX: PickupPersonContext = {
+  relationshipLabel: (r) => RELATIONSHIP_LABELS[r],
+  weekdays: WEEKDAYS,
+};
+const FIELDS = new Map(pickupPersonForm.fieldsFor(CTX).map((f) => [f.name, f]));
+const field = (name: keyof PickupPersonValues) => FIELDS.get(name)!;
+const SLOTS: NativeFieldSlots = {
+  Chip: FilterChip,
+  onSelectionFeedback: () => void Haptics.selectionAsync(),
+};
+
+/**
+ * Add or edit a person allowed to collect a child. A native formSheet route.
+ * Fields and rules come from `pickupPersonForm` (@academorix/forms): the domain's
+ * `validatePickupAuthorisation`, shown as one message once the person has tried to save.
+ */
 export default function PickupPersonSheet() {
   const { athleteId, id } = useLocalSearchParams<{ athleteId: Id<"athlete">; id?: string }>();
   const q = usePickupOverview(athleteId);
@@ -39,70 +45,64 @@ export default function PickupPersonSheet() {
   const existing = id ? q.data?.people.find((p) => p.id === id) : undefined;
 
   const [loaded, setLoaded] = useState(!id);
-  const [name, setName] = useState("");
-  const [relationship, setRelationship] = useState<PickupRelationship>("grandparent");
-  const [phone, setPhone] = useState("");
-  const [validFrom, setValidFrom] = useState(toIsoDate(new Date()));
-  const [validUntil, setValidUntil] = useState("");
-  const [anyDay, setAnyDay] = useState(true);
-  const [days, setDays] = useState<Weekday[]>([]);
-  const [submitted, setSubmitted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  const form = useZodForm(pickupPersonForm, CTX, {
+    mode: "onSubmit",
+    defaultValues: {
+      name: "",
+      relationship: "grandparent",
+      phone: "",
+      validFrom: toIsoDate(new Date()),
+      validUntil: "",
+      anyDay: true,
+      days: [],
+    },
+  });
+  const values = useWatch({ control: form.control }) as PickupPersonValues;
 
   useEffect(() => {
     if (!existing || loaded) return;
-    setName(existing.name);
-    setRelationship(existing.relationship);
-    setPhone(existing.phone ?? "");
-    setValidFrom(existing.validFrom);
-    setValidUntil(existing.validUntil ?? "");
-    setAnyDay(existing.days === null);
-    setDays(existing.days ? [...existing.days] : []);
+    form.reset({
+      name: existing.name,
+      relationship: existing.relationship,
+      phone: existing.phone ?? "",
+      validFrom: existing.validFrom,
+      validUntil: existing.validUntil ?? "",
+      anyDay: existing.days === null,
+      days: existing.days ? existing.days.map((d) => String(d) as PickupPersonValues["days"][number]) : [],
+    });
     setLoaded(true);
-  }, [existing, loaded]);
+  }, [existing, loaded, form]);
 
   if (!q.data || !loaded) return <ListSkeleton rows={4} />;
 
-  const draft = {
-    name: name.trim(),
-    relationship,
-    phone: phone.trim() || null,
-    validFrom: validFrom.trim(),
-    validUntil: validUntil.trim() || null,
-    days: anyDay ? null : days,
-  };
-  const problem = validatePickupAuthorisation(draft);
-  const shown = submitted ? (problem ?? serverError) : null;
+  // Live after the first save attempt, exactly as before the port.
+  const problem = pickupPersonForm.validate(values, CTX)[FORM_ERROR] ?? null;
+  const shown = form.formState.isSubmitted ? (problem ?? serverError) : null;
   const first = q.data.athleteName.split(" ")[0];
 
-  const toggleDay = (d: Weekday) =>
-    setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d]));
-
-  const submit = async () => {
-    setSubmitted(true);
-    setServerError(null);
-    if (problem) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      return;
-    }
-    try {
-      await save.mutateAsync({
-        athleteId,
-        ...(id ? { id } : {}),
-        ...draft,
-        photoRef: existing?.photoRef ?? null,
-      });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({
-        variant: "success",
-        label: id ? "Changes saved" : `${draft.name} can now collect ${first}`,
-      });
-      router.back();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setServerError(errorText(e));
-    }
-  };
+  const submit = form.handleSubmit(
+    async (draft) => {
+      try {
+        await save.mutateAsync({
+          athleteId,
+          ...(id ? { id } : {}),
+          ...draft,
+          photoRef: existing?.photoRef ?? null,
+        });
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        toast.show({
+          variant: "success",
+          label: id ? "Changes saved" : `${draft.name} can now collect ${first}`,
+        });
+        router.back();
+      } catch (e) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        setServerError(errorText(e));
+      }
+    },
+    () => void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  );
 
   return (
     <KeyboardAvoidingView
@@ -118,94 +118,19 @@ export default function PickupPersonSheet() {
           <Text className="font-body text-sm text-muted">Who may collect {first}</Text>
         </View>
 
-        <TextField isRequired>
-          <Label>Full name</Label>
-          <Input
-            value={name}
-            onChangeText={setName}
-            placeholder="e.g. Yusuf Haddad"
-            autoCapitalize="words"
-            maxLength={80}
-          />
-        </TextField>
-
-        <View className="gap-2">
-          <Text className="font-body-semibold text-sm text-foreground">Relationship</Text>
-          <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
-            {PICKUP_RELATIONSHIPS.map((r) => (
-              <FilterChip
-                key={r}
-                label={RELATIONSHIP_LABELS[r]}
-                selected={relationship === r}
-                onPress={() => setRelationship(r)}
-              />
-            ))}
-          </View>
-        </View>
-
-        <TextField>
-          <Label>Phone</Label>
-          <Input
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="Optional"
-            keyboardType="phone-pad"
-            maxLength={24}
-          />
-          <Description>The coach can call if something doesn't look right at the gate.</Description>
-        </TextField>
+        <NativeFormField control={form.control} field={field("name")} showError={false} />
+        <NativeFormField control={form.control} field={field("relationship")} slots={SLOTS} showError={false} />
+        <NativeFormField control={form.control} field={field("phone")} showError={false} />
 
         <View className="flex-row gap-3">
-          <TextField className="flex-1" isRequired>
-            <Label>From</Label>
-            <Input
-              value={validFrom}
-              onChangeText={setValidFrom}
-              placeholder="YYYY-MM-DD"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
-          <TextField className="flex-1">
-            <Label>Until</Label>
-            <Input
-              value={validUntil}
-              onChangeText={setValidUntil}
-              placeholder="No end date"
-              keyboardType="numbers-and-punctuation"
-              maxLength={10}
-            />
-          </TextField>
+          <NativeFormField className="flex-1" control={form.control} field={field("validFrom")} showError={false} />
+          <NativeFormField className="flex-1" control={form.control} field={field("validUntil")} showError={false} />
         </View>
 
         <View className="gap-3">
-          <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-1">
-              <Text className="font-body-semibold text-sm text-foreground">Any day</Text>
-              <Text className="font-body text-xs text-muted">
-                Switch off to allow only certain days.
-              </Text>
-            </View>
-            <Switch
-              isSelected={anyDay}
-              onSelectedChange={(v) => {
-                void Haptics.selectionAsync();
-                setAnyDay(v);
-              }}
-              accessibilityLabel="Any day"
-            />
-          </View>
-          {!anyDay ? (
-            <View className="flex-row flex-wrap gap-2" accessibilityLabel="Days allowed">
-              {WEEKDAYS.map((w) => (
-                <FilterChip
-                  key={w.day}
-                  label={w.short}
-                  selected={days.includes(w.day)}
-                  onPress={() => toggleDay(w.day)}
-                />
-              ))}
-            </View>
+          <NativeFormField control={form.control} field={field("anyDay")} slots={SLOTS} showError={false} />
+          {!values.anyDay ? (
+            <NativeFormField control={form.control} field={field("days")} slots={SLOTS} showError={false} />
           ) : null}
         </View>
 
@@ -227,7 +152,10 @@ export default function PickupPersonSheet() {
         <Button
           size="lg"
           isDisabled={save.isPending}
-          onPress={() => void submit()}
+          onPress={() => {
+            setServerError(null);
+            void submit();
+          }}
           accessibilityLabel={id ? "Save changes" : "Add person"}
         >
           {save.isPending ? <ButtonSpinner /> : null}

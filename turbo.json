@@ -1,6 +1,15 @@
 {
-  "$schema": "https://turbo.build/schema.json",
+  "$schema": "https://turborepo.com/schema.json",
   "ui": "tui",
+  "globalDependencies": ["tsconfig.base.json", ".oxlintrc.json", ".oxfmtrc.json"],
+  "boundaries": {
+    "tags": {
+      "lib": {
+        "dependencies": { "deny": ["app"] },
+        "dependents": { "allow": ["app", "lib"] }
+      }
+    }
+  },
   "tasks": {
     "dev": {
       "cache": false,
@@ -8,13 +17,22 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".expo/**", ".next/**"]
+      "outputs": ["dist/**", ".expo/**", ".next/**", "!.next/cache/**", ".open-next/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]
     },
     "test": {
       "dependsOn": ["^build"]
+    },
+    "lint": {
+      "outputs": []
+    },
+    "format:check": {
+      "outputs": []
+    },
+    "format": {
+      "cache": false
     }
   }
 }

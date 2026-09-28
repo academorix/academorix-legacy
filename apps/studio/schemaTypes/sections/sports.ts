@@ -11,7 +11,12 @@ export const cardGallery = defineSection("cardGallery", "Card gallery", [
 export const sportHero = defineSection(
   "sportHero",
   "Sport hero",
-  [sport, text("body", { required: true }), ctaList("ctas", { required: true }), strList("bullets", { required: true })],
+  [
+    sport,
+    text("body", { required: true }),
+    ctaList("ctas", { required: true }),
+    strList("bullets", { required: true }),
+  ],
   { requireTitle: true },
 );
 
@@ -20,7 +25,11 @@ export const sportRoles = defineSection("sportRoles", "Sport roles", [
   objList(
     "items",
     "sportRole",
-    [str("role", { required: true, list: PERSONAS }), str("headline", { required: true }), strList("points", { required: true })],
+    [
+      str("role", { required: true, list: PERSONAS }),
+      str("headline", { required: true }),
+      strList("points", { required: true }),
+    ],
     { required: true, preview: { select: { title: "role", subtitle: "headline" } } },
   ),
 ]);
@@ -29,7 +38,8 @@ export const sportTerminology = defineSection("sportTerminology", "Sport termino
   sport,
   str("example", {
     required: true,
-    description: 'Example sentence using the sport\'s words, e.g. "Saturday\'s {event} on {venue} 2".',
+    description:
+      "Example sentence using the sport's words, e.g. \"Saturday's {event} on {venue} 2\".",
   }),
 ]);
 
@@ -38,6 +48,16 @@ export const sportAttributes = defineSection("sportAttributes", "Sport attribute
   strList("howAssessed", { required: true }),
 ]);
 
-export const playerCard = defineSection("playerCard", "Player card", [sport, strList("points", { required: true })]);
+export const playerCard = defineSection("playerCard", "Player card", [
+  sport,
+  strList("points", { required: true }),
+]);
 
-export const SPORT_SECTIONS = [cardGallery, sportHero, sportRoles, sportTerminology, sportAttributes, playerCard];
+export const SPORT_SECTIONS = [
+  cardGallery,
+  sportHero,
+  sportRoles,
+  sportTerminology,
+  sportAttributes,
+  playerCard,
+];

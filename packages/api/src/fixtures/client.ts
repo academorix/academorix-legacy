@@ -43,6 +43,9 @@ import {
   type Staff,
   type Team,
   type User,
+  DEFAULT_RATIO_RULES,
+  safetyRatioGuard,
+  type RatioRule,
 } from "@academorix/domain";
 
 import type {
@@ -68,8 +71,10 @@ import type {
   StructureBranch,
   StructureTeam,
 } from "../client";
+import { ARCHIVE_REASON_REQUIRED, isArchivable } from "../archive";
 import { CONSOLE_ROLES, STRUCTURE_ADMIN_ROLES } from "../client";
 import { ApiError } from "../errors";
+import { auditModule, auditSnapshot } from "./audit";
 import { athleteModule } from "./athletes";
 import { wearablesModule } from "./wearables";
 import { schedulingModule } from "./scheduling";
@@ -77,6 +82,7 @@ import { notificationModule } from "./notifications";
 import { commerceModule } from "./commerce";
 import { safetyModule } from "./safety";
 import { studioModule } from "./studio";
+import { settingsModule } from "./settings";
 import { levelTerminology, tenancyModule } from "./tenancy";
 import { buildWorld, rsvpKey, type World } from "./world";
 
@@ -357,6 +363,7 @@ export function createFixtureClient(
     if (!canManageStructure(u))
       throw new ApiError("permission_denied", "Only the owner or an admin can change structure and seasons");
   };
+  const isArchivedScope = (id: string) => world.scopes.find((x) => x.id === id)?.status === "archived";
   const activeSeasonIds = () =>
     new Set(world.seasons.filter((s) => s.status === "active").map((s) => s.id as string));
   const seasonOr404 = (id: string): Season => {
@@ -451,7 +458,12 @@ export function createFixtureClient(
   };
 
   // --- athletes (M2) ---------------------------------------------------------------
+  // --- audit: one recordAudit() for every write path (hash-chained, redacted on read) ---
+  const audit = auditModule({ world, now, currentUser, run, idempotent });
+  const { recordAudit } = audit;
+
   const m2 = athleteModule({
+    recordAudit,
     world,
     now,
     currentUser,
@@ -471,7 +483,19 @@ export function createFixtureClient(
   });
 
   // --- scheduling (agenda, recurrence, conflicts, ICS feeds, calendar sync) ----------
+  // Safety owns the ratio rules; scheduling asks through `RatioGuard`. Late-bound: the
+  // safety module is built below (it needs the notification center).
+  let ratioRules: () => readonly RatioRule[] = () => DEFAULT_RATIO_RULES;
   const sched = schedulingModule({
+    ratioGuard: safetyRatioGuard({
+      rules: () => ratioRules(),
+      ageGroupOf: (teamId) => world.teams.find((t) => t.id === teamId)?.ageGroup ?? null,
+      athletesOf: (teamId) =>
+        rosterIds(teamId).flatMap((id) => {
+          const a = world.athletes.find((x) => x.id === id);
+          return a ? [{ dateOfBirth: a.dateOfBirth }] : [];
+        }),
+    }),
     world,
     now,
     currentUser,
@@ -513,7 +537,8 @@ export function createFixtureClient(
   });
 
   // --- guardian safety & compliance ------------------------------------------------
-  const safety = safetyModule({ world, now, currentUser, run, idempotent, emit: notify.emit });
+  const safety = safetyModule({ world, now, currentUser, run, idempotent, emit: notify.emit, recordAudit });
+  ratioRules = safety.ratioRules;
 
   // --- Coach Studio: boards, drills, session plans, lineups ------------------------
   const studio = studioModule({
@@ -535,7 +560,20 @@ export function createFixtureClient(
   });
 
   // --- commerce: wallet, orders, refunds, returns, disputes, cases, tax ------------
-  const commerce = commerceModule({ world, now, currentUser, run, idempotent, childIds, emit: notify.emit });
+  // --- account settings: the ONE business-entity store (commerce reads the same array) ---
+  const settings = settingsModule({ world, currentUser, run, idempotent, active: tenancy.active, recordAudit });
+
+  const commerce = commerceModule({
+    recordAudit,
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    childIds,
+    emit: notify.emit,
+    entities: settings.entities,
+  });
 
   // --- wearables: Footbar connections, sessions, load, suggestions, EPTS ------------
   const wearables = wearablesModule({
@@ -561,8 +599,91 @@ export function createFixtureClient(
     ...safety.methods,
     ...studio.methods,
     ...tenancy.methods,
+    ...settings.methods,
     ...commerce.methods,
     ...wearables.methods,
+    ...audit.methods,
+
+    // --- archive: the console's only "delete" (see ../archive.ts) --------------------
+    async archiveRecords({ idempotencyKey, resource, ids, reason }) {
+      if (!isArchivable(resource)) throw new ApiError("invalid_argument", `${resource} can't be archived`);
+      if (ids.length === 0) throw new ApiError("invalid_argument", "Select at least one record");
+      if (ids.length > 200) throw new ApiError("invalid_argument", "At most 200 records at a time");
+      if (ARCHIVE_REASON_REQUIRED.has(resource) && !reason?.trim())
+        throw new ApiError("invalid_argument", "Give a reason for archiving");
+      const u = currentUser();
+      const key = `archive:${resource}:${idempotencyKey}`;
+
+      if (resource === "athletes") {
+        const r = await client.bulkUpdateAthletes({
+          idempotencyKey: key,
+          athleteIds: ids as Id<"athlete">[],
+          action: { kind: "status", action: "archive", reason: reason!.trim() },
+        });
+        return { archived: r.updated, failed: r.failed.map((f) => ({ id: f.athleteId, reason: f.reason })) };
+      }
+
+      // Per-record calls through the owning endpoint, each with a derived key (retry-safe).
+      const each = async (fn: (id: string, k: string) => Promise<unknown>) => {
+        const archived: string[] = [];
+        const failed: { id: string; reason: string }[] = [];
+        for (const id of ids) {
+          try {
+            await fn(id, `${key}:${id}`);
+            archived.push(id);
+          } catch (e) {
+            if (e instanceof ApiError && e.code === "permission_denied") throw e;
+            failed.push({ id, reason: e instanceof Error ? e.message : String(e) });
+          }
+        }
+        return { archived, failed };
+      };
+      if (resource === "business-entities")
+        return each((id, k) =>
+          client.setBusinessEntityStatus({ idempotencyKey: k, id: id as Id<"entity">, status: "archived" }),
+        );
+      if (resource === "seasons")
+        return each((id, k) =>
+          world.seasons.find((x) => x.id === id)?.status === "archived"
+            ? Promise.resolve()
+            : client.updateSeasonStatus({ idempotencyKey: k, seasonId: id as Id<"season">, status: "archived" }),
+        );
+
+      // teams / branches — structure admins; refuse while something live still hangs off them.
+      return idempotent("archiveRecords", key, () => {
+        requireStructureAdmin(u);
+        const archived: string[] = [];
+        const failed: { id: string; reason: string }[] = [];
+        const archiveScope = (scopeId: string) => {
+          const n = world.scopes.find((x) => x.id === scopeId);
+          if (n) n.status = "archived";
+        };
+        for (const id of ids) {
+          if (resource === "teams") {
+            const t = world.teams.find((x) => x.id === id);
+            if (!t) { failed.push({ id, reason: "Team not found" }); continue; }
+            const enrolled = world.enrollments.filter((e) => e.teamId === id && e.endedOn === null).length;
+            if (enrolled > 0) {
+              failed.push({ id, reason: `${t.name} has ${enrolled} athlete${enrolled === 1 ? "" : "s"} enrolled — transfer them first` });
+              continue;
+            }
+            t.status = "archived";
+            archiveScope(t.scopeId);
+          } else {
+            const b = world.branches.find((x) => x.scopeId === id);
+            if (!b) { failed.push({ id, reason: "Branch not found" }); continue; }
+            const live = world.teams.filter((t) => t.branchScopeId === id && t.status === "active").length;
+            if (live > 0) {
+              failed.push({ id, reason: `${b.name} still has ${live} active team${live === 1 ? "" : "s"} — archive or move them first` });
+              continue;
+            }
+            archiveScope(id);
+          }
+          archived.push(id);
+        }
+        return { archived, failed };
+      });
+    },
 
     setToken(t) {
       token = t;
@@ -1008,9 +1129,17 @@ export function createFixtureClient(
           throw new ApiError("failed_precondition", "This invoice is not payable");
         if (!(world.paymentMethods.get(u.id) ?? []).some((p) => p.id === input.paymentMethodId))
           throw new ApiError("invalid_argument", "Unknown payment method");
+        const invoiceBefore = { status: i.status, amountDue: i.amountDue, paidOn: i.paidOn };
         i.status = "paid";
         i.amountDue = { ...i.amountDue, amountMinor: 0 };
         i.paidOn = now().toISOString().slice(0, 10);
+        recordAudit({
+          action: "invoice.paid",
+          target: { type: "invoice", id: i.id, label: i.number, athleteId: i.athleteId },
+          before: invoiceBefore,
+          after: { status: i.status, amountDue: i.amountDue, paidOn: i.paidOn },
+          idempotencyKey: input.idempotencyKey,
+        });
         const m = world.memberships.find((x) => x.id === i.membershipId);
         if (
           m?.status === "past_due" &&
@@ -1207,7 +1336,7 @@ export function createFixtureClient(
           .sort((a, b) => Number(b.isDefault) - Number(a.isDefault) || a.name.localeCompare(b.name))
           .map((o) => {
             const branches: StructureBranch[] = world.branches
-              .filter((b) => b.organizationScopeId === o.scopeId)
+              .filter((b) => b.organizationScopeId === o.scopeId && !isArchivedScope(b.scopeId))
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((b) => {
                 const teams = world.teams
@@ -1388,6 +1517,13 @@ export function createFixtureClient(
           registrationClosesAt: null,
         };
         world.seasons.push(season);
+        recordAudit({
+          action: "season.created",
+          target: { type: "season", id: season.id, label: season.name },
+          after: season,
+          scopePath: audit.scopePathOf(season.organizationScopeId),
+          idempotencyKey: input.idempotencyKey,
+        });
         return season;
       });
     },
@@ -1399,6 +1535,14 @@ export function createFixtureClient(
         const s = seasonOr404(input.seasonId);
         const why = checkSeasonTransition(s, input.status, world.seasons);
         if (why) throw new ApiError("failed_precondition", why);
+        recordAudit({
+          action: "season.status_changed",
+          target: { type: "season", id: s.id, label: s.name },
+          before: { status: s.status },
+          after: { status: input.status },
+          scopePath: audit.scopePathOf(s.organizationScopeId),
+          idempotencyKey: input.idempotencyKey,
+        });
         s.status = input.status;
         // A closed season's squads are history; they stay readable, archived.
         if (input.status === "closed" || input.status === "archived")
@@ -1534,6 +1678,13 @@ export function createFixtureClient(
           const why = checkSportDisable(input.sportKey, activeEnrollmentsForSport(input.sportKey));
           if (why) throw new ApiError("failed_precondition", why);
         }
+        recordAudit({
+          action: "sport.toggled",
+          target: { type: "sport", id: input.sportKey, label: sport(input.sportKey).name },
+          before: { enabled: current?.enabled ?? false },
+          after: { enabled: input.enabled },
+          idempotencyKey: input.idempotencyKey,
+        });
         return setOverlay({ ...current, sportKey: input.sportKey, enabled: input.enabled });
       });
     },
@@ -1549,6 +1700,13 @@ export function createFixtureClient(
         const current = world.tenant.sports.find((o) => o.sportKey === input.sportKey);
         const overrides = normalizeTerminologyOverrides(input.sportKey, input.terminology);
         const row: TenantSport = { sportKey: input.sportKey, enabled: current?.enabled ?? false };
+        recordAudit({
+          action: "sport.terminology_changed",
+          target: { type: "sport", id: input.sportKey, label: sport(input.sportKey).name },
+          before: { terminology: current?.terminology ?? {} },
+          after: { terminology: overrides },
+          idempotencyKey: input.idempotencyKey,
+        });
         return setOverlay(Object.keys(overrides).length ? { ...row, terminology: overrides } : row);
       });
     },
@@ -1587,9 +1745,18 @@ export function createFixtureClient(
             .flatMap((t) => rosterIds(t.id)).length;
           if (draft.capacity !== null && draft.capacity < inUse)
             throw new ApiError("failed_precondition", `${inUse} athletes already train here — capacity can't be lower`);
+          const branchBefore = auditSnapshot(existing);
           Object.assign(existing, draft);
           const node = world.scopes.find((x) => x.id === existing.scopeId);
           if (node) node.name = draft.name;
+          recordAudit({
+            action: "branch.saved",
+            target: { type: "branch", id: existing.scopeId, label: existing.name },
+            before: branchBefore,
+            after: existing,
+            scopePath: audit.scopePathOf(existing.scopeId),
+            idempotencyKey: input.idempotencyKey,
+          });
           return existing;
         }
         const org = world.scopes.find((x) => x.id === draft.organizationScopeId)!;
@@ -1599,6 +1766,14 @@ export function createFixtureClient(
         world.scopes.push({ id: scopeId, type: "branch", name: draft.name, path: `${org.path}.${label}`, parentId: org.id });
         const branch: Branch = { scopeId, ...draft };
         world.branches.push(branch);
+        recordAudit({
+          action: "branch.saved",
+          target: { type: "branch", id: scopeId, label: branch.name },
+          before: null,
+          after: branch,
+          scopePath: audit.scopePathOf(scopeId),
+          idempotencyKey: input.idempotencyKey,
+        });
         return branch;
       });
     },

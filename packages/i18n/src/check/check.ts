@@ -1,0 +1,169 @@
+import { parse, TYPE, type MessageFormatElement } from "@formatjs/icu-messageformat-parser";
+
+/*
+ * The i18n check: catalog parity (every source key translated, same ICU arguments, valid
+ * syntax) and a heuristic scan of shell files for strings that bypass the catalog.
+ * Pure functions — `scripts/check.mjs` wires them to the repo; the tests drive them directly.
+ * Imports stay extension-free-safe: this file is run by Node's type stripping from the CLI,
+ * so it imports packages only, never sibling TS files.
+ */
+
+type Catalog = Readonly<Record<string, string>>;
+
+function collectArguments(els: readonly MessageFormatElement[], into: Set<string>): Set<string> {
+  for (const el of els) {
+    if (el.type === TYPE.literal || el.type === TYPE.pound) continue;
+    if (el.type === TYPE.tag) {
+      collectArguments(el.children, into);
+      continue;
+    }
+    into.add(el.value);
+    if (el.type === TYPE.plural || el.type === TYPE.select)
+      for (const opt of Object.values(el.options)) collectArguments(opt.value, into);
+  }
+  return into;
+}
+
+/** The ICU argument names a message uses (`{count, plural, …}` → count). Throws on bad syntax. */
+export function icuArguments(message: string): string[] {
+  return [...collectArguments(parse(message, { ignoreTag: true }), new Set())].sort();
+}
+
+export interface CatalogReport {
+  /** In the source, not in the target. */
+  missing: string[];
+  /** In the target, not in the source (stale). */
+  extra: string[];
+  /** Keys whose target message uses different arguments than the source. */
+  argumentMismatch: { key: string; source: string[]; target: string[] }[];
+  /** Keys whose message (either side) is not valid ICU. */
+  invalid: { key: string; side: "source" | "target"; error: string }[];
+  /** Target equal to the source and containing Latin letters — probably untranslated (warning). */
+  untranslated: string[];
+}
+
+export function compareCatalogs(
+  source: Catalog,
+  target: Catalog,
+  opts?: { allowIdentical?: readonly string[] },
+): CatalogReport {
+  const allow = new Set(opts?.allowIdentical ?? []);
+  const report: CatalogReport = {
+    missing: [],
+    extra: [],
+    argumentMismatch: [],
+    invalid: [],
+    untranslated: [],
+  };
+  const args = (key: string, message: string, side: "source" | "target") => {
+    try {
+      return icuArguments(message);
+    } catch (e) {
+      report.invalid.push({ key, side, error: e instanceof Error ? e.message : String(e) });
+      return null;
+    }
+  };
+  for (const [key, message] of Object.entries(source)) {
+    const translated = target[key];
+    const src = args(key, message, "source");
+    if (translated === undefined || translated.trim() === "") {
+      report.missing.push(key);
+      continue;
+    }
+    const tgt = args(key, translated, "target");
+    if (src && tgt && src.join("|") !== tgt.join("|"))
+      report.argumentMismatch.push({ key, source: src, target: tgt });
+    if (translated === message && /[A-Za-z]{2}/.test(message) && !allow.has(key))
+      report.untranslated.push(key);
+  }
+  for (const key of Object.keys(target)) if (!(key in source)) report.extra.push(key);
+  return report;
+}
+
+export interface HardcodedString {
+  line: number;
+  text: string;
+  kind: "jsx-text" | "attribute" | "option";
+}
+
+/** Props whose string value is read by people (or screen readers). */
+const TEXT_PROPS = [
+  "aria-label",
+  "aria-description",
+  "accessibilityLabel",
+  "accessibilityHint",
+  "placeholder",
+  "title",
+  "label",
+  "heading",
+  "textValue",
+  "alt",
+  "description",
+];
+/** Object keys holding UI text in config objects (screen options, menu items). */
+const TEXT_KEYS = ["title", "headerTitle", "tabBarLabel", "label", "placeholder", "description"];
+
+/** Letters outside `${…}` interpolations — `${first} ${last}` alone is not copy. */
+const hasWords = (s: string) => /\p{L}{2,}/u.test(s.replace(/\$\{[^}]*\}/g, ""));
+
+export interface ScanOptions {
+  /** Literal strings that are allowed (brand names, units). */
+  allow?: readonly string[];
+}
+
+/**
+ * Finds user-facing strings written straight into a React/React Native source file.
+ * Heuristic by design: JSX text between tags, string literals on text props
+ * (`aria-label="…"`), and `title: "…"`-style option keys. A line containing
+ * `i18n-ignore` is skipped.
+ */
+export function findHardcodedStrings(source: string, opts?: ScanOptions): HardcodedString[] {
+  const allow = new Set(opts?.allow ?? []);
+  const found: HardcodedString[] = [];
+  const lines = source.split("\n");
+  const lineAt = (index: number) => source.slice(0, index).split("\n").length;
+  const ignored = (line: number) => lines[line - 1]?.includes("i18n-ignore") ?? false;
+  const push = (index: number, text: string, kind: HardcodedString["kind"]) => {
+    const t = text.replace(/\s+/g, " ").trim();
+    if (!t || !hasWords(t) || allow.has(t)) return;
+    const line = lineAt(index);
+    if (!ignored(line)) found.push({ line, text: t, kind });
+  };
+
+  // Comments hold prose, not UI: blank them out, keeping offsets (and so line numbers).
+  const code = source
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
+    .replace(/(^|[^:"'`])\/\/.*$/gm, (m, pre: string) => pre + " ".repeat(m.length - pre.length));
+
+  // JSX text: `>Some words<` — not after `=`/`-` (arrow, `->`), no code punctuation inside.
+  for (const m of code.matchAll(/(?<![=\-])>([^<>{}]+)</g)) {
+    const text = m[1] ?? "";
+    if (/[;=()`]|&&|\|\||=>/.test(text)) continue;
+    push((m.index ?? 0) + 1 + (text.length - text.trimStart().length), text, "jsx-text");
+  }
+
+  const props = TEXT_PROPS.map((p) => p.replace("-", "\\-")).join("|");
+  for (const m of code.matchAll(
+    new RegExp(
+      `(?<![\\w-])(?:${props})=(?:"([^"]*)"|'([^']*)'|\\{\\s*["'\`]([^"'\`]*)["'\`]\\s*\\})`,
+      "g",
+    ),
+  ))
+    push(m.index ?? 0, m[1] ?? m[2] ?? m[3] ?? "", "attribute");
+
+  const keys = TEXT_KEYS.join("|");
+  for (const m of code.matchAll(
+    new RegExp(`(?<![\\w.])(?:${keys})\\s*:\\s*(?:"([^"]*)"|'([^']*)'|\`([^\`$]*)\`)`, "g"),
+  ))
+    push(m.index ?? 0, m[1] ?? m[2] ?? m[3] ?? "", "option");
+
+  return found.sort((a, b) => a.line - b.line);
+}
+
+/** Keys passed as string literals to `t("…")` / `<T k="…">` in a source file. */
+export function usedKeys(source: string): string[] {
+  const keys = new Set<string>();
+  for (const m of source.matchAll(/(?<![\w.])t\(\s*["']([\w.-]+)["']|<T\s+k=["']([\w.-]+)["']/g))
+    keys.add((m[1] ?? m[2]) as string);
+  return [...keys].sort();
+}

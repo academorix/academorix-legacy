@@ -1,3 +1,4 @@
+import { roleCan } from "@academorix/iam";
 /**
  * The fixture adapter's Commerce module: wallet (double-entry ledger + credit grants),
  * saved cards, orders, split payments, refunds with approval + credit notes, kit
@@ -23,7 +24,6 @@ import {
   caseTransitionBlocker,
   checkRefundAmount,
   checkWalletAdjustment,
-  commerceCan,
   computeTax,
   creditExpiryEntries,
   creditGrantEntries,
@@ -161,8 +161,11 @@ import type {
 } from "../commerce";
 import { ApiError } from "../errors";
 import type { World } from "./world";
+import { auditSnapshot, type RecordAudit } from "./audit";
 
 export interface CommerceModuleContext {
+  /** Records an audit event for a write (see fixtures/audit.ts). Optional so modules test alone. */
+  recordAudit?: RecordAudit;
   world: World;
   now: () => Date;
   currentUser: () => User;
@@ -171,41 +174,15 @@ export interface CommerceModuleContext {
   childIds: (u: User) => Set<string>;
   /** The notification center's `emit` (late-bound); commerce only emits intents. */
   emit: (intent: NotificationIntent) => void;
+  /**
+   * The account's business entities — the settings module's store, shared by reference so
+   * `invoicingEntityFor` always sees the current entities (one store, no mirror).
+   */
+  entities: BusinessEntity[];
 }
 
 const DAY = 86_400_000;
 const MAX_BULK = 200;
-
-/**
- * Business entities, mirrored from the console's settings fixture (same ids) until the
- * entity store moves behind the API. `invoicingEntityFor` resolves them per scope.
- */
-const SEED_ENTITIES: BusinessEntity[] = [
-  {
-    id: "ent_elite_llc",
-    accountId: "acc_elite",
-    legalName: "Elite Sports Academy LLC",
-    country: "AE",
-    type: "company",
-    vatNumber: "100234567800003",
-    crNumber: "CN-2231456",
-    address: "Al Wasl Rd, Dubai",
-    status: "active",
-    assignedScopeIds: ["scp_org_sport"],
-  },
-  {
-    id: "ent_aquatics_ksa",
-    accountId: "acc_elite",
-    legalName: "Elite Aquatics Arabia Co.",
-    country: "SA",
-    type: "company",
-    vatNumber: null,
-    crNumber: "1010987654",
-    address: "King Fahd Rd, Riyadh",
-    status: "active",
-    assignedScopeIds: ["scp_org_aquatics"],
-  },
-];
 
 export function commerceModule(ctx: CommerceModuleContext) {
   const { world, now, currentUser, run, idempotent } = ctx;
@@ -217,6 +194,18 @@ export function commerceModule(ctx: CommerceModuleContext) {
   const bad = (why: string) => new ApiError("failed_precondition", why);
   const invalid = (why: string) => new ApiError("invalid_argument", why);
   const notFound = (what: string) => new ApiError("not_found", `${what} not found`);
+  // --- audit: money writes are recorded with the financial retention class ---------
+  const audit = (input: Parameters<RecordAudit>[0]) => void ctx.recordAudit?.(input);
+  const auditRefundTarget = (r: Refund) => ({
+    type: "refund" as const,
+    id: r.id,
+    label: null,
+    parent: r.orderId
+      ? { type: "order" as const, id: r.orderId }
+      : r.invoiceId
+        ? { type: "invoice" as const, id: r.invoiceId }
+        : null,
+  });
   const money = (amountMinor: number, currency: string): Money => ({ amountMinor, currency });
   const reporting = world.tenant.reportingCurrency;
   let seq = 0;
@@ -224,7 +213,7 @@ export function commerceModule(ctx: CommerceModuleContext) {
     `${prefix}_${(++seq).toString(36).padStart(4, "0")}` as `${P}_${string}`;
 
   // --- state ------------------------------------------------------------------------------------
-  const entities: BusinessEntity[] = structuredClone(SEED_ENTITIES);
+  const { entities } = ctx;
   const zatca = new Map<string, ZatcaProfile>([
     [
       "ent_aquatics_ksa",
@@ -305,7 +294,7 @@ export function commerceModule(ctx: CommerceModuleContext) {
     const r = world.consoleRoles.get(u.id) ?? null;
     return r && (CONSOLE_ROLES as readonly string[]).includes(r) ? r : null;
   };
-  const can = (u: User, p: CommercePermission) => commerceCan(roleOf(u), p);
+  const can = (u: User, p: CommercePermission) => roleCan(roleOf(u), p);
   const need = (u: User, p: CommercePermission, what: string) => {
     if (!roleOf(u)) throw new ApiError("permission_denied", "This account has no console access");
     if (!can(u, p)) throw new ApiError("permission_denied", `Your role can't ${what}`);
@@ -2434,6 +2423,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
         need(u, "orders.manage", "create orders");
         userOr404(input.payerUserId);
         const o = createOrderCore(input, u.id, nowIso());
+        audit({
+          action: "order.created",
+          target: { type: "order", id: o.id, label: o.number },
+          after: { number: o.number, status: o.status, payerUserId: o.payerUserId, total: o.total },
+          idempotencyKey: input.idempotencyKey,
+        });
         if (input.submit)
           emit(
             orderUpdatedIntent({
@@ -2529,6 +2524,13 @@ export function commerceModule(ctx: CommerceModuleContext) {
         if (input.orderId) orderOr404(u, input.orderId);
         if (!input.note.trim()) throw invalid("Add a note for the audit log");
         const r = createRefundCore({ ...input, by: u.id, requestedBy: "staff", at: nowIso() });
+        audit({
+          action: "refund.issued",
+          target: auditRefundTarget(r),
+          after: { amount: r.amount, destination: r.destination, reason: r.reason, status: r.status },
+          reason: input.note,
+          idempotencyKey: input.idempotencyKey,
+        });
         return refundView(r, u);
       }),
 
@@ -2542,7 +2544,16 @@ export function commerceModule(ctx: CommerceModuleContext) {
         return bulk(input.refundIds, (id) => {
           const r = refunds.find((x) => x.id === id);
           if (!r) throw notFound("Refund");
+          const before = { status: r.status };
           decideRefundCore(r, input.approve, u, input.note?.trim() || null, nowIso());
+          audit({
+            action: "refund.decided",
+            target: auditRefundTarget(r),
+            before,
+            after: { status: r.status },
+            reason: input.note?.trim() || null,
+            idempotencyKey: input.idempotencyKey,
+          });
         });
       }),
 
@@ -2969,6 +2980,13 @@ export function commerceModule(ctx: CommerceModuleContext) {
         }
         const t = txns.at(-1)!;
         const g = grants.find((x) => x.id === t.ref?.grantId);
+        audit({
+          action: "wallet.adjusted",
+          target: { type: "wallet", id: input.payerUserId, label: nameOf(input.payerUserId) },
+          after: { amount: money(input.amountMinor, cur), source: input.source, expiresOn: g?.expiresOn ?? null },
+          reason: input.reason,
+          idempotencyKey: input.idempotencyKey,
+        });
         return {
           id: t.id,
           at,
@@ -3035,7 +3053,16 @@ export function commerceModule(ctx: CommerceModuleContext) {
         if (id) {
           const d = discounts.find((x) => x.id === id);
           if (!d) throw notFound("Discount");
+          const before = auditSnapshot(d);
           Object.assign(d, clean);
+          audit({
+            action: "discount.saved",
+            target: { type: "discount", id: d.id, label: d.code ?? d.name },
+            before,
+            after: d,
+            ignore: ["redemptions"],
+            idempotencyKey: input.idempotencyKey,
+          });
           return d;
         }
         const d: Discount = {
@@ -3045,6 +3072,14 @@ export function commerceModule(ctx: CommerceModuleContext) {
           createdAt: nowIso(),
         };
         discounts.push(d);
+        audit({
+          action: "discount.saved",
+          target: { type: "discount", id: d.id, label: d.code ?? d.name },
+          before: null,
+          after: d,
+          ignore: ["redemptions", "createdAt"],
+          idempotencyKey: input.idempotencyKey,
+        });
         return d;
       }),
 
@@ -3211,12 +3246,20 @@ export function commerceModule(ctx: CommerceModuleContext) {
         )
           errs.push({ field: "makeUpCreditExpiryDays", message: "7–730 days, or never" });
         if (errs.length) throw new ApiError("invalid_argument", errs[0]!.message, errs);
+        const settingsBefore = auditSnapshot(settings);
         Object.assign(settings, structuredClone(p));
         if (p.refundApprovalThreshold)
           settings.refundApprovalThreshold = money(
             p.refundApprovalThreshold.amountMinor,
             reporting,
           );
+        audit({
+          action: "settings.updated",
+          target: { type: "settings", id: "billing", label: "Billing & invoicing" },
+          before: settingsBefore,
+          after: settings,
+          idempotencyKey: input.idempotencyKey,
+        });
         return settingsView(u);
       }),
 

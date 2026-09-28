@@ -1,12 +1,16 @@
 import type { AdminSeasonRow, AdminStructure } from "@academorix/api";
-import { defaultAgeRule, REGISTRY_SPORTS, sport, type SportKey } from "@academorix/domain";
+import { defaultAgeRule, REGISTRY_SPORTS, sport, type ScopeNode, type SportKey } from "@academorix/domain";
 import { Plus, TrashBin } from "@gravity-ui/icons";
+import { branchForm } from "@academorix/forms/schemas";
 import { Button } from "@heroui/react";
 
 import { Field } from "../crud/resource-form";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { SportTag } from "../programme";
-import { defineCreateFlow, type StepRenderProps } from "./types";
+import { defineCreateFlow, stepFields, type StepRenderProps } from "./types";
+
+/** Seasons and branches sit under an organization node of the scope tree (ScopePicker). */
+const isOrganization = (n: ScopeNode) => n.type === "organization";
 
 /*
  * M1 — Structure & Seasons create flows (live: they write through Refine's data
@@ -372,9 +376,9 @@ export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
         {
           name: "organizationScopeId",
           label: "Organization",
-          kind: "select",
+          kind: "scope",
           required: true,
-          options: d.organizations.map((o) => ({ id: o.scopeId, label: o.name })),
+          allow: isOrganization,
         },
         { name: "name", label: "Name", kind: "text", required: true, placeholder: "2027/28" },
         { name: "startsOn", label: "Starts on", kind: "date", required: true },
@@ -490,56 +494,22 @@ export const branchFlow = defineCreateFlow<BranchFlowValues, AdminStructure>({
     capacity: null,
     facilities: "",
   }),
+  // Fields and rules come from @academorix/forms' `branchForm` (zod schema + coded fields);
+  // CreateFlow still paces, renders and reviews them exactly as before.
   steps: [
     {
       id: "details",
       title: "Details",
-      fields: (s) => [
-        {
-          name: "name",
-          label: "Name",
-          kind: "text",
-          required: true,
-          placeholder: "Riyadh Aquatics Club",
-          wide: true,
-        },
-        {
-          name: "organizationScopeId",
-          label: "Organization",
-          kind: "select",
-          required: true,
-          options: s.organizations.map((o) => ({
-            id: o.organization.scopeId,
-            label: o.organization.name,
-          })),
-          // A level with one node is hidden (the default organization is preselected).
-          hidden: () => s.organizations.length <= 1,
-        },
-        { name: "city", label: "City", kind: "text", required: true },
-        {
-          name: "address",
-          label: "Address",
-          kind: "text",
-          placeholder: "Street, building",
-          wide: true,
-        },
-      ],
+      fields: (s) => stepFields(branchForm, "details", s),
+      validate: (v, s) => branchForm.validateStep("details", v, s),
     },
     {
       id: "region",
       title: "Region & currency",
       description:
         "The region decides the currency, VAT and time zone the branch bills and schedules in.",
-      fields: (s) => [
-        {
-          name: "regionId",
-          label: "Region",
-          kind: "select",
-          required: true,
-          wide: true,
-          options: s.regions.map((r) => ({ id: r.id, label: `${r.name} (${r.currency})` })),
-        },
-      ],
+      fields: (s) => stepFields(branchForm, "region", s),
+      validate: (v, s) => branchForm.validateStep("region", v, s),
       render: ({ values, data }) => {
         const r = data.regions.find((x) => x.id === values.regionId);
         return r ? (
@@ -562,28 +532,8 @@ export const branchFlow = defineCreateFlow<BranchFlowValues, AdminStructure>({
     {
       id: "sports",
       title: "Sports & facilities",
-      fields: () => [
-        {
-          name: "sports",
-          label: "Sports offered",
-          kind: "multiselect",
-          required: true,
-          options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
-        },
-        {
-          name: "capacity",
-          label: "Capacity (athletes)",
-          kind: "number",
-          min: 1,
-          description: "Empty = not tracked.",
-        },
-        {
-          name: "facilities",
-          label: "Facilities (one per line)",
-          kind: "textarea",
-          placeholder: "25m pool (6 lanes)\nChanging rooms",
-        },
-      ],
+      fields: (s) => stepFields(branchForm, "sports", s),
+      validate: (v, s) => branchForm.validateStep("sports", v, s),
     },
   ],
 });

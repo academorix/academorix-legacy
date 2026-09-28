@@ -14,9 +14,12 @@ import {
 } from "@heroui/react";
 import { useRef, useState, type FormEvent } from "react";
 
+import { submitForm } from "@/lib/forms/submit";
+
 import type { AiWaitlistSection } from "@/lib/marketing/content";
 
 import { Display } from "../display";
+import { FormAlert, Honeypot } from "../honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -45,14 +48,17 @@ function validate(v: Values): Errors {
 const fieldCls = "flex flex-col gap-1.5";
 
 /**
- * "Join the waitlist" form. Client-side validation only: nothing is sent anywhere, and the
- * success state says so. Its submit button is the one volt action in this view.
+ * "Join the waitlist" form. Validated here for inline errors, then posted to
+ * `/api/forms/waitlist` (same schema server-side, emailed to the team). Its submit button is the one volt action in this view.
  */
 export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
   const [done, setDone] = useState<Values | null>(null);
+  const [pending, setPending] = useState(false);
+  const [alert, setAlert] = useState<string | null>(null);
+  const [trap, setTrap] = useState("");
   const successRef = useRef<HTMLDivElement>(null);
 
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
@@ -61,18 +67,33 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
     if (submitted) setErrors(validate(next));
   };
 
-  const onSubmit = (ev: FormEvent<HTMLFormElement>) => {
+  const focusFirst = (form: HTMLFormElement, e: Errors) => {
+    const first = Object.keys(e)[0];
+    if (!first) return false;
+    form
+      .querySelector<HTMLElement>(
+        `[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] label`,
+      )
+      ?.focus();
+    return true;
+  };
+
+  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
+    const form = ev.currentTarget;
     setSubmitted(true);
+    setAlert(null);
     const e = validate(values);
     setErrors(e);
-    const first = Object.keys(e)[0];
-    if (first) {
-      ev.currentTarget
-        .querySelector<HTMLElement>(
-          `[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] label`,
-        )
-        ?.focus();
+    if (focusFirst(form, e)) return;
+    setPending(true);
+    const res = await submitForm("waitlist", { ...values, website: trap });
+    setPending(false);
+    if (!res.ok) {
+      const server = (res.errors ?? {}) as Errors;
+      setErrors(server);
+      setAlert(res.message);
+      focusFirst(form, server);
       return;
     }
     setDone(values);
@@ -101,7 +122,6 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
           We&apos;ll email <strong className="text-foreground">{done.email.trim()}</strong> when
           previews open. You picked: {picked.join(", ")}.
         </p>
-        <p className="type-caption text-muted">Preview only: nothing was sent.</p>
         <Button
           className="self-start rounded-(--radius)"
           variant="ghost"
@@ -122,10 +142,12 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
 
   return (
     <Form
-      className="flex flex-col gap-6 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:p-8"
+      className="relative flex flex-col gap-6 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:p-8"
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
+      <Honeypot value={trap} onChange={setTrap} />
+      <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0
           ? `${errorCount} ${errorCount === 1 ? "field needs" : "fields need"} attention.`
@@ -251,10 +273,11 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="type-caption text-muted">
-          All fields are required. Preview only: nothing is sent yet.
+          All fields are required.
         </p>
         <Button
           className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]"
+          isPending={pending}
           size="lg"
           type="submit"
         >

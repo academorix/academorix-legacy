@@ -44,6 +44,7 @@ import {
 import { CreateFlow } from "../flows/create-flow";
 import { defineCreateFlow } from "../flows/types";
 import { formatDate, formatTime, percent } from "../format";
+import { HistoryTab as AuditHistory } from "../audit";
 import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
@@ -640,27 +641,16 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
   );
 }
 
-// --- history (placeholder) -----------------------------------------------------------------------
+// --- history ---------------------------------------------------------------------------------------
 
 function HistoryTab({ detail: d }: { detail: AdminAthleteDetail }) {
   return (
     <div className="space-y-4">
-      <TabHeader title="History">Who changed what, and when.</TabHeader>
-      <p className="type-small rounded-md bg-surface-secondary px-3 py-3 text-muted">
-        A field-by-field change history arrives with the audit log. Until then, lifecycle changes
-        are on the timeline and consent decisions on the Consents tab.
-      </p>
-      {d.lastStatusChange ? (
-        <DrawerFacts
-          items={[
-            {
-              label: "Last status change",
-              value: `${STATUS_ACTION_PAST[d.lastStatusChange.action]} · ${d.lastStatusChange.byName} · ${formatDate(d.lastStatusChange.at.slice(0, 10))}`,
-              wide: true,
-            },
-          ]}
-        />
-      ) : null}
+      <TabHeader title="History">
+        Who changed what, and when — this athlete&apos;s profile, guardians, consents, documents,
+        medical card and invoices, from the audit log.
+      </TabHeader>
+      <AuditHistory id={d.athlete.id} targetType="athlete" />
     </div>
   );
 }

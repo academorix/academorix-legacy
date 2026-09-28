@@ -1,3 +1,4 @@
+import { Trackable, useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useFamily, useInvoice, usePayInvoice } from "@academorix/api/react";
 import { formatMoney, type Id } from "@academorix/domain";
@@ -23,6 +24,7 @@ export default function PayInvoice() {
   const invoice = useInvoice(invoiceId);
   const family = useFamily();
   const pay = usePayInvoice();
+  const track = useTrack();
   const { toast } = useToast();
   const methods = family.data?.paymentMethods ?? [];
   const [methodId, setMethodId] = useState("");
@@ -41,6 +43,12 @@ export default function PayInvoice() {
     if (!method) return;
     try {
       await pay.mutateAsync({ invoiceId: inv.id, paymentMethodId: method.id });
+      track("invoice_paid", {
+        invoice_id: inv.id,
+        currency: inv.amountDue.currency,
+        amount_minor: inv.amountDue.amountMinor,
+        method: method.brand === "apple_pay" || method.brand === "google_pay" ? method.brand : "card",
+      });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
@@ -88,17 +96,19 @@ export default function PayInvoice() {
           ))}
         </RadioButtonGroup>
       )}
-      <Button
-        size="lg"
-        isDisabled={!method || pay.isPending}
-        onPress={() => void submit()}
-        accessibilityLabel={`Pay ${amount}`}
-      >
-        {pay.isPending ? <Spinner size="sm" color="default" /> : null}
-        <Button.Label className="font-body-semibold">
-          {pay.isPending ? "Paying…" : `Pay ${amount}`}
-        </Button.Label>
-      </Button>
+      <Trackable props={{ target: "pay.invoice", area: "pay_sheet" }}>
+        <Button
+          size="lg"
+          isDisabled={!method || pay.isPending}
+          onPress={() => void submit()}
+          accessibilityLabel={`Pay ${amount}`}
+        >
+          {pay.isPending ? <Spinner size="sm" color="default" /> : null}
+          <Button.Label className="font-body-semibold">
+            {pay.isPending ? "Paying…" : `Pay ${amount}`}
+          </Button.Label>
+        </Button>
+      </Trackable>
     </ScrollView>
   );
 }

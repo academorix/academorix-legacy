@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useBlocker } from "react-router";
 
-import type { SettingsValues } from "@/lib/fixture-settings";
+import type { SettingsValues } from "@academorix/api";
 
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { Field } from "../crud/resource-form";

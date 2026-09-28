@@ -56,16 +56,23 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
     "plans",
     "pricingPlan",
     [
-      str("id", { required: true, description: "Stable id: /demo?plan=<id>, referenced by other sections." }),
+      str("id", {
+        required: true,
+        description: "Stable id: /demo?plan=<id>, referenced by other sections.",
+      }),
       str("name", { required: true }),
       str("forWho", { required: true }),
-      typed("monthly", "priceTable", { description: "Per month, billed monthly. Empty = priced with the academy." }),
+      typed("monthly", "priceTable", {
+        description: "Per month, billed monthly. Empty = priced with the academy.",
+      }),
       str("limits", { required: true }),
       num("maxAthletes", { integer: true, min: 1, description: "Empty = no limit." }),
       num("includedBranches", { integer: true, min: 1, description: "Empty = unlimited." }),
       strList("features", { required: true }),
       typed("cta", "linkRef", { required: true }),
-      bool("featured", { description: 'The one "Most popular" plan: its CTA is the page\'s one volt action.' }),
+      bool("featured", {
+        description: 'The one "Most popular" plan: its CTA is the page\'s one volt action.',
+      }),
       str("badge"),
     ],
     { required: true, preview: { select: { title: "name", subtitle: "limits" } } },
@@ -77,18 +84,28 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
 export const pricingEstimator = defineSection("pricingEstimator", "Pricing estimator", [
   range("athletes"),
   range("branches"),
-  str("extraBranchAddOn", { required: true, description: "Add-on id (in pricingAddOns) that prices extra branches." }),
+  str("extraBranchAddOn", {
+    required: true,
+    description: "Add-on id (in pricingAddOns) that prices extra branches.",
+  }),
   text("note", { required: true }),
   obj(
     "overLimit",
-    [str("title", { required: true }), text("body", { required: true }), typed("cta", "linkRef", { required: true })],
+    [
+      str("title", { required: true }),
+      text("body", { required: true }),
+      typed("cta", "linkRef", { required: true }),
+    ],
     { required: true },
   ),
   typed("cta", "linkRef"),
 ]);
 
 export const pricingComparison = defineSection("pricingComparison", "Pricing comparison", [
-  strList("planIds", { required: true, description: "Plan ids in column order (from pricingPlans)." }),
+  strList("planIds", {
+    required: true,
+    description: "Plan ids in column order (from pricingPlans).",
+  }),
   objList(
     "groups",
     "pricingComparisonGroup",
@@ -123,7 +140,9 @@ export const pricingAddOns = defineSection("pricingAddOns", "Pricing add-ons", [
       str("id", { required: true }),
       str("name", { required: true }),
       text("body", { required: true }),
-      typed("price", "priceTable", { description: "Per unit. Empty = not priced (e.g. coming soon)." }),
+      typed("price", "priceTable", {
+        description: "Per unit. Empty = not priced (e.g. coming soon).",
+      }),
       str("unit", { description: 'e.g. "per branch / month".' }),
       str("badge"),
       pictogramField(),
@@ -145,5 +164,10 @@ export const pricingEnterprise = defineSection(
   { requireTitle: true },
 );
 
-export const PRICING_SECTIONS = [pricingPlans, pricingEstimator, pricingComparison, pricingAddOns, pricingEnterprise];
-
+export const PRICING_SECTIONS = [
+  pricingPlans,
+  pricingEstimator,
+  pricingComparison,
+  pricingAddOns,
+  pricingEnterprise,
+];

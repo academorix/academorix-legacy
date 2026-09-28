@@ -111,3 +111,26 @@ body {
 @utility type-caption {
   font: var(--caption);
 }
+
+/*
+ * Arabic (`/ar`, `<html lang="ar" dir="rtl">`): the brand's Arabic families — Tajawal for text,
+ * Changa for display, IBM Plex Sans Arabic for endorse — with the Latin faces behind them for
+ * brand names and numerals. Arabic display is never uppercased or italicised (no case, and a
+ * slanted Arabic face is a synthesised oblique).
+ */
+:root:lang(ar) {
+  --font-sans: var(--font-tajawal), var(--font-barlow), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display: var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-endorse: var(--font-plex-arabic), var(--font-geist), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic: var(--font-tajawal), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-arabic-display: var(--font-changa), var(--font-tajawal), system-ui, sans-serif;
+  --font-endorse-arabic: var(--font-plex-arabic), system-ui, sans-serif;
+}
+:lang(ar) .type-display-xl,
+:lang(ar) .type-display,
+:lang(ar) .type-title {
+  font-style: normal;
+  text-transform: none;
+  letter-spacing: 0;
+  line-height: 1.3;
+}

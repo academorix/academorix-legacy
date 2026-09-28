@@ -20,6 +20,7 @@ import {
   defineCreateFlow,
   type BranchFlowValues,
 } from "@/components/dashboard/flows";
+import { HistoryTab } from "@/components/dashboard/audit";
 import { LEVEL_LABEL } from "@/components/dashboard/labels";
 import { SportTag } from "@/components/dashboard/programme";
 import { useStructure, type BranchRecord } from "@/components/dashboard/refine";
@@ -209,6 +210,9 @@ function BranchDetail({ id }: { id: string | undefined }) {
             ) : (
               <p className="type-small text-muted">No {t.teams.toLowerCase()} yet.</p>
             )}
+          </DrawerSection>
+          <DrawerSection title="History">
+            <HistoryTab id={b.scopeId} limit={8} targetType="branch" />
           </DrawerSection>
         </div>
       </ResourceDrawer>

@@ -1,0 +1,46 @@
+{
+  "name": "@academorix/i18n",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Academorix i18n: defineLocales, ICU messages with typed keys, region-aware number/money/date/relative formatting (optional Hijri), RTL helpers, tenant label overrides, a pseudo-locale, React bindings (web + native) and a catalog/hard-coded-string check.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.ts",
+    "./native": "./src/native/index.ts",
+    "./check": "./src/check/check.ts",
+    "./definitions": "./definitions/index.ts",
+    "./locales/en.json": "./locales/en.json",
+    "./locales/ar.json": "./locales/ar.json"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "node scripts/check.mjs",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "dependencies": {
+    "@academorix/domain": "workspace:^",
+    "@formatjs/icu-messageformat-parser": "3.5.20",
+    "intl-messageformat": "12.1.2"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-native": "*"
+  },
+  "peerDependenciesMeta": {
+    "react-native": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.18",
+    "react": "19.2.3",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
+  }
+}

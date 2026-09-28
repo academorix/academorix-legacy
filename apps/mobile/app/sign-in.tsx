@@ -1,5 +1,5 @@
-import { isApiError } from "@academorix/api";
 import { useDemoAccounts } from "@academorix/api/react";
+import { isIdentityError } from "@academorix/identity";
 import {
   Button,
   FieldError,
@@ -25,8 +25,9 @@ import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
 
 /**
- * Sign-in. The fixture adapter signs in by email only; the Better Auth
- * adapter adds magic link / passkey here without changing the rest of the app.
+ * Sign-in, through `@academorix/identity`. The fixture adapter signs in by email only
+ * (`signInDemo`); the Better Auth adapter adds magic link / passkey here without changing the
+ * rest of the app.
  */
 export default function SignIn() {
   const { signIn } = useSession();
@@ -42,9 +43,11 @@ export default function SignIn() {
       await signIn(address);
     } catch (e) {
       setError(
-        isApiError(e, "unauthenticated")
+        isIdentityError(e, "invalid_credentials")
           ? "We couldn't find an account with that email."
-          : "Something went wrong. Try again.",
+          : isIdentityError(e, "console_only")
+            ? "This account uses the Academorix web dashboard."
+            : "Something went wrong. Try again.",
       );
     } finally {
       setPending(null);

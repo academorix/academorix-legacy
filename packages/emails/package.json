@@ -11,7 +11,10 @@
   "scripts": {
     "preview": "email dev --dir src/emails --port 3300",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

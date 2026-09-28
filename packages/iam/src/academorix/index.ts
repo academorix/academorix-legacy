@@ -1,0 +1,178 @@
+import type { Me, Role as DomainRole } from "@academorix/domain";
+
+import type { Grant as CoreGrant } from "../core/grants";
+import { createIam, type EvalOptions } from "../core/iam";
+import { createIamAccessControl, type IamAccessControl } from "../refine/access-control";
+import {
+  ACADEMORIX_CONDITIONS,
+  type AcademorixCondition,
+  type AcademorixSubject,
+} from "./conditions";
+import { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
+import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
+import { ACADEMORIX_ROLES, CONSOLE_ROLE_KEYS, type AcademorixRole } from "./roles";
+
+/*
+ * Academorix's bound iam: the catalog, the roles and the conditions in one evaluator, plus
+ * the glue from today's session model (`Me`, domain `Role`) to grants and subjects.
+ */
+
+export const academorixIam = createIam({
+  permissions: ACADEMORIX_PERMISSIONS,
+  roles: ACADEMORIX_ROLES,
+  conditions: ACADEMORIX_CONDITIONS,
+});
+
+export type AcademorixGrant = CoreGrant<AcademorixRole, AcademorixPermission, AcademorixCondition>;
+export type ConsoleRoleKey = (typeof CONSOLE_ROLE_KEYS)[number];
+
+/** Domain role names → iam role keys (`parent_guardian` is `guardian` here). */
+export function fromDomainRole(role: DomainRole | string): AcademorixRole | null {
+  const key = role === "parent_guardian" ? "guardian" : role;
+  return academorixIam.isRole(key) ? key : null;
+}
+
+/** Whether a (domain or iam) role holds a permission unconditionally. */
+export function roleCan(
+  role: DomainRole | string | null | undefined,
+  permission: AcademorixPermission,
+) {
+  return academorixIam.roleCan(role ? fromDomainRole(role) : null, permission);
+}
+
+/** Console roles holding a permission unconditionally, in console-role order. */
+export function consoleRolesWith(permission: AcademorixPermission): ConsoleRoleKey[] {
+  return academorixIam.rolesWith(permission, { among: CONSOLE_ROLE_KEYS }) as ConsoleRoleKey[];
+}
+
+/** `resolvePermissions(grants, scopePath)` for Academorix grants. */
+export function resolvePermissions(
+  grants: readonly AcademorixGrant[],
+  scopePath: string | null,
+  opts?: EvalOptions & { subjectId?: string },
+) {
+  return academorixIam.resolvePermissions(grants, scopePath, opts);
+}
+
+/** `check(subject, relation, object)` against a set of grants. */
+export function check(
+  grants: readonly AcademorixGrant[],
+  subject: AcademorixSubject,
+  relation: AcademorixPermission,
+  object: Parameters<typeof academorixIam.check>[3],
+  opts?: EvalOptions,
+) {
+  return academorixIam.check(grants, subject, relation, object, opts);
+}
+
+/** The explained decision behind `check` (the console's "Explain access" drawer). */
+export function explain(
+  grants: readonly AcademorixGrant[],
+  subject: AcademorixSubject,
+  relation: AcademorixPermission,
+  object: Parameters<typeof academorixIam.explain>[3],
+  opts?: EvalOptions,
+) {
+  return academorixIam.explain(grants, subject, relation, object, opts);
+}
+
+type MeLike = Pick<Me, "user" | "grants" | "consoleRole"> & Partial<Pick<Me, "athleteId">>;
+
+/**
+ * The session's grants as iam grants: every scoped grant on `Me`, plus the console role
+ * (tenant-wide) when `Me.grants` doesn't already carry it. Expired grants stay in the list
+ * — iam skips them and the Access UI can show them.
+ */
+export function grantsFromMe(me: MeLike | null): AcademorixGrant[] {
+  if (!me) return [];
+  const out: AcademorixGrant[] = [];
+  me.grants.forEach((g, i) => {
+    const role = fromDomainRole(g.role);
+    if (role)
+      out.push({
+        id: `me_${i}`,
+        subjectId: me.user.id,
+        role,
+        scopePath: g.scopePath,
+        expiresAt: g.expiresAt,
+      });
+  });
+  const console = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
+  if (console && !out.some((g) => g.role === console)) {
+    const root = me.grants.map((g) => g.scopePath.split(".")[0]!).find(Boolean) ?? "root";
+    out.push({ id: "me_console", subjectId: me.user.id, role: console, scopePath: root });
+  }
+  return out;
+}
+
+/** The caller as an iam subject (relationship sets come from the server's read models). */
+export function subjectFromMe(
+  me: Pick<Me, "user"> & Partial<Pick<Me, "athleteId">>,
+  relations: Pick<AcademorixSubject, "teamIds" | "childIds"> = {},
+): AcademorixSubject {
+  return { id: me.user.id, athleteId: me.athleteId ?? null, ...relations };
+}
+
+/**
+ * The console's Refine access control: the session's grants, checked anywhere-in-scope
+ * (list-level buttons), with the console's copy. `moduleLater("M4")` → "Available in M4".
+ */
+export function createConsoleAccessControl(opts: {
+  getMe: () => MeLike | null;
+  moduleLater: (module: string) => string;
+  /** The active scope, if any (null / absent = anywhere the caller holds a grant). */
+  getScopePath?: () => string | null;
+  now?: () => Date;
+}): IamAccessControl {
+  return createIamAccessControl({
+    iam: academorixIam,
+    resources: CONSOLE_RESOURCE_POLICIES,
+    gate: "console.access",
+    audience: CONSOLE_ROLE_KEYS,
+    messages: consoleAccessMessages(opts.moduleLater),
+    context: () => {
+      const me = opts.getMe();
+      if (!me?.consoleRole) return null;
+      return {
+        subject: subjectFromMe(me),
+        grants: grantsFromMe(me),
+        scopePath: opts.getScopePath?.() ?? null,
+        ...(opts.now ? { now: opts.now() } : {}),
+      };
+    },
+  });
+}
+
+/**
+ * A `PermissionCheck` for `@academorix/tenancy`'s TenantProvider: `useCan(permission, scope)`
+ * asks iam at the scope's path, or anywhere-in-scope for "All". Unknown keys answer false.
+ */
+export function tenancyPermissionCheck(
+  get: () => {
+    grants: readonly AcademorixGrant[];
+    subject: AcademorixSubject;
+    now?: Date;
+  } | null,
+) {
+  return (permission: string, scope: { path: string } | null): boolean => {
+    const ctx = get();
+    if (!ctx || !academorixIam.permissions.has(permission)) return false;
+    const auth = academorixIam.authorizer(ctx.grants, ctx.now ? { now: ctx.now } : {});
+    if (!scope) return auth.canAnywhere(ctx.subject, permission);
+    return auth.check(ctx.subject, permission, {
+      type: "scope",
+      id: scope.path,
+      scopePath: scope.path,
+    });
+  };
+}
+
+export {
+  ACADEMORIX_CONDITIONS,
+  type AcademorixCondition,
+  type AcademorixObject,
+  type AcademorixSubject,
+} from "./conditions";
+export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
+export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
+export { ACADEMORIX_ROLES, CONSOLE_ROLE_KEYS, STAFF_ROLE_KEYS, type AcademorixRole } from "./roles";

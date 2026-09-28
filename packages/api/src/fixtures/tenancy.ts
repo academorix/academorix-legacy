@@ -1,3 +1,4 @@
+import { roleCan } from "@academorix/iam";
 import {
   ACADEMORIX_SCOPE_PRESETS,
   ACADEMORIX_SCOPE_TYPES,
@@ -181,8 +182,6 @@ export interface TenancyModuleContext {
   };
 }
 
-const STRUCTURE_ROLES: readonly Role[] = ["owner", "admin"];
-
 export function tenancyModule(ctx: TenancyModuleContext) {
   const { world, currentUser, run, idempotent } = ctx;
   const t = world.tenancy;
@@ -201,10 +200,12 @@ export function tenancyModule(ctx: TenancyModuleContext) {
     const elite = t.tenants[0]!;
     const personas = ctx.elite.personas(u);
     const role = ctx.elite.consoleRole(u);
-    if (personas.length || role) out.push({ tenant: elite, personas, consoleRole: role, grants: ctx.elite.grants(u) });
+    if (personas.length || role)
+      out.push({ tenant: elite, personas, consoleRole: role, grants: ctx.elite.grants(u) });
     for (const m of t.memberships.filter((x) => x.userId === u.id)) {
       const tenant = t.tenants.find((x) => x.id === m.tenantId);
-      if (tenant) out.push({ tenant, personas: m.personas, consoleRole: m.consoleRole, grants: m.grants });
+      if (tenant)
+        out.push({ tenant, personas: m.personas, consoleRole: m.consoleRole, grants: m.grants });
     }
     return out;
   };
@@ -223,7 +224,8 @@ export function tenancyModule(ctx: TenancyModuleContext) {
   };
   const configOf = (tenantId: string): TenantScopeConfig =>
     t.scopeConfigs.get(tenantId) ?? { enabled: ACADEMORIX_SCOPE_TYPES.keys };
-  const levelsOf = (tenantId: string) => resolveScopeLevels(ACADEMORIX_SCOPE_TYPES, configOf(tenantId));
+  const levelsOf = (tenantId: string) =>
+    resolveScopeLevels(ACADEMORIX_SCOPE_TYPES, configOf(tenantId));
 
   const snapshot = (u: User): TenancySnapshot => {
     const m = activeOf(u);
@@ -256,7 +258,7 @@ export function tenancyModule(ctx: TenancyModuleContext) {
 
   const requireStructureAdmin = (u: User): Resolved => {
     const m = activeOf(u);
-    if (!m.consoleRole || !STRUCTURE_ROLES.includes(m.consoleRole))
+    if (!roleCan(m.consoleRole, "structure.edit"))
       throw new ApiError("permission_denied", "Only owners and admins can change the structure");
     return m;
   };
@@ -285,10 +287,19 @@ export function tenancyModule(ctx: TenancyModuleContext) {
     }
   };
 
-  const uniqueLabel = (tree: readonly ScopeNode[], parentPathValue: string, name: string, selfId?: string) => {
+  const uniqueLabel = (
+    tree: readonly ScopeNode[],
+    parentPathValue: string,
+    name: string,
+    selfId?: string,
+  ) => {
     const base = scopeLabelFromName(name);
     let label = base;
-    for (let i = 2; tree.some((x) => x.id !== selfId && x.path === `${parentPathValue}.${label}`); i++)
+    for (
+      let i = 2;
+      tree.some((x) => x.id !== selfId && x.path === `${parentPathValue}.${label}`);
+      i++
+    )
       label = `${base}_${i}`;
     return label;
   };
@@ -319,9 +330,17 @@ export function tenancyModule(ctx: TenancyModuleContext) {
         if (input.id) {
           const node = tree.find((n) => n.id === input.id);
           if (!node) throw new ApiError("not_found", "Scope not found");
-          if (node.type !== input.type) throw new ApiError("invalid_argument", "A node's level can't change — use the level migration");
+          if (node.type !== input.type)
+            throw new ApiError(
+              "invalid_argument",
+              "A node's level can't change — use the level migration",
+            );
           if (node.parentId !== input.parentId) {
-            const issue = checkScopePlacement(tree, levels, { type: node.type, parentId: input.parentId, nodeId: node.id });
+            const issue = checkScopePlacement(tree, levels, {
+              type: node.type,
+              parentId: input.parentId,
+              nodeId: node.id,
+            });
             if (issue) throw new ApiError("failed_precondition", issue.message);
             const parent = tree.find((n) => n.id === input.parentId)!;
             const label = uniqueLabel(tree, parent.path, pathLabels(node.path).at(-1)!, node.id);
@@ -335,12 +354,19 @@ export function tenancyModule(ctx: TenancyModuleContext) {
           return { ...node };
         }
 
-        const issue = checkScopePlacement(tree, levels, { type: input.type, parentId: input.parentId });
+        const issue = checkScopePlacement(tree, levels, {
+          type: input.type,
+          parentId: input.parentId,
+        });
         if (issue) throw new ApiError("failed_precondition", issue.message);
         const parent = tree.find((n) => n.id === input.parentId)!;
         const label = uniqueLabel(tree, parent.path, name);
         let id = `scp_${label}` as Id<"scope">;
-        for (let i = 2; tree.some((n) => n.id === id) || [...t.trees.values()].flat().some((n) => n.id === id); i++)
+        for (
+          let i = 2;
+          tree.some((n) => n.id === id) || [...t.trees.values()].flat().some((n) => n.id === id);
+          i++
+        )
           id = `scp_${label}_${i}` as Id<"scope">;
         const node: ScopeNode = {
           id,
@@ -384,31 +410,46 @@ export function tenancyModule(ctx: TenancyModuleContext) {
           nodes: tree,
           set: ACADEMORIX_SCOPE_TYPES,
           to: input.config,
-          newId: (type, parent, n) => `scp_${parent.path.replace(/\./g, "_")}_${type}_${n}` as Id<"scope">,
+          newId: (type, parent, n) =>
+            `scp_${parent.path.replace(/\./g, "_")}_${type}_${n}` as Id<"scope">,
           // "Main branch" under the academy; "Elite Sport region" under an organization.
           defaultName: (level, parent) =>
-            parent.parentId === null ? `Main ${level.label.toLowerCase()}` : `${parent.name} ${level.label.toLowerCase()}`,
+            parent.parentId === null
+              ? `Main ${level.label.toLowerCase()}`
+              : `${parent.name} ${level.label.toLowerCase()}`,
         });
         if (m.tenant.id === world.tenant.id) {
           // Records that can't re-home automatically block the change until they are moved.
           for (const r of preview.removed) {
             const seasons = world.seasons.filter((s) => s.organizationScopeId === r.node.id).length;
-            if (seasons) preview.blocked.push(`${r.node.name} owns ${seasons} season${seasons === 1 ? "" : "s"} — move them first.`);
+            if (seasons)
+              preview.blocked.push(
+                `${r.node.name} owns ${seasons} season${seasons === 1 ? "" : "s"} — move them first.`,
+              );
             if (world.branches.some((b) => b.scopeId === r.node.id))
-              preview.blocked.push(`${r.node.name} is a venue with teams and facilities — archive or move it first.`);
+              preview.blocked.push(
+                `${r.node.name} is a venue with teams and facilities — archive or move it first.`,
+              );
           }
         }
         if (input.dryRun) return { preview, applied: false, snapshot: snapshot(u) };
         if (preview.blocked.length) throw new ApiError("failed_precondition", preview.blocked[0]!);
         tree.splice(0, tree.length, ...preview.after);
         t.scopeConfigs.set(m.tenant.id, {
-          enabled: resolveScopeLevels(ACADEMORIX_SCOPE_TYPES, input.config).enabled.map((l) => l.key),
+          enabled: resolveScopeLevels(ACADEMORIX_SCOPE_TYPES, input.config).enabled.map(
+            (l) => l.key,
+          ),
           labels: input.config.labels,
         });
         if (m.tenant.id === world.tenant.id)
           for (const c of preview.created)
             if (c.type === "organization")
-              world.organizations.push({ scopeId: c.id, name: c.name, isDefault: false, brandColor: null });
+              world.organizations.push({
+                scopeId: c.id,
+                name: c.name,
+                isDefault: false,
+                brandColor: null,
+              });
         syncRecords(m.tenant.id);
         return { preview, applied: true, snapshot: snapshot(u) };
       }),
@@ -419,6 +460,11 @@ export function tenancyModule(ctx: TenancyModuleContext) {
     /** For `me()`: every membership and the session's active tenant id. */
     memberships: (u: User): TenantMembership[] => snapshot(u).memberships.slice(),
     activeTenantId: (u: User): Id<"tenant"> => activeOf(u).tenant.id,
+    /** The session's tenant and the caller's console role in it (settings, account). */
+    active: (u: User): { tenant: Tenant; consoleRole: Role | null } => {
+      const m = activeOf(u);
+      return { tenant: m.tenant, consoleRole: m.consoleRole };
+    },
     reset: (u: User) => active.delete(u.id),
   };
 }

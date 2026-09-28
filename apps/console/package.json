@@ -8,12 +8,22 @@
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build",
     "preview": "vite preview --port 3200 --strictPort",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
+    "preview:cf": "vite build && wrangler dev"
   },
   "dependencies": {
+    "@academorix/analytics": "workspace:^",
     "@academorix/api": "workspace:^",
+    "@academorix/audit": "workspace:^",
     "@academorix/brand": "workspace:^",
     "@academorix/domain": "workspace:^",
+    "@academorix/forms": "workspace:^",
+    "@academorix/i18n": "workspace:^",
+    "@academorix/iam": "workspace:^",
+    "@academorix/identity": "workspace:^",
     "@academorix/tenancy": "workspace:^",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
@@ -56,6 +66,7 @@
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vite": "^7.3.6",
-    "vite-plugin-pwa": "^1.3.0"
+    "vite-plugin-pwa": "^1.3.0",
+    "wrangler": "^4.143.0"
   }
 }

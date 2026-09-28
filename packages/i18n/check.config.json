@@ -1,0 +1,15 @@
+{
+  "$comment": "i18n check (scripts/check.mjs). shellFiles are repo-relative: the files that must read every user-facing string from the catalog. Add a file once it is fully adopted.",
+  "source": "locales/en.json",
+  "targets": ["locales/ar.json"],
+  "allowIdentical": ["nav.item.ai-overview"],
+  "allow": ["Academorix", "K", "⌘K", "—"],
+  "shellFiles": [
+    "apps/console/src/components/dashboard/shell.tsx",
+    "apps/console/src/components/dashboard/settings/settings-shell.tsx",
+    "apps/mobile/app/coach/_layout.tsx",
+    "apps/mobile/app/family/_layout.tsx",
+    "apps/mobile/app/athlete/_layout.tsx",
+    "apps/mobile/app/settings.tsx"
+  ]
+}

@@ -5,7 +5,7 @@ import type { SectionBase, Tone } from "@/lib/marketing/content";
 
 import { Display, Eyebrow } from "../display";
 
-const TONE: Record<Tone, string> = {
+export const TONE: Record<Tone, string> = {
   default: "",
   muted: "bg-surface-secondary/60",
   night: "dark bg-background text-foreground",

@@ -1,3 +1,4 @@
+import { useTrack } from "@academorix/analytics/native";
 import { isApiError } from "@academorix/api";
 import { useRespondRsvp } from "@academorix/api/react";
 import type { Id, RsvpStatus } from "@academorix/domain";
@@ -19,6 +20,7 @@ const DONE: Partial<Record<RsvpStatus, string>> = {
 export function useRsvpAction() {
   const m = useRespondRsvp();
   const { toast } = useToast();
+  const track = useTrack();
 
   const respond = useCallback(
     async (input: {
@@ -29,6 +31,8 @@ export function useRsvpAction() {
       note?: string;
       /** "You" wording for the athlete persona. */
       self?: boolean;
+      /** training / match / … — analytics only. */
+      eventKind?: string;
     }) => {
       try {
         await m.mutateAsync({
@@ -36,6 +40,12 @@ export function useRsvpAction() {
           athleteId: input.athleteId,
           status: input.status,
           ...(input.note ? { note: input.note } : {}),
+        });
+        track("rsvp_answered", {
+          event_id: input.eventId,
+          response: input.status === "confirmed" ? "going" : "not_going",
+          event_kind: input.eventKind ?? "unknown",
+          persona: input.self ? "athlete" : "family",
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         const verb = DONE[input.status] ?? "updated";
@@ -56,7 +66,7 @@ export function useRsvpAction() {
         return false;
       }
     },
-    [m, toast],
+    [m, toast, track],
   );
 
   return { respond, isPending: m.isPending, pendingVars: m.variables };

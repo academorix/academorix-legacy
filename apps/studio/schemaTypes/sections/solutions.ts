@@ -19,13 +19,21 @@ export const solutionHero = defineSection(
     text("body", { required: true }),
     ctaList("ctas", { required: true }),
     pictogramField("pictogram", { required: true }),
-    str("cardLabel", { required: true, description: 'Label on the pictogram card, e.g. "For coaches".' }),
-    objList("highlights", "highlight", [iconField("icon", { required: true }), str("text", { required: true })], {
+    str("cardLabel", {
       required: true,
-      min: 3,
-      max: 4,
-      preview: { select: { title: "text", subtitle: "icon" } },
+      description: 'Label on the pictogram card, e.g. "For coaches".',
     }),
+    objList(
+      "highlights",
+      "highlight",
+      [iconField("icon", { required: true }), str("text", { required: true })],
+      {
+        required: true,
+        min: 3,
+        max: 4,
+        preview: { select: { title: "text", subtitle: "icon" } },
+      },
+    ),
     str("note", { description: 'Small print under the actions, e.g. "Free for families".' }),
   ],
   { requireTitle: true },
@@ -34,10 +42,15 @@ export const solutionHero = defineSection(
 export const painOutcome = defineSection("painOutcome", "Pain → outcome", [
   str("beforeLabel", { required: true }),
   str("afterLabel", { required: true }),
-  objList("pairs", "painOutcomePair", [text("pain", { required: true }), text("outcome", { required: true })], {
-    required: true,
-    preview: { select: { title: "pain", subtitle: "outcome" } },
-  }),
+  objList(
+    "pairs",
+    "painOutcomePair",
+    [text("pain", { required: true }), text("outcome", { required: true })],
+    {
+      required: true,
+      preview: { select: { title: "pain", subtitle: "outcome" } },
+    },
+  ),
 ]);
 
 export const jobs = defineSection("jobs", "Jobs", [
@@ -61,9 +74,14 @@ export const jobs = defineSection("jobs", "Jobs", [
 ]);
 
 export const solutionSteps = defineSection("solutionSteps", "Getting-started steps", [
-  objList("items", "solutionStep", [str("title", { required: true }), text("body", { required: true })], {
-    required: true,
-  }),
+  objList(
+    "items",
+    "solutionStep",
+    [str("title", { required: true }), text("body", { required: true })],
+    {
+      required: true,
+    },
+  ),
   text("note"),
 ]);
 
@@ -71,7 +89,11 @@ export const procurement = defineSection("procurement", "Procurement", [
   objList(
     "items",
     "procurementItem",
-    [str("title", { required: true }), text("body", { required: true }), iconField("icon", { required: true })],
+    [
+      str("title", { required: true }),
+      text("body", { required: true }),
+      iconField("icon", { required: true }),
+    ],
     { required: true },
   ),
   obj("checklist", [str("heading", { required: true }), strList("items", { required: true })], {
@@ -94,4 +116,11 @@ export const solutionIntegrations = defineSection("solutionIntegrations", "Integ
   text("note"),
 ]);
 
-export const SOLUTION_SECTIONS = [solutionHero, painOutcome, jobs, solutionSteps, procurement, solutionIntegrations];
+export const SOLUTION_SECTIONS = [
+  solutionHero,
+  painOutcome,
+  jobs,
+  solutionSteps,
+  procurement,
+  solutionIntegrations,
+];

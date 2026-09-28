@@ -1,0 +1,86 @@
+import IntlMessageFormat from "intl-messageformat";
+
+import { pseudoLocalizeAst, type PseudoMode } from "./pseudo";
+
+/** A flat catalog: dotted key → ICU message. */
+export type Catalog = Readonly<Record<string, string>>;
+/** The keys of a catalog, as a string-literal union (`MessageKey<typeof en>`). */
+export type MessageKey<C extends Catalog> = Extract<keyof C, string>;
+export type MessageValue = string | number | boolean | Date | null | undefined;
+export type MessageValues = Readonly<Record<string, MessageValue>>;
+
+export interface Translate<K extends string = string> {
+  (key: K, values?: MessageValues): string;
+  /** Whether the key has a message in the active catalog, its fallback or the overrides. */
+  has(key: string): boolean;
+  /** For keys built at runtime (`nav.${id}`): the message, or `fallback` when the key is unknown. */
+  dynamic(key: string, fallback: string, values?: MessageValues): string;
+}
+
+export interface TranslatorOptions {
+  /** Tag used for plural rules and `{n, number}` inside messages (`resolveFormatLocale`). */
+  locale: string;
+  messages: Catalog;
+  /** Read when `messages` lacks a key (the source language). */
+  fallback?: Catalog;
+  /** Wins over both catalogs — tenant labels ("Campus", "Squad"). */
+  overrides?: Catalog;
+  pseudo?: PseudoMode | null;
+  /** Called once per missing key (dev warnings, telemetry). */
+  onMissing?: (key: string) => void;
+}
+
+/** `{name}` substitution only — the fallback when Intl is incomplete (older Hermes builds). */
+function naiveFormat(message: string, values?: MessageValues): string {
+  return message.replace(/\{\s*([A-Za-z0-9_]+)\s*\}/g, (m, name: string) => {
+    const v = values?.[name];
+    return v === undefined || v === null ? m : String(v);
+  });
+}
+
+export function createTranslator<K extends string = string>(
+  options: TranslatorOptions,
+): Translate<K> {
+  const { locale, messages, fallback, overrides, pseudo, onMissing } = options;
+  const compiled = new Map<string, IntlMessageFormat>();
+  const missing = new Set<string>();
+
+  const lookup = (key: string): string | undefined =>
+    overrides?.[key] ?? messages[key] ?? fallback?.[key];
+
+  const format = (key: string, message: string, values?: MessageValues): string => {
+    let mf = compiled.get(key);
+    try {
+      if (!mf) {
+        mf = new IntlMessageFormat(
+          pseudo ? pseudoLocalizeAst(message, pseudo) : message,
+          locale,
+          undefined,
+          { ignoreTag: true },
+        );
+        compiled.set(key, mf);
+      }
+      return String(mf.format(values as Record<string, MessageValue>));
+    } catch {
+      return naiveFormat(message, values);
+    }
+  };
+
+  const t = ((key: K, values?: MessageValues) => {
+    const message = lookup(key);
+    if (message === undefined) {
+      if (!missing.has(key)) {
+        missing.add(key);
+        onMissing?.(key);
+      }
+      return key;
+    }
+    return format(key, message, values);
+  }) as Translate<K>;
+  t.has = (key) => lookup(key) !== undefined;
+  t.dynamic = (key, fb, values) => {
+    const message = lookup(key);
+    return message === undefined ? naiveFormat(fb, values) : format(key, message, values);
+  };
+  return t;
+}

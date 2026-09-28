@@ -1,3 +1,4 @@
+import { roleCan } from "@academorix/iam";
 /**
  * The fixture adapter's Coach Studio module: boards, drills, session plans and lineups
  * with the rules the Encore `studio` service will enforce — team-scoped reads and
@@ -41,12 +42,7 @@ import {
   type User,
 } from "@academorix/domain";
 
-import {
-  CONSOLE_ROLES,
-  STRUCTURE_ADMIN_ROLES,
-  type AcademorixClient,
-  type TeamRef,
-} from "../client";
+import { CONSOLE_ROLES, type AcademorixClient, type TeamRef } from "../client";
 import { ApiError } from "../errors";
 import type {
   MyRoleCard,
@@ -119,7 +115,7 @@ export function studioModule(ctx: StudioModuleContext) {
   };
   const isAdmin = (u: User) => {
     const r = consoleRole(u);
-    return r !== null && (STRUCTURE_ADMIN_ROLES as readonly string[]).includes(r);
+    return roleCan(r, "studio.academy.edit");
   };
   const isStaff = (u: User) => isConsole(u) || ctx.coachedTeamIds(u).size > 0;
   const canReadTeam = (u: User, teamId: string | null) =>

@@ -1,0 +1,137 @@
+import { createI18n, tenantLabelOverrides, type Digits } from "@academorix/i18n";
+import {
+  ACADEMORIX_CATALOGS,
+  ACADEMORIX_LOCALES,
+  type AcademorixLocale,
+  type AcademorixMessageKey,
+} from "@academorix/i18n/definitions";
+import {
+  applyNativeDirection,
+  createI18nHooks,
+  I18nOverrides,
+  I18nProvider,
+  promptDirectionReload,
+} from "@academorix/i18n/native";
+import { useScopeLevels } from "@academorix/tenancy";
+import * as SecureStore from "expo-secure-store";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+
+/*
+ * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
+ * the appearance), so the first frame is already in the right language. React Native fixes
+ * the layout direction at launch: `applyStoredDirection()` runs before the first render, and
+ * switching between LTR and RTL languages asks to restart (expo-updates reload when the build
+ * has it, dev reload in development, else close-and-reopen instructions).
+ */
+
+const LOCALE_KEY = "academorix.locale";
+const DIGITS_KEY = "academorix.digits";
+
+function read(key: string): string | null {
+  try {
+    return SecureStore.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key: string, value: string) {
+  void SecureStore.setItemAsync(key, value).catch(() => undefined);
+}
+
+function storedLocale(): AcademorixLocale {
+  const l = ACADEMORIX_LOCALES.resolve(read(LOCALE_KEY));
+  return ACADEMORIX_LOCALES.get(l).qa && !__DEV__ ? ACADEMORIX_LOCALES.defaultLocale : l;
+}
+
+/** Call once at start-up, before the first render: aligns I18nManager with the stored language. */
+export function applyStoredDirection(): void {
+  applyNativeDirection(ACADEMORIX_LOCALES.get(storedLocale()).dir);
+}
+
+export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+
+const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
+  digits: "latn",
+  setDigits: () => undefined,
+});
+
+/** Western digits (default) or Arabic-Indic — pending the owner's confirmation. */
+export const useDigitsPreference = () => useContext(DigitsContext);
+
+const warnMissing = __DEV__ ? (key: string) => console.warn(`[i18n] missing "${key}"`) : undefined;
+
+export function AppI18n({ children }: { children: ReactNode }) {
+  const [locale, setLocaleState] = useState<AcademorixLocale>(storedLocale);
+  const [digits, setDigitsState] = useState<Digits>(() =>
+    read(DIGITS_KEY) === "arab" ? "arab" : "latn",
+  );
+
+  const setLocale = useCallback((next: AcademorixLocale) => {
+    write(LOCALE_KEY, next);
+    setLocaleState(next);
+    const def = ACADEMORIX_LOCALES.get(next);
+    if (applyNativeDirection(def.dir)) {
+      // Strings switch now; mirroring needs a restart. The prompt speaks the *new* language.
+      const t = createI18n<AcademorixLocale, AcademorixMessageKey>({
+        locales: ACADEMORIX_LOCALES,
+        catalogs: ACADEMORIX_CATALOGS,
+        locale: next,
+      }).t;
+      void promptDirectionReload({
+        title: t("common.restart.title"),
+        message: t("common.restart.message", { language: def.nativeLabel, direction: def.dir }),
+        restartNow: t("common.restart.now"),
+        later: t("common.restart.later"),
+        manualTitle: t("common.restart.manualTitle"),
+        manualMessage: t("common.restart.manualMessage"),
+        ok: t("common.ok"),
+      });
+    }
+  }, []);
+
+  const digitsValue = useMemo(
+    () => ({
+      digits,
+      setDigits: (d: Digits) => {
+        write(DIGITS_KEY, d);
+        setDigitsState(d);
+      },
+    }),
+    [digits],
+  );
+
+  return (
+    <DigitsContext.Provider value={digitsValue}>
+      <I18nProvider
+        catalogs={ACADEMORIX_CATALOGS}
+        digits={digits}
+        locale={locale}
+        locales={ACADEMORIX_LOCALES}
+        onLocaleChange={setLocale}
+        onMissing={warnMissing}
+      >
+        {children}
+      </I18nProvider>
+    </DigitsContext.Provider>
+  );
+}
+
+/** The tenant's level renames ("Squad", "Campus") as catalog overrides. */
+export function TenantLabels({ children }: { children: ReactNode }) {
+  const { levels } = useScopeLevels();
+  const { locale } = useI18n();
+  const overrides = useMemo(
+    () => (levels ? tenantLabelOverrides(levels.all, ACADEMORIX_LOCALES.get(locale).catalog) : {}),
+    [levels, locale],
+  );
+  return <I18nOverrides overrides={overrides}>{children}</I18nOverrides>;
+}
+
+/** Tab page titles are uppercase in the brand; Arabic has no case, so this is a no-op there. */
+export function useTabTitle() {
+  const { t, locale } = useI18n();
+  return useCallback(
+    (key: AcademorixMessageKey) => t(key).toLocaleUpperCase(ACADEMORIX_LOCALES.get(locale).catalog),
+    [t, locale],
+  );
+}

@@ -39,14 +39,14 @@ packages/
   api           client contract + adapters (fixture, Encore)   [exists]
   api-react     hooks (split out of api)                        [todo]
   brand         tokens, pictograms, illustrations              [exists]
-  forms         zod schemas + field definitions · web + native adapters   [todo]
-  analytics     event catalog, <Trackable>, providers (PostHog, GA4, console)  [todo]
+  forms         zod schemas + field definitions · web + native adapters   [done]
+  analytics     event catalog, <Trackable>, providers (PostHog, GA4, console)  [done]
   auth          Better Auth client wrappers (web + native)     [todo]
   iam           permission catalog + check helpers             [todo]
   tenancy       tenant context, scope types (defineScopeTypes), tenant + scope switchers  [todo]
   notifications categories, preferences, inbox, delivery rules  [todo]
   commerce      orders, ledger/wallet, refunds, returns, disputes, payment methods  [todo]
-  i18n          EN/AR messages, RTL helpers                    [todo]
+  i18n          EN/AR messages, RTL helpers                    [done — shell adopted]
   ui-web        HeroUI Pro console kit (tables, drawers, CreateFlow)  [todo — extract from console]
   ui-native     HeroUI Native brand kit (extract from mobile)  [todo]
   config        tsconfig / lint / vitest presets               [todo]
@@ -55,10 +55,10 @@ services/  Encore backend (Docker image per environment)
 ```
 
 - [ ] Split `packages/api` → `api` + `api-react`
-- [ ] `packages/forms`: zod schemas per create flow + field definitions; web (HeroUI) and native (HeroUI Native) adapters
-- [ ] `packages/analytics`: event catalog, `<Trackable>` for web and native, PostHog + GA4 adapters, consent state
-- [ ] `packages/iam`: permission catalog (`athletes.create`, `invoices.refund`, …) shared with Refine access control + mobile
-- [ ] `packages/i18n`: EN/AR + RTL
+- [x] `packages/forms`: zod schemas per create flow + field definitions; web (HeroUI) and native (HeroUI Native) adapters — ported: console New branch, mobile pickup person; landing schemas exported (other create flows still to port)
+- [x] `packages/analytics`: event catalog, `<Trackable>` for web and native, PostHog + GA4 adapters, consent state
+- [x] `packages/iam`: permission catalog (`athletes.create`, `invoices.refund`, …) shared with Refine access control + mobile (agent-iam, 2026-09-28 — see TASKS.md "IAM")
+- [x] `packages/i18n`: EN/AR + RTL (agent-i18n, 2026-09-28 — see the i18n section)
 - [ ] Extract `ui-web` from the console and `ui-native` from mobile once both stabilise
 - [ ] `packages/config`: shared tsconfig / vitest presets
 
@@ -78,7 +78,7 @@ services/  Encore backend (Docker image per environment)
   - Changing a tenant's levels after data exists runs through a migration flow (preview → move nodes → rewrite paths), not a settings toggle.
 - [x] Domain: `ScopeType`, `ScopeNode.type`, `defineScopeTypes`, path helpers (`isWithin`, `ancestors`, `descendants`), validation (allowed parent, max depth) + tests (agent-scopes, 2026-09-28: `packages/domain/src/scopes.ts` — also per-tenant levels + labels, hide single-node levels, level-change migration preview, settings inheritance)
 - [x] Fixtures: one tenant with branches, one without (Elite: academy → organization → branch → team; Ace Tennis Club: academy → team, "Squad" labels; both under account `acc_elite_group`)
-- [x] Console: Settings → Structure builder (choose levels, rename labels), a scope tree view, and a scope picker used by every create flow (`ScopePicker` in `components/dashboard/tenancy/`; wiring it into each remaining create flow follows those flows)
+- [x] Console: Settings → Structure builder (choose levels, rename labels), a scope tree view, and a scope picker used by every create flow (`ScopePicker` in `components/dashboard/tenancy/`; wired into every create flow through the `scope` form-field kind — branch, season, team, session, enrollment, announcement audience, order, staff)
 - [x] Mobile: the scope chip in the header only when a user holds grants on more than one scope
 
 - **Borrowed from Shopify's Organization model (decided 2026-09-28):**
@@ -107,7 +107,7 @@ services/  Encore backend (Docker image per environment)
 - [x] Package + web and native switcher components + tests; replace the hard-coded academy in the mobile header and console sidebar (`packages/tenancy`, agent-scopes 2026-09-28)
 
 ### i18n (EN / AR)
-- [ ] `packages/i18n`:
+- [x] `packages/i18n` (agent-i18n, 2026-09-28; shell-level adoption in console + mobile — screens beyond the shell still to migrate):
   - ICU messages, EN + AR;
   - RTL on web (`dir`, logical CSS) and native (`I18nManager`, reload);
   - number/date/currency formatting from the scope's region locale;
@@ -651,11 +651,11 @@ Source: `Footbar API Reference (v1).yaml`.
 - [ ] Wrangler deploy: landing (OpenNext on Workers) + console (static assets, SPA fallback); preview + production environments; custom domains (DNS on Cloudflare). Deploying needs your Cloudflare account and a go-ahead
 - [ ] `apps/desktop`: Tauri v2 shell around the console build, auto-update, code signing (macOS/Windows)
 - [ ] Better Auth in the backend: passkeys, 2FA, social login, magic link; mobile Face ID unlock + re-auth for payments
-- [ ] iam service + audit log service + console Audit log viewer + per-record History tab
+- [~] iam service + audit log service + console Audit log viewer + per-record History tab — `@academorix/audit` + fixture wiring + `/settings/audit` viewer + `<HistoryTab>` done (agent-audit, 2026-09-28); Encore `audit` service (append-only table, RLS FORCE, chain-head anchor) still to build
 - [ ] Feature flags / entitlements per tenant
 - [ ] Resend + React Email templates; `expo-notifications` push; permission primers on mobile
 - [ ] Lottie moments (4) on mobile; haptics standard
-- [ ] PostHog (mobile + console), GA4 + Search Console + consent banner (landing), typed event catalog
+- [~] PostHog (mobile + console), GA4 + Search Console + consent banner (landing), typed event catalog — code + wiring done (debug adapter until keys are set); PostHog RN needs its native SDK + a native consent sheet; Search Console verification is a human step
 - [ ] SEO: dynamic OG images, sitemap, robots, JSON-LD
 - [ ] Skills: check skills.sh for PostHog, Tauri and OpenNext/Cloudflare skills
 
@@ -871,7 +871,7 @@ Every module must pass `pnpm verify` before it counts as done.
 
 - [?] **Sanity** for landing + academy public-site content — needs a Sanity project (use an existing one or create one?)
 - [ ] **Stage 4 — Encore backend**: implement the `AcademorixClient` contract; Better Auth; Stripe Connect; tenant isolation (RLS); domain events
-- [ ] Arabic / RTL — mobile + web
+- [~] Arabic / RTL — mobile + web (landing `/ar` done 2026-09-28: RTL, Arabic fonts, hreflang, AR headings; body copy pending)
 - [ ] Legal pages + landing footer links
 - [ ] Real document upload — virus scan, signed URLs
 - [ ] Push notifications

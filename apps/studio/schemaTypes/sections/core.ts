@@ -34,6 +34,34 @@ export const hero = defineSection(
   { requireTitle: true },
 );
 
+export const anchorNav = defineSection(
+  "anchorNav",
+  "In-page navigation",
+  [
+    str("label", { required: true, description: 'Accessible name, e.g. "Feature areas".' }),
+    typedList("items", "linkRef", {
+      required: true,
+      description: 'Each link points at a section anchor on this page, e.g. "#schedule".',
+    }),
+  ],
+  { description: "A row of chips linking to sections further down the page." },
+);
+
+export const demoBooking = defineSection(
+  "demoBooking",
+  "Demo booking",
+  [
+    text("body", { required: true }),
+    str("expectTitle", { required: true, title: "What-to-expect heading" }),
+    strList("expect", { required: true, title: "What to expect" }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "Pitch + what to expect beside the coded demo request form (?plan= preselects a plan).",
+  },
+);
+
 export const facts = defineSection("facts", "Facts strip", [
   objList("items", "fact", [str("value", { required: true }), str("label", { required: true })], {
     required: true,
@@ -213,6 +241,8 @@ export const appShowcase = defineSection("appShowcase", "App showcase", [], {
 
 export const CORE_SECTIONS = [
   hero,
+  anchorNav,
+  demoBooking,
   facts,
   featureGrid,
   audienceGrid,

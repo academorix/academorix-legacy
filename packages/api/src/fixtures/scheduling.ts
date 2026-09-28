@@ -34,7 +34,6 @@ import {
   ratioCheck,
   resourcesOverlap,
   shortRecurrenceLabel,
-  simpleRatioGuard,
   sport,
   summarizeConflicts,
   tokenHint,
@@ -95,8 +94,8 @@ export interface SchedulingModuleContext {
   childIds: (u: User) => Set<string>;
   coachedTeamIds: (u: User) => Set<string>;
   selfAthleteId: (u: User) => string | null;
-  /** Safety's ratio rule, when wired; defaults to 1 coach per 12 athletes. */
-  ratioGuard?: RatioGuard;
+  /** Safety's ratio rules as a `RatioGuard` (`safetyRatioGuard` over `checkRatio`). */
+  ratioGuard: RatioGuard;
 }
 
 type SchedulingMethods = Pick<
@@ -147,7 +146,7 @@ function newFeedToken(): string {
 
 export function schedulingModule(ctx: SchedulingModuleContext) {
   const { world, now, currentUser, run, idempotent } = ctx;
-  const ratio = ctx.ratioGuard ?? simpleRatioGuard(12);
+  const ratio = ctx.ratioGuard;
 
   const tzOfBranch = (scopeId: string): string => {
     const b = world.branches.find((x) => x.scopeId === scopeId);

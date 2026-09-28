@@ -12,10 +12,15 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "dependencies": {
-    "@academorix/domain": "workspace:^"
+    "@academorix/audit": "workspace:^",
+    "@academorix/domain": "workspace:^",
+    "@academorix/iam": "workspace:^"
   },
   "devDependencies": {
     "@tanstack/react-query": "^5.90.0",

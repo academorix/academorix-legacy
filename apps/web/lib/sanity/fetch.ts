@@ -87,7 +87,9 @@ export async function sanityFetch<T>({
             studioUrl,
             filter: (props) => {
               const field = [...props.sourcePath].reverse().find((s) => typeof s === "string");
-              return typeof field === "string" && PROSE_FIELDS.has(field) && props.filterDefault(props);
+              return (
+                typeof field === "string" && PROSE_FIELDS.has(field) && props.filterDefault(props)
+              );
             },
           },
         })

@@ -1,3 +1,4 @@
+import type { ScopeNode } from "@academorix/domain";
 import type { ReactNode } from "react";
 
 import type { ModuleId } from "../nav";
@@ -102,4 +103,9 @@ export type FormField<V extends FormValues = FormValues> = FieldBase<V> &
     | { kind: "number"; min?: number; max?: number }
     /** Entered in major units, stored as integer minor units of `currency`. */
     | { kind: "money"; currency: string }
+    /**
+     * A node of the tenant's scope tree through `ScopePicker` (value: scope id), or several
+     * (`multiple`, value: scope ids). `allow` narrows which nodes may be picked.
+     */
+    | { kind: "scope"; allow?: (node: ScopeNode) => boolean; multiple?: boolean }
   );

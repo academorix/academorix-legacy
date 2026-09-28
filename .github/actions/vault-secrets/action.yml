@@ -1,0 +1,34 @@
+name: Vault secrets (OIDC)
+description: >
+  Exports CI secrets from the Infisical vault folder /ci as environment variables, using
+  GitHub OIDC (no long-lived token stored in GitHub). Values are set by a human in the vault;
+  workflows only ever reference secret NAMES. Needs `permissions: id-token: write`.
+  When the vault is not wired yet (vars.INFISICAL_IDENTITY_ID unset) this is a no-op, and the
+  calling job's presence guard skips anything that needs a secret.
+inputs:
+  identity-id:
+    description: Infisical machine identity id (a repository *variable*, not a secret)
+    required: false
+    default: ""
+  project-slug:
+    description: Infisical project slug (repository variable)
+    required: false
+    default: ""
+  env-slug:
+    description: Vault environment — staging | prod
+    required: true
+runs:
+  using: composite
+  steps:
+    - if: inputs.identity-id != ''
+      uses: Infisical/secrets-action@v1
+      with:
+        method: oidc
+        identity-id: ${{ inputs.identity-id }}
+        project-slug: ${{ inputs.project-slug }}
+        env-slug: ${{ inputs.env-slug }}
+        secret-path: /ci
+        export-type: env
+    - if: inputs.identity-id == ''
+      shell: bash
+      run: echo "::notice::Vault not wired (vars.INFISICAL_IDENTITY_ID unset) — secret-dependent steps will be skipped."

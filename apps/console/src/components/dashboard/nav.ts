@@ -186,7 +186,9 @@ export const NAV: readonly NavEntry[] = [
   },
   {
     kind: "group",
-    id: "teams",
+    // Must differ from the "teams" item id: the sidebar tree keys on id, and a
+    // group sharing a key with its own child makes React Aria loop forever.
+    id: "teams-group",
     label: "Teams",
     pictogram: "programme-team",
     items: [
@@ -364,7 +366,16 @@ export const NAV: readonly NavEntry[] = [
         pictogram: "session",
         module: "M11",
         status: "live",
-        keywords: ["tactics board", "formation", "session planner", "lineup", "bench", "set piece", "drill designer", "playback"],
+        keywords: [
+          "tactics board",
+          "formation",
+          "session planner",
+          "lineup",
+          "bench",
+          "set piece",
+          "drill designer",
+          "playback",
+        ],
       },
     ],
   },
@@ -470,7 +481,14 @@ export const NAV: readonly NavEntry[] = [
         pictogram: "exam",
         module: "M11",
         status: "live",
-        keywords: ["treatment", "recovery", "incident report", "sign-off", "concussion", "return to play"],
+        keywords: [
+          "treatment",
+          "recovery",
+          "incident report",
+          "sign-off",
+          "concussion",
+          "return to play",
+        ],
       },
       {
         id: "incidents",
@@ -586,15 +604,6 @@ export const NAV: readonly NavEntry[] = [
         module: "M6",
         status: "partial",
         keywords: ["receipts", "collected"],
-      },
-      {
-        id: "refunds",
-        label: "Refunds & credit memos",
-        href: `${D}/finance/refunds`,
-        pictogram: "payment",
-        module: "M6",
-        status: "planned",
-        keywords: ["credit", "partial refund"],
       },
       {
         id: "memberships",
@@ -874,7 +883,17 @@ export const NAV: readonly NavEntry[] = [
     pictogram: "exam",
     module: "M1",
     status: "live",
-    keywords: ["preferences", "organization", "general", "users", "roles", "billing", "domains", "security", "privacy"],
+    keywords: [
+      "preferences",
+      "organization",
+      "general",
+      "users",
+      "roles",
+      "billing",
+      "domains",
+      "security",
+      "privacy",
+    ],
   },
 ];
 

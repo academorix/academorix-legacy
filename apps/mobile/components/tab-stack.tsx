@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
 import { Platform, Pressable } from "react-native";
 
+import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
 import { Avatar } from "./ui/avatar";
@@ -48,11 +49,12 @@ export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 /** Header avatar → profile switcher sheet (roles, academy, sign out). */
 export function ProfileButton() {
   const { me } = useSession();
+  const t = useT();
   if (!me) return null;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Switch profile"
+      accessibilityLabel={t("mobile.shell.switchProfile")}
       hitSlop={8}
       onPress={() => router.push("/switch-profile")}
     >

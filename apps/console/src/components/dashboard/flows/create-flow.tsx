@@ -1,10 +1,12 @@
 import { formatMoney } from "@academorix/domain";
 import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import { useTrack } from "@academorix/analytics/react";
 import { clsx } from "clsx";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Field, validateField } from "../crud/resource-form";
+import { ScopeNames } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import {
   OverlayForm,
@@ -89,6 +91,8 @@ function display(f: FormField<FormValues>, v: FieldValue): ReactNode {
       return (v as readonly string[])
         .map((x) => f.options.find((o) => o.id === x)?.label ?? x)
         .join(", ");
+    case "scope":
+      return <ScopeNames ids={Array.isArray(v) ? v : [String(v)]} />;
     case "switch":
       return v ? "Yes" : "No";
     case "money":
@@ -151,6 +155,12 @@ function FlowBody<V extends FlowValues, D>({
     return all;
   }, [flow]);
   const [index, setIndex] = useState(0);
+  // Analytics: step start / complete / error and the submit outcome — ids and field NAMES only.
+  const track = useTrack();
+  const stepIds = { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index };
+  useEffect(() => {
+    track("form_step_started", { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index });
+  }, [track, flow.id, steps, index]);
   const [status, setStatus] = useState<ProgressStatus[]>(() =>
     steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")),
   );
@@ -204,12 +214,15 @@ function FlowBody<V extends FlowValues, D>({
     setServerError(null);
     try {
       const result = await onSubmit(values);
+      track("form_submitted", { form_id: flow.id });
       done.current = true;
       writeDraft(draftKey, null);
       onDone?.(values);
       if (route) route.handleSuccess(result?.to);
       else layer.forceClose();
     } catch (e) {
+      const code = (e as { code?: unknown; statusCode?: unknown } | null)?.code ?? (e as { statusCode?: unknown } | null)?.statusCode;
+      track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
       setServerError(describeError(e));
     } finally {
       setBusy(false);
@@ -221,6 +234,14 @@ function FlowBody<V extends FlowValues, D>({
     // Every earlier step must still be valid (a later edit can invalidate one).
     for (let i = 0; i <= index; i++) {
       if (Object.keys(errorsFor(i)).length) {
+        const failed = Object.keys(errorsFor(i));
+        track("form_step_error", {
+          form_id: flow.id,
+          step_id: steps[i]!.id,
+          step_index: i,
+          error_count: failed.length,
+          fields: failed.join(","),
+        });
         if (i !== index) {
           setSubmitted((s) => new Set(s).add(i));
           goTo(i);
@@ -237,6 +258,7 @@ function FlowBody<V extends FlowValues, D>({
         return;
       }
     }
+    track("form_step_completed", stepIds);
     setStatus((s) => s.map((x, j) => (j === index ? "completed" : x)));
     if (isLast) void submit();
     else goTo(index + 1);
@@ -352,7 +374,10 @@ function FlowBody<V extends FlowValues, D>({
                     <div
                       key={f.name}
                       className={
-                        f.wide || f.kind === "textarea" || f.kind === "multiselect"
+                        f.wide ||
+                        f.kind === "textarea" ||
+                        f.kind === "multiselect" ||
+                        (f.kind === "scope" && f.multiple)
                           ? "sm:col-span-2"
                           : undefined
                       }

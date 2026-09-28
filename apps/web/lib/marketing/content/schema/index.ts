@@ -40,6 +40,11 @@ interface DocBase<T extends string> {
   title: string;
   seo: Seo;
   sections: Section[];
+  /**
+   * Set on a translation that is still partly in the base language (or when the site falls
+   * back to the English document): the page shows a "translation pending" notice.
+   */
+  translationPending?: boolean;
 }
 
 /** A free-standing page: home, safety, AI, trust, about, careers, contact, hubs. */

@@ -2,7 +2,7 @@
   "name": "@academorix/brand",
   "version": "1.0.0",
   "private": true,
-  "description": "Academorix Brand System v1 \u2014 vendored generated tokens and logo assets",
+  "description": "Academorix Brand System v1 — vendored generated tokens and logo assets",
   "exports": {
     "./tokens.css": "./tokens.css",
     "./native.css": "./native.css",
@@ -14,7 +14,10 @@
   "main": "./pictograms.ts",
   "types": "./pictograms.ts",
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
   },
   "devDependencies": {
     "typescript": "~6.0.3"

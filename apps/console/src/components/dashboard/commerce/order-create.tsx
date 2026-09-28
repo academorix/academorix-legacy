@@ -382,10 +382,10 @@ const steps: FlowStep<OrderFlowValues, OrderFlowData>[] = [
       {
         name: "scopeId",
         label: "Branch",
-        kind: "select",
+        kind: "scope",
         wide: true,
         description: "Leave empty to use the payer's home branch.",
-        options: d.scopes,
+        allow: (n) => n.type !== "team" && n.type !== "academy" && d.scopes.some((s) => s.id === n.id),
       },
     ],
     summarize: (v, d) => {

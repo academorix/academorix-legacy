@@ -1,10 +1,21 @@
 /**
  * Seed: converts the landing's typed content (`apps/web/lib/marketing/content`) into Sanity
- * documents and writes `seed/landing.ndjson` for `sanity dataset import`. It never talks to
- * the dataset itself.
+ * documents and writes two files for `sanity dataset import`. It never talks to the dataset.
+ *
+ * - `seed/landing.ndjson`    — every English document (`language: "en"`);
+ * - `seed/landing-ar.ndjson` — Arabic stubs from `content/ar.ts` (home, pricing, safety, AI with
+ *   Arabic headings, marked `translationPending`; `navigation-ar`; `siteSettings-ar`) plus the
+ *   `translation.metadata` documents that link each stub to its English original for
+ *   `@sanity/document-internationalization`. Import it after the English file.
  *
  *   pnpm --filter @academorix/studio seed
- *   cd apps/studio && npx sanity dataset import seed/landing.ndjson production
+ *   cd apps/studio && npx sanity dataset import seed/landing.ndjson production --missing
+ *   cd apps/studio && npx sanity dataset import seed/landing-ar.ndjson production --missing
+ *
+ * Runs under `jiti`, not `sanity exec`: from Sanity v6 `sanity exec` loads scripts through Vite's
+ * SSR module runner, which rejects named imports from CommonJS packages (`rrule`, reached via the
+ * landing's local content → @academorix/domain). The script needs no Studio context — only the
+ * schema and the local content — so plain Node + jiti is enough.
  *
  * The conversion is driven by the compiled Studio schema, so it doubles as a conformance
  * check: a TS field the schema does not declare, a value outside an option list, or a
@@ -20,6 +31,12 @@ import { resolve } from "node:path";
 import { createSchema, type SchemaType } from "sanity";
 
 import {
+  AR_PAGES,
+  AR_SITE_SETTINGS,
+  translateDoc,
+  translateNavigation,
+} from "../../web/lib/marketing/content/ar";
+import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
@@ -27,7 +44,8 @@ import {
 import { schemaTypes } from "../schemaTypes";
 
 const LANGUAGE = "en";
-const OUT = resolve(__dirname, "..", "seed", "landing.ndjson");
+const OUT = resolve(import.meta.dirname, "..", "seed", "landing.ndjson");
+const OUT_AR = resolve(import.meta.dirname, "..", "seed", "landing-ar.ndjson");
 
 const schema = createSchema({ name: "seed", types: schemaTypes });
 const errors: string[] = [];
@@ -104,7 +122,9 @@ function convert(value: unknown, type: SchemaType, path: string): Out {
     case "object":
       return convertObject(value, type, path);
     default:
-      errors.push(`${path}: unsupported schema type ${String((type as { jsonType?: string }).jsonType)}`);
+      errors.push(
+        `${path}: unsupported schema type ${String((type as { jsonType?: string }).jsonType)}`,
+      );
       return undefined;
   }
 }
@@ -179,14 +199,19 @@ function convertArray(value: unknown, type: SchemaType, path: string): Out {
   });
 }
 
-function toDocument(value: { _type: string }, _id: string, createdAt: string): Json {
+function toDocument(
+  value: { _type: string },
+  _id: string,
+  createdAt: string,
+  language: string = LANGUAGE,
+): Json {
   const type = schema.get(value._type);
   if (!type) {
     errors.push(`${_id}: no schema type ${value._type}`);
     return null;
   }
   const body = convertObject(value, type, _id) as { [k: string]: Json };
-  return { ...body, _id, _type: value._type, _createdAt: createdAt, language: LANGUAGE };
+  return { ...body, _id, _type: value._type, _createdAt: createdAt, language };
 }
 
 // Seed documents in the order the local content lists them; the loader orders by `_createdAt`.
@@ -201,7 +226,48 @@ for (const docs of Object.values(LOCAL_DOCS)) {
 documents.push(toDocument(LOCAL_NAVIGATION, `navigation-${LANGUAGE}`, stamp()));
 documents.push(toDocument(LOCAL_SITE_SETTINGS, `siteSettings-${LANGUAGE}`, stamp()));
 
-const ids = documents.map((d) => (d as { _id: string })._id);
+// Arabic stubs + translation metadata (document-internationalization's link document).
+const arabic: Json[] = [];
+for (const [slug, translation] of Object.entries(AR_PAGES)) {
+  const en = LOCAL_DOCS.page.find((d) => d.slug === slug);
+  if (!en) {
+    errors.push(`content/ar.ts: no English page "${slug}"`);
+    continue;
+  }
+  for (const key of Object.keys(translation.sections)) {
+    if (!en.sections.some((s) => s._key === key))
+      errors.push(`content/ar.ts: ${slug} has no section "${key}"`);
+  }
+  const enId = `page-${slug}`;
+  const arId = `${enId}-ar`;
+  arabic.push(toDocument(translateDoc(en, translation), arId, stamp(), "ar"));
+  arabic.push({
+    _id: `translation-metadata-${enId}`,
+    _type: "translation.metadata",
+    schemaTypes: ["page"],
+    translations: [
+      // internationalized-array v5 (doc-i18n v6) reads the language from `language`, not `_key`.
+      {
+        _key: "en",
+        _type: "internationalizedArrayReferenceValue",
+        language: "en",
+        value: { _type: "reference", _ref: enId },
+      },
+      {
+        _key: "ar",
+        _type: "internationalizedArrayReferenceValue",
+        language: "ar",
+        value: { _type: "reference", _ref: arId },
+      },
+    ],
+  });
+}
+arabic.push(toDocument(translateNavigation(LOCAL_NAVIGATION), "navigation-ar", stamp(), "ar"));
+arabic.push(
+  toDocument({ ...LOCAL_SITE_SETTINGS, ...AR_SITE_SETTINGS }, "siteSettings-ar", stamp(), "ar"),
+);
+
+const ids = [...documents, ...arabic].map((d) => (d as { _id: string })._id);
 const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) errors.push(`duplicate _id: ${dupes.join(", ")}`);
 
@@ -213,8 +279,12 @@ if (errors.length) {
   process.exit(1);
 }
 
+const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
 mkdirSync(resolve(OUT, ".."), { recursive: true });
-writeFileSync(OUT, `${documents.map((d) => JSON.stringify(d)).join("\n")}\n`);
+writeFileSync(OUT, ndjson(documents));
+writeFileSync(OUT_AR, ndjson(arabic));
 console.log(`Wrote ${documents.length} documents to ${OUT}`);
-console.log("Import (after `npx sanity login`):");
-console.log("  npx sanity dataset import seed/landing.ndjson production");
+console.log(`Wrote ${arabic.length} documents to ${OUT_AR}`);
+console.log("Import (after `npx sanity login`), English first:");
+console.log("  npx sanity dataset import seed/landing.ndjson production --missing");
+console.log("  npx sanity dataset import seed/landing-ar.ndjson production --missing");

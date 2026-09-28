@@ -7,6 +7,7 @@ import { AI_PAGES } from "./docs/ai";
 import { LEGAL } from "./docs/legal";
 import { CORE_PAGES } from "./docs/pages";
 import { PRICING_PAGES } from "./docs/pricing";
+import { PRODUCT_PAGES } from "./docs/product";
 import { RESOURCES } from "./docs/resources";
 import { SAFETY_PAGES } from "./docs/safety";
 import { SOLUTIONS } from "./docs/solutions";
@@ -15,7 +16,7 @@ import { NAVIGATION } from "./navigation";
 import type { DocType, DocTypeMap, NavigationDoc, SiteSettingsDoc } from "./schema";
 
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: [...CORE_PAGES, ...SAFETY_PAGES, ...AI_PAGES, ...PRICING_PAGES],
+  page: [...CORE_PAGES, ...PRODUCT_PAGES, ...SAFETY_PAGES, ...AI_PAGES, ...PRICING_PAGES],
   sport: SPORT_DOCS,
   solution: SOLUTIONS,
   resource: RESOURCES,

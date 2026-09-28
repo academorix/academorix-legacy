@@ -1,0 +1,326 @@
+/**
+ * Medical & clearances (M11). Special-category data.
+ *
+ * - The **medical profile** extends safety's `MedicalCard` (allergies, conditions,
+ *   medication, emergency contacts, blood type) with immunisations and an emergency plan,
+ *   plus clinical notes only medical staff see.
+ * - **Clearances**: a pre-participation clearance (valid for 12 months by default) feeds
+ *   athlete eligibility (`MedicalClearance`); a return-to-play clearance closes an injury.
+ * - **Injury status** for Coach Studio: `injured` while an injury is open, `cleared` for
+ *   a short window after a return-to-play clearance, otherwise `available`.
+ * - **Access** (`medicalProfileAccess`) reuses safety's `medicalAccess` on-duty window:
+ *   guardians and medical staff read the full profile, an adult athlete their own, an
+ *   on-duty coach only the emergency subset inside the session window, anyone holding the
+ *   status permission only the status word. Owner / admin get no special reach — the
+ *   profile permission is restricted. Every read is audited by the caller.
+ */
+import type { MedicalClearance } from "../athletes";
+import type { Id, Iso, IsoDate } from "../ids";
+import type { Role } from "../people";
+import {
+  medicalAccess,
+  type DutySession,
+  type MedicalAccessDecision,
+  type MedicalCard,
+} from "../safety/medical";
+
+// --- profile -----------------------------------------------------------------------------
+
+export interface Immunisation {
+  name: string;
+  /** Date given; null when only "up to date" is known. */
+  givenOn: IsoDate | null;
+  /** Booster / next dose due. */
+  dueOn: IsoDate | null;
+}
+
+export interface EmergencyPlan {
+  /** One line the coach reads first ("Asthma — reliever inhaler in the bag's side pocket"). */
+  summary: string;
+  /** What to do, in order. */
+  steps: readonly string[];
+  /** Nearest hospital / clinic preference. */
+  hospital: string | null;
+}
+
+export interface MedicalProfileExtension {
+  athleteId: Id<"athlete">;
+  immunisations: readonly Immunisation[];
+  emergencyPlan: EmergencyPlan | null;
+  /** Clinical notes: medical staff only — never shown to coaches or families. */
+  clinicalNotes: string;
+  updatedAt: Iso;
+  updatedBy: Id<"user">;
+}
+
+/** The whole profile: the safety card + the medical extension. */
+export interface MedicalProfile {
+  card: Omit<MedicalCard, "athleteId" | "updatedAt" | "updatedBy">;
+  immunisations: readonly Immunisation[];
+  emergencyPlan: EmergencyPlan | null;
+  clinicalNotes: string;
+}
+
+export function validateImmunisations(list: readonly Immunisation[]): string | null {
+  for (const i of list) {
+    if (!i.name.trim()) return "Name every immunisation";
+    if (i.givenOn && i.dueOn && i.dueOn < i.givenOn)
+      return `The next dose of ${i.name} can't be due before it was given`;
+  }
+  return null;
+}
+
+export function validateEmergencyPlan(p: EmergencyPlan | null): string | null {
+  if (!p) return null;
+  if (p.summary.trim().length < 5) return "Summarise the emergency plan in a line";
+  if (p.summary.trim().length > 200) return "Keep the plan summary under 200 characters";
+  if (p.steps.length === 0 || p.steps.every((s) => !s.trim()))
+    return "List at least one step to take";
+  if (p.steps.length > 10) return "Keep the plan to 10 steps";
+  return null;
+}
+
+/** Immunisations due within 30 days or overdue — for the medical team's list. */
+export function immunisationsDue(list: readonly Immunisation[], today: IsoDate): Immunisation[] {
+  const soon = new Date(`${today}T00:00:00Z`);
+  soon.setUTCDate(soon.getUTCDate() + 30);
+  const limit = soon.toISOString().slice(0, 10);
+  return list.filter((i) => i.dueOn !== null && i.dueOn <= limit);
+}
+
+// --- clearances + injuries ---------------------------------------------------------------
+
+export type ClearanceKind = "pre_participation" | "return_to_play";
+export type ClearanceOutcome = "cleared" | "cleared_with_restrictions" | "not_cleared";
+
+export const CLEARANCE_KINDS: Record<ClearanceKind, { label: string; validMonths: number | null }> =
+  {
+    pre_participation: { label: "Pre-participation", validMonths: 12 },
+    return_to_play: { label: "Return to play", validMonths: null },
+  };
+
+export const CLEARANCE_OUTCOMES: Record<ClearanceOutcome, string> = {
+  cleared: "Cleared",
+  cleared_with_restrictions: "Cleared with restrictions",
+  not_cleared: "Not cleared",
+};
+
+export interface Clearance {
+  id: Id<"clearance">;
+  athleteId: Id<"athlete">;
+  kind: ClearanceKind;
+  outcome: ClearanceOutcome;
+  /** Words a coach may see ("No contact drills for 2 weeks"); never a diagnosis. */
+  restrictions: string | null;
+  issuedOn: IsoDate;
+  expiresOn: IsoDate | null;
+  /** The clinician (medical staff user) and an external reference (clinic letter no.). */
+  issuedBy: Id<"user">;
+  reference: string | null;
+  /** Return-to-play: the injury it closes. */
+  injuryId: Id<"injury"> | null;
+  recordedAt: Iso;
+}
+
+export interface Injury {
+  id: Id<"injury">;
+  athleteId: Id<"athlete">;
+  /** Coach-safe label ("Ankle", "Head knock") — detail stays in clinical notes. */
+  label: string;
+  occurredOn: IsoDate;
+  /** The safety incident report it came from, when there was one. */
+  incidentId: string | null;
+  status: "open" | "resolved";
+  resolvedBy: Id<"clearance"> | null;
+  resolvedOn: IsoDate | null;
+  recordedBy: Id<"user">;
+}
+
+export interface ClearanceDraft {
+  kind: ClearanceKind;
+  outcome: ClearanceOutcome;
+  restrictions?: string | null;
+  issuedOn: IsoDate;
+  expiresOn?: IsoDate | null;
+  reference?: string | null;
+  injuryId?: Id<"injury"> | null;
+}
+
+export function defaultExpiry(kind: ClearanceKind, issuedOn: IsoDate): IsoDate | null {
+  const months = CLEARANCE_KINDS[kind].validMonths;
+  if (months === null) return null;
+  const d = new Date(`${issuedOn}T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+}
+
+export function validateClearance(
+  d: ClearanceDraft,
+  today: IsoDate,
+  openInjuries: readonly Pick<Injury, "id">[],
+): string | null {
+  if (!(d.kind in CLEARANCE_KINDS)) return "Choose the clearance type";
+  if (!(d.outcome in CLEARANCE_OUTCOMES)) return "Choose the outcome";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.issuedOn)) return "Issue date must be a date (YYYY-MM-DD)";
+  if (d.issuedOn > today) return "The clearance date can't be in the future";
+  if (d.expiresOn && d.expiresOn <= d.issuedOn) return "Expiry must be after the issue date";
+  if (d.outcome === "cleared_with_restrictions" && !d.restrictions?.trim())
+    return "Say what the restrictions are";
+  if ((d.restrictions?.length ?? 0) > 200) return "Keep restrictions under 200 characters";
+  if (d.kind === "return_to_play") {
+    if (!d.injuryId) return "Choose the injury this clears";
+    if (!openInjuries.some((i) => i.id === d.injuryId)) return "That injury isn't open";
+  }
+  return null;
+}
+
+export function validateInjury(
+  d: { label: string; occurredOn: IsoDate },
+  today: IsoDate,
+): string | null {
+  if (d.label.trim().length < 2) return "Name the injury (a body part is enough)";
+  if (d.label.trim().length > 60) return "Keep the label short — details go in clinical notes";
+  if (d.occurredOn > today) return "The injury date can't be in the future";
+  return null;
+}
+
+const latest = <T extends { issuedOn: IsoDate; recordedAt: Iso }>(xs: readonly T[]) =>
+  [...xs].sort(
+    (a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.recordedAt.localeCompare(a.recordedAt),
+  )[0];
+
+/**
+ * The eligibility input M2 reads: the latest pre-participation clearance decides —
+ * cleared (with or without restrictions) and in date = `valid`; not cleared or past its
+ * expiry = `expired`; none on record = `unknown`.
+ */
+export function eligibilityClearance(
+  clearances: readonly Clearance[],
+  today: IsoDate,
+): MedicalClearance {
+  const pre = latest(clearances.filter((c) => c.kind === "pre_participation"));
+  if (!pre) return "unknown";
+  if (pre.outcome === "not_cleared") return "expired";
+  if (pre.expiresOn && pre.expiresOn < today) return "expired";
+  return "valid";
+}
+
+export type InjuryStatus = "available" | "injured" | "cleared";
+
+export const INJURY_STATUS_LABELS: Record<InjuryStatus, string> = {
+  available: "Available",
+  injured: "Injured",
+  cleared: "Cleared to return",
+};
+
+/** Days after a return-to-play clearance that the athlete shows as `cleared`. */
+export const CLEARED_BADGE_DAYS = 14;
+
+export interface InjuryStatusView {
+  status: InjuryStatus;
+  /** Coach-safe words: the injury label or the RTP restrictions. Never clinical detail. */
+  note: string | null;
+}
+
+export function injuryStatus(
+  injuries: readonly Injury[],
+  clearances: readonly Clearance[],
+  today: IsoDate,
+): InjuryStatusView {
+  const open = injuries
+    .filter((i) => i.status === "open")
+    .sort((a, b) => b.occurredOn.localeCompare(a.occurredOn))[0];
+  if (open) return { status: "injured", note: `${open.label} — not cleared to play` };
+  const rtp = latest(
+    clearances.filter((c) => c.kind === "return_to_play" && c.outcome !== "not_cleared"),
+  );
+  if (rtp) {
+    const since = Math.round(
+      (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${rtp.issuedOn}T00:00:00Z`)) / 86_400_000,
+    );
+    if (since >= 0 && since <= CLEARED_BADGE_DAYS)
+      return { status: "cleared", note: rtp.restrictions ?? "Cleared to return to play" };
+  }
+  return { status: "available", note: null };
+}
+
+// --- access -------------------------------------------------------------------------------
+
+/**
+ * What a viewer may see of an athlete's medical profile:
+ * - `full` — card + immunisations + emergency plan (+ clinical notes for medical staff);
+ * - `emergency` — the card and emergency plan only, inside the on-duty window;
+ * - `status` — the status words (available / injured / cleared, eligibility);
+ * - `none`.
+ */
+export type MedicalProfileScope = "full" | "emergency" | "status" | "none";
+
+export interface MedicalProfileAccess extends MedicalAccessDecision {
+  scope: MedicalProfileScope;
+  /** Medical staff only: clinical notes and editing the profile / clearances. */
+  clinical: boolean;
+}
+
+export function medicalProfileAccess(input: {
+  viewerUserId: string;
+  viewerRoles: readonly Role[];
+  isGuardian: boolean;
+  /** An adult athlete reading their own profile. */
+  isSelfAdult: boolean;
+  /** Holds the restricted `medical.profile.read` permission (medical staff). */
+  canReadProfile: boolean;
+  /** Holds `medical.status.read` (coaches for their teams, console staff). */
+  canReadStatus: boolean;
+  athleteId: string;
+  now: Date;
+  sessions: readonly DutySession[];
+}): MedicalProfileAccess {
+  if (input.canReadProfile)
+    return {
+      allowed: true,
+      basis: "medical_staff",
+      reason: "Medical staff",
+      eventId: null,
+      window: null,
+      scope: "full",
+      clinical: true,
+    };
+  if (input.isGuardian || input.isSelfAdult)
+    return {
+      allowed: true,
+      basis: "guardian",
+      reason: input.isGuardian ? "Your child's medical profile" : "Your medical profile",
+      eventId: null,
+      window: null,
+      scope: "full",
+      clinical: false,
+    };
+  // Safety's card policy decides the on-duty window. Its `medical` role basis is not used
+  // here: the profile needs the restricted permission, never a role name.
+  const duty = medicalAccess({
+    viewerUserId: input.viewerUserId,
+    viewerRoles: input.viewerRoles.filter((r) => r !== "medical"),
+    isGuardian: false,
+    athleteId: input.athleteId,
+    now: input.now,
+    sessions: input.sessions,
+  });
+  if (duty.allowed) return { ...duty, scope: "emergency", clinical: false };
+  return {
+    ...duty,
+    allowed: false,
+    scope: input.canReadStatus ? "status" : "none",
+    clinical: false,
+  };
+}
+
+/** Strip a full profile down to what a scope may see (server-side, before it leaves). */
+export function profileForScope(
+  p: MedicalProfile,
+  access: Pick<MedicalProfileAccess, "scope" | "clinical">,
+): MedicalProfile | null {
+  if (access.scope === "full") return access.clinical ? p : { ...p, clinicalNotes: "" };
+  if (access.scope === "emergency")
+    return { card: p.card, emergencyPlan: p.emergencyPlan, immunisations: [], clinicalNotes: "" };
+  return null;
+}

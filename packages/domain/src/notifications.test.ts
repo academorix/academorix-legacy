@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CATEGORY_INFO,
   batchDigests,
   canTransition,
   deepLinkFor,
+  defaultMatrix,
   defaultPreference,
   describeAudience,
   inFolder,
@@ -319,5 +321,67 @@ describe("delivery log", () => {
     const bounced = recordDelivery(base, "bounced", now, { error: "mailbox unavailable" });
     expect(bounced.nextRetryAt).toBeNull();
     expect(bounced.lastError).toBe("mailbox unavailable");
+  });
+});
+
+describe("documents & forms category", () => {
+  const expiring = notificationIntent("documents", "document_expiring", {
+    dedupeKey: "document_expiring:doc_1:7:usr_g1",
+    recipientUserId: "usr_g1",
+    athleteId: "ath_1",
+    title: "Passport expires in 7 days",
+    body: "Upload a new copy",
+    createdAt: "2026-09-28T10:00:00Z",
+    data: { documentId: "doc_1", athleteId: "ath_1", expiresOn: "2026-10-05", threshold: 7 },
+  });
+
+  it("is its own non-mandatory category with in-app, push and email on by default", () => {
+    expect(CATEGORY_INFO.documents.mandatory).toBe(false);
+    expect(isMandatory(expiring)).toBe(false);
+    expect(defaultMatrix().documents).toEqual({
+      in_app: true,
+      push: true,
+      email: true,
+      sms: false,
+      whatsapp: false,
+    });
+    expect(isLockedCell("documents", "push")).toBe(false);
+  });
+
+  it("muting announcements does not mute document reminders", () => {
+    const p = prefs();
+    p.matrix.announcements = {
+      in_app: false,
+      push: false,
+      email: false,
+      sms: false,
+      whatsapp: false,
+    };
+    const plan = shouldDeliver(expiring, p, DUBAI_AFTERNOON);
+    expect(decision(plan, "push").action).toBe("send");
+    expect(decision(plan, "email").action).toBe("send");
+  });
+
+  it("can itself be muted, and follows quiet hours", () => {
+    const p = prefs();
+    p.matrix.documents = { ...p.matrix.documents, push: false };
+    expect(decision(shouldDeliver(expiring, p, DUBAI_AFTERNOON), "push").action).not.toBe("send");
+    expect(decision(shouldDeliver(expiring, prefs(), DUBAI_MIDNIGHT), "push").action).not.toBe(
+      "send",
+    );
+  });
+
+  it("deep-links to documents and the signing screen", () => {
+    expect(deepLinkFor({ category: "documents", kind: "document_expiring", data: {} })).toEqual({
+      mobile: "/documents",
+      console: "/documents?tab=expiring",
+    });
+    expect(
+      deepLinkFor({
+        category: "documents",
+        kind: "signature_requested",
+        data: { requestId: "sgr_1" },
+      }),
+    ).toEqual({ mobile: "/documents/sign/sgr_1", console: "/documents?tab=signatures" });
   });
 });

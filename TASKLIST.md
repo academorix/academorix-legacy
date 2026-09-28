@@ -175,8 +175,8 @@ services/  Encore backend (Docker image per environment)
 - **Tax invoices** ([x] VAT per region via the scope's entity, credit notes, ZATCA data model + QR TLV — agent-commerce; PDF receipts, ZATCA signing/clearance and UAE e-invoicing open): VAT per region; **KSA ZATCA e-invoicing (Phase 2)** and UAE e-invoicing; receipts as PDF; credit notes for refunds.
 - **Session packs and credits:** class packs ("10 sessions"), make-up sessions, trial sessions, waitlists with auto-promotion.
 - **Check-in:** a QR on the athlete card and coach scan, with an offline queue.
-- **Messaging:** coach ↔ guardian threads with safeguarding rules (no 1:1 with a minor, guardian copied, retention).
-- **Documents and consents:** waivers, medical forms, photo consent, e-signature, expiry reminders.
+- **Messaging:** coach ↔ guardian threads with safeguarding rules (no 1:1 with a minor, guardian copied, retention). [x] on fixtures — agent-care, 2026-09-29 (threads, team broadcasts with private replies, read receipts, file-slot attachments, quiet hours via intents, report → safeguarding concern, DSL oversight; mobile inbox / thread / compose for every persona; console `/messages`)
+- **Documents and consents:** waivers, medical forms, photo consent, e-signature, expiry reminders. [x] on fixtures — agent-care, 2026-09-29 (file slots, verification queue with verify / **reject**, 30/14/7/0-day reminders, template library, e-signature with typed name + drawn SVG + SHA-256 fingerprint; console `/documents`, mobile Documents & forms + signing)
 - **Calendar sync:** ICS feed per family / coach.
 - **Reports:** revenue, arrears ageing, retention/churn, attendance by team, coach utilisation.
 - **Support:** a help center (Sanity), in-app contact / feedback.
@@ -717,7 +717,7 @@ Drawer sizes: `sm` 400 · `md` 560 · `lg` 760 · `xl` 1040 · `full`. Right-sid
 | M7     | Membership                   | focus  | Athlete & payer → Plan & start → Proration preview → Sibling discount → Review                                                  |
 | M8     | Staff member                 | focus  | Person → Role & branches → Pay (per session / salary) → Documents & right to work → Safeguarding check → Review                 |
 | M8     | Leave request                | drawer | —                                                                                                                               |
-| M9     | Visitor / day pass           | drawer | —                                                                                                                               |
+| M9 ✅  | Visitor / day pass           | drawer | —                                                                                                                               |
 | M10    | Announcement                 | focus  | Message (EN/AR) → Audience (org/branch/team/role) → Channels & schedule → Preview → Review                                      |
 | M11    | Competition                  | focus  | Format (league/knockout) → Teams → Fixtures generation → Scoring rules → Review                                                 |
 
@@ -768,6 +768,8 @@ Every module must pass `pnpm verify` before it counts as done.
     - writes: create (atomic draft), update, status, bulk update, import, guardian links, consents, documents, enroll/end, transfer request/decision/completion;
     - family side: guardians can update consents and preferences and add document records for their own children.
   - [~] Tests: role checks (owner, front desk, coach, parent, athlete), state transitions, transfer enrollments, guardian/payer guards, import dry run vs commit, idempotent replays, family isolation
+  - [x] Global ID links (Academorix ID, cross-academy) on fixtures — agent-facilities-globalid, 2026-09-28: `{ found }`-only lookup by ID + DOB (rate limited per caller, logged, audited), link requests, guardian / adult-athlete approval of a field subset in the app (medical + safeguarding never shareable), revoke / withdraw, audited shared reads; console `/people/links`, mobile `/academorix-id` + approval sheet
+    - [ ] 🔒 needs a platform person-registry service + a data-residency decision before it can leave fixtures
   - [~] Mobile:
     - family child profile: guardians, consents, preferences, documents, eligibility, timeline;
     - coach player profile: documents and eligibility badges, timeline;
@@ -782,22 +784,22 @@ Every module must pass `pnpm verify` before it counts as done.
   - [ ] Safeguarding gate hook: no assignment without a verified check (enforced in M11)
   - [ ] Mobile: coach Roster tab (roster edits, captain), availability; family sees team and coaches
   - [ ] Console: teams table, Team create flow, roster drawer (xl), coach assignment drawer, trials
-- [ ] **M4 Enrollment & Waitlist** (§12.4, §16.8)
-  - [ ] Public registration form per season or programme, obeying M1 windows and capacity
-  - [ ] Trial booking, linked to M5 sessions
-  - [ ] Waitlist with positions; when a slot frees up, an offer goes out automatically with an expiry (e.g. 48h), then passes to the next in line
-  - [ ] Accepting an offer creates the athlete + enrollment + membership + first invoice
-  - [ ] States: LEAD → TRIAL → OFFERED → ENROLLED, plus WAITLISTED / DECLINED / EXPIRED
-  - [ ] Leads / CRM: sources, pipeline stages, owner, follow-up tasks, conversion attribution
-  - [ ] Mobile: families accept offers and see their waitlist position
-  - [ ] Console: registrations, waitlist, offers, leads pipeline (kanban), Registration create flow
+- [~] **M4 Enrollment & Waitlist** (§12.4, §16.8) — on fixtures (agent-enrollment-crm, 2026-09-28; see TASKS.md "M4 Enrollment & CRM")
+  - [~] Registration requests from the family app and the public link (`submitRegistration` / `submitPublicRegistration`), obeying M1 windows and capacity — the public web form itself (landing) is not built yet
+  - [x] Trial booking onto trial sessions (fixture-seeded until Teams → Trials schedules real ones; `world.events` of kind `trial` are picked up too)
+  - [x] Waitlist per team with positions (sibling → returning → standard, then join time); a freed place is auto-offered with a 72h deadline, then passes to the next in line
+  - [x] Accepting an offer creates the athlete + enrollment + membership + first invoice (the payment link)
+  - [x] States: registration submitted → in review → accepted / waitlisted / declined / withdrawn; offer sent → accepted / declined / expired / withdrawn; lead new → contacted → trial booked → trial done → offer → won / lost
+  - [x] Leads / CRM: sources, pipeline stages, owner, follow-ups, activities, consent-aware messaging, conversion attribution
+  - [x] Mobile: families request a place, see their waitlist position, accept / decline offers (then pay the first invoice)
+  - [~] Console: registrations (+ review drawer), waitlist, offers, leads pipeline (Pro kanban) — the staff-entered stepped "Registration" create flow is not built (front desk uses "Add lead" → trial, or Register athlete)
 - [ ] **M5 Scheduling & Attendance** (§13.1, §13.2, §13.5)
   - [ ] Recurring training: RRULE expansion, edit this / all future, exceptions, cancel with reason and a weather flag
   - [ ] Events and invitations: whole team or individuals, RSVP (done), reminders at most 1 per 24h, iCal feed per user
   - [ ] Attendance review: draft → submitted → confirmed/rejected, with delegation to assistants and submitted-by vs confirmed-by
   - [ ] Capture methods: manual, QR, NFC wristband, self check-in. Gates/readers and credentials (§13.7) with a debounce window.
-  - [ ] Analytics: attendance %, streaks, no-shows, alert after consecutive absences
-  - [ ] Facility conflict detection (M11 Facilities, behind a feature flag)
+  - [x] Analytics: attendance %, streaks, no-shows, alert after consecutive absences — explainable drop-out risk list, RSVP vs actual, by team / coach / athlete / branch / sport, athlete drill-down; console `/attendance/analytics` (agent-reports, 2026-09-28)
+  - [x] Facility conflict detection (M11 Facilities): sessions see facility bookings + blackouts / maintenance through `externalSlots` on the scheduling conflict context; bookings run the same `detectConflicts` (agent-facilities-globalid, 2026-09-28)
   - [ ] Mobile: coach week view and QR check-in; family and athlete calendars and reminders
   - [ ] Console: calendar, Training schedule create flow, registers, analytics
 - [ ] **M6 Billing & Payments** (§16.3) — the academy's income from families
@@ -825,14 +827,23 @@ Every module must pass `pnpm verify` before it counts as done.
   - [ ] Legal and right-to-work documents (visa, work permit, Emirates ID, insurance) with expiry alerts
   - [ ] Certifications, leave, onboarding/offboarding. States: ONBOARDING → ACTIVE → ON_LEAVE → OFFBOARDED
   - [ ] Staff transfers: close the assignment and open a new one (§9.1)
-  - [ ] Payroll inputs (delivered sessions per branch, decision D2), consumed by Finance
+  - [x] Payroll inputs (delivered sessions per branch, decision D2), consumed by Finance — `deliveredSessions()` in `domain/finance/payroll.ts` (agent-finance-ops)
   - [ ] Console: staff, Staff member create flow, documents, leave
-- [ ] **M9 Reception & Approvals** (§10.20)
-  - [ ] Walk-in visitors, day passes, quick registration with payment at the desk
-  - [ ] Issue and replace wristbands/cards (with M5 credentials)
-  - [ ] Shared approval queue: new registration, enrollment offer, transfer, match draft, attendance confirmation, refunds
-  - [ ] Live check-in monitor
-  - [ ] Console: reception desk view, approvals inbox with bulk approve/reject
+- [x] **Finance ops: expenses + payroll + P&L** — agent-finance-ops, 2026-09-28, on fixtures (TASKS.md "Finance ops")
+  - [x] Domain `finance/`: expenses (categories → `expense:<code>`, vendors with TRN, `FileRef` receipts, VAT split + reclaim rule, per-branch cost centre, four-eyes + threshold approval, reimbursements, recurring templates without month-end drift), payroll (salary pro-rata, per delivered session / match with assistant rate, private-session commission, allowances, adjustments / deductions, four-eyes run approval), bank CSV + WPS SIF, ledger P&L. All postings on the commerce ledger. 26 tests
+  - [x] API `FinanceApi` + fixture + hooks; iam `expenses.*` / `payroll.*`; audit targets `expense` / `vendor` / `pay_profile` / `pay_run`; masked bank details. 10 tests (+3 iam)
+  - [x] Console: `/finance/expenses` (+ new / detail / recurring / vendors / categories), `/finance/payroll` (+ prepare / run / profiles), `/finance/overview`
+  - [x] Desk payments (`recordDeskPayment`, `payments.record_desk`, "Take payment" on the order drawer). 2 tests
+  - [ ] Receipts through platform/files; WPS employer settings UI; budgets; refund-at-desk for cash sales; Encore `expenses` service
+- [x] **M9 Reception & Approvals** (§10.20) — agent-front-desk, 2026-09-28, on fixtures (TASKS.md "M9 Front desk")
+  - [x] Domain `front-desk/`: visitor log (minimal PII, 30-day redaction, badges, "never alone with minors" escort flag, overstay), day passes (per-venue daily capacity, single use), reception (arrival states on safety's timeline, desk stages = Arrived / Checked in only, session phases, walk-in lookup incl. last-4 phone digits), approvals read model (kinds, SLA/overdue, sort, counts, decision gate). 16 tests
+  - [x] API `FrontDeskApi` + fixture + hooks: board, desk check-in / pickup through safety (`advanceSession` / `verifyPickup`), walk-in lookup, visitor log + escort + sign-out, day-pass sale as a commerce order (`createOrder`), approvals inbox aggregating refunds (M6), transfers + documents + playing-up (M2), discounts (M7), leave (M8), deciding through each owning module's API. 15 tests
+  - [x] iam: `reception.use`, `reception.checkin` (head coaches via their team grant), `visitors.manage`, `approvals.view`, `leave.approve`; audit actions `visitor.*`, `day_pass.*`, `approval_request.decided`
+  - [x] Console: `/front-desk` (Reception board + walk-in lookup + pickup drawer + quick actions), `/front-desk/visitors` (+ `new` visitor drawer flow, `day-pass` sale flow with review), `/front-desk/approvals` (bulk approve / decline); nav items live
+  - [x] Mobile: "Front desk" quick check-in (`app/front-desk`), entry on coach Today for staff with `reception.checkin`
+  - [ ] Issue and replace wristbands/cards (with M5 credentials) · live check-in monitor on a wall screen
+  - [ ] Request APIs in their modules for playing-up (M2), discount requests (M7) and leave (M8) — the inbox holds interim requests until then
+  - [ ] Commerce "record a desk payment" (cash / terminal) so a day-pass order can be settled at the desk
 - [ ] **M10 Communication** (§16.1, §16.2, §10.11)
   - [ ] Announcements targeted by org / branch / team / role, scheduled publish, read tracking
   - [ ] Messaging: one-to-one and group threads, scoped to branch or team, read receipts, attachments
@@ -841,15 +852,20 @@ Every module must pass `pnpm verify` before it counts as done.
 - [ ] **M11+ Waves 2–3**
   - [ ] Matches: squads, lineups with formations, publish lineup, results by scoring strategy (goals, points, sets, time, distance, belt), MOTM, recap. States: SCHEDULED → LINEUP_SET → IN_PROGRESS → COMPLETED / POSTPONED / CANCELLED
   - [ ] Progress: assessments recorded against a versioned attribute set, skill cards, coach notes (coach-only or shared), belt grading (grading events, ranks, results)
-  - [ ] Performance tests: batteries, results, age-band benchmarks
+  - [x] Performance tests: batteries, results, age-band benchmarks (agent-development, 2026-09-28): batteries per sport × age in `SportConfig.performance`, bulk grid entry, norms by age / gender (P10–P90, performance percentiles), trends, PB detection → player-card suggestions the coach approves; gala times feed the same history. Console `/development/performance`, mobile athlete / family "Tests & awards".
+    - [ ] Tenant-editable norm tables (today: coded reference norms v1); coach PB review on mobile; Encore `academy/development` sub-domain (tenant-scoped tables, RLS FORCE)
   - [ ] Medical: injuries, treatments, clearances with expiry, and an eligibility gate on squad selection; restricted access, encrypted
   - [ ] Safeguarding: background/DBS checks, blocking unvetted assignments, confidential incident workflow, consent register
-  - [ ] Competition: leagues, round-robin generation, seeded brackets, standings by scoring strategy, individual ladders
+  - [x] Competition: leagues, round-robin generation, seeded brackets, standings by scoring strategy (agent-development, 2026-09-28): league / cup / gala / tournament; `SportConfig.competition` (points rule, tie-breakers incl. head-to-head mini-table, gala placing points, knockout decider); fixtures mirrored to the schedule as match events; results (score + scorers, tennis sets, gala swims → PBs); lineups from Coach Studio. Console `/competition`, `/competition/fixtures`, `/competition/standings`; mobile fixtures & results, tables, coach result entry.
+    - [ ] Individual ladders (tennis); tournament group stages → knockout; Encore `academy/competition` sub-domain; notifications on results / fixture changes
   - [ ] Drills and curriculum: drill library, session plans (coach Plans tab), multi-week curriculums
-  - [ ] Development pathways and scouting: stages, promotion criteria, scouting reports, goals (athlete Goals tab)
-  - [ ] Awards and certificates: award types, auto-grants from events, certificates, badge wall
-  - [ ] Facilities and resource booking (feature-flagged): resources, bookings, conflict detection, blackouts
-  - [ ] Reporting: dashboards, cross-region roll-up in reporting currency, scheduled exports
+  - [x] Development pathways and scouting: stages, promotion criteria, scouting reports (agent-development, 2026-09-28): pathways with per-stage criteria (age, tenure, attendance, test percentiles, card overall, coach recommendation), promotion → team transfer; restricted scouting notes (private / coaches / panel), prospects, watch lists, trial invite → CRM lead. Console `/development/pathways`.
+    - [ ] Goals (athlete Goals tab); pathway editor UI (API `savePathway` exists); scouting on mobile
+  - [x] Awards and certificates: award types, certificates (agent-development, 2026-09-28): templates (player of the month, belt grading, swim level, milestone, custom), progression + once-per-period rules, shareable certificate with the minors consent rule, history on the profile. Console `/development/awards`; mobile awards + share.
+    - [ ] Auto-grants from events (attendance milestones, gradings); badge wall; certificate PDF / image export (needs view-shot)
+  - [x] Facilities and resource booking on fixtures (agent-facilities-globalid, 2026-09-28): facilities on scheduling resources (venue / hall / court / pitch / pool / lane), opening hours, blackout dates, maintenance windows, sub-divisions (half pitch, lane N); internal holds + hires with hourly / peak pricing → commerce order for members (external hirers billed offline); scheduling conflict engine both ways; utilisation report; console `/facilities` (Spaces · Day · Utilisation · Map) + `/schedule/bookings`; mobile "Book a court or lane" where the academy enables public booking. Per-academy switch (`publicBookingEnabled`), not a build flag.
+    - [ ] Encore `academy/facilities` sub-domain (tenant-scoped tables, RLS FORCE); paid-hire cancellation → refund flow; external hirer accounts (so external hires get an order); recurring hires (block bookings); deposits; hirer-facing public booking page on the landing
+  - [~] Reporting (agent-reports, 2026-09-28): owner KPI row on the Overview; `/reports` — revenue (invoiced vs collected, ledger), arrears ageing, retention / churn cohorts, coach utilisation, capacity / occupancy, enrollment funnel — each with filters, table view, CSV export (audited), print-to-PDF; saved reports + scheduled email reports (`report-digest` template). Open: sending (Resend), the Encore `academy/reporting` sub-domain + scheduler job, cross-region roll-up with FX
   - [ ] Integrations and webhooks; data lifecycle / GDPR (export, erasure, retention)
   - [ ] Digital wallet passes; public site / CMS (with Sanity)
   - [ ] AI assistant: backend-first, persona agents, tools that re-check permissions, audit (decision D6)

@@ -2,10 +2,12 @@ packages:
   - "apps/*"
   - "packages/*"
   - "services"
+  - "tests/*"
 
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:
   - "@heroui-pro/react"
+  - "@shopify/react-native-skia"
   - esbuild
   - heroui-native-pro
   - uniwind-pro

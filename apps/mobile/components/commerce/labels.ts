@@ -61,6 +61,12 @@ export const LEDGER_KIND: Record<LedgerTxnKind, string> = {
   credit_grant: "Credit added",
   wallet_adjustment: "Adjustment",
   credit_expiry: "Credit expired",
+  // Finance-ops postings — never on a family's wallet, listed so the map stays total.
+  expense_accrued: "Expense",
+  expense_paid: "Expense paid",
+  payroll_accrued: "Payroll",
+  payroll_paid: "Payroll paid",
+  desk_payment: "Paid at reception",
 };
 
 export const REFUND_STATUS: Record<RefundStatus, { label: string; tone: Tone }> = {

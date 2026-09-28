@@ -14,6 +14,7 @@ import DigestEmail, { type DigestEmailProps } from "./emails/digest";
 import PaymentDueEmail, { type PaymentDueEmailProps } from "./emails/payment-due";
 import PaymentFailedEmail, { type PaymentFailedEmailProps } from "./emails/payment-failed";
 import PickupNoticeEmail, { type PickupNoticeEmailProps } from "./emails/pickup-notice";
+import ReportDigestEmail, { type ReportDigestEmailProps } from "./emails/report-digest";
 import SessionChangeEmail, { type SessionChangeEmailProps } from "./emails/session-change";
 
 export { color, font, radius } from "./tokens";
@@ -25,9 +26,10 @@ export type {
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
   PickupNoticeEmailProps,
+  ReportDigestEmailProps,
   SessionChangeEmailProps,
 };
-export { AnnouncementEmail, DigestEmail, PaymentDueEmail, PaymentFailedEmail, PickupNoticeEmail, SessionChangeEmail };
+export { AnnouncementEmail, DigestEmail, PaymentDueEmail, PaymentFailedEmail, PickupNoticeEmail, ReportDigestEmail, SessionChangeEmail };
 
 export interface EmailTemplates {
   announcement: AnnouncementEmailProps;
@@ -36,6 +38,7 @@ export interface EmailTemplates {
   "payment-failed": PaymentFailedEmailProps;
   "pickup-notice": PickupNoticeEmailProps;
   digest: DigestEmailProps;
+  "report-digest": ReportDigestEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
@@ -47,6 +50,7 @@ export const EMAIL_TEMPLATES = {
   "payment-failed": PaymentFailedEmail,
   "pickup-notice": PickupNoticeEmail,
   digest: DigestEmail,
+  "report-digest": ReportDigestEmail,
 } as const satisfies { [K in EmailTemplateName]: (p: EmailTemplates[K]) => unknown };
 
 const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => string } = {
@@ -56,6 +60,7 @@ const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => string } =
   "payment-failed": (p) => `Action needed: payment for ${p.invoiceNumber} failed`,
   "pickup-notice": (p) => `${p.athleteName} was collected at ${p.at}`,
   digest: (p) => `Your daily update from ${p.academy.name}`,
+  "report-digest": (p) => `${p.reportTitle} · ${p.academy.name}`,
 };
 
 /** Render a template to HTML + plain text + subject, ready for the Resend adapter. */

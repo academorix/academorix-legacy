@@ -17,7 +17,14 @@
     "changeset": "changeset",
     "version-packages": "changeset version",
     "prepare": "lefthook install || true",
-    "mobile": "turbo run dev --filter=@academorix/mobile"
+    "mobile": "turbo run dev --filter=@academorix/mobile",
+    "e2e": "pnpm --filter @academorix/e2e e2e",
+    "e2e:console": "pnpm --filter @academorix/e2e e2e:console",
+    "e2e:landing": "pnpm --filter @academorix/e2e e2e:landing",
+    "e2e:mobile": "maestro --device ${MAESTRO_DEVICE:-BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1} test apps/mobile/.maestro",
+    "gen:client": "turbo run gen:client --filter=@academorix/backend",
+    "gen:client:check": "turbo run gen:client:check --filter=@academorix/backend",
+    "api:coverage": "pnpm --filter @academorix/api coverage"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",

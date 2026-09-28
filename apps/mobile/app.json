@@ -26,7 +26,49 @@
       "expo-image",
       "expo-web-browser",
       "expo-font",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Academorix uses the camera to scan pickup QR codes and take photos of the people collecting your child.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Academorix opens your photos so you can add a picture of a pickup person or attach a document.",
+          "cameraPermission": "Academorix uses the camera to scan pickup QR codes and take photos of the people collecting your child.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Academorix adds your child's sessions and matches to your calendar, only when you tap Add to calendar.",
+          "writeOnlyCalendarPermission": "Academorix adds your child's sessions and matches to your calendar when you tap Add to calendar. It never reads your other events.",
+          "writeOnlyAccess": true,
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Academorix uses Face ID to unlock the app and to confirm payments, so only you can pay or see your family's details."
+        }
+      ],
+      "expo-notifications",
+      "expo-updates",
+      "expo-localization",
+      "@react-native-community/datetimepicker",
+      [
+        "@stripe/stripe-react-native",
+        {
+          "enableGooglePay": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -10,6 +10,7 @@
  */
 import type {
   Availability,
+  InjuryStatus,
   BoardContent,
   Drill,
   DrillCategory,
@@ -71,6 +72,8 @@ export interface StudioPlayer {
   availability: Availability;
   /** Why they're doubtful / unavailable, in words. */
   availabilityNote: string | null;
+  /** Medical (M11): available / injured / cleared (null when unknown). Never clinical detail. */
+  medicalStatus?: InjuryStatus | null;
   eligibility: EligibilityStatus | null;
 }
 

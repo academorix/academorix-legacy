@@ -3,6 +3,7 @@ node_modules/
 dist/
 .expo/
 .next/
+.next-e2e/
 ios/
 android/
 *.tsbuildinfo
@@ -13,3 +14,5 @@ android/
 .wrangler/
 .open-next/
 *.log
+# Sanity dataset exports (backups)
+*.tar.gz

@@ -7,6 +7,8 @@ import { Link } from "react-router";
 import { AttendanceTrend, RevenueChart, SportBreakdown } from "./charts";
 import { EventRow } from "./event-row";
 import { formatDate, formatWeekday, percent } from "./format";
+import { useReportsCan } from "./reports/kit";
+import { OwnerKpis } from "./reports/owner-kpis";
 import { InvoiceChip } from "./status";
 import {
   EmptyNote,
@@ -20,11 +22,23 @@ import {
 
 export function OverviewView() {
   const q = useOverview();
+  // With reports access the linked KPI row above carries attendance, collections and
+  // arrears (from the ledger) — don't show a second, differently-derived copy here.
+  const linked = useReportsCan().view;
   const today = formatWeekday(new Date());
 
   return (
     <div className="space-y-6">
-      <PageHeader description={today} title="Overview" />
+      <PageHeader
+        actions={
+          <Link className="type-small text-link underline-offset-4 hover:underline" to="/reports">
+            Reports &amp; exports
+          </Link>
+        }
+        description={today}
+        title="Overview"
+      />
+      <OwnerKpis />
 
       {q.isError ? (
         <Panel title="Academy at a glance">
@@ -32,22 +46,26 @@ export function OverviewView() {
         </Panel>
       ) : (
         <>
-          <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <section aria-label="Key figures" className={linked ? "grid grid-cols-2 gap-3 md:grid-cols-5" : "grid grid-cols-2 gap-3 md:grid-cols-4"}>
             {!q.data ? (
-              Array.from({ length: 8 }, (_, i) => <StatTileSkeleton key={i} />)
+              Array.from({ length: linked ? 5 : 8 }, (_, i) => <StatTileSkeleton key={i} />)
             ) : (
               <>
                 <StatTile label="Active athletes" value={q.data.kpis.activeAthletes} />
                 <StatTile label="Active teams" value={q.data.kpis.activeTeams} />
-                <StatTile
-                  detail="Confirmed registers"
-                  label="Attendance · 30 days"
-                  value={percent(q.data.kpis.attendanceRate30d)}
-                />
-                <StatTile
-                  label="Collected this month"
-                  value={formatMoney(q.data.kpis.collectedThisMonth)}
-                />
+                {linked ? null : (
+                  <>
+                    <StatTile
+                      detail="Confirmed registers"
+                      label="Attendance · 30 days"
+                      value={percent(q.data.kpis.attendanceRate30d)}
+                    />
+                    <StatTile
+                      label="Collected this month"
+                      value={formatMoney(q.data.kpis.collectedThisMonth)}
+                    />
+                  </>
+                )}
                 <StatTile
                   detail={
                     q.data.kpis.overdueCount
@@ -58,12 +76,14 @@ export function OverviewView() {
                   tone={q.data.kpis.overdueCount ? "danger" : undefined}
                   value={formatMoney(q.data.kpis.outstanding)}
                 />
-                <StatTile
-                  detail={q.data.kpis.overdueCount ? "Chase from Finance" : undefined}
-                  label="Overdue invoices"
-                  tone={q.data.kpis.overdueCount ? "danger" : undefined}
-                  value={q.data.kpis.overdueCount}
-                />
+                {linked ? null : (
+                  <StatTile
+                    detail={q.data.kpis.overdueCount ? "Chase from Finance" : undefined}
+                    label="Overdue invoices"
+                    tone={q.data.kpis.overdueCount ? "danger" : undefined}
+                    value={q.data.kpis.overdueCount}
+                  />
+                )}
                 <StatTile
                   detail="Next 7 days"
                   label="Pending RSVPs"

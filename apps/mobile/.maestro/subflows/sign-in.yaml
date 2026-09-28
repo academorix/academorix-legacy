@@ -1,0 +1,9 @@
+# Sign in with a demo account (any fixture account; no credential involved).
+# env: NAME — the account's display name, e.g. "Sara Al Mansoori".
+appId: app.academorix.mobile
+---
+- runFlow: launch.yaml
+- scrollUntilVisible:
+    element: "Sign in as ${NAME}.*"
+    direction: DOWN
+- tapOn: "Sign in as ${NAME}.*"

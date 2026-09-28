@@ -33,6 +33,12 @@
     },
     "format": {
       "cache": false
+    },
+    "gen:client": {
+      "cache": false
+    },
+    "gen:client:check": {
+      "cache": false
     }
   }
 }

@@ -125,6 +125,8 @@ export interface Order {
   /** Settled from wallet credit / card, and refunded so far (processed refunds). */
   paidFromWallet: Money;
   paidByCard: Money;
+  /** Settled in person at reception (cash or card terminal); absent = none. */
+  paidAtDesk?: Money;
   refunded: Money;
   discountIds: readonly DiscountId[];
   promoCode: string | null;
@@ -162,12 +164,12 @@ export function transitionOrder(
   };
 }
 
-export const amountPaid = (o: Pick<Order, "paidFromWallet" | "paidByCard">): number =>
-  o.paidFromWallet.amountMinor + o.paidByCard.amountMinor;
+export const amountPaid = (o: Pick<Order, "paidFromWallet" | "paidByCard" | "paidAtDesk">): number =>
+  o.paidFromWallet.amountMinor + o.paidByCard.amountMinor + (o.paidAtDesk?.amountMinor ?? 0);
 
 /** Status an order lands in after refunds totalling `refundedMinor`. */
 export function statusAfterRefund(
-  o: Pick<Order, "status" | "paidFromWallet" | "paidByCard">,
+  o: Pick<Order, "status" | "paidFromWallet" | "paidByCard" | "paidAtDesk">,
   refundedMinor: number,
 ): OrderStatus {
   if (refundedMinor <= 0) return o.status;

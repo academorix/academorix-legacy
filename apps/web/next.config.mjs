@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   agentRules: false,
+  // tests/e2e builds into its own dir so it never collides with a running `next dev`.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   transpilePackages: [
     "@academorix/api",
     "@academorix/domain",

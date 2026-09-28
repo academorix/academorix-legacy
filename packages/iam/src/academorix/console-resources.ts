@@ -56,7 +56,17 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   teams: { module: "M3" },
   coaches: { module: "M3" },
   trials: { module: "M3" },
-  registrations: { module: "M4" },
+  // M4 — enrollment & CRM (accepting a registration creates the athlete)
+  registrations: {
+    module: "M4",
+    actions: all("registrations.review", ["create", "edit", "approve"]),
+  },
+  waitlist: { module: "M4", actions: all("waitlist.manage", ["create", "edit"]) },
+  offers: { module: "M4", actions: all("waitlist.manage", ["create", "edit"]) },
+  leads: {
+    module: "M4",
+    actions: { ...all("leads.manage", ["create", "edit"]), message: "leads.message" },
+  },
   // M5 — scheduling: move / resize / create / cancel sessions
   events: { module: "M5", actions: all("events.manage", ["create", "edit", "delete"]) },
   invoices: { module: "M6" },
@@ -65,12 +75,47 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   "membership-plans": { module: "M7" },
   staff: { module: "M8" },
   leave: { module: "M8" },
-  visitors: { module: "M9" },
+  // agent-care — messages (M10) and medical (M11); both pages also gate themselves
+  messages: { module: "M10", read: "messages.send", readDeniedReason: "Academy staff who message families." },
+  medical: {
+    module: "M11",
+    read: "medical.status.read",
+    readDeniedReason: "Medical staff, owners, admins and branch managers.",
+  },
+  // M9 — front desk: the visitor log + day passes (writes), reception + approvals (reads)
+  visitors: { module: "M9", actions: all("visitors.manage", ["create", "edit"]) },
   // M10 — communication
   announcements: { module: "M10", actions: all("announcements.send") },
   "notification-settings": { module: "M10", actions: all("notifications.settings.edit", ["edit"]) },
   deliveries: { module: "M10", actions: all("notifications.deliveries.retry", ["retry"]) },
   competitions: { module: "M11" },
+  // Development + Competition (the legacy `competitions` row above stays frozen for parity)
+  "performance-tests": {
+    module: "M11",
+    actions: { create: "development.tests.record", approve: "development.pb.approve" },
+    strictActions: ["approve"],
+  },
+  pathways: {
+    module: "M11",
+    actions: all("development.pathways.manage", ["create", "edit", "promote"]),
+  },
+  scouting: {
+    module: "M11",
+    read: "scouting.read",
+    readDeniedReason: "Scouting is restricted to coaching staff with scouting access.",
+    actions: all("scouting.write", ["create", "edit", "invite"]),
+  },
+  awards: {
+    module: "M11",
+    actions: {
+      create: "awards.issue",
+      edit: "awards.manage",
+      revoke: "awards.manage",
+      template: "awards.manage",
+    },
+  },
+  "competition-admin": { module: "M11", actions: all("competitions.manage", ["create", "edit"]) },
+  "fixture-results": { module: "M11", actions: all("competitions.results.enter", ["edit"]) },
   // Settings — `tenant-settings` gates the whole tenant block (reads included)
   "tenant-settings": { module: "M1", ...TENANT_READ, actions: all("settings.tenant.edit") },
   account: { module: "M1", ...TENANT_READ, actions: all("settings.tenant.edit", ["edit"]) },
@@ -88,6 +133,25 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   "safety-credentials": { module: "M11", actions: all("safety.manage") },
   "rtp-clearances": { module: "M11", actions: all("safety.manage") },
   "emergency-broadcasts": { module: "M11", actions: all("safety.manage") },
+  // Facilities & bookings (M11) + Academorix ID links (cross-academy, M2)
+  facilities: {
+    module: "M11",
+    read: "facilities.view",
+    readDeniedReason: "Owners, admins, branch managers, front desk and finance only.",
+    actions: all("facilities.manage", ["create", "edit"]),
+  },
+  "facility-bookings": {
+    module: "M11",
+    read: "facilities.view",
+    readDeniedReason: "Owners, admins, branch managers, front desk and finance only.",
+    actions: all("facilities.book", ["create", "edit", "delete"]),
+  },
+  "person-links": {
+    module: "M2",
+    read: "person_links.view",
+    readDeniedReason: "Owners, admins, branch managers and front desk only.",
+    actions: all("person_links.request", ["create", "edit"]),
+  },
   // Commerce
   orders: { module: "M6", actions: all("orders.manage") },
   "commerce-refunds": {
@@ -101,6 +165,26 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   wallets: { module: "M6", actions: all("wallet.adjust", ["create"]) },
   discounts: { module: "M7", actions: all("discounts.manage") },
   "payment-plans": { module: "M7", actions: all("payment_plans.manage") },
+  // Finance ops — reads gated too (costs and pay aren't for every console role)
+  expenses: {
+    module: "M11",
+    read: "expenses.view",
+    readDeniedReason: "Owners, admins, branch managers and finance only.",
+    actions: { create: "expenses.submit", approve: "expenses.approve", edit: "expenses.manage" },
+    strictActions: ["approve"],
+  },
+  payroll: {
+    module: "M11",
+    read: "payroll.view",
+    readDeniedReason: "Owners, admins and finance only.",
+    actions: {
+      create: "payroll.prepare",
+      approve: "payroll.approve",
+      edit: "payroll.manage",
+      export: "payroll.export",
+    },
+    strictActions: ["approve"],
+  },
   // Website (academy public site, via Sanity through the backend)
   "site-content": { module: "M11", actions: all("site.content.edit", ["create", "edit"]) },
 };

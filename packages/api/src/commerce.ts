@@ -1,4 +1,5 @@
 import type {
+  DeskPaymentMethod,
   BusinessEntity,
   CardSetupResult,
   CaseCategory,
@@ -155,6 +156,8 @@ export interface OrderView extends Omit<Order, "lines"> {
     /** Console: manual transitions this user may trigger now. */
     transitions: readonly OrderStatus[];
     issueRefund: boolean;
+    /** Console: settle the invoice at reception (cash / card terminal) — `payments.record_desk`. */
+    takePayment: boolean;
   };
 }
 
@@ -480,6 +483,14 @@ export interface CommerceApi {
   transitionOrders(
     input: Idempotent & { orderIds: readonly OrderId[]; to: OrderStatus; note?: string | null },
   ): Promise<CommerceBulkResult>;
+  /**
+   * Reception settles an invoiced order in person: the whole amount due, by cash or card
+   * terminal, with the terminal / receipt reference. Posts cash-drawer or terminal-clearing
+   * against the payer's receivable; audited. Needs `payments.record_desk`.
+   */
+  recordDeskPayment(
+    input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
+  ): Promise<OrderView>;
 
   // console: refunds (approval queue)
   adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;

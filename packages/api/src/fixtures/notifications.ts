@@ -158,6 +158,30 @@ const TEMPLATES: readonly Omit<NotificationTemplate, "mandatory" | "sent30d">[] 
     emailTemplate: "announcement",
   },
   {
+    key: "documents.document_expiring",
+    category: "documents",
+    name: "Document expiring",
+    description: "30, 14 and 7 days before, and on the day",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: null,
+  },
+  {
+    key: "documents.document_rejected",
+    category: "documents",
+    name: "Document returned",
+    description: "Staff need a new copy",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: null,
+  },
+  {
+    key: "documents.signature_requested",
+    category: "documents",
+    name: "Form to sign",
+    description: "A waiver or consent form is waiting",
+    channels: ["in_app", "push", "email"],
+    emailTemplate: null,
+  },
+  {
     key: "messages.message",
     category: "messages",
     name: "New message",
@@ -331,7 +355,10 @@ export function notificationModule(deps: NotificationModuleDeps) {
     let cur = r;
     if (to === "delivered" && cur.status === "queued")
       cur = recordDelivery(cur, "sent", at, { providerRef: `prov_${r.id}` });
-    const opts = { ...(error ? { error } : {}), ...(to === "sent" ? { providerRef: `prov_${r.id}` } : {}) };
+    const opts = {
+      ...(error ? { error } : {}),
+      ...(to === "sent" ? { providerRef: `prov_${r.id}` } : {}),
+    };
     Object.assign(r, recordDelivery(cur, to, at, opts));
   }
 

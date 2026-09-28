@@ -315,27 +315,7 @@ export const leaveFlow = stub(
 
 // --- M9 Reception, M11 Competition ------------------------------------------------------------
 
-export const visitorFlow = stub(
-  "m9.visitor",
-  "visitors",
-  "M9",
-  "drawer",
-  "Visitor or day pass",
-  "Check in",
-  false,
-  [
-    [
-      "visitor",
-      "Visitor",
-      [
-        text("name", "Name", true),
-        { name: "phone", label: "Phone", kind: "phone" },
-        pick("purpose", "Purpose", ["Trial", "Day pass", "Meeting"], true),
-        money("fee", "Fee"),
-      ],
-    ],
-  ],
-);
+// M9 Visitor is live: `front-desk/visitors-view.tsx` (`visitorFlow`, `dayPassFlow`).
 export const competitionFlow = stub(
   "m11.competition",
   "competitions",

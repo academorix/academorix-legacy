@@ -1,0 +1,24 @@
+{
+  "name": "@academorix/e2e",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "description": "Playwright end-to-end journeys for the console (apps/console) and the landing (apps/web). Starts its own servers on :4200 (console preview) and :4100 (landing).",
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:console": "playwright test --project=console --project=console-mobile",
+    "e2e:landing": "playwright test --project=landing",
+    "e2e:ui": "playwright test --ui",
+    "e2e:report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "format": "oxfmt -c ../../.oxfmtrc.json .",
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "^24.0.0",
+    "typescript": "5.9.3"
+  }
+}

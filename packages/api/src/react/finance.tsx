@@ -1,0 +1,194 @@
+import type {
+  ExpenseId,
+  PayAdjustmentId,
+  PayAdjustmentKind,
+  PayRunId,
+  Id,
+} from "@academorix/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type {
+  ExpenseQuery,
+  FinanceOverviewInput,
+  PayrollExportFormat,
+  SavePayProfileInput,
+  SaveRecurringExpenseInput,
+  SaveVendorInput,
+  SaveCategoryInput,
+  SubmitExpenseInput,
+} from "../finance";
+import { newIdempotencyKey } from "../idempotency";
+import { useApi } from "./index";
+
+/*
+ * Finance-ops hooks (expenses, payroll, P&L). Every key sits under "finance"; money
+ * writes also refresh "commerce" (the wallet page's ledger summary reads the same ledger).
+ */
+
+export const financeKeys = {
+  all: ["finance"] as const,
+  setup: ["finance", "setup"] as const,
+  expenses: (q?: ExpenseQuery) => ["finance", "expenses", q ?? {}] as const,
+  recurring: ["finance", "recurring"] as const,
+  profiles: ["finance", "profiles"] as const,
+  preview: (month: string) => ["finance", "preview", month] as const,
+  runs: ["finance", "runs"] as const,
+  run: (id: string) => ["finance", "run", id] as const,
+  overview: (q: FinanceOverviewInput) => ["finance", "overview", q] as const,
+};
+
+function useFinanceMutation<I, O>(fn: (input: I) => Promise<O>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: financeKeys.all });
+      void qc.invalidateQueries({ queryKey: ["commerce"] });
+    },
+  });
+}
+
+export const useFinanceSetup = () => {
+  const api = useApi();
+  return useQuery({ queryKey: financeKeys.setup, queryFn: () => api.financeSetup() });
+};
+
+export const useExpenses = (q?: ExpenseQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: financeKeys.expenses(q), queryFn: () => api.adminExpenses(q) });
+};
+
+export const useRecurringExpenses = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.recurring,
+    queryFn: () => api.recurringExpenses(),
+    enabled,
+  });
+};
+
+export const usePayProfiles = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: financeKeys.profiles, queryFn: () => api.payProfiles(), enabled });
+};
+
+export const usePayrollPreview = (month: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.preview(month ?? ""),
+    queryFn: () => api.payrollPreview({ month: month! }),
+    enabled: !!month,
+  });
+};
+
+export const usePayRuns = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: financeKeys.runs, queryFn: () => api.payRuns(), enabled });
+};
+
+export const usePayRun = (id: PayRunId | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.run(id ?? ""),
+    queryFn: () => api.payRun(id!),
+    enabled: !!id,
+  });
+};
+
+export const useFinanceOverview = (q: FinanceOverviewInput, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: financeKeys.overview(q),
+    queryFn: () => api.financeOverview(q),
+    enabled,
+  });
+};
+
+export const useSubmitExpense = () => {
+  const api = useApi();
+  return useFinanceMutation((input: SubmitExpenseInput) => api.submitExpense(input));
+};
+
+export const useDecideExpenses = () => {
+  const api = useApi();
+  return useFinanceMutation(
+    (input: { expenseIds: readonly ExpenseId[]; approve: boolean; note?: string }) =>
+      api.decideExpenses({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+export const usePayExpenses = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { expenseIds: readonly ExpenseId[] }) =>
+    api.payExpenses({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+export const useSaveVendor = () => {
+  const api = useApi();
+  return useFinanceMutation((input: SaveVendorInput) => api.saveVendor(input));
+};
+
+export const useSaveExpenseCategory = () => {
+  const api = useApi();
+  return useFinanceMutation((input: SaveCategoryInput) => api.saveExpenseCategory(input));
+};
+
+export const useSaveRecurringExpense = () => {
+  const api = useApi();
+  return useFinanceMutation((input: SaveRecurringExpenseInput) => api.saveRecurringExpense(input));
+};
+
+export const useSavePayProfile = () => {
+  const api = useApi();
+  return useFinanceMutation((input: SavePayProfileInput) => api.savePayProfile(input));
+};
+
+export const usePreparePayRun = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { month: string; idempotencyKey: string }) =>
+    api.preparePayRun(input),
+  );
+};
+
+export const useAddPayAdjustment = () => {
+  const api = useApi();
+  return useFinanceMutation(
+    (input: {
+      runId: PayRunId;
+      staffId: Id<"staff">;
+      kind: PayAdjustmentKind;
+      label: string;
+      amountMinor: number;
+      idempotencyKey: string;
+    }) => api.addPayAdjustment(input),
+  );
+};
+
+export const useRemovePayAdjustment = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { runId: PayRunId; adjustmentId: PayAdjustmentId }) =>
+    api.removePayAdjustment({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+export const useApprovePayRun = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { runId: PayRunId }) =>
+    api.approvePayRun({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+export const useExportPayRun = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { runId: PayRunId; format: PayrollExportFormat }) =>
+    api.exportPayRun({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};
+
+export const useMarkPayRunPaid = () => {
+  const api = useApi();
+  return useFinanceMutation((input: { runId: PayRunId }) =>
+    api.markPayRunPaid({ ...input, idempotencyKey: newIdempotencyKey() }),
+  );
+};

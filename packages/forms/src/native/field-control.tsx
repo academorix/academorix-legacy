@@ -24,11 +24,14 @@ export interface NativeFieldSlotProps {
 
 /**
  * App-supplied pieces: the app's chip (its haptics and look), a selection feedback hook
- * (expo-haptics lives in the app, not here), and renderers for a scope picker / uploader.
+ * (expo-haptics lives in the app, not here), and renderers for a date picker / scope picker /
+ * uploader. Without a `date` slot, dates are typed as YYYY-MM-DD.
  */
 export interface NativeFieldSlots {
   Chip?: ComponentType<NativeChipProps>;
   onSelectionFeedback?: () => void;
+  /** Native date / date-time picker for `date` and `datetime` fields (value stays an ISO string). */
+  date?: (props: NativeFieldSlotProps) => ReactNode;
   scope?: (props: NativeFieldSlotProps) => ReactNode;
   fileRef?: (props: NativeFieldSlotProps) => ReactNode;
 }
@@ -75,7 +78,8 @@ export interface NativeFieldControlProps {
 /**
  * One coded field, rendered with HeroUI Native + Uniwind. Controlled: the caller owns value,
  * error and blur (a react-hook-form Controller via `NativeFormField`, or screen state).
- * Dates are typed as YYYY-MM-DD; select / multiselect are chip groups.
+ * Dates use the app's `date` slot (a native picker) or are typed as YYYY-MM-DD; select /
+ * multiselect are chip groups.
  */
 export function NativeFieldControl({
   field: f,
@@ -90,6 +94,9 @@ export function NativeFieldControl({
   const help = f.description ? <Description>{f.description}</Description> : null;
   const err = error ? <FieldError>{error}</FieldError> : null;
   const Chip = slots?.Chip ?? DefaultChip;
+
+  if ((f.kind === "date" || f.kind === "datetime") && slots?.date)
+    return <>{slots.date({ field: f, value, error, onChange, onBlur })}</>;
 
   switch (f.kind) {
     case "text":

@@ -14,6 +14,7 @@ import type {
   EventStatus,
   FeedOwner,
   FreeBusyBlock,
+  GeoPoint,
   Id,
   Iso,
   LocalDateTime,
@@ -106,7 +107,7 @@ export interface ScheduleBoard {
   resources: readonly SchedulingResource[];
   coaches: readonly BoardCoach[];
   teams: readonly BoardTeam[];
-  branches: readonly { scopeId: Id<"scope">; name: string }[];
+  branches: readonly { scopeId: Id<"scope">; name: string; location?: GeoPoint | null }[];
   busy: readonly FreeBusyBlock[];
   season: SeasonCalendar | null;
   canManage: boolean;

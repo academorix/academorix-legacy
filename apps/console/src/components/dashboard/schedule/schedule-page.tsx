@@ -1,7 +1,7 @@
 import type { Id } from "@academorix/domain";
-import { ArrowLeft, ArrowRight, Calendar, Plus } from "@gravity-ui/icons";
+import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import { Button, ButtonGroup, Label, Switch, Tabs } from "@heroui/react";
+import { Button, Label, Switch } from "@heroui/react";
 import {
   CalendarDate,
   CalendarDateTime,
@@ -10,18 +10,20 @@ import {
   today,
 } from "@internationalized/date";
 import { useCallback, useMemo, useRef, useState, type SetStateAction } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { ALL, FilterSelect } from "../filters";
-import { ErrorNote, PageHeader, RowsSkeleton } from "../ui";
+import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import { AgendaBoard, colorOf, toAgendaEvents } from "./agenda-board";
 import { useBoard } from "./data";
 import { DragHint, type Hint } from "./drag-hint";
 import { ListView } from "./list-view";
+import { MapView } from "./map-view";
 import { ChangeDialog, type PendingChange } from "./move-dialog";
 import { ResourceView, type LaneChange } from "./resource-view";
-import { SessionPanel } from "./session-panel";
+import { SessionDrawer } from "./session-drawer";
 import { SubscribeDrawer } from "./subscribe-drawer";
 import {
   dayBounds,
@@ -42,7 +44,7 @@ import {
  * idempotency key.
  */
 
-type View = AgendaView | "resources" | "list";
+type View = AgendaView | "resources" | "list" | "map";
 type DropPreview = NonNullable<UseAgendaReturn["dropPreview"]>;
 const DEFAULT_TZ = "Asia/Dubai";
 const START_HOUR = 6;
@@ -55,16 +57,26 @@ const VIEW_LABEL: Record<View, string> = {
   month: "Month",
   resources: "Resources",
   list: "List",
+  map: "Map",
 };
+
+const WIDE_VIEWS = ["day", "week", "month", "resources", "list", "map"] as const;
+const NARROW_VIEWS = ["day", "resources", "list", "map"] as const;
+const viewOptions = (views: readonly View[]): ViewOption<View>[] =>
+  views.map((v) => ({ id: v, label: VIEW_LABEL[v], ...(v === "map" ? { icon: MapPin } : {}) }));
 
 export function SchedulePage() {
   const navigate = useNavigate();
   const narrow = !useMediaQuery("(min-width: 900px)");
-  const [view, setView] = useState<View>(() =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches
+  // `?view=resources|map|…` deep-links a view (Facilities & resources → the resource view).
+  const [params] = useSearchParams();
+  const [view, setView] = useState<View>(() => {
+    const asked = params.get("view");
+    if (asked && asked in VIEW_LABEL) return asked as View;
+    return typeof window !== "undefined" && window.matchMedia("(max-width: 899px)").matches
       ? "list"
-      : "week",
-  );
+      : "week";
+  });
   const [date, setDate] = useState<CalendarDate>(() => today(getLocalTimeZone()));
   const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
@@ -72,6 +84,7 @@ export function SchedulePage() {
   const [venue, setVenue] = useState(ALL);
   const [showBusy, setShowBusy] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
+  const [mapVenue, setMapVenue] = useState<string | null>(null);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -83,7 +96,8 @@ export function SchedulePage() {
   // viewer's locale) are both covered.
   const range = useMemo(() => {
     if (view === "day" || view === "resources") return dayBounds(date, tz, 1);
-    if (view === "month") return dayBounds(startOfWeek(date.set({ day: 1 }), "en-GB").subtract({ days: 1 }), tz, 44);
+    if (view === "month")
+      return dayBounds(startOfWeek(date.set({ day: 1 }), "en-GB").subtract({ days: 1 }), tz, 44);
     return dayBounds(startOfWeek(date, "en-GB").subtract({ days: 1 }), tz, 9);
   }, [view, date, tz]);
 
@@ -264,6 +278,7 @@ export function SchedulePage() {
     .filter((r) => r.kind !== "coach" && (branch === ALL || r.branchScopeId === branch))
     .map((r) => ({ id: r.id, label: r.kind === "venue" ? r.name : `${r.name} (${r.kind})` }));
   const selectedSession = selected ? byId.get(selected) : undefined;
+  const closeSession = useCallback(() => setSelected(null), []);
   const sessions = data?.sessions ?? [];
   const conflicted = sessions.filter((s) => s.conflicts.some((c) => c.severity === "block")).length;
   const agendaBusy = coach !== ALL && showBusy ? (data?.busy ?? []) : [];
@@ -278,162 +293,187 @@ export function SchedulePage() {
       ...(c.coachStaffIds ? { coachStaffIds: c.coachStaffIds } : {}),
     });
 
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        actions={
-          <>
-            <Button variant="secondary" onPress={() => setSubscribeOpen(true)}>
-              <Calendar aria-hidden className="size-4" /> Subscribe to calendar
-            </Button>
-            {data?.canManage ? (
-              <Button onPress={() => void navigate("new")}>
-                <Plus aria-hidden className="size-4" /> New session
-              </Button>
-            ) : null}
-          </>
-        }
-        description={
-          data ? (
-            <span className="type-data">
-              {sessions.length} session{sessions.length === 1 ? "" : "s"}
-              {conflicted ? (
-                <span className="text-danger"> · {conflicted} with conflicts</span>
-              ) : null}{" "}
-              · times in {data.timeZone.replace("_", " ")}
-            </span>
-          ) : undefined
-        }
-        title="Schedule"
+  const activeFilters =
+    [branch, team, coach, venue].filter((v) => v !== ALL).length + (showBusy ? 0 : 1);
+
+  const filters = (
+    <>
+      <FilterSelect
+        allLabel="All branches"
+        className="w-full"
+        label="Branch"
+        options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
+        value={branch}
+        onChange={(v) => {
+          setBranch(v);
+          setTeam(ALL);
+          setVenue(ALL);
+        }}
       />
+      <FilterSelect
+        allLabel="All teams"
+        className="w-full"
+        label="Team"
+        options={teamOptions}
+        value={team}
+        onChange={setTeam}
+      />
+      <FilterSelect
+        allLabel="All coaches"
+        className="w-full"
+        label="Coach"
+        options={coachOptions}
+        value={coach}
+        onChange={setCoach}
+      />
+      <FilterSelect
+        allLabel="All venues"
+        className="w-full"
+        label="Venue"
+        options={venueOptions}
+        value={venue}
+        onChange={setVenue}
+      />
+      <Switch isSelected={showBusy} onChange={setShowBusy}>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Content>
+          <Label className="text-sm">Coach availability</Label>
+        </Switch.Content>
+      </Switch>
+    </>
+  );
 
-      <div className="flex flex-wrap items-center gap-3">
-        <ButtonGroup size="sm" variant="secondary">
-          <Button isIconOnly aria-label="Previous" onPress={() => step(-1)}>
-            <ArrowLeft aria-hidden className="size-4" />
+  return (
+    <PageShell
+      actions={
+        <>
+          <Button
+            isIconOnly
+            aria-label="Subscribe to calendar"
+            size="sm"
+            variant="ghost"
+            onPress={() => setSubscribeOpen(true)}
+          >
+            <Calendar aria-hidden className="size-4" />
           </Button>
-          <Button onPress={() => setDate(today(getLocalTimeZone()))}>Today</Button>
-          <Button isIconOnly aria-label="Next" onPress={() => step(1)}>
-            <ArrowRight aria-hidden className="size-4" />
-          </Button>
-        </ButtonGroup>
-        <h2 aria-live="polite" className="type-h3 min-w-0 flex-1">
-          {heading}
-        </h2>
-        <Tabs selectedKey={view} onSelectionChange={(k) => setView(k as View)}>
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Schedule view">
-              {(narrow
-                ? (["day", "resources", "list"] as const)
-                : (["day", "week", "month", "resources", "list"] as const)
-              ).map((v) => (
-                <Tabs.Tab key={v} id={v}>
-                  {VIEW_LABEL[v]}
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
-      </div>
-
-      <div className="flex flex-wrap items-end gap-3">
-        <FilterSelect
-          allLabel="All branches"
-          className="w-[calc(50%-6px)] sm:w-44"
-          label="Branch"
-          options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
-          value={branch}
-          onChange={(v) => {
-            setBranch(v);
-            setTeam(ALL);
-            setVenue(ALL);
-          }}
+          {data?.canManage ? (
+            <Button size="sm" onPress={() => void navigate("new")}>
+              <Plus aria-hidden className="size-4" /> {narrow ? "New" : "New session"}
+            </Button>
+          ) : null}
+        </>
+      }
+      dateNav={
+        <DateNav
+          label={heading}
+          onNext={() => step(1)}
+          onPrev={() => step(-1)}
+          onToday={() => setDate(today(getLocalTimeZone()))}
         />
-        <FilterSelect
-          allLabel="All teams"
-          className="w-[calc(50%-6px)] sm:w-48"
-          label="Team"
-          options={teamOptions}
-          value={team}
-          onChange={setTeam}
+      }
+      description={
+        data ? (
+          <span className="type-data">
+            {sessions.length} session{sessions.length === 1 ? "" : "s"}
+            {conflicted ? (
+              <span className="text-danger"> · {conflicted} with conflicts</span>
+            ) : null}{" "}
+            · times in {data.timeZone.replace("_", " ")}
+          </span>
+        ) : undefined
+      }
+      filterCount={activeFilters}
+      filterMode="rail"
+      filters={filters}
+      pageId="schedule"
+      variant="canvas"
+      title="Schedule"
+      views={
+        <ViewSwitcher
+          ariaLabel="Schedule view"
+          options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS)}
+          value={view}
+          onChange={setView}
         />
-        <FilterSelect
-          allLabel="All coaches"
-          className="w-[calc(50%-6px)] sm:w-44"
-          label="Coach"
-          options={coachOptions}
-          value={coach}
-          onChange={setCoach}
-        />
-        <FilterSelect
-          allLabel="All venues"
-          className="w-[calc(50%-6px)] sm:w-48"
-          label="Venue"
-          options={venueOptions}
-          value={venue}
-          onChange={setVenue}
-        />
-        <Switch className="pb-2" isSelected={showBusy} onChange={setShowBusy}>
-          <Switch.Control>
-            <Switch.Thumb />
-          </Switch.Control>
-          <Switch.Content>
-            <Label className="text-sm">Coach availability</Label>
-          </Switch.Content>
-        </Switch>
-      </div>
-
+      }
+    >
       {board.isError ? (
-        <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
+        <div className="p-4">
+          <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
+        </div>
       ) : !data ? (
-        <RowsSkeleton label="Loading the schedule" rows={8} />
+        <div className="p-4">
+          <RowsSkeleton label="Loading the schedule" rows={8} />
+        </div>
       ) : (
-        <div className={selectedSession ? "grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]" : ""}>
-          <div className="min-w-0" onPointerDownCapture={onPointerDownCapture}>
-            {view === "list" ? (
-              <ListView
-                board={data}
-                selectedId={selected}
-                sessions={sessions}
-                onSelect={setSelected}
-              />
-            ) : view === "resources" ? (
-              <ResourceView
-                board={data}
-                day={date}
-                endHour={END_HOUR}
-                sessions={sessions}
-                showBusy={showBusy}
-                startHour={START_HOUR}
-                onChange={laneChange}
-                onCreate={(startLocal, lane) =>
-                  data.canManage
-                    ? void navigate(
-                        `new?start=${encodeURIComponent(startLocal)}${lane.resource ? `&resource=${lane.resource.id}` : ""}`,
-                      )
-                    : undefined
-                }
-                onSelect={setSelected}
-              />
-            ) : (
-              <div
-                className="overflow-hidden rounded-xl border border-separator bg-surface"
-                style={{ height: "min(72vh, 780px)" }}
-              >
-                <AgendaBoard
-                  agenda={{ ...agenda, setDropPreview }}
+        <div className="flex h-full min-h-0">
+          <div
+            className={
+              view === "map"
+                ? "flex min-h-0 min-w-0 flex-1 flex-col"
+                : "flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2 sm:p-3"
+            }
+            onPointerDownCapture={onPointerDownCapture}
+          >
+            <div
+              className={
+                view === "list" || view === "resources"
+                  ? "min-h-0 flex-1 overflow-auto"
+                  : "min-h-0 flex-1"
+              }
+            >
+              {view === "map" ? (
+                <MapView
                   board={data}
-                  busy={agendaBusy}
+                  selectedId={selected}
+                  sessions={sessions}
+                  venueId={mapVenue}
+                  onSelect={setSelected}
+                  onVenue={setMapVenue}
                 />
-              </div>
-            )}
-            {!data.canManage ? (
-              <p className="type-small mt-2 text-muted">
+              ) : view === "list" ? (
+                <ListView
+                  board={data}
+                  selectedId={selected}
+                  sessions={sessions}
+                  onSelect={setSelected}
+                />
+              ) : view === "resources" ? (
+                <ResourceView
+                  board={data}
+                  day={date}
+                  endHour={END_HOUR}
+                  sessions={sessions}
+                  showBusy={showBusy}
+                  startHour={START_HOUR}
+                  onChange={laneChange}
+                  onCreate={(startLocal, lane) =>
+                    data.canManage
+                      ? void navigate(
+                          `new?start=${encodeURIComponent(startLocal)}${lane.resource ? `&resource=${lane.resource.id}` : ""}`,
+                        )
+                      : undefined
+                  }
+                  onSelect={setSelected}
+                />
+              ) : (
+                <div className="h-full overflow-hidden rounded-xl border border-separator bg-surface">
+                  <AgendaBoard
+                    agenda={{ ...agenda, setDropPreview }}
+                    board={data}
+                    busy={agendaBusy}
+                  />
+                </div>
+              )}
+            </div>
+            {view === "map" ? null : !data.canManage ? (
+              <p className="type-small shrink-0 text-muted">
                 View only — owners, admins and branch managers change the schedule.
               </p>
             ) : view !== "list" ? (
-              <p className="type-small mt-2 text-muted">
+              <p className="type-small hidden shrink-0 text-muted sm:block">
                 Drag to move, drag the bottom edge to resize
                 {view === "resources"
                   ? ", drag across lanes to re-book, double-click a lane to add"
@@ -442,14 +482,12 @@ export function SchedulePage() {
               </p>
             ) : null}
           </div>
-          {selectedSession ? (
-            <SessionPanel
-              board={data}
-              session={selectedSession}
-              onCancel={() => setPending({ kind: "cancel", session: selectedSession })}
-              onClose={() => setSelected(null)}
-            />
-          ) : null}
+          <SessionDrawer
+            board={data}
+            session={selectedSession}
+            onCancel={(s) => setPending({ kind: "cancel", session: s })}
+            onClose={closeSession}
+          />
         </div>
       )}
 
@@ -460,7 +498,6 @@ export function SchedulePage() {
         onClose={() => setPending(null)}
       />
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
-    </div>
+    </PageShell>
   );
 }
-

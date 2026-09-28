@@ -19,6 +19,7 @@ import {
   canTransitionOrder,
   canTransitionReturn,
   cardPaymentEntries,
+  deskPaymentEntries,
   caseSla,
   caseSlaDue,
   caseTransitionBlocker,
@@ -367,7 +368,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
     at: Iso,
     memo: string,
     ref: LedgerTransaction["ref"],
-    extra: { allocations?: GrantAllocation[]; actorUserId?: Id<"user"> | null } = {},
+    extra: {
+      allocations?: GrantAllocation[];
+      actorUserId?: Id<"user"> | null;
+      /** Branch cost centre (finance-ops postings). */
+      costCentre?: string | null;
+    } = {},
   ): LedgerTransaction {
     const t = postTransaction({
       id: `ltx_${(++txnSeq).toString().padStart(5, "0")}`,
@@ -378,6 +384,7 @@ export function commerceModule(ctx: CommerceModuleContext) {
       ref,
       allocations: extra.allocations ?? [],
       actorUserId: extra.actorUserId ?? null,
+      ...(extra.costCentre !== undefined ? { costCentre: extra.costCentre } : {}),
     });
     txns.push(t);
     if (ref?.invoiceId && (kind === "card_payment" || kind === "wallet_payment"))
@@ -1183,6 +1190,11 @@ export function commerceModule(ctx: CommerceModuleContext) {
             ? nextOrderStatuses(o.status).filter((s) => MANUAL_ORDER_TRANSITIONS.includes(s))
             : [],
         issueRefund: can(viewer, "refunds.request") && left > 0,
+        takePayment:
+          roleCan(roleOf(viewer), "payments.record_desk") &&
+          o.status === "pending_payment" &&
+          !!inv &&
+          inv.amountDue.amountMinor > 0,
       },
     };
   }
@@ -2445,6 +2457,66 @@ export function commerceModule(ctx: CommerceModuleContext) {
         );
       }),
 
+    recordDeskPayment: ({ idempotencyKey, orderId, method, reference }) =>
+      idempotent("recordDeskPayment", idempotencyKey, () => {
+        const u = currentUser();
+        if (!roleCan(roleOf(u), "payments.record_desk"))
+          throw new ApiError("permission_denied", "Your role can't take payments at reception");
+        if (method !== "cash" && method !== "card_terminal") throw invalid("Choose cash or card terminal");
+        const ref = reference.trim();
+        if (method === "card_terminal" && ref.length < 4)
+          throw new ApiError("invalid_argument", "Enter the terminal receipt / approval code", [
+            { field: "reference", message: "At least 4 characters from the terminal slip." },
+          ]);
+        const o = orders.find((x) => x.id === orderId);
+        if (!o) throw notFound("Order");
+        const inv = invoiceOf(o.invoiceId);
+        if (o.status !== "pending_payment" || !inv) throw bad("Only an invoiced order awaiting payment can be paid");
+        if (!["issued", "overdue", "partially_paid"].includes(inv.status) || inv.amountDue.amountMinor <= 0)
+          throw bad("This invoice is not payable");
+        const at = nowIso();
+        const due = inv.amountDue.amountMinor;
+        const cur = inv.total.currency;
+        const before = auditSnapshot({ status: inv.status, amountDue: inv.amountDue });
+        post(
+          "desk_payment",
+          deskPaymentEntries(inv.payerUserId, due, cur, method),
+          at,
+          `Desk ${method === "cash" ? "cash" : "card terminal"}${ref ? ` (${ref})` : ""} · ${inv.number}`,
+          { invoiceId: inv.id, orderId: o.id },
+          { actorUserId: u.id },
+        );
+        inv.amountDue = money(0, cur);
+        inv.status = "paid";
+        inv.paidOn = at.slice(0, 10);
+        const paid = replaceOrder(
+          transitionOrder(
+            { ...o, paidAtDesk: money((o.paidAtDesk?.amountMinor ?? 0) + due, cur) },
+            "paid",
+            { at, byUserId: u.id, note: `${method === "cash" ? "Cash" : "Card terminal"} at reception${ref ? ` · ${ref}` : ""}` },
+          ),
+        );
+        audit({
+          action: "invoice.paid",
+          target: { type: "invoice", id: inv.id, label: inv.number, parent: { type: "order", id: o.id } },
+          before,
+          after: { status: "paid", amountDue: inv.amountDue, method, reference: ref || null, amount: money(due, cur) },
+          idempotencyKey,
+        });
+        if (world.users.some((x) => x.id === inv.payerUserId))
+          emit(
+            notificationIntent("payments", "payment_received", {
+              dedupeKey: `payment_received:${inv.id}:${at}`,
+              recipientUserId: inv.payerUserId,
+              title: "Payment received",
+              body: `Thanks — ${inv.number} is paid.`,
+              createdAt: at,
+              data: { invoiceId: inv.id, paymentId: `pay_${inv.id.slice(4)}`, amountMinor: due, currency: cur },
+            }),
+          );
+        return orderView(paid, u);
+      }),
+
     transitionOrders: (input) =>
       idempotent("transitionOrders", input.idempotencyKey, () => {
         const u = currentUser();
@@ -3351,8 +3423,35 @@ export function commerceModule(ctx: CommerceModuleContext) {
 
   return {
     methods,
+    /** Facilities: bill a member's hire through an order (`submit` → pending_payment). */
+    placeOrder: (d: OrderDraft & { submit: boolean }, actor: Id<"user">): Order =>
+      createOrderCore(d, actor, nowIso()),
+    /** Facilities: cancel an unpaid order when its hire is cancelled (voids its invoice). */
+    cancelUnpaidOrder: (orderId: string, actor: Id<"user">, note: string): Order | null => {
+      const o = orders.find((x) => x.id === orderId);
+      if (!o || amountPaid(o) > 0 || !canTransitionOrder(o.status, "cancelled")) return null;
+      const at = nowIso();
+      const next = replaceOrder(transitionOrder(o, "cancelled", { at, byUserId: actor, note }));
+      const inv = invoiceOf(o.invoiceId);
+      if (inv && inv.status !== "paid") {
+        inv.status = "void";
+        inv.amountDue = money(0, inv.total.currency);
+        post(
+          "invoice_issued",
+          invoiceIssuedEntries(inv.payerUserId, -invoiceNet(inv), -inv.tax.amountMinor, inv.total.currency),
+          at,
+          `Void ${inv.number}`,
+          { invoiceId: inv.id, orderId: o.id },
+          { actorUserId: actor },
+        );
+      }
+      return next;
+    },
     /** Test hooks. */
     ledger: () => txns as readonly LedgerTransaction[],
+    /** The one ledger, for finance ops (expenses + payroll) to post into and read. */
+    postLedger: post,
+    syncLedger: () => sync(),
     grants: () => grants as readonly CreditGrant[],
     orders: () => orders as readonly Order[],
   };

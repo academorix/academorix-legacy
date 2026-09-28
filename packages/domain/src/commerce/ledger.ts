@@ -19,6 +19,20 @@ import type { CreditGrantId, LedgerTxnId } from "./ids";
  *   promotions           expense   — make-up / promo credit we gave away
  *   adjustments          expense   — manual wallet adjustments (either sign)
  *   breakage             income    — credit that expired unused
+ *
+ * Finance ops (expenses + payroll, see ../finance) post to the same ledger:
+ *   expense:<category>   expense   — money-out by category (net of reclaimable VAT)
+ *   vat_input            asset     — input VAT we can reclaim
+ *   payable:<party>      liability — owed to a vendor (`payable:ven_…`) or a staff
+ *                                    member being reimbursed (`payable:stf_…`)
+ *   payroll_expense      expense   — gross pay (salary, sessions, commission, bonuses)
+ *   wages_payable:<stf>  liability — net pay owed to a staff member
+ *   payroll_withholdings liability — deductions held back from gross pay
+ *   bank                 asset     — the operating bank account money-out is paid from
+ *
+ * Desk payments (reception settles an invoiced order in person):
+ *   cash_desk            asset     — the reception cash drawer (banked later)
+ *   terminal_clearing    asset     — card-terminal takings until the acquirer settles
  */
 
 export type SystemAccount =
@@ -28,9 +42,21 @@ export type SystemAccount =
   | "vat"
   | "promotions"
   | "adjustments"
-  | "breakage";
+  | "breakage"
+  | "vat_input"
+  | "payroll_expense"
+  | "payroll_withholdings"
+  | "bank"
+  | "cash_desk"
+  | "terminal_clearing";
 
-export type LedgerAccount = SystemAccount | `wallet:${string}` | `receivable:${string}`;
+export type LedgerAccount =
+  | SystemAccount
+  | `wallet:${string}`
+  | `receivable:${string}`
+  | `expense:${string}`
+  | `payable:${string}`
+  | `wages_payable:${string}`;
 
 export const walletAccount = (userId: string): LedgerAccount => `wallet:${userId}`;
 export const receivableAccount = (userId: string): LedgerAccount => `receivable:${userId}`;
@@ -43,7 +69,12 @@ export type LedgerTxnKind =
   | "refund_to_wallet"
   | "credit_grant"
   | "wallet_adjustment"
-  | "credit_expiry";
+  | "credit_expiry"
+  | "expense_accrued"
+  | "expense_paid"
+  | "payroll_accrued"
+  | "payroll_paid"
+  | "desk_payment";
 
 export interface LedgerEntry {
   account: LedgerAccount;
@@ -70,7 +101,14 @@ export interface LedgerTransaction {
     orderId?: string;
     refundId?: string;
     grantId?: CreditGrantId;
+    expenseId?: string;
+    payRunId?: string;
   } | null;
+  /**
+   * Cost centre — the branch scope the money belongs to, for per-branch P&L. Optional:
+   * commerce postings leave it out and the report resolves their branch from the ref.
+   */
+  costCentre?: string | null;
   /** Wallet debits record which grants they consumed. */
   allocations: readonly GrantAllocation[];
   /** Staff user for manual postings; null for system postings. */
@@ -162,6 +200,19 @@ export const cardPaymentEntries = (
   currency: string,
 ): LedgerEntry[] => [
   { account: "cash", amountMinor: amount, currency },
+  { account: receivableAccount(payerUserId), amountMinor: -amount, currency },
+];
+
+export type DeskPaymentMethod = "cash" | "card_terminal";
+
+/** Paid in person at reception: Dr cash drawer / terminal clearing, Cr the payer's receivable. */
+export const deskPaymentEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+  method: DeskPaymentMethod,
+): LedgerEntry[] => [
+  { account: method === "cash" ? "cash_desk" : "terminal_clearing", amountMinor: amount, currency },
   { account: receivableAccount(payerUserId), amountMinor: -amount, currency },
 ];
 

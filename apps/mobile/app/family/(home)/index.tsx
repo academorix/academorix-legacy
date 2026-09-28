@@ -4,6 +4,7 @@ import { ScrollView, useWindowDimensions } from "react-native";
 
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
+import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
 import { ChildCard } from "@/components/family/child-card";
 import { InvoiceBanner } from "@/components/family/invoice-banner";
 import { NextUp } from "@/components/family/next-up";
@@ -60,6 +61,8 @@ export default function FamilyHome() {
             )}
 
             <InvoiceBanner invoices={d.openInvoices} />
+
+            <EnrollmentEntry />
 
             <FamilySafetyEntry />
 

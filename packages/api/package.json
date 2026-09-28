@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./fixtures": "./src/fixtures/index.ts",
+    "./http": "./src/http/index.ts",
     "./react": "./src/react/index.tsx"
   },
   "scripts": {
@@ -15,7 +16,9 @@
     "test": "vitest run",
     "lint": "oxlint -c ../../.oxlintrc.json .",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
-    "format:check": "oxfmt -c ../../.oxfmtrc.json --check ."
+    "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
+    "coverage": "node --no-warnings --experimental-transform-types --import ./scripts/ts-resolve.mjs scripts/api-coverage.ts",
+    "smoke:http": "node --no-warnings --experimental-transform-types --import ./scripts/ts-resolve.mjs scripts/smoke-http.ts"
   },
   "dependencies": {
     "@academorix/audit": "workspace:^",

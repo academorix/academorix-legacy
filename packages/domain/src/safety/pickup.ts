@@ -93,6 +93,25 @@ export interface PickupCode {
 export const DEFAULT_PICKUP_CODE_TTL_MINUTES = 240;
 export const PICKUP_CODE_LENGTH = 6;
 
+/*
+ * The pickup QR carries the same one-time code, nothing else — no name, no athlete id — so a
+ * photographed QR is exactly as sensitive as the 6 digits printed under it. The server still
+ * makes the release decision.
+ */
+const PICKUP_QR_PREFIX = "academorix://pickup?code=";
+
+/** The QR payload for a pickup code. */
+export function pickupQrPayload(code: string): string {
+  return `${PICKUP_QR_PREFIX}${code}`;
+}
+
+/** The code inside a scanned QR (our payload, or a bare 6-digit code); null for anything else. */
+export function parsePickupQr(data: string): string | null {
+  const raw = data.trim();
+  const code = raw.startsWith(PICKUP_QR_PREFIX) ? raw.slice(PICKUP_QR_PREFIX.length) : raw;
+  return new RegExp(`^\\d{${PICKUP_CODE_LENGTH}}$`).test(code) ? code : null;
+}
+
 /** A 6-digit code, never one currently live for the same academy. */
 export function generatePickupCode(
   live: ReadonlySet<string>,

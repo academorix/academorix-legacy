@@ -116,6 +116,7 @@ import {
 } from "../safety";
 import { rsvpKey, type World } from "./world";
 import { TARGET_BY_ACCESS_RESOURCE } from "@academorix/audit";
+import { roleCan } from "@academorix/iam";
 import { auditSnapshot, type RecordAudit } from "./audit";
 
 export interface SafetyModuleDeps {
@@ -131,7 +132,7 @@ export interface SafetyModuleDeps {
 }
 
 /** The Designated Safeguarding Lead rota in the demo academy: the owner. */
-const DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem"];
+export const DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem"];
 /** Tenant region for graduated autonomy (Elite Sports Academy is in Dubai). */
 const TENANT_REGION = "AE";
 /** Demo people never auto-acknowledge a broadcast — you click it yourself. */
@@ -1273,9 +1274,12 @@ export function safetyModule(deps: SafetyModuleDeps) {
         .map((b) => alertView(b, u.id)),
     };
   };
+  /** Front desk (M9): console roles holding `reception.checkin` work every session's door. */
+  const isDesk = (u: User) => roleCan(consoleRole(u), "reception.checkin");
   const coachEventOr404 = (u: User, eventId: string) => {
     const ev = eventOr404(eventId);
-    if (!coachedTeamIds(u).has(ev.teamId)) throw new ApiError("not_found", "Session not found");
+    if (!coachedTeamIds(u).has(ev.teamId) && !isDesk(u))
+      throw new ApiError("not_found", "Session not found");
     return ev;
   };
 
@@ -1721,6 +1725,16 @@ export function safetyModule(deps: SafetyModuleDeps) {
         const ev = coachEventOr404(u, input.eventId);
         if (ev.status === "cancelled")
           throw new ApiError("failed_precondition", "This session was cancelled");
+        // The desk records arrivals; starting and ending a session stays with its coaches.
+        if (
+          !coachedTeamIds(u).has(ev.teamId) &&
+          input.stage !== "arrived" &&
+          input.stage !== "checked_in"
+        )
+          throw new ApiError(
+            "permission_denied",
+            "The front desk records arrivals and check-ins; the coach starts and ends the session",
+          );
         const s = staffOf(u);
         const self = s ? checkStaffAssignment(credentials, s.id, today()) : null;
         if (self && !self.ok)
@@ -1952,7 +1966,13 @@ export function safetyModule(deps: SafetyModuleDeps) {
       const u = currentUser();
       return idempotent("raiseConcern", input.idempotencyKey, () => {
         athleteOr404(input.athleteId);
-        if (!coaches(u, input.athleteId) && !isConsole(u) && !isGuardianOf(u, input.athleteId))
+        if (
+          !coaches(u, input.athleteId) &&
+          !isConsole(u) &&
+          !isGuardianOf(u, input.athleteId) &&
+          // An athlete may raise a concern about themselves (e.g. reporting a message).
+          world.athleteLogins.get(u.id) !== input.athleteId
+        )
           throw new ApiError("not_found", "Athlete not found");
         const why = validateConcern(input);
         if (why) throw new ApiError("invalid_argument", why);
@@ -2363,6 +2383,29 @@ export function safetyModule(deps: SafetyModuleDeps) {
     intents: () => outbox as readonly NotificationIntent[],
     /** The tenant's current ratio rules — scheduling's `RatioGuard` reads them per check. */
     ratioRules: (): readonly RatioRule[] => ratioRules,
+    // --- Medical (M11, agent-care): the profile extends this card; reads join this log ---
+    /** The athlete's medical card (seeded on first read), or null for an unknown athlete. */
+    medicalCardOf: (athleteId: Id<"athlete">): MedicalCard | null => {
+      if (!world.athletes.some((a) => a.id === athleteId)) return null;
+      if (!medical.has(athleteId)) card(athleteId, {});
+      return medical.get(athleteId) ?? null;
+    },
+    /** Medical staff write the card part of the profile (validated + audited by the caller). */
+    setMedicalCard: (next: MedicalCard) => void medical.set(next.athleteId, next),
+    /** A family-visible access-log line for a read the caller already audited. */
+    appendAccessLog: (u: User, athleteId: Id<"athlete">, reason: string, eventId: Id<"event"> | null) =>
+      void access.push({
+        id: nextId("acc"),
+        athleteId,
+        actorUserId: u.id,
+        actorName: userName(u.id),
+        actorRole: primaryRole(u),
+        resource: "medical_card",
+        action: "view",
+        at: nowIso(),
+        reason,
+        eventId,
+      }),
   };
 }
 

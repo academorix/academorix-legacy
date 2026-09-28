@@ -6,6 +6,7 @@ import { PressableFeedback, useToast } from "heroui-native";
 import {
   Ban,
   CalendarDays,
+  CalendarPlus,
   ChevronRight,
   Clock,
   Flag,
@@ -28,6 +29,7 @@ import { Card, Section } from "@/components/ui/section";
 import { BigNum, Title } from "@/components/ui/typography";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { SportIcon } from "@/components/coach/sport-icon";
+import { addEventToCalendar } from "@/lib/calendar";
 import { longDate, time, timeRange } from "@/lib/format";
 
 const ROLE: Record<CoachRole, string> = { head_coach: "Head coach", assistant: "Assistant" };
@@ -93,7 +95,9 @@ function Header({ detail }: { detail: EventDetail }) {
       </View>
       <View className="flex-row items-start gap-3">
         <SportIcon sportKey={event.sportKey} size={32} />
-        <Title className={`flex-1 ${cancelled ? "line-through opacity-60" : ""}`}>{event.title}</Title>
+        <Title className={`flex-1 ${cancelled ? "line-through opacity-60" : ""}`}>
+          {event.title}
+        </Title>
       </View>
 
       {cancelled ? (
@@ -166,7 +170,9 @@ function Row({
       <View className="flex-1 gap-0.5">
         <Text className="font-body text-xs text-muted">{label}</Text>
         {typeof value === "string" ? (
-          <Text className={`font-body-semibold text-base ${onPress ? "text-link" : "text-foreground"}`}>
+          <Text
+            className={`font-body-semibold text-base ${onPress ? "text-link" : "text-foreground"}`}
+          >
             {value}
           </Text>
         ) : (
@@ -234,6 +240,33 @@ function Details({ detail }: { detail: EventDetail }) {
         toast.show({ variant: "danger", label: "Couldn't open Maps" }),
       ),
   });
+  // Upcoming, not cancelled: past sessions have nothing to add.
+  if (event.status !== "cancelled" && Date.parse(event.endsAt) > Date.now())
+    rows.push({
+      key: "add-to-calendar",
+      icon: CalendarPlus,
+      label: "Calendar",
+      value: "Add to my calendar",
+      a11y: "Add this event to your phone's calendar",
+      onPress: () =>
+        void addEventToCalendar({
+          title: event.title,
+          startsAt: event.startsAt,
+          endsAt: event.endsAt,
+          location: event.venue,
+          notes: event.notes ?? undefined,
+        }).then((r) =>
+          r.ok
+            ? toast.show({ variant: "success", label: "Added to your calendar" })
+            : toast.show({
+                variant: r.reason === "denied" ? "default" : "danger",
+                label:
+                  r.reason === "denied"
+                    ? "Allow calendar access in Settings to add events"
+                    : "Couldn't add it to your calendar",
+              }),
+        ),
+    });
   if (event.opponent) {
     const side = event.homeAway === "home" ? "Home" : event.homeAway === "away" ? "Away" : null;
     rows.push({

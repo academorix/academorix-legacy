@@ -32,6 +32,7 @@ import {
   type BoardContent,
   type Drill,
   type EligibilityStatus,
+  type InjuryStatusView,
   type Id,
   type Lineup,
   type ScheduledEvent,
@@ -72,6 +73,8 @@ export interface StudioModuleContext {
   rosterIds: (teamId: string) => string[];
   /** Worst eligibility across the athlete's placements (null = not placed). */
   eligibilityOf: (athleteId: string) => EligibilityStatus | null;
+  /** Medical (M11): available / injured / cleared with coach-safe words; null = unknown. */
+  medicalStatus?: (athleteId: string) => InjuryStatusView | null;
 }
 
 type StudioMethods = Pick<
@@ -176,6 +179,10 @@ export function studioModule(ctx: StudioModuleContext) {
         availability: "unavailable",
         note: rsvp.note ? `Not coming — ${rsvp.note}` : "Not coming",
       };
+    // Medical (M11): an open injury makes the player unavailable; a recent return-to-play
+    // shows as available with the restriction in words.
+    const med = ctx.medicalStatus?.(athleteId) ?? null;
+    if (med?.status === "injured") return { availability: "unavailable", note: med.note ?? "Injured" };
     const clearance = world.medicalClearance.get(athleteId);
     if (clearance === "expired")
       return { availability: "unavailable", note: "Medical clearance expired" };
@@ -200,7 +207,9 @@ export function studioModule(ctx: StudioModuleContext) {
           position: typeof pos === "string" ? pos : null,
           rsvp: eventId ? (world.rsvps.get(rsvpKey(eventId, athleteId))?.status ?? null) : null,
           availability: av.availability,
-          availabilityNote: av.note,
+          availabilityNote:
+            av.note ?? (ctx.medicalStatus?.(athleteId)?.status === "cleared" ? ctx.medicalStatus(athleteId)!.note : null),
+          medicalStatus: ctx.medicalStatus?.(athleteId)?.status ?? null,
           eligibility: ctx.eligibilityOf(athleteId),
         };
       })

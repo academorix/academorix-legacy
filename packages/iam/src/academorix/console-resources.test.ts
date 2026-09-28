@@ -64,7 +64,9 @@ const LEGACY: Readonly<Record<string, LegacyPolicy>> = {
   teams: { module: "M3" },
   coaches: { module: "M3" },
   trials: { module: "M3" },
-  registrations: { module: "M4" },
+  // M4 shipped (agent-enrollment-crm, 2026-09-28): the owner decided registrations are
+  // reviewed by the roles that may create athletes, since accepting one creates the athlete.
+  registrations: { module: "M4", writers: ATHLETE_WRITE_ROLES, writes: ["create", "edit", "approve"] },
   events: { module: "M5", writers: SCHEDULE_ADMIN_ROLES, writes: ["create", "edit", "delete"] },
   invoices: { module: "M6" },
   refunds: { module: "M6" },
@@ -72,7 +74,9 @@ const LEGACY: Readonly<Record<string, LegacyPolicy>> = {
   "membership-plans": { module: "M7" },
   staff: { module: "M8" },
   leave: { module: "M8" },
-  visitors: { module: "M9" },
+  // M9 shipped (agent-front-desk, 2026-09-28): visitors + day passes are written by the
+  // roles holding `visitors.manage` (owner, admin, branch manager, front desk).
+  visitors: { module: "M9", writers: ["owner", "admin", "branch_manager", "front_desk"] },
   announcements: { module: "M10", writers: ANNOUNCE_ROLES },
   "notification-settings": { module: "M10", writers: ANNOUNCE_ROLES, writes: ["edit"] },
   deliveries: { module: "M10", writers: ANNOUNCE_ROLES, writes: ["retry"] },

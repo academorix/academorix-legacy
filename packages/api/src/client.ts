@@ -87,14 +87,25 @@ import type {
 } from "./scheduling";
 
 import type { AuditApi } from "./audit";
+import type { EnrollmentApi } from "./enrollment";
+import type { DevelopmentApi } from "./development";
+import type { CompetitionApi } from "./competition";
+import type { FrontDeskApi } from "./front-desk";
 import type { NotificationsApi } from "./notifications";
 import type { CommerceApi } from "./commerce";
 import type { SafetyApi } from "./safety";
 import type { StudioApi } from "./studio";
+import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { SettingsApi } from "./settings";
 import type { TenancyApi } from "./tenancy";
+import type { FacilitiesApi } from "./facilities";
+import type { PersonLinksApi } from "./person-links";
+import type { MessagingApi } from "./messaging";
+import type { DocumentsApi } from "./documents";
+import type { MedicalApi } from "./medical";
 import type { WearablesClient } from "./wearables";
+import type { ReportsApi } from "./reports";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -244,7 +255,7 @@ interface Idempotent {
 }
 
 export interface AcademorixClient
-  extends NotificationsApi, TenancyApi, SettingsApi, ArchiveApi, SafetyApi, CommerceApi, WearablesClient, StudioApi, AuditApi {
+  extends NotificationsApi, TenancyApi, SettingsApi, ArchiveApi, SafetyApi, CommerceApi, WearablesClient, StudioApi, AuditApi, FrontDeskApi, EnrollmentApi, DevelopmentApi, CompetitionApi, FinanceApi, FacilitiesApi, PersonLinksApi, ReportsApi, MessagingApi, DocumentsApi, MedicalApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

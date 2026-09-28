@@ -95,21 +95,22 @@ sequenceDiagram
 | --------------------- | ------------------------------------------------------------------ | --------------------- |
 | `FootbarClientId`     | config (not secret, but kept with the app config)                  | a human               |
 | `FootbarClientSecret` | application secret: `secret("FootbarClientSecret")` in the backend | a human, in the vault |
-| `FootbarWebhookToken` | application secret: the unguessable webhook path segment           | a human               |
+| `FootbarWebhookPathToken` | application secret: the unguessable webhook path segment       | a human               |
+| `FootbarTokenEncryptionKey` | application secret: keyring for tokens at rest (backend)     | a human, in the vault |
 
 Footbar shows the client secret **once**. Store it straight into the vault, never in chat, a file, a test
 or a log. This package only ever receives it as the `clientSecret` argument to `exchangeCode` or
 `refreshTokens`.
 
-## Stage-4 TODO (backend `integrations/footbar`)
+## Stage-4 (backend `services/wearables`, built 2026-09-29)
 
-- [ ] `GET /integrations/footbar/callback`: check `state`, `exchangeCode`, store the tokens encrypted, then
+- [x] `GET /integrations/footbar/callback`: check `state`, `exchangeCode`, store the tokens encrypted, then
       redirect to `academorix://integrations/footbar/connected`.
-- [ ] Encrypted token store (`TokenStore`) plus an advisory-lock `ConnectionLock`.
-- [ ] `POST /integrations/footbar/webhook/:pathToken` (raw endpoint): ack, dedupe on the idempotency key,
+- [x] Encrypted token store (`TokenStore`) plus an advisory-lock `ConnectionLock`.
+- [x] `POST /integrations/footbar/webhook/:pathToken` (raw endpoint): ack, dedupe on the idempotency key,
       enqueue.
-- [ ] Re-fetch worker: `session/detail` → `toWearableMetrics` → `matchWearableSession` → suggestions.
-- [ ] EPTS job: quote → confirmation token → stream tracking and events → aggregates. Record the fee
+- [x] Re-fetch worker (suggestions are computed by development from `wearable-session-imported`): `session/detail` → `toWearableMetrics` → `matchWearableSession` → suggestions.
+- [x] EPTS job: quote → confirmation token → stream tracking and events → aggregates. Record the fee
       against the academy.
-- [ ] Budget counter table, 70 % alert to platform ops, and 429 backoff.
-- [ ] Disconnect: delete tokens, stop sync, and apply the academy's retention choice to imported stats.
+- [x] Budget counter table, 70 % alert to platform ops, and 429 backoff.
+- [x] Disconnect: delete tokens, stop sync, and apply the academy's retention choice to imported stats.

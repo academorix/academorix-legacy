@@ -1,0 +1,169 @@
+/**
+ * Messaging (M10) — the API contract. Threads between staff and guardians / adult
+ * athletes under the safeguarding rules (`@academorix/domain` messaging):
+ *
+ * - staff + a minor ⇒ a guardian is copied automatically; families never message each other;
+ * - staff can't delete; families may hide a message from their own view;
+ * - team broadcasts reach guardians of minors and adult athletes; replies go privately;
+ * - read receipts per member, attachments are file slots, notifications honour quiet hours;
+ * - "Report this message" raises a safeguarding concern routed to the DSL.
+ *
+ * Permissions (`@academorix/iam`): `messages.send` (staff), `messages.broadcast`,
+ * `messages.reply` (guardians / athletes), `messages.oversee` (DSL, restricted — every
+ * thread in scope, each read logged). Tenant and sender come from the session.
+ */
+import type {
+  BroadcastAudience,
+  FileDraft,
+  Id,
+  Iso,
+  ParticipantKind,
+  Receipt,
+  StoredFile,
+  ThreadKind,
+} from "@academorix/domain";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export interface ThreadMemberView {
+  userId: Id<"user">;
+  name: string;
+  kind: ParticipantKind;
+  /** Copied automatically because an athlete under 18 is in the thread. */
+  copied: boolean;
+  /** "Adam's guardian", "Head coach · U10 Boys". */
+  detail: string;
+}
+
+export interface ThreadSummary {
+  id: Id<"thread">;
+  kind: ThreadKind;
+  subject: string;
+  audience: BroadcastAudience | null;
+  members: readonly ThreadMemberView[];
+  athletes: readonly { id: Id<"athlete">; name: string }[];
+  lastMessage: { preview: string; senderName: string; sentAt: Iso } | null;
+  unread: number;
+  involvesMinor: boolean;
+  /** Null when the caller may post; otherwise why not ("Replies go privately…"). */
+  postBlocked: string | null;
+  /** Broadcast recipients: "Reply privately" opens a direct thread with the sender. */
+  canReplyPrivately: boolean;
+  replyToThreadId: Id<"thread"> | null;
+  retainUntil: Iso;
+  /** The caller reads this thread through safeguarding oversight, not membership. */
+  oversight: boolean;
+}
+
+export interface MessageView {
+  id: Id<"message">;
+  threadId: Id<"thread">;
+  sender: { userId: Id<"user">; name: string; kind: ParticipantKind };
+  mine: boolean;
+  body: string;
+  attachments: readonly StoredFile[];
+  sentAt: Iso;
+  /** Only on the caller's own messages. */
+  receipts: readonly Receipt[];
+  receiptSummary: string | null;
+  canHide: boolean;
+  canReport: boolean;
+  reportedByMe: boolean;
+  /** How many times it was reported (oversight view only; 0 otherwise). */
+  reportCount: number;
+}
+
+export interface ThreadDetail extends ThreadSummary {
+  messages: readonly MessageView[];
+  /** Who was copied and why — shown above the composer. */
+  notice: string | null;
+}
+
+export interface MessageContact {
+  userId: Id<"user">;
+  name: string;
+  kind: ParticipantKind;
+  detail: string;
+  /** The athlete(s) this contact relates to — a thread is about one of them. */
+  athleteIds: readonly Id<"athlete">[];
+  minor: boolean;
+}
+
+export interface BroadcastTarget {
+  teamId: string;
+  label: string;
+  recipients: number;
+}
+
+export interface MessageInbox {
+  threads: readonly ThreadSummary[];
+  unread: number;
+  canCompose: boolean;
+  canBroadcast: boolean;
+  broadcastTargets: readonly BroadcastTarget[];
+  /** DSL oversight is available (restricted); `scope: "oversight"` lists every thread. */
+  canOversee: boolean;
+}
+
+export interface ThreadPreview {
+  ok: boolean;
+  reason: string | null;
+  notice: string | null;
+  members: readonly ThreadMemberView[];
+}
+
+export interface MessagingApi {
+  messageInbox(query?: {
+    folder?: "all" | "unread";
+    /** DSL only: every thread in the academy (reads are logged). */
+    scope?: "mine" | "oversight";
+    q?: string;
+  }): Promise<MessageInbox>;
+  /** Opening a thread marks it read for the caller. */
+  messageThread(threadId: Id<"thread">): Promise<ThreadDetail>;
+  messageContacts(query?: { q?: string }): Promise<readonly MessageContact[]>;
+  /** Composer: who will be in the thread (the guardian copy) before sending. */
+  previewThread(input: { userIds: readonly Id<"user">[] }): Promise<ThreadPreview>;
+  startThread(
+    input: Idempotent & {
+      subject: string;
+      userIds: readonly Id<"user">[];
+      /** The child the thread is about (defaults to the one the contacts share). */
+      athleteId?: Id<"athlete"> | null;
+      body: string;
+      attachments?: readonly FileDraft[];
+    },
+  ): Promise<ThreadDetail>;
+  sendBroadcast(
+    input: Idempotent & {
+      subject: string;
+      teamId: string;
+      body: string;
+      attachments?: readonly FileDraft[];
+    },
+  ): Promise<ThreadDetail>;
+  sendMessage(
+    input: Idempotent & {
+      threadId: Id<"thread">;
+      body: string;
+      attachments?: readonly FileDraft[];
+    },
+  ): Promise<MessageView>;
+  /** A broadcast recipient answers the sender only (a new direct thread, guardian rules apply). */
+  replyPrivately(
+    input: Idempotent & { threadId: Id<"thread">; body: string },
+  ): Promise<ThreadDetail>;
+  markThreadRead(input: { threadId: Id<"thread"> }): Promise<{ unread: number }>;
+  /** Guardians / athletes only: removes it from their own view. Staff can't delete. */
+  hideMessage(input: Idempotent & { messageId: Id<"message"> }): Promise<{ hidden: true }>;
+  /** Raises a safeguarding concern quoting the message; the reporter gets a receipt only. */
+  reportMessage(
+    input: Idempotent & {
+      messageId: Id<"message">;
+      note: string;
+      athleteId?: Id<"athlete">;
+    },
+  ): Promise<{ concernRef: string; message: string }>;
+}

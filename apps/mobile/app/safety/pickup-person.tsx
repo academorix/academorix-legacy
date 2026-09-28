@@ -1,7 +1,12 @@
 import { usePickupOverview, useSavePickupPerson } from "@academorix/api/react";
 import { toIsoDate, type Id } from "@academorix/domain";
 import { FORM_ERROR } from "@academorix/forms";
-import { NativeFormField, useWatch, useZodForm, type NativeFieldSlots } from "@academorix/forms/native";
+import {
+  NativeFormField,
+  useWatch,
+  useZodForm,
+  type NativeFieldSlots,
+} from "@academorix/forms/native";
 import {
   pickupPersonForm,
   type PickupPersonContext,
@@ -10,14 +15,14 @@ import {
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, TextField, useToast } from "heroui-native";
-import { Camera } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { NativeDateField } from "@/components/shared/native-date-field";
+import { PhotoField } from "@/components/shared/photo-field";
 import { RELATIONSHIP_LABELS, WEEKDAYS, errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 
@@ -30,6 +35,7 @@ const field = (name: keyof PickupPersonValues) => FIELDS.get(name)!;
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
   onSelectionFeedback: () => void Haptics.selectionAsync(),
+  date: NativeDateField,
 };
 
 /**
@@ -46,6 +52,8 @@ export default function PickupPersonSheet() {
 
   const [loaded, setLoaded] = useState(!id);
   const [serverError, setServerError] = useState<string | null>(null);
+  // Local file URI until storage exists; `undefined` = unchanged from what's on file.
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const form = useZodForm(pickupPersonForm, CTX, {
     mode: "onSubmit",
     defaultValues: {
@@ -69,7 +77,9 @@ export default function PickupPersonSheet() {
       validFrom: existing.validFrom,
       validUntil: existing.validUntil ?? "",
       anyDay: existing.days === null,
-      days: existing.days ? existing.days.map((d) => String(d) as PickupPersonValues["days"][number]) : [],
+      days: existing.days
+        ? existing.days.map((d) => String(d) as PickupPersonValues["days"][number])
+        : [],
     });
     setLoaded(true);
   }, [existing, loaded, form]);
@@ -88,7 +98,7 @@ export default function PickupPersonSheet() {
           athleteId,
           ...(id ? { id } : {}),
           ...draft,
-          photoRef: existing?.photoRef ?? null,
+          photoRef: photo === undefined ? (existing?.photoRef ?? null) : photo,
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         toast.show({
@@ -119,29 +129,55 @@ export default function PickupPersonSheet() {
         </View>
 
         <NativeFormField control={form.control} field={field("name")} showError={false} />
-        <NativeFormField control={form.control} field={field("relationship")} slots={SLOTS} showError={false} />
+        <NativeFormField
+          control={form.control}
+          field={field("relationship")}
+          slots={SLOTS}
+          showError={false}
+        />
         <NativeFormField control={form.control} field={field("phone")} showError={false} />
 
         <View className="flex-row gap-3">
-          <NativeFormField className="flex-1" control={form.control} field={field("validFrom")} showError={false} />
-          <NativeFormField className="flex-1" control={form.control} field={field("validUntil")} showError={false} />
+          <NativeFormField
+            className="flex-1"
+            control={form.control}
+            field={field("validFrom")}
+            slots={SLOTS}
+            showError={false}
+          />
+          <NativeFormField
+            className="flex-1"
+            control={form.control}
+            field={field("validUntil")}
+            slots={SLOTS}
+            showError={false}
+          />
         </View>
 
         <View className="gap-3">
-          <NativeFormField control={form.control} field={field("anyDay")} slots={SLOTS} showError={false} />
+          <NativeFormField
+            control={form.control}
+            field={field("anyDay")}
+            slots={SLOTS}
+            showError={false}
+          />
           {!values.anyDay ? (
-            <NativeFormField control={form.control} field={field("days")} slots={SLOTS} showError={false} />
+            <NativeFormField
+              control={form.control}
+              field={field("days")}
+              slots={SLOTS}
+              showError={false}
+            />
           ) : null}
         </View>
 
-        <View className="flex-row items-center gap-2 rounded-md border border-border bg-surface-secondary p-3">
-          <Icon as={Camera} size={16} color="muted" />
-          <Text className="flex-1 font-body text-xs text-muted">
-            {existing?.photoRef
-              ? "A photo is on file — the coach compares it at the gate."
-              : "Adding a photo from the app is coming soon. The academy can add one at the front desk."}
-          </Text>
-        </View>
+        <PhotoField
+          purpose="pickup-photo"
+          label="Photo"
+          value={photo === undefined ? (existing?.photoRef ?? null) : photo}
+          onChange={setPhoto}
+          hint="A clear face photo helps the coach recognise them at the gate."
+        />
 
         {shown ? (
           <TextField isInvalid>

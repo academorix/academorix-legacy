@@ -1,10 +1,11 @@
 import { useCancelPickupCode, usePickupOverview } from "@academorix/api/react";
-import type { Id } from "@academorix/domain";
+import { pickupQrPayload, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, useToast } from "heroui-native";
 import { Share2 } from "lucide-react-native";
 import { Alert, ScrollView, Share, Text, View } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 
 import { useNow } from "@/components/coach/use-now";
 import { CODE_STATE, countdown, errorText } from "@/components/safety/labels";
@@ -87,6 +88,23 @@ export default function PickupCodeSheet() {
         </DataNum>
       </View>
 
+      {live ? (
+        // The coach can scan this instead of typing the digits. It carries the code only.
+        <View
+          accessible
+          accessibilityLabel="QR code for the pickup code, for the coach to scan"
+          className="rounded-md bg-white p-4"
+        >
+          <QRCode
+            value={pickupQrPayload(c.code)}
+            size={184}
+            color="#000000"
+            backgroundColor="#FFFFFF"
+            ecl="M"
+          />
+        </View>
+      ) : null}
+
       <View className="items-center gap-2">
         <Pill label={CODE_STATE[c.state].label} tone={CODE_STATE[c.state].tone} />
         <Text
@@ -96,8 +114,8 @@ export default function PickupCodeSheet() {
           {live ? `Expires in ${left}` : `Not usable · ${CODE_STATE[c.state].label.toLowerCase()}`}
         </Text>
         <Text className="text-center font-body text-sm text-muted">
-          One use only. The coach enters it at the gate and you're told the moment {first} is
-          collected.
+          One use only. The coach scans or enters it at the gate and you're told the moment {first}{" "}
+          is collected.
         </Text>
       </View>
 

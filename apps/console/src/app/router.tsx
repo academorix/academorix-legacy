@@ -28,9 +28,47 @@ const Schedule = named(() => import("@/components/dashboard/schedule-view"), "Sc
 const NewSession = named(() => import("@/components/dashboard/schedule/new-session-flow"), "NewSessionRoute");
 const CalendarSync = named(() => import("@/components/dashboard/schedule/calendar-sync-page"), "CalendarSyncSettingsPage");
 const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
+// Finance ops (expenses, payroll, P&L overview).
+const expensesPage = () => import("@/components/dashboard/finance-ops/expenses-view");
+const Expenses = named(expensesPage, "ExpensesView");
+const ExpenseCreate = named(expensesPage, "ExpenseCreateRoute");
+const ExpenseDetail = named(expensesPage, "ExpenseDetailRoute");
+const RecurringCreate = named(expensesPage, "RecurringCreateRoute");
+const VendorCreate = named(expensesPage, "VendorCreateRoute");
+const CategoryCreate = named(expensesPage, "CategoryCreateRoute");
+const payrollPage = () => import("@/components/dashboard/finance-ops/payroll-view");
+const Payroll = named(payrollPage, "PayrollView");
+const PrepareRun = named(payrollPage, "PrepareRunRoute");
+const PayRunDetail = named(payrollPage, "PayRunRoute");
+const PayProfileCreate = named(payrollPage, "PayProfileCreateRoute");
+const PayProfileEdit = named(payrollPage, "PayProfileEditRoute");
+// Reports & analytics (attendance analytics, reports, saved + scheduled reports).
+const reportsHome = () => import("@/components/dashboard/reports/reports-home-view");
+const attendanceAnalytics = () => import("@/components/dashboard/reports/attendance-analytics-view");
+const ReportsHome = named(reportsHome, "ReportsHomeView");
+const ReportSchedule = named(reportsHome, "ScheduleRoute");
+const ReportView = named(() => import("@/components/dashboard/reports/report-view"), "ReportView");
+const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
+const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
+const FinanceOverview = named(() => import("@/components/dashboard/finance-ops/overview-view"), "FinanceOverviewView");
 const Announcements = named(() => import("@/components/dashboard/announcements-view"), "AnnouncementsView");
 const Ai = named(() => import("@/components/dashboard/ai/ai-preview"), "AiPage");
 const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+const Facilities = named(() => import("@/components/dashboard/facilities/facilities-view"), "FacilitiesView");
+const FacilityBookings = named(() => import("@/components/dashboard/facilities/bookings-view"), "BookingsView");
+const GlobalIdLinks = named(() => import("@/components/dashboard/facilities/global-id-links-view"), "GlobalIdLinksView");
+
+// M4 Enrollment & CRM (leads kanban, registrations review, waitlists, offers).
+const leadsPage = () => import("@/components/dashboard/enrollment/leads-view");
+const leadDrawer = () => import("@/components/dashboard/enrollment/lead-drawer");
+const registrationsPage = () => import("@/components/dashboard/enrollment/registrations-view");
+const Leads = named(leadsPage, "LeadsView");
+const LeadCreate = named(leadDrawer, "LeadCreateRoute");
+const LeadDetail = named(leadDrawer, "LeadDetailRoute");
+const Registrations = named(registrationsPage, "RegistrationsView");
+const RegistrationDetail = named(registrationsPage, "RegistrationDetailRoute");
+const Waitlist = named(() => import("@/components/dashboard/enrollment/waitlist-view"), "WaitlistView");
+const Offers = named(() => import("@/components/dashboard/enrollment/offers-view"), "OffersView");
 
 const structure = () => import("@/routes/structure");
 const BranchCreate = named(structure, "BranchCreateRoute");
@@ -118,7 +156,44 @@ const StudioHome = named(() => import("@/components/studio/studio-home"), "Studi
 const StudioBoard = named(() => import("@/components/studio/board-editor"), "BoardEditorRoute");
 const StudioPlan = named(() => import("@/components/studio/plan-builder"), "PlanBuilderRoute");
 const StudioDrills = named(() => import("@/components/studio/drill-library"), "DrillLibraryRoute");
+
+// Development (tests, pathways & scouting, awards) + Competition (competitions, fixtures, standings).
+const development = () => import("@/components/dashboard/development");
+const Performance = named(development, "PerformanceView");
+const RecordResults = named(development, "RecordResultsRoute");
+const TestSessionDrawer = named(development, "TestSessionRoute");
+const AthletePerformance = named(development, "AthletePerformanceRoute");
+const Pathways = named(development, "PathwaysView");
+const Promote = named(development, "PromoteRoute");
+const ProspectCreate = named(development, "ProspectCreateRoute");
+const ScoutingNote = named(development, "ScoutingNoteRoute");
+const ScoutingSubject = named(development, "ScoutingSubjectRoute");
+const TrialInvite = named(development, "TrialInviteRoute");
+const Awards = named(development, "AwardsView");
+const AwardDetail = named(development, "AwardDetailRoute");
+const IssueAward = named(development, "IssueAwardRoute");
+const AwardTemplateCreate = named(development, "AwardTemplateCreateRoute");
+const competition = () => import("@/components/dashboard/competition");
+const Competitions = named(competition, "CompetitionsView");
+const CompetitionCreate = named(competition, "CompetitionCreateRoute");
+const CompetitionDetail = named(competition, "CompetitionDetailRoute");
+const Fixtures = named(competition, "FixturesView");
+const FixtureDetail = named(competition, "FixtureDetailRoute");
+const Standings = named(competition, "StandingsView");
 const StudioLineup = named(() => import("@/components/studio/lineup-builder"), "LineupBuilderRoute");
+
+// Front desk (M9): reception board, visitor log + day passes, approvals inbox.
+const Reception = named(() => import("@/components/dashboard/front-desk/reception-view"), "ReceptionView");
+const visitorsPage = () => import("@/components/dashboard/front-desk/visitors-view");
+const Visitors = named(visitorsPage, "VisitorsView");
+const VisitorCreate = named(visitorsPage, "VisitorCreateRoute");
+const DayPassSale = named(visitorsPage, "DayPassSaleRoute");
+const Approvals = named(() => import("@/components/dashboard/front-desk/approvals-view"), "ApprovalsView");
+
+// Messages (M10), documents & e-signature, medical (M11) — agent-care.
+const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
+const Documents = named(() => import("@/components/dashboard/care/documents-view"), "DocumentsView");
+const Medical = named(() => import("@/components/dashboard/care/medical-view"), "MedicalView");
 
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
 
@@ -203,10 +278,92 @@ const routes: RouteObject[] = [
           { path: "staff", element: page("Staff", <Staff />) },
           { path: "development/team-load", element: page("Team load", <TeamLoad />) },
           { path: "development/suggestions", element: page("Footbar suggestions", <FootbarSuggestions />) },
+          {
+            path: "development/performance",
+            element: page("Performance tests", <Performance />),
+            children: [
+              { path: "record", element: <RecordResults /> },
+              { path: "sessions/:sessionId", element: <TestSessionDrawer /> },
+              { path: "athletes/:athleteId", element: <AthletePerformance /> },
+            ],
+          },
+          {
+            path: "development/pathways",
+            element: page("Pathways & scouting", <Pathways />),
+            children: [
+              { path: ":pathwayId/promote/:athleteId", element: <Promote /> },
+              { path: "prospects/new", element: <ProspectCreate /> },
+              { path: "prospects/:prospectId/invite", element: <TrialInvite /> },
+              { path: "notes/new", element: <ScoutingNote /> },
+              { path: "subjects/:kind/:id", element: <ScoutingSubject /> },
+            ],
+          },
+          {
+            path: "development/awards",
+            element: page("Awards & certificates", <Awards />),
+            children: [
+              { path: "issue", element: <IssueAward /> },
+              { path: "templates/new", element: <AwardTemplateCreate /> },
+              { path: ":awardId", element: <AwardDetail /> },
+            ],
+          },
+          {
+            path: "competition",
+            element: page("Competitions", <Competitions />),
+            children: [
+              { path: "new", element: <CompetitionCreate /> },
+              { path: ":competitionId", element: <CompetitionDetail /> },
+            ],
+          },
+          {
+            path: "competition/fixtures",
+            element: page("Fixtures", <Fixtures />),
+            children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
+          },
+          { path: "competition/standings", element: page("Standings", <Standings />) },
           { path: "coaches", element: page("Coaches", <Staff coaches />) },
+          { path: "facilities", element: page("Facilities & resources", <Facilities />) },
+          { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },
+          { path: "people/links", element: page("Global ID links", <GlobalIdLinks />) },
           { path: "teams", element: page("Teams", <Teams />) },
           { path: "schedule", element: page("Schedule", <Schedule />), children: [{ path: "new", element: <NewSession /> }] },
           { path: "finance", element: page("Finance", <Finance />) },
+          {
+            path: "finance/expenses",
+            element: page("Expenses", <Expenses />),
+            children: [
+              { path: "new", element: <ExpenseCreate /> },
+              { path: "recurring/new", element: <RecurringCreate /> },
+              { path: "vendors/new", element: <VendorCreate /> },
+              { path: "categories/new", element: <CategoryCreate /> },
+              { path: ":id", element: <ExpenseDetail /> },
+            ],
+          },
+          {
+            path: "finance/payroll",
+            element: page("Payroll", <Payroll />),
+            children: [
+              { path: "new", element: <PrepareRun /> },
+              { path: "runs/:id", element: <PayRunDetail /> },
+              { path: "profiles/new", element: <PayProfileCreate /> },
+              { path: "profiles/:id", element: <PayProfileEdit /> },
+            ],
+          },
+          { path: "finance/overview", element: page("Finance overview", <FinanceOverview />) },
+          {
+            path: "attendance/analytics",
+            element: page("Attendance analytics", <AttendanceAnalytics />),
+            children: [{ path: "athletes/:id", element: <AthleteAttendance /> }],
+          },
+          {
+            path: "reports",
+            element: page("Reports & exports", <ReportsHome />),
+            children: [
+              { path: "schedules/new", element: <ReportSchedule /> },
+              { path: "schedules/:id", element: <ReportSchedule /> },
+            ],
+          },
+          { path: "reports/:key", element: page("Report", <ReportView />) },
           {
             path: "orders",
             element: page("Orders", <Orders />),
@@ -253,11 +410,29 @@ const routes: RouteObject[] = [
             children: [{ path: "new", element: <PaymentPlanCreate /> }],
           },
           {
+            path: "enrollment/leads",
+            element: page("Leads", <Leads />),
+            children: [
+              { path: "new", element: <LeadCreate /> },
+              { path: ":id", element: <LeadDetail /> },
+            ],
+          },
+          {
+            path: "enrollment/registrations",
+            element: page("Registrations", <Registrations />),
+            children: [{ path: ":id", element: <RegistrationDetail /> }],
+          },
+          { path: "enrollment/waitlist", element: page("Waitlist", <Waitlist />) },
+          { path: "enrollment/offers", element: page("Offers", <Offers />) },
+          {
             path: "announcements",
             element: page("Announcements", <Announcements />),
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
           { path: "notifications/log", element: page("Delivery log", <DeliveryLog />) },
+          { path: "messages", element: page("Messages", <Messages />) },
+          { path: "documents", element: page("Documents & forms", <Documents />) },
+          { path: "health/medical", element: page("Medical & clearances", <Medical />) },
           {
             path: "health/safeguarding",
             element: page("Safeguarding", <Safeguarding />),
@@ -295,6 +470,16 @@ const routes: RouteObject[] = [
           { path: "studio/plans/:id", element: <RoutePage><StudioPlan /></RoutePage> },
           { path: "studio/lineups/:id", element: <RoutePage><StudioLineup /></RoutePage> },
           { path: "studio/drills", element: <RoutePage><StudioDrills /></RoutePage> },
+          { path: "front-desk", element: page("Reception", <Reception />) },
+          {
+            path: "front-desk/visitors",
+            element: page("Visitors & day passes", <Visitors />),
+            children: [
+              { path: "new", element: <VisitorCreate /> },
+              { path: "day-pass", element: <DayPassSale /> },
+            ],
+          },
+          { path: "front-desk/approvals", element: page("Approvals", <Approvals />) },
           { path: "*", element: <RoutePage><Planned /></RoutePage> },
         ],
       },

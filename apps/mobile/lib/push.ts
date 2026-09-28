@@ -1,14 +1,16 @@
+import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
 /**
- * Push notifications, behind an adapter so screens never import a native module.
+ * Push notifications, behind an adapter so screens never import the native module directly.
  *
- * `expo-notifications` is a native module and isn't in this build yet. Until it is, dev
- * builds use a simulated adapter (so the primer and registration can be exercised against
- * the fixture API) and release builds report `unavailable`. Follow-up: add
- * `expo-notifications`, implement `expoPushAdapter` with `getPermissionsAsync` /
- * `requestPermissionsAsync` / `getExpoPushTokenAsync`, and export it here — nothing else changes.
+ * `expoPushAdapter` drives `expo-notifications`: the OS permission, the device token (APNs /
+ * FCM — no Expo push service and no EAS project id are assumed) and a local test notification.
+ * No APNs key exists yet, so nothing is sent from a server; in a dev build without a device
+ * token (the simulator can't always get one) the token falls back to a clearly-marked local
+ * one, so the primer and device registration still run end to end against the fixture API.
  */
 export type PushPermission = "granted" | "denied" | "undetermined" | "unavailable";
 
@@ -19,24 +21,82 @@ export interface PushAdapter {
   requestPermission(): Promise<PushPermission>;
   /** Device token to register with the API; null when not granted. */
   getToken(): Promise<string | null>;
+  /** Fires a local notification (dev and QA); false when not permitted. */
+  sendTestNotification(input?: {
+    title?: string;
+    body?: string;
+    delaySeconds?: number;
+  }): Promise<boolean>;
   platform: "ios" | "android" | "web";
 }
 
-const platform = (Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : "web") as PushAdapter["platform"];
+const platform = (
+  Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : "web"
+) as PushAdapter["platform"];
 
-const SIM_KEY = "academorix.push.simulated";
-const simulatedPushAdapter: PushAdapter = {
+// Show banners while the app is open too — the inbox is the record, the banner is the nudge.
+if (platform !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+}
+
+function toPermission(p: Notifications.NotificationPermissionsStatus): PushPermission {
+  if (p.granted || p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL)
+    return "granted";
+  if (p.status === "denied") return "denied";
+  return "undetermined";
+}
+
+const expoPushAdapter: PushAdapter = {
   platform,
   async getPermission() {
-    const v = await SecureStore.getItemAsync(SIM_KEY).catch(() => null);
-    return v === "granted" || v === "denied" ? v : "undetermined";
+    return toPermission(await Notifications.getPermissionsAsync());
   },
   async requestPermission() {
-    await SecureStore.setItemAsync(SIM_KEY, "granted").catch(() => undefined);
-    return "granted";
+    if (platform === "android") {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "Academy updates",
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
+    }
+    return toPermission(
+      await Notifications.requestPermissionsAsync({
+        ios: { allowAlert: true, allowBadge: true, allowSound: true },
+      }),
+    );
   },
   async getToken() {
-    return (await this.getPermission()) === "granted" ? `simulated-${platform}-device` : null;
+    if ((await this.getPermission()) !== "granted") return null;
+    try {
+      const token = await Notifications.getDevicePushTokenAsync();
+      if (typeof token.data === "string" && token.data) return token.data;
+    } catch {
+      // No APNs/FCM registration (simulator, no push entitlement yet): fall through.
+    }
+    return __DEV__ ? `local-dev-${platform}-${Device.modelId ?? "device"}` : null;
+  },
+  async sendTestNotification(input = {}) {
+    if ((await this.getPermission()) !== "granted") return false;
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: input.title ?? "Academorix",
+        body: input.body ?? "Notifications are on. You'll hear about schedule changes here.",
+        data: { url: "/notifications" },
+      },
+      trigger: input.delaySeconds
+        ? {
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+            seconds: input.delaySeconds,
+          }
+        : null,
+    });
+    return true;
   },
 };
 
@@ -45,9 +105,10 @@ const unavailablePushAdapter: PushAdapter = {
   getPermission: async () => "unavailable",
   requestPermission: async () => "unavailable",
   getToken: async () => null,
+  sendTestNotification: async () => false,
 };
 
-export const push: PushAdapter = __DEV__ ? simulatedPushAdapter : unavailablePushAdapter;
+export const push: PushAdapter = platform === "web" ? unavailablePushAdapter : expoPushAdapter;
 
 /** Whether the user dismissed our primer ("Not now") — we don't nag again for 14 days. */
 const PRIMER_KEY = "academorix.push.primerDismissedAt";

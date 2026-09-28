@@ -24,6 +24,7 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
+import { confirmWithBiometrics } from "@/lib/biometrics";
 
 /**
  * Pay an order or invoice with wallet credit first and the rest on a saved card (payer only;
@@ -69,7 +70,11 @@ export default function PaySplit() {
   const due = qd.amountDue.amountMinor;
   const typed = parseMinor(walletText, currency);
   const inputProblem =
-    typed === null ? "Enter an amount like 25.00" : typed > max ? `You can use up to ${formatMoney(qd.maxFromWallet)}` : null;
+    typed === null
+      ? "Enter an amount like 25.00"
+      : typed > max
+        ? `You can use up to ${formatMoney(qd.maxFromWallet)}`
+        : null;
   const fromWallet = inputProblem ? walletMinor : (typed ?? 0);
   const onCard = due - fromWallet;
   const method = methods.find((m) => m.id === methodId) ?? null;
@@ -92,6 +97,16 @@ export default function PaySplit() {
 
   const submit = async () => {
     if (blocked) return;
+    const auth = await confirmWithBiometrics("payment", `Confirm payment: ${breakdown}`);
+    if (!auth.ok) {
+      if (auth.reason !== "cancelled")
+        toast.show({
+          variant: "danger",
+          label: "Couldn't confirm it's you",
+          description: "Try again, or use your passcode.",
+        });
+      return;
+    }
     try {
       const r = await pay.mutateAsync({
         ...target,
@@ -110,8 +125,14 @@ export default function PaySplit() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
-      <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6" keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1"
+    >
+      <ScrollView
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="gap-1">
           <Title>Pay {formatMoney(qd.amountDue)}</Title>
           <Text className="font-body text-sm text-muted">
@@ -123,7 +144,11 @@ export default function PaySplit() {
 
         {max > 0 ? (
           <View className="gap-3">
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Wallet credit to use">
+            <View
+              className="flex-row flex-wrap gap-2"
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Wallet credit to use"
+            >
               <ChoiceChip label="No credit" selected={fromWallet === 0} onPress={() => pick(0)} />
               {halfOf(max) > 0 && halfOf(max) !== max ? (
                 <ChoiceChip
@@ -168,9 +193,17 @@ export default function PaySplit() {
           ) : (
             <View className="gap-2">
               <Text className="font-body-semibold text-sm text-foreground">Card for the rest</Text>
-              <RadioButtonGroup value={methodId} onValueChange={(v: string) => setMethodId(v)} className="gap-2">
+              <RadioButtonGroup
+                value={methodId}
+                onValueChange={(v: string) => setMethodId(v)}
+                className="gap-2"
+              >
                 {methods.map((m) => (
-                  <RadioButtonGroup.Item key={m.id} value={m.id} accessibilityLabel={describeMethod(m)}>
+                  <RadioButtonGroup.Item
+                    key={m.id}
+                    value={m.id}
+                    accessibilityLabel={describeMethod(m)}
+                  >
                     <RadioButtonGroup.ItemContent>
                       <PaymentMethodRow method={m} />
                     </RadioButtonGroup.ItemContent>
@@ -182,7 +215,7 @@ export default function PaySplit() {
           )
         ) : null}
 
-        <Card className="flex-row items-center gap-3" >
+        <Card className="flex-row items-center gap-3">
           <Icon as={Wallet} size={20} color="muted" />
           <Text
             className="flex-1 font-body-semibold text-sm text-foreground"

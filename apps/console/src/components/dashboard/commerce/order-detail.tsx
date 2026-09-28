@@ -4,6 +4,7 @@ import { REFUND_REASONS, type OrderId, type OrderStatus } from "@academorix/doma
 import { ArrowUturnCcwLeft, CircleCheck, CircleDashed, Clock } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
+import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import {
@@ -30,6 +31,7 @@ import {
   runBulk,
 } from "./kit";
 import { IssueRefundFlow } from "./refund-flow";
+import { TakePaymentSheet } from "./take-payment";
 
 /*
  * /orders/:id — the order drawer (lg): timeline, lines, totals, invoice, issuer,
@@ -62,6 +64,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
   const all = useAdminOrders();
   const stack = useStackedOverlay();
   const transition = useTransitionOrders();
+  const [paying, setPaying] = useState(false);
 
   if (q.isError)
     return (
@@ -103,13 +106,15 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
           </>
         }
         primary={
-          o.can.issueRefund
-            ? {
-                label: "Issue refund",
-                icon: <ArrowUturnCcwLeft aria-hidden className="size-4" />,
-                onPress: () => stack.setIsOpen(REFUND_STACK, true),
-              }
-            : undefined
+          o.can.takePayment
+            ? { label: "Take payment", onPress: () => setPaying(true) }
+            : o.can.issueRefund
+              ? {
+                  label: "Issue refund",
+                  icon: <ArrowUturnCcwLeft aria-hidden className="size-4" />,
+                  onPress: () => stack.setIsOpen(REFUND_STACK, true),
+                }
+              : undefined
         }
         secondary={secondary}
         subtitle={`${o.payer.name} · ${o.payer.email}`}
@@ -126,6 +131,9 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
                 { label: "Total", value: money(o.total) },
                 { label: "Paid from wallet", value: money(o.paidFromWallet) },
                 { label: "Paid by card", value: money(o.paidByCard) },
+                ...(o.paidAtDesk
+                  ? [{ label: "Paid at reception", value: money(o.paidAtDesk) }]
+                  : []),
                 { label: "Refunded", value: money(o.refunded) },
                 { label: "Still refundable", value: money(o.refundable) },
                 { label: "Promo code", value: o.promoCode ?? "—" },
@@ -250,6 +258,9 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
           </DrawerSection>
         </div>
       </ResourceDrawer>
+      {o.can.takePayment ? (
+        <TakePaymentSheet isOpen={paying} order={o} onOpenChange={setPaying} />
+      ) : null}
       {o.can.issueRefund ? (
         <IssueRefundFlow
           mode={{ kind: "stacked", id: REFUND_STACK }}

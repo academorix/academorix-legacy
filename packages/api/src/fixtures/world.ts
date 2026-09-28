@@ -251,6 +251,7 @@ export function buildWorld(now: Date = new Date()): World {
       sports: ["football", "tennis"],
       capacity: 180,
       facilities: ["3 floodlit 7-a-side pitches", "2 hard tennis courts", "Changing rooms"],
+      location: { lat: 25.1795, lng: 55.2364 },
     },
     {
       scopeId: "scp_marina",
@@ -262,6 +263,7 @@ export function buildWorld(now: Date = new Date()): World {
       sports: ["swimming"],
       capacity: 60,
       facilities: ["25m pool (6 lanes)", "Teaching pool", "Dryland gym"],
+      location: { lat: 25.0784, lng: 55.1391 },
     },
   ];
 
@@ -1139,6 +1141,7 @@ export function buildWorld(now: Date = new Date()): World {
   const consoleRoles = new Map<string, Role>([
     ["usr_reem", "owner"],
     ["usr_hessa", "front_desk"],
+    ["usr_noor", "medical"],
   ]);
 
   const demoAccounts: DemoAccount[] = [
@@ -1155,6 +1158,13 @@ export function buildWorld(now: Date = new Date()): World {
       description: "Front desk · the web dashboard, read-only on structure and seasons",
       personas: [],
       consoleRole: "front_desk",
+    },
+    {
+      email: "noor@elite.academy",
+      name: "Dr Noor Khalil",
+      description: "Medical staff · medical profiles, clearances and injuries (console)",
+      personas: [],
+      consoleRole: "medical",
     },
     {
       email: "sara@elite.academy",
@@ -1219,6 +1229,7 @@ export function buildWorld(now: Date = new Date()): World {
     sports: ["swimming"],
     capacity: 80,
     facilities: ["50m pool (8 lanes)", "Diving well", "Family changing"],
+    location: { lat: 24.6941, lng: 46.6853 },
   });
 
   // Last season's squads (archived) — they rolled into this season's teams.
@@ -1368,6 +1379,8 @@ export function buildWorld(now: Date = new Date()): World {
 
   // A console user without structure rights (reads only).
   users.push(user("usr_hessa", "Hessa", "Al Suwaidi", "+971 50 900 2000"));
+  // Medical staff (agent-care, M11): the console's Medical page; restricted medical keys.
+  users.push(user("usr_noor", "Noor", "Khalil", "+971 50 900 3000"));
 
   // --- athletes (M2) — also after every rand() call; deterministic by index ---------
   // Riyadh's launch squad (upcoming season) — the target of Zain's pending branch transfer.

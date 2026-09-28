@@ -22,6 +22,7 @@ import { Icon } from "@/components/ui/icon";
 import { SafeAreaView } from "@/components/ui/styled";
 import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
+import { identityIsLive } from "@/lib/identity";
 import { useSession } from "@/lib/session";
 
 /**
@@ -33,6 +34,8 @@ export default function SignIn() {
   const { signIn } = useSession();
   const demo = useDemoAccounts();
   const [email, setEmail] = useState("");
+  // Live backend (EXPO_PUBLIC_API_MODE=http): email + password; fixtures sign in by email.
+  const [password, setPassword] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,11 +43,13 @@ export default function SignIn() {
     setError(null);
     setPending(address);
     try {
-      await signIn(address);
+      await signIn(address, identityIsLive ? password : undefined);
     } catch (e) {
       setError(
         isIdentityError(e, "invalid_credentials")
-          ? "We couldn't find an account with that email."
+          ? identityIsLive
+            ? "That email and password don't match."
+            : "We couldn't find an account with that email."
           : isIdentityError(e, "console_only")
             ? "This account uses the Academorix web dashboard."
             : "Something went wrong. Try again.",
@@ -82,6 +87,21 @@ export default function SignIn() {
               />
               {error ? <FieldError>{error}</FieldError> : null}
             </TextField>
+            {identityIsLive ? (
+              <TextField>
+                <Label className="font-body-semibold">Password</Label>
+                <Input
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoComplete="current-password"
+                  returnKeyType="go"
+                  onSubmitEditing={() => email.trim() && void go(email)}
+                  className="font-body"
+                />
+              </TextField>
+            ) : null}
             <Button
               size="lg"
               isDisabled={!email.trim() || !!pending}

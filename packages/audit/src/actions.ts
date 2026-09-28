@@ -10,6 +10,14 @@ import type { RetentionClass } from "./retention";
 /** The kinds of record an audit event can point at. */
 export type AuditTargetType =
   | "athlete"
+  // messaging, documents & e-signature, medical (agent-care)
+  | "message_thread"
+  | "message"
+  | "document_template"
+  | "signature_request"
+  | "medical_profile"
+  | "clearance"
+  | "injury"
   | "guardian_link"
   | "document"
   | "enrollment"
@@ -30,6 +38,7 @@ export type AuditTargetType =
   | "age_rule"
   | "branch"
   | "scope"
+  | "grant"
   | "sport"
   | "settings"
   | "medical_card"
@@ -38,10 +47,65 @@ export type AuditTargetType =
   | "safeguarding_case"
   | "credential"
   | "policy"
-  | "emergency";
+  | "emergency"
+  | "lead"
+  | "registration"
+  | "waitlist_entry"
+  | "offer"
+  | "trial_booking"
+  | "visitor"
+  | "day_pass"
+  | "approval_request"
+  | "facility"
+  | "facility_booking"
+  // care services (agent-be-care)
+  | "pickup_event"
+  | "file"
+  | "person_link"
+  | "expense"
+  | "vendor"
+  | "pay_profile"
+  | "pay_run"
+  | "test_session"
+  | "pb_suggestion"
+  | "pathway"
+  | "scouting_note"
+  | "prospect"
+  | "watch_list"
+  | "award_template"
+  | "award"
+  | "competition"
+  | "fixture"
+  | "report"
+  | "report_schedule"
+  // money services (agent-be-money)
+  | "membership"
+  | "announcement"
+  // scheduling, attendance, studio (agent-be-ops)
+  | "session"
+  | "resource"
+  | "rsvp"
+  | "calendar_feed"
+  | "attendance_register"
+  | "studio_board"
+  | "drill"
+  | "session_plan"
+  | "lineup"
+  // integrations + Academorix ID registry (agent-be-integrations)
+  | "wearable_connection"
+  | "epts_request"
+  | "calendar_connection"
+  | "global_person";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   athlete: "Athlete",
+  message_thread: "Message thread",
+  message: "Message",
+  document_template: "Form template",
+  signature_request: "Signature request",
+  medical_profile: "Medical profile",
+  clearance: "Medical clearance",
+  injury: "Injury",
   guardian_link: "Guardian link",
   document: "Document",
   enrollment: "Enrollment",
@@ -62,6 +126,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   age_rule: "Age rule",
   branch: "Branch",
   scope: "Scope",
+  grant: "Access grant",
   sport: "Sport",
   settings: "Settings",
   medical_card: "Medical card",
@@ -71,10 +136,68 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   credential: "Staff credential",
   policy: "Policy",
   emergency: "Emergency broadcast",
+  expense: "Expense",
+  vendor: "Vendor",
+  pay_profile: "Pay profile",
+  pay_run: "Pay run",
+  lead: "Lead",
+  registration: "Registration",
+  waitlist_entry: "Waitlist entry",
+  offer: "Place offer",
+  trial_booking: "Trial booking",
+  visitor: "Visitor",
+  day_pass: "Day pass",
+  approval_request: "Approval request",
+  facility: "Facility",
+  facility_booking: "Facility booking",
+  pickup_event: "Pickup",
+  file: "File",
+  person_link: "Academorix ID link",
+  test_session: "Performance-test session",
+  pb_suggestion: "Personal-best card suggestion",
+  pathway: "Pathway",
+  scouting_note: "Scouting note",
+  prospect: "Prospect",
+  watch_list: "Watch list",
+  award_template: "Award template",
+  award: "Award",
+  competition: "Competition",
+  fixture: "Fixture",
+  report: "Report",
+  report_schedule: "Scheduled report",
+  session: "Session",
+  resource: "Resource",
+  rsvp: "RSVP",
+  calendar_feed: "Calendar feed",
+  attendance_register: "Attendance register",
+  studio_board: "Studio board",
+  drill: "Drill",
+  session_plan: "Session plan",
+  lineup: "Lineup",
+  wearable_connection: "Wearable connection",
+  epts_request: "EPTS timeline request",
+  calendar_connection: "Calendar connection",
+  global_person: "Academorix ID",
+  membership: "Membership",
+  announcement: "Announcement",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
-export type AuditModule = "athletes" | "billing" | "structure" | "safety" | "settings" | "access";
+export type AuditModule =
+  | "athletes"
+  | "communication"
+  | "medical"
+  | "enrollment"
+  | "billing"
+  | "structure"
+  | "safety"
+  | "settings"
+  | "front_desk"
+  | "facilities"
+  | "development"
+  | "reports"
+  | "scheduling"
+  | "access";
 
 /** `view` actions are reads of sensitive records — they feed the access log. */
 export type AuditVerb = "create" | "update" | "delete" | "transition" | "view" | "export";
@@ -135,6 +258,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "refund.requested": a("Refund requested", "billing", "refund", "create", "financial"),
   "refund.decided": a("Refund decided", "billing", "refund", "transition", "financial"),
   "wallet.adjusted": a("Wallet adjusted", "billing", "wallet", "update", "financial"),
+  // finance ops (expenses + payroll)
+  "expense.submitted": a("Expense submitted", "billing", "expense", "create", "financial"),
+  "expense.decided": a("Expense decided", "billing", "expense", "transition", "financial"),
+  "expense.paid": a("Expense paid", "billing", "expense", "transition", "financial"),
+  "vendor.saved": a("Vendor saved", "billing", "vendor", "update", "financial"),
+  "pay_profile.saved": a("Pay profile saved", "billing", "pay_profile", "update", "financial"),
+  "pay_run.prepared": a("Pay run prepared", "billing", "pay_run", "create", "financial"),
+  "pay_run.approved": a("Pay run approved", "billing", "pay_run", "transition", "financial"),
+  "pay_run.exported": a("Payroll file exported", "billing", "pay_run", "export", "financial"),
+  "pay_run.paid": a("Pay run paid", "billing", "pay_run", "transition", "financial"),
   "discount.saved": a("Discount saved", "billing", "discount", "update", "financial"),
   "payment_plan.created": a(
     "Payment plan created",
@@ -151,6 +284,37 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
+  // money services (agent-be-money): the Encore commerce / notifications services
+  "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
+  "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
+  "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
+  "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
+  "wallet.credit_expired": a("Wallet credit expired", "billing", "wallet", "update", "financial"),
+  "return.requested": a("Return requested", "billing", "return", "create", "financial"),
+  "return.advanced": a("Return status changed", "billing", "return", "transition", "financial"),
+  "dispute.opened": a("Dispute opened", "billing", "dispute", "create", "financial"),
+  "dispute.evidence_submitted": a(
+    "Dispute evidence submitted",
+    "billing",
+    "dispute",
+    "update",
+    "financial",
+  ),
+  "case.opened": a("Case opened", "billing", "case", "create", "financial"),
+  "case.updated": a("Case updated", "billing", "case", "update", "financial"),
+  "payment_method.added": a("Card saved", "billing", "payment_method", "create", "financial"),
+  "payment_method.updated": a("Card updated", "billing", "payment_method", "update", "financial"),
+  "payment_method.removed": a("Card removed", "billing", "payment_method", "delete", "financial"),
+  "membership.created": a("Membership created", "billing", "membership", "create", "financial"),
+  "membership.frozen": a("Membership frozen", "billing", "membership", "update", "financial"),
+  "membership.suspended": a(
+    "Membership suspended",
+    "billing",
+    "membership",
+    "transition",
+    "financial",
+  ),
+  "announcement.sent": a("Announcement sent", "communication", "announcement", "create"),
   // structure / seasons
   "season.created": a("Season created", "structure", "season", "create"),
   "season.status_changed": a("Season status changed", "structure", "season", "transition"),
@@ -164,6 +328,10 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
+  // access grants (iam)
+  "grant.given": a("Access given", "access", "grant", "create", "security"),
+  "grant.changed": a("Access changed", "access", "grant", "update", "security"),
+  "grant.revoked": a("Access revoked", "access", "grant", "transition", "security"),
   "sport.toggled": a("Sport enabled / disabled", "structure", "sport", "update"),
   // safety
   "medical_card.updated": a(
@@ -208,6 +376,219 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
+  // enrollment & CRM (M4)
+  "lead.created": a("Lead added", "enrollment", "lead", "create"),
+  "lead.updated": a("Lead updated", "enrollment", "lead", "update"),
+  "lead.moved": a("Lead moved", "enrollment", "lead", "transition"),
+  "lead.messaged": a("Leads messaged", "enrollment", "lead", "create"),
+  "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
+  "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
+  "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
+  "waitlist_entry.saved": a("Waitlist changed", "enrollment", "waitlist_entry", "update"),
+  "offer.sent": a("Place offered", "enrollment", "offer", "create"),
+  "offer.decided": a("Offer answered / withdrawn", "enrollment", "offer", "transition"),
+  "offer.extended": a("Offer deadline extended", "enrollment", "offer", "update"),
+  // front desk (M9)
+  "visitor.checked_in": a("Visitor signed in", "front_desk", "visitor", "create", "safeguarding"),
+  "visitor.checked_out": a(
+    "Visitor signed out",
+    "front_desk",
+    "visitor",
+    "transition",
+    "safeguarding",
+  ),
+  "visitor.escorted": a(
+    "Visitor escort assigned",
+    "front_desk",
+    "visitor",
+    "update",
+    "safeguarding",
+  ),
+  "visitor.redacted": a("Visitor redacted (retention)", "front_desk", "visitor", "update"),
+  "day_pass.sold": a("Day pass sold", "front_desk", "day_pass", "create", "financial"),
+  "day_pass.redeemed": a("Day pass used", "front_desk", "day_pass", "transition"),
+  "approval_request.decided": a(
+    "Request approved / declined",
+    "front_desk",
+    "approval_request",
+    "transition",
+  ),
+  // facilities & bookings (M11)
+  "facility.updated": a("Facility settings changed", "facilities", "facility", "update"),
+  "facility.subdivided": a("Facility divided", "facilities", "facility", "create"),
+  "facility.blocked": a("Blackout / maintenance added", "facilities", "facility", "create"),
+  "facility.unblocked": a("Blackout / maintenance removed", "facilities", "facility", "delete"),
+  "facility_booking.created": a(
+    "Facility booked",
+    "facilities",
+    "facility_booking",
+    "create",
+    "financial",
+  ),
+  "facility_booking.cancelled": a(
+    "Facility booking cancelled",
+    "facilities",
+    "facility_booking",
+    "transition",
+    "financial",
+  ),
+  // Academorix ID links (cross-academy)
+  "person.looked_up": a("Academorix ID looked up", "access", "person_link", "view", "access"),
+  "person_link.requested": a("Academorix ID link requested", "athletes", "person_link", "create"),
+  "person_link.decided": a(
+    "Academorix ID link approved / declined",
+    "athletes",
+    "person_link",
+    "transition",
+  ),
+  "person_link.ended": a(
+    "Academorix ID link revoked / withdrawn",
+    "athletes",
+    "person_link",
+    "transition",
+  ),
+  "person_link.shared_read": a(
+    "Shared Academorix ID record viewed",
+    "access",
+    "person_link",
+    "view",
+    "access",
+  ),
+  // development + competition (M11)
+  "test_session.recorded": a(
+    "Performance-test results recorded",
+    "development",
+    "test_session",
+    "update",
+  ),
+  "assessment.recorded": a("Player card assessed", "development", "athlete", "update"),
+  "pb_suggestion.decided": a(
+    "Personal best approved / rejected",
+    "development",
+    "pb_suggestion",
+    "transition",
+  ),
+  "pathway.saved": a("Pathway saved", "development", "pathway", "update"),
+  "athlete.promoted": a("Athlete promoted on a pathway", "development", "athlete", "transition"),
+  "scouting_note.added": a("Scouting note added", "development", "scouting_note", "create"),
+  "prospect.saved": a("Prospect saved", "development", "prospect", "update"),
+  "prospect.invited": a("Prospect invited to a trial", "development", "prospect", "transition"),
+  "watch_list.saved": a("Watch list changed", "development", "watch_list", "update"),
+  "award_template.saved": a("Award template saved", "development", "award_template", "update"),
+  "award.issued": a("Award issued", "development", "award", "create"),
+  "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "competition.saved": a("Competition saved", "development", "competition", "update"),
+  "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
+  "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),
+  // reports & analytics
+  "report.exported": a("Report exported (CSV)", "reports", "report", "export", "access"),
+  "report.saved": a("Saved report changed", "reports", "report", "update"),
+  "report_schedule.saved": a("Report schedule changed", "reports", "report_schedule", "update"),
+  // messaging (M10) — safeguarding evidence: kept with the thread's retention
+  "message_thread.created": a(
+    "Message thread started",
+    "communication",
+    "message_thread",
+    "create",
+    "safeguarding",
+  ),
+  "message.sent": a("Message sent", "communication", "message", "create", "safeguarding"),
+  "message.hidden": a(
+    "Message hidden from own view",
+    "communication",
+    "message",
+    "update",
+    "safeguarding",
+  ),
+  "message.reported": a(
+    "Message reported to safeguarding",
+    "communication",
+    "message",
+    "transition",
+    "safeguarding",
+  ),
+  // documents & e-signature
+  "document.rejected": a("Document returned for a new copy", "athletes", "document", "transition"),
+  "document.file_attached": a("Document file attached", "athletes", "document", "update"),
+  "document_template.saved": a("Form template saved", "athletes", "document_template", "update"),
+  "signature_request.sent": a("Form sent for signature", "athletes", "signature_request", "create"),
+  "signature_request.signed": a("Form signed", "athletes", "signature_request", "transition"),
+  "signature_request.declined": a("Form declined", "athletes", "signature_request", "transition"),
+  "signature_request.cancelled": a(
+    "Signature request cancelled",
+    "athletes",
+    "signature_request",
+    "transition",
+  ),
+  // medical (M11) — special category
+  "medical_profile.updated": a("Medical profile updated", "medical", "medical_profile", "update"),
+  "clearance.recorded": a("Medical clearance recorded", "medical", "clearance", "create"),
+  "injury.recorded": a("Injury recorded", "medical", "injury", "create"),
+  // scheduling + attendance (agent-be-ops)
+  "session.created": a("Session scheduled", "scheduling", "session", "create"),
+  "session.moved": a("Session moved / resized", "scheduling", "session", "update"),
+  "session.cancelled": a("Session cancelled", "scheduling", "session", "transition"),
+  "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
+  "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
+  "calendar_feed.created": a("Calendar feed created", "scheduling", "calendar_feed", "create"),
+  "calendar_feed.revoked": a("Calendar feed revoked", "scheduling", "calendar_feed", "transition"),
+  "attendance_register.saved": a("Attendance saved", "scheduling", "attendance_register", "update"),
+  "attendance_register.submitted": a(
+    "Attendance submitted",
+    "scheduling",
+    "attendance_register",
+    "transition",
+  ),
+  "attendance_register.locked": a(
+    "Attendance confirmed + locked",
+    "scheduling",
+    "attendance_register",
+    "transition",
+  ),
+  // Coach Studio
+  "studio_board.saved": a("Studio board saved", "development", "studio_board", "update"),
+  "studio_board.archived": a("Studio board archived", "development", "studio_board", "delete"),
+  "drill.saved": a("Drill saved", "development", "drill", "update"),
+  "drill.archived": a("Drill archived", "development", "drill", "delete"),
+  "session_plan.saved": a("Session plan saved", "development", "session_plan", "update"),
+  "session_plan.archived": a("Session plan archived", "development", "session_plan", "delete"),
+  "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
+  "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
+  // care services (agent-be-care): safety, files, messaging retention
+  "pickup_code.issued": a("Pickup code issued", "safety", "pickup_person", "create", "safeguarding"),
+  "pickup_code.cancelled": a(
+    "Pickup code cancelled",
+    "safety",
+    "pickup_person",
+    "transition",
+    "safeguarding",
+  ),
+  "pickup.verified": a("Pickup released / blocked", "safety", "pickup_event", "create", "safeguarding"),
+  "incident.signed_off": a("Incident signed off", "safety", "incident", "transition", "safeguarding"),
+  "incident.rtp_updated": a(
+    "Return-to-play progress recorded",
+    "safety",
+    "incident",
+    "update",
+    "safeguarding",
+  ),
+  "emergency.closed": a("Emergency broadcast closed", "safety", "emergency", "transition", "safeguarding"),
+  "credential.expired": a("Staff credential expired", "safety", "credential", "transition"),
+  "file.uploaded": a("File uploaded", "athletes", "file", "create"),
+  "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
+  "message.purged": a("Messages purged (retention)", "communication", "message", "delete", "safeguarding"),
+  // integrations (agent-be-integrations)
+  "wearable_connection.consented": a("Footbar data-sharing consent recorded", "athletes", "wearable_connection", "create"),
+  "wearable_connection.connected": a("Footbar connected", "athletes", "wearable_connection", "transition"),
+  "wearable_connection.flagged": a("Footbar needs reconnecting", "athletes", "wearable_connection", "transition"),
+  "wearable_connection.revoked": a("Footbar access revoked by the player", "athletes", "wearable_connection", "transition"),
+  "wearable_connection.disconnected": a("Footbar disconnected", "athletes", "wearable_connection", "transition"),
+  "epts_request.confirmed": a("Paid EPTS timeline confirmed", "development", "epts_request", "create", "financial"),
+  "epts_request.completed": a("EPTS timeline fetched", "development", "epts_request", "transition", "financial"),
+  "calendar_connection.connected": a("Calendar connected", "scheduling", "calendar_connection", "create"),
+  "calendar_connection.flagged": a("Calendar needs reconnecting", "scheduling", "calendar_connection", "transition"),
+  "calendar_connection.disconnected": a("Calendar disconnected", "scheduling", "calendar_connection", "transition"),
+  "global_person.registered": a("Academorix ID issued", "athletes", "global_person", "create"),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),
@@ -217,10 +598,18 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 
 export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
   athletes: "Athletes",
+  communication: "Communication",
+  medical: "Medical",
+  enrollment: "Enrollment & CRM",
   billing: "Billing",
   structure: "Structure & seasons",
   safety: "Safety",
   settings: "Settings",
+  front_desk: "Front desk",
+  facilities: "Facilities",
+  development: "Development & competition",
+  reports: "Reports",
+  scheduling: "Scheduling & attendance",
   access: "Access",
 };
 

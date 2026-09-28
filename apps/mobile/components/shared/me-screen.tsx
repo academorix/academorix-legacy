@@ -15,6 +15,7 @@ import type { ReactNode } from "react";
 import { Alert, Text, View } from "react-native";
 
 import { Crest } from "@/components/brand/crest";
+import { CareLinks } from "@/components/care/care-links";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -113,6 +114,8 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           />
         </ListGroup>
       ) : null}
+
+      <CareLinks />
 
       <ListGroup className="rounded-md">
         <Row icon={Settings} title="Settings" href="/settings" />

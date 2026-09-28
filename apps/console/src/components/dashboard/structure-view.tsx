@@ -1,4 +1,3 @@
-
 import type { AdminStructure, StructureBranch, StructureOrganization } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { ChevronDown, MapPin, Plus } from "@gravity-ui/icons";
@@ -10,7 +9,9 @@ import { useNavigate } from "react-router";
 import { SportTag } from "./programme";
 import { useStructure } from "./refine";
 import { ViewOnlyNote } from "./structure-kit";
-import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton, StatTile } from "./ui";
+import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
+import { LazyVenueMap, type VenuePin } from "./map";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile } from "./ui";
 
 const LEVEL: Record<string, string> = {
   foundation: "Foundation",
@@ -32,72 +33,105 @@ export function StructureView() {
 
   const allBranches = data?.organizations.flatMap((o) => o.branches) ?? [];
   const open = (scopeId: string) => void navigate(`/structure/branches/${scopeId}`);
+  const pins: VenuePin[] = allBranches.flatMap((b) =>
+    b.branch.location
+      ? [
+          {
+            id: b.branch.scopeId,
+            name: b.branch.name,
+            location: b.branch.location,
+            kind: "branch" as const,
+            detail: `${b.branch.city} · ${b.teamCount} teams · ${b.athleteCount} athletes`,
+          },
+        ]
+      : [],
+  );
+  // List ↔ map, remembered per browser; the toggle only exists once a branch has a location.
+  const [asMap, setAsMap] = usePersistentFlag("academorix.console.structure.map");
+  const showMap = asMap && pins.length > 0;
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        actions={
-          data?.canManage ? (
+    <PageShell
+      variant="list"
+      actions={
+        <>
+          {pins.length ? (
+            <ViewSwitcher
+              ariaLabel="Show branches as"
+              options={[
+                { id: "list", label: "List" },
+                { id: "map", label: "Map", icon: MapPin },
+              ]}
+              value={showMap ? "map" : "list"}
+              onChange={(v) => setAsMap(v === "map")}
+            />
+          ) : null}
+          {data?.canManage ? (
             <Button onPress={() => void navigate("/structure/branches/new")}>
               <Plus aria-hidden className="size-4" />
               Add {t?.branch.toLowerCase() ?? "branch"}
             </Button>
           ) : data ? (
             <ViewOnlyNote />
-          ) : null
-        }
-        description={
-          data ? (
-            <span className="type-data">
-              {data.organizations.length} organizations · {allBranches.length}{" "}
-              {t?.branches.toLowerCase()} · {data.regions.length} regions
-            </span>
-          ) : (
-            "Organizations, branches and teams"
-          )
-        }
-        title="Structure"
-      />
-
-      {q.isError ? (
-        <Panel title="Structure">
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        </Panel>
-      ) : !data ? (
-        <Panel title="Structure">
-          <RowsSkeleton label="Loading structure" rows={8} />
-        </Panel>
-      ) : (
-        <>
-          <section aria-labelledby="regions-h" className="space-y-3">
-            <h2 className="type-label text-muted" id="regions-h">
-              Regions — the currency and tax each {t!.branch.toLowerCase()} bills under
-            </h2>
-            <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {data.regions.map((r) => (
-                <li key={r.id}>
-                  <StatTile
-                    detail={`VAT ${bps(r.taxBps)} · ${r.countries.join(", ")} · ${r.timezone}`}
-                    label={`${r.name} · ${r.branchCount} ${r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase()}`}
-                    value={r.currency}
-                  />
-                </li>
-              ))}
-            </ul>
-          </section>
-
-          {data.organizations.map((o) => (
-            <OrganizationPanel
-              key={o.organization.scopeId}
-              org={o}
-              terms={data.terminology}
-              onOpen={open}
-            />
-          ))}
+          ) : null}
         </>
-      )}
+      }
+      description={
+        data ? (
+          <span className="type-data">
+            {data.organizations.length} organizations · {allBranches.length}{" "}
+            {t?.branches.toLowerCase()} · {data.regions.length} regions
+          </span>
+        ) : (
+          "Organizations, branches and teams"
+        )
+      }
+      title="Structure"
+    >
+      <div className="space-y-6">
+        {q.isError ? (
+          <Panel title="Structure">
+            <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+          </Panel>
+        ) : !data ? (
+          <Panel title="Structure">
+            <RowsSkeleton label="Loading structure" rows={8} />
+          </Panel>
+        ) : showMap ? (
+          <div className="h-[min(70vh,640px)] overflow-hidden rounded-xl border border-separator">
+            <LazyVenueMap ariaLabel={`${t!.branches} on the map`} pins={pins} onSelect={open} />
+          </div>
+        ) : (
+          <>
+            <section aria-labelledby="regions-h" className="space-y-3">
+              <h2 className="type-label text-muted" id="regions-h">
+                Regions — the currency and tax each {t!.branch.toLowerCase()} bills under
+              </h2>
+              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {data.regions.map((r) => (
+                  <li key={r.id}>
+                    <StatTile
+                      detail={`VAT ${bps(r.taxBps)} · ${r.countries.join(", ")} · ${r.timezone}`}
+                      label={`${r.name} · ${r.branchCount} ${r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase()}`}
+                      value={r.currency}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-    </div>
+            {data.organizations.map((o) => (
+              <OrganizationPanel
+                key={o.organization.scopeId}
+                org={o}
+                terms={data.terminology}
+                onOpen={open}
+              />
+            ))}
+          </>
+        )}
+      </div>
+    </PageShell>
   );
 }
 

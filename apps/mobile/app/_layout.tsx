@@ -25,6 +25,7 @@ import { useUniwind } from "uniwind";
 
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
+import { BiometricLock } from "@/lib/biometrics";
 import { api } from "@/lib/api";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { queryClient } from "@/lib/query";
@@ -73,7 +74,7 @@ function RootStack() {
   const signedIn = status === "signedIn";
   const has = (p: "coach" | "family" | "athlete") => signedIn && !!me?.personas.includes(p);
 
-  return (
+  const stack = (
     <>
       <StatusBar style={dark ? "light" : "dark"} />
       <Stack
@@ -139,11 +140,32 @@ function RootStack() {
             }}
           />
           <Stack.Screen name="announcements" options={{ title: t("mobile.header.announcements") }} />
+          {/* Messages (M10), documents & e-signature, medical (M11) — agent-care. */}
+          <Stack.Screen name="messages/index" options={{ title: t("mobile.header.messages"), headerLargeTitle: true }} />
+          <Stack.Screen name="messages/[id]" options={{ title: "" }} />
+          <Stack.Screen
+            name="messages/new"
+            options={{ title: t("mobile.header.newMessage"), presentation: "formSheet", sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, headerShown: false }}
+          />
+          <Stack.Screen name="documents/index" options={{ title: t("mobile.header.documents") }} />
+          <Stack.Screen name="documents/sign/[id]" options={{ title: t("mobile.header.signForm") }} />
+          <Stack.Screen name="medical/[athleteId]" options={{ title: t("mobile.header.medical") }} />
+          <Stack.Screen name="medical/team" options={{ title: t("mobile.header.medical") }} />
           {/* Coach Studio (viewer + light edit) and the athlete's read-only "My role". */}
           <Stack.Screen name="studio/board/[id]" options={{ title: "" }} />
           <Stack.Screen name="studio/lineup/[id]" options={{ title: "" }} />
           <Stack.Screen name="studio/plan/[id]" options={{ title: "" }} />
           <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
+          <Stack.Screen name="front-desk/index" options={{ title: t("mobile.header.frontDesk") }} />
+          <Stack.Screen name="enrollment/index" options={{ title: t("mobile.header.enrollment") }} />
+          <Stack.Screen
+            name="enrollment/register"
+            options={{ title: t("mobile.header.requestPlace"), presentation: "formSheet", sheetAllowedDetents: [0.9], sheetGrabberVisible: true, headerShown: false }}
+          />
+          <Stack.Screen
+            name="enrollment/offer/[id]"
+            options={{ title: t("mobile.header.placeOffer"), presentation: "formSheet", sheetAllowedDetents: [0.7, 0.95], sheetGrabberVisible: true, headerShown: false }}
+          />
           <Stack.Screen name="my-role/[id]" options={{ title: "" }} />
           <Stack.Screen name="notifications/index" options={{ title: t("mobile.header.notifications") }} />
           <Stack.Screen
@@ -197,6 +219,19 @@ function RootStack() {
               title: t("mobile.header.profiles"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.5, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          {/* Facilities (M11): book a court / lane. Academorix ID: link requests + approval sheet. */}
+          <Stack.Screen name="facilities/index" options={{ title: "Book a court or lane", headerLargeTitle: true }} />
+          <Stack.Screen name="academorix-id/index" options={{ title: "Academorix ID", headerLargeTitle: true }} />
+          <Stack.Screen
+            name="academorix-id/[linkId]"
+            options={{
+              title: "Link request",
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.85, 1],
               sheetGrabberVisible: true,
               headerShown: false,
             }}
@@ -313,10 +348,17 @@ function RootStack() {
             name="safety/concern"
             options={{ title: t("mobile.header.concern"), presentation: "formSheet", sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, headerShown: false }}
           />
+          {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
+          <Stack.Screen
+            name="consent"
+            options={{ title: "Privacy choices", presentation: "formSheet", sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, headerShown: false }}
+          />
         </Stack.Protected>
       </Stack>
     </>
   );
+  // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
+  return <BiometricLock enabled={signedIn}>{stack}</BiometricLock>;
 }
 
 export default function RootLayout() {

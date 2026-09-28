@@ -1,0 +1,5 @@
+.cache/
+playwright-report/
+test-results/
+blob-report/
+.auth/

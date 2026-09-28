@@ -1,0 +1,135 @@
+import type { Id, IsoDate } from "@academorix/domain";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import type { FacilityBookingDraft, FacilityBookingQuery } from "../facilities";
+import { newIdempotencyKey } from "../idempotency";
+import { useApi } from "./index";
+
+/*
+ * Facilities & bookings (M11). Every key sits under "facilities"; a booking write also
+ * refreshes "schedule" (the agenda sees bookings as conflicts) and commerce ("admin",
+ * "commerce", "orders") because a member hire creates an order.
+ */
+
+export const facilityKeys = {
+  list: (branchScopeId?: string) => ["facilities", "list", branchScopeId ?? "all"] as const,
+  bookings: (q: FacilityBookingQuery) => ["facilities", "bookings", q] as const,
+  preview: (d: FacilityBookingDraft | null) => ["facilities", "preview", d] as const,
+  day: (date: string, branchScopeId?: string) =>
+    ["facilities", "day", date, branchScopeId ?? "all"] as const,
+  utilisation: (q: { from: string; to: string; branchScopeId?: string }) =>
+    ["facilities", "utilisation", q] as const,
+  bookable: ["facilities", "bookable"] as const,
+  availability: (resourceId: string, date: string, minutes: number) =>
+    ["facilities", "availability", resourceId, date, minutes] as const,
+  mine: ["facilities", "mine"] as const,
+};
+
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
+  a: infer A,
+  ...r: never[]
+) => unknown
+  ? A
+  : never;
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+type Result<K extends keyof AcademorixClient> = Awaited<
+  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
+>;
+
+function useFacilityWrite<K extends keyof AcademorixClient>(method: K) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<Arg<K>>) =>
+      (api[method] as (a: Arg<K>) => Promise<Result<K>>)({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>),
+    onSettled: () =>
+      Promise.all(
+        ["facilities", "schedule", "admin", "commerce", "orders", "audit"].map((r) =>
+          qc.invalidateQueries({ queryKey: [r] }),
+        ),
+      ),
+  });
+}
+
+// --- console ----------------------------------------------------------------------------------
+export const useFacilities = (branchScopeId?: Id<"scope">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.list(branchScopeId),
+    queryFn: () => api.facilities(branchScopeId ? { branchScopeId } : {}),
+  });
+};
+export const useFacilityBookings = (q: FacilityBookingQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.bookings(q),
+    queryFn: () => api.facilityBookings(q),
+    placeholderData: keepPreviousData,
+  });
+};
+/** Live check while a booking drawer is open (no write). */
+export const useFacilityBookingPreview = (draft: FacilityBookingDraft | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.preview(draft),
+    queryFn: () => api.previewFacilityBooking(draft!),
+    enabled: !!draft,
+    placeholderData: keepPreviousData,
+  });
+};
+export const useFacilityDay = (date: IsoDate, branchScopeId?: Id<"scope">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.day(date, branchScopeId),
+    queryFn: () => api.facilityDay(branchScopeId ? { date, branchScopeId } : { date }),
+    placeholderData: keepPreviousData,
+  });
+};
+export const useFacilityUtilisation = (q: {
+  from: IsoDate;
+  to: IsoDate;
+  branchScopeId?: Id<"scope">;
+}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.utilisation(q),
+    queryFn: () => api.facilityUtilisation(q),
+    placeholderData: keepPreviousData,
+  });
+};
+export const useUpdateFacility = () => useFacilityWrite("updateFacility");
+export const useSubdivideFacility = () => useFacilityWrite("subdivideFacility");
+export const useAddFacilityBlock = () => useFacilityWrite("addFacilityBlock");
+export const useRemoveFacilityBlock = () => useFacilityWrite("removeFacilityBlock");
+export const useSetFacilitySettings = () => useFacilityWrite("setFacilitySettings");
+export const useCreateFacilityBooking = () => useFacilityWrite("createFacilityBooking");
+export const useCancelFacilityBooking = () => useFacilityWrite("cancelFacilityBooking");
+
+// --- app --------------------------------------------------------------------------------------
+export const useBookableFacilities = () => {
+  const api = useApi();
+  return useQuery({ queryKey: facilityKeys.bookable, queryFn: () => api.bookableFacilities() });
+};
+export const useFacilityAvailability = (
+  resourceId: Id<"resource"> | null,
+  date: IsoDate,
+  minutes: number,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.availability(resourceId ?? "", date, minutes),
+    queryFn: () => api.facilityAvailability({ resourceId: resourceId!, date, minutes }),
+    enabled: !!resourceId,
+    placeholderData: keepPreviousData,
+  });
+};
+export const useMyFacilityBookings = () => {
+  const api = useApi();
+  return useQuery({ queryKey: facilityKeys.mine, queryFn: () => api.myFacilityBookings() });
+};
+export const useBookFacility = () => useFacilityWrite("bookFacility");
+export const useCancelMyFacilityBooking = () => useFacilityWrite("cancelMyFacilityBooking");

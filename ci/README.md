@@ -6,7 +6,7 @@ GitLab CI is a translation of triggers, caching and the secret step — not of l
 
 | Workflow      | Trigger            | Does                                                                                                                                                                                |
 | ------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify.yml`  | PR, push to `main` | `format:check` → `turbo run lint typecheck test build --affected` → boundaries → console budget → changeset status; `pnpm audit`; `expo-doctor`                                     |
+| `verify.yml`  | PR, push to `main` | `format:check` → `turbo run lint typecheck test build --affected` → boundaries → console budget → changeset status; `pnpm audit`; `expo-doctor`; `gen:client:check` (generated Encore client is current)                                     |
 | `preview.yml` | PR                 | landing (OpenNext) + console Worker **preview versions** (`pr-<n>` alias), EAS Update → `preview` channel, one sticky PR comment                                                    |
 | `release.yml` | push to `main`     | changesets "Version Packages" PR; after it merges: deploy landing, console, Studio (env `production`); EAS Build production (env `mobile-production`, manual approval) → EAS Submit |
 

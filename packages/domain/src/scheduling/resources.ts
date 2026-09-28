@@ -4,11 +4,13 @@
  */
 import type { Id, IsoDate } from "../ids";
 import type { SportKey } from "../sports";
+import type { GeoPoint } from "../tenancy";
 
-export type ResourceKind = "venue" | "court" | "pitch" | "pool" | "lane" | "coach";
+export type ResourceKind = "venue" | "hall" | "court" | "pitch" | "pool" | "lane" | "coach";
 
 export const RESOURCE_KINDS: readonly ResourceKind[] = [
   "venue",
+  "hall",
   "court",
   "pitch",
   "pool",
@@ -35,6 +37,8 @@ export interface SchedulingResource {
   sportKeys: readonly SportKey[];
   /** Sort order within its branch (resource-view lanes). */
   order: number;
+  /** Where it is (venues; sub-resources inherit their venue's). Absent = not mapped. */
+  location?: GeoPoint | null;
 }
 
 /** Every ancestor id of a resource (nearest first). */

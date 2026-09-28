@@ -1,7 +1,10 @@
-
 import { Plus } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
+import { clsx } from "clsx";
 import type { ReactNode } from "react";
+import { useLocation } from "react-router";
+
+import { useShellChrome } from "../layout/shell-layout";
 
 import { MODULES, type ModuleId, type NavStatus } from "../nav";
 import { GatedButton } from "./gated-button";
@@ -29,6 +32,10 @@ export function ModuleChip({ module, status }: { module: ModuleId; status?: NavS
  * The console page header: italic title (≤28px), count, module chip, the page's single
  * volt primary action ("Add athlete" — gated until its module's API exists), quieter
  * secondary actions, and an optional filters row underneath.
+ *
+ * It is the `list` layout of PageShell for the table pages built on it: the shell frame
+ * goes wide and the title/actions row sticks under the top bar while the table scrolls
+ * (not inside Settings, whose column brings its own frame).
  */
 export function ResourcePageHeader({
   title,
@@ -50,9 +57,19 @@ export function ResourcePageHeader({
   secondary?: ReactNode;
   children?: ReactNode;
 }) {
+  useShellChrome("list");
+  const { pathname } = useLocation();
+  const sticky = !pathname.startsWith("/settings");
   return (
     <header className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div
+        className={clsx(
+          "flex flex-wrap items-end justify-between gap-x-4 gap-y-3",
+          sticky &&
+            "sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 -mt-2 bg-background/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8",
+        )}
+        data-slot="page-toolbar"
+      >
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="type-title text-[26px] leading-none italic sm:text-[28px]">{title}</h1>
@@ -63,7 +80,9 @@ export function ResourcePageHeader({
             ) : null}
             {module ? <ModuleChip module={module} status={status} /> : null}
           </div>
-          {description ? <p className="type-small mt-2 max-w-prose text-muted">{description}</p> : null}
+          {description ? (
+            <p className="type-small mt-2 max-w-prose text-muted">{description}</p>
+          ) : null}
         </div>
         {primary || secondary ? (
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">

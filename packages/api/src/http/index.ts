@@ -1,0 +1,22 @@
+/*
+ * @academorix/api/http — the Encore adapter. A separate subpath so fixture-only builds never
+ * bundle the generated client.
+ */
+export {
+  createHttpClient,
+  type HttpAcademorixClient,
+  type HttpAuth,
+  type HttpClientOptions,
+} from "./client";
+export { apiCoverage, type Backing, type CoverageReport, type CoverageRow } from "./coverage";
+export { HttpApiError, toApiError } from "./errors";
+export { clampLimit, collectAll, pages, MAX_PAGE_SIZE, type CursorPage } from "./pagination";
+export { backoffMs, retryAfterMs, retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
+export {
+  DEFAULT_HTTP_SERVICES,
+  HTTP_ROUTES,
+  type HttpRoute,
+  type HttpRoutes,
+  type RouteContext,
+} from "./routes";
+export { resolveApiMode, type ApiMode } from "./mode";

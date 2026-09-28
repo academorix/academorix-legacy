@@ -76,6 +76,12 @@ export interface Organization {
 }
 
 /** A physical venue. Its identity is its scope node id. */
+/** A WGS-84 point (decimal degrees) — venue pins on console maps. */
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
 export interface Branch {
   scopeId: Id<"scope">;
   organizationScopeId: Id<"scope">;
@@ -88,6 +94,8 @@ export interface Branch {
   capacity: number | null;
   /** Facilities on site ("25m pool", "3 floodlit pitches"). */
   facilities: readonly string[];
+  /** The main site's position; absent until geocoded (list ↔ map toggles hide the map). */
+  location?: GeoPoint | null;
 }
 
 export type SeasonStatus = "upcoming" | "active" | "closed" | "archived";

@@ -14,15 +14,27 @@ import {
 } from "@academorix/i18n/native";
 import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
+import * as Updates from "expo-updates";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { DevSettings } from "react-native";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
  * the appearance), so the first frame is already in the right language. React Native fixes
  * the layout direction at launch: `applyStoredDirection()` runs before the first render, and
- * switching between LTR and RTL languages asks to restart (expo-updates reload when the build
- * has it, dev reload in development, else close-and-reopen instructions).
+ * switching between LTR and RTL languages asks to restart — `Updates.reloadAsync()` (the app
+ * restarts itself in release builds); development builds use the dev reload.
  */
+
+async function reloadApp(): Promise<void> {
+  // Debug builds: expo-updates has no update URL here and its reload is a no-op, so use the
+  // dev reload. Release builds: expo-updates restarts the app on the embedded/latest bundle.
+  if (__DEV__) {
+    DevSettings.reload("Layout direction changed");
+    return;
+  }
+  await Updates.reloadAsync();
+}
 
 const LOCALE_KEY = "academorix.locale";
 const DIGITS_KEY = "academorix.digits";
@@ -77,15 +89,18 @@ export function AppI18n({ children }: { children: ReactNode }) {
         catalogs: ACADEMORIX_CATALOGS,
         locale: next,
       }).t;
-      void promptDirectionReload({
-        title: t("common.restart.title"),
-        message: t("common.restart.message", { language: def.nativeLabel, direction: def.dir }),
-        restartNow: t("common.restart.now"),
-        later: t("common.restart.later"),
-        manualTitle: t("common.restart.manualTitle"),
-        manualMessage: t("common.restart.manualMessage"),
-        ok: t("common.ok"),
-      });
+      void promptDirectionReload(
+        {
+          title: t("common.restart.title"),
+          message: t("common.restart.message", { language: def.nativeLabel, direction: def.dir }),
+          restartNow: t("common.restart.now"),
+          later: t("common.restart.later"),
+          manualTitle: t("common.restart.manualTitle"),
+          manualMessage: t("common.restart.manualMessage"),
+          ok: t("common.ok"),
+        },
+        { reload: reloadApp },
+      );
     }
   }, []);
 

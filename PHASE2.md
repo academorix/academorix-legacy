@@ -69,7 +69,7 @@ These are already known from earlier agent reports:
   - **Console session flag:** give the console session a separate signed-in flag before moving to cookie sessions (a null token currently means signed out).
   - **Account screens:** the 2FA challenge screen, social sign-in buttons, and passkey / session / 2FA settings screens on console and mobile.
 - **From agent-i18n:**
-  - **Arabic review:** `locales/ar.json` needs a native speaker's review 🔒.
+  - ✅ **Arabic review:** `locales/ar.json` accepted by the owner on 2026-09-28. A native-speaker pass is optional before launch.
   - **Language restart:** add `expo-updates` in 2B-1, so switching language restarts the app itself instead of telling the user to close and reopen it.
   - **Device check:** check Arabic plural and relative-time formatting on Hermes.
   - **Verify gate:** add `pnpm --filter @academorix/i18n check` to `verify` once the shell files settle.
@@ -101,6 +101,83 @@ These are already known from earlier agent reports:
   - PostHog RN SDK (needs expo-application / device / file-system / localization) + a native consent sheet (2B-1).
   - Port the remaining create flows and the landing forms to `defineForm`.
   - Env values + PostHog/GA4 projects + Search Console 🔒.
+- **From agent-console-ux:**
+  - **Maps provider:** choose a production map tile provider 🔒 (MapTiler / Mapbox / Stadia; CARTO free is dev only).
+  - **Nav params:** make pages read the nav deep-link parameters (`?tab=card`, `?status=clearance`, `?view=board`).
+- **From agent-front-desk:**
+  - **Request APIs:** playing-up, discount and leave requests need real APIs in their modules (currently held in the front-desk fixture).
+  - ~~**Document decline:** M2 needs a document reject action.~~ ✅ `rejectDocument` (agent-care, 2026-09-29); the approvals inbox's Decline now calls it.
+  - **Kit:** wristband / card support and a live check-in wall monitor.
+  - **QA:** simulator QA of the mobile front-desk screen.
+- **From agent-finance-ops:**
+  - Real receipt upload (files service).
+  - WPS employer id / routing code as tenant settings.
+  - Pay profiles for non-coaching staff via M8 staff records.
+  - Cash refunds at the desk (a card refund currently credits cash).
+  - Branch budgets; a P&L per currency (KSA entity).
+- **From agent-enrollment-crm:**
+  - A public registration page on the landing.
+  - A staff stepped "Registration" create flow (the stub is still there).
+  - Notifications / emails for offers and registration decisions.
+  - Trials to move to M3 Teams → Trials.
+  - Offer payment via a commerce order.
+  - A backend scheduled job for offer expiry + auto-offers.
+- **From agent-facilities-globalid:**
+  - Global ID needs a platform person-registry service with its own database, plus the data-residency decision 🔒.
+  - A refund flow for paid hires; external hirer accounts; recurring hires; `expo-clipboard` for copying IDs.
+- **From agent-development:**
+  - Notifications for awards / results / fixture changes; tenant-editable norms; a pathway editor UI.
+  - Tennis ladders and tournament group stages.
+  - Mobile coach PB review / test entry; certificate image export (view-shot).
+  - A `/schedule?event=` deep link.
+  - Visual check of the fixture / session / certificate drawers when opened from a URL.
+- **Repo-wide:** the `import/no-cycle` pattern in every `packages/api/src/react/*.tsx` (hooks import `useApi` from `./index`). Fix it in 2A-1 by moving `useApi` to its own module.
+- **From agent-qa:**
+  - **Maestro:** `subflows/launch.yaml` clears the app state, which also wipes the debug build's saved Metro address (`RCT_jsLocation`), so it falls back to 8081 and loads the wrong bundle. Before running flows, do `xcrun simctl spawn <Pro UDID> defaults write app.academorix.mobile RCT_jsLocation localhost:8082` in `pnpm e2e:mobile`, or don't clear state; then re-run the 3 flows.
+  - **Bugs:**
+    - Access grants aren't audited or enforced server-side (a pinned expected-failure test).
+    - The audit "Record" column shows raw ids.
+    - Refund row actions are named by raw timestamp.
+    - Nested-button pattern in `athletes-view`, `page-shell`, `inline-edit` and `report-view`.
+    - The landing "Sign in" link falls back to localhost when the env var isn't set.
+    - Landing form errors should use `role=alert`.
+  - **Accessibility (axe):**
+    - Settings tooltip triggers have no name.
+    - Schedule Week tab has an invalid ARIA value (critical).
+    - Low contrast on today's date header; the time grid can't be scrolled by keyboard.
+    - Overview KPI `dl` structure.
+    - `/demo` has 3 contrast failures.
+- **Backend integration gaps (from be-people / be-money / be-client):**
+  - iam subscribes to `people.guardian-linked` to grant / revoke the guardian role.
+  - Commerce reports the first invoice / pay link back to people (offers, registrations).
+  - Structure publishes team / season / age-rule / window events so people can drop its interim copies.
+  - Scheduling publishes trial sessions.
+  - Rate-limit the public registration endpoints.
+  - Tests for the commerce ↔ facilities booking handlers.
+  - Identity `GET /me`; endpoints for `renameAccount` and `scopeSettings`.
+  - Align the remaining read shapes so be-client can map them over HTTP (wrapped lists, path ids, split `athlete()`).
+  - Magic link / 2FA in http mode on the console.
+- **Landing:** Tailwind scanned build output (`.next-e2e`) and emitted invalid CSS. Fixed with `@source not` for `.next`, `.next-e2e` and `.open-next` in `globals.css` (2026-09-29).
+- **Cross-service subscriptions still to wire (integration wiring pass):**
+  - notifications ← `wearable-connection-changed`;
+  - commerce ledger ← `wearable-cost-incurred` (needs a Footbar vendor / payable);
+  - commerce accepts the synthetic walk-in payer per academy (front-desk day passes);
+  - iam ← `people.guardian-linked`;
+  - calendar-sync ← a staff-links feed from the staff owner;
+  - front-desk ← the safety pickup/verify endpoint + medical-alert flag;
+  - map the new endpoints (wearables, calendar-sync, front-desk, finance, notifications) in the `@academorix/api` http adapter.
+- **From be-growth (for the integration wiring pass):**
+  - **people:**
+    - mirror `card-updated` onto enrollment attributes;
+    - send gender / photo consent / the athlete's own login to `development.syncAthlete`;
+    - add a `lead-changed` topic.
+  - **scheduling:**
+    - subscribe to `fixture-changed` → create the match event → call `competition.linkFixtureEvent`;
+    - add per-athlete marks to `attendance-submitted`;
+    - add venue and home/away to `session-changed`.
+  - **notifications:** consume `report-digest-requested` and `award-issued`.
+  - **structure:** team events, replacing the `syncTeam` calls into development / competition / reports / people.
+  - **safety:** learn athletes from scheduling rosters too, or seed test worlds via people (front-desk's pickup test gets "athlete not found").
 - _(Phase 1 agents append their follow-ups here.)_
 
 ---
@@ -133,6 +210,7 @@ These are already known from earlier agent reports:
   - native date/time pickers in the forms adapter.
 - Update the permission primers and `app.json` usage strings (camera, photos, calendar, Face ID, notifications).
 - QA each flow on the simulator.
+- **Status (agent-native, 2026-09-28): ✅ built and installed on the iPhone 17 Pro; adapters live.** Details and follow-ups in TASKS.md → "Native rebuild (agent-native)". Open items: Stripe PaymentSheet needs a SetupIntent endpoint (the test-mode native card field ships now), Android image share needs `expo-sharing`, no storage upload yet (local `file://` + pending index), PostHog/Stripe keys are unset (human), the duplicate `react` is not safely dedupable (web apps pin 19.3.0, RN 0.86 needs 19.2.3).
 
 ### 2B-2 · Mobile i18n + RTL + accessibility: `agent-mobile-intl`
 
@@ -152,7 +230,7 @@ These are already known from earlier agent reports:
 - No sync engine (not-built list).
 - Tests for replay and conflicts.
 
-### 2B-5 · Modules: performance and reports: `agent-reports`
+### 2B-5 · Modules: performance and reports: `agent-reports` ✅ on fixtures (2026-09-28; sending waits on Resend)
 
 - **Attendance analytics:** by team, coach and athlete, with streaks and drop-out risk.
 - **Reports:** revenue, arrears ageing, retention/churn, coach utilisation, capacity.
@@ -170,6 +248,7 @@ These are already known from earlier agent reports:
 - **Messaging:** coach ↔ guardian threads under the safeguarding rules. There is no 1:1 with a minor, a guardian is always copied, retention applies, and staff can't delete. It covers announcements, read receipts and attachments.
 - **Documents:** upload, expiry, verification queue and e-signature for waivers.
 - **Medical (M11):** its own module boundary, with clearance feeding eligibility and Studio injury status. Access is logged, reusing the safety medical card policy.
+- ✅ Done on fixtures (2026-09-29) — see TASKS.md "Messaging, documents & e-signature, medical (agent-care)".
 
 ### 2B-8 · AI coming-soon surfaces: `agent-ai-preview`
 
@@ -192,6 +271,7 @@ These are already known from earlier agent reports:
   - landing: nav, pricing estimator, forms, `/ar`.
 - Maestro mobile smoke per persona.
 - Wire everything into CI `verify` (as a separate job).
+- ✅ Playwright done on fixtures (2026-09-29): `tests/e2e`, 82 tests green, CI job `e2e`, `pnpm e2e`. Maestro flows written (`apps/mobile/.maestro`), run blocked until the dev client is rebuilt with the new native modules. See TASKS.md "QA automation (agent-qa)".
 
 ### 2B-11 · Desktop: `agent-desktop`
 
@@ -204,7 +284,21 @@ These are already known from earlier agent reports:
 
 The go-ahead confirms Encore.ts as the backend, and the region / residency choice.
 
-### 2C-1 · Platform services: `agent-backend-platform`
+### 2B-12 · Console page layouts, maps, floating drawers: `agent-console-ux`
+
+- [x] `PageShell` (document ≤720 · list wide + sticky toolbar · canvas full-bleed + Focus) in `apps/console/src/components/dashboard/layout/`; table pages via `ResourcePageHeader` → list; Season detail → document; Schedule + Coach Studio board → canvas.
+- [x] Schedule: Day / Week / Month / Resources / List / **Map** (HeroUI Pro Map), docked session drawer (grid stays visible), filters in a slim rail, `?view=` deep link; conflict preview unchanged.
+- [x] List ↔ map on Structure (branches); `Branch.location` + `SchedulingResource.location` (optional `GeoPoint`) with fixture coordinates.
+- [x] Floating right drawers (8px inset + `--radius`×2) for RouteDrawer / OverlaySheet / StackedDrawer / RouteFocusSheet; bottom sheets unchanged.
+- [x] `nav.ts` status sync + dev-only duplicate-id check.
+- [ ] Trials kanban → canvas and a Facilities page with list ↔ map, once those pages exist (enrollment-crm / facilities-globalid).
+
+### 2C-1 · Platform services: `agent-backend-platform` ✅ foundation built (2026-09-28, agent-backend-foundation)
+
+> Done: `services/` (Encore.ts + MikroORM 6 + Postgres) with tenancy, identity, iam, audit; `@academorix/db`;
+> isolation + migrations tests per service; EXPLAIN test; `seed:dev`. Details and the service template:
+> `services/README.md`; log: TASKS.md "Backend foundation". Still open: deploy, `BetterAuthSecret` 🔒,
+> email delivery for magic links, audit IP/UA hashing (pepper secret), social providers 🔒.
 
 - One Encore app with these services:
   - `identity`: the Better Auth server, a single `authHandler` → `AuthData`, and JWKS for mobile;
@@ -224,6 +318,7 @@ The go-ahead confirms Encore.ts as the backend, and the region / residency choic
 
 - An `AcademorixClient` HTTP adapter (generated from Encore, or hand-typed against the contract), with auth headers and a validated `X-Scope-Path` hint.
 - Console Refine providers and mobile swap to it behind a flag; the fixture stays available for demos and tests.
+- **Status (2026-09-29, agent-be-client):** built — `packages/api/src/generated/` (+ `gen:client:check` in CI), `@academorix/api/http` with an explicit method map and per-service switch (fixture fallback signed in as the same person), console on Better Auth's cookie (`signedIn` state fixes "null token = signed out"), mobile on bearer → JWT with refresh. Flags `VITE_API_MODE` / `EXPO_PUBLIC_API_MODE` (default fixture). 14 of 406 methods http by default, 81 more mapped and waiting for their service's reads. Smoke test (`smoke:http`) written; not yet run. Detail + coverage table: TASKS.md.
 
 ### 2C-4 · Integrations: `agent-integrations`
 

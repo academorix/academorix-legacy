@@ -11,17 +11,23 @@ const UNRESERVED = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz01234567
 type RandomFill = (bytes: Uint8Array) => Uint8Array;
 type Sha256 = (data: Uint8Array) => Promise<ArrayBuffer | Uint8Array>;
 
+/** The WebCrypto surface used here (structural, so no DOM lib is needed — Node has it too). */
+interface WebCryptoLike {
+  getRandomValues?(b: Uint8Array): Uint8Array;
+  subtle?: { digest(alg: string, data: Uint8Array): Promise<ArrayBuffer> };
+}
+
 const defaultRandom: RandomFill = (b) => {
-  const c = (globalThis as { crypto?: Crypto }).crypto;
+  const c = (globalThis as { crypto?: WebCryptoLike }).crypto;
   if (!c?.getRandomValues) throw new Error("No secure random source: pass `random`");
-  c.getRandomValues(b as Uint8Array<ArrayBuffer>);
+  c.getRandomValues(b);
   return b;
 };
 
 const defaultSha256: Sha256 = async (d) => {
-  const c = (globalThis as { crypto?: Crypto }).crypto;
+  const c = (globalThis as { crypto?: WebCryptoLike }).crypto;
   if (!c?.subtle) throw new Error("No WebCrypto subtle: pass `sha256`");
-  return c.subtle.digest("SHA-256", d as BufferSource);
+  return c.subtle.digest("SHA-256", d);
 };
 
 export function base64Url(bytes: Uint8Array): string {

@@ -96,6 +96,14 @@ export interface SchedulingModuleContext {
   selfAthleteId: (u: User) => string | null;
   /** Safety's ratio rules as a `RatioGuard` (`safetyRatioGuard` over `checkRatio`). */
   ratioGuard: RatioGuard;
+  /**
+   * Facilities' bookings + blocks as slots (and booking headcounts as rosters), so a
+   * session can't be placed on a hired, held or closed space. Late-bound.
+   */
+  externalSlots?: () => {
+    slots: readonly ScheduleSlot[];
+    rosters: Readonly<Record<string, readonly Id<"athlete">[]>>;
+  };
 }
 
 type SchedulingMethods = Pick<
@@ -177,6 +185,7 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
       name: venueName,
       branchScopeId: b.scopeId,
       sportKeys: b.sports,
+      location: b.location ?? null,
     });
     if (b.sports.includes("swimming")) {
       addRes({
@@ -578,9 +587,9 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
     withNow: boolean,
     extraSlots: readonly ScheduleSlot[] = [],
   ): ConflictContext => ({
-    slots: [...world.events.map(slotOf), ...extraSlots],
+    slots: [...world.events.map(slotOf), ...(ctx.externalSlots?.().slots ?? []), ...extraSlots],
     resources,
-    rosters: rosters(),
+    rosters: { ...rosters(), ...ctx.externalSlots?.().rosters },
     staffNames: staffNames(),
     timeZone: academyTz,
     season: calendar,
@@ -1078,7 +1087,11 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
               rosterSize: ctx.rosterIds(t.id).length,
               coachStaffIds: teamCoaches(t.id),
             })),
-          branches: world.branches.map((b) => ({ scopeId: b.scopeId, name: b.name })),
+          branches: world.branches.map((b) => ({
+            scopeId: b.scopeId,
+            name: b.name,
+            location: b.location ?? null,
+          })),
           busy:
             q.includeBusy && (overlayPrefs.get(u.id) ?? true)
               ? busyVisible().filter(

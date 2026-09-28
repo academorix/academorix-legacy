@@ -5,6 +5,11 @@
 @import "@academorix/brand/tokens.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind
+   would otherwise read as arbitrary-value classes and emit invalid CSS. */
+@source not "../.next";
+@source not "../.next-e2e";
+@source not "../.open-next";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -120,8 +125,10 @@ body {
  */
 :root:lang(ar) {
   --font-sans: var(--font-tajawal), var(--font-barlow), system-ui, "Segoe UI", "Tahoma", sans-serif;
-  --font-display: var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
-  --font-endorse: var(--font-plex-arabic), var(--font-geist), system-ui, "Segoe UI", "Tahoma", sans-serif;
+  --font-display:
+    var(--font-changa), var(--font-tajawal), var(--font-barlow-condensed), system-ui, sans-serif;
+  --font-endorse:
+    var(--font-plex-arabic), var(--font-geist), system-ui, "Segoe UI", "Tahoma", sans-serif;
   --font-arabic: var(--font-tajawal), system-ui, "Segoe UI", "Tahoma", sans-serif;
   --font-arabic-display: var(--font-changa), var(--font-tajawal), system-ui, sans-serif;
   --font-endorse-arabic: var(--font-plex-arabic), system-ui, sans-serif;

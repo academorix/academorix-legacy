@@ -1,10 +1,27 @@
 import { isApiError, type AdminNotificationSettings } from "@academorix/api";
 import { useAdminNotificationSettings, useUpdateNotificationDefaults } from "@academorix/api/react";
-import { parseClock, type DeliveryMode, type NotificationCategory, type NotificationChannel } from "@academorix/domain";
+import {
+  parseClock,
+  type DeliveryMode,
+  type NotificationCategory,
+  type NotificationChannel,
+} from "@academorix/domain";
 import { Envelope, Lock } from "@gravity-ui/icons";
-import { Checkbox, Chip, Input, Label, ListBox, Select, Switch, TextField, toast } from "@heroui/react";
+import {
+  Checkbox,
+  Chip,
+  Input,
+  Label,
+  ListBox,
+  Select,
+  Switch,
+  TextField,
+  toast,
+} from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -45,8 +62,11 @@ export function NotificationSettingsPage() {
     <SettingsPage
       description={
         <>
-          What families and staff hear about, and how. These are the defaults people start with — each person can change
-          their own in the app. <Link className="text-link" to="/notifications/log">Delivery log</Link>
+          What families and staff hear about, and how. These are the defaults people start with —
+          each person can change their own in the app.{" "}
+          <Link className="text-link" to="/notifications/log">
+            Delivery log
+          </Link>
         </>
       }
       title="Notifications"
@@ -63,6 +83,7 @@ export function NotificationSettingsPage() {
 }
 
 function Editor({ settings }: { settings: AdminNotificationSettings }) {
+  const t = useT();
   const save = useUpdateNotificationDefaults();
   const initial = useMemo(() => toDraft(settings), [settings]);
   const [draft, setDraft] = useState<Draft>(initial);
@@ -70,15 +91,26 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
   const channels = settings.channels.filter((c) => c.available);
   const readOnly = !settings.canEdit;
-  const clocksValid = validClock(draft.quietHours.start) && validClock(draft.quietHours.end) && validClock(draft.digestAt);
+  const clocksValid =
+    validClock(draft.quietHours.start) &&
+    validClock(draft.quietHours.end) &&
+    validClock(draft.digestAt);
 
   const setCell = (cat: NotificationCategory, ch: NotificationChannel, on: boolean) =>
-    setDraft((d) => ({ ...d, defaults: { ...d.defaults, [cat]: { ...d.defaults[cat], [ch]: on } } }));
+    setDraft((d) => ({
+      ...d,
+      defaults: { ...d.defaults, [cat]: { ...d.defaults[cat], [ch]: on } },
+    }));
 
   const onSave = async () => {
     if (!clocksValid) return void toast.danger("Use 24-hour times like 07:00");
     try {
-      await save.mutateAsync({ matrix: draft.defaults, modes: draft.modes, quietHours: draft.quietHours, digestAt: draft.digestAt });
+      await save.mutateAsync({
+        matrix: draft.defaults,
+        modes: draft.modes,
+        quietHours: draft.quietHours,
+        digestAt: draft.digestAt,
+      });
       toast.success("Notification defaults saved");
     } catch (e) {
       toast.danger("Couldn't save", { description: isApiError(e) ? e.message : "Try again." });
@@ -101,13 +133,17 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
             <caption className="sr-only">Default channels per notification category</caption>
             <thead>
               <tr className="border-b border-separator text-start text-xs text-muted">
-                <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">Category</th>
+                <th className="px-4 py-2 text-start font-medium sm:px-5" scope="col">
+                  Category
+                </th>
                 {channels.map((c) => (
                   <th key={c.channel} className="px-2 py-2 text-center font-medium" scope="col">
                     {c.label}
                   </th>
                 ))}
-                <th className="px-4 py-2 text-start font-medium" scope="col">Delivery</th>
+                <th className="px-4 py-2 text-start font-medium" scope="col">
+                  Delivery
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -115,10 +151,15 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                 <tr key={cat.category} className="border-b border-separator last:border-b-0">
                   <th className="px-4 py-2.5 text-start font-normal sm:px-5" scope="row">
                     <span className="flex items-center gap-1.5 font-medium">
-                      {cat.label}
-                      {cat.mandatory ? <Lock aria-label="Always on" className="size-3.5 text-muted" /> : null}
+                      {t(`notifications.category.${cat.category}`)}
+                      {cat.mandatory ? (
+                        <Lock aria-label="Always on" className="size-3.5 text-muted" />
+                      ) : null}
                     </span>
-                    <span className="type-small block text-muted">{cat.mandatoryReason ?? cat.description}</span>
+                    <span className="type-small block text-muted">
+                      {cat.mandatoryReason ??
+                        t(`notifications.category.${cat.category}.description`)}
+                    </span>
                   </th>
                   {channels.map((c) => {
                     const locked = cat.locked.includes(c.channel);
@@ -150,7 +191,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                         className="w-32"
                         isDisabled={readOnly}
                         value={draft.modes[cat.category]}
-                        onChange={(k) => setDraft((d) => ({ ...d, modes: { ...d.modes, [cat.category]: String(k) as DeliveryMode } }))}
+                        onChange={(k) =>
+                          setDraft((d) => ({
+                            ...d,
+                            modes: { ...d.modes, [cat.category]: String(k) as DeliveryMode },
+                          }))
+                        }
                       >
                         <Select.Trigger>
                           <Select.Value />
@@ -185,12 +231,17 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         </p>
       </SettingsCard>
 
-      <SettingsCard helper="Times are in each person's own timezone. Safety and security notices ignore quiet hours." title="Quiet hours & digest">
+      <SettingsCard
+        helper="Times are in each person's own timezone. Safety and security notices ignore quiet hours."
+        title="Quiet hours & digest"
+      >
         <div className="space-y-4">
           <Switch
             isDisabled={readOnly}
             isSelected={draft.quietHours.enabled}
-            onChange={(on) => setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, enabled: on } }))}
+            onChange={(on) =>
+              setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, enabled: on } }))
+            }
           >
             <Switch.Control>
               <Switch.Thumb />
@@ -202,12 +253,32 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
           <div className="grid gap-3 sm:grid-cols-3">
             {(
               [
-                ["From", draft.quietHours.start, (v: string) => setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, start: v } }))],
-                ["Until", draft.quietHours.end, (v: string) => setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, end: v } }))],
-                ["Daily digest at", draft.digestAt, (v: string) => setDraft((d) => ({ ...d, digestAt: v }))],
+                [
+                  "From",
+                  draft.quietHours.start,
+                  (v: string) =>
+                    setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, start: v } })),
+                ],
+                [
+                  "Until",
+                  draft.quietHours.end,
+                  (v: string) =>
+                    setDraft((d) => ({ ...d, quietHours: { ...d.quietHours, end: v } })),
+                ],
+                [
+                  "Daily digest at",
+                  draft.digestAt,
+                  (v: string) => setDraft((d) => ({ ...d, digestAt: v })),
+                ],
               ] as const
             ).map(([label, value, onChange]) => (
-              <TextField key={label} isDisabled={readOnly} isInvalid={!validClock(value)} value={value} onChange={onChange}>
+              <TextField
+                key={label}
+                isDisabled={readOnly}
+                isInvalid={!validClock(value)}
+                value={value}
+                onChange={onChange}
+              >
                 <Label>{label}</Label>
                 <Input inputMode="numeric" maxLength={5} placeholder="HH:MM" />
               </TextField>
@@ -216,14 +287,23 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
         </div>
       </SettingsCard>
 
-      <SettingsCard flush helper="Wording is coded per category; email templates live in @academorix/emails." title="Templates">
+      <SettingsCard
+        flush
+        helper="Wording is coded per category; email templates live in @academorix/emails."
+        title="Templates"
+      >
         <ul>
           {settings.templates.map((t) => (
-            <li key={t.key} className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5">
+            <li
+              key={t.key}
+              className="flex items-center gap-3 border-t border-separator px-4 py-3 first:border-t-0 sm:px-5"
+            >
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 font-medium">
                   {t.name}
-                  {t.mandatory ? <Lock aria-label="Always sent" className="size-3.5 text-muted" /> : null}
+                  {t.mandatory ? (
+                    <Lock aria-label="Always sent" className="size-3.5 text-muted" />
+                  ) : null}
                 </span>
                 <span className="type-small block text-muted">
                   {t.description} · {t.channels.map(channelLabel).join(", ")}
@@ -235,7 +315,10 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                   <Chip.Label>{t.emailTemplate}</Chip.Label>
                 </Chip>
               ) : null}
-              <span className="type-data w-16 text-end text-sm tabular-nums text-muted" title="Sent in the last 30 days">
+              <span
+                className="type-data w-16 text-end text-sm tabular-nums text-muted"
+                title="Sent in the last 30 days"
+              >
                 {t.sent30d}
               </span>
             </li>
@@ -244,7 +327,12 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
       </SettingsCard>
 
       {readOnly ? null : (
-        <ContextualSaveBar dirty={dirty} saving={save.isPending} onDiscard={() => setDraft(initial)} onSave={() => void onSave()} />
+        <ContextualSaveBar
+          dirty={dirty}
+          saving={save.isPending}
+          onDiscard={() => setDraft(initial)}
+          onSave={() => void onSave()}
+        />
       )}
     </>
   );

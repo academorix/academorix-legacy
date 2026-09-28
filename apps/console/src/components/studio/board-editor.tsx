@@ -70,6 +70,7 @@ import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
+import { PageShell } from "@/components/dashboard/layout";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 import { BoardCanvas, type CanvasHandle, type Tool } from "./board-canvas";
@@ -134,7 +135,10 @@ function BoardDrop({ children }: { children: ReactNode }) {
   return (
     <div
       ref={setNodeRef}
-      className={clsx("relative h-full rounded-xl transition-shadow", isOver && "ring-4 ring-accent/60")}
+      className={clsx(
+        "relative h-full rounded-xl transition-shadow",
+        isOver && "ring-4 ring-accent/60",
+      )}
     >
       {children}
     </div>
@@ -372,10 +376,19 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
   };
 
   const duplicate = () => {
-    const els = selection.map((id) => findElement(content, id)).filter((e): e is BoardElement => !!e);
+    const els = selection
+      .map((id) => findElement(content, id))
+      .filter((e): e is BoardElement => !!e);
     if (!els.length || readOnly) return;
     const used = new Set(
-      [...content.tokens, ...content.arrows, ...content.zones, ...content.equipment, ...content.notes, ...content.frames].map((e) => e.id),
+      [
+        ...content.tokens,
+        ...content.arrows,
+        ...content.zones,
+        ...content.equipment,
+        ...content.notes,
+        ...content.frames,
+      ].map((e) => e.id),
     );
     const fresh = (prefix: string) => {
       let n = 1;
@@ -384,9 +397,25 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       return `${prefix}${n}`;
     };
     const copies = els.map((e): BoardElement => {
-      if (e.el === "arrow") return { ...e, id: fresh("a"), points: e.points.map((v) => v + 2), fromTokenId: null, toTokenId: null };
+      if (e.el === "arrow")
+        return {
+          ...e,
+          id: fresh("a"),
+          points: e.points.map((v) => v + 2),
+          fromTokenId: null,
+          toTokenId: null,
+        };
       // A copied player is a generic token — an athlete is on the board once.
-      if (e.el === "token") return { ...e, id: fresh("p"), x: e.x + 2, y: e.y + 2, athleteId: null, slotId: null, label: e.athleteId ? (e.role ?? "") : e.label };
+      if (e.el === "token")
+        return {
+          ...e,
+          id: fresh("p"),
+          x: e.x + 2,
+          y: e.y + 2,
+          athleteId: null,
+          slotId: null,
+          label: e.athleteId ? (e.role ?? "") : e.label,
+        };
       if (e.el === "zone") return { ...e, id: fresh("z"), x: e.x + 2, y: e.y + 2 };
       if (e.el === "equipment") return { ...e, id: fresh("e"), x: e.x + 2, y: e.y + 2 };
       return { ...e, id: fresh("n"), x: e.x + 2, y: e.y + 2 };
@@ -623,7 +652,10 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       return;
     // The pointer's last client position (robust to scrolling mid-drag, unlike activator + delta).
     const start = e.activatorEvent as PointerEvent;
-    const last = lastPointer.current ?? { x: start.clientX + e.delta.x, y: start.clientY + e.delta.y };
+    const last = lastPointer.current ?? {
+      x: start.clientX + e.delta.x,
+      y: start.clientY + e.delta.y,
+    };
     const at = canvas.current?.clientToSurface(last.x, last.y);
     if (!at) return;
     const r = tokenRadius(s.field.w);
@@ -648,8 +680,8 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
         ? "Unsaved changes"
         : "All changes saved";
 
-  const header = (
-    <header className="flex flex-wrap items-center gap-2">
+  const headerTitle = (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <Link
         aria-label="Back to Coach Studio"
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
@@ -683,28 +715,31 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       >
         {savedLabel}
       </span>
-      <div className="ms-auto flex flex-wrap items-center gap-1.5">
-        {content.mode === "field" ? (
-          <>
-            <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
-              <Picture aria-hidden className="size-4" /> PNG
-            </Button>
-            <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
-              <Printer aria-hidden className="size-4" /> PDF
-            </Button>
-          </>
-        ) : null}
-        {!readOnly ? (
-          <Button
-            isDisabled={!dirty || save.isPending || title.trim().length < 2}
-            size="sm"
-            onPress={doSave}
-          >
-            <FloppyDisk aria-hidden className="size-4" /> Save
+      <h1 className="sr-only">{title}</h1>
+    </div>
+  );
+  const headerActions = (
+    <div className="flex flex-wrap items-center gap-1.5">
+      {content.mode === "field" ? (
+        <>
+          <Button size="sm" variant="secondary" onPress={() => exportImage("png")}>
+            <Picture aria-hidden className="size-4" /> PNG
           </Button>
-        ) : null}
-      </div>
-    </header>
+          <Button size="sm" variant="secondary" onPress={() => exportImage("pdf")}>
+            <Printer aria-hidden className="size-4" /> PDF
+          </Button>
+        </>
+      ) : null}
+      {!readOnly ? (
+        <Button
+          isDisabled={!dirty || save.isPending || title.trim().length < 2}
+          size="sm"
+          onPress={doSave}
+        >
+          <FloppyDisk aria-hidden className="size-4" /> Save
+        </Button>
+      ) : null}
+    </div>
   );
 
   const boardSettings = (
@@ -783,7 +818,10 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
     return (
       <div className="space-y-4">
         <title>{`${title} · Coach Studio`}</title>
-        {header}
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          {headerTitle}
+          {headerActions}
+        </header>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             isDisabled={!canUndo(history)}
@@ -863,240 +901,244 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
       onDragEnd={onDragEnd}
       onDragStart={onDragStart}
     >
-      <div className="flex flex-col gap-3">
-        <title>{`${title} · Coach Studio`}</title>
-        {header}
-        <div
-          aria-label="Board tools"
-          className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
-          role="toolbar"
-        >
-          {tools.map((x) => (
-            <ToolButton
-              key={x.t}
-              active={tool === x.t}
-              disabled={readOnly && x.t !== "select" && x.t !== "pan"}
-              label={x.label}
-              shortcut={x.key}
-              onPress={() => setTool(x.t)}
-            >
-              {x.icon}
-            </ToolButton>
-          ))}
-          <SelectInput
-            hideLabel
-            className="w-40"
-            disabled={readOnly}
-            label="Equipment (Q = cone)"
-            options={[
-              { id: "", label: "Equipment…" },
-              ...config.equipment.map((k) => ({ id: k, label: EQUIPMENT_LABEL[k] })),
-            ]}
-            value={equipTool ?? ""}
-            onChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
-          />
-          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          <Button
-            isDisabled={!canUndo(history) || readOnly}
-            isIconOnly
-            aria-label="Undo (⌘Z)"
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(undo)}
+      <PageShell actions={headerActions} pageId="studio-board" title={headerTitle} variant="canvas">
+        <div className="flex min-h-full flex-col gap-3 p-3">
+          <title>{`${title} · Coach Studio`}</title>
+          <div
+            aria-label="Board tools"
+            className="flex flex-wrap items-center gap-1 rounded-xl border border-border bg-surface p-1"
+            role="toolbar"
           >
-            <ArrowUturnCcwLeft aria-hidden className="size-4" />
-          </Button>
-          <Button
-            isDisabled={!canRedo(history) || readOnly}
-            isIconOnly
-            aria-label="Redo (⇧⌘Z)"
-            size="sm"
-            variant="ghost"
-            onPress={() => setHistory(redo)}
-          >
-            <ArrowUturnCwRight aria-hidden className="size-4" />
-          </Button>
-          <span aria-hidden className="mx-1 h-5 w-px bg-border" />
-          <Button
-            isIconOnly
-            aria-label="Zoom out (−)"
-            size="sm"
-            variant="ghost"
-            onPress={() => canvas.current?.zoom(1 / 1.2)}
-          >
-            <MagnifierMinus aria-hidden className="size-4" />
-          </Button>
-          <Button
-            isIconOnly
-            aria-label="Zoom in (+)"
-            size="sm"
-            variant="ghost"
-            onPress={() => canvas.current?.zoom(1.2)}
-          >
-            <MagnifierPlus aria-hidden className="size-4" />
-          </Button>
-          <Button size="sm" variant="ghost" onPress={() => canvas.current?.fit()}>
-            Fit
-          </Button>
-          <Button
-            aria-expanded={showKeys}
-            className="ms-auto"
-            size="sm"
-            variant="ghost"
-            onPress={() => setShowKeys((v) => !v)}
-          >
-            <Keyboard aria-hidden className="size-4" /> Shortcuts
-          </Button>
-        </div>
-        {showKeys ? (
-          <Card className="p-3">
-            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
-              {SHORTCUTS.map(([k, v]) => (
-                <div key={k} className="flex gap-2">
-                  <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
-                  <dd className="text-muted">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
-        ) : null}
-        <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
-          <Card className="order-2 max-h-[62vh] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
-            <h2 className="type-h3">Squad</h2>
-            <RosterPanel
-              eventId={eventId}
-              loading={squadQ.isLoading}
-              players={players}
-              readOnly={readOnly}
-              teamId={teamId}
-              onBoard={onBoard}
-              onEventChange={setEventId}
+            {tools.map((x) => (
+              <ToolButton
+                key={x.t}
+                active={tool === x.t}
+                disabled={readOnly && x.t !== "select" && x.t !== "pan"}
+                label={x.label}
+                shortcut={x.key}
+                onPress={() => setTool(x.t)}
+              >
+                {x.icon}
+              </ToolButton>
+            ))}
+            <SelectInput
+              hideLabel
+              className="w-40"
+              disabled={readOnly}
+              label="Equipment (Q = cone)"
+              options={[
+                { id: "", label: "Equipment…" },
+                ...config.equipment.map((k) => ({ id: k, label: EQUIPMENT_LABEL[k] })),
+              ]}
+              value={equipTool ?? ""}
+              onChange={(v) => setTool(v ? (`equip:${v}` as Tool) : "select")}
             />
-          </Card>
-          <div className="order-1 aspect-[4/3] w-full min-w-0 xl:order-2 xl:aspect-auto xl:h-[62vh]">
-            <BoardDrop>
-              <BoardCanvas
-                ref={canvas}
-                anchors={anchors}
-                content={content}
-                grid={grid}
-                keyframe={shownKeyframe}
-                panHeld={panHeld}
-                playing={preview}
-                positions={positions}
-                readOnly={readOnly || preview}
-                selection={selection}
-                squad={squad}
-                tool={tool}
-                onArrow={onArrow}
-                onPlace={onPlace}
-                onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
-                onSelect={(ids, additive) =>
-                  setSelection((cur) => {
-                    if (!additive) return ids;
-                    // Shift-click toggles one element; a shift-marquee adds to the selection.
-                    if (ids.length === 1) return cur.includes(ids[0]!) ? cur.filter((x) => x !== ids[0]) : [...cur, ids[0]!];
-                    return [...new Set([...cur, ...ids])];
-                  })
-                }
-                onTranslate={onTranslate}
-                onZone={onZone}
-              />
-            </BoardDrop>
+            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+            <Button
+              isDisabled={!canUndo(history) || readOnly}
+              isIconOnly
+              aria-label="Undo (⌘Z)"
+              size="sm"
+              variant="ghost"
+              onPress={() => setHistory(undo)}
+            >
+              <ArrowUturnCcwLeft aria-hidden className="size-4" />
+            </Button>
+            <Button
+              isDisabled={!canRedo(history) || readOnly}
+              isIconOnly
+              aria-label="Redo (⇧⌘Z)"
+              size="sm"
+              variant="ghost"
+              onPress={() => setHistory(redo)}
+            >
+              <ArrowUturnCwRight aria-hidden className="size-4" />
+            </Button>
+            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+            <Button
+              isIconOnly
+              aria-label="Zoom out (−)"
+              size="sm"
+              variant="ghost"
+              onPress={() => canvas.current?.zoom(1 / 1.2)}
+            >
+              <MagnifierMinus aria-hidden className="size-4" />
+            </Button>
+            <Button
+              isIconOnly
+              aria-label="Zoom in (+)"
+              size="sm"
+              variant="ghost"
+              onPress={() => canvas.current?.zoom(1.2)}
+            >
+              <MagnifierPlus aria-hidden className="size-4" />
+            </Button>
+            <Button size="sm" variant="ghost" onPress={() => canvas.current?.fit()}>
+              Fit
+            </Button>
+            <Button
+              aria-expanded={showKeys}
+              className="ms-auto"
+              size="sm"
+              variant="ghost"
+              onPress={() => setShowKeys((v) => !v)}
+            >
+              <Keyboard aria-hidden className="size-4" /> Shortcuts
+            </Button>
           </div>
-          <Card className="order-3 max-h-[62vh] min-h-0 gap-3 overflow-y-auto p-3">
-            <div aria-label="Panels" className="flex flex-wrap gap-1" role="tablist">
-              {(
-                [
-                  ["props", "Properties"],
-                  ["formation", "Formation"],
-                  ["layers", "Layers"],
-                  ["board", "Board"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  aria-selected={tab === id}
-                  className={clsx(
-                    "rounded-full px-2.5 py-1 text-xs font-semibold",
-                    tab === id
-                      ? "bg-foreground text-background"
-                      : "text-muted hover:bg-surface-secondary",
-                  )}
-                  role="tab"
-                  type="button"
-                  onClick={() => setTab(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div role="tabpanel">
-              {tab === "props" ? (
-                <ElementInspector
+          {showKeys ? (
+            <Card className="p-3">
+              <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                {SHORTCUTS.map(([k, v]) => (
+                  <div key={k} className="flex gap-2">
+                    <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
+                    <dd className="text-muted">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Card>
+          ) : null}
+          <div className="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[15rem_minmax(0,1fr)_18rem]">
+            <Card className="order-2 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-2 overflow-hidden p-3 xl:order-1">
+              <h2 className="type-h3">Squad</h2>
+              <RosterPanel
+                eventId={eventId}
+                loading={squadQ.isLoading}
+                players={players}
+                readOnly={readOnly}
+                teamId={teamId}
+                onBoard={onBoard}
+                onEventChange={setEventId}
+              />
+            </Card>
+            <div className="order-1 aspect-[4/3] w-full min-w-0 xl:order-2 xl:aspect-auto xl:h-[max(420px,calc(100dvh-19rem))]">
+              <BoardDrop>
+                <BoardCanvas
+                  ref={canvas}
+                  anchors={anchors}
                   content={content}
-                  exec={exec}
-                  readOnly={readOnly}
+                  grid={grid}
+                  keyframe={shownKeyframe}
+                  panHeld={panHeld}
+                  playing={preview}
+                  positions={positions}
+                  readOnly={readOnly || preview}
                   selection={selection}
                   squad={squad}
-                  onDelete={deleteSelection}
+                  tool={tool}
+                  onArrow={onArrow}
+                  onPlace={onPlace}
+                  onResizeZone={(id, r) => exec({ type: "update", id, patch: r })}
+                  onSelect={(ids, additive) =>
+                    setSelection((cur) => {
+                      if (!additive) return ids;
+                      // Shift-click toggles one element; a shift-marquee adds to the selection.
+                      if (ids.length === 1)
+                        return cur.includes(ids[0]!)
+                          ? cur.filter((x) => x !== ids[0])
+                          : [...cur, ids[0]!];
+                      return [...new Set([...cur, ...ids])];
+                    })
+                  }
+                  onTranslate={onTranslate}
+                  onZone={onZone}
                 />
-              ) : tab === "formation" && s ? (
-                <div className="space-y-3">
-                  <FormationPicker
-                    disabled={readOnly}
-                    surfaceId={s.id}
-                    value={content.formationId}
-                    onPick={(f) => applyShape(f, "home")}
-                  />
-                  {content.formationId &&
-                  formationOf(content.formationId)?.area === "full" &&
-                  !readOnly ? (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onPress={() => applyShape(formationOf(content.formationId)!, "away")}
-                    >
-                      Mirror as opponents
-                    </Button>
-                  ) : null}
-                  <p className="type-small text-muted">
-                    Applying a formation keeps real players in matching positions. Dragging a player
-                    near a slot snaps it in.
-                  </p>
-                </div>
-              ) : tab === "layers" ? (
-                <LayersPanel content={content} exec={exec} readOnly={readOnly} />
-              ) : (
-                boardSettings
-              )}
+              </BoardDrop>
             </div>
-          </Card>
+            <Card className="order-3 max-h-[max(420px,calc(100dvh-19rem))] min-h-0 gap-3 overflow-y-auto p-3">
+              <div aria-label="Panels" className="flex flex-wrap gap-1" role="tablist">
+                {(
+                  [
+                    ["props", "Properties"],
+                    ["formation", "Formation"],
+                    ["layers", "Layers"],
+                    ["board", "Board"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    aria-selected={tab === id}
+                    className={clsx(
+                      "rounded-full px-2.5 py-1 text-xs font-semibold",
+                      tab === id
+                        ? "bg-foreground text-background"
+                        : "text-muted hover:bg-surface-secondary",
+                    )}
+                    role="tab"
+                    type="button"
+                    onClick={() => setTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div role="tabpanel">
+                {tab === "props" ? (
+                  <ElementInspector
+                    content={content}
+                    exec={exec}
+                    readOnly={readOnly}
+                    selection={selection}
+                    squad={squad}
+                    onDelete={deleteSelection}
+                  />
+                ) : tab === "formation" && s ? (
+                  <div className="space-y-3">
+                    <FormationPicker
+                      disabled={readOnly}
+                      surfaceId={s.id}
+                      value={content.formationId}
+                      onPick={(f) => applyShape(f, "home")}
+                    />
+                    {content.formationId &&
+                    formationOf(content.formationId)?.area === "full" &&
+                    !readOnly ? (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() => applyShape(formationOf(content.formationId)!, "away")}
+                      >
+                        Mirror as opponents
+                      </Button>
+                    ) : null}
+                    <p className="type-small text-muted">
+                      Applying a formation keeps real players in matching positions. Dragging a
+                      player near a slot snaps it in.
+                    </p>
+                  </div>
+                ) : tab === "layers" ? (
+                  <LayersPanel content={content} exec={exec} readOnly={readOnly} />
+                ) : (
+                  boardSettings
+                )}
+              </div>
+            </Card>
+          </div>
+          <Timeline
+            active={active}
+            content={content}
+            exec={exec}
+            newFrameId={() => nextElementId(content, "f")}
+            playing={playing}
+            readOnly={readOnly}
+            time={time}
+            onActive={selectStep}
+            onPlay={togglePlay}
+            onScrub={(t) => {
+              setPlaying(false);
+              setPreview(true);
+              setTime(t);
+            }}
+          />
+          {active > 0 && !preview ? (
+            <p className="type-small flex items-center gap-1 text-muted">
+              <ChevronLeft aria-hidden className="size-3" />
+              Editing step {active}: moves are recorded for this step only. Select “Start” to edit
+              the base layout.
+            </p>
+          ) : null}
         </div>
-        <Timeline
-          active={active}
-          content={content}
-          exec={exec}
-          newFrameId={() => nextElementId(content, "f")}
-          playing={playing}
-          readOnly={readOnly}
-          time={time}
-          onActive={selectStep}
-          onPlay={togglePlay}
-          onScrub={(t) => {
-            setPlaying(false);
-            setPreview(true);
-            setTime(t);
-          }}
-        />
-        {active > 0 && !preview ? (
-          <p className="type-small flex items-center gap-1 text-muted">
-            <ChevronLeft aria-hidden className="size-3" />
-            Editing step {active}: moves are recorded for this step only. Select “Start” to edit the
-            base layout.
-          </p>
-        ) : null}
-      </div>
+      </PageShell>
       <DragOverlay dropAnimation={null}>
         {dragging ? (
           <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">

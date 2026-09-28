@@ -1,0 +1,115 @@
+/**
+ * Medical & clearances (M11) — the API contract. Special-category data.
+ *
+ * - The medical profile extends safety's medical card with immunisations, an emergency
+ *   plan and clinical notes (medical staff only).
+ * - Clearances: pre-participation feeds athlete eligibility; return-to-play closes an
+ *   injury. Injury status (`available` / `injured` / `cleared`) feeds Coach Studio.
+ * - Access reuses safety's on-duty window: medical staff (restricted `medical.profile.read`)
+ *   and guardians read the full profile, an on-duty coach the emergency subset during the
+ *   session window, `medical.status.read` holders only status words. Owner / admin hold no
+ *   restricted key. **Every read is audited** (`record.viewed`) and shows in the family's
+ *   access log.
+ */
+import type {
+  Clearance,
+  ClearanceDraft,
+  EmergencyPlan,
+  Id,
+  Immunisation,
+  Injury,
+  InjuryStatusView,
+  MedicalCard,
+  MedicalClearance,
+  MedicalProfile,
+  MedicalProfileAccess,
+} from "@academorix/domain";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export interface MedicalRosterRow {
+  athleteId: Id<"athlete">;
+  name: string;
+  teamName: string | null;
+  /** The eligibility input (pre-participation clearance). */
+  clearance: MedicalClearance;
+  clearanceExpiresOn: string | null;
+  status: InjuryStatusView;
+  openInjuries: number;
+  /** Clinical view only (null otherwise): immunisations due in 30 days / overdue. */
+  immunisationsDue: number | null;
+  /** Clinical view only (null otherwise): a severe allergy or anaphylaxis on file. */
+  severeAllergy: boolean | null;
+}
+
+export interface MedicalRoster {
+  rows: readonly MedicalRosterRow[];
+  counts: { injured: number; cleared: number; clearanceExpired: number; noClearance: number };
+  /** Medical staff: full profiles, clinical notes, recording clearances. */
+  clinical: boolean;
+}
+
+export interface ClearanceView extends Clearance {
+  issuedByName: string;
+  injuryLabel: string | null;
+}
+
+export interface MedicalProfileView {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  access: MedicalProfileAccess;
+  /** Null unless the scope is `full` or `emergency`; clinical notes blank unless clinical. */
+  profile: MedicalProfile | null;
+  status: InjuryStatusView;
+  clearance: MedicalClearance;
+  /** Status-scope viewers see clearances without references; emergency / none see []. */
+  clearances: readonly ClearanceView[];
+  injuries: readonly Injury[];
+  canEditProfile: boolean;
+  canManageClearances: boolean;
+}
+
+export interface TeamMedicalStatus {
+  athleteId: Id<"athlete">;
+  name: string;
+  status: InjuryStatusView;
+  clearance: MedicalClearance;
+}
+
+export interface MedicalApi {
+  /** Status-level list (needs `medical.status.read`); clinical columns for medical staff. */
+  medicalRoster(query?: { q?: string; teamId?: string }): Promise<MedicalRoster>;
+  /** Every call is audited as `record.viewed`; coaches pass the session for the window. */
+  medicalProfile(
+    athleteId: Id<"athlete">,
+    query?: { eventId?: Id<"event">; reason?: string },
+  ): Promise<MedicalProfileView>;
+  /** Medical staff: the whole profile (the card part writes through to safety's card). */
+  updateMedicalProfile(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      card?: Pick<
+        MedicalCard,
+        "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
+      >;
+      immunisations: readonly Immunisation[];
+      emergencyPlan: EmergencyPlan | null;
+      clinicalNotes: string;
+    },
+  ): Promise<MedicalProfileView>;
+  recordClearance(
+    input: Idempotent & ClearanceDraft & { athleteId: Id<"athlete"> },
+  ): Promise<MedicalProfileView>;
+  recordInjury(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      label: string;
+      occurredOn: string;
+      incidentId?: string | null;
+    },
+  ): Promise<MedicalProfileView>;
+  /** Coach roster / Studio: status words for a team the caller coaches. */
+  teamMedicalStatus(teamId: string): Promise<readonly TeamMedicalStatus[]>;
+}

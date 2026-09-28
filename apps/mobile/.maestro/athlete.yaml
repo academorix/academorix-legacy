@@ -1,0 +1,17 @@
+# Athlete smoke — Zain (15, swim squad captain): sign in → Progress → the sport player card.
+appId: app.academorix.mobile
+name: athlete — player card
+tags: [smoke, athlete]
+---
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      NAME: Zain Rahman
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 20000
+- tapOn: "Progress"
+- extendedWaitUntil:
+    visible: ".*personal bests recorded.*|.*of \\d+.*"
+    timeout: 15000
+- takeScreenshot: athlete-player-card

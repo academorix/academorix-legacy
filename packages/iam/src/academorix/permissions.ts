@@ -28,7 +28,8 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "audit.reveal_pii": {
     group: "Users & access",
     label: "Reveal personal data in the audit log",
-    description: "Unmask personal values in an audit diff. Needs a reason; every reveal is itself audited.",
+    description:
+      "Unmask personal values in an audit diff. Needs a reason; every reveal is itself audited.",
     restricted: true,
   },
   "audit.reveal_special": {
@@ -49,8 +50,35 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "guardians.manage": { group: "Athletes", label: "Add and edit guardians" },
   "documents.manage": { group: "Athletes", label: "Add, edit and verify documents" },
   "documents.upload": { group: "Athletes", label: "Upload a child's documents" },
+  // documents & e-signature (agent-care) — verify / reject stay on documents.manage
+  "documents.templates.manage": {
+    group: "Athletes",
+    label: "Edit waiver and consent-form templates",
+  },
+  "documents.signatures.send": { group: "Athletes", label: "Send forms for e-signature" },
+  "documents.sign": { group: "Athletes", label: "Sign waivers and consent forms" },
   "transfers.request": { group: "Athletes", label: "Request transfers" },
   "transfers.approve": { group: "Athletes", label: "Approve and complete transfers" },
+
+  // --- enrollment & CRM (M4) ---------------------------------------------------------------
+  "leads.manage": {
+    group: "Enrollment",
+    label: "Work leads: add, move, log activity, book trials",
+  },
+  "leads.message": {
+    group: "Enrollment",
+    label: "Message leads",
+    description: "Marketing messages still go only to leads who gave marketing consent.",
+  },
+  "registrations.review": {
+    group: "Enrollment",
+    label: "Review registrations",
+    description:
+      "Accept into a team (creates the athlete, membership and first invoice), waitlist or decline.",
+  },
+  "waitlist.manage": { group: "Enrollment", label: "Manage waitlists and send offers" },
+  "registrations.submit": { group: "Enrollment", label: "Request a place for a child" },
+  "offers.respond": { group: "Enrollment", label: "Accept or decline a place offer" },
 
   // --- teams + scheduling (M3, M5) -----------------------------------------------------------
   "teams.view": { group: "Teams & scheduling", label: "View teams and rosters" },
@@ -72,6 +100,20 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "Change academy notification defaults",
   },
   "notifications.deliveries.retry": { group: "Communication", label: "Retry failed deliveries" },
+  // messaging (agent-care)
+  "messages.send": {
+    group: "Communication",
+    label: "Message families and adult athletes",
+    description: "A guardian is copied automatically on every thread with an athlete under 18.",
+  },
+  "messages.broadcast": { group: "Communication", label: "Message a whole team or group" },
+  "messages.reply": { group: "Communication", label: "Message the academy's staff" },
+  "messages.oversee": {
+    group: "Safeguarding",
+    label: "Read any message thread (safeguarding oversight)",
+    description: "DSL rota only. Never implied by owner or admin; every read is logged.",
+    restricted: true,
+  },
 
   // --- guardian safety -----------------------------------------------------------------------
   "safety.manage": {
@@ -82,6 +124,28 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     group: "Safety",
     label: "Read a child's medical card",
     description: "Special-category data: every read is access-logged.",
+    restricted: true,
+  },
+  // medical (M11, agent-care): the profile keys are restricted — owner / admin never hold them
+  "medical.status.read": {
+    group: "Medical",
+    label: "See medical status words (available / injured / cleared, clearance in date)",
+  },
+  "medical.profile.read": {
+    group: "Medical",
+    label: "Read full medical profiles",
+    description: "Special-category data: medical staff only; every read is audited.",
+    restricted: true,
+  },
+  "medical.profile.edit": {
+    group: "Medical",
+    label: "Edit medical profiles and clinical notes",
+    restricted: true,
+  },
+  "medical.clearance.manage": {
+    group: "Medical",
+    label: "Record clearances and injuries",
+    description: "Pre-participation feeds eligibility; return-to-play closes an injury.",
     restricted: true,
   },
   "pickup.manage": { group: "Safety", label: "Manage pickup people and codes" },
@@ -105,6 +169,10 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "invoices.refund": { group: "Commerce", label: "Approve refunds" },
   "invoices.pay": { group: "Commerce", label: "Pay invoices" },
   "wallet.adjust": { group: "Commerce", label: "Adjust wallets" },
+  "payments.record_desk": {
+    group: "Commerce",
+    label: "Take payment at reception (cash / card terminal)",
+  },
   "returns.manage": { group: "Commerce", label: "Manage returns" },
   "disputes.manage": { group: "Commerce", label: "Manage disputes" },
   "cases.manage": { group: "Commerce", label: "Manage cases" },
@@ -112,6 +180,30 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "payment_plans.manage": { group: "Commerce", label: "Manage payment plans" },
   "tax.manage": { group: "Commerce", label: "Change tax settings" },
   "finance.manage": { group: "Commerce", label: "Invoices, payments and finance reports" },
+
+  // --- finance ops: expenses + payroll — keys match FINANCE_OPS_PERMISSIONS ----------------
+  "expenses.view": { group: "Finance", label: "View expenses" },
+  "expenses.submit": { group: "Finance", label: "Submit expenses and reimbursement claims" },
+  "expenses.approve": { group: "Finance", label: "Approve expenses up to the threshold" },
+  "expenses.approve_large": { group: "Finance", label: "Approve expenses over the threshold" },
+  "expenses.pay": { group: "Finance", label: "Mark expenses paid / reimbursed" },
+  "expenses.manage": {
+    group: "Finance",
+    label: "Manage categories, vendors and recurring expenses",
+  },
+  "payroll.view": {
+    group: "Finance",
+    label: "View payroll",
+    description: "Bank details stay masked.",
+  },
+  "payroll.prepare": { group: "Finance", label: "Prepare pay runs and adjustments" },
+  "payroll.approve": { group: "Finance", label: "Approve pay runs" },
+  "payroll.export": {
+    group: "Finance",
+    label: "Export bank / WPS files and mark payroll paid",
+    description: "The export carries full bank details; every export is audited.",
+  },
+  "payroll.manage": { group: "Finance", label: "Manage pay profiles and bank details" },
 
   // --- coach studio, player cards, wearables -----------------------------------------------
   "studio.use": { group: "Coaching", label: "Use Coach Studio" },
@@ -124,6 +216,94 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "wearables.suggestions.approve": {
     group: "Wearables",
     label: "Approve player-card suggestions from measured data",
+  },
+
+  // --- development: performance tests, pathways, scouting, awards ------------------------------
+  "development.tests.record": { group: "Development", label: "Record performance-test results" },
+  "development.pb.approve": {
+    group: "Development",
+    label: "Approve personal bests into the player card",
+  },
+  "development.pathways.manage": {
+    group: "Development",
+    label: "Edit pathways and promote athletes between stages",
+  },
+  "scouting.read": { group: "Development", label: "Read shared scouting notes and watch lists" },
+  "scouting.write": {
+    group: "Development",
+    label: "Write scouting notes, manage watch lists and prospects",
+  },
+  "scouting.panel": {
+    group: "Development",
+    label: "Sit on the pathway panel (panel-only scouting notes)",
+  },
+  "awards.issue": { group: "Development", label: "Issue awards and certificates" },
+  "awards.manage": { group: "Development", label: "Edit award and certificate templates" },
+
+  // --- competition -------------------------------------------------------------------------------
+  "competitions.manage": {
+    group: "Competition",
+    label: "Create competitions, entries and fixtures",
+  },
+  "competitions.results.enter": {
+    group: "Competition",
+    label: "Enter fixture results and scorers",
+  },
+
+  // --- front desk (M9) ---------------------------------------------------------------------
+  "reception.use": {
+    group: "Front desk",
+    label: "Run the front desk: today's arrivals, walk-in lookup and quick actions",
+  },
+  "reception.checkin": {
+    group: "Front desk",
+    label: "Check athletes in at the desk or gate and verify pickups",
+    description:
+      "Records Arrived / Checked in on the safety timeline; never starts or ends a session.",
+  },
+  "visitors.manage": { group: "Front desk", label: "Log visitors and sell day passes" },
+  "approvals.view": {
+    group: "Front desk",
+    label: "See the approvals inbox",
+    description: "Deciding still needs the owning module's permission (refunds, transfers, …).",
+  },
+  "leave.approve": { group: "Staff", label: "Approve staff leave requests" },
+
+  // --- facilities + bookings (M11) ----------------------------------------------------------
+  "facilities.view": { group: "Facilities", label: "View facilities, bookings and utilisation" },
+  "facilities.manage": {
+    group: "Facilities",
+    label: "Set up facilities: hours, pricing, sub-divisions, blackouts and maintenance",
+  },
+  "facilities.book": { group: "Facilities", label: "Hold and hire out facilities" },
+  "facilities.book_public": { group: "Facilities", label: "Book a lane or court in the app" },
+
+  // --- Academorix ID links (cross-academy) -----------------------------------------------------
+  "person_links.view": { group: "Academorix ID", label: "See Academorix ID link requests" },
+  "person_links.request": {
+    group: "Academorix ID",
+    label: "Look up an Academorix ID and request a link",
+    description: "Lookups are rate limited and every one is logged.",
+  },
+  "person_links.decide": {
+    group: "Academorix ID",
+    label: "Approve, decline or revoke sharing a child's Academorix ID",
+  },
+
+  // --- reports & analytics (M5 analytics, M11 reporting) ---------------------------------------
+  "reports.view": {
+    group: "Reports",
+    label: "See reports and attendance analytics",
+    description: "Attendance, retention, coach utilisation, occupancy and the enrollment funnel.",
+  },
+  "reports.finance": {
+    group: "Reports",
+    label: "See finance reports (revenue, collections, arrears)",
+  },
+  "reports.export": {
+    group: "Reports",
+    label: "Export reports as CSV and schedule email reports",
+    description: "Every export is recorded in the audit log.",
   },
 
   // --- website -----------------------------------------------------------------------------

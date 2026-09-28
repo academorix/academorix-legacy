@@ -2,9 +2,14 @@ import { cardShareDecision, shareableCard, type PlayerCardView } from "@academor
 import * as Haptics from "expo-haptics";
 import { Button } from "heroui-native";
 import { Share } from "lucide-react-native";
-import { Share as NativeShare, Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { Platform, Share as NativeShare, Text, View } from "react-native";
+import { captureRef } from "react-native-view-shot";
 
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+
+import { PlayerCard } from "./player-card";
 
 /** One line describing the shareable card (first name only for minors — see `shareableCard`). */
 function shareText(card: PlayerCardView): string {
@@ -37,8 +42,10 @@ function shareText(card: PlayerCardView): string {
  * (`consents.photo.granted`) and the athlete's age: a minor's card needs guardian consent and
  * leaves the app with the first name only and no group, school or location.
  *
- * Shares text through the native share sheet. Exporting the card as an image needs a view
- * snapshot module (e.g. react-native-view-shot), which isn't in this build — see TASKS.md.
+ * The image is a snapshot (react-native-view-shot) of the SAFE card — `shareableCard`'s output
+ * rendered off-screen — never of the card on screen, so a minor's surname or group can't leak
+ * into the picture. iOS shares the PNG with the caption; Android's RN share sheet takes text
+ * only, so it shares the caption (the image needs `expo-sharing` — follow-up).
  */
 export function ShareCardButton({
   card,
@@ -60,31 +67,69 @@ export function ShareCardButton({
       </View>
     );
 
+  return <ShareAllowed card={card} athlete={athlete} decision={decision} />;
+}
+
+function ShareAllowed({
+  card,
+  athlete,
+  decision,
+}: {
+  card: PlayerCardView;
+  athlete: { firstName: string; age: number; photoConsent: boolean };
+  decision: Extract<ReturnType<typeof cardShareDecision>, { allowed: true }>;
+}) {
+  const snapshot = useRef<View>(null);
+  const [busy, setBusy] = useState(false);
+  const safe = shareableCard(card, athlete, decision);
+
   const onShare = async () => {
-    const safe = shareableCard(card, athlete, decision);
+    setBusy(true);
     try {
-      const res = await NativeShare.share({
-        message: shareText(safe),
-        title: `${safe.sportName} card`,
-      });
+      const message = shareText(safe);
+      let url: string | undefined;
+      if (Platform.OS === "ios") {
+        url = await captureRef(snapshot, { format: "png", quality: 1, result: "tmpfile" }).catch(
+          () => undefined,
+        );
+      }
+      const res = await NativeShare.share(
+        url ? { url, message } : { message, title: `${safe.sportName} card` },
+      );
       if (res.action === NativeShare.sharedAction)
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
           () => undefined,
         );
     } catch {
       // The sheet was dismissed or unavailable — nothing to recover.
+    } finally {
+      setBusy(false);
     }
   };
 
   return (
-    <Button
-      variant="secondary"
-      size="sm"
-      onPress={onShare}
-      accessibilityLabel={`Share ${decision.minor ? `${athlete.firstName}'s` : "this"} card${decision.minor ? ", first name only" : ""}`}
-    >
-      <Icon as={Share} size={16} />
-      <Button.Label className="font-body-semibold">Share card</Button.Label>
-    </Button>
+    <>
+      {/* Off-screen, hidden from assistive tech: the exact picture that leaves the phone. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{ position: "absolute", left: -10_000, top: 0, width: 360 }}
+      >
+        <View ref={snapshot} collapsable={false} className="bg-background p-3">
+          <PlayerCard card={safe} />
+        </View>
+      </View>
+      <Button
+        variant="secondary"
+        size="sm"
+        isDisabled={busy}
+        onPress={() => void onShare()}
+        accessibilityLabel={`Share ${decision.minor ? `${athlete.firstName}'s` : "this"} card as an image${decision.minor ? ", first name only" : ""}`}
+      >
+        {busy ? <ButtonSpinner /> : <Icon as={Share} size={16} />}
+        <Button.Label className="font-body-semibold">Share card</Button.Label>
+      </Button>
+    </>
   );
 }

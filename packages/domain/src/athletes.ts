@@ -235,6 +235,11 @@ export interface AthleteDocument {
   uploadedBy: Id<"user">;
   uploadedAt: Iso;
   fileId: string | null;
+  /**
+   * Set when staff return the record for a new copy (documents' verification queue);
+   * cleared when the record is edited or a new file is attached.
+   */
+  rejection?: { rejectedBy: Id<"user">; rejectedAt: Iso; reason: string } | null;
 }
 
 export type DocumentStatus = "valid" | "expiring" | "expired";

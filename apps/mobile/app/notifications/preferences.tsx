@@ -1,5 +1,13 @@
-import { isApiError, type CategoryView, type PreferencePatch, type PreferencesView } from "@academorix/api";
-import { useNotificationPreferences, useUpdateNotificationPreferences } from "@academorix/api/react";
+import {
+  isApiError,
+  type CategoryView,
+  type PreferencePatch,
+  type PreferencesView,
+} from "@academorix/api";
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreferences,
+} from "@academorix/api/react";
 import {
   channelEnabled,
   parseClock,
@@ -19,6 +27,7 @@ import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels"
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
 const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -37,6 +46,7 @@ export default function NotificationPreferences() {
 }
 
 function Editor({ view }: { view: PreferencesView }) {
+  const { t } = useI18n();
   const save = useUpdateNotificationPreferences();
   const { toast } = useToast();
   const [pref, setPref] = useState<Preference>(view.preference);
@@ -55,7 +65,10 @@ function Editor({ view }: { view: PreferencesView }) {
     } catch (e) {
       setPref(before);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: isApiError(e) ? e.message : "Couldn't save. Try again." });
+      toast.show({
+        variant: "danger",
+        label: isApiError(e) ? e.message : "Couldn't save. Try again.",
+      });
     }
   };
 
@@ -81,9 +94,18 @@ function Editor({ view }: { view: PreferencesView }) {
         <View className="gap-3">
           <Eyebrow className="px-1">Settings for</Eyebrow>
           <View className="flex-row flex-wrap gap-2">
-            <FilterChip label="All my children" selected={child === null} onPress={() => setChild(null)} />
+            <FilterChip
+              label="All my children"
+              selected={child === null}
+              onPress={() => setChild(null)}
+            />
             {view.children.map((c) => (
-              <FilterChip key={c.athleteId} label={c.name.split(" ")[0] ?? c.name} selected={child === c.athleteId} onPress={() => setChild(c.athleteId)} />
+              <FilterChip
+                key={c.athleteId}
+                label={c.name.split(" ")[0] ?? c.name}
+                selected={child === c.athleteId}
+                onPress={() => setChild(c.athleteId)}
+              />
             ))}
           </View>
           {child ? (
@@ -99,8 +121,12 @@ function Editor({ view }: { view: PreferencesView }) {
                 }}
               >
                 <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">Pause about {childName}</ListGroup.ItemTitle>
-                  <ListGroup.ItemDescription className="font-body">Safety, security and failed payments still come through.</ListGroup.ItemDescription>
+                  <ListGroup.ItemTitle className="font-body-semibold">
+                    Pause about {childName}
+                  </ListGroup.ItemTitle>
+                  <ListGroup.ItemDescription className="font-body">
+                    Safety, security and failed payments still come through.
+                  </ListGroup.ItemDescription>
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix>
                   <Switch
@@ -125,7 +151,9 @@ function Editor({ view }: { view: PreferencesView }) {
                   }}
                 >
                   <ListGroup.ItemContent>
-                    <ListGroup.ItemTitle className="font-body-semibold text-link">Use my defaults for {childName}</ListGroup.ItemTitle>
+                    <ListGroup.ItemTitle className="font-body-semibold text-link">
+                      Use my defaults for {childName}
+                    </ListGroup.ItemTitle>
                   </ListGroup.ItemContent>
                 </ListGroup.Item>
               ) : null}
@@ -139,15 +167,22 @@ function Editor({ view }: { view: PreferencesView }) {
         {view.categories.map((cat) => {
           const paused = !!childPref?.paused && !cat.mandatory;
           return (
-            <View key={cat.category} className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}>
+            <View
+              key={cat.category}
+              className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
+            >
               <View className="flex-row gap-3">
                 <Icon as={CATEGORY_ICON[cat.category]} size={20} color="muted" />
                 <View className="flex-1 gap-0.5">
                   <View className="flex-row items-center gap-1.5">
-                    <Text className="font-body-semibold text-base text-foreground">{cat.label}</Text>
+                    <Text className="font-body-semibold text-base text-foreground">
+                      {t(`notifications.category.${cat.category}`)}
+                    </Text>
                     {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
                   </View>
-                  <Text className="font-body text-sm text-muted">{cat.description}</Text>
+                  <Text className="font-body text-sm text-muted">
+                    {t(`notifications.category.${cat.category}.description`)}
+                  </Text>
                 </View>
               </View>
               <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
@@ -172,7 +207,9 @@ function Editor({ view }: { view: PreferencesView }) {
                       ) : on ? (
                         <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
                       ) : null}
-                      <Text className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}>
+                      <Text
+                        className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
+                      >
                         {CHANNEL_SHORT[c.channel]}
                       </Text>
                     </Pressable>
@@ -212,22 +249,36 @@ function Editor({ view }: { view: PreferencesView }) {
           );
         })}
         {later.length ? (
-          <Text className="px-1 font-body text-xs text-muted">{later.join(" and ")} are coming later.</Text>
+          <Text className="px-1 font-body text-xs text-muted">
+            {later.join(" and ")} are coming later.
+          </Text>
         ) : null}
       </View>
 
       {!child ? <Timing pref={pref} onCommit={commit} /> : null}
 
-      <Pressable accessibilityRole="button" onPress={() => router.push("/notifications/push")} className="px-1">
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push("/notifications/push")}
+        className="px-1"
+      >
         <Text className="font-body-semibold text-sm text-link">
-          {view.pushDevices > 0 ? `Push is on for ${view.pushDevices} device${view.pushDevices === 1 ? "" : "s"}` : "Turn on push notifications"}
+          {view.pushDevices > 0
+            ? `Push is on for ${view.pushDevices} device${view.pushDevices === 1 ? "" : "s"}`
+            : "Turn on push notifications"}
         </Text>
       </Pressable>
     </>
   );
 }
 
-function Timing({ pref, onCommit }: { pref: Preference; onCommit: (patch: PreferencePatch, next: Preference) => Promise<void> }) {
+function Timing({
+  pref,
+  onCommit,
+}: {
+  pref: Preference;
+  onCommit: (patch: PreferencePatch, next: Preference) => Promise<void>;
+}) {
   const [start, setStart] = useState(pref.quietHours.start);
   const [end, setEnd] = useState(pref.quietHours.end);
   const [digestAt, setDigestAt] = useState(pref.digestAt);
@@ -264,14 +315,30 @@ function Timing({ pref, onCommit }: { pref: Preference; onCommit: (patch: Prefer
             </ListGroup.ItemDescription>
           </ListGroup.ItemContent>
           <ListGroup.ItemSuffix>
-            <Switch isSelected={pref.quietHours.enabled} onSelectedChange={(v) => saveQuiet(start, end, v)} accessibilityLabel="Quiet hours" />
+            <Switch
+              isSelected={pref.quietHours.enabled}
+              onSelectedChange={(v) => saveQuiet(start, end, v)}
+              accessibilityLabel="Quiet hours"
+            />
           </ListGroup.ItemSuffix>
         </ListGroup.Item>
       </ListGroup>
       {pref.quietHours.enabled ? (
         <View className="flex-row gap-3">
-          <ClockField label="From" value={start} onChange={setStart} onDone={() => saveQuiet()} valid={valid(start)} />
-          <ClockField label="Until" value={end} onChange={setEnd} onDone={() => saveQuiet()} valid={valid(end)} />
+          <ClockField
+            label="From"
+            value={start}
+            onChange={setStart}
+            onDone={() => saveQuiet()}
+            valid={valid(start)}
+          />
+          <ClockField
+            label="Until"
+            value={end}
+            onChange={setEnd}
+            onDone={() => saveQuiet()}
+            valid={valid(end)}
+          />
         </View>
       ) : null}
       <ClockField
@@ -284,14 +351,18 @@ function Timing({ pref, onCommit }: { pref: Preference; onCommit: (patch: Prefer
         }}
       />
       <View className="flex-row flex-wrap items-center gap-x-2 px-1">
-        <Text className="font-body text-xs text-muted">Times are in {pref.timezone.replace("_", " ")}.</Text>
+        <Text className="font-body text-xs text-muted">
+          Times are in {pref.timezone.replace("_", " ")}.
+        </Text>
         {zone && zone !== pref.timezone ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Use this phone's timezone, ${zone}`}
             onPress={() => void onCommit({ timezone: zone }, { ...pref, timezone: zone })}
           >
-            <Text className="font-body-semibold text-xs text-link">Use {zone.replace("_", " ")}</Text>
+            <Text className="font-body-semibold text-xs text-link">
+              Use {zone.replace("_", " ")}
+            </Text>
           </Pressable>
         ) : null}
       </View>

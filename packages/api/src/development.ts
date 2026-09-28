@@ -1,0 +1,426 @@
+/**
+ * Development — performance tests, pathways & scouting, awards & certificates. Read models
+ * carry the server's decisions (`canRecord`, `canDecide`, `share`) so no screen
+ * recomputes a permission.
+ */
+import type {
+  Award,
+  AwardTemplate,
+  CertificateView,
+  Gender,
+  Id,
+  Iso,
+  IsoDate,
+  NormBand,
+  NormRow,
+  Pathway,
+  PathwayStage,
+  PerformanceTestDef,
+  PromotionEvaluation,
+  Prospect,
+  ScoutingSubject,
+  ScoutingVisibility,
+  SportKey,
+  SuggestionStatus,
+  Trend,
+  TrendDirection,
+} from "@academorix/domain";
+
+import type { TeamRef } from "./client";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+// --- performance tests -------------------------------------------------------------------------
+
+export interface TestBatteryView {
+  team: TeamRef;
+  /** Age used to pick the battery (from the team's age group). */
+  age: number | null;
+  tests: readonly PerformanceTestDef[];
+}
+
+export interface TestSessionRow {
+  id: Id<"testSession">;
+  team: TeamRef;
+  title: string;
+  testedOn: IsoDate;
+  testKeys: readonly string[];
+  athletes: number;
+  resultCount: number;
+  personalBests: number;
+  recordedByName: string;
+}
+
+export interface TestResultView {
+  id: Id<"testResult">;
+  sessionId: Id<"testSession">;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  testKey: string;
+  value: number;
+  /** "3.42 s", "1:04.10". */
+  formatted: string;
+  recordedAt: Iso;
+  percentile: number | null;
+  band: NormBand | null;
+  /** A personal best when recorded. */
+  pb: boolean;
+  /** The athlete's first result for this test. */
+  baseline: boolean;
+  improvement: number | null;
+}
+
+export interface TestRosterRow {
+  athleteId: Id<"athlete">;
+  name: string;
+  gender: Gender;
+  age: number;
+}
+
+export interface TestSessionDetail extends TestSessionRow {
+  tests: readonly PerformanceTestDef[];
+  roster: readonly TestRosterRow[];
+  results: readonly TestResultView[];
+  canRecord: boolean;
+}
+
+export interface RecordTestResultsInput extends Idempotent {
+  /** Append to an existing session; omit to start one. */
+  sessionId?: Id<"testSession">;
+  teamId: Id<"team">;
+  testedOn: IsoDate;
+  title?: string;
+  results: readonly { athleteId: Id<"athlete">; testKey: string; value: number }[];
+}
+
+export interface RecordedPersonalBest {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  testKey: string;
+  value: number;
+  formatted: string;
+  previous: number | null;
+  improvement: number | null;
+}
+
+export interface RecordTestResultsOutcome {
+  session: TestSessionDetail;
+  personalBests: readonly RecordedPersonalBest[];
+  /** Card suggestions queued for coach approval. */
+  suggestions: number;
+}
+
+export interface TeamTestCell {
+  latest: number | null;
+  formatted: string;
+  percentile: number | null;
+  band: NormBand | null;
+  trend: TrendDirection;
+}
+
+export interface TeamTestBoard {
+  team: TeamRef;
+  tests: readonly PerformanceTestDef[];
+  rows: readonly (TestRosterRow & { cells: Readonly<Record<string, TeamTestCell>> })[];
+}
+
+export interface AthleteTestSummary {
+  test: PerformanceTestDef;
+  latest: TestResultView | null;
+  best: number | null;
+  bestFormatted: string;
+  history: readonly { value: number; recordedAt: Iso; pb: boolean }[];
+  trend: Trend;
+  /** P50 for the athlete's age and gender, formatted. */
+  median: string | null;
+}
+
+export interface AthletePerformance {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  age: number;
+  gender: Gender;
+  sports: readonly SportKey[];
+  tests: readonly AthleteTestSummary[];
+  /** Recent personal bests, newest first. */
+  personalBests: readonly TestResultView[];
+}
+
+export interface PbSuggestionView {
+  id: Id<"suggestion">;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  team: TeamRef;
+  enrollmentId: Id<"enrollment">;
+  testKey: string;
+  testLabel: string;
+  value: number;
+  formattedValue: string;
+  attribute: string;
+  attributeLabel: string;
+  from: number | null;
+  to: number;
+  basis: string;
+  source: "test" | "gala";
+  status: SuggestionStatus;
+  createdAt: Iso;
+  decidedByName: string | null;
+  decidedAt: Iso | null;
+  note: string | null;
+  /** The viewer coaches the athlete (or is an academy admin) and it's pending. */
+  canDecide: boolean;
+}
+
+export interface NormTableView {
+  test: PerformanceTestDef;
+  source: string;
+  rows: readonly NormRow[];
+}
+
+// --- pathways & scouting -----------------------------------------------------------------------
+
+export interface PathwayStageView extends PathwayStage {
+  teams: readonly TeamRef[];
+  athleteCount: number;
+}
+
+export interface PathwayView extends Omit<Pathway, "stages"> {
+  stages: readonly PathwayStageView[];
+  canManage: boolean;
+}
+
+export interface PromotionCandidate {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  age: number;
+  team: TeamRef;
+  enrollmentId: Id<"enrollment">;
+  fromStage: { key: string; label: string };
+  toStage: { key: string; label: string; teams: readonly TeamRef[] };
+  evaluation: PromotionEvaluation;
+  recommended: boolean;
+  /** An open transfer already moves this athlete. */
+  pendingTransfer: boolean;
+}
+
+export interface PathwayBoard {
+  pathway: PathwayView;
+  candidates: readonly PromotionCandidate[];
+  canPromote: boolean;
+}
+
+export type PathwayDraft = {
+  id?: Id<"pathway">;
+  name: string;
+  sportKey: SportKey;
+  stages: readonly PathwayStage[];
+};
+
+export interface ScoutingSubjectView {
+  subject: ScoutingSubject;
+  name: string;
+  /** "U10 Boys · Football" or "Al Wasl Juniors · b. 2016". */
+  detail: string;
+}
+
+export interface ScoutingNoteView {
+  id: Id<"scoutingNote">;
+  subject: ScoutingSubjectView;
+  authorName: string;
+  isMine: boolean;
+  visibility: ScoutingVisibility;
+  rating: number;
+  tags: readonly string[];
+  body: string;
+  context: string | null;
+  createdAt: Iso;
+}
+
+export interface TrialInviteView {
+  invitedAt: Iso;
+  trialOn: IsoDate | null;
+  /** The CRM lead created for the invite (console route), when CRM is available. */
+  leadId: string | null;
+  leadHref: string | null;
+}
+
+export interface ProspectView extends Prospect {
+  age: number | null;
+  notes: number;
+  avgRating: number | null;
+  watchLists: readonly string[];
+  invite: TrialInviteView | null;
+}
+
+export interface WatchListView {
+  id: Id<"watchList">;
+  name: string;
+  sportKey: SportKey | null;
+  visibility: "private" | "coaches";
+  ownerName: string;
+  isMine: boolean;
+  entries: readonly {
+    subject: ScoutingSubjectView;
+    addedAt: Iso;
+    addedByName: string;
+    note: string | null;
+    avgRating: number | null;
+  }[];
+}
+
+export interface ScoutingOverview {
+  prospects: readonly ProspectView[];
+  watchLists: readonly WatchListView[];
+  recentNotes: readonly ScoutingNoteView[];
+  can: { write: boolean; panel: boolean; invite: boolean };
+  /** CRM is available: trial invites create a lead. */
+  crm: boolean;
+}
+
+export type ProspectDraft = Pick<
+  Prospect,
+  | "firstName"
+  | "lastName"
+  | "birthYear"
+  | "sportKey"
+  | "currentClub"
+  | "position"
+  | "contactName"
+  | "contactEmail"
+> & { id?: Id<"prospect"> };
+
+// --- awards ------------------------------------------------------------------------------------
+
+export interface AwardTemplateView extends AwardTemplate {
+  issuedCount: number;
+}
+
+export type AwardTemplateDraft = Pick<
+  AwardTemplate,
+  "kind" | "name" | "description" | "sportKey" | "levels" | "oncePerPeriod" | "certificate"
+> & { id?: Id<"awardTemplate">; active?: boolean };
+
+export interface AwardView extends Award {
+  templateName: string;
+  kind: AwardTemplate["kind"];
+  athleteName: string;
+  teamName: string | null;
+  issuedByName: string;
+  certificate: CertificateView;
+  share: { allowed: boolean; minor: boolean; reason: string | null };
+  can: { revoke: boolean };
+}
+
+export interface AwardShare {
+  certificate: CertificateView;
+  /** The text handed to the share sheet (first name only for a minor). */
+  text: string;
+}
+
+// --- surface -------------------------------------------------------------------------------------
+
+export interface DevelopmentApi {
+  // performance tests
+  testBattery(teamId: Id<"team">): Promise<TestBatteryView>;
+  testSessions(query?: { teamId?: Id<"team"> }): Promise<readonly TestSessionRow[]>;
+  testSession(id: Id<"testSession">): Promise<TestSessionDetail>;
+  /** Bulk entry: one call per session grid. Coaches of the team, or academy staff with `development.tests.record`. */
+  recordTestResults(input: RecordTestResultsInput): Promise<RecordTestResultsOutcome>;
+  teamTestBoard(teamId: Id<"team">): Promise<TeamTestBoard>;
+  /** Coach / staff, the athlete themself, or a guardian. */
+  athletePerformance(athleteId: Id<"athlete">): Promise<AthletePerformance>;
+  normTable(testKey: string): Promise<NormTableView>;
+  pbSuggestions(query?: {
+    status?: SuggestionStatus;
+    athleteId?: Id<"athlete">;
+  }): Promise<readonly PbSuggestionView[]>;
+  /** Approve writes the card attribute (the coach's decision); a changed card aborts. */
+  decidePbSuggestion(
+    input: Idempotent & {
+      suggestionId: Id<"suggestion">;
+      decision: "approve" | "reject";
+      note?: string;
+    },
+  ): Promise<PbSuggestionView>;
+
+  // pathways
+  pathways(): Promise<readonly PathwayView[]>;
+  pathwayBoard(id: Id<"pathway">): Promise<PathwayBoard>;
+  savePathway(input: Idempotent & PathwayDraft): Promise<PathwayView>;
+  recommendForPromotion(
+    input: Idempotent & {
+      pathwayId: Id<"pathway">;
+      athleteId: Id<"athlete">;
+      recommended: boolean;
+    },
+  ): Promise<PathwayBoard>;
+  /** Opens a team transfer into the next stage (approved in Athletes → Transfers). */
+  promoteAthlete(
+    input: Idempotent & {
+      pathwayId: Id<"pathway">;
+      athleteId: Id<"athlete">;
+      toTeamId: Id<"team">;
+      effectiveOn: IsoDate;
+      /** Required when a criterion isn't met. */
+      overrideReason?: string;
+    },
+  ): Promise<PathwayBoard>;
+
+  // scouting (restricted: never visible to athletes or guardians)
+  scoutingOverview(): Promise<ScoutingOverview>;
+  scoutingNotes(subject: ScoutingSubject): Promise<readonly ScoutingNoteView[]>;
+  addScoutingNote(
+    input: Idempotent & {
+      subject: ScoutingSubject;
+      visibility: ScoutingVisibility;
+      rating: number;
+      tags: readonly string[];
+      body: string;
+      context?: string | null;
+    },
+  ): Promise<ScoutingNoteView>;
+  saveProspect(input: Idempotent & ProspectDraft): Promise<ProspectView>;
+  saveWatchList(
+    input: Idempotent & {
+      id?: Id<"watchList">;
+      name: string;
+      sportKey: SportKey | null;
+      visibility: "private" | "coaches";
+    },
+  ): Promise<WatchListView>;
+  setWatchListEntry(
+    input: Idempotent & {
+      watchListId: Id<"watchList">;
+      subject: ScoutingSubject;
+      on: boolean;
+      note?: string | null;
+    },
+  ): Promise<WatchListView>;
+  /** Records the invite and, when CRM is available, creates a lead for the trial. */
+  inviteProspectToTrial(
+    input: Idempotent & { prospectId: Id<"prospect">; trialOn: IsoDate | null },
+  ): Promise<ProspectView>;
+
+  // awards
+  awardTemplates(): Promise<readonly AwardTemplateView[]>;
+  saveAwardTemplate(input: Idempotent & AwardTemplateDraft): Promise<AwardTemplateView>;
+  awards(query?: {
+    athleteId?: Id<"athlete">;
+    templateId?: Id<"awardTemplate">;
+  }): Promise<readonly AwardView[]>;
+  issueAward(
+    input: Idempotent & {
+      templateId: Id<"awardTemplate">;
+      athleteId: Id<"athlete">;
+      teamId?: Id<"team"> | null;
+      level?: string | null;
+      period?: string | null;
+      reason?: string | null;
+    },
+  ): Promise<AwardView>;
+  revokeAward(input: Idempotent & { awardId: Id<"award">; reason: string }): Promise<AwardView>;
+  /** The shareable certificate — refused (`failed_precondition`) without a minor's consent. */
+  shareAward(awardId: Id<"award">): Promise<AwardShare>;
+}

@@ -1,6 +1,6 @@
 import { queryKeys } from "@academorix/api/react";
 import type { Me, Persona } from "@academorix/domain";
-import { isConsoleOnly, refuseOnMobile } from "@academorix/identity";
+import { IdentityError, isConsoleOnly, refuseOnMobile } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
 import * as SecureStore from "expo-secure-store";
 import {
@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { api } from "./api";
-import { identity } from "./identity";
+import { identity, signInDemo } from "./identity";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -25,7 +25,8 @@ interface SessionValue {
   me: Me | null;
   /** The experience the user is in; one of `me.personas`. */
   persona: Persona | null;
-  signIn: (email: string) => Promise<void>;
+  /** `password` is required against a live backend (`identityIsLive`); fixtures ignore it. */
+  signIn: (email: string, password?: string) => Promise<void>;
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
 }
@@ -78,8 +79,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const signIn = useCallback(
-    async (email: string) => {
-      await identity.signInDemo(email);
+    async (email: string, password?: string) => {
+      const outcome = signInDemo
+        ? await signInDemo(email)
+        : await identity.signInPassword({ email, password: password ?? "" });
+      if (outcome.status !== "signed_in")
+        throw new IdentityError("unknown", "This sign-in needs a step the app doesn't support yet.");
+      if (!signInDemo) await api.signOut(); // http: drop the previous person's fixture shadow
       qc.clear();
       await load(await store.get(PERSONA_KEY));
     },
@@ -88,6 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await identity.signOut();
+    await api.signOut();
     await store.del(PERSONA_KEY);
     qc.clear();
     setMe(null);

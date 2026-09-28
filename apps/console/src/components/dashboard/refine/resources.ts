@@ -51,6 +51,13 @@ const ROUTES: Readonly<Record<string, Routes>> = {
   wallets: { create: `${D}/wallets/adjust` },
   discounts: { create: `${D}/discounts/new`, edit: `${D}/discounts/:id` },
   "payment-plans": { create: `${D}/payment-plans/new` },
+  // Finance ops
+  expenses: { create: `${D}/finance/expenses/new`, show: `${D}/finance/expenses/:id` },
+  payroll: {
+    create: `${D}/finance/payroll/new`,
+    show: `${D}/finance/payroll/runs/:id`,
+    edit: `${D}/finance/payroll/profiles/:id`,
+  },
 };
 
 const fromNav: ResourceProps[] = NAV_ITEMS.map((item) => {

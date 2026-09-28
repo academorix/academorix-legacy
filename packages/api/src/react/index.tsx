@@ -371,3 +371,28 @@ export * from "./studio";
 
 // --- audit log (viewer, per-record history, reveal, chain check) ---------------------
 export * from "./audit";
+
+// --- front desk (reception, visitors, day passes, approvals inbox) -------------------
+export * from "./front-desk";
+
+// --- M4 enrollment & CRM (leads, trials, registrations, waitlists, offers) -----------
+export * from "./enrollment";
+
+// --- finance ops (expenses, payroll, P&L) ---------------------------------------------
+export * from "./finance";
+
+// --- reports & analytics (attendance analytics, reports, owner snapshot) ----------------
+export * from "./reports";
+
+// --- M11 facilities & bookings (holds, hires, utilisation, public booking) -------------
+export * from "./facilities";
+
+// --- Academorix ID links (cross-academy lookup, requests, family consent) ------------
+export * from "./person-links";
+
+// --- development (performance tests, pathways, scouting, awards) + competition ----------
+export * from "./development";
+export * from "./competition";
+export * from "./messaging";
+export * from "./documents";
+export * from "./medical";

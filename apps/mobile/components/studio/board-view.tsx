@@ -10,7 +10,7 @@ import {
   type BoardToken,
 } from "@academorix/domain";
 import { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   cancelAnimation,
@@ -23,6 +23,7 @@ import Animated, {
 import Svg, { Ellipse, G, Path, Polygon, Polyline, Rect, Text as SvgText } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 
+import { FieldSkia } from "./field-skia";
 import {
   ARROW_PAINT,
   arrowHead,
@@ -232,8 +233,13 @@ function TokenView({
   );
 }
 
+/** Which renderer draws the field: Skia (GPU) on iOS/Android, react-native-svg as the fallback. */
+export type BoardRenderer = "skia" | "svg";
+export const DEFAULT_BOARD_RENDERER: BoardRenderer = Platform.OS === "web" ? "svg" : "skia";
+
 /**
- * A field board drawn with react-native-svg; tokens are Animated views on top so playback
+ * A field board: the field layer is drawn with Skia on native (arrows draw themselves during
+ * playback) or react-native-svg as the fallback; tokens are Animated views on top so playback
  * runs on the UI thread (Reanimated) and a coach can drag them (Gesture Handler).
  */
 export function BoardView({
@@ -246,6 +252,7 @@ export function BoardView({
   onPlaybackEnd,
   squad,
   accessibilityLabel,
+  renderer = DEFAULT_BOARD_RENDERER,
 }: {
   content: BoardContent;
   width: number;
@@ -256,6 +263,7 @@ export function BoardView({
   onPlaybackEnd?: () => void;
   squad?: ReadonlyMap<string, StudioPlayer>;
   accessibilityLabel: string;
+  renderer?: BoardRenderer;
 }) {
   const s = surfaceOf(content.surfaceId);
   const vb = s.viewBox;
@@ -300,121 +308,140 @@ export function BoardView({
       accessible={!editable}
       style={{ width, height, borderRadius: 12, overflow: "hidden" }}
     >
-      <Svg height={height} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} width={width}>
-        <Rect fill={RUNOFF[s.ground]} height={vb.h} width={vb.w} x={vb.x} y={vb.y} />
-        <Rect fill={paint.fill} height={s.field.h} width={s.field.w} x={s.field.x} y={s.field.y} />
-        {s.ground === "grass"
-          ? Array.from({ length: stripes }, (_, i) =>
-              i % 2 ? (
-                <Rect
-                  key={i}
-                  fill={paint.stripe}
-                  height={s.field.h}
-                  width={s.field.w / stripes}
-                  x={s.field.x + (i * s.field.w) / stripes}
-                  y={s.field.y}
-                />
-              ) : null,
-            )
-          : null}
-        {s.markings.map((m, i) => (
-          <Path
-            key={i}
-            d={markingPath(m)}
-            fill={"fill" in m && m.fill ? paint.line : "none"}
-            stroke={paint.line}
-            strokeDasharray={m.dashed ? [0.6, 0.5] : undefined}
-            strokeWidth={0.12}
+      {renderer === "skia" ? (
+        <FieldSkia
+          content={content}
+          surface={s}
+          width={width}
+          height={height}
+          hidden={hidden}
+          arrows={arrows}
+          radius={r}
+          animateArrows={playing}
+        />
+      ) : (
+        <Svg height={height} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} width={width}>
+          <Rect fill={RUNOFF[s.ground]} height={vb.h} width={vb.w} x={vb.x} y={vb.y} />
+          <Rect
+            fill={paint.fill}
+            height={s.field.h}
+            width={s.field.w}
+            x={s.field.x}
+            y={s.field.y}
           />
-        ))}
-        {content.zones
-          .filter((z) => !hidden.has(z.layerId))
-          .map((z) =>
-            z.shape === "rect" ? (
-              <Rect
-                key={z.id}
-                fill={ZONE_PAINT[z.tone]}
-                fillOpacity={0.25}
-                height={z.h}
-                stroke={ZONE_PAINT[z.tone]}
-                strokeWidth={0.12}
-                width={z.w}
-                x={z.x}
-                y={z.y}
-              />
-            ) : (
-              <Ellipse
-                key={z.id}
-                cx={z.x + z.w / 2}
-                cy={z.y + z.h / 2}
-                fill={ZONE_PAINT[z.tone]}
-                fillOpacity={0.25}
-                rx={z.w / 2}
-                ry={z.h / 2}
-                stroke={ZONE_PAINT[z.tone]}
-                strokeWidth={0.12}
-              />
-            ),
-          )}
-        {content.equipment
-          .filter((e) => !hidden.has(e.layerId))
-          .map((e) => (
-            <G key={e.id} rotation={e.rotation} origin={`${e.x}, ${e.y}`}>
-              {e.kind === "goal" || e.kind === "mini_goal" ? (
+          {s.ground === "grass"
+            ? Array.from({ length: stripes }, (_, i) =>
+                i % 2 ? (
+                  <Rect
+                    key={i}
+                    fill={paint.stripe}
+                    height={s.field.h}
+                    width={s.field.w / stripes}
+                    x={s.field.x + (i * s.field.w) / stripes}
+                    y={s.field.y}
+                  />
+                ) : null,
+              )
+            : null}
+          {s.markings.map((m, i) => (
+            <Path
+              key={i}
+              d={markingPath(m)}
+              fill={"fill" in m && m.fill ? paint.line : "none"}
+              stroke={paint.line}
+              strokeDasharray={m.dashed ? [0.6, 0.5] : undefined}
+              strokeWidth={0.12}
+            />
+          ))}
+          {content.zones
+            .filter((z) => !hidden.has(z.layerId))
+            .map((z) =>
+              z.shape === "rect" ? (
                 <Rect
-                  fill="none"
-                  height={e.kind === "goal" ? 3 : 1.6}
-                  stroke={EQUIPMENT_PAINT[e.kind]}
-                  strokeWidth={0.2}
-                  width={0.8}
-                  x={e.x - 0.4}
-                  y={e.y - (e.kind === "goal" ? 1.5 : 0.8)}
+                  key={z.id}
+                  fill={ZONE_PAINT[z.tone]}
+                  fillOpacity={0.25}
+                  height={z.h}
+                  stroke={ZONE_PAINT[z.tone]}
+                  strokeWidth={0.12}
+                  width={z.w}
+                  x={z.x}
+                  y={z.y}
                 />
               ) : (
-                <Polygon
-                  fill={EQUIPMENT_PAINT[e.kind]}
-                  points={`${e.x},${e.y - r * 0.6} ${e.x + r * 0.5},${e.y + r * 0.4} ${e.x - r * 0.5},${e.y + r * 0.4}`}
-                  stroke="#1a1a1a"
-                  strokeWidth={0.06}
+                <Ellipse
+                  key={z.id}
+                  cx={z.x + z.w / 2}
+                  cy={z.y + z.h / 2}
+                  fill={ZONE_PAINT[z.tone]}
+                  fillOpacity={0.25}
+                  rx={z.w / 2}
+                  ry={z.h / 2}
+                  stroke={ZONE_PAINT[z.tone]}
+                  strokeWidth={0.12}
                 />
-              )}
-            </G>
-          ))}
-        {arrows.map((a) => {
-          const ap = ARROW_PAINT[a.type];
-          const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
-          return (
-            <G key={a.id}>
-              <Polyline
-                fill="none"
-                points={pts.join(" ")}
-                stroke={ap.color}
-                strokeDasharray={ap.dash ?? undefined}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={ap.width}
-              />
-              <Polygon fill={ap.color} points={arrowHead(a.points, 0.9).join(" ")} />
-            </G>
-          );
-        })}
-        {content.notes
-          .filter((n) => !hidden.has(n.layerId))
-          .map((n) => (
-            <SvgText
-              key={n.id}
-              fill="#ffffff"
-              fontSize={r * 0.8}
-              fontWeight="600"
-              stroke="rgba(0,0,0,0.5)"
-              strokeWidth={0.05}
-              x={n.x}
-              y={n.y}
-            >
-              {n.text}
-            </SvgText>
-          ))}
-      </Svg>
+              ),
+            )}
+          {content.equipment
+            .filter((e) => !hidden.has(e.layerId))
+            .map((e) => (
+              <G key={e.id} rotation={e.rotation} origin={`${e.x}, ${e.y}`}>
+                {e.kind === "goal" || e.kind === "mini_goal" ? (
+                  <Rect
+                    fill="none"
+                    height={e.kind === "goal" ? 3 : 1.6}
+                    stroke={EQUIPMENT_PAINT[e.kind]}
+                    strokeWidth={0.2}
+                    width={0.8}
+                    x={e.x - 0.4}
+                    y={e.y - (e.kind === "goal" ? 1.5 : 0.8)}
+                  />
+                ) : (
+                  <Polygon
+                    fill={EQUIPMENT_PAINT[e.kind]}
+                    points={`${e.x},${e.y - r * 0.6} ${e.x + r * 0.5},${e.y + r * 0.4} ${e.x - r * 0.5},${e.y + r * 0.4}`}
+                    stroke="#1a1a1a"
+                    strokeWidth={0.06}
+                  />
+                )}
+              </G>
+            ))}
+          {arrows.map((a) => {
+            const ap = ARROW_PAINT[a.type];
+            const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
+            return (
+              <G key={a.id}>
+                <Polyline
+                  fill="none"
+                  points={pts.join(" ")}
+                  stroke={ap.color}
+                  strokeDasharray={ap.dash ?? undefined}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={ap.width}
+                />
+                <Polygon fill={ap.color} points={arrowHead(a.points, 0.9).join(" ")} />
+              </G>
+            );
+          })}
+          {content.notes
+            .filter((n) => !hidden.has(n.layerId))
+            .map((n) => (
+              <SvgText
+                key={n.id}
+                fill="#ffffff"
+                fontSize={r * 0.8}
+                fontWeight="600"
+                stroke="rgba(0,0,0,0.5)"
+                strokeWidth={0.05}
+                x={n.x}
+                y={n.y}
+              >
+                {n.text}
+              </SvgText>
+            ))}
+        </Svg>
+      )}
       {content.tokens
         .filter((t) => !hidden.has(t.layerId))
         .map((t) => (

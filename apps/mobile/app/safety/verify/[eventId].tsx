@@ -10,6 +10,7 @@ import { useState, type ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
+import { QrScanner } from "@/components/safety/qr-scanner";
 import { AUTH_STATE, RELATIONSHIP_LABELS, errorText, splitName } from "@/components/safety/labels";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -36,6 +37,7 @@ export default function VerifyPickupScreen() {
   const [personId, setPersonId] = useState<string | null>(null);
   const [description, setDescription] = useState("");
   const [result, setResult] = useState<VerifyPickupResult | null>(null);
+  const [scanning, setScanning] = useState(false);
 
   if (!q.data) return <ListSkeleton rows={3} />;
   const waiting = q.data.roster.filter((r) => !r.declined && !r.pickedUpBy && r.stage !== null);
@@ -137,10 +139,23 @@ export default function VerifyPickupScreen() {
                 {verify.isPending ? <ButtonSpinner /> : null}
                 <Button.Label className="font-body-semibold">Verify code</Button.Label>
               </Button>
-              <Button variant="tertiary" isDisabled accessibilityLabel="Scan QR code, coming soon">
-                <Icon as={QrCode} size={16} color="muted" />
-                <Button.Label className="font-body-semibold">Scan QR — coming soon</Button.Label>
+              <Button
+                variant="tertiary"
+                onPress={() => setScanning(true)}
+                accessibilityLabel="Scan the pickup QR code"
+              >
+                <Icon as={QrCode} size={16} />
+                <Button.Label className="font-body-semibold">Scan QR code</Button.Label>
               </Button>
+              <QrScanner
+                visible={scanning}
+                onClose={() => setScanning(false)}
+                onCode={(scanned) => {
+                  setScanning(false);
+                  setCode(scanned);
+                  submit({ kind: "code", code: scanned });
+                }}
+              />
             </View>
           ) : null}
 
@@ -281,7 +296,9 @@ function FilterRow({
       onPress={onPress}
       className={`flex-row items-center gap-3 px-4 py-3 ${selected ? "bg-surface-secondary" : ""}`}
     >
-      <View className={`size-5 items-center justify-center rounded-full border-2 ${selected ? "border-foreground" : "border-border"}`}>
+      <View
+        className={`size-5 items-center justify-center rounded-full border-2 ${selected ? "border-foreground" : "border-border"}`}
+      >
         {selected ? <View className="size-2.5 rounded-full bg-foreground" /> : null}
       </View>
       {children}

@@ -80,8 +80,20 @@ import { wearablesModule } from "./wearables";
 import { schedulingModule } from "./scheduling";
 import { notificationModule } from "./notifications";
 import { commerceModule } from "./commerce";
+import { financeModule } from "./finance";
 import { safetyModule } from "./safety";
+import { frontDeskModule } from "./front-desk";
+import { reportsModule } from "./reports";
+import { enrollmentModule } from "./enrollment";
+import { facilitiesModule } from "./facilities";
+import { personLinksModule } from "./person-links";
 import { studioModule } from "./studio";
+import { developmentModule } from "./development";
+import { competitionModule } from "./competition";
+import { messagingModule } from "./messaging";
+import { documentsModule } from "./documents";
+import { medicalModule } from "./medical";
+import type { InjuryStatusView } from "@academorix/domain";
 import { settingsModule } from "./settings";
 import { levelTerminology, tenancyModule } from "./tenancy";
 import { buildWorld, rsvpKey, type World } from "./world";
@@ -486,7 +498,13 @@ export function createFixtureClient(
   // Safety owns the ratio rules; scheduling asks through `RatioGuard`. Late-bound: the
   // safety module is built below (it needs the notification center).
   let ratioRules: () => readonly RatioRule[] = () => DEFAULT_RATIO_RULES;
+  // Facilities (built after commerce) hand scheduling their bookings + blocks. Late-bound.
+  let facilitySlots: NonNullable<Parameters<typeof schedulingModule>[0]["externalSlots"]> = () => ({
+    slots: [],
+    rosters: {},
+  });
   const sched = schedulingModule({
+    externalSlots: () => facilitySlots(),
     ratioGuard: safetyRatioGuard({
       rules: () => ratioRules(),
       ageGroupOf: (teamId) => world.teams.find((t) => t.id === teamId)?.ageGroup ?? null,
@@ -541,12 +559,15 @@ export function createFixtureClient(
   ratioRules = safety.ratioRules;
 
   // --- Coach Studio: boards, drills, session plans, lineups ------------------------
+  // Late-bound: the medical module (built further down) feeds Studio's injury status.
+  let medicalStatusOf: ((athleteId: string) => InjuryStatusView) | null = null;
   const studio = studioModule({
     world,
     now,
     currentUser,
     run,
     idempotent,
+    medicalStatus: (athleteId) => medicalStatusOf?.(athleteId) ?? null,
     teamRef,
     coachedTeamIds,
     childIds,
@@ -575,6 +596,17 @@ export function createFixtureClient(
     entities: settings.entities,
   });
 
+  // --- finance ops: expenses, payroll, P&L — posts into commerce's ONE ledger ------------
+  const finance = financeModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    ledger: { post: commerce.postLedger, txns: commerce.ledger, sync: commerce.syncLedger },
+  });
+
   // --- wearables: Footbar connections, sessions, load, suggestions, EPTS ------------
   const wearables = wearablesModule({
     world,
@@ -591,8 +623,160 @@ export function createFixtureClient(
     instantEpts: latency <= 0,
   });
 
+  // --- front desk (M9): reception, visitors, day passes, approvals inbox --------------
+  // Late-bound client: check-in, pickup, day-pass orders and decisions run through the
+  // owning modules' own methods (safety, commerce, athletes) and their rules.
+  const frontDesk = frontDeskModule({ world, now, currentUser, run, idempotent, recordAudit, client: () => client });
+
+  // --- reports & analytics: derived at read time from registers, the ledger, enrolments, leads ---
+  const reports = reportsModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    ledger: { txns: commerce.ledger, sync: commerce.syncLedger },
+    client: () => client,
+  });
+
+  // --- M4 enrollment & CRM: leads, trials, registrations, waitlists, offers ---------------
+  const enrollment = enrollmentModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    teamOr404,
+    branchName,
+    userName,
+    rosterIds,
+    childIds,
+    placement: m2.placement,
+    // Late-bound: accepting a registration goes through the real createAthlete.
+    createAthlete: (input) => client.createAthlete(input),
+  });
+
+  // --- M11 facilities & bookings: hours, pricing, sub-divisions, blocks, holds, hires ----
+  const facilities = facilitiesModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    schedule: sched.state,
+    rosterIds,
+    childIds,
+    selfAthleteId,
+    userName,
+    commerce: {
+      placeOrder: commerce.placeOrder,
+      cancelUnpaidOrder: commerce.cancelUnpaidOrder,
+      orderOf: (id) => commerce.orders().find((o) => o.id === id),
+    },
+  });
+  facilitySlots = facilities.scheduleSlots;
+
+  // --- Academorix ID: cross-academy person links (stand-in for a platform registry) ------
+  const personLinks = personLinksModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    active: tenancy.active,
+    userName,
+  });
+
+  // --- development (tests, pathways, scouting, awards) + competition (fixtures, standings) ---
+  // Late-bound client: promotions open a real transfer; trial invites create a CRM lead.
+  const development = developmentModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    teamRef,
+    teamOr404,
+    userName,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    activeEnrollments,
+    rosterIds,
+    attendanceRate,
+    client: () => client,
+  });
+  const competition = competitionModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    teamRef,
+    teamOr404,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    activeEnrollments,
+    rosterIds,
+    recordGalaTimes: development.recordGalaTimes,
+  });
+
+  // --- agent-care: messaging (M10), documents & e-signature, medical (M11) ------------------
+  // Late-bound client: reports go through safety's raiseConcern, verification through M2.
+  const messaging = messagingModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    emit: notify.emit,
+    userName,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    rosterIds,
+    client: () => client,
+  });
+  const documents = documentsModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    emit: notify.emit,
+    userName,
+    childIds,
+    client: () => client,
+  });
+  const medical = medicalModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    userName,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    rosterIds,
+    safety,
+  });
+  medicalStatusOf = medical.statusOf;
+
   const client: AcademorixClient & { world: World } = {
     world,
+    ...development.methods,
+    ...competition.methods,
     ...m2.methods,
     ...sched.methods,
     ...notify.methods,
@@ -601,8 +785,17 @@ export function createFixtureClient(
     ...tenancy.methods,
     ...settings.methods,
     ...commerce.methods,
+    ...finance.methods,
     ...wearables.methods,
     ...audit.methods,
+    ...frontDesk.methods,
+    ...enrollment.methods,
+    ...facilities.methods,
+    ...personLinks.methods,
+    ...reports.methods,
+    ...messaging.methods,
+    ...documents.methods,
+    ...medical.methods,
 
     // --- archive: the console's only "delete" (see ../archive.ts) --------------------
     async archiveRecords({ idempotencyKey, resource, ids, reason }) {

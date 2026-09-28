@@ -57,6 +57,146 @@ export const ID_PREFIX = {
   sessionPlan: "spl",
   /** Coach Studio: a match-day lineup + bench. */
   lineup: "lnp",
+  /** Facilities: a booking of a space — an internal hold or an external hire. */
+  facilityBooking: "fbk",
+  /** Facilities: a blackout date range or maintenance window on a space. */
+  facilityBlock: "fbl",
+  /** Academorix ID: a cross-academy link request / consented share on a person. */
+  personLink: "plk",
+  /** Development: a performance-test session (a battery run for a team, results in bulk). */
+  testSession: "tss",
+  /** Development: one recorded performance-test result. */
+  testResult: "tsr",
+  /** Development: a pathway (grassroots → development → elite squad). */
+  pathway: "pwy",
+  /** Development: a restricted scouting note. */
+  scoutingNote: "sct",
+  /** Development: an external prospect on a watch list. */
+  prospect: "psp",
+  /** Development: a watch list. */
+  watchList: "wtl",
+  /** Development: an award / certificate template. */
+  awardTemplate: "awt",
+  /** Development: an award issued to an athlete. */
+  award: "awd",
+  /** Competition: a league, cup, gala or tournament. */
+  competition: "cmp",
+  /** Competition: a team / club entered in a competition (ours or external). */
+  competitionEntry: "cen",
+  /** Competition: one fixture (a match, a tie, a gala session). */
+  fixture: "fxt",
+  /** IAM: an access grant (a role or one permission on a scope path). */
+  grant: "grt",
+  /** Audit: one event on a tenant's hash chain. */
+  auditEvent: "aud",
+  /** Identity: a user's membership of an academy (tenant). */
+  tenantMember: "tmb",
+  /** Messaging (M10): a conversation thread (direct or a team / group broadcast). */
+  thread: "thr",
+  /** Messaging (M10): one message in a thread. */
+  message: "msg",
+  /** Documents: an uploaded file slot (local object URL until object storage exists). */
+  file: "fil",
+  /** Documents: a waiver / consent form template in the template library. */
+  documentTemplate: "dtp",
+  /** Documents: a request for a guardian's e-signature on a template. */
+  signatureRequest: "sgr",
+  /** Medical (M11): a pre-participation or return-to-play clearance. */
+  clearance: "mcl",
+  /** Medical (M11): an injury on the medical record (open until return-to-play clearance). */
+  injury: "inj",
+  // --- money services (agent-be-money): prefixes match the commerce / finance id types ---
+  /** Commerce: an order (one checkout). */
+  order: "ord",
+  /** Commerce: one line of an order. */
+  orderLine: "oln",
+  /** Commerce: a refund (to card or wallet). */
+  refund: "rfd",
+  /** Commerce: a kit return. */
+  return: "rtn",
+  /** Commerce: a card dispute (chargeback). */
+  dispute: "dsp",
+  /** Commerce: a resolution case. */
+  case: "cas",
+  /** Commerce: one balanced ledger transaction. */
+  ledgerTxn: "ltx",
+  /** Commerce: a lot of wallet credit (with its expiry). */
+  creditGrant: "wcg",
+  /** Commerce: a discount / promo code. */
+  discount: "dsc",
+  /** Commerce: an instalment plan. */
+  paymentPlan: "ipl",
+  /** Commerce: a tax credit note. */
+  creditNote: "crn",
+  /** Commerce: a catalogue product. */
+  product: "prd",
+  /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
+  paymentMethod: "pmt",
+  /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
+  paymentIntent: "pit",
+  /** Finance: an expense or reimbursement claim. */
+  expense: "exp",
+  /** Finance: an expense category. */
+  expenseCategory: "exc",
+  /** Finance: a vendor (payee). */
+  vendor: "ven",
+  /** Finance: a staff pay profile. */
+  payProfile: "ppf",
+  /** Finance: a monthly pay run. */
+  payRun: "prn",
+  /** Notifications: a registered push device (Expo push token). */
+  pushDevice: "pdv",
+  /** Front desk (M9): one visitor-log entry (name redacted after retention). */
+  visitor: "vis",
+  /** Front desk (M9): a day pass sold at the desk. */
+  dayPass: "dps",
+  /** Front desk (M9): a venue that sells day passes (daily capacity + price). */
+  dayPassVenue: "dpv",
+  /** Front desk (M9): an interim approval request (playing-up, discount, leave). */
+  approvalRequest: "apr",
+  /** Front desk (M9): an Arrived / Checked in stage recorded at the desk. */
+  deskArrival: "dar",
+  // --- people service (agent-be-people): M4 prefixes match enrollment/ids.ts ---
+  /** Enrollment & CRM: a lead in the acquisition pipeline. */
+  lead: "led",
+  /** Enrollment & CRM: one note / call / stage change on a lead. */
+  leadActivity: "lac",
+  /** Enrollment & CRM: a registration request (family app, public link, front desk). */
+  registration: "rgn",
+  /** Enrollment & CRM: a place in a team's waitlist queue. */
+  waitlistEntry: "wle",
+  /** Enrollment & CRM: a place offer with an acceptance deadline. */
+  offer: "ofr",
+  /** Enrollment & CRM: a child booked onto a trial session. */
+  trialBooking: "tbk",
+  /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
+  athleteStatusChange: "asc",
+  // --- growth services (agent-be-growth) ---
+  /** Development: one saved player-card assessment (the card's history per season). */
+  assessment: "asm",
+  /** Reports: a saved report (filters + breakdown). */
+  savedReport: "srp",
+  /** Reports: an e-mailed report schedule. */
+  reportSchedule: "rsc",
+  // --- care services (agent-be-care): safety ---
+  /** Safety: a person a guardian authorises to collect their child. */
+  pickupAuthorisation: "pka",
+  /** Safety: a one-time pickup code (only its hash is stored). */
+  pickupCode: "pkc",
+  /** Safety: a recorded release or block at the gate (append-only). */
+  pickupEvent: "pke",
+  /** Safety: one consent decision (append-only history). */
+  consentEntry: "cns",
+  /** Safety: a staff credential (background check, licence, first aid …). */
+  credential: "crd",
+  /** Safety: an incident / injury report. */
+  incident: "inc",
+  /** Safety: a safeguarding case (restricted to the DSL rota). */
+  safeguardingCase: "sgc",
+  /** Safety: an emergency broadcast with a roll-call. */
+  emergencyBroadcast: "emb",
+  /** Safety: one "who viewed my child's data" entry. */
+  accessLogEntry: "alg",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

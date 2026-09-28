@@ -23,6 +23,7 @@ export const NOTIFICATION_CATEGORIES = [
   "progress",
   "payments",
   "announcements",
+  "documents",
   "messages",
   "safeguarding",
   "account",
@@ -73,6 +74,11 @@ export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
   announcements: {
     label: "Announcements",
     description: "News from the academy and your coaches",
+    mandatory: false,
+  },
+  documents: {
+    label: "Documents & forms",
+    description: "Expiring documents, returned uploads and forms to sign",
     mandatory: false,
   },
   messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
@@ -154,7 +160,12 @@ export interface NotificationPayloads {
     // commerce (agent-commerce) — additive
     refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
     refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
-    wallet_credit_added: { grantId: string; amountMinor: number; currency: string; expiresOn?: string };
+    wallet_credit_added: {
+      grantId: string;
+      amountMinor: number;
+      currency: string;
+      expiresOn?: string;
+    };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
     case_updated: { caseId: string; status: string };
@@ -162,6 +173,22 @@ export interface NotificationPayloads {
   };
   announcements: {
     announcement: { announcementId: string };
+    /** Enrollment (agent-be-money, from people.offer-changed): a place offer to accept by a deadline. */
+    place_offer: { offerId: string; teamName: string; status: string; expiresAt: Iso };
+  };
+  /** Documents & forms (agent-care) — its own category so muting announcements never mutes these. */
+  documents: {
+    /** A child's document expires in N days (30 / 14 / 7 / 0). */
+    document_expiring: {
+      documentId: string;
+      athleteId: string;
+      expiresOn: string;
+      threshold: number;
+    };
+    /** Staff returned a document — a new copy is needed. */
+    document_rejected: { documentId: string; athleteId: string };
+    /** A waiver / consent form is waiting for the guardian's signature. */
+    signature_requested: { requestId: string; athleteId: string };
   };
   messages: {
     message: { threadId: string; fromName: string };
@@ -304,6 +331,7 @@ export function defaultMatrix(): ChannelMatrix {
     progress: on(true, false),
     payments: on(true, true),
     announcements: on(true, true),
+    documents: on(true, true),
     messages: on(true, false),
     safeguarding: on(true, true),
     account: on(true, true),
@@ -358,7 +386,12 @@ const clockFormats = new Map<string, Intl.DateTimeFormat>();
 function clockFormat(timeZone: string): Intl.DateTimeFormat {
   let f = clockFormats.get(timeZone);
   if (!f) {
-    f = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    f = new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
     clockFormats.set(timeZone, f);
   }
   return f;
@@ -663,12 +696,30 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "payments.refund_requested": () => ({ mobile: "/orders", console: "/refunds" }),
   "payments.refund_decided": () => ({ mobile: "/wallet", console: "/refunds" }),
   "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
-  "payments.order_updated": (d) => ({ mobile: `/orders/${s(d.orderId)}`, console: `/orders/${s(d.orderId)}` }),
+  "payments.order_updated": (d) => ({
+    mobile: `/orders/${s(d.orderId)}`,
+    console: `/orders/${s(d.orderId)}`,
+  }),
   "payments.return_updated": (d) => ({ mobile: `/orders/${s(d.orderId)}`, console: "/returns" }),
-  "payments.case_updated": (d) => ({ mobile: `/cases/${s(d.caseId)}`, console: `/cases/${s(d.caseId)}` }),
+  "payments.case_updated": (d) => ({
+    mobile: `/cases/${s(d.caseId)}`,
+    console: `/cases/${s(d.caseId)}`,
+  }),
   "payments.dispute_opened": () => ({ mobile: "/notifications", console: "/disputes" }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
-  "messages.message": () => ({ mobile: "/notifications", console: "/messages" }),
+  "messages.message": (d) => ({
+    mobile: `/messages/${s(d.threadId)}`,
+    console: `/messages?thread=${s(d.threadId)}`,
+  }),
+  "documents.document_expiring": () => ({
+    mobile: "/documents",
+    console: "/documents?tab=expiring",
+  }),
+  "documents.document_rejected": () => ({ mobile: "/documents", console: "/documents" }),
+  "documents.signature_requested": (d) => ({
+    mobile: `/documents/sign/${s(d.requestId)}`,
+    console: "/documents?tab=signatures",
+  }),
   "safeguarding.pickup_notice": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/safety`,

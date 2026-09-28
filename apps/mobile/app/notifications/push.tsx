@@ -3,7 +3,13 @@ import { useRegisterPushDevice } from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button, useToast } from "heroui-native";
-import { BellRing, CalendarClock, CreditCard, ShieldCheck, type LucideIcon } from "lucide-react-native";
+import {
+  BellRing,
+  CalendarClock,
+  CreditCard,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
@@ -13,9 +19,17 @@ import { Title } from "@/components/ui/typography";
 import { dismissPrimer, push } from "@/lib/push";
 
 const REASONS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: CalendarClock, title: "Schedule changes", body: "Moved or cancelled sessions, the moment they happen." },
+  {
+    icon: CalendarClock,
+    title: "Schedule changes",
+    body: "Moved or cancelled sessions, the moment they happen.",
+  },
   { icon: ShieldCheck, title: "Safety notices", body: "Pickup confirmations and welfare updates." },
-  { icon: CreditCard, title: "Payments", body: "Reminders before something is due — never marketing unless you opt in." },
+  {
+    icon: CreditCard,
+    title: "Payments",
+    body: "Reminders before something is due — never marketing unless you opt in.",
+  },
 ];
 
 /**
@@ -35,6 +49,8 @@ export default function PushPrimer() {
       if (permission === "granted") {
         const token = await push.getToken();
         if (token) await register.mutateAsync({ platform: push.platform, token });
+        // No push server yet (no APNs key): a local notification confirms the permission works.
+        void push.sendTestNotification({ delaySeconds: 2 });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         toast.show({ variant: "success", label: "Push notifications are on" });
         router.back();
@@ -42,12 +58,18 @@ export default function PushPrimer() {
         toast.show({ label: "You can turn them on later in your phone's Settings." });
         router.back();
       } else {
-        toast.show({ label: "Push arrives with the next app update. You'll still see everything in your inbox." });
+        toast.show({
+          label:
+            "Push arrives with the next app update. You'll still see everything in your inbox.",
+        });
         router.back();
       }
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: isApiError(e) ? e.message : "Couldn't turn on push. Try again." });
+      toast.show({
+        variant: "danger",
+        label: isApiError(e) ? e.message : "Couldn't turn on push. Try again.",
+      });
     } finally {
       setBusy(false);
     }
@@ -67,7 +89,12 @@ export default function PushPrimer() {
 
       <View className="gap-4">
         {REASONS.map((r) => (
-          <View key={r.title} className="flex-row gap-3" accessible accessibilityLabel={`${r.title}. ${r.body}`}>
+          <View
+            key={r.title}
+            className="flex-row gap-3"
+            accessible
+            accessibilityLabel={`${r.title}. ${r.body}`}
+          >
             <Icon as={r.icon} size={22} color="muted" />
             <View className="flex-1">
               <Text className="font-body-semibold text-base text-foreground">{r.title}</Text>
@@ -78,7 +105,12 @@ export default function PushPrimer() {
       </View>
 
       <View className="gap-2">
-        <Button size="lg" isDisabled={busy} onPress={() => void turnOn()} accessibilityLabel="Turn on notifications">
+        <Button
+          size="lg"
+          isDisabled={busy}
+          onPress={() => void turnOn()}
+          accessibilityLabel="Turn on notifications"
+        >
           {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">Turn on notifications</Button.Label>
         </Button>

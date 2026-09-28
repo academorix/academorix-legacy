@@ -13,6 +13,7 @@ import { paymentMethodLabel } from "@/components/family/money";
 import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { confirmWithBiometrics } from "@/lib/biometrics";
 
 /**
  * F6 — choose a saved method and pay (payer only; the server re-checks D5).
@@ -41,13 +42,25 @@ export default function PayInvoice() {
 
   const submit = async () => {
     if (!method) return;
+    // Face ID (or the passcode) before money moves — skipped only when the person turned it off.
+    const auth = await confirmWithBiometrics("payment", `Confirm payment of ${amount}`);
+    if (!auth.ok) {
+      if (auth.reason !== "cancelled")
+        toast.show({
+          variant: "danger",
+          label: "Couldn't confirm it's you",
+          description: "Try again, or use your passcode.",
+        });
+      return;
+    }
     try {
       await pay.mutateAsync({ invoiceId: inv.id, paymentMethodId: method.id });
       track("invoice_paid", {
         invoice_id: inv.id,
         currency: inv.amountDue.currency,
         amount_minor: inv.amountDue.amountMinor,
-        method: method.brand === "apple_pay" || method.brand === "google_pay" ? method.brand : "card",
+        method:
+          method.brand === "apple_pay" || method.brand === "google_pay" ? method.brand : "card",
       });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({

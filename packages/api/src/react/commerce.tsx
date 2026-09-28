@@ -73,6 +73,7 @@ const MONEY_ROOTS = [
   "family",
   "admin",
   "notifications",
+  "finance",
 ] as const;
 
 /** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
@@ -264,6 +265,8 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
 // --- console writes -----------------------------------------------------------------------------
 export const useCreateOrder = () => useCommerceWrite("createOrder");
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
+/** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */
+export const useRecordDeskPayment = () => useCommerceWrite("recordDeskPayment");
 export const useIssueRefund = () => useCommerceWrite("issueRefund");
 export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
 export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");

@@ -5,21 +5,53 @@ import {
   debugAdapter,
   normalizePath,
 } from "@academorix/analytics";
-import { AnalyticsProvider, posthogNativeAdapter, useTrackScreen } from "@academorix/analytics/native";
-import { usePathname } from "expo-router";
-import type { ReactNode } from "react";
+import {
+  AnalyticsProvider,
+  posthogNativeAdapter,
+  useConsent,
+  useTrackScreen,
+} from "@academorix/analytics/native";
+import { router, usePathname } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import PostHog from "posthog-react-native";
+import { useEffect, useRef, type ReactNode } from "react";
 
 /*
- * App analytics. PostHog RN needs native modules this build doesn't ship yet, so its adapter
- * has no client (a no-op) and events go to the local debug adapter. When the SDK lands, pass
- * `new PostHog(process.env.EXPO_PUBLIC_POSTHOG_KEY)` as `client` (env NAME only; a human sets
- * the value) and add a native consent sheet — until then consent stays unset, so nothing
- * could leave the device anyway.
+ * App analytics. PostHog RN is created only when `EXPO_PUBLIC_POSTHOG_KEY` is set (env NAME only;
+ * a human sets the value), starts opted OUT (`defaultOptIn: false`) and is driven by the consent
+ * store — the adapter opts it in only after the person says yes on the native consent sheet
+ * (`app/consent.tsx`). Autocapture and lifecycle events are off; our catalog + `sanitizeProps`
+ * decide what leaves the phone. The choice is remembered in SecureStore.
  */
+const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? "";
+const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST || "https://eu.i.posthog.com";
+
+const posthog = POSTHOG_KEY
+  ? new PostHog(POSTHOG_KEY, {
+      host: POSTHOG_HOST,
+      defaultOptIn: false,
+      captureAppLifecycleEvents: false,
+      enableSessionReplay: false,
+    })
+  : null;
+
+/** Whether a PostHog project is configured in this build (the consent sheet says so). */
+export const analyticsProviderConfigured = posthog !== null;
+
+const CONSENT_KEY = "academorix.consent";
+
 export const analytics = createAnalytics({
   catalog: ACADEMORIX_EVENTS,
-  adapters: [posthogNativeAdapter(), debugAdapter({ silent: !__DEV__ })],
-  consent: createConsentStore(),
+  adapters: [posthogNativeAdapter({ client: posthog }), debugAdapter({ silent: !__DEV__ })],
+  consent: createConsentStore({
+    storage: {
+      get: () => SecureStore.getItem(CONSENT_KEY),
+      set: (v) => {
+        if (v === null) void SecureStore.deleteItemAsync(CONSENT_KEY).catch(() => undefined);
+        else SecureStore.setItem(CONSENT_KEY, v);
+      },
+    },
+  }),
   context: { surface: "mobile" },
 });
 
@@ -31,10 +63,27 @@ function ScreenViews() {
   return null;
 }
 
+/** Asks once, after sign-in, when a PostHog project is configured and nothing was chosen yet. */
+function ConsentPrompt() {
+  const pathname = usePathname();
+  const { state } = useConsent();
+  const asked = useRef(false);
+  const signedInArea = pathname !== "/" && pathname !== "/sign-in";
+  useEffect(() => {
+    if (!analyticsProviderConfigured || asked.current || state.status !== "unset" || !signedInArea)
+      return;
+    asked.current = true;
+    const t = setTimeout(() => router.push("/consent"), 800);
+    return () => clearTimeout(t);
+  }, [state.status, signedInArea]);
+  return null;
+}
+
 export function AppAnalytics({ children }: { children: ReactNode }) {
   return (
     <AnalyticsProvider analytics={analytics}>
       <ScreenViews />
+      <ConsentPrompt />
       {children}
     </AnalyticsProvider>
   );

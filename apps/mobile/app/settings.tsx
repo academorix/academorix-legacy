@@ -2,7 +2,7 @@ import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
 import Constants from "expo-constants";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { ListGroup } from "heroui-native";
+import { ListGroup, Switch } from "heroui-native";
 import { Segment } from "heroui-native-pro";
 import { Platform, Text, View } from "react-native";
 import { useUniwind } from "uniwind";
@@ -11,6 +11,8 @@ import { Pill } from "@/components/ui/pill";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { setAppearance, type Appearance } from "@/lib/appearance";
+import { biometricGate } from "@/lib/identity";
+import { biometricName, setBiometricPref, useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 
 export default function Settings() {
@@ -25,6 +27,21 @@ export default function Settings() {
       : Constants.expoConfig?.android?.versionCode?.toString();
   // QA pseudo-locales (accented / RTL English) only in development builds.
   const languages = ACADEMORIX_LOCALES.list({ includeQa: __DEV__ });
+  const { prefs, kind } = useBiometrics();
+  const faceId = biometricName(kind);
+  const canUseBiometrics = kind !== null && kind !== "none";
+  // Turning a lock on proves the person can pass it first, so nobody locks themselves out.
+  const toggleBiometric = async (key: "unlock" | "payments", on: boolean) => {
+    if (on) {
+      const r = await biometricGate.authenticate({
+        reason: "sensitive",
+        prompt: `Turn on ${faceId}`,
+      });
+      if (!r.ok) return;
+    }
+    void Haptics.selectionAsync();
+    await setBiometricPref(key, on);
+  };
 
   return (
     <Screen contentClassName="gap-8">
@@ -80,6 +97,65 @@ export default function Settings() {
               <ListGroup.ItemTitle className="font-body-semibold">
                 {t("mobile.settings.inbox")}
               </ListGroup.ItemTitle>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      </View>
+
+      <View className="gap-3">
+        <Eyebrow className="px-1">Security & privacy</Eyebrow>
+        <ListGroup className="rounded-md">
+          <ListGroup.Item accessible={false}>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                Unlock with {faceId}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {canUseBiometrics
+                  ? "Ask for it when you come back to the app."
+                  : "Set up Face ID or a passcode on this phone first."}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix>
+              <Switch
+                isDisabled={!canUseBiometrics || !prefs}
+                isSelected={!!prefs?.unlock}
+                onSelectedChange={(on) => void toggleBiometric("unlock", on)}
+                accessibilityLabel={`Unlock with ${faceId}`}
+              />
+            </ListGroup.ItemSuffix>
+          </ListGroup.Item>
+          <ListGroup.Item accessible={false}>
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                Confirm payments with {faceId}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                Checked every time before money leaves your account.
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix>
+              <Switch
+                isDisabled={!canUseBiometrics || !prefs}
+                isSelected={canUseBiometrics && !!prefs?.payments}
+                onSelectedChange={(on) => void toggleBiometric("payments", on)}
+                accessibilityLabel={`Confirm payments with ${faceId}`}
+              />
+            </ListGroup.ItemSuffix>
+          </ListGroup.Item>
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel="Privacy choices"
+            onPress={() => router.push("/consent")}
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                Privacy choices
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                Anonymous usage data
+              </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix />
           </ListGroup.Item>

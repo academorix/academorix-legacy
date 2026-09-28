@@ -22,8 +22,8 @@ import {
 import { identity, magicLinkOutbox } from "./identity";
 
 /**
- * Console (web dashboard) session, through `@academorix/identity` (fixture adapter today, Better
- * Auth cookie session later). The fixture token lives in localStorage so a reload keeps you
+ * Console (web dashboard) session, through `@academorix/identity` (fixture adapter by default,
+ * Better Auth cookie session with `VITE_API_MODE=http`). The fixture token lives in localStorage so a reload keeps you
  * signed in — with the in-memory fixture the data itself resets on reload, which is expected.
  * Only accounts whose `Me.consoleRole` is set may stay signed in here (`refuseOnConsole`);
  * families and coaches are sent to the mobile app. The server's answer is the authority: every
@@ -54,35 +54,38 @@ const SessionContext = createContext<ConsoleSession | null>(null);
 export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const api = useApi();
   const qc = useQueryClient();
-  // undefined = storage not read yet (first client render)
-  const [token, setToken] = useState<string | null | undefined>(undefined);
+  // Signed in = the identity client has a session. Not "has a token": with Better Auth's
+  // cookie session (VITE_API_MODE=http) the token is always null — the page never sees it.
+  // undefined = not checked yet (first client render).
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
 
   useEffect(() => {
     let live = true;
     identity
       .session()
-      .then((s) => live && setToken(s?.token ?? null))
-      .catch(() => live && setToken(null));
+      .then((s) => live && setSignedIn(s !== null))
+      .catch(() => live && setSignedIn(false));
     return () => {
       live = false;
     };
   }, []);
 
-  const meQuery = useMe(Boolean(token));
+  const meQuery = useMe(signedIn === true);
 
   const clear = useCallback(() => {
     void identity.signOut().catch(() => undefined);
-    setToken(null);
+    void api.signOut().catch(() => undefined);
+    setSignedIn(false);
     qc.removeQueries({ queryKey: queryKeys.me });
-  }, [qc]);
+  }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
   const me = meQuery.data ?? null;
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
   const notConsole = me !== null && !me.consoleRole;
   useEffect(() => {
-    if (token && (unauthenticated || notConsole)) clear();
-  }, [token, unauthenticated, notConsole, clear]);
+    if (signedIn && (unauthenticated || notConsole)) clear();
+  }, [signedIn, unauthenticated, notConsole, clear]);
 
   const signIn = useCallback(
     async (input: ConsoleSignIn): Promise<SignInResult> => {
@@ -99,11 +102,12 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
           refuseOnConsole(Boolean(who.consoleRole));
         } catch {
           await identity.signOut();
+          await api.signOut(); // http mode: drop the fixture shadow for this person too
           return { ok: false, reason: "no_console", name: who.user.firstName };
         }
         qc.clear();
         qc.setQueryData(queryKeys.me, who);
-        setToken(outcome.session.token);
+        setSignedIn(true);
         return { ok: true };
       } catch (e) {
         if (isIdentityError(e, "invalid_credentials"))
@@ -129,9 +133,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   }, [clear, qc]);
 
   const status: ConsoleStatus =
-    token === undefined
+    signedIn === undefined
       ? "loading"
-      : token === null
+      : !signedIn
         ? "signed_out"
         : me?.consoleRole
           ? "ready"

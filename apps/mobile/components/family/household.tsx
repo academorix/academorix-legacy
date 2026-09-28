@@ -14,6 +14,8 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 
+import { FamilyServices } from "./family-services";
+
 const RELATIONSHIP: Record<Relationship, string> = {
   mother: "Mother",
   father: "Father",
@@ -42,6 +44,7 @@ export function Household() {
       <Section title="Guardians" pictogram="guardian">
         <Guardians guardians={family.data?.guardians ?? []} single={children.length === 1} />
       </Section>
+      <FamilyServices />
     </View>
   );
 }

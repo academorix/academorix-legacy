@@ -14,14 +14,14 @@ Legend: ✅ done and verified · 🟡 built on fixtures / partially verified · 
 
 | Surface                        | Stack                                                                  | State   | Honest summary                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mobile** (`apps/mobile`)     | Expo SDK 57, HeroUI Native (+Pro), Uniwind Pro, Expo Router NativeTabs | 🟡      | Feature-rich on **fixtures**. Three role-aware personas, about 90 screens. It runs on the iPhone 17 Pro simulator dev build. Not yet built:<br>• a real backend and real auth;<br>• the native modules camera, push, calendar, Stripe, Skia and view-shot;<br>• EAS builds and store listings;<br>• Arabic/RTL;<br>• offline sync.                                                                                                        |
+| **Mobile** (`apps/mobile`)     | Expo SDK 57, HeroUI Native (+Pro), Uniwind Pro, Expo Router NativeTabs | 🟡      | Feature-rich on **fixtures**. Three role-aware personas, about 90 screens. It runs on the iPhone 17 Pro simulator dev build. Not yet built:<br>• a real backend and real auth;<br>• a push server (APNs key), storage uploads and the Stripe SetupIntent endpoint (the native modules themselves are in the build);<br>• EAS builds and store listings;<br>• Arabic/RTL;<br>• offline sync.                                                                                                        |
 | **Console** (`apps/console`)   | Vite + React Router 7 + Refine + HeroUI Pro, PWA                       | 🟡      | About 145 components. Refine runs on our fixture data provider. It has:<br>• the drawer system and stepped create flows;<br>• Shopify-style settings;<br>• every module's pages.<br><br>It's partly clicked through as owner and front desk. The ~1 MB UI chunk needs splitting. There's no real auth, no deploy and no Tauri shell.                                                                                                      |
 | **Landing** (`apps/web`)       | Next 16 + Sanity (next-sanity 13), OG/JSON-LD                          | 🟡      | Its 71 pages build and read **live Sanity content** (42 docs published), with a local fallback. `/ar` (RTL, Arabic fonts, hreflang) and the three form endpoints landed 2026-09-28. Not yet done:<br>• Arabic body copy (headings only; pages show "translation pending");<br>• the `ResendApiKey` secret on the deployment;<br>• analytics and consent;<br>• the revalidate webhook;<br>• the deploy;<br>• the rename to `apps/landing`. |
 | **Studio** (`apps/studio`)     | Sanity Studio **v6.16** (upgraded 2026-09-28)                          | 🟡      | It has 7 document types and 62 section types, EN/AR, Presentation and typegen, and it runs locally. It is **not deployed**, because `sanity deploy` hasn't been run. Upgraded to Sanity v6 on 2026-09-28; the translation-link data migration 🔒 is a human step (studio README).                                                                                                                                                         |
 | **Domain** (`packages/domain`) | TypeScript, zod, rrule                                                 | ✅      | 328 tests. It holds the rules for every module: athletes, scopes, scheduling, safety, notifications, commerce ledger, player cards, studio, wearables.                                                                                                                                                                                                                                                                                    |
 | **API** (`packages/api`)       | Client contract + **fixture adapter** + React Query hooks              | 🟡      | 170 tests. The contract is complete for the fixture world. There is **no real transport**: no Encore client, HTTP adapter or auth headers.                                                                                                                                                                                                                                                                                                |
 | **Other packages**             | `brand`, `tenancy`, `footbar`, `emails`                                | ✅ / 🟡 | The tenancy package (10 tests), Footbar client (33) and React Email (9) are done. `forms` (19 tests) and `analytics` (23 tests) landed 2026-09-28; `iam`, `identity`, `audit` and `i18n` are in progress.                                                                                                                                                                                                                                 |
-| **Backend**                    | none                                                                   | ⬜      | Everything above runs on fixtures. This is the biggest remaining block.                                                                                                                                                                                                                                                                                                                                                                   |
+| **Backend** (`services/`)     | Encore.ts + MikroORM 6 + Postgres (RLS ENABLE + FORCE), Better Auth       | 🟡      | **Foundation built 2026-09-28** (2C-1): one Encore app with `tenancy`, `identity` (Better Auth + the single authHandler), `iam` (grants + cache + `check`) and `audit` (hash chain, fed by `audit-recorded`); `@academorix/db` (UUIDv7 + public ids, `withTenant` / `withScope`, `scopePredicate`, RLS template). 53 `encore test` tests: isolation per service, RLS/drift per service, EXPLAIN (BitmapOr over GiST), dev seed. `encore run` + `seed:dev` load Elite + Ace locally. Not yet: the product modules (2C-2), the HTTP client swap (2C-3), deploy + `BetterAuthSecret` 🔒. |
 | **Repo hygiene**               | pnpm + Turbo                                                           | ⬜      | Missing:<br>• **Git commits:** there are none at all.<br>• **Lint/format:** no oxlint, oxfmt, lefthook or changesets.<br>• **CI:** none.<br>• **Remote:** none.<br><br>`verify` is typecheck + test only.                                                                                                                                                                                                                                 |
 
 ---
@@ -52,7 +52,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 | `packages/identity` (`@academorix/identity`)  | Better Auth **client** factories (web + Expo) and session types. It also covers:<br>• the sign-in flows (identifier-first, passkey, magic link, 2FA challenge);<br>• the mobile secure-store session plus Face ID unlock / payment re-auth (`expo-local-authentication`);<br>• the account-switch hook and the rule that a console-only staff account is refused on mobile.                                                                               | web, native |
 | `packages/iam` (`@academorix/iam`)            | The typed **permission catalog** (`athletes.create`, `invoices.refund`, `wallet.adjust`, …), `defineRole()`, and **grants on scope paths**. It also has:<br>• a Zanzibar-shaped `check(subject, relation, object)` pure evaluator;<br>• `resolvePermissions(grants, scopePath)`;<br>• the Refine `accessControlProvider` adapter and `useCan`.<br><br>It replaces the hand-written `refine/access-control.ts` and the role constants spread across `api`. | shared      |
 | `packages/audit` (`@academorix/audit`)        | The audit event schema (actor, on-behalf-of, tenant, scope, action, target, before/after diff, reason, request id, IP/UA hash) and **PII redaction rules**. It also has:<br>• a hash chain for tamper evidence;<br>• the query model;<br>• the console `AuditLogViewer` + per-record `HistoryTab`;<br>• the "who viewed my child's data" projection (safety already has the shape).                                                                       | shared      |
-| Backend `identity` / `iam` / `audit` services | Better Auth server and a single auth handler that turns a request into `AuthData`, alongside:<br>• the grants store + cache;<br>• an append-only audit table (RLS, `FORCE`), fed by an event from every write.<br><br>Secrets: `BetterAuthSecret`, `GoogleClientSecret`, `AppleClientSecret`, `MicrosoftClientSecret`, `ResendApiKey`. Values are set by a human.                                                                                         | backend     |
+| Backend `identity` / `iam` / `audit` services ✅ built (`services/`, 2026-09-28; see `services/README.md`) | Better Auth server and a single auth handler that turns a request into `AuthData`, alongside:<br>• the grants store + cache;<br>• an append-only audit table (RLS, `FORCE`), fed by an event from every write.<br><br>Secrets: `BetterAuthSecret`, `GoogleClientSecret`, `AppleClientSecret`, `MicrosoftClientSecret`, `ResendApiKey`. Values are set by a human.                                                                                         | backend     |
 
 ---
 
@@ -64,20 +64,22 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
   - Bearer/JWT on requests; token refresh.
   - Idempotency keys already exist.
   - Error mapping.
-- **Native modules: one dev-build rebuild** ⬜
-  - `expo-camera`: pickup QR scan.
-  - `expo-image-picker` + upload: pickup photos, documents.
-  - `expo-notifications`: the real `PushAdapter`.
-  - `expo-calendar`: "Add to calendar".
-  - `react-native-view-shot`: share the player card as an image.
-  - `@stripe/stripe-react-native`: card sheet, Apple/Google Pay.
-  - `@shopify/react-native-skia`: board renderer.
-  - `expo-local-authentication`: Face ID.
-  - `expo-web-browser`: Footbar OAuth.
+- **Native modules: one dev-build rebuild** ✅ (agent-native, 2026-09-28) — built on the iPhone 17 Pro:
+  - `expo-camera`: pickup QR scan (verify screen) + QR on the family's code sheet ✅
+  - `expo-image-picker`: pickup-person photo + document scan, kept locally until storage exists ✅
+  - `expo-notifications`: the real `PushAdapter` + a local test notification (no APNs key) ✅
+  - `expo-calendar`: "Add to calendar" on upcoming events (write-only access) ✅
+  - `react-native-view-shot`: player card shared as an image (iOS; Android text until `expo-sharing`) ✅
+  - `@stripe/stripe-react-native`: test-mode card field when `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` is a `pk_test_` key, else the demo stub; PaymentSheet waits on a SetupIntent endpoint 🟡
+  - `@shopify/react-native-skia`: board field renderer, SVG fallback kept ✅
+  - `expo-local-authentication`: Face ID unlock (opt-in) + payment re-auth ✅
+  - `expo-web-browser`: Footbar OAuth in an ephemeral auth session ✅
+  - `expo-updates`: self-restart on the LTR/RTL language switch ✅
+  - `@react-native-community/datetimepicker`: the forms `date` slot ✅
 - **Arabic / RTL** 🟡: `packages/i18n` ✅, `I18nManager` + reload prompt ✅, tabs / headers / Settings (language + digits rows) translated ✅. Still to do: screens beyond the shell, logical-style audit of screens, Arabic fonts, a Hijri toggle in Settings.
 - **Offline** ⬜: attendance + RSVP mutation queue with idempotency keys and a conflict inbox (no sync engine).
-- **Analytics** 🟡: typed event catalog, `<Trackable>`, screen views, RSVP / pay events done (debug adapter). Left: PostHog RN native SDK + a native consent sheet; masked replay on native.
-- **Forms** 🟡: `packages/forms` native adapter done; pickup-person sheet ported. Left: port the other ad-hoc forms; a native date/time picker.
+- **Analytics** 🟡: typed event catalog, `<Trackable>`, screen views, RSVP / pay events done; PostHog RN client (created only when `EXPO_PUBLIC_POSTHOG_KEY` is set, opted out until consent) + native consent sheet (`/consent`, Settings → Privacy choices) ✅. Left: the key (human); masked replay on native.
+- **Forms** 🟡: `packages/forms` native adapter done; pickup-person sheet ported; native date/time picker via the `date` slot ✅. Left: port the other ad-hoc forms.
 - **Quality** ⬜:
   - device QA on all personas and light mode;
   - accessibility (VoiceOver, dynamic type);
@@ -213,7 +215,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Mobile
 
-- [ ] One native rebuild with all native modules (§3)
+- [x] One native rebuild with all native modules (§3) — agent-native 2026-09-28
 - [ ] Real auth + Face ID; push; Stripe; QR pickup; photo upload; calendar; card image share; Skia boards
 - [ ] Arabic/RTL; offline attendance queue; PostHog; forms package
 - [ ] Device QA (every persona, light mode, accessibility); E2E smoke
@@ -224,6 +226,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 - [x] Integration fixes (§4), `ScopePicker` everywhere, archive API
 - [ ] Real auth / IAM / audit providers; History tabs ✅ on fixtures (agent-audit)
 - [x] Chunk split — [ ] performance budget
+- [x] Page layouts (`PageShell` document / list / canvas + Focus), Schedule canvas + Map view, list ↔ map on Structure, floating drawers (8px inset + radius), nav status sync + dev duplicate-id check (agent-console-ux, 2026-09-28)
 - [ ] Full click-through QA (owner, front desk, coach, DSL) at desktop + 375px
 - [ ] Arabic/RTL; PostHog; Tauri desktop; deploy + wildcard subdomains
 
@@ -237,6 +240,131 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Modules still open (detail in TASKLIST.md)
 
-- [ ] M3–M11 remainders (attendance analytics, rosters, trials, training, matches, private sessions, reports, messaging, documents, medical)
+- [x] M9 Front desk on fixtures (reception board, visitors + day passes, approvals inbox, mobile quick check-in) — 2026-09-28. Open: wristbands, request APIs for playing-up / discounts / leave in their modules
+- [x] Desk payments in commerce (`recordDeskPayment`, cash / card terminal → `cash_desk` / `terminal_clearing` vs receivable, `payments.record_desk`, audited; "Take payment" on the order drawer) — agent-finance-ops, 2026-09-28
+- [x] Finance ops on fixtures (expenses with VAT reclaim, cost centres, four-eyes + threshold approval, reimbursements, recurring; payroll from delivered sessions + commission, adjustments, four-eyes approval, bank CSV + UAE WPS SIF export; ledger P&L per branch with HeroUI Pro charts) — agent-finance-ops, 2026-09-28. Open: real file upload for receipts (platform/files), WPS employer settings UI, payroll for non-`Staff` employees via M8 staff records, refund-at-desk for cash sales, budgets
+- [x] M4 Enrollment & CRM on fixtures (leads kanban with trials, activities, follow-ups, consent-aware messaging and source attribution; registrations from the family app + public link with review → accept via `createAthlete` / waitlist / decline; per-team waitlists with auto-offers; offers with a deadline countdown and the first invoice as the payment link; mobile request / waitlist position / accept-decline) — agent-enrollment-crm, 2026-09-28. Open: the public registration web page (landing), the staff "Registration" stepped create flow, offer / registration notifications and emails, Teams → Trials sessions (M3), the backend sweep as a scheduled job
+- [x] M11 Facilities & bookings on fixtures (hours, pricing, blackouts, maintenance, sub-divisions; holds + hires → commerce order; conflict engine both ways; utilisation; console `/facilities` + `/schedule/bookings`; mobile court / lane booking) — agent-facilities-globalid, 2026-09-28. Open: Encore sub-domain, paid-hire refunds, external hirer accounts, recurring hires
+- [x] Global ID links (Academorix ID) on fixtures (`{ found }`-only lookup, rate limit + log, family consent of a field subset, revoke, audit; console `/people/links`, mobile approval sheet) — agent-facilities-globalid, 2026-09-28. 🔒 Real version needs a platform person registry + a data-residency decision
+- [x] Attendance analytics + Reports & exports on fixtures (explainable drop-out risk, athlete drill-down; revenue, arrears ageing, retention/churn, coach utilisation, occupancy, enrollment funnel; CSV + print; saved + scheduled reports with the `report-digest` email; owner KPI row on the Overview; mobile snapshot cards for `reports.view`) — agent-reports, 2026-09-28. Open: email sending (Resend), Encore reporting sub-domain + scheduler, cross-region FX roll-up
+- [x] Messaging (M10), Documents & e-signature, Medical & clearances (M11) on fixtures (guardian-copy rule, broadcasts, receipts, report → concern, DSL oversight; verification queue with verify / reject, expiry reminders, waivers with typed + drawn signature and a SHA-256 fingerprint; medical profile, pre-participation → eligibility, injuries / return-to-play → Coach Studio availability, restricted medical-staff keys, every read audited; console `/messages`, `/documents`, `/health/medical`; mobile inbox / thread / compose, Documents & forms, signing, medical profile, team medical status) — agent-care, 2026-09-29. Open: object storage for file slots (local object URLs today), Encore `messaging` / `documents` / `medical` services (medical = own database), realtime thread streaming, signed-PDF rendering
+- [ ] M3–M11 remainders (rosters, trials, training, matches, private sessions)
 - [ ] AI: `ai` service, evaluation set, safety review; mobile "coming soon" cards
-- [ ] Reports: revenue, arrears ageing, retention, utilisation
+- [x] Reports: revenue, arrears ageing, retention, utilisation (see above; agent-reports)
+
+---
+
+## 8. Production readiness: what remains after the current waves (2026-09-28)
+
+What we have today: the business rules (domain) are built and tested, and every screen runs on the **fixture** adapter. "Production, 100% end to end" means each flow runs against a real backend, real providers, real devices, and with compliance in place.
+
+### A. Backend: port every module off fixtures (largest block)
+- [ ] Foundation (running): tenancy, identity (Better Auth), iam, audit, `packages/db` (MikroORM, RLS, withTenant / withScope), isolation tests.
+- [ ] Module services, persisting the domain rules:
+  - ✅ athletes / guardians / documents / transfers — `services/people` (agent-be-people, 2026-09-29): athletes, guardian links + consents + preferences, document records (verify / reject), enrollments, transfers (approval state machine), eligibility, CSV import (dry run), atomic create → `athlete-registered` for commerce, family reads; fixture tests ported;
+  - structure / seasons / windows;
+  - scheduling + attendance;
+  - ✅ safety / safeguarding / medical — `services/safety` + `services/medical` (agent-be-care, 2026-09-29): pickup authorisations + one-time codes (HMAC only, single use, expiry; unknown ⇒ blocked + `safety-alert`), session timeline, consent center with history, access log (medical reads via `medical-accessed`), safeguarding cases in their own table behind a RESTRICTIVE RLS policy (DSL rota only; owner / admin tested out), credentials + expiry cron + assignment blocking, ratio rules (pushed to scheduling; internal `ratioCheck` / `staffClearance`), graduated autonomy, incidents + RTP, emergency broadcast + roll-call; the care read model (`careContext` / `relations`). `medical` has its own database: card, profile, clinical notes (restrictive RLS), clearances / injuries, on-duty coach window, every read audited, `medical-status-changed`. Open: people should call `safety.syncStaff` / `syncDslRota` (no staff / DSL events yet); eligibility + Studio to read `medical-status-changed`;
+  - notifications delivery;
+  - commerce ledger / orders / refunds / wallet / disputes;
+  - studio;
+  - ✅ wearables (Footbar) — `services/wearables` (agent-be-integrations, 2026-09-29): OAuth (PKCE, state hashed + verifier sealed server-side, 10 min), https callback with server-side code exchange → `academorix://integrations/footbar/connected`, tokens AES-256-GCM at rest (key id recorded for rotation), single-flight refresh (advisory lock) with `invalid_grant` → `needs_reconnect` + `wearable-connection-changed`, unsigned webhook (path token, dedupe, re-fetch worker), session matching + team / event load, `wearable-session-imported` for development suggestions, EPTS quote → confirmation → job (aggregates only, 503 / Retry-After via queue redelivery) → `wearable-cost-incurred` for be-money, weekly request meter, disconnect purge; 23 tests on recorded fixtures;
+  - ✅ calendar sync — `services/calendar-sync` (agent-be-integrations, 2026-09-29): Google + Microsoft OAuth per staff user (tokens sealed), incremental sync (Google syncToken / Graph deltaLink, 410 → full resync) reading times only, push channels / Graph subscriptions + hourly renewal cron, busy blocks → `scheduling.replaceBusyBlocks`, sessions written into coaches' calendars from `session-changed`; 17 tests on recorded payloads. Open: the staff owner must feed `syncStaffLinks` (user ↔ staff);
+  - ✅ enrollment / CRM / waitlist — `services/people/crm` (agent-be-people, 2026-09-29): leads + trials, registrations (family app + public link), waitlists, offers with expiry; open: team / trial-session read models are synced by internal endpoints until structure / scheduling publish events;
+  - front desk / approvals;
+  - finance ops (expenses, payroll);
+  - ✅ development / competition — `services/development` + `services/competition` (agent-be-growth, 2026-09-29): player card (current values + assessment history per season; `playercard.assess`), performance tests (bulk atomic, norms, PBs), the card-suggestion queue (PB / gala / wearable; coach approval pre-fills, the saved assessment applies), pathways (promotion → people transfer), restricted scouting, awards + certificates (minors consent rule); competitions, generated fixtures, sport-rule results, standings on read, gala times → PBs; `fixture-changed` → scheduling match events (scheduling subscription + `linkFixtureEvent` pending, agent-be-ops). 44 `encore test`s.
+  - facilities / bookings;
+  - ✅ messaging — `services/messaging` (agent-be-care, 2026-09-29): guardian auto-copy, no family ↔ family, no staff delete (DB trigger), broadcasts + private replies, read receipts, oversight (DSL, logged), report → safety concern, retention cron (7y / 2y). Open: realtime streaming; clients send `fileIds` (files service) instead of local file drafts;
+  - ✅ documents / e-signature + files — `services/documents` + `services/files` (agent-be-care, 2026-09-29): review queue (read model of `people.document-changed`), reject through people, file slots, expiry reminder cron, versioned templates, immutable signatures (hash-bound); files: private `care-files` bucket, signed upload / download URLs, type / size limits, virus-scan hook (placeholder: marks clean). Open: a real scanning provider; rendered signed PDFs;
+  - ✅ reports — `services/reports` (agent-be-growth, 2026-09-29): read models from the owners' events (registers, sessions, invoices / collections, enrolments; leads + staff via sync), every `ReportsApi` endpoint, finance-restricted revenue / arrears, branch-scoped for branch managers, CSV export (audited), saved + scheduled reports (recipients re-checked in iam). 20 `encore test`s.
+- [~] **Global ID person registry**: `services/person-registry` built (agent-be-integrations, 2026-09-29) — own database, no tenant RLS, ID + DOB hash + home pointer only; `{found}` lookups rate-limited (cache, 10/h) and logged with the last 4; link requests with the field allowlist, family-only decisions, revoke, 14-day expiry cron; every step audited; 10 tests. **Switched off** (`PERSON_REGISTRY_ENABLED` defaults to false) until the data-residency decision 🔒.
+- [ ] Scheduled jobs:
+  - dunning;
+  - ✅ waitlist offer expiry + auto-offers — cron `people-enrollment-sweep` (5m, due tenants only);
+  - ✅ document / credential expiry reminders — crons `documents-expiry-reminders` (06:00) and `safety-credential-expiry` (04:00, also blocks assignment);
+  - ✅ transfer auto-complete — same `people-enrollment-sweep`;
+  - digests;
+  - retention purges — ✅ messages (`messaging-retention`, 03:30); others open;
+  - ✅ Footbar token refresh — on demand, single-flight (advisory lock), not a cron;
+  - ✅ calendar channel renewal — cron `calendar-sync-renew-channels` (1h);
+  - ✅ report emails — cron `reports-digests` (15m) → `report-digest-requested` per recipient (delivery waits on notifications + Resend);
+  - payroll periods;
+  - ✅ Global ID link expiry — cron `person-registry-link-expiry` (daily 03:15 UTC; runs only when the registry is enabled).
+- [ ] Events between services (pub/sub), idempotency store, search (pg_trgm), file / object storage in-region, rate limits.
+- [ ] Data import tooling: CSV / spreadsheet migration of an academy's existing athletes, families, balances.
+
+### B. Apps on the real backend
+- [~] HTTP client + auth headers + scope hint — **built (2026-09-29, agent-be-client):** generated Encore client + `@academorix/api/http` (`createHttpClient`, per-method http | fixture map, Idempotency-Key, `X-Scope-Path`, 429/503 retry, 401 refresh, `ApiError` mapping, cursor helpers), console cookie session and mobile bearer→JWT behind `VITE_API_MODE` / `EXPO_PUBLIC_API_MODE` (default fixture). Coverage: 14 http · 81 mapped-but-off · 311 fixture of 406 methods (`pnpm api:coverage`, table in TASKS.md). Open: switch services on as their reads land, an identity `GET /me`, the smoke test run (needs the demo password + a parseable backend). Fixtures removed from production builds — not yet (kept as the fallback while coverage grows).
+- [ ] Real loading / error / empty / retry states, pagination, optimistic updates, and the conflict-resolution UI under real latency.
+- [ ] Mobile offline attendance / RSVP queue.
+- [ ] Remaining UI modules still on fixtures-only plans:
+  - rosters / trials / training / matches polish;
+  - messaging;
+  - documents;
+  - medical (M11);
+  - reports;
+  - full i18n of every screen (mobile + console);
+  - AI "coming soon" cards;
+  - Tauri desktop.
+
+### C. Live integrations (each needs an account / key 🔒)
+- [ ] **Stripe Connect:**
+  - onboarding per academy;
+  - payments, Apple / Google Pay;
+  - webhooks, payouts, disputes, refunds;
+  - UAE / KSA support confirmed.
+- [ ] **E-invoicing:** ZATCA Phase 2 (CSID onboarding, signing, clearance / reporting); UAE e-invoicing when mandated.
+- [ ] **Messaging channels:**
+  - Resend (domain verified);
+  - push (APNs key + FCM);
+  - SMS / WhatsApp provider.
+- [ ] **Calendar OAuth:** Google + Microsoft apps (Google verification for calendar scopes). Backend ready (`services/calendar-sync`); needs `GoogleCalendarClientSecret`, `MicrosoftCalendarClientSecret`, `CalendarTokenEncryptionKey`, the client ids and `CALENDAR_PUBLIC_BASE_URL` 🔒.
+- [ ] **Footbar:** Starter tier, fleet registration, webhook. Backend ready (`services/wearables`); needs `FootbarClientSecret`, `FootbarTokenEncryptionKey`, `FootbarWebhookPathToken`, `FOOTBAR_CLIENT_ID` / `FOOTBAR_REDIRECT_URI` (https, registered exactly) 🔒, and the first real EPTS response pinned as a fixture.
+- [ ] **Sanity:** webhook + tokens.
+- [ ] **Analytics:** PostHog, GA4, Search Console.
+- [ ] **Maps:** tiles work keyless today (CARTO Positron / Dark Matter via `components/dashboard/map/venue-map.tsx` `MAP_STYLES`); decide on a keyed or self-hosted provider + terms for production.
+
+### D. Platform business: Academorix billing its academies (not built yet)
+- [ ] Academy subscription plans, trials, entitlements / feature flags per plan, seat / athlete limits, our invoices to academies, dunning, upgrade / downgrade.
+- [ ] Self-serve academy onboarding: sign-up → tenant provisioning → structure wizard → import → go-live checklist.
+- [ ] Operator console for our staff: tenant list, support impersonation (audited, consented), usage, incidents.
+
+### E. Security, privacy, compliance 🔒
+- [ ] Threat model + external penetration test.
+- [ ] **Child-data compliance:**
+  - DPIA;
+  - UAE / KSA PDPL review;
+  - consent records;
+  - DPA + sub-processor list;
+  - privacy policy, terms, cookie policy (lawyer).
+- [ ] Data residency confirmed (region); encryption at rest; key management; backups + point-in-time restore + a tested restore.
+- [ ] **Account security:** staff 2FA enforcement, SSO for groups, session policies, WAF / rate limiting, secrets in the vault.
+- [ ] **Data lifecycle:** retention and deletion jobs, data export per person (DSAR), account deletion (App Store rule).
+
+### F. Quality
+- [~] **E2E on fixtures (2B-10, agent-qa, 2026-09-29):** Playwright at `tests/e2e` (`@academorix/e2e`, `pnpm e2e`) — 82 tests green: console sign-in (+ coach/parent refusal), register athlete, transfer request → approve → complete, bulk archive, schedule create + drag with conflict preview + map, refund request → approve, wallet adjustment, announcement, settings unsaved-changes bar, DSL queue vs front-desk restricted, Users & access grant + explain, audit log, front-desk check-in, drawers stack / dirty guard, 375px smoke (10 pages), axe (report only); landing mega menu (keyboard), `/ar` RTL, pricing estimator, demo + waitlist forms (mocked), robots / sitemap / JSON-LD. CI job `e2e` in `verify.yml`. Maestro smoke flows in `apps/mobile/.maestro` (family / coach / athlete) — written, not yet green (dev client needs the native rebuild). Known gap pinned as an expected failure: access grants are not audited.
+- [ ] E2E suites against the real backend for every critical flow:
+  - register → pay;
+  - RSVP → attendance;
+  - pickup;
+  - refund;
+  - transfer;
+  - payroll;
+  - booking;
+  - announcement.
+- [ ] Load / performance tests (console bundle budget, API p95), accessibility audit (WCAG 2.2 AA), RTL QA, device matrix.
+- [x] Arabic translation accepted by the owner (2026-09-28; a native pass is optional later)
+- [ ] Copy review; confirmed pricing.
+
+### G. Release and operations
+- [ ] Environments: dev / staging / prod; CI/CD live on the chosen git host; preview deploys.
+- [ ] Error tracking, tracing, logs, uptime, alerting, on-call, status page, SLOs, incident runbooks.
+- [ ] **Mobile release:**
+  - native rebuild with all modules;
+  - App Store / Play listings;
+  - privacy labels (children's data);
+  - review, which may need extra care for minors;
+  - EAS Update channels.
+- [ ] **Domains:** `academorix.app` DNS, wildcard, landing + console + studio deploys.
+- [ ] Support: help centre content, in-app support, a demo academy for sales.

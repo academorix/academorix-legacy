@@ -126,8 +126,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/facilities`,
         pictogram: "venue",
         module: "M11",
-        status: "planned",
-        keywords: ["pitch", "court", "pool", "lane", "room"],
+        status: "live",
+        keywords: ["pitch", "court", "pool", "lane", "room", "hall", "utilisation", "maintenance", "map"],
       },
     ],
   },
@@ -179,8 +179,17 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/people/links`,
         pictogram: "athlete",
         module: "M2",
-        status: "planned",
-        keywords: ["academorix id", "cross-academy", "link request"],
+        status: "live",
+        keywords: ["academorix id", "cross-academy", "link request", "consent"],
+      },
+      {
+        id: "documents",
+        label: "Documents & forms",
+        href: `${D}/documents`,
+        pictogram: "report",
+        module: "M2",
+        status: "live",
+        keywords: ["verify", "reject", "expiry", "waiver", "consent form", "e-signature", "sign", "template"],
       },
     ],
   },
@@ -233,7 +242,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/enrollment/registrations`,
         pictogram: "exam",
         module: "M4",
-        status: "planned",
+        status: "live",
         keywords: ["sign-up", "applications"],
       },
       {
@@ -242,7 +251,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/enrollment/waitlist`,
         pictogram: "schedule",
         module: "M4",
-        status: "planned",
+        status: "live",
         keywords: ["queue", "position"],
       },
       {
@@ -251,7 +260,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/enrollment/offers`,
         pictogram: "next",
         module: "M4",
-        status: "planned",
+        status: "live",
         keywords: ["expiry", "accept"],
       },
       {
@@ -260,7 +269,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/enrollment/leads`,
         pictogram: "message",
         module: "M4",
-        status: "planned",
+        status: "live",
         keywords: ["crm", "pipeline", "enquiry"],
       },
     ],
@@ -313,8 +322,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/schedule/bookings`,
         pictogram: "venue",
         module: "M11",
-        status: "planned",
-        keywords: ["double-booking", "blackout"],
+        status: "live",
+        keywords: ["double-booking", "blackout", "hire", "hold", "rental"],
       },
     ],
   },
@@ -336,10 +345,10 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "check-in",
         label: "Check-in & credentials",
-        href: `${D}/attendance/check-in`,
+        href: `${D}/health/credentials?view=board`,
         pictogram: "attendance",
         module: "M5",
-        status: "planned",
+        status: "partial",
         keywords: ["nfc", "rfid", "wristband", "qr", "gate"],
       },
       {
@@ -348,7 +357,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/attendance/analytics`,
         pictogram: "report",
         module: "M5",
-        status: "partial",
+        status: "live",
         keywords: ["attendance rate", "streaks", "no-shows"],
       },
     ],
@@ -388,19 +397,19 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "progress",
         label: "Progress & skill cards",
-        href: `${D}/development/progress`,
+        href: `${D}/athletes?tab=card`,
         pictogram: "report",
         module: "M11",
-        status: "planned",
+        status: "partial",
         keywords: ["rating", "belt", "grading", "card"],
       },
       {
         id: "assessments",
         label: "Assessments",
-        href: `${D}/development/assessments`,
+        href: `${D}/athletes?tab=assessment`,
         pictogram: "exam",
         module: "M11",
-        status: "planned",
+        status: "partial",
         keywords: ["skills", "coach notes"],
       },
       {
@@ -409,7 +418,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/development/performance`,
         pictogram: "sport-athletics",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["fitness", "benchmark", "sprint"],
       },
       {
@@ -436,7 +445,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/development/pathways`,
         pictogram: "next",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["talent", "promotion", "idp", "goals"],
       },
       {
@@ -454,7 +463,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/development/awards`,
         pictogram: "programme-elite",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["badges", "motm"],
       },
     ],
@@ -471,8 +480,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/health/medical`,
         pictogram: "exam",
         module: "M11",
-        status: "planned",
-        keywords: ["clearance", "allergies", "return to play"],
+        status: "live",
+        keywords: ["clearance", "allergies", "return to play", "immunisations", "injury", "emergency plan"],
       },
       {
         id: "injuries",
@@ -558,7 +567,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/competition`,
         pictogram: "programme-elite",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["league", "tournament", "cup"],
       },
       {
@@ -567,7 +576,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/competition/fixtures`,
         pictogram: "schedule",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["round robin", "bracket"],
       },
       {
@@ -576,7 +585,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/competition/standings`,
         pictogram: "report",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["table", "points"],
       },
     ],
@@ -599,10 +608,10 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "payments",
         label: "Payments",
-        href: `${D}/finance/payments`,
+        href: `${D}/orders?tab=payments`,
         pictogram: "payment",
         module: "M6",
-        status: "partial",
+        status: "live",
         keywords: ["receipts", "collected"],
       },
       {
@@ -617,10 +626,10 @@ export const NAV: readonly NavEntry[] = [
       {
         id: "plans",
         label: "Membership plans",
-        href: `${D}/finance/plans`,
+        href: `${D}/settings/memberships`,
         pictogram: "invoice",
         module: "M7",
-        status: "planned",
+        status: "live",
         keywords: ["pricing", "sibling discount"],
       },
       {
@@ -629,8 +638,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/finance/expenses`,
         pictogram: "invoice",
         module: "M11",
-        status: "planned",
-        keywords: ["costs", "receipts", "rent"],
+        status: "live",
+        keywords: ["costs", "receipts", "rent", "vendors", "vat", "reimbursement", "recurring"],
       },
       {
         id: "payroll",
@@ -638,8 +647,17 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/finance/payroll`,
         pictogram: "payment",
         module: "M11",
-        status: "planned",
-        keywords: ["pay rates", "bonuses"],
+        status: "live",
+        keywords: ["pay rates", "bonuses", "payslip", "wps", "salary", "commission"],
+      },
+      {
+        id: "finance-overview",
+        label: "Finance overview",
+        href: `${D}/finance/overview`,
+        pictogram: "report",
+        module: "M11",
+        status: "live",
+        keywords: ["p&l", "profit", "loss", "ledger", "branch"],
       },
     ],
   },
@@ -735,8 +753,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/front-desk`,
         pictogram: "venue",
         module: "M9",
-        status: "planned",
-        keywords: ["walk-in", "desk"],
+        status: "live",
+        keywords: ["walk-in", "desk", "check-in", "arrivals", "pickup", "lookup"],
       },
       {
         id: "visitors",
@@ -744,8 +762,8 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/front-desk/visitors`,
         pictogram: "guardian",
         module: "M9",
-        status: "planned",
-        keywords: ["day pass", "guest"],
+        status: "live",
+        keywords: ["day pass", "guest", "visitor log", "badge", "escort", "contractor"],
       },
       {
         id: "approvals",
@@ -753,8 +771,18 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/front-desk/approvals`,
         pictogram: "attendance",
         module: "M9",
-        status: "planned",
-        keywords: ["queue", "approve"],
+        status: "live",
+        keywords: [
+          "queue",
+          "approve",
+          "inbox",
+          "refund",
+          "transfer",
+          "leave",
+          "discount",
+          "playing up",
+          "documents",
+        ],
       },
     ],
   },
@@ -779,7 +807,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/messages`,
         pictogram: "message",
         module: "M10",
-        status: "planned",
+        status: "live",
         keywords: ["chat", "threads", "inbox"],
       },
       {
@@ -872,8 +900,8 @@ export const NAV: readonly NavEntry[] = [
     href: `${D}/reports`,
     pictogram: "report",
     module: "M11",
-    status: "planned",
-    keywords: ["analytics", "csv", "export", "retention"],
+    status: "live",
+    keywords: ["analytics", "csv", "export", "retention", "churn", "arrears", "ageing", "revenue", "collections", "utilisation", "occupancy", "funnel", "scheduled report"],
   },
   {
     kind: "link",
@@ -896,6 +924,27 @@ export const NAV: readonly NavEntry[] = [
     ],
   },
 ];
+
+/**
+ * Nav ids key the sidebar's React Aria collection (group AND item ids share one key
+ * space), the Refine resources and the planned-module catalogue. A duplicate — a group
+ * "teams" beside an item "teams" — crashed the sidebar once; this fails fast instead.
+ */
+export function assertUniqueNavIds(nav: readonly NavEntry[]): void {
+  const seen = new Set<string>();
+  const check = (id: string) => {
+    if (seen.has(id))
+      throw new Error(`nav.ts: duplicate nav id "${id}" (groups and items share one id space)`);
+    seen.add(id);
+  };
+  for (const e of nav) {
+    check(e.id);
+    if (e.kind === "group") for (const i of e.items) check(i.id);
+  }
+}
+
+// Dev-only: production never pays for the check (and never throws at boot).
+if (import.meta.env?.DEV) assertUniqueNavIds(NAV);
 
 /** Every leaf item, in nav order, with the group it belongs to. */
 export const NAV_ITEMS: readonly (NavItem & { group: string | null })[] = NAV.flatMap<

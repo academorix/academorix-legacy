@@ -30,6 +30,9 @@ export default function StudioBoardScreen() {
 }
 
 function BoardScreen({ board }: { board: StudioBoardView }) {
+  // `?renderer=svg` shows the SVG fallback (QA / comparison); Skia is the native default.
+  const renderer =
+    useLocalSearchParams<{ renderer?: string }>().renderer === "svg" ? "svg" : undefined;
   const { width } = useWindowDimensions();
   const { toast } = useToast();
   const [history, setHistory] = useState(() => createHistory(board.content));
@@ -97,6 +100,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
       {content.mode === "field" ? (
         <>
           <BoardView
+            renderer={renderer}
             accessibilityLabel={`${board.title}: ${s.label} with ${content.tokens.length} players`}
             content={content}
             editable={board.canEdit}

@@ -1,0 +1,8 @@
+# Maestro workspace config — smoke flows per persona (2B-10).
+# Run (iPhone 17 Pro simulator ONLY; the Pro Max belongs to another session):
+#   maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test apps/mobile/.maestro
+# Needs the dev client installed and Metro serving (pnpm mobile → :8082).
+flows:
+  - "*.yaml"
+executionOrder:
+  continueOnFailure: true

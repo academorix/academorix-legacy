@@ -19,15 +19,8 @@ import {
   TRANSITION_VERB,
   ViewOnlyNote,
 } from "./structure-kit";
-import {
-  EmptyNote,
-  ErrorNote,
-  PageHeader,
-  Panel,
-  RowsSkeleton,
-  StatTile,
-  StatTileSkeleton,
-} from "./ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "./ui";
+import { PageShell } from "./layout";
 
 /*
  * Season detail stays a page. Its forms are route drawers over it (routes/seasons.tsx):
@@ -61,10 +54,7 @@ export function SeasonDetailView({ id }: { id: string }) {
   const editable = d?.canManage && (d.season.status === "upcoming" || d.season.status === "active");
 
   const back = (
-    <Link
-      className="type-small inline-flex items-center gap-1 text-muted"
-      href="/seasons"
-    >
+    <Link className="type-small inline-flex items-center gap-1 text-muted" href="/seasons">
       <ArrowLeft aria-hidden className="size-3.5" />
       Seasons
     </Link>
@@ -81,58 +71,57 @@ export function SeasonDetailView({ id }: { id: string }) {
     );
 
   return (
-    <div className="space-y-6">
-      {back}
-      <PageHeader
-        actions={
-          d ? (
-            d.canManage ? (
-              <div className="flex flex-col items-end gap-1.5">
-                <div className="flex flex-wrap gap-2">
-                  {d.transitions.map((t, i) => (
-                    <Button
-                      key={t.to}
-                      isDisabled={t.blockedReason !== null}
-                      variant={i === 0 && t.blockedReason === null ? "primary" : "secondary"}
-                      onPress={() => setConfirm(t.to)}
-                    >
-                      {TRANSITION_VERB[t.to]} season
-                    </Button>
-                  ))}
-                </div>
-                {d.transitions
-                  .filter((t) => t.blockedReason)
-                  .map((t) => (
-                    <p
-                      key={t.to}
-                      className="type-small flex max-w-sm items-start gap-1.5 text-end text-muted"
-                    >
-                      <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-                      {t.blockedReason}
-                    </p>
-                  ))}
+    <PageShell
+      eyebrow={back}
+      variant="document"
+      actions={
+        d ? (
+          d.canManage ? (
+            <div className="flex flex-col items-end gap-1.5">
+              <div className="flex flex-wrap gap-2">
+                {d.transitions.map((t, i) => (
+                  <Button
+                    key={t.to}
+                    isDisabled={t.blockedReason !== null}
+                    variant={i === 0 && t.blockedReason === null ? "primary" : "secondary"}
+                    onPress={() => setConfirm(t.to)}
+                  >
+                    {TRANSITION_VERB[t.to]} season
+                  </Button>
+                ))}
               </div>
-            ) : (
-              <ViewOnlyNote />
-            )
-          ) : null
-        }
-        description={
-          d ? (
-            <span className="flex flex-wrap items-center gap-2">
-              <SeasonChip status={d.season.status} />
-              <span className="type-data">
-                {d.organizationName} · {formatDate(d.season.startsOn)} –{" "}
-                {formatDate(d.season.endsOn)} · age cut-off {formatDate(d.season.ageCutoff)}
-              </span>
-            </span>
+              {d.transitions
+                .filter((t) => t.blockedReason)
+                .map((t) => (
+                  <p
+                    key={t.to}
+                    className="type-small flex max-w-sm items-start gap-1.5 text-end text-muted"
+                  >
+                    <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                    {t.blockedReason}
+                  </p>
+                ))}
+            </div>
           ) : (
-            "Loading season"
+            <ViewOnlyNote />
           )
-        }
-        title={d ? `Season ${d.season.name}` : "Season"}
-      />
-
+        ) : null
+      }
+      description={
+        d ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <SeasonChip status={d.season.status} />
+            <span className="type-data">
+              {d.organizationName} · {formatDate(d.season.startsOn)} – {formatDate(d.season.endsOn)}{" "}
+              · age cut-off {formatDate(d.season.ageCutoff)}
+            </span>
+          </span>
+        ) : (
+          "Loading season"
+        )
+      }
+      title={d ? `Season ${d.season.name}` : "Season"}
+    >
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {d ? (
           <>
@@ -168,11 +157,15 @@ export function SeasonDetailView({ id }: { id: string }) {
             <RowsSkeleton rows={3} label="Loading windows" />
           </div>
         ) : (
-          <WindowsTable editable={Boolean(editable)} windows={d.windows} onEdit={(w) => go(`windows/${w.id}`)} />
+          <WindowsTable
+            editable={Boolean(editable)}
+            windows={d.windows}
+            onEdit={(w) => go(`windows/${w.id}`)}
+          />
         )}
       </Panel>
 
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid gap-6">
         <Panel
           action={
             editable ? (
@@ -191,7 +184,11 @@ export function SeasonDetailView({ id }: { id: string }) {
               <RowsSkeleton rows={3} label="Loading age rules" />
             </div>
           ) : (
-            <RulesTable editable={Boolean(editable)} rules={d.ageRules} onEdit={(r) => go(`age-rules/${r.id}`)} />
+            <RulesTable
+              editable={Boolean(editable)}
+              rules={d.ageRules}
+              onEdit={(r) => go(`age-rules/${r.id}`)}
+            />
           )}
         </Panel>
 
@@ -234,10 +231,8 @@ export function SeasonDetailView({ id }: { id: string }) {
         <HistoryTab id={id} limit={10} targetType="season" />
       </Panel>
 
-      {d ? (
-        <TransitionConfirm detail={d} to={confirm} onClose={() => setConfirm(null)} />
-      ) : null}
-    </div>
+      {d ? <TransitionConfirm detail={d} to={confirm} onClose={() => setConfirm(null)} /> : null}
+    </PageShell>
   );
 }
 
@@ -584,8 +579,8 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
           body: (
             <span className="space-y-2">
               <span className="block">
-                {creating.length} team{creating.length === 1 ? "" : "s"} will be created in {target?.name}. Running the
-                plan again skips teams that already exist.
+                {creating.length} team{creating.length === 1 ? "" : "s"} will be created in{" "}
+                {target?.name}. Running the plan again skips teams that already exist.
               </span>
               <span className="type-small block space-y-0.5">
                 {creating.map((i) => (
@@ -606,7 +601,10 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
               meta: { idempotencyKey: rollKey },
               successNotification: (res) => {
                 const n = res?.data.created.length ?? 0;
-                return { type: "success", message: `${n} team${n === 1 ? "" : "s"} created in ${target?.name}` };
+                return {
+                  type: "success",
+                  message: `${n} team${n === 1 ? "" : "s"} created in ${target?.name}`,
+                };
               },
             })
             .catch(() => undefined);

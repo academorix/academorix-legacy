@@ -45,6 +45,14 @@ export const DEFAULT_CLASSIFICATION = defineFieldClassification({
     document: "special",
     incident: "special",
     pickup_person: "pii",
+    visitor: "pii",
+    // agent-care: message content is personal; medical records are special category.
+    message: "pii",
+    message_thread: "pii",
+    signature_request: "pii",
+    medical_profile: "special",
+    clearance: "special",
+    injury: "special",
   },
   fields: [
     {
@@ -56,6 +64,8 @@ export const DEFAULT_CLASSIFICATION = defineFieldClassification({
       match: /^(phone\w*|mobile|email\w*|dateOfBirth|dob|birth\w*|address\w*|postcode|photo\w*)$/i,
       class: "pii",
     },
+    // staff bank details (payroll)
+    { match: /^(iban|routingCode|wpsPersonId|accountName|bank)$/i, class: "pii" },
     { match: /^(version|updatedAt|createdAt|id)$/i, class: "internal" },
   ],
 });

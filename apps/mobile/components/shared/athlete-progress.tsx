@@ -7,6 +7,7 @@ import { Empty } from "@/components/ui/empty";
 import { Section } from "@/components/ui/section";
 
 import { FootbarCard } from "@/components/wearables/footbar-card";
+import { DevelopmentCard, FixturesCard } from "@/components/development/development-card";
 
 import { AttendancePanel } from "./attendance-panel";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
@@ -42,6 +43,9 @@ export function AthleteProgress({
       )}
 
       {a.enrollments.length > 0 ? <FootbarCard athleteId={a.athlete.id} /> : null}
+
+      {a.enrollments.length > 0 ? <DevelopmentCard athleteId={a.athlete.id} /> : null}
+      {a.enrollments.length > 0 ? <FixturesCard teamIds={a.enrollments.map((e) => e.teamId)} /> : null}
 
       <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
 

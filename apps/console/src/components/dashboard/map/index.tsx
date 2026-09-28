@@ -1,0 +1,21 @@
+import { Skeleton } from "@heroui/react";
+import { lazy, Suspense } from "react";
+
+import type { VenueMapProps, VenuePin } from "./venue-map";
+
+export type { VenueMapProps, VenuePin };
+
+const VenueMapChunk = lazy(async () => ({ default: (await import("./venue-map")).VenueMap }));
+
+/** VenueMap behind its own chunk (MapLibre is large) with a skeleton while it loads. */
+export function LazyVenueMap(props: VenueMapProps) {
+  return (
+    <Suspense
+      fallback={
+        <Skeleton aria-label="Loading map" className="h-full min-h-64 w-full rounded-none" />
+      }
+    >
+      <VenueMapChunk {...props} />
+    </Suspense>
+  );
+}

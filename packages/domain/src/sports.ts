@@ -9,6 +9,8 @@
 import { CARD_CONFIGS, type SportCardConfig } from "./card-config";
 import { STUDIO_CONFIG } from "./studio/config";
 import type { StudioConfig } from "./studio/config";
+import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
+import { PERFORMANCE_CONFIG, type PerformanceConfig } from "./development/performance-tests";
 
 export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic";
 
@@ -73,6 +75,10 @@ export interface SportConfig {
   card: SportCardConfig;
   /** Coach Studio: board mode, surfaces, set pieces, equipment (see studio/config.ts). */
   studio: StudioConfig;
+  /** Development: the performance-test battery per age (see development/performance-tests.ts). */
+  performance: PerformanceConfig;
+  /** Competition: formats, result shape, points rule, tie-breakers (see competition/config.ts). */
+  competition: CompetitionConfig;
 }
 
 const rating = (key: string, label: string, group: string): AttributeDef => ({
@@ -137,6 +143,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.football,
     studio: STUDIO_CONFIG.football,
+    performance: PERFORMANCE_CONFIG.football,
+    competition: COMPETITION_CONFIG.football,
   },
   swimming: {
     key: "swimming",
@@ -203,6 +211,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.swimming,
     studio: STUDIO_CONFIG.swimming,
+    performance: PERFORMANCE_CONFIG.swimming,
+    competition: COMPETITION_CONFIG.swimming,
   },
   tennis: {
     key: "tennis",
@@ -242,6 +252,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.tennis,
     studio: STUDIO_CONFIG.tennis,
+    performance: PERFORMANCE_CONFIG.tennis,
+    competition: COMPETITION_CONFIG.tennis,
   },
   basketball: {
     key: "basketball",
@@ -281,6 +293,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.basketball,
     studio: STUDIO_CONFIG.basketball,
+    performance: PERFORMANCE_CONFIG.basketball,
+    competition: COMPETITION_CONFIG.basketball,
   },
   karate: {
     key: "karate",
@@ -326,6 +340,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.karate,
     studio: STUDIO_CONFIG.karate,
+    performance: PERFORMANCE_CONFIG.karate,
+    competition: COMPETITION_CONFIG.karate,
   },
   generic: {
     key: "generic",
@@ -356,6 +372,8 @@ export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
     },
     card: CARD_CONFIGS.generic,
     studio: STUDIO_CONFIG.generic,
+    performance: PERFORMANCE_CONFIG.generic,
+    competition: COMPETITION_CONFIG.generic,
   },
 };
 

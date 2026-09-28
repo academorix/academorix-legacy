@@ -20,7 +20,8 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 
-const RETURN_URL = "academorix://integrations/footbar/connected";
+/** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
+const returnUrl = () => Linking.createURL("integrations/footbar/connected");
 
 /**
  * Consent step before connecting Footbar: what is shared with the academy, a consent switch
@@ -58,7 +59,11 @@ export default function FootbarConnectSheet() {
       const start = await connect.mutateAsync({ athleteId, consent: true });
       let state = start.state;
       if (!start.sandbox) {
-        const res = await WebBrowser.openAuthSessionAsync(start.authorizeUrl, RETURN_URL);
+        // ASWebAuthenticationSession / Custom Tab: an ephemeral session, so no Footbar cookie
+        // lingers on a shared family phone.
+        const res = await WebBrowser.openAuthSessionAsync(start.authorizeUrl, returnUrl(), {
+          preferEphemeralSession: true,
+        });
         if (res.type !== "success") {
           setError("Footbar sign-in was cancelled. Nothing was connected.");
           return;

@@ -11,6 +11,8 @@ import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { EventCard } from "@/components/event-card";
+import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
+import { SnapshotCards } from "@/components/reports/snapshot-cards";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Empty } from "@/components/ui/empty";
@@ -20,6 +22,7 @@ import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { RsvpBar } from "@/components/viz/rsvp-bar";
 import { dayLabel, relativeFromNow, time, timeRange } from "@/lib/format";
 import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
+import { CoachFixturesLink } from "@/components/development/coach-fixtures-link";
 
 const openAttendance = (eventId: string) =>
   router.push({ pathname: "/attendance/[eventId]", params: { eventId } });
@@ -252,6 +255,15 @@ export default function CoachToday() {
             </Section>
 
             <WeekLink count={d.upcoming.length} />
+
+            {/* Owner / branch-manager snapshot — only with reports.view. */}
+            <SnapshotCards />
+
+            {/* Gate check-in (M9) — only for staff holding reception.checkin. */}
+            <FrontDeskEntry />
+
+            {/* Fixtures & results (Competition) — enter scores once a match has started. */}
+            <CoachFixturesLink />
 
             {d.upcoming.length ? (
               <Section

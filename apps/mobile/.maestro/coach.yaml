@@ -1,0 +1,42 @@
+# Coach smoke — Lina Park (head coach, Advanced Swim Squad):
+# sign in → Today → take attendance (mark all present, submit) → event → Session safety.
+appId: app.academorix.mobile
+name: coach — take attendance, session safety
+tags: [smoke, coach]
+---
+- runFlow:
+    file: subflows/sign-in.yaml
+    env:
+      NAME: Lina Park
+- extendedWaitUntil:
+    visible: "Today"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Take attendance for .*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Take attendance for .*"
+- extendedWaitUntil:
+    visible: "Mark all present"
+    timeout: 15000
+- tapOn: "Mark all present"
+- scrollUntilVisible:
+    element: "Submit attendance"
+    direction: DOWN
+- tapOn: "Submit attendance"
+- extendedWaitUntil:
+    visible: "Submitted.*|Attendance submitted.*|Confirmed.*"
+    timeout: 15000
+- takeScreenshot: coach-attendance-submitted
+- back
+- tapOn: "Today"
+- scrollUntilVisible:
+    element: "Session safety.*"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Session safety.*"
+- extendedWaitUntil:
+    visible: "Staff on duty"
+    timeout: 15000
+- assertVisible: "Roster.*"
+- takeScreenshot: coach-session-safety

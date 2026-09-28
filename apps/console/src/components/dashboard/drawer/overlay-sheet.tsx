@@ -1,4 +1,3 @@
-
 import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import {
@@ -185,7 +184,11 @@ export function OverlaySheet({
   return (
     <Root
       isDismissable={!layer.isDirty}
-      isDetached={full && !bottom}
+      // Floating panel (≈ HeroUI v2 `sm:data-[placement=right]:m-2 rounded-medium`): every
+      // side placement is detached — 8px (0.5rem) inset from the viewport edges and the
+      // brand radius (`--radius` × 2) on all corners. Bottom sheets stay full-width with
+      // rounded top corners. Stacked layers keep their per-depth peek offset (width below).
+      isDetached={!bottom}
       isOpen={isOpen}
       placement={placement}
       {...(bottom
@@ -204,11 +207,16 @@ export function OverlaySheet({
     >
       <Sheet.Backdrop variant={nested ? "transparent" : "opaque"}>
         <Sheet.Content
-          className={clsx(bottom ? "w-full" : "h-dvh", full && !bottom && "h-[calc(100dvh-1rem)]")}
+          className={clsx(bottom ? "w-full" : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]")}
+          data-overlay-floating={bottom ? undefined : ""}
           style={
             bottom
               ? undefined
-              : { width: full ? "calc(100vw - 1rem)" : `min(${width}px, calc(100vw - ${peek}px))` }
+              : {
+                  width: full
+                    ? "calc(100vw - 1rem)"
+                    : `min(${width}px, calc(100vw - ${peek}px - 1rem))`,
+                }
           }
         >
           <Sheet.Dialog

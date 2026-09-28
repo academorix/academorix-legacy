@@ -1445,6 +1445,8 @@ export function athleteModule(ctx: AthleteModuleContext) {
           expiresOn: next.expiresOn || null,
           verifiedBy: null,
           verifiedAt: null,
+          // A rejected record goes back to the review queue once it's edited.
+          rejection: null,
         });
         return documentView(d, u);
       }),
@@ -1457,6 +1459,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         if (!d.verifiedAt) {
           d.verifiedBy = u.id;
           d.verifiedAt = now().toISOString();
+          d.rejection = null;
           audit({
             action: "document.verified",
             target: { type: "document", id: d.id, label: null, athleteId: d.athleteId },
@@ -1609,5 +1612,8 @@ export function athleteModule(ctx: AthleteModuleContext) {
       }),
   };
 
-  return { methods, athleteRows, athleteExtras, householdGuardians };
+  // M4 enrollment places children from accepted offers / registrations through these
+  // (the caller has already authorised the placement — a family accepting its own offer).
+  const placement = { newAthlete, resolveGuardian, addLink, writeLinks, enroll, createMembership };
+  return { methods, athleteRows, athleteExtras, householdGuardians, placement };
 }

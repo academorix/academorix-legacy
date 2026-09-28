@@ -1,0 +1,468 @@
+/**
+ * The Sport Registry — the behaviour layer of the sport-agnostic strategy.
+ * Terminology, capabilities, scoring and tactical config are versioned code,
+ * identical for every tenant. A tenant enables a subset (the overlay) and may
+ * relabel terms, but never changes behaviour. Never branch on a sport's name:
+ * ask the registry.
+ */
+
+import { CARD_CONFIGS, type SportCardConfig } from "./card-config";
+import { STUDIO_CONFIG } from "./studio/config";
+import type { StudioConfig } from "./studio/config";
+
+export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic";
+
+export type Capability =
+  | "FORMATIONS"
+  | "LINEUP_BUILDER"
+  | "LEAGUE_TABLE"
+  | "BRACKET_TOURNAMENT"
+  | "DRILL_LIBRARY"
+  | "BELT_PROGRESSION"
+  | "TIME_TRIALS";
+
+export type ScoringType = "GOALS" | "POINTS" | "SETS" | "TIME" | "BELT";
+
+/** The words a screen uses for this sport. Every key is required — the registry self-validates. */
+export interface Terminology {
+  event: string;
+  events: string;
+  training: string;
+  venue: string;
+  score: string;
+  mvp: string;
+  squad: string;
+  position: string;
+}
+
+export type AttributeType = "rating" | "number" | "duration" | "select" | "boolean";
+
+/** One typed field in an attribute set — defined in code, never at runtime. */
+export interface AttributeDef {
+  key: string;
+  label: string;
+  type: AttributeType;
+  group: string;
+  min?: number;
+  max?: number;
+  unit?: string;
+  options?: readonly string[];
+  /** Lower is better (e.g. a swim time). */
+  lowerIsBetter?: boolean;
+}
+
+/** A versioned set of attributes; historic records keep the version they were recorded under. */
+export interface AttributeSet {
+  version: number;
+  card: "rating_card" | "time_trial" | "belt";
+  attributes: readonly AttributeDef[];
+}
+
+export interface SportConfig {
+  key: SportKey;
+  name: string;
+  /** SF Symbol / Material icon hints for native UIs. */
+  icon: { sf: string; md: string };
+  teamSize: number | null;
+  scoring: ScoringType;
+  requiresOpponent: boolean;
+  capabilities: readonly Capability[];
+  terminology: Terminology;
+  attributeSet: AttributeSet;
+  /** How the player card lays out this sport: `{ layout, stats, tiers }` (see card-config.ts). */
+  card: SportCardConfig;
+  /** Coach Studio: board mode, surfaces, set pieces, equipment (see studio/config.ts). */
+  studio: StudioConfig;
+}
+
+const rating = (key: string, label: string, group: string): AttributeDef => ({
+  key,
+  label,
+  type: "rating",
+  group,
+  min: 1,
+  max: 99,
+});
+
+export const SPORTS: Readonly<Record<SportKey, SportConfig>> = {
+  football: {
+    key: "football",
+    name: "Football",
+    icon: { sf: "soccerball", md: "sports_soccer" },
+    teamSize: 11,
+    scoring: "GOALS",
+    requiresOpponent: true,
+    capabilities: [
+      "FORMATIONS",
+      "LINEUP_BUILDER",
+      "LEAGUE_TABLE",
+      "BRACKET_TOURNAMENT",
+      "DRILL_LIBRARY",
+    ],
+    terminology: {
+      event: "Match",
+      events: "Matches",
+      training: "Training",
+      venue: "Pitch",
+      score: "Goals",
+      mvp: "Player of the match",
+      squad: "Squad",
+      position: "Position",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("pac", "Pace", "Primary"),
+        rating("sho", "Shooting", "Primary"),
+        rating("pas", "Passing", "Primary"),
+        rating("dri", "Dribbling", "Primary"),
+        rating("def", "Defending", "Primary"),
+        rating("phy", "Physical", "Primary"),
+        {
+          key: "position",
+          label: "Position",
+          type: "select",
+          group: "Position",
+          options: ["GK", "DEF", "MID", "FWD"],
+        },
+        {
+          key: "foot",
+          label: "Preferred foot",
+          type: "select",
+          group: "Position",
+          options: ["Left", "Right", "Both"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.football,
+    studio: STUDIO_CONFIG.football,
+  },
+  swimming: {
+    key: "swimming",
+    name: "Swimming",
+    icon: { sf: "figure.pool.swim", md: "pool" },
+    teamSize: null,
+    scoring: "TIME",
+    requiresOpponent: false,
+    capabilities: ["TIME_TRIALS", "LEAGUE_TABLE", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Meet",
+      events: "Meets",
+      training: "Swim session",
+      venue: "Pool",
+      score: "Time",
+      mvp: "Swimmer of the meet",
+      squad: "Squad",
+      position: "Stroke",
+    },
+    attributeSet: {
+      version: 1,
+      card: "time_trial",
+      attributes: [
+        {
+          key: "free50",
+          label: "50m Freestyle",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "back50",
+          label: "50m Backstroke",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "breast50",
+          label: "50m Breaststroke",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "fly50",
+          label: "50m Butterfly",
+          type: "duration",
+          group: "Personal bests",
+          unit: "s",
+          lowerIsBetter: true,
+        },
+        {
+          key: "stroke",
+          label: "Main stroke",
+          type: "select",
+          group: "Profile",
+          options: ["Freestyle", "Backstroke", "Breaststroke", "Butterfly", "IM"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.swimming,
+    studio: STUDIO_CONFIG.swimming,
+  },
+  tennis: {
+    key: "tennis",
+    name: "Tennis",
+    icon: { sf: "tennisball", md: "sports_tennis" },
+    teamSize: null,
+    scoring: "SETS",
+    requiresOpponent: true,
+    capabilities: ["BRACKET_TOURNAMENT", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Match",
+      events: "Matches",
+      training: "Practice",
+      venue: "Court",
+      score: "Sets",
+      mvp: "Player of the day",
+      squad: "Group",
+      position: "Play style",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("serve", "Serve", "Strokes"),
+        rating("forehand", "Forehand", "Strokes"),
+        rating("backhand", "Backhand", "Strokes"),
+        rating("volley", "Volley", "Strokes"),
+        rating("movement", "Movement", "Physical"),
+        {
+          key: "hand",
+          label: "Plays",
+          type: "select",
+          group: "Profile",
+          options: ["Right-handed", "Left-handed"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.tennis,
+    studio: STUDIO_CONFIG.tennis,
+  },
+  basketball: {
+    key: "basketball",
+    name: "Basketball",
+    icon: { sf: "basketball", md: "sports_basketball" },
+    teamSize: 5,
+    scoring: "POINTS",
+    requiresOpponent: true,
+    capabilities: ["LINEUP_BUILDER", "LEAGUE_TABLE", "BRACKET_TOURNAMENT", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Game",
+      events: "Games",
+      training: "Practice",
+      venue: "Court",
+      score: "Points",
+      mvp: "MVP",
+      squad: "Roster",
+      position: "Position",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("shooting", "Shooting", "Primary"),
+        rating("handling", "Ball handling", "Primary"),
+        rating("passing", "Passing", "Primary"),
+        rating("defense", "Defense", "Primary"),
+        rating("rebounding", "Rebounding", "Primary"),
+        {
+          key: "position",
+          label: "Position",
+          type: "select",
+          group: "Position",
+          options: ["PG", "SG", "SF", "PF", "C"],
+        },
+      ],
+    },
+    card: CARD_CONFIGS.basketball,
+    studio: STUDIO_CONFIG.basketball,
+  },
+  karate: {
+    key: "karate",
+    name: "Karate",
+    icon: { sf: "figure.martial.arts", md: "sports_martial_arts" },
+    teamSize: null,
+    scoring: "BELT",
+    requiresOpponent: false,
+    capabilities: ["BELT_PROGRESSION", "DRILL_LIBRARY"],
+    terminology: {
+      event: "Grading",
+      events: "Gradings",
+      training: "Class",
+      venue: "Dojo",
+      score: "Grade",
+      mvp: "Student of the month",
+      squad: "Class",
+      position: "Style",
+    },
+    attributeSet: {
+      version: 2,
+      card: "belt",
+      attributes: [
+        {
+          key: "belt",
+          label: "Belt",
+          type: "select",
+          group: "Grade",
+          options: ["White", "Yellow", "Orange", "Green", "Blue", "Purple", "Brown", "Black"],
+        },
+        {
+          key: "stripes",
+          label: "Stripes",
+          type: "number",
+          group: "Grade",
+          min: 0,
+          max: 3,
+        },
+        rating("kihon", "Kihon", "Technique"),
+        rating("kata", "Kata", "Technique"),
+        rating("kumite", "Kumite", "Technique"),
+      ],
+    },
+    card: CARD_CONFIGS.karate,
+    studio: STUDIO_CONFIG.karate,
+  },
+  generic: {
+    key: "generic",
+    name: "Sport",
+    icon: { sf: "figure.run", md: "directions_run" },
+    teamSize: null,
+    scoring: "POINTS",
+    requiresOpponent: false,
+    capabilities: [],
+    terminology: {
+      event: "Event",
+      events: "Events",
+      training: "Session",
+      venue: "Venue",
+      score: "Score",
+      mvp: "MVP",
+      squad: "Group",
+      position: "Role",
+    },
+    attributeSet: {
+      version: 1,
+      card: "rating_card",
+      attributes: [
+        rating("skill", "Skill", "General"),
+        rating("effort", "Effort", "General"),
+        rating("teamwork", "Teamwork", "General"),
+      ],
+    },
+    card: CARD_CONFIGS.generic,
+    studio: STUDIO_CONFIG.generic,
+  },
+};
+
+/** Resolves a sport; unknown keys fall back to `generic` so onboarding is never blocked on engineering. */
+export function sport(key: string | null | undefined): SportConfig {
+  return key && key in SPORTS ? SPORTS[key as SportKey] : SPORTS.generic;
+}
+
+export function hasCapability(key: SportKey, capability: Capability): boolean {
+  return sport(key).capabilities.includes(capability);
+}
+
+/** Tenant overlay row (`tenant_sports`): enablement + label overrides; behaviour stays in code. */
+export interface TenantSport {
+  sportKey: SportKey;
+  enabled: boolean;
+  terminology?: Partial<Terminology>;
+}
+
+/** Every relabelable term, in display order. */
+export const TERMINOLOGY_KEYS: readonly (keyof Terminology)[] = [
+  "event",
+  "events",
+  "training",
+  "venue",
+  "score",
+  "mvp",
+  "squad",
+  "position",
+];
+
+/** The sports a tenant can enable — every coded sport except the `generic` fallback. */
+export const REGISTRY_SPORTS: readonly SportKey[] = (Object.keys(SPORTS) as SportKey[]).filter(
+  (k) => k !== "generic",
+);
+
+/** True when the tenant overlay enables `key`. A sport with no overlay row is off. */
+export function isSportEnabled(key: SportKey, overlay: readonly TenantSport[]): boolean {
+  return overlay.find((o) => o.sportKey === key)?.enabled ?? false;
+}
+
+/**
+ * Why `key` can't be disabled, or null. A sport with athletes actively
+ * enrolled stays on — disabling would orphan their teams, schedules and bills.
+ */
+export function checkSportDisable(key: SportKey, activeEnrollments: number): string | null {
+  if (activeEnrollments > 0)
+    return `${sport(key).name} has ${activeEnrollments} active enrollment${activeEnrollments === 1 ? "" : "s"} — move or end them before disabling it`;
+  return null;
+}
+
+/** Longest label a term may be relabelled to. */
+export const MAX_TERM_LENGTH = 32;
+
+/**
+ * Why a terminology override is invalid, or null. Only known terms, non-empty,
+ * at most {@link MAX_TERM_LENGTH} characters. (An empty object clears overrides.)
+ */
+export function validateTerminologyOverrides(
+  overrides: Readonly<Record<string, string | undefined>>,
+): string | null {
+  for (const [key, value] of Object.entries(overrides)) {
+    if (!(TERMINOLOGY_KEYS as readonly string[]).includes(key)) return `"${key}" is not a term`;
+    if (value === undefined) continue;
+    const v = value.trim();
+    if (!v) return `The label for "${key}" can't be empty — remove the override instead`;
+    if (v.length > MAX_TERM_LENGTH)
+      return `The label for "${key}" is longer than ${MAX_TERM_LENGTH} characters`;
+  }
+  return null;
+}
+
+/** Trims labels and drops overrides equal to the registry default (so they keep tracking it). */
+export function normalizeTerminologyOverrides(
+  key: SportKey,
+  overrides: Readonly<Record<string, string | undefined>>,
+): Partial<Terminology> {
+  const base = sport(key).terminology;
+  const out: Partial<Terminology> = {};
+  for (const k of TERMINOLOGY_KEYS) {
+    const v = overrides[k]?.trim();
+    if (v && v !== base[k]) out[k] = v;
+  }
+  return out;
+}
+
+export function terminology(key: SportKey, overlay?: readonly TenantSport[]): Terminology {
+  const override = overlay?.find((o) => o.sportKey === key)?.terminology;
+  return { ...sport(key).terminology, ...override };
+}
+
+/** Attribute values stored on an enrollment, keyed by `AttributeDef.key`. */
+export type AttributeValues = Readonly<Record<string, number | string | boolean>>;
+
+/** Average of the rating attributes, or null when none are rated. */
+export function overallRating(key: SportKey, values: AttributeValues): number | null {
+  const ratings = sport(key).attributeSet.attributes.filter((a) => a.type === "rating");
+  const nums = ratings.map((a) => values[a.key]).filter((v): v is number => typeof v === "number");
+  if (nums.length === 0) return null;
+  return Math.round(nums.reduce((s, n) => s + n, 0) / nums.length);
+}
+
+export type Tier = "bronze" | "silver" | "gold" | "diamond";
+
+export function ratingTier(overall: number): Tier {
+  if (overall >= 85) return "diamond";
+  if (overall >= 75) return "gold";
+  if (overall >= 65) return "silver";
+  return "bronze";
+}

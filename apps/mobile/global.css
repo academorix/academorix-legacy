@@ -1,0 +1,230 @@
+@import "tailwindcss";
+@import "uniwind";
+
+@import "heroui-native/styles";
+@import "heroui-native-pro/styles";
+
+/* Academorix Brand System v1 — generated colour roles (@variant light/dark). Never hand-edit it. */
+@import "@academorix/brand/native.css";
+
+@source './node_modules/heroui-native/lib';
+@source './node_modules/heroui-native-pro/lib';
+/* @academorix/tenancy/native — the academy list, scope chip and scope list. */
+@source '../../packages/tenancy/src/native';
+
+/*
+ * Brand extras + type + radius. Values are copied verbatim from @academorix/brand/tokens.css
+ * (the web token set); tenants tint via brandColor at runtime, not here.
+ */
+@theme static {
+  /* Radius is tight: 4px base, 6px for cards (radius × 1.5). HeroUI's scale is derived from it. */
+  --radius: 0.25rem;
+  --field-radius: 0.25rem;
+
+  /* Barlow for UI/body; Barlow Condensed (italic 800/900, uppercase) for display and titles. */
+  --font-body: "Barlow_400Regular";
+  --font-body-medium: "Barlow_500Medium";
+  --font-body-semibold: "Barlow_600SemiBold";
+  --font-body-bold: "Barlow_700Bold";
+  /* h2/h3 role (card and section headings): Barlow 600. */
+  --font-heading: "Barlow_600SemiBold";
+  --font-heading-semibold: "Barlow_600SemiBold";
+  /* title role: Barlow Condensed 800 italic — pair with `uppercase`. */
+  --font-heading-bold: "BarlowCondensed_800ExtraBold_Italic";
+  /* display role: Barlow Condensed 900 italic — pair with `uppercase`. */
+  --font-display: "BarlowCondensed_900Black_Italic";
+  --font-display-upright: "BarlowCondensed_900Black";
+
+  /* Primitives */
+  --color-volt: oklch(0.92 0.209 130);
+  --color-volt-100: oklch(0.975 0.058 128);
+  --color-volt-300: oklch(0.95 0.121 129);
+  --color-volt-500: oklch(0.92 0.209 130);
+  --color-volt-700: oklch(0.5 0.14 136);
+  --color-volt-900: oklch(0.33 0.09 138);
+  --color-grass-volt: oklch(0.5 0.14 136);
+  --color-amber: oklch(0.83 0.15 82);
+  --color-amber-100: oklch(0.955 0.045 88);
+  --color-amber-300: oklch(0.9 0.12 86);
+  --color-amber-700: oklch(0.72 0.145 76);
+  --color-amber-900: oklch(0.47 0.095 75);
+  --color-ink: oklch(0.135 0.006 125);
+  --color-paper: oklch(0.985 0.008 120);
+  --color-night: oklch(0.145 0.006 125);
+  --color-chalk: oklch(0.97 0.002 125);
+  --color-graphite: oklch(0.2 0.012 120);
+
+  /* Programmes (sport families) */
+  --color-programme-team: oklch(0.62 0.14 160);
+  --color-programme-aquatic: oklch(0.64 0.12 235);
+  --color-programme-individual: oklch(0.7 0.15 52);
+  --color-programme-academic: oklch(0.5 0.15 275);
+  --color-programme-combat: oklch(0.52 0.17 20);
+  --color-programme-youth: oklch(0.66 0.16 350);
+  --color-programme-elite: oklch(0.3 0.01 125);
+  --color-programme-community: oklch(0.6 0.12 305);
+  --color-programme-team-soft: oklch(0.95 0.042 160);
+  --color-programme-team-soft-foreground: oklch(0.41 0.119 160);
+  --color-programme-aquatic-soft: oklch(0.95 0.036 235);
+  --color-programme-aquatic-soft-foreground: oklch(0.42 0.102 235);
+  --color-programme-individual-soft: oklch(0.95 0.045 52);
+  --color-programme-individual-soft-foreground: oklch(0.43 0.128 52);
+  --color-programme-academic-soft: oklch(0.95 0.045 275);
+  --color-programme-academic-soft-foreground: oklch(0.43 0.128 275);
+  --color-programme-combat-soft: oklch(0.95 0.045 20);
+  --color-programme-combat-soft-foreground: oklch(0.43 0.13 20);
+  --color-programme-youth-soft: oklch(0.95 0.045 350);
+  --color-programme-youth-soft-foreground: oklch(0.43 0.13 350);
+  --color-programme-elite-soft: oklch(0.93 0.006 125);
+  --color-programme-elite-soft-foreground: oklch(0.3 0.01 125);
+  --color-programme-community-soft: oklch(0.95 0.036 305);
+  --color-programme-community-soft-foreground: oklch(0.43 0.102 305);
+
+  /* Medal tiers — data about the award, not brand roles (progress cards). */
+  --color-gold: #c99a2e;
+  --color-silver: #8a96a3;
+  --color-bronze: #a8643a;
+  --color-diamond: #3a7bd5;
+}
+
+/*
+ * HeroUI Native reads unprefixed role variables (`--background`, `--accent`, …) and derives its
+ * hover/soft shades from them; native.css defines the `--color-*` names. Point each HeroUI
+ * variable at the brand role so native.css stays the single source of the values.
+ */
+@layer theme {
+  :root {
+    @variant light {
+      --background: var(--color-background);
+      --foreground: var(--color-foreground);
+      --surface: var(--color-surface);
+      --surface-foreground: var(--color-surface-foreground);
+      --surface-secondary: var(--color-surface-secondary);
+      --surface-secondary-foreground: var(--color-surface-secondary-foreground);
+      --surface-tertiary: var(--color-surface-tertiary);
+      --surface-tertiary-foreground: var(--color-surface-tertiary-foreground);
+      --overlay: var(--color-overlay);
+      --overlay-foreground: var(--color-overlay-foreground);
+      --backdrop: var(--color-backdrop);
+      --muted: var(--color-muted);
+      --default: var(--color-default);
+      --default-foreground: var(--color-default-foreground);
+      --accent: var(--color-accent);
+      --accent-foreground: var(--color-accent-foreground);
+      --success: var(--color-success);
+      --success-foreground: var(--color-success-foreground);
+      --warning: var(--color-warning);
+      --warning-foreground: var(--color-warning-foreground);
+      --danger: var(--color-danger);
+      --danger-foreground: var(--color-danger-foreground);
+      --field-background: var(--color-field-background);
+      --field-foreground: var(--color-field-foreground);
+      --field-placeholder: var(--color-field-placeholder);
+      --field-border: var(--color-field-border);
+      --border: var(--color-border);
+      --separator: var(--color-separator);
+      --focus: var(--color-focus);
+      --link: var(--color-link);
+      --segment: var(--color-surface);
+      /* Soft accent (secondary buttons, soft chips): brand accent-soft + volt-900 text — volt text on paper is unreadable. */
+      --color-accent-soft: oklch(0.95 0.08 130);
+      --color-accent-soft-foreground: oklch(0.33 0.09 138);
+      --segment-foreground: var(--color-surface-foreground);
+
+      /* The logo mark: grass-volt on paper. */
+      --color-mark: oklch(0.5 0.14 136);
+      /* Volt fills on paper carry a 1.5px graphite keyline (Palette). */
+      --color-keyline: oklch(0.2 0.012 120);
+
+      /* Soft status chips (tokens.css): pale tint + same-hue label. Success is teal, never green. */
+      --color-success-soft: oklch(0.95 0.03 180);
+      --color-success-soft-foreground: oklch(0.41 0.085 180);
+      --color-warning-soft: oklch(0.95 0.042 65);
+      --color-warning-soft-foreground: oklch(0.43 0.119 65);
+      --color-danger-soft: oklch(0.95 0.045 25);
+      --color-danger-soft-foreground: oklch(0.43 0.13 25);
+    }
+
+    @variant dark {
+      --background: var(--color-background);
+      --foreground: var(--color-foreground);
+      --surface: var(--color-surface);
+      --surface-foreground: var(--color-surface-foreground);
+      --surface-secondary: var(--color-surface-secondary);
+      --surface-secondary-foreground: var(--color-surface-secondary-foreground);
+      --surface-tertiary: var(--color-surface-tertiary);
+      --surface-tertiary-foreground: var(--color-surface-tertiary-foreground);
+      --overlay: var(--color-overlay);
+      --overlay-foreground: var(--color-overlay-foreground);
+      --backdrop: var(--color-backdrop);
+      --muted: var(--color-muted);
+      --default: var(--color-default);
+      --default-foreground: var(--color-default-foreground);
+      --accent: var(--color-accent);
+      --accent-foreground: var(--color-accent-foreground);
+      --success: var(--color-success);
+      --success-foreground: var(--color-success-foreground);
+      --warning: var(--color-warning);
+      --warning-foreground: var(--color-warning-foreground);
+      --danger: var(--color-danger);
+      --danger-foreground: var(--color-danger-foreground);
+      --field-background: var(--color-field-background);
+      --field-foreground: var(--color-field-foreground);
+      --field-placeholder: var(--color-field-placeholder);
+      --field-border: var(--color-field-border);
+      --border: var(--color-border);
+      --separator: var(--color-separator);
+      --focus: var(--color-focus);
+      --link: var(--color-link);
+      --segment: var(--color-surface-tertiary);
+      --color-accent-soft: oklch(0.3 0.07 130);
+      --color-accent-soft-foreground: var(--color-foreground);
+      --segment-foreground: var(--color-surface-tertiary-foreground);
+
+      /* The logo mark: volt on night. */
+      --color-mark: oklch(0.92 0.209 130);
+      /* tokens.css keyline on night is volt — invisible on a volt fill, which is the point. */
+      --color-keyline: oklch(0.92 0.209 130);
+
+      --color-success-soft: oklch(0.3 0.05 178);
+      --color-success-soft-foreground: var(--color-foreground);
+      --color-warning-soft: oklch(0.3 0.05 70);
+      --color-warning-soft-foreground: var(--color-foreground);
+      --color-danger-soft: oklch(0.3 0.05 25);
+      --color-danger-soft-foreground: var(--color-foreground);
+    }
+  }
+}
+
+/*
+ * Brand radius on HeroUI components: buttons take --radius (4px), surfaces (cards) take
+ * radius × 1.5 (6px). HeroUI ships 3xl/4xl here (pill buttons, soft cards).
+ */
+.button__root--size-sm,
+.button__root--size-md,
+.button__root--size-lg,
+.button__background--size-sm,
+.button__background--size-md,
+.button__background--size-lg {
+  border-radius: var(--radius);
+}
+
+.surface__root,
+.surface__background {
+  border-radius: calc(var(--radius) * 1.5);
+}
+
+/*
+ * One volt action per view. The primary (volt) button carries the keyline: graphite on
+ * paper so the fill clears 3:1, volt on night (invisible). Secondary buttons are neutral —
+ * HeroUI tints their label with accent-soft-foreground (a dark green on paper); the brand
+ * keeps green for the one primary action, so the label takes the default foreground.
+ */
+.button__root--variant-primary {
+  border-width: 1.5px;
+  border-color: var(--color-keyline);
+}
+
+.button__label--variant-secondary {
+  color: var(--color-default-foreground);
+}

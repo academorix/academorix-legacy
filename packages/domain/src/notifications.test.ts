@@ -1,0 +1,323 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  batchDigests,
+  canTransition,
+  deepLinkFor,
+  defaultPreference,
+  describeAudience,
+  inFolder,
+  inQuietHours,
+  inlineActionsFor,
+  isLockedCell,
+  isMandatory,
+  nextLocalTime,
+  nextRetryAt,
+  notificationIntent,
+  recordDelivery,
+  shouldDeliver,
+  toNotification,
+  unreadCount,
+  type DeliveryRecord,
+  type NotificationChannel,
+  type NotificationIntent,
+  type Preference,
+} from "./notifications";
+
+const prefs = (over: Partial<Preference> = {}): Preference => ({
+  ...defaultPreference("usr_g1", "Asia/Dubai"),
+  ...over,
+});
+
+const rsvp = (over: Partial<NotificationIntent> = {}) =>
+  ({
+    ...notificationIntent("rsvp", "rsvp_reminder", {
+      dedupeKey: "rsvp:evt_1:usr_g1",
+      recipientUserId: "usr_g1",
+      athleteId: "ath_1",
+      title: "Answer for Saturday",
+      body: "U12 training at 09:00",
+      createdAt: "2026-09-28T10:00:00Z",
+      data: { eventId: "evt_1", startsAt: "2026-10-03T05:00:00Z", title: "U12 training" },
+    }),
+    ...over,
+  }) as NotificationIntent;
+
+const pickup = notificationIntent("safeguarding", "pickup_notice", {
+  dedupeKey: "pickup:1",
+  recipientUserId: "usr_g1",
+  athleteId: "ath_1",
+  title: "Pickup",
+  body: "Collected by Aunt Mona",
+  createdAt: "2026-09-28T19:00:00Z",
+  data: { athleteId: "ath_1", pickupBy: "Mona", at: "2026-09-28T19:00:00Z" },
+});
+
+const failedPayment = notificationIntent("payments", "payment_failed", {
+  dedupeKey: "pf:inv_1",
+  recipientUserId: "usr_g1",
+  title: "Payment failed",
+  body: "Card declined",
+  createdAt: "2026-09-28T19:00:00Z",
+  data: { invoiceId: "inv_1", amountMinor: 45000, currency: "AED" },
+});
+
+const decision = (plan: ReturnType<typeof shouldDeliver>, ch: NotificationChannel) =>
+  plan.decisions.find((d) => d.channel === ch)!;
+
+// 20:00 UTC = 00:00 Dubai (UTC+4). 12:00 UTC = 16:00 Dubai.
+const DUBAI_MIDNIGHT = new Date("2026-09-28T20:00:00Z");
+const DUBAI_AFTERNOON = new Date("2026-09-28T12:00:00Z");
+
+describe("quiet hours", () => {
+  const q = { enabled: true, start: "22:00", end: "07:00" };
+
+  it("spans midnight in the recipient's zone", () => {
+    expect(inQuietHours(q, "Asia/Dubai", DUBAI_MIDNIGHT)).toBe(true);
+    expect(inQuietHours(q, "Asia/Dubai", new Date("2026-09-28T17:59:00Z"))).toBe(false); // 21:59
+    expect(inQuietHours(q, "Asia/Dubai", new Date("2026-09-28T18:00:00Z"))).toBe(true); // 22:00
+    expect(inQuietHours(q, "Asia/Dubai", new Date("2026-09-29T02:59:00Z"))).toBe(true); // 06:59
+    expect(inQuietHours(q, "Asia/Dubai", new Date("2026-09-29T03:00:00Z"))).toBe(false); // 07:00 end is exclusive
+  });
+
+  it("is evaluated in the recipient's timezone, not UTC", () => {
+    const now = new Date("2026-09-28T20:00:00Z"); // 00:00 Dubai, 21:00 London (BST)
+    expect(inQuietHours(q, "Asia/Dubai", now)).toBe(true);
+    expect(inQuietHours(q, "Europe/London", now)).toBe(false);
+    expect(inQuietHours(q, "America/New_York", now)).toBe(false); // 16:00
+  });
+
+  it("handles same-day windows and disabled/zero-length windows", () => {
+    const day = { enabled: true, start: "13:00", end: "15:00" };
+    expect(inQuietHours(day, "UTC", new Date("2026-09-28T14:00:00Z"))).toBe(true);
+    expect(inQuietHours(day, "UTC", new Date("2026-09-28T16:00:00Z"))).toBe(false);
+    expect(inQuietHours({ ...q, enabled: false }, "Asia/Dubai", DUBAI_MIDNIGHT)).toBe(false);
+    expect(
+      inQuietHours({ enabled: true, start: "08:00", end: "08:00" }, "UTC", DUBAI_MIDNIGHT),
+    ).toBe(false);
+  });
+
+  it("finds the next local wall-clock time across midnight and DST", () => {
+    expect(nextLocalTime("07:00", "Asia/Dubai", DUBAI_MIDNIGHT).toISOString()).toBe(
+      "2026-09-29T03:00:00.000Z",
+    );
+    // London falls back on 2026-10-25 at 02:00 BST → 01:00 GMT. 07:00 GMT the next day = 07:00Z.
+    expect(
+      nextLocalTime("07:00", "Europe/London", new Date("2026-10-24T23:30:00Z")).toISOString(),
+    ).toBe("2026-10-25T07:00:00.000Z");
+  });
+
+  it("defers non-mandatory push/email to the end of quiet hours; in-app is silent so it lands now", () => {
+    const plan = shouldDeliver(rsvp(), prefs(), DUBAI_MIDNIGHT);
+    expect(decision(plan, "in_app").action).toBe("send");
+    expect(decision(plan, "push")).toMatchObject({
+      action: "defer",
+      reason: "quiet_hours",
+      sendAt: "2026-09-29T03:00:00.000Z",
+    });
+    expect(
+      shouldDeliver(rsvp(), prefs(), DUBAI_AFTERNOON).decisions.find((d) => d.channel === "push")
+        ?.action,
+    ).toBe("send");
+  });
+});
+
+describe("mandatory categories", () => {
+  it("identifies safeguarding, account and failed payment only", () => {
+    expect(isMandatory(pickup)).toBe(true);
+    expect(isMandatory({ category: "account", kind: "new_sign_in" })).toBe(true);
+    expect(isMandatory(failedPayment)).toBe(true);
+    expect(isMandatory({ category: "payments", kind: "payment_due" })).toBe(false);
+    expect(isMandatory(rsvp())).toBe(false);
+    expect(isLockedCell("safeguarding", "push")).toBe(true);
+    expect(isLockedCell("safeguarding", "sms")).toBe(false);
+    expect(isLockedCell("payments", "email")).toBe(false);
+  });
+
+  it("can't be muted — even when the matrix and the child say off", () => {
+    const p = prefs();
+    p.matrix.safeguarding = {
+      in_app: false,
+      push: false,
+      email: false,
+      sms: false,
+      whatsapp: false,
+    };
+    p.children.ath_1 = { paused: true };
+    const plan = shouldDeliver(pickup, p, DUBAI_AFTERNOON);
+    expect(plan.mandatory).toBe(true);
+    for (const ch of ["in_app", "push", "email"] as const)
+      expect(decision(plan, ch)).toMatchObject({ action: "send", reason: "mandatory" });
+    expect(decision(plan, "sms").reason).toBe("channel_unavailable");
+  });
+
+  it("urgent safeguarding pierces quiet hours and digest", () => {
+    const p = prefs({ mode: { ...prefs().mode, safeguarding: "digest" } });
+    const plan = shouldDeliver(pickup, p, DUBAI_MIDNIGHT);
+    expect(decision(plan, "push").action).toBe("send");
+  });
+
+  it("failed payment can't be muted or digested but waits for quiet hours to end", () => {
+    const p = prefs({ mode: { ...prefs().mode, payments: "digest" } });
+    p.matrix.payments = { in_app: false, push: false, email: false, sms: false, whatsapp: false };
+    const night = shouldDeliver(failedPayment, p, DUBAI_MIDNIGHT);
+    expect(decision(night, "in_app").action).toBe("send");
+    expect(decision(night, "push")).toMatchObject({ action: "defer", reason: "quiet_hours" });
+    const day = shouldDeliver(failedPayment, p, DUBAI_AFTERNOON);
+    expect(decision(day, "email")).toMatchObject({ action: "send", reason: "mandatory" });
+  });
+
+  it("push without OS permission is skipped, even when mandatory", () => {
+    expect(
+      decision(shouldDeliver(pickup, prefs(), DUBAI_AFTERNOON, { pushPermitted: false }), "push")
+        .reason,
+    ).toBe("no_push_permission");
+  });
+});
+
+describe("per-child settings", () => {
+  it("override the guardian's matrix for one child only", () => {
+    const p = prefs();
+    p.children.ath_1 = { matrix: { rsvp: { push: false } } };
+    expect(decision(shouldDeliver(rsvp(), p, DUBAI_AFTERNOON), "push")).toMatchObject({
+      action: "skip",
+      reason: "muted",
+    });
+    expect(
+      decision(shouldDeliver(rsvp({ athleteId: "ath_2" }), p, DUBAI_AFTERNOON), "push").action,
+    ).toBe("send");
+  });
+
+  it("a child override can turn a channel on", () => {
+    const p = prefs();
+    p.matrix.rsvp.email = false;
+    p.children.ath_1 = { matrix: { rsvp: { email: true } } };
+    expect(decision(shouldDeliver(rsvp(), p, DUBAI_AFTERNOON), "email").action).toBe("send");
+  });
+
+  it("pausing a child mutes everything non-mandatory about them", () => {
+    const p = prefs();
+    p.children.ath_1 = { paused: true };
+    const plan = shouldDeliver(rsvp(), p, DUBAI_AFTERNOON);
+    expect(decision(plan, "in_app")).toMatchObject({ action: "skip", reason: "child_paused" });
+    expect(decision(plan, "push").reason).toBe("child_paused");
+  });
+});
+
+describe("digest", () => {
+  it("routes digest-mode categories to the next digest time", () => {
+    const p = prefs({ mode: { ...prefs().mode, rsvp: "digest" } });
+    const plan = shouldDeliver(rsvp(), p, DUBAI_AFTERNOON); // 16:00 Dubai, digest at 18:00
+    expect(decision(plan, "email").action).toBe("skip"); // rsvp email off by default
+    expect(decision(plan, "push")).toMatchObject({
+      action: "digest",
+      sendAt: "2026-09-28T14:00:00.000Z",
+    });
+    expect(decision(plan, "in_app").action).toBe("send");
+  });
+
+  it("batches per recipient × channel × time, grouped by category, deduped", () => {
+    const sendAt = "2026-09-28T14:00:00.000Z";
+    const a = rsvp();
+    const b = rsvp({ dedupeKey: "rsvp:evt_2", createdAt: "2026-09-28T09:00:00Z" });
+    const c = notificationIntent("progress", "report_ready", {
+      dedupeKey: "rep:1",
+      recipientUserId: "usr_g1",
+      title: "Report",
+      body: "Term report",
+      createdAt: "2026-09-28T08:00:00Z",
+      data: { reportId: "r1", athleteId: "ath_1" },
+    });
+    const other = rsvp({ recipientUserId: "usr_g2" });
+    const batches = batchDigests([
+      { intent: a, channel: "email", sendAt },
+      { intent: a, channel: "email", sendAt },
+      { intent: b, channel: "email", sendAt },
+      { intent: c, channel: "email", sendAt },
+      { intent: other, channel: "email", sendAt },
+    ]);
+    expect(batches).toHaveLength(2);
+    const g1 = batches.find((x) => x.recipientUserId === "usr_g1")!;
+    expect(g1.count).toBe(3);
+    expect(g1.sections.map((s) => s.category)).toEqual(["rsvp", "progress"]);
+    expect(g1.sections[0]!.items.map((i) => i.dedupeKey)).toEqual([
+      "rsvp:evt_2",
+      "rsvp:evt_1:usr_g1",
+    ]);
+  });
+});
+
+describe("inbox, deep links, actions", () => {
+  it("materialises a notification with deep link and safe actions", () => {
+    const n = toNotification(rsvp(), "ntf_1");
+    expect(n.deepLink).toEqual({ mobile: "/events/evt_1", console: "/schedule/events/evt_1" });
+    expect(n.actions.map((a) => a.kind)).toEqual(["rsvp_going", "rsvp_not_going"]);
+    const pay = toNotification(failedPayment, "ntf_2");
+    expect(pay.mandatory).toBe(true);
+    expect(pay.actions).toEqual([{ kind: "pay", label: "Pay", navigates: true }]);
+    expect(deepLinkFor({ category: "marketing", kind: "promotion", data: {} })).toBeNull();
+    expect(inlineActionsFor({ category: "messages", kind: "message", data: {} })).toEqual([]);
+  });
+
+  it("folders: archived hides from unread/read", () => {
+    const items = [
+      { readAt: null, archivedAt: null },
+      { readAt: "x", archivedAt: null },
+      { readAt: null, archivedAt: "y" },
+    ];
+    expect(unreadCount(items)).toBe(1);
+    expect(items.filter((n) => inFolder(n, "archived"))).toHaveLength(1);
+    expect(items.filter((n) => inFolder(n, "all"))).toHaveLength(2);
+  });
+
+  it("describes an audience", () => {
+    expect(describeAudience({ scopeIds: [], teamIds: [], personas: [] })).toBe(
+      "Everyone in the whole academy",
+    );
+    expect(
+      describeAudience(
+        { scopeIds: ["scp_1"], teamIds: ["tea_1"], personas: ["guardian"] },
+        { tea_1: "U12 Girls" },
+      ),
+    ).toBe("Guardians in U12 Girls");
+  });
+});
+
+describe("delivery log", () => {
+  const base: DeliveryRecord = {
+    id: "dlv_1",
+    notificationId: "ntf_1",
+    recipientUserId: "usr_g1",
+    channel: "email",
+    status: "queued",
+    attempts: [],
+    providerRef: null,
+    nextRetryAt: null,
+    lastError: null,
+    createdAt: "2026-09-28T10:00:00Z",
+  };
+  const now = new Date("2026-09-28T10:00:00Z");
+
+  it("enforces state transitions", () => {
+    expect(canTransition("queued", "sent")).toBe(true);
+    expect(canTransition("sent", "delivered")).toBe(true);
+    expect(canTransition("delivered", "failed")).toBe(false);
+    expect(canTransition("bounced", "queued")).toBe(false);
+    expect(() => recordDelivery({ ...base, status: "delivered" }, "sent", now)).toThrow();
+  });
+
+  it("retries failures with backoff until exhausted; bounces are terminal", () => {
+    let r = recordDelivery(base, "failed", now, { error: "timeout" });
+    expect(r.nextRetryAt).toBe("2026-09-28T10:01:00.000Z");
+    r = recordDelivery(recordDelivery(r, "queued", now), "failed", now, { error: "timeout" });
+    expect(r.nextRetryAt).toBe("2026-09-28T10:05:00.000Z");
+    const exhausted = {
+      ...r,
+      attempts: Array.from({ length: 5 }, () => ({ at: "x", status: "failed" as const })),
+    };
+    expect(nextRetryAt(exhausted, now)).toBeNull();
+    const bounced = recordDelivery(base, "bounced", now, { error: "mailbox unavailable" });
+    expect(bounced.nextRetryAt).toBeNull();
+    expect(bounced.lastError).toBe("mailbox unavailable");
+  });
+});

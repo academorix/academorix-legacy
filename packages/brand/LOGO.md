@@ -1,0 +1,19 @@
+# Logo rules
+
+Structured usage rules for the `wordmark` override the Academorix Brand Member supplies.
+Token names are backticked; the Canonical Logo Variant name (`wordmark`) is not a Token and
+is set in italics. Machine-readable minimum size, clear space and permitted backgrounds are
+in _logo.rules.json_.
+
+## Clear space
+
+- The _wordmark_ clear space is one x unit on every side (7/64 of the A symbol's height) around the symbol, and one slash width around the name, measured past the spur's own overhang — "Logo".
+
+## Minimum size
+
+- The _wordmark_ renders no smaller than 96px wide (22mm in print); below it the endorsed lockup and the symbol alone stand in — "Logo".
+
+## Backgrounds
+
+- The _wordmark_ is permitted on `night` with `chalk` text and a `volt` mark, and on `paper` with `graphite` text and a `grass-volt` mark — "Logo".
+- The _wordmark_'s mark and its name never share one rule for colour: the mark takes `mark`, the name takes the ambient foreground — "Logo".

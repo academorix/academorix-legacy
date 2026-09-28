@@ -1,0 +1,590 @@
+/**
+ * Core `page` documents: home, the sports index, hubs (resources, legal) and company pages.
+ * Area pages (safety, trust, AI, pricing) live in their own files.
+ */
+import { REGISTRY_SPORTS } from "@academorix/domain";
+
+import { DEMO_HREF } from "../../site";
+import type { PageDoc } from "../schema";
+import { AI_HOME_SECTION } from "./ai";
+import { LEGAL } from "./legal";
+import { RESOURCES, RESOURCE_ICONS } from "./resources";
+import { SAFETY_HOME_SECTION } from "./safety";
+import { SPORT_DOCS } from "./sports";
+
+const HOME: PageDoc = {
+  _type: "page",
+  _id: "page.home",
+  slug: "home",
+  path: "/",
+  title: "Home",
+  seo: {
+    title: "Academorix — the operating system for sports academies",
+    description:
+      "Schedules, squads, attendance, progress, safeguarding and payments for every sport. One app for coaches, families and athletes, and a console for academy owners.",
+  },
+  sections: [
+    {
+      _type: "personaHero",
+      _key: "hero",
+      eyebrow: "The operating system for sports academies",
+      title: "Every sport. One academy.",
+      titleMark: "One",
+      body: "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.",
+      ctas: [
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        { label: "Explore the platform", href: "/features", variant: "tertiary" },
+      ],
+      personas: [
+        {
+          key: "owner",
+          label: "Owner",
+          headline: "The whole academy on one screen",
+          points: [
+            "Every branch's sessions, athletes and capacity",
+            "Collected, due and overdue in one ledger",
+            "Ratio and credential alerts before they bite",
+          ],
+          phone: "owner",
+          console: "overview",
+          href: "/solutions/academy-owners",
+        },
+        {
+          key: "coach",
+          label: "Coach",
+          headline: "Run the session, not the admin",
+          points: [
+            "Today's sessions and who's actually coming",
+            "The register in a few taps, even offline",
+            "Assess players on their sport's own card",
+          ],
+          phone: "coach",
+          console: "schedule",
+          href: "/solutions/coaches",
+        },
+        {
+          key: "parent",
+          label: "Parent",
+          headline: "Every child, one calm app",
+          points: [
+            "All your children's weeks together",
+            "Reply going or not going in one tap",
+            "Pay invoices and see every receipt",
+          ],
+          phone: "family",
+          console: "finance",
+          href: "/solutions/parents",
+        },
+        {
+          key: "athlete",
+          label: "Athlete",
+          headline: "Your card, your progress",
+          points: [
+            "A card shaped by your sport",
+            "Attendance streaks and gradings",
+            "What to work on next, from your coach",
+          ],
+          phone: "athlete",
+          console: "progress",
+          href: "/solutions/athletes",
+        },
+      ],
+    },
+    {
+      _type: "facts",
+      _key: "facts",
+      title: "Academorix at a glance",
+      items: [
+        {
+          value: String(REGISTRY_SPORTS.length),
+          label: "sports coded in the registry, plus a universal profile for any other",
+        },
+        { value: "4", label: "personas: owner, coach, family and athlete" },
+        { value: "4", label: "access layers: academy, branch, team, person" },
+        { value: "2", label: "languages written first-hand, with right-to-left" },
+      ],
+    },
+    {
+      _type: "dayTimeline",
+      _key: "day",
+      eyebrow: "A day at the academy",
+      title: "From sign-up to receipt, one thread",
+      titleMark: "one thread",
+      lede: "Follow one child through one day. Every step is recorded once and shown to the right people — nobody re-types anything.",
+      steps: [
+        {
+          key: "registration",
+          time: "09:12",
+          title: "Registration",
+          who: "Parent · app",
+          body: "Mariam registers Lina for U10 Swim. Photo and medical consent are recorded with the registration, not in a separate form.",
+          pictogram: "guardian",
+        },
+        {
+          key: "session",
+          time: "15:00",
+          title: "Session reminder",
+          who: "Coach · app",
+          body: "Families get one reminder and reply going or not going. The coach sees the count before picking the squad.",
+          pictogram: "session",
+        },
+        {
+          key: "attendance",
+          time: "17:05",
+          title: "Attendance",
+          who: "Coach · offline",
+          body: "The register is taken at the poolside with no signal and syncs later. Late and excused are recorded, not guessed.",
+          pictogram: "attendance",
+        },
+        {
+          key: "progress",
+          time: "17:50",
+          title: "Progress",
+          who: "Head coach · console",
+          body: "The assessment lands on the sport's own card. The head coach reviews it before the family sees the change.",
+          pictogram: "athlete",
+        },
+        {
+          key: "payment",
+          time: "21:14",
+          title: "Payment",
+          who: "Payer · app",
+          body: "The term invoice is paid by card. Both guardians see the receipt; only the payer is charged.",
+          pictogram: "payment",
+        },
+      ],
+    },
+    {
+      _type: "sportSwitcher",
+      _key: "sports",
+      anchor: "sports",
+      tone: "muted",
+      eyebrow: "Every sport, its own card",
+      title: "Switch sport, watch the card change",
+      lede: "One player card, driven by the sport registry. Football gets a rating card, swimming a lane card with PBs, karate a belt card — the brand stays, the sport changes the pattern, pictogram and words.",
+      sports: [...REGISTRY_SPORTS, "generic"],
+      link: { label: "Explore every sport", href: "/sports" },
+    },
+    SAFETY_HOME_SECTION,
+    {
+      _type: "academyCharts",
+      _key: "insight",
+      eyebrow: "See the academy",
+      title: "Know which days fill and who owes what",
+      lede: "Attendance by day and week, and collections against overdue — the console turns the week's records into two charts an owner reads in seconds.",
+      note: "Demo data in the shape of a real academy's records. Your console shows your own.",
+    },
+    AI_HOME_SECTION,
+    {
+      _type: "roiCalculator",
+      _key: "roi",
+      tone: "muted",
+      eyebrow: "Estimate the difference",
+      title: "What would a calmer week be worth?",
+      lede: "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.",
+      defaults: { athletes: 250, adminHours: 18, overduePct: 12, monthlyFee: 450 },
+      assumptions: { adminSavedPct: 40, overdueRecoveredPct: 50, hourlyCost: 60, currency: "AED" },
+      note: "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.",
+    },
+    {
+      _type: "comparison",
+      _key: "compare",
+      eyebrow: "Why switch",
+      title: "Academorix vs the usual toolkit",
+      lede: "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.",
+      columns: [
+        { key: "academorix", label: "Academorix", highlight: true },
+        { key: "diy", label: "Spreadsheets + WhatsApp" },
+        { key: "gym", label: "Generic gym software" },
+      ],
+      rows: [
+        { feature: "Sport-specific progress cards", values: ["yes", "no", "no"] },
+        { feature: "Squads, fixtures and RSVP together", values: ["yes", "partial", "partial"] },
+        {
+          feature: "Attendance register that works offline",
+          values: ["yes", { text: "Paper" }, "no"],
+        },
+        { feature: "Safe pickup with one-time codes", values: ["yes", "no", "no"] },
+        { feature: "Parents see who viewed their child's data", values: ["yes", "no", "no"] },
+        { feature: "Guardian copied on every coach message", values: ["yes", "no", "no"] },
+        { feature: "One account for several children", values: ["yes", "no", "partial"] },
+        { feature: "Card payments with automatic reminders", values: ["yes", "no", "yes"] },
+        { feature: "Branches with scoped staff access", values: ["yes", "no", "partial"] },
+        { feature: "Arabic, right to left", values: ["yes", "partial", "partial"] },
+      ],
+      note: "Based on typical setups. Individual products vary — ask us to compare against yours in a demo.",
+    },
+    {
+      _type: "rtlDemo",
+      _key: "rtl",
+      eyebrow: "English and العربية",
+      title: "Right to left, done properly",
+      lede: "Arabic isn't a translation layer bolted on. Layout, navigation and numbers mirror correctly, and every string is written first-hand.",
+      points: [
+        "The whole layout mirrors — tabs, cards, progress bars and arrows",
+        "Each family chooses their language; the academy doesn't have to",
+        "Times and amounts stay readable in both directions",
+      ],
+    },
+    {
+      _type: "appShowcase",
+      _key: "app",
+      anchor: "app",
+      eyebrow: "One app, three personas",
+      title: "The academy in their pocket",
+      lede: "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a parent switches in one tap.",
+    },
+    {
+      _type: "faq",
+      _key: "faq",
+      eyebrow: "Questions",
+      title: "Before you book a demo",
+      structuredData: true,
+      items: [
+        {
+          q: "What is Academorix?",
+          a: "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform — a mobile app for coaches, families and athletes, and a web console for owners and admins.",
+        },
+        {
+          q: "Which sports does it support?",
+          a: "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.",
+        },
+        {
+          q: "How is children's data protected?",
+          a: "Access is scoped to each person's role, medical details are shown only to the right coaches, parents can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.",
+        },
+        {
+          q: "Can we move over from spreadsheets?",
+          a: "Yes. We help you import squads, athletes and guardians, and families are invited to the app by email or phone.",
+        },
+        {
+          q: "Does it work for several branches?",
+          a: "Yes. Branches, divisions and teams form one tree; each person sees the part of it their role allows.",
+        },
+      ],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Bring your whole academy with you",
+      body: "See Academorix with your own sports, branches and squads in a 30-minute demo.",
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: "See pricing", href: "/pricing" },
+    },
+  ],
+};
+
+const SPORTS_INDEX: PageDoc = {
+  _type: "page",
+  _id: "page.sports",
+  slug: "sports",
+  path: "/sports",
+  title: "Sports",
+  seo: {
+    title: "Every sport, its own card",
+    description:
+      "Football, swimming, tennis, basketball and martial arts — each with its own words, assessments and player card. Any other sport runs on the universal profile.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Sports",
+      title: "Speaks your sport",
+      titleMark: "your",
+      body: "A football coach runs a Match on a Pitch; a karate sensei runs a Grading in a Dojo. Each sport brings its own words, its own assessments and its own card — from one registry, with no forks.",
+      pattern: "grid",
+      pictogram: "sport-other",
+      visual: "pictogram",
+      ctas: [
+        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        { label: "See the cards", href: "#cards", variant: "tertiary" },
+      ],
+    },
+    {
+      _type: "linkGrid",
+      _key: "list",
+      eyebrow: "Pick a sport",
+      title: "Sports in Academorix",
+      columns: 3,
+      items: SPORT_DOCS.map((d) => ({
+        title: d.title,
+        body: d.summary,
+        href: `/sports/${d.slug}`,
+        pictogram: d.pictogram,
+        badge: d.status === "roadmap" ? "Planned card" : undefined,
+      })),
+    },
+    {
+      _type: "cardGallery",
+      _key: "cards",
+      anchor: "cards",
+      tone: "night",
+      eyebrow: "Card gallery",
+      title: "Seven layouts, one component",
+      lede: "Swipe through every card layout. Registry sports are live today; planned cards are previews. All athletes are illustrative, first names only.",
+      sports: [...SPORT_DOCS.map((d) => d.slug), "generic"],
+    },
+    {
+      _type: "prose",
+      _key: "registry",
+      eyebrow: "How it works",
+      title: "One registry, no forks",
+      blocks: [
+        {
+          heading: "Behaviour lives in code, words can be relabelled",
+          paragraphs: [
+            "Each sport's terminology, capabilities, scoring and attributes are versioned code, identical for every academy. An academy switches sports on and may rename a term — Squad to Team, say — but never changes how the sport behaves.",
+          ],
+          bullets: [
+            "Not coded yet? The universal profile runs sessions, attendance and progress from day one",
+            "Attribute sets are versioned, so last season's records keep the version they were recorded under",
+            "A sport with active enrolments can't be switched off by accident",
+          ],
+        },
+      ],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Running more than one sport?",
+      body: "Multi-sport academies run every programme in one place — one family account, one invoice, every card.",
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: "Multi-sport centres", href: "/solutions/multi-sport-centres" },
+    },
+  ],
+};
+
+const RESOURCES_HUB: PageDoc = {
+  _type: "page",
+  _id: "page.resources",
+  slug: "resources",
+  path: "/resources",
+  title: "Resources",
+  seo: {
+    title: "Resources",
+    description: "Guides, templates, help and the changelog for academies running on Academorix.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Resources",
+      title: "Learn, plan, get help",
+      titleMark: "help",
+      body: "Playbooks and templates for running an academy, help for every persona, and a public record of what shipped.",
+      visual: "none",
+      pattern: "grid",
+    },
+    {
+      _type: "linkGrid",
+      _key: "all",
+      columns: 4,
+      items: RESOURCES.map((r) => ({
+        title: r.title,
+        body: r.summary,
+        href: `/resources/${r.slug}`,
+        icon: RESOURCE_ICONS[r.slug],
+        badge: r.status === "comingSoon" ? "Coming soon" : undefined,
+      })),
+    },
+  ],
+};
+
+const LEGAL_HUB: PageDoc = {
+  _type: "page",
+  _id: "page.legal",
+  slug: "legal",
+  path: "/legal",
+  title: "Legal",
+  seo: { title: "Legal", description: "Terms, privacy, data processing and cookies." },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      tone: "default",
+      eyebrow: "Company",
+      title: "Legal",
+      body: "Terms, privacy, data processing and cookies. Final texts are published after legal review; until then each page says so.",
+      visual: "none",
+    },
+    {
+      _type: "linkGrid",
+      _key: "docs",
+      columns: 2,
+      items: [
+        ...LEGAL.map((l) => ({
+          title: l.title,
+          body: l.summary,
+          href: `/legal/${l.slug}`,
+          icon: "file" as const,
+          badge: "Draft",
+        })),
+        {
+          title: "Trust center",
+          body: "Security practices, data residency, sub-processors and the certification roadmap.",
+          href: "/trust",
+          icon: "shield" as const,
+        },
+      ],
+    },
+  ],
+};
+
+const ABOUT: PageDoc = {
+  _type: "page",
+  _id: "page.about",
+  slug: "about",
+  path: "/about",
+  title: "About",
+  seo: {
+    title: "About Academorix",
+    description: "Why we're building the operating system for sports academies.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "About",
+      title: "Built for the people who run the session",
+      titleMark: "session",
+      body: "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.",
+      visual: "pictogram",
+      pictogram: "programme-team",
+      pattern: "pitch",
+    },
+    {
+      _type: "prose",
+      _key: "why",
+      blocks: [
+        {
+          heading: "Why sports academies",
+          paragraphs: [
+            "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't — a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.",
+          ],
+        },
+        {
+          heading: "What we believe",
+          paragraphs: ["Three commitments shape every screen."],
+          bullets: [
+            "Every sport, no forks: the platform speaks each sport's language without special-case code",
+            "Safety is enforced by the product, not written in a policy nobody reads",
+            "Families never pay to use the app",
+          ],
+        },
+        {
+          heading: "Where we are",
+          paragraphs: [
+            "We're building with our first academies in the Gulf, in English and Arabic from day one. If you'd like to be one of them, book a demo.",
+          ],
+        },
+      ],
+    },
+    {
+      _type: "cta",
+      _key: "cta",
+      title: "Help shape Academorix",
+      body: "Our first academies shape what we build next.",
+      primary: { label: "Book a demo", href: DEMO_HREF },
+      secondary: { label: "Careers", href: "/careers" },
+    },
+  ],
+};
+
+const CAREERS: PageDoc = {
+  _type: "page",
+  _id: "page.careers",
+  slug: "careers",
+  path: "/careers",
+  title: "Careers",
+  seo: {
+    title: "Careers",
+    description: "Work on software that keeps children's sport safe and well run.",
+    noIndex: true,
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Careers",
+      title: "Build for the touchline",
+      titleMark: "touchline",
+      body: "We'll list open roles here. We care about craft, accessibility and getting the details right for families.",
+      visual: "none",
+      pattern: "track",
+    },
+    {
+      _type: "comingSoon",
+      _key: "roles",
+      title: "No open roles listed yet",
+      body: "Roles will be published here with a clear description, location and salary range.",
+      links: [{ label: "About Academorix", href: "/about" }],
+    },
+  ],
+};
+
+const CONTACT: PageDoc = {
+  _type: "page",
+  _id: "page.contact",
+  slug: "contact",
+  path: "/contact",
+  title: "Contact",
+  seo: {
+    title: "Contact",
+    description: "Talk to sales, get help, or find out how safeguarding concerns are handled.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Contact",
+      title: "Talk to us",
+      titleMark: "us",
+      body: "Choose the route that fits — we'll get you to the right person.",
+      visual: "none",
+      pattern: "grid",
+      ctas: [{ label: "Book a demo", href: DEMO_HREF, variant: "primary" }],
+    },
+    {
+      _type: "linkGrid",
+      _key: "routes",
+      columns: 4,
+      items: [
+        {
+          title: "Sales and demos",
+          body: "Schools, multi-branch academies and enterprise pricing.",
+          href: DEMO_HREF,
+          icon: "briefcase",
+        },
+        {
+          title: "Help for families",
+          body: "Your academy is your first stop — the help center covers the app.",
+          href: "/resources/help",
+          icon: "persons",
+        },
+        {
+          title: "Data and privacy",
+          body: "DPA requests, sub-processors and data questions.",
+          href: "/trust",
+          icon: "lock",
+        },
+        {
+          title: "Safeguarding",
+          body: "How concerns reach the academy's designated safeguarding lead.",
+          href: "/safety",
+          icon: "shield",
+        },
+      ],
+    },
+  ],
+};
+
+export const CORE_PAGES: PageDoc[] = [
+  HOME,
+  SPORTS_INDEX,
+  RESOURCES_HUB,
+  LEGAL_HUB,
+  ABOUT,
+  CAREERS,
+  CONTACT,
+];

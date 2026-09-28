@@ -1,0 +1,596 @@
+import type {
+  BusinessEntity,
+  CardSetupResult,
+  CaseCategory,
+  CaseId,
+  CaseNote,
+  CaseOutcome,
+  CasePriority,
+  CaseSla,
+  CaseStatus,
+  CreditGrant,
+  CreditNote,
+  CreditSource,
+  Discount,
+  DiscountId,
+  Dispute,
+  DisputeDeadline,
+  DisputeId,
+  DunningPolicy,
+  DunningState,
+  EvidenceKind,
+  FreezePolicy,
+  Id,
+  Invoice,
+  Iso,
+  IsoDate,
+  LedgerAccount,
+  LedgerTxnKind,
+  Membership,
+  Money,
+  Order,
+  OrderId,
+  OrderKind,
+  OrderLineId,
+  OrderStatus,
+  OrderTimelineStep,
+  PaymentPlan,
+  PaymentPlanId,
+  Product,
+  ProductId,
+  Refund,
+  RefundDestination,
+  RefundId,
+  RefundReason,
+  ResolutionCase,
+  ReturnId,
+  ReturnReason,
+  ReturnRequest,
+  ReturnResolution,
+  ReturnStatus,
+  SavedPaymentMethod,
+  SiblingRule,
+  TaxRegime,
+  ZatcaAddress,
+  ZatcaInvoiceData,
+} from "@academorix/domain";
+
+/*
+ * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
+ * and saved cards, orders, refunds, returns, disputes, resolution cases, discounts,
+ * payment plans, dunning and tax settings. Money is integer minor units everywhere.
+ * Tenant, payer and actor come from the session — never from the request.
+ *
+ * Families see their own household (they're the payer or a guardian of the child);
+ * console staff are gated per operation by `COMMERCE_PERMISSIONS` from the domain, and
+ * every read carries a `can` block so screens hide what the server would refuse.
+ */
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+// --- shared read models -----------------------------------------------------------------------
+
+export interface PayerRef {
+  userId: Id<"user">;
+  name: string;
+  email: string;
+}
+
+export interface WalletHistoryRow {
+  id: string;
+  at: Iso;
+  kind: LedgerTxnKind;
+  description: string;
+  /** Signed: + credit into the wallet, − spent / expired / debited. */
+  amount: Money;
+  balanceAfter: Money;
+  source: CreditSource | null;
+  expiresOn: IsoDate | null;
+}
+
+export interface WalletGrantView extends CreditGrant {
+  remainingMinor: number;
+  expired: boolean;
+  /** Expires within 30 days. */
+  expiringSoon: boolean;
+}
+
+export interface WalletView {
+  /** Derived from the ledger. */
+  balance: Money;
+  /** Unexpired credit — what can be spent today. */
+  usable: Money;
+  grants: readonly WalletGrantView[];
+  history: readonly WalletHistoryRow[];
+}
+
+export interface OrderRow {
+  id: OrderId;
+  number: string;
+  status: OrderStatus;
+  kinds: readonly OrderKind[];
+  summary: string;
+  total: Money;
+  refunded: Money;
+  createdAt: Iso;
+  payer: PayerRef;
+  athleteNames: readonly string[];
+}
+
+export interface OrderLineView {
+  id: OrderLineId;
+  kind: OrderKind;
+  description: string;
+  variant: string | null;
+  athleteName: string | null;
+  quantity: number;
+  unit: Money;
+  discount: Money;
+  net: Money;
+  tax: Money;
+  total: Money;
+  /** Kit: last return day, and why a return can't be requested (null = it can). */
+  returnWindowEndsOn: IsoDate | null;
+  returnBlocker: string | null;
+}
+
+export interface OrderView extends Omit<Order, "lines"> {
+  lines: readonly OrderLineView[];
+  payer: PayerRef;
+  timeline: readonly OrderTimelineStep[];
+  invoice: Pick<Invoice, "id" | "number" | "status" | "amountDue" | "dueOn"> | null;
+  refunds: readonly RefundView[];
+  returns: readonly ReturnView[];
+  cases: readonly Pick<ResolutionCase, "id" | "number" | "status" | "subject">[];
+  issuer: IssuerView | null;
+  /** Still refundable (paid − refunds that aren't rejected). */
+  refundable: Money;
+  can: {
+    pay: boolean;
+    requestRefund: boolean;
+    requestReturn: boolean;
+    openCase: boolean;
+    /** Console: manual transitions this user may trigger now. */
+    transitions: readonly OrderStatus[];
+    issueRefund: boolean;
+  };
+}
+
+export interface IssuerView {
+  entityId: string;
+  legalName: string;
+  country: string;
+  regime: TaxRegime;
+  vatNumberMasked: string;
+  inheritedFrom: string | null;
+  missing: readonly string[];
+}
+
+export interface RefundView extends Refund {
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  payer: PayerRef;
+  requestedByName: string;
+  decidedByName: string | null;
+  creditNote: CreditNote | null;
+  /** True when the amount is over the approval threshold. */
+  overThreshold: boolean;
+  can: { decide: boolean; blocker: string | null };
+}
+
+export interface ReturnView extends ReturnRequest {
+  orderNumber: string;
+  payer: PayerRef;
+  nextStatuses: readonly ReturnStatus[];
+}
+
+export interface DisputeView extends Dispute {
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  payer: PayerRef;
+  deadline: DisputeDeadline;
+  recommendedEvidence: readonly EvidenceKind[];
+  submitBlocker: string | null;
+}
+
+export interface CaseView extends Omit<ResolutionCase, "notes"> {
+  payer: PayerRef;
+  athleteName: string | null;
+  orderNumber: string | null;
+  assigneeName: string | null;
+  /** Internal notes are stripped for families. */
+  notes: readonly (CaseNote & { byName: string })[];
+  sla: CaseSla;
+  nextStatuses: readonly CaseStatus[];
+}
+
+export interface PaymentQuote {
+  amountDue: Money;
+  /** Unexpired wallet credit the payer can put towards this. */
+  walletUsable: Money;
+  /** min(walletUsable, amountDue). */
+  maxFromWallet: Money;
+  methods: readonly SavedPaymentMethod[];
+  defaultMethodId: string | null;
+}
+
+export interface PaymentResult {
+  invoice: Invoice;
+  order: OrderRow | null;
+  fromWallet: Money;
+  byCard: Money;
+  walletBalance: Money;
+}
+
+// --- console read models ----------------------------------------------------------------------
+
+export interface AdminOrderRow extends OrderRow {
+  scopeName: string;
+  paidFromWallet: Money;
+  paidByCard: Money;
+  invoiceNumber: string | null;
+  openReturns: number;
+  pendingRefunds: number;
+}
+
+export interface OrderDraftLine {
+  productId: ProductId | null;
+  /** Free-form lines (a one-off event entry) set these instead of `productId`. */
+  kind?: OrderKind;
+  description?: string;
+  unitMinor?: number;
+  variant?: string | null;
+  athleteId?: Id<"athlete"> | null;
+  quantity: number;
+  /** Membership lines: charge only from this date to the period end. */
+  prorateFrom?: IsoDate | null;
+}
+
+export interface OrderDraft {
+  payerUserId: Id<"user">;
+  scopeId?: Id<"scope">;
+  lines: readonly OrderDraftLine[];
+  promoCode?: string | null;
+  /** Apply the household sibling rule to membership / session-pack lines. */
+  applySiblingDiscount?: boolean;
+  note?: string | null;
+}
+
+export interface OrderQuote {
+  lines: readonly (OrderLineView & { discountLabel: string | null })[];
+  subtotal: Money;
+  discount: Money;
+  tax: Money;
+  total: Money;
+  currency: string;
+  issuer: IssuerView | null;
+  promo: { code: string; applied: boolean; message: string | null } | null;
+  /** Problems that would block creating this order. */
+  problems: readonly { field: string; message: string }[];
+}
+
+export interface PayerOption extends PayerRef {
+  children: readonly { id: Id<"athlete">; name: string }[];
+  walletBalance: Money;
+}
+
+export interface WalletRow {
+  payer: PayerRef;
+  balance: Money;
+  usable: Money;
+  expiringSoon: Money;
+  grants: number;
+  lastActivityAt: Iso | null;
+}
+
+export interface WalletActivityRow {
+  id: string;
+  at: Iso;
+  payer: PayerRef;
+  kind: LedgerTxnKind;
+  source: CreditSource | null;
+  amount: Money;
+  reason: string;
+  expiresOn: IsoDate | null;
+  actorName: string | null;
+}
+
+export interface LedgerSummary {
+  currency: string;
+  accounts: readonly { account: LedgerAccount; balance: Money }[];
+  /** Sum of every account — always 0. */
+  net: Money;
+  transactions: number;
+}
+
+export interface PaymentPlanView extends PaymentPlan {
+  payer: PayerRef;
+  invoiceNumber: string | null;
+  paidMinor: number;
+  nextDue: { dueOn: IsoDate; amount: Money } | null;
+}
+
+export interface DunningRow {
+  invoiceId: Id<"invoice">;
+  invoiceNumber: string;
+  payer: PayerRef;
+  athleteName: string;
+  amountDue: Money;
+  dueOn: IsoDate;
+  autopay: boolean;
+  state: DunningState;
+}
+
+export interface CommerceSettings {
+  currency: string;
+  refundApprovalThreshold: Money;
+  sibling: SiblingRule;
+  freeze: FreezePolicy;
+  dunning: DunningPolicy;
+  prorateFirstPeriod: boolean;
+  maxInstalments: number;
+  /** Default expiry for make-up credit, days; null = never. */
+  makeUpCreditExpiryDays: number | null;
+  can: { edit: boolean };
+}
+
+export interface ZatcaProfile {
+  entityId: string;
+  enabled: boolean;
+  /** B2C simplified invoices (reported within 24h) vs B2B standard (cleared before issue). */
+  defaultKind: "simplified" | "standard";
+  address: ZatcaAddress;
+  invoicePrefix: string;
+  /** Next invoice counter value (ICV) for the device. */
+  nextIcv: number;
+  /** CSID onboarding state — the real certificate lives in the vault, never here. */
+  onboarding: "not_started" | "compliance_csid" | "production_csid";
+}
+
+export interface InvoicingEntityView {
+  entity: Pick<
+    BusinessEntity,
+    "id" | "legalName" | "country" | "type" | "status" | "assignedScopeIds"
+  >;
+  vatNumberMasked: string;
+  crNumberMasked: string;
+  regime: TaxRegime;
+  missing: readonly string[];
+  zatca: ZatcaProfile | null;
+  zatcaMissing: readonly string[];
+}
+
+export interface InvoicingSettingsView {
+  entities: readonly InvoicingEntityView[];
+  /** Each organization / branch and the entity it invoices through (own or inherited). */
+  scopes: readonly {
+    scopeId: Id<"scope">;
+    name: string;
+    kind: string;
+    depth: number;
+    entityId: string | null;
+    inheritedFrom: string | null;
+    regime: TaxRegime | null;
+  }[];
+  numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  can: { edit: boolean };
+}
+
+export interface ZatcaPreview {
+  ready: boolean;
+  missing: readonly string[];
+  data: ZatcaInvoiceData | null;
+}
+
+export type DiscountDraft = Omit<Discount, "id" | "redemptions" | "createdAt">;
+
+export interface CommerceBulkResult {
+  ok: readonly string[];
+  failed: readonly { id: string; message: string }[];
+}
+
+// --- the API ----------------------------------------------------------------------------------
+
+export interface CommerceApi {
+  // family: wallet & cards
+  wallet(): Promise<WalletView>;
+  savedPaymentMethods(): Promise<readonly SavedPaymentMethod[]>;
+  /** After the device's card sheet completed a SetupIntent: store brand/last4/expiry + provider ref only. */
+  addPaymentMethod(
+    input: Idempotent & CardSetupResult & { makeDefault?: boolean },
+  ): Promise<SavedPaymentMethod>;
+  setDefaultPaymentMethod(
+    input: Idempotent & { paymentMethodId: string },
+  ): Promise<readonly SavedPaymentMethod[]>;
+  setAutopay(
+    input: Idempotent & { paymentMethodId: string; enabled: boolean },
+  ): Promise<readonly SavedPaymentMethod[]>;
+  removePaymentMethod(
+    input: Idempotent & { paymentMethodId: string },
+  ): Promise<readonly SavedPaymentMethod[]>;
+
+  // family: orders, payment, refunds, returns, cases
+  myOrders(query?: { status?: OrderStatus }): Promise<readonly OrderRow[]>;
+  order(id: OrderId): Promise<OrderView>;
+  paymentQuote(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<PaymentQuote>;
+  /** Wallet credit first (up to `walletMinor`), the rest on the card. Payer only. */
+  payWithSplit(
+    input: Idempotent & {
+      invoiceId?: Id<"invoice">;
+      orderId?: OrderId;
+      walletMinor: number;
+      paymentMethodId: string | null;
+    },
+  ): Promise<PaymentResult>;
+  requestRefund(
+    input: Idempotent & {
+      orderId: OrderId;
+      amountMinor: number;
+      destination: RefundDestination;
+      reason: RefundReason;
+      note: string;
+    },
+  ): Promise<RefundView>;
+  requestReturn(
+    input: Idempotent & {
+      orderId: OrderId;
+      lineId: OrderLineId;
+      quantity: number;
+      reason: ReturnReason;
+      resolution: ReturnResolution;
+      exchangeVariant?: string | null;
+      note: string;
+    },
+  ): Promise<ReturnView>;
+  myCases(): Promise<readonly CaseView[]>;
+  resolutionCase(id: CaseId): Promise<CaseView>;
+  openCase(
+    input: Idempotent & {
+      category: CaseCategory;
+      subject: string;
+      description: string;
+      orderId?: OrderId | null;
+      athleteId?: Id<"athlete"> | null;
+    },
+  ): Promise<CaseView>;
+  replyToCase(input: Idempotent & { caseId: CaseId; body: string }): Promise<CaseView>;
+  /** Payer: freeze an active membership (policy-checked); pushes the period end out. */
+  freezeMembership(
+    input: Idempotent & {
+      membershipId: Id<"membership">;
+      from: IsoDate;
+      until: IsoDate;
+      reason: string;
+    },
+  ): Promise<Membership>;
+
+  // console: orders
+  adminOrders(query?: {
+    status?: OrderStatus;
+    kind?: OrderKind;
+    payerUserId?: Id<"user">;
+  }): Promise<readonly AdminOrderRow[]>;
+  adminProducts(): Promise<readonly Product[]>;
+  adminPayers(): Promise<readonly PayerOption[]>;
+  quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
+  /** `submit: true` issues the invoice and moves it to pending_payment; otherwise a draft. */
+  createOrder(input: Idempotent & OrderDraft & { submit: boolean }): Promise<OrderView>;
+  transitionOrders(
+    input: Idempotent & { orderIds: readonly OrderId[]; to: OrderStatus; note?: string | null },
+  ): Promise<CommerceBulkResult>;
+
+  // console: refunds (approval queue)
+  adminRefunds(query?: { status?: Refund["status"] }): Promise<readonly RefundView[]>;
+  issueRefund(
+    input: Idempotent & {
+      orderId?: OrderId;
+      invoiceId?: Id<"invoice">;
+      amountMinor: number;
+      destination: RefundDestination;
+      reason: RefundReason;
+      note: string;
+    },
+  ): Promise<RefundView>;
+  decideRefunds(
+    input: Idempotent & { refundIds: readonly RefundId[]; approve: boolean; note?: string | null },
+  ): Promise<CommerceBulkResult>;
+
+  // console: returns
+  adminReturns(query?: { status?: ReturnStatus }): Promise<readonly ReturnView[]>;
+  advanceReturns(
+    input: Idempotent & { returnIds: readonly ReturnId[]; to: ReturnStatus; note?: string | null },
+  ): Promise<CommerceBulkResult>;
+
+  // console: disputes
+  adminDisputes(): Promise<readonly DisputeView[]>;
+  addDisputeEvidence(
+    input: Idempotent & { disputeId: DisputeId; kind: EvidenceKind; name: string },
+  ): Promise<DisputeView>;
+  submitDisputeEvidence(input: Idempotent & { disputeId: DisputeId }): Promise<DisputeView>;
+  acceptDisputes(
+    input: Idempotent & { disputeIds: readonly DisputeId[] },
+  ): Promise<CommerceBulkResult>;
+
+  // console: resolution cases
+  adminCases(query?: {
+    status?: CaseStatus;
+    assigneeUserId?: Id<"user">;
+  }): Promise<readonly CaseView[]>;
+  adminAssignees(): Promise<readonly { userId: Id<"user">; name: string; role: string }[]>;
+  createCase(
+    input: Idempotent & {
+      payerUserId: Id<"user">;
+      category: CaseCategory;
+      priority?: CasePriority;
+      subject: string;
+      description: string;
+      orderId?: OrderId | null;
+      athleteId?: Id<"athlete"> | null;
+      assigneeUserId?: Id<"user"> | null;
+    },
+  ): Promise<CaseView>;
+  updateCase(
+    input: Idempotent & {
+      caseId: CaseId;
+      status?: CaseStatus;
+      priority?: CasePriority;
+      assigneeUserId?: Id<"user"> | null;
+      note?: { body: string; internal: boolean };
+      /** Required to resolve; a credit outcome posts wallet credit, a refund outcome queues a refund. */
+      outcome?: CaseOutcome;
+    },
+  ): Promise<CaseView>;
+  assignCases(
+    input: Idempotent & { caseIds: readonly CaseId[]; assigneeUserId: Id<"user"> | null },
+  ): Promise<CommerceBulkResult>;
+
+  // console: wallets
+  adminWallets(): Promise<readonly WalletRow[]>;
+  adminWalletActivity(query?: { payerUserId?: Id<"user"> }): Promise<readonly WalletActivityRow[]>;
+  adminWallet(payerUserId: Id<"user">): Promise<WalletView & { payer: PayerRef }>;
+  /** Needs `wallet.adjust`; positive = credit (optionally expiring), negative = debit. */
+  adjustWallet(
+    input: Idempotent & {
+      payerUserId: Id<"user">;
+      amountMinor: number;
+      source: Exclude<CreditSource, "refund">;
+      reason: string;
+      expiresOn?: IsoDate | null;
+    },
+  ): Promise<WalletActivityRow>;
+  adminLedgerSummary(): Promise<LedgerSummary>;
+
+  // console: discounts & promo codes
+  adminDiscounts(): Promise<readonly Discount[]>;
+  upsertDiscount(input: Idempotent & DiscountDraft & { id?: DiscountId }): Promise<Discount>;
+  setDiscountsActive(
+    input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
+  ): Promise<CommerceBulkResult>;
+
+  // console: payment plans & dunning
+  adminPaymentPlans(): Promise<readonly PaymentPlanView[]>;
+  createPaymentPlan(
+    input: Idempotent & {
+      invoiceId: Id<"invoice">;
+      count: number;
+      firstDueOn: IsoDate;
+      interval: "monthly" | "biweekly";
+      autopay: boolean;
+    },
+  ): Promise<PaymentPlanView>;
+  cancelPaymentPlans(
+    input: Idempotent & { planIds: readonly PaymentPlanId[] },
+  ): Promise<CommerceBulkResult>;
+  adminDunning(): Promise<readonly DunningRow[]>;
+
+  // console: settings (Invoicing & tax · Memberships & discounts)
+  commerceSettings(): Promise<CommerceSettings>;
+  updateCommerceSettings(
+    input: Idempotent & { patch: Partial<Omit<CommerceSettings, "currency" | "can">> },
+  ): Promise<CommerceSettings>;
+  invoicingSettings(): Promise<InvoicingSettingsView>;
+  updateZatcaProfile(input: Idempotent & { profile: ZatcaProfile }): Promise<InvoicingSettingsView>;
+  zatcaPreview(query: { invoiceId?: Id<"invoice">; orderId?: OrderId }): Promise<ZatcaPreview>;
+}

@@ -1,0 +1,105 @@
+import type { ReactNode } from "react";
+
+import type { ModuleId } from "../nav";
+
+/*
+ * The CRUD kit's coded resource contract. Each console page declares its own
+ * columns, filters, actions and form fields in code — there is no runtime schema.
+ */
+
+/** A table column. `value` feeds sort, search and CSV; `cell` renders it (defaults to `value`). */
+export interface ResourceColumn<T> {
+  id: string;
+  header: string;
+  value?: (row: T) => string | number | null | undefined;
+  cell?: (row: T) => ReactNode;
+  sortable?: boolean;
+  align?: "start" | "end";
+  width?: number;
+  minWidth?: number;
+  /** The row header and the card title on small screens. Exactly one column should set it. */
+  isPrimary?: boolean;
+  /** Can the column be hidden from the Columns menu? Defaults to true (never for the primary). */
+  hideable?: boolean;
+  defaultHidden?: boolean;
+  /** Slot in the stacked card view (below md). Defaults: primary → title, else hidden. */
+  card?: "subtitle" | "field" | "status";
+  /** Leave the column out of CSV exports (e.g. an avatar). */
+  csv?: false;
+}
+
+export interface FilterOption {
+  id: string;
+  label: string;
+}
+
+/**
+ * A single-choice column filter. With `match` the table filters client-side; with
+ * `value` + `onChange` the page owns the value (e.g. a server-side query parameter).
+ */
+export interface ResourceFilter<T> {
+  id: string;
+  label: string;
+  allLabel: string;
+  options: readonly FilterOption[];
+  match?: (row: T, value: string) => boolean;
+  value?: string;
+  onChange?: (value: string) => void;
+}
+
+export interface ConfirmSpec {
+  title: string;
+  body: ReactNode;
+  confirmLabel: string;
+  tone?: "danger" | "default";
+}
+
+/** A per-row action. Without `onAction` it renders disabled with "Available in M#". */
+export interface RowAction<T> {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  tone?: "danger";
+  onAction?: (row: T) => void | Promise<unknown>;
+  availableIn?: ModuleId;
+  /** Ask first (destructive actions). */
+  confirm?: (row: T) => ConfirmSpec;
+}
+
+/** A bulk action on the selection. Without `onAction` it renders disabled with "Available in M#". */
+export interface BulkAction<T> {
+  id: string;
+  label: string;
+  icon?: ReactNode;
+  tone?: "danger";
+  onAction?: (rows: readonly T[]) => void | Promise<unknown>;
+  availableIn?: ModuleId;
+  confirm?: (rows: readonly T[]) => ConfirmSpec;
+}
+
+/** Form values are plain JSON-ish scalars; money is integer minor units. */
+export type FieldValue = string | number | boolean | readonly string[] | null;
+export type FormValues = Record<string, FieldValue>;
+
+interface FieldBase<V extends FormValues> {
+  name: keyof V & string;
+  label: string;
+  description?: string;
+  placeholder?: string;
+  required?: boolean;
+  /** Extra rule; return an error message or null. */
+  validate?: (value: FieldValue, values: V) => string | null;
+  /** Span both columns of the form grid. */
+  wide?: boolean;
+  /** Hide (and skip validating) the field for these values — e.g. "Team" only when scope = team. */
+  hidden?: (values: V) => boolean;
+}
+
+export type FormField<V extends FormValues = FormValues> = FieldBase<V> &
+  (
+    | { kind: "text" | "email" | "phone" | "textarea" | "date" | "datetime" | "switch" }
+    | { kind: "select" | "multiselect"; options: readonly FilterOption[] }
+    | { kind: "number"; min?: number; max?: number }
+    /** Entered in major units, stored as integer minor units of `currency`. */
+    | { kind: "money"; currency: string }
+  );

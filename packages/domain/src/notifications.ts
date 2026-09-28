@@ -1,0 +1,861 @@
+import type { Iso } from "./ids";
+
+/**
+ * Notification center — the domain rules.
+ *
+ * Other modules (scheduling, safety, commerce, messaging …) never send anything
+ * themselves: they emit a `NotificationIntent`. The notification service turns an
+ * intent into an inbox `Notification` plus one delivery per channel that
+ * `shouldDeliver()` allows, honouring the recipient's preferences, quiet hours and
+ * digest choice. Mandatory intents (safeguarding, account security, failed payment)
+ * cannot be muted.
+ *
+ * The `NotificationIntent` shape is a contract other agents import — change it only
+ * additively.
+ */
+
+// ───────────────────────────── categories & channels ─────────────────────────────
+
+export const NOTIFICATION_CATEGORIES = [
+  "schedule",
+  "rsvp",
+  "attendance",
+  "progress",
+  "payments",
+  "announcements",
+  "messages",
+  "safeguarding",
+  "account",
+  "marketing",
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+export const NOTIFICATION_CHANNELS = ["in_app", "push", "email", "sms", "whatsapp"] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
+
+export interface CategoryInfo {
+  label: string;
+  description: string;
+  /** Every intent in the category is mandatory (see `isMandatory` for per-kind rules). */
+  mandatory: boolean;
+  /** Why it can't be muted — shown next to the locked row. */
+  mandatoryReason?: string;
+}
+
+export const CATEGORY_INFO: Record<NotificationCategory, CategoryInfo> = {
+  schedule: {
+    label: "Schedule & changes",
+    description: "New, moved or cancelled sessions and matches",
+    mandatory: false,
+  },
+  rsvp: {
+    label: "RSVP reminders",
+    description: "Reminders to answer before a session",
+    mandatory: false,
+  },
+  attendance: {
+    label: "Attendance",
+    description: "Check-in, absence and late notices",
+    mandatory: false,
+  },
+  progress: {
+    label: "Progress & assessments",
+    description: "New assessments, goals and reports",
+    mandatory: false,
+  },
+  payments: {
+    label: "Payments & billing",
+    description: "Invoices, receipts and payment reminders",
+    mandatory: false,
+    mandatoryReason:
+      "Failed payments are always sent so a membership isn't paused without warning.",
+  },
+  announcements: {
+    label: "Announcements",
+    description: "News from the academy and your coaches",
+    mandatory: false,
+  },
+  messages: { label: "Messages", description: "Direct messages from staff", mandatory: false },
+  safeguarding: {
+    label: "Safeguarding",
+    description: "Pickup notices, incidents and welfare updates",
+    mandatory: true,
+    mandatoryReason:
+      "Safeguarding notices keep children safe and are always delivered, even in quiet hours.",
+  },
+  account: {
+    label: "Account & security",
+    description: "Sign-ins, password and access changes",
+    mandatory: true,
+    mandatoryReason: "Security alerts protect your account and are always delivered.",
+  },
+  marketing: {
+    label: "Marketing",
+    description: "Camps, offers and academy news you opted into",
+    mandatory: false,
+  },
+};
+
+export interface ChannelInfo {
+  label: string;
+  /** `false` until the provider is wired (SMS / WhatsApp are "later"). */
+  available: boolean;
+}
+
+export const CHANNEL_INFO: Record<NotificationChannel, ChannelInfo> = {
+  in_app: { label: "In-app", available: true },
+  push: { label: "Push", available: true },
+  email: { label: "Email", available: true },
+  sms: { label: "SMS", available: false },
+  whatsapp: { label: "WhatsApp", available: false },
+};
+
+// ───────────────────────────── intents (typed per category) ─────────────────────────────
+
+/** Per-category kinds and their payloads. Add kinds additively. */
+export interface NotificationPayloads {
+  schedule: {
+    session_created: { eventId: string; startsAt: Iso; title: string };
+    session_changed: {
+      eventId: string;
+      startsAt: Iso;
+      previousStartsAt?: Iso;
+      venue?: string;
+      title: string;
+    };
+    session_cancelled: { eventId: string; startsAt: Iso; title: string; reason?: string };
+  };
+  rsvp: {
+    rsvp_reminder: { eventId: string; startsAt: Iso; title: string; respondBy?: Iso };
+  };
+  attendance: {
+    marked_absent: { eventId: string; title: string };
+    marked_late: { eventId: string; title: string };
+    checked_in: { eventId: string; title: string; at: Iso };
+    /** Live session tracker stage (safety): arrived / running / ended. */
+    session_update: { eventId: string; athleteId: string; stage: string; at: Iso };
+  };
+  progress: {
+    assessment_published: { assessmentId: string; athleteId: string };
+    goal_updated: { goalId: string; athleteId: string };
+    report_ready: { reportId: string; athleteId: string };
+  };
+  payments: {
+    invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
+    payment_due: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
+    payment_failed: { invoiceId: string; amountMinor: number; currency: string; reason?: string };
+    payment_received: {
+      invoiceId: string;
+      paymentId: string;
+      amountMinor: number;
+      currency: string;
+    };
+    refund_issued: { invoiceId: string; amountMinor: number; currency: string };
+    // commerce (agent-commerce) — additive
+    refund_requested: { refundId: string; orderId?: string; amountMinor: number; currency: string };
+    refund_decided: { refundId: string; approved: boolean; amountMinor: number; currency: string };
+    wallet_credit_added: { grantId: string; amountMinor: number; currency: string; expiresOn?: string };
+    order_updated: { orderId: string; status: string };
+    return_updated: { returnId: string; orderId: string; status: string };
+    case_updated: { caseId: string; status: string };
+    dispute_opened: { disputeId: string; amountMinor: number; currency: string; dueBy: Iso };
+  };
+  announcements: {
+    announcement: { announcementId: string };
+  };
+  messages: {
+    message: { threadId: string; fromName: string };
+  };
+  safeguarding: {
+    pickup_notice: { athleteId: string; eventId?: string; pickupBy: string; at: Iso };
+    incident_reported: { incidentId: string; athleteId: string };
+    concern_update: { concernId: string; athleteId: string };
+    welfare_check: { athleteId: string };
+    /** Safety: an unknown person tried to collect a child — lead + guardians. */
+    pickup_blocked: { athleteId: string; eventId?: string; pickupEventId: string; at: Iso };
+    /** Safety: a weather/lightning/facility alert that must be acknowledged. */
+    emergency_alert: { broadcastId: string; requiresAck: true };
+    /** Safety: a new concern routed to the Designated Safeguarding Lead (no detail in the push). */
+    concern_raised: { caseId: string; severity: string };
+  };
+  account: {
+    new_sign_in: { device: string; at: Iso };
+    password_changed: { at: Iso };
+    access_changed: { summary: string };
+  };
+  marketing: {
+    promotion: { campaignId: string; url?: string };
+  };
+}
+
+export type NotificationKind<C extends NotificationCategory = NotificationCategory> = {
+  [K in C]: keyof NotificationPayloads[K] & string;
+}[C];
+
+interface IntentFields {
+  /** Idempotency: the same key twice produces one notification. */
+  dedupeKey: string;
+  /** Recipient user id (`usr_…`). Tenant comes from the emitting request, never the intent. */
+  recipientUserId: string;
+  /** The child this is about — drives guardians' per-child settings. */
+  athleteId?: string | null;
+  title: string;
+  body: string;
+  createdAt: Iso;
+  /** Restrict to these channels (still subject to preferences). Omit for "all allowed". */
+  channels?: NotificationChannel[];
+}
+
+/** A request to notify one person, emitted by any module. Discriminated on `category` + `kind`. */
+export type NotificationIntent = {
+  [C in NotificationCategory]: {
+    [K in keyof NotificationPayloads[C] & string]: IntentFields & {
+      category: C;
+      kind: K;
+      data: NotificationPayloads[C][K];
+    };
+  }[keyof NotificationPayloads[C] & string];
+}[NotificationCategory];
+
+/** Narrow helper so emitters get payload checking: `notificationIntent("safeguarding", "pickup_notice", {...})`. */
+export function notificationIntent<
+  C extends NotificationCategory,
+  K extends keyof NotificationPayloads[C] & string,
+>(
+  category: C,
+  kind: K,
+  fields: IntentFields & { data: NotificationPayloads[C][K] },
+): Extract<NotificationIntent, { category: C; kind: K }> {
+  return { ...fields, category, kind } as unknown as Extract<
+    NotificationIntent,
+    { category: C; kind: K }
+  >;
+}
+
+// ───────────────────────────── mandatory rules ─────────────────────────────
+
+/** Safeguarding, account security and failed payment can never be muted. */
+export function isMandatory(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
+  if (CATEGORY_INFO[intent.category].mandatory) return true;
+  return intent.category === "payments" && intent.kind === "payment_failed";
+}
+
+/** Mandatory *and* time-critical: delivered through quiet hours and never digested. */
+export function isUrgent(intent: Pick<NotificationIntent, "category" | "kind">): boolean {
+  return intent.category === "safeguarding" || intent.category === "account";
+}
+
+/** Channels a mandatory intent always reaches, whatever the matrix says. */
+export const MANDATORY_CHANNELS: readonly NotificationChannel[] = ["in_app", "push", "email"];
+
+/** Is a (category, channel) cell locked on in the preferences matrix? */
+export function isLockedCell(
+  category: NotificationCategory,
+  channel: NotificationChannel,
+): boolean {
+  return CATEGORY_INFO[category].mandatory && MANDATORY_CHANNELS.includes(channel);
+}
+
+// ───────────────────────────── preferences ─────────────────────────────
+
+export type ChannelMatrix = Record<NotificationCategory, Record<NotificationChannel, boolean>>;
+export type DeliveryMode = "instant" | "digest";
+
+export interface QuietHours {
+  enabled: boolean;
+  /** Local wall-clock `HH:MM` in `Preference.timezone`. `start > end` spans midnight. */
+  start: string;
+  end: string;
+}
+
+export interface ChildPreference {
+  /** Mute everything (non-mandatory) about this child. */
+  paused?: boolean;
+  /** Partial matrix overriding the guardian's defaults for this child. */
+  matrix?: Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>;
+}
+
+export interface Preference {
+  userId: string;
+  /** IANA zone, e.g. `Asia/Dubai`. */
+  timezone: string;
+  matrix: ChannelMatrix;
+  quietHours: QuietHours;
+  mode: Record<NotificationCategory, DeliveryMode>;
+  /** Local `HH:MM` the daily digest goes out. */
+  digestAt: string;
+  /** Guardians only: keyed by athlete id. */
+  children: Record<string, ChildPreference>;
+}
+
+/** Category defaults (console "Settings → Notifications" edits the academy's copy). */
+export function defaultMatrix(): ChannelMatrix {
+  const on = (push: boolean, email: boolean): Record<NotificationChannel, boolean> => ({
+    in_app: true,
+    push,
+    email,
+    sms: false,
+    whatsapp: false,
+  });
+  return {
+    schedule: on(true, true),
+    rsvp: on(true, false),
+    attendance: on(true, false),
+    progress: on(true, false),
+    payments: on(true, true),
+    announcements: on(true, true),
+    messages: on(true, false),
+    safeguarding: on(true, true),
+    account: on(true, true),
+    marketing: on(false, false),
+  };
+}
+
+export function defaultPreference(userId: string, timezone = "Asia/Dubai"): Preference {
+  const mode = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, "instant"])) as Record<
+    NotificationCategory,
+    DeliveryMode
+  >;
+  return {
+    userId,
+    timezone,
+    matrix: defaultMatrix(),
+    quietHours: { enabled: true, start: "22:00", end: "07:00" },
+    mode,
+    digestAt: "18:00",
+    children: {},
+  };
+}
+
+/** Effective on/off for one cell, after per-child overrides. Ignores mandatory locks. */
+export function channelEnabled(
+  prefs: Preference,
+  category: NotificationCategory,
+  channel: NotificationChannel,
+  athleteId?: string | null,
+): boolean {
+  const child = athleteId ? prefs.children[athleteId] : undefined;
+  if (child?.paused) return false;
+  const override = child?.matrix?.[category]?.[channel];
+  if (override !== undefined) return override;
+  return prefs.matrix[category][channel];
+}
+
+// ───────────────────────────── time helpers (timezone-aware) ─────────────────────────────
+
+export function parseClock(hhmm: string): number {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) throw new Error(`Expected HH:MM, got "${hhmm}"`);
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) throw new Error(`Expected HH:MM, got "${hhmm}"`);
+  return h * 60 + min;
+}
+
+/** Minutes since local midnight of `now` in `timeZone`. */
+const clockFormats = new Map<string, Intl.DateTimeFormat>();
+/** Formatters are costly to build; one per zone. */
+function clockFormat(timeZone: string): Intl.DateTimeFormat {
+  let f = clockFormats.get(timeZone);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    clockFormats.set(timeZone, f);
+  }
+  return f;
+}
+
+export function localMinutes(now: Date, timeZone: string): number {
+  const parts = clockFormat(timeZone).formatToParts(now);
+  const h = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+  const m = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+  return (h % 24) * 60 + m;
+}
+
+/** Is `now` inside the window `[start, end)`? Handles windows that cross midnight. */
+export function inQuietHours(quiet: QuietHours, timeZone: string, now: Date): boolean {
+  if (!quiet.enabled) return false;
+  const start = parseClock(quiet.start);
+  const end = parseClock(quiet.end);
+  if (start === end) return false;
+  const t = localMinutes(now, timeZone);
+  return start < end ? t >= start && t < end : t >= start || t < end;
+}
+
+/** The next instant the local clock in `timeZone` reads `hhmm` (strictly after `now`'s minute). */
+export function nextLocalTime(hhmm: string, timeZone: string, now: Date): Date {
+  const target = parseClock(hhmm);
+  const t = localMinutes(now, timeZone);
+  let delta = (target - t + 1440) % 1440;
+  if (delta === 0) delta = 1440;
+  const base = new Date(now.getTime());
+  base.setUTCSeconds(0, 0);
+  // Re-check once to absorb a DST shift inside the gap.
+  const guess = new Date(base.getTime() + delta * 60_000);
+  const drift = localMinutes(guess, timeZone) - target;
+  return drift === 0
+    ? guess
+    : new Date(guess.getTime() - (((drift + 720 + 1440) % 1440) - 720) * 60_000);
+}
+
+// ───────────────────────────── shouldDeliver ─────────────────────────────
+
+export type DeliveryAction = "send" | "defer" | "digest" | "skip";
+
+export interface ChannelDecision {
+  channel: NotificationChannel;
+  action: DeliveryAction;
+  /** When a `defer` / `digest` should go out. */
+  sendAt?: Iso;
+  reason:
+    | "enabled"
+    | "mandatory"
+    | "muted"
+    | "child_paused"
+    | "quiet_hours"
+    | "digest"
+    | "channel_unavailable"
+    | "not_requested"
+    | "no_push_permission";
+}
+
+export interface DeliveryPlan {
+  mandatory: boolean;
+  urgent: boolean;
+  decisions: ChannelDecision[];
+}
+
+export interface DeliveryContext {
+  /** Recipient has granted OS push permission on at least one device. */
+  pushPermitted?: boolean;
+}
+
+/**
+ * Decide, per channel, what happens to an intent for its recipient right now.
+ *
+ * - In-app is always recorded (it's the inbox) unless the intent restricts channels.
+ * - Mandatory intents ignore mutes on `MANDATORY_CHANNELS`; urgent ones also ignore quiet hours and digest.
+ * - Otherwise: muted → skip; digest mode → digest at `digestAt`; quiet hours → defer to window end
+ *   (in-app is never deferred — it's silent).
+ */
+export function shouldDeliver(
+  intent: NotificationIntent,
+  prefs: Preference,
+  now: Date,
+  ctx: DeliveryContext = {},
+): DeliveryPlan {
+  const mandatory = isMandatory(intent);
+  const urgent = isUrgent(intent);
+  const quiet = inQuietHours(prefs.quietHours, prefs.timezone, now);
+  const child = intent.athleteId ? prefs.children[intent.athleteId] : undefined;
+
+  const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
+    if (intent.channels && !intent.channels.includes(channel))
+      return { channel, action: "skip", reason: "not_requested" };
+    if (!CHANNEL_INFO[channel].available)
+      return { channel, action: "skip", reason: "channel_unavailable" };
+    if (channel === "push" && ctx.pushPermitted === false)
+      return { channel, action: "skip", reason: "no_push_permission" };
+
+    const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
+    const enabled = channelEnabled(prefs, intent.category, channel, intent.athleteId);
+    if (!enabled && !forced) {
+      return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
+    }
+    if (channel === "in_app")
+      return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
+    if (urgent)
+      return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
+
+    if (!mandatory && prefs.mode[intent.category] === "digest") {
+      return {
+        channel,
+        action: "digest",
+        sendAt: nextLocalTime(prefs.digestAt, prefs.timezone, now).toISOString(),
+        reason: "digest",
+      };
+    }
+    if (quiet) {
+      return {
+        channel,
+        action: "defer",
+        sendAt: nextLocalTime(prefs.quietHours.end, prefs.timezone, now).toISOString(),
+        reason: "quiet_hours",
+      };
+    }
+    return { channel, action: "send", reason: forced && !enabled ? "mandatory" : "enabled" };
+  });
+
+  return { mandatory, urgent, decisions };
+}
+
+// ───────────────────────────── digest batching ─────────────────────────────
+
+export interface DigestEntry {
+  intent: NotificationIntent;
+  channel: NotificationChannel;
+  sendAt: Iso;
+}
+
+export interface DigestBatch {
+  recipientUserId: string;
+  channel: NotificationChannel;
+  sendAt: Iso;
+  /** Grouped by category, in `NOTIFICATION_CATEGORIES` order. */
+  sections: { category: NotificationCategory; label: string; items: NotificationIntent[] }[];
+  count: number;
+}
+
+/** Group digest-bound intents into one message per recipient × channel × send time; dedupes by `dedupeKey`. */
+export function batchDigests(entries: DigestEntry[]): DigestBatch[] {
+  const groups = new Map<string, DigestEntry[]>();
+  for (const e of entries) {
+    const key = `${e.intent.recipientUserId}|${e.channel}|${e.sendAt}`;
+    const list = groups.get(key) ?? [];
+    if (!list.some((x) => x.intent.dedupeKey === e.intent.dedupeKey)) list.push(e);
+    groups.set(key, list);
+  }
+  return [...groups.values()]
+    .map((list) => {
+      const first = list[0]!;
+      const sections = NOTIFICATION_CATEGORIES.map((category) => ({
+        category,
+        label: CATEGORY_INFO[category].label,
+        items: list
+          .filter((e) => e.intent.category === category)
+          .map((e) => e.intent)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      })).filter((s) => s.items.length > 0);
+      return {
+        recipientUserId: first.intent.recipientUserId,
+        channel: first.channel,
+        sendAt: first.sendAt,
+        sections,
+        count: list.length,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.sendAt.localeCompare(b.sendAt) || a.recipientUserId.localeCompare(b.recipientUserId),
+    );
+}
+
+// ───────────────────────────── inbox model ─────────────────────────────
+
+export type InlineActionKind = "rsvp_going" | "rsvp_not_going" | "pay" | "acknowledge";
+
+export interface InlineAction {
+  kind: InlineActionKind;
+  label: string;
+  /** Navigating actions (Pay) open a screen; they never charge from the inbox. */
+  navigates: boolean;
+}
+
+export interface DeepLink {
+  /** Expo Router path in `apps/mobile`. */
+  mobile: string;
+  /** Console route in `apps/console`. */
+  console: string;
+}
+
+export interface Notification {
+  id: string;
+  recipientUserId: string;
+  category: NotificationCategory;
+  kind: string;
+  title: string;
+  body: string;
+  athleteId: string | null;
+  createdAt: Iso;
+  readAt: Iso | null;
+  archivedAt: Iso | null;
+  mandatory: boolean;
+  deepLink: DeepLink | null;
+  actions: InlineAction[];
+  /** Set once an inline action has been taken (e.g. "rsvp_going"). */
+  actedWith: InlineActionKind | null;
+  data: Record<string, string | number | boolean | null | undefined>;
+}
+
+export type InboxFolder = "unread" | "read" | "archived" | "all";
+
+export function inFolder(
+  n: Pick<Notification, "readAt" | "archivedAt">,
+  folder: InboxFolder,
+): boolean {
+  if (folder === "archived") return n.archivedAt !== null;
+  if (n.archivedAt !== null) return false;
+  if (folder === "unread") return n.readAt === null;
+  if (folder === "read") return n.readAt !== null;
+  return true;
+}
+
+export function unreadCount(items: Pick<Notification, "readAt" | "archivedAt">[]): number {
+  return items.filter((n) => inFolder(n, "unread")).length;
+}
+
+// ───────────────────────────── deep links & safe actions ─────────────────────────────
+
+type LinkBuilder = (data: Record<string, unknown>) => DeepLink | null;
+const s = (v: unknown) => (typeof v === "string" ? encodeURIComponent(v) : "");
+
+/** Deep-link routing table: `category.kind` → app routes. Keep in step with the apps' routers. */
+export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, LinkBuilder>> = {
+  "schedule.session_created": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "schedule.session_changed": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "schedule.session_cancelled": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "rsvp.rsvp_reminder": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "attendance.marked_absent": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "attendance.marked_late": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "attendance.checked_in": (d) => ({
+    mobile: `/events/${s(d.eventId)}`,
+    console: `/schedule/events/${s(d.eventId)}`,
+  }),
+  "progress.assessment_published": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.goal_updated": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.report_ready": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/athletes/${s(d.athleteId)}`,
+  }),
+  "payments.invoice_issued": (d) => ({
+    mobile: `/invoices/${s(d.invoiceId)}`,
+    console: `/invoices/${s(d.invoiceId)}`,
+  }),
+  "payments.payment_due": (d) => ({
+    mobile: `/invoices/${s(d.invoiceId)}`,
+    console: `/invoices/${s(d.invoiceId)}`,
+  }),
+  "payments.payment_failed": (d) => ({
+    mobile: `/invoices/${s(d.invoiceId)}`,
+    console: `/invoices/${s(d.invoiceId)}`,
+  }),
+  "payments.payment_received": (d) => ({
+    mobile: `/invoices/${s(d.invoiceId)}`,
+    console: `/invoices/${s(d.invoiceId)}`,
+  }),
+  "payments.refund_issued": (d) => ({
+    mobile: `/invoices/${s(d.invoiceId)}`,
+    console: `/invoices/${s(d.invoiceId)}`,
+  }),
+  "payments.refund_requested": () => ({ mobile: "/orders", console: "/refunds" }),
+  "payments.refund_decided": () => ({ mobile: "/wallet", console: "/refunds" }),
+  "payments.wallet_credit_added": () => ({ mobile: "/wallet", console: "/wallets" }),
+  "payments.order_updated": (d) => ({ mobile: `/orders/${s(d.orderId)}`, console: `/orders/${s(d.orderId)}` }),
+  "payments.return_updated": (d) => ({ mobile: `/orders/${s(d.orderId)}`, console: "/returns" }),
+  "payments.case_updated": (d) => ({ mobile: `/cases/${s(d.caseId)}`, console: `/cases/${s(d.caseId)}` }),
+  "payments.dispute_opened": () => ({ mobile: "/notifications", console: "/disputes" }),
+  "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
+  "messages.message": () => ({ mobile: "/notifications", console: "/messages" }),
+  "safeguarding.pickup_notice": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/safety`,
+  }),
+  "safeguarding.incident_reported": () => ({ mobile: "/notifications", console: "/safety" }),
+  "safeguarding.concern_update": () => ({ mobile: "/notifications", console: "/safety" }),
+  "safeguarding.welfare_check": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: "/safety",
+  }),
+  "account.new_sign_in": () => ({ mobile: "/settings", console: "/settings/security" }),
+  "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
+  "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
+};
+
+export function deepLinkFor(n: {
+  category: NotificationCategory;
+  kind: string;
+  data: Record<string, unknown>;
+}): DeepLink | null {
+  const build = DEEP_LINKS[`${n.category}.${n.kind}`];
+  return build ? build(n.data) : null;
+}
+
+/** Inline actions that are safe from the inbox: an RSVP answer, or opening the pay sheet. */
+export function inlineActionsFor(n: {
+  category: NotificationCategory;
+  kind: string;
+  data: Record<string, unknown>;
+}): InlineAction[] {
+  if (n.category === "rsvp" || (n.category === "schedule" && n.kind === "session_changed")) {
+    return [
+      { kind: "rsvp_going", label: "Going", navigates: false },
+      { kind: "rsvp_not_going", label: "Can't go", navigates: false },
+    ];
+  }
+  if (
+    n.category === "payments" &&
+    (n.kind === "payment_due" || n.kind === "payment_failed" || n.kind === "invoice_issued")
+  ) {
+    return [{ kind: "pay", label: "Pay", navigates: true }];
+  }
+  if (n.category === "safeguarding" && n.kind === "pickup_notice") {
+    return [{ kind: "acknowledge", label: "Acknowledge", navigates: false }];
+  }
+  return [];
+}
+
+/** Materialise the inbox row for an intent (in-app is the record of truth). */
+export function toNotification(intent: NotificationIntent, id: string): Notification {
+  const data = intent.data as unknown as Record<
+    string,
+    string | number | boolean | null | undefined
+  >;
+  return {
+    id,
+    recipientUserId: intent.recipientUserId,
+    category: intent.category,
+    kind: intent.kind,
+    title: intent.title,
+    body: intent.body,
+    athleteId: intent.athleteId ?? null,
+    createdAt: intent.createdAt,
+    readAt: null,
+    archivedAt: null,
+    mandatory: isMandatory(intent),
+    deepLink: deepLinkFor({ category: intent.category, kind: intent.kind, data }),
+    actions: inlineActionsFor({ category: intent.category, kind: intent.kind, data }),
+    actedWith: null,
+    data,
+  };
+}
+
+// ───────────────────────────── delivery log & retries ─────────────────────────────
+
+export const DELIVERY_STATUSES = ["queued", "sent", "delivered", "failed", "bounced"] as const;
+export type DeliveryStatus = (typeof DELIVERY_STATUSES)[number];
+
+const TRANSITIONS: Record<DeliveryStatus, DeliveryStatus[]> = {
+  queued: ["sent", "failed", "bounced"],
+  sent: ["delivered", "failed", "bounced"],
+  delivered: [],
+  failed: ["queued"], // a retry re-queues
+  bounced: [], // terminal: the address/device is bad
+};
+
+export function canTransition(from: DeliveryStatus, to: DeliveryStatus): boolean {
+  return TRANSITIONS[from].includes(to);
+}
+
+export interface DeliveryAttempt {
+  at: Iso;
+  status: DeliveryStatus;
+  error?: string;
+}
+
+export interface DeliveryRecord {
+  id: string;
+  notificationId: string;
+  recipientUserId: string;
+  channel: NotificationChannel;
+  status: DeliveryStatus;
+  attempts: DeliveryAttempt[];
+  /** Provider message id once `sent`. */
+  providerRef: string | null;
+  nextRetryAt: Iso | null;
+  lastError: string | null;
+  createdAt: Iso;
+}
+
+export interface RetryPolicy {
+  maxAttempts: number;
+  /** Delay before attempt n+1, in seconds (last value repeats). */
+  backoffSeconds: number[];
+  /** ± fraction of jitter applied by the worker; `nextRetryAt` itself is deterministic. */
+  jitter: number;
+}
+
+export const RETRY_POLICY: RetryPolicy = {
+  maxAttempts: 5,
+  backoffSeconds: [60, 300, 1800, 7200],
+  jitter: 0.2,
+};
+
+/** When to retry a failed delivery, or `null` if it's exhausted / not retryable (bounced, delivered). */
+export function nextRetryAt(
+  record: Pick<DeliveryRecord, "status" | "attempts">,
+  now: Date,
+  policy = RETRY_POLICY,
+): Iso | null {
+  if (record.status !== "failed") return null;
+  const tries = record.attempts.filter((a) => a.status === "failed").length;
+  if (tries >= policy.maxAttempts) return null;
+  const delay = policy.backoffSeconds[Math.min(tries - 1, policy.backoffSeconds.length - 1)] ?? 60;
+  return new Date(now.getTime() + Math.max(delay, 0) * 1000).toISOString();
+}
+
+/** Apply a provider status update; throws on an impossible transition. */
+export function recordDelivery(
+  record: DeliveryRecord,
+  status: DeliveryStatus,
+  now: Date,
+  opts: { error?: string; providerRef?: string } = {},
+): DeliveryRecord {
+  if (!canTransition(record.status, status))
+    throw new Error(`Delivery ${record.id}: ${record.status} → ${status} is not allowed`);
+  const attempt: DeliveryAttempt = {
+    at: now.toISOString(),
+    status,
+    ...(opts.error ? { error: opts.error } : {}),
+  };
+  const next: DeliveryRecord = {
+    ...record,
+    status,
+    attempts: [...record.attempts, attempt],
+    providerRef: opts.providerRef ?? record.providerRef,
+    lastError:
+      status === "failed" || status === "bounced"
+        ? (opts.error ?? "Unknown error")
+        : record.lastError,
+    nextRetryAt: null,
+  };
+  return { ...next, nextRetryAt: nextRetryAt(next, now) };
+}
+
+// ───────────────────────────── announcements (audience) ─────────────────────────────
+
+export type AnnouncementPersona = "guardian" | "athlete" | "coach" | "staff";
+
+export interface AnnouncementAudience {
+  /** Scope ids (org / branch); empty = whole academy. */
+  scopeIds: string[];
+  /** Team ids; narrows within the scopes. */
+  teamIds: string[];
+  personas: AnnouncementPersona[];
+}
+
+export function describeAudience(
+  a: AnnouncementAudience,
+  names: Record<string, string> = {},
+): string {
+  const who = a.personas.length === 0 ? "Everyone" : a.personas.map((p) => `${p}s`).join(", ");
+  const where =
+    a.teamIds.length > 0
+      ? a.teamIds.map((t) => names[t] ?? t).join(", ")
+      : a.scopeIds.length > 0
+        ? a.scopeIds.map((t) => names[t] ?? t).join(", ")
+        : "the whole academy";
+  return `${who.charAt(0).toUpperCase()}${who.slice(1)} in ${where}`;
+}

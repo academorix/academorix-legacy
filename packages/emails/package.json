@@ -1,0 +1,29 @@
+{
+  "name": "@academorix/emails",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "preview": "email dev --dir src/emails --port 3300",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@react-email/components": "^1.0.12",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/react": "~19.2.18",
+    "@types/react-dom": "~19.2.7",
+    "react-email": "^6.11.0",
+    "typescript": "~6.0.3",
+    "vitest": "^3.2.7"
+  }
+}

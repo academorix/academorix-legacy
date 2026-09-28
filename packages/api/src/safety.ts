@@ -1,0 +1,468 @@
+import type {
+  AccessLogEntry,
+  AccessResource,
+  AccessSummaryRow,
+  AckStatus,
+  AutonomyCapabilities,
+  AutonomyPolicy,
+  ConcernCategory,
+  ConcernSeverity,
+  ConsentCenterKind,
+  ConsentEntry,
+  ConsentState,
+  CredentialKind,
+  CredentialStatus,
+  EmergencyBroadcast,
+  EmergencyKind,
+  Id,
+  IncidentDraft,
+  IncidentReport,
+  Iso,
+  IsoDate,
+  MedicalAccessDecision,
+  MedicalCard,
+  PickupAuthorisation,
+  PickupCode,
+  PickupCodeState,
+  PickupEvent,
+  PickupPolicy,
+  PickupPresentation,
+  PickupRelationship,
+  RatioCheck,
+  RatioRule,
+  RollCall,
+  RtpPlan,
+  RtpStatus,
+  SafeguardingStatus,
+  SafeguardingNote,
+  SessionStage,
+  TimelineStep,
+  Weekday,
+  AuthorisationState,
+} from "@academorix/domain";
+
+/*
+ * Guardian safety & compliance — the API surface (`services/academorix/safety`
+ * later). Family screens read their own children only; coaches read the
+ * sessions they're on duty for; the console reads academy-wide, and the
+ * safeguarding case log only for the DSL rota. Tenant, actor and role always
+ * come from the session.
+ */
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+/** Console roles that manage safety settings, credentials and broadcasts. */
+export const SAFETY_ADMIN_ROLES = ["owner", "admin", "branch_manager"] as const;
+
+// --- family: pickup ---------------------------------------------------------------------
+
+export interface PickupPersonView extends PickupAuthorisation {
+  state: AuthorisationState;
+}
+
+export interface PickupCodeView extends PickupCode {
+  state: PickupCodeState;
+  /** Who it was issued for ("Grandpa Yusuf"), or null for the guardian. */
+  forName: string | null;
+}
+
+export interface PickupEventView extends PickupEvent {
+  verifiedByName: string;
+  eventTitle: string | null;
+}
+
+export interface PickupOverview {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  people: readonly PickupPersonView[];
+  codes: readonly PickupCodeView[];
+  history: readonly PickupEventView[];
+  /** The academy's pickup policy (e.g. non-guardians need a code). */
+  policy: PickupPolicy;
+}
+
+export interface SavePickupPersonInput extends Idempotent {
+  athleteId: Id<"athlete">;
+  /** Omit to add a new person. */
+  id?: string;
+  name: string;
+  relationship: PickupRelationship;
+  phone: string | null;
+  photoRef: string | null;
+  validFrom: IsoDate;
+  validUntil: IsoDate | null;
+  days: readonly Weekday[] | null;
+}
+
+// --- family: tracker, consents, access log, medical, incidents, emergencies ---------------
+
+export interface SessionRef {
+  id: Id<"event">;
+  title: string;
+  teamName: string;
+  startsAt: Iso;
+  endsAt: Iso;
+  venue: string;
+}
+
+export interface SessionTrackerView {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  /** Today's live or next session; null when nothing is scheduled today. */
+  session: SessionRef | null;
+  stage: SessionStage | null;
+  steps: readonly TimelineStep[];
+  /** "Grandpa Yusuf at 17:04" once picked up. */
+  pickedUpBy: string | null;
+}
+
+export interface FamilySafetyChild {
+  athleteId: Id<"athlete">;
+  name: string;
+  photoUrl: string | null;
+  age: number;
+  autonomy: AutonomyCapabilities;
+  tracker: SessionTrackerView;
+  liveCodes: number;
+  incidentsAwaitingSignOff: number;
+  /** Photo consent — false ⇒ blurred in team media. */
+  inTeamPhotos: boolean;
+}
+
+export interface FamilySafetyOverview {
+  children: readonly FamilySafetyChild[];
+  openAlerts: number;
+}
+
+export interface ConsentCenterView {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  current: Record<ConsentCenterKind, ConsentState>;
+  history: readonly ConsentEntry[];
+}
+
+export interface AccessLogView {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  entries: readonly AccessLogEntry[];
+  summary: readonly AccessSummaryRow[];
+}
+
+export interface MedicalCardView {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  access: MedicalAccessDecision;
+  /** Null when access is denied — the card never leaves the server then. */
+  card: MedicalCard | null;
+  /** Guardian may edit. */
+  canEdit: boolean;
+}
+
+export interface RtpView extends RtpPlan {
+  status: RtpStatus;
+}
+
+export interface IncidentView extends IncidentReport {
+  athleteName: string;
+  eventTitle: string | null;
+  rtp: RtpView | null;
+  /** The signed-in user may sign off (a guardian, while awaiting). */
+  canSignOff: boolean;
+}
+
+export interface EmergencyAlertView {
+  id: string;
+  kind: EmergencyKind;
+  title: string;
+  message: string;
+  sentAt: Iso;
+  sentByName: string;
+  closedAt: Iso | null;
+  athleteNames: readonly string[];
+  myAck: { at: Iso; status: AckStatus } | null;
+}
+
+// --- coach ------------------------------------------------------------------------------
+
+export interface SafetyRosterRow {
+  athleteId: Id<"athlete">;
+  name: string;
+  photoUrl: string | null;
+  stage: SessionStage | null;
+  pickedUpBy: string | null;
+  /** A flag only — the detail is on the time-gated medical card. */
+  hasMedicalAlert: boolean;
+  /** Blur in photos when false. */
+  mediaConsent: boolean;
+  declined: boolean;
+  /**
+   * Who may collect this athlete, for "pick from the list" at the gate. Names and state only —
+   * never phone numbers or codes (those stay with the guardians).
+   */
+  pickupList: readonly SafetyPickupOption[];
+}
+
+export interface SafetyPickupOption {
+  authorisationId: string;
+  name: string;
+  relationship: PickupRelationship;
+  isGuardian: boolean;
+  photoRef: string | null;
+  state: AuthorisationState;
+}
+
+export interface SessionStaffRow {
+  staffId: Id<"staff">;
+  name: string;
+  verified: boolean;
+  blockedReason: string | null;
+}
+
+export interface SessionSafetyView {
+  session: SessionRef;
+  ratio: RatioCheck;
+  staff: readonly SessionStaffRow[];
+  roster: readonly SafetyRosterRow[];
+  /** The medical window for this session (coach basis). */
+  medical: MedicalAccessDecision;
+  canStart: boolean;
+  started: boolean;
+  activeAlerts: readonly EmergencyAlertView[];
+}
+
+export interface VerifyPickupInput extends Idempotent {
+  eventId: Id<"event">;
+  /** Required for `person` and `unknown`; found from the code otherwise. */
+  athleteId?: Id<"athlete">;
+  presented: PickupPresentation;
+}
+
+export interface VerifyPickupResult {
+  outcome: "released" | "blocked";
+  reason: string;
+  athleteId: Id<"athlete"> | null;
+  athleteName: string | null;
+  collector: { name: string; relationship: PickupRelationship; photoRef: string | null } | null;
+  pickupEvent: PickupEventView | null;
+  /** True when the lead and guardians were alerted. */
+  alerted: boolean;
+}
+
+export interface ConcernReceipt {
+  reference: string;
+  routedTo: string;
+}
+
+// --- console ----------------------------------------------------------------------------
+
+export interface SafeguardingCaseRow {
+  id: string;
+  reference: string;
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  category: ConcernCategory;
+  severity: ConcernSeverity;
+  status: SafeguardingStatus;
+  raisedByName: string;
+  raisedAt: Iso;
+  assignedToName: string | null;
+  triageDueAt: Iso;
+  overdue: boolean;
+}
+
+export interface SafeguardingCaseDetail extends SafeguardingCaseRow {
+  summary: string;
+  notes: readonly SafeguardingNote[];
+  readers: readonly { userId: Id<"user">; name: string }[];
+  allowedTransitions: readonly SafeguardingStatus[];
+}
+
+export interface SafeguardingQueue {
+  queue: readonly SafeguardingCaseRow[];
+  closed: readonly SafeguardingCaseRow[];
+  dslNames: readonly string[];
+}
+
+export interface CredentialCell {
+  kind: CredentialKind;
+  status: CredentialStatus;
+  expiresOn: IsoDate | null;
+  issuer: string | null;
+  referenceLast4: string | null;
+}
+
+export interface CredentialRow {
+  staffId: Id<"staff">;
+  name: string;
+  title: string;
+  verified: boolean;
+  assignmentBlocked: string | null;
+  credentials: readonly CredentialCell[];
+  teams: readonly string[];
+}
+
+export interface CredentialBoard {
+  rows: readonly CredentialRow[];
+  counts: { verified: number; expiring: number; blocked: number };
+  kinds: readonly CredentialKind[];
+}
+
+export interface SafetySettings {
+  ratioRules: readonly RatioRule[];
+  pickupPolicy: PickupPolicy;
+  autonomy: readonly AutonomyPolicy[];
+  /** Candidates for the pickup lead. */
+  leadOptions: readonly { userId: Id<"user">; name: string }[];
+  dslNames: readonly string[];
+  /** Today's sessions under the current ratio rules. */
+  ratioPreview: readonly { session: SessionRef; ratio: RatioCheck }[];
+}
+
+export interface ConsentReportRow {
+  athleteId: Id<"athlete">;
+  athleteName: string;
+  teamName: string | null;
+  current: Record<ConsentCenterKind, ConsentState>;
+}
+
+export interface ConsentReport {
+  rows: readonly ConsentReportRow[];
+  totals: Record<ConsentCenterKind, { granted: number; total: number }>;
+}
+
+export interface AccessLogQuery {
+  athleteId?: Id<"athlete">;
+  actorUserId?: Id<"user">;
+  resource?: AccessResource;
+}
+
+export interface AdminAccessLogRow extends AccessLogEntry {
+  athleteName: string;
+}
+
+export interface EmergencyCandidate {
+  session: SessionRef;
+  recipients: number;
+}
+
+export interface EmergencyBroadcastView extends EmergencyBroadcast {
+  rollCall: RollCall;
+  sessions: readonly SessionRef[];
+}
+
+export interface SendEmergencyInput extends Idempotent {
+  kind: EmergencyKind;
+  title: string;
+  message: string;
+  eventIds: readonly Id<"event">[];
+  /** Also cancel the sessions with the title as the reason. */
+  cancelSessions: boolean;
+}
+
+export interface SafetyApi {
+  // family
+  familySafety(): Promise<FamilySafetyOverview>;
+  pickupOverview(athleteId: Id<"athlete">): Promise<PickupOverview>;
+  savePickupPerson(input: SavePickupPersonInput): Promise<PickupPersonView>;
+  revokePickupPerson(input: Idempotent & { id: string }): Promise<PickupPersonView>;
+  issuePickupCode(
+    input: Idempotent & { athleteId: Id<"athlete">; authorisationId: string | null },
+  ): Promise<PickupCodeView>;
+  cancelPickupCode(input: Idempotent & { code: string }): Promise<PickupCodeView>;
+  sessionTracker(athleteId: Id<"athlete">): Promise<SessionTrackerView>;
+  consentCenter(athleteId: Id<"athlete">): Promise<ConsentCenterView>;
+  setConsent(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      kind: ConsentCenterKind;
+      granted: boolean;
+      note?: string | null;
+    },
+  ): Promise<ConsentCenterView>;
+  accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;
+  /** Coaches pass the session; every read is access-logged. */
+  medicalCard(
+    athleteId: Id<"athlete">,
+    query?: { eventId?: Id<"event">; reason?: string },
+  ): Promise<MedicalCardView>;
+  updateMedicalCard(
+    input: Idempotent &
+      Pick<
+        MedicalCard,
+        "athleteId" | "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
+      >,
+  ): Promise<MedicalCardView>;
+  incidents(query?: { athleteId?: Id<"athlete"> }): Promise<readonly IncidentView[]>;
+  incident(id: string): Promise<IncidentView>;
+  signOffIncident(
+    input: Idempotent & { incidentId: string; agreed: boolean; comment: string | null },
+  ): Promise<IncidentView>;
+  myEmergencyAlerts(): Promise<readonly EmergencyAlertView[]>;
+  acknowledgeEmergency(
+    input: Idempotent & { broadcastId: string; status: AckStatus; note?: string | null },
+  ): Promise<EmergencyAlertView>;
+
+  // coach
+  sessionSafety(eventId: Id<"event">): Promise<SessionSafetyView>;
+  advanceSession(
+    input: Idempotent & {
+      eventId: Id<"event">;
+      athleteIds: readonly Id<"athlete">[];
+      stage: Exclude<SessionStage, "picked_up">;
+    },
+  ): Promise<SessionSafetyView>;
+  verifyPickup(input: VerifyPickupInput): Promise<VerifyPickupResult>;
+  reportIncident(input: Idempotent & IncidentDraft): Promise<IncidentView>;
+  advanceRtp(input: Idempotent & { incidentId: string }): Promise<IncidentView>;
+  raiseConcern(
+    input: Idempotent & {
+      athleteId: Id<"athlete">;
+      category: ConcernCategory;
+      severity: ConcernSeverity;
+      summary: string;
+    },
+  ): Promise<ConcernReceipt>;
+  /** Coaches: broadcasts covering their sessions; console: any. */
+  emergencyBroadcast(id: string): Promise<EmergencyBroadcastView>;
+
+  // console
+  safeguardingCases(): Promise<SafeguardingQueue>;
+  safeguardingCase(id: string): Promise<SafeguardingCaseDetail>;
+  updateSafeguardingCase(
+    input: Idempotent & {
+      caseId: string;
+      status?: SafeguardingStatus;
+      note: string;
+      assignTo?: Id<"user"> | null;
+      addReader?: Id<"user">;
+    },
+  ): Promise<SafeguardingCaseDetail>;
+  credentialBoard(): Promise<CredentialBoard>;
+  saveCredential(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      kind: CredentialKind;
+      issuer: string;
+      referenceLast4: string | null;
+      issuedOn: IsoDate;
+      expiresOn: IsoDate;
+    },
+  ): Promise<CredentialRow>;
+  safetySettings(): Promise<SafetySettings>;
+  saveRatioRules(input: Idempotent & { rules: readonly RatioRule[] }): Promise<SafetySettings>;
+  savePickupPolicy(input: Idempotent & { policy: PickupPolicy }): Promise<SafetySettings>;
+  saveAutonomyPolicy(input: Idempotent & { policy: AutonomyPolicy }): Promise<SafetySettings>;
+  adminPickupEvents(): Promise<readonly (PickupEventView & { athleteName: string })[]>;
+  consentReport(): Promise<ConsentReport>;
+  adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
+  adminIncidents(): Promise<readonly IncidentView[]>;
+  recordRtpClearance(
+    input: Idempotent & { incidentId: string; clinician: string; reference: string },
+  ): Promise<IncidentView>;
+  emergencyCandidates(): Promise<readonly EmergencyCandidate[]>;
+  emergencyBroadcasts(): Promise<readonly EmergencyBroadcastView[]>;
+  sendEmergencyBroadcast(input: SendEmergencyInput): Promise<EmergencyBroadcastView>;
+  closeEmergencyBroadcast(input: Idempotent & { id: string }): Promise<EmergencyBroadcastView>;
+}

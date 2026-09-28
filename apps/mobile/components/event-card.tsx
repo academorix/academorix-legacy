@@ -1,0 +1,130 @@
+import type { EventSummary } from "@academorix/api";
+import { sport } from "@academorix/domain";
+import { router } from "expo-router";
+import { PressableFeedback } from "heroui-native";
+import { MapPin, Repeat } from "lucide-react-native";
+import { Text, View } from "react-native";
+
+import { dateTile, timeRange } from "@/lib/format";
+
+import { Pictogram } from "@/components/brand/pictogram";
+import { ConflictBanner } from "@/components/schedule/conflict-banner";
+import { DataNum } from "@/components/ui/typography";
+import { RsvpBar } from "@/components/viz/rsvp-bar";
+import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
+
+import { RSVP } from "./status";
+import { Icon } from "./ui/icon";
+import { Pill } from "./ui/pill";
+
+const OUTCOME = { win: "Win", draw: "Draw", loss: "Loss" } as const;
+
+/**
+ * The event row every persona uses. Wording comes from the sport registry
+ * (Match vs Meet) — never from a branch on the sport's name.
+ * `mode="family"` shows the caller's own children's RSVPs; `"coach"` shows counts.
+ */
+export function EventCard({
+  summary,
+  mode,
+}: {
+  summary: EventSummary;
+  mode: "coach" | "family" | "athlete";
+}) {
+  const { event, team, rsvp, mine } = summary;
+  const cfg = sport(event.sportKey);
+  const tile = dateTile(event.startsAt);
+  const cancelled = event.status === "cancelled";
+  const kindLabel = event.kind === "match" ? cfg.terminology.event : cfg.terminology.training;
+
+  const programme = PROGRAMMES[programmeOf(event.sportKey)];
+
+  return (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={`${kindLabel}, ${event.title}, ${team.name}, ${cfg.name}`}
+      onPress={() => router.push({ pathname: "/events/[id]", params: { id: event.id } })}
+      className="flex-row overflow-hidden rounded-md border border-border bg-surface"
+    >
+      {/* Calendar: the programme's 4px tab, neutral chrome. */}
+      <View className={`w-1 ${programme.solid}`} />
+      <View className="flex-1 flex-row gap-3 p-3">
+        <View className="w-12 items-center gap-0.5 rounded-sm bg-surface-secondary py-2">
+          <Text className="font-body-semibold text-xs uppercase text-muted">{tile.weekday}</Text>
+          <DataNum className="text-xl leading-6">{tile.day}</DataNum>
+          <Text className="font-body-semibold text-xs uppercase text-muted">{tile.month}</Text>
+        </View>
+        <View className="flex-1 gap-1">
+          <View className="flex-row items-center gap-1.5">
+            <Pictogram name={sportPictogram(event.sportKey)} size={16} color="muted" />
+            <Text numberOfLines={1} className="flex-1 font-body-semibold text-xs text-muted">
+              {kindLabel} · {team.name}
+            </Text>
+          </View>
+          <Text
+            numberOfLines={1}
+            className={`${mode === "coach" ? "font-heading-bold text-lg uppercase" : "font-heading-semibold text-base"} text-foreground ${cancelled ? "line-through opacity-60" : ""}`}
+          >
+            {event.title}
+          </Text>
+          <View className="flex-row items-center gap-1">
+            <Text className="font-body text-sm text-muted" style={{ fontVariant: ["tabular-nums"] }}>
+              {timeRange(event.startsAt, event.endsAt)}
+            </Text>
+            <Text className="font-body text-sm text-muted">·</Text>
+            <Icon as={MapPin} size={13} color="muted" />
+            <Text numberOfLines={1} className="flex-1 font-body text-sm text-muted">
+              {event.venue}
+            </Text>
+          </View>
+          {summary.recurrence ? (
+            <View className="flex-row items-center gap-1">
+              <Icon as={Repeat} size={12} color="muted" />
+              <Text numberOfLines={1} className="flex-1 font-body text-xs text-muted">
+                {summary.recurrence.label}
+              </Text>
+            </View>
+          ) : null}
+          <View className="mt-1 gap-2">
+            {mode === "coach" && !cancelled ? <ConflictBanner compact conflicts={summary.conflicts} /> : null}
+            {cancelled ? (
+              <Pill label="Cancelled" tone="danger" />
+            ) : event.result ? (
+              <Pill
+                label={`${OUTCOME[event.result.outcome]} ${event.result.ours}–${event.result.theirs}`}
+                tone={
+                  event.result.outcome === "win"
+                    ? "success"
+                    : event.result.outcome === "loss"
+                      ? "danger"
+                      : "neutral"
+                }
+              />
+            ) : mode === "coach" ? (
+              <RsvpBar rsvp={rsvp} legend={false} />
+            ) : (
+              <View className="flex-row flex-wrap gap-1.5">
+                {mine.map((r) => (
+                  <Pill
+                    key={r.athleteId}
+                    label={
+                      mode === "family"
+                        ? `${r.athlete.firstName}: ${RSVP[r.status].label}`
+                        : RSVP[r.status].label
+                    }
+                    tone={RSVP[r.status].tone}
+                  />
+                ))}
+              </View>
+            )}
+            {mode === "coach" && !cancelled && !event.result ? (
+              <Text className="font-body text-xs text-muted">
+                {rsvp.confirmed} going · {rsvp.pending} awaiting · {rsvp.declined} not going
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      </View>
+    </PressableFeedback>
+  );
+}

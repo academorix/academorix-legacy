@@ -1,0 +1,204 @@
+/**
+ * Studio entities and the board operations screens share: applying a formation, placing
+ * a squad member, a lineup drawn as a board, and the athlete's "My role" slice.
+ */
+import type { Id, Iso } from "../ids";
+import type { SportKey } from "../sports";
+import { formation, placeFormation } from "./formations";
+import type { LineupContent } from "./lineup";
+import {
+  emptyBoardContent,
+  nextElementId,
+  type BoardArrow,
+  type BoardContent,
+  type BoardToken,
+} from "./schema";
+import type { SurfaceId } from "./surfaces";
+
+export interface StudioBoard {
+  id: Id<"board">;
+  title: string;
+  sportKey: SportKey;
+  teamId: Id<"team"> | null;
+  ownerUserId: Id<"user">;
+  content: BoardContent;
+  /** Athletes with a token (or a note) on it see it read-only in "My role". */
+  sharedWithAthletes: boolean;
+  /** Set when the board is a drill's diagram. */
+  drillId: Id<"drill"> | null;
+  version: number;
+  updatedAt: Iso;
+  archivedAt: Iso | null;
+}
+
+export interface Lineup extends LineupContent {
+  id: Id<"lineup">;
+  title: string;
+  sportKey: SportKey;
+  teamId: Id<"team">;
+  /** The match this lineup is for. */
+  eventId: Id<"event"> | null;
+  surfaceId: SurfaceId | null;
+  ownerUserId: Id<"user">;
+  sharedWithAthletes: boolean;
+  version: number;
+  updatedAt: Iso;
+  archivedAt: Iso | null;
+}
+
+export interface SquadRef {
+  athleteId: Id<"athlete">;
+  label: string;
+  number: number | null;
+}
+
+/**
+ * Lays a formation onto a board. Existing tokens of that side filling a slot are
+ * re-used (same slot id, then same role) so real players stay on; extra tokens without a
+ * slot are left where they are.
+ */
+export function applyFormation(
+  b: BoardContent,
+  formationId: string,
+  side: "home" | "away" = "home",
+): BoardContent {
+  const fm = formation(formationId);
+  if (!fm || !b.surfaceId) return b;
+  const kind: BoardToken["kind"] = side === "home" ? "player" : "opponent";
+  const placed = placeFormation(fm, b.surfaceId, side);
+  const old = b.tokens.filter((t) => t.kind === kind && t.slotId);
+  const used = new Set<string>();
+  let work: BoardContent = { ...b, tokens: b.tokens.filter((t) => !(t.kind === kind && t.slotId)) };
+  // Match old tokens to new slots: same slot id, then same role, then anyone left
+  // (real players first) — so switching 4-4-2 → 4-3-3 keeps all eleven on.
+  const match = new Map<string, BoardToken>();
+  const passes: ((t: BoardToken, s: (typeof placed)[number]) => boolean)[] = [
+    (t, s) => t.slotId === s.id,
+    (t, s) => t.role === s.role,
+    (t) => t.athleteId !== null,
+    () => true,
+  ];
+  for (const pass of passes)
+    for (const s of placed) {
+      if (match.has(s.id)) continue;
+      const t = old.find((o) => !used.has(o.id) && pass(o, s));
+      if (t) {
+        used.add(t.id);
+        match.set(s.id, t);
+      }
+    }
+  const created: BoardToken[] = [];
+  for (const s of placed) {
+    const keep = match.get(s.id);
+    if (keep) {
+      created.push({
+        ...keep,
+        slotId: s.id,
+        role: s.role,
+        x: s.x,
+        y: s.y,
+        label: keep.athleteId ? keep.label : side === "home" ? s.role : keep.label,
+      });
+    } else {
+      const id = nextElementId(
+        { ...work, tokens: [...work.tokens, ...created] },
+        side === "home" ? "p" : "o",
+      );
+      created.push({
+        id,
+        layerId: "players",
+        kind,
+        athleteId: null,
+        label: side === "home" ? s.role : "",
+        number: null,
+        role: s.role,
+        slotId: s.id,
+        x: s.x,
+        y: s.y,
+        note: null,
+      });
+    }
+  }
+  // Tokens that had a slot but found none this time keep their place, slot cleared.
+  const orphans = old.filter((t) => !used.has(t.id)).map((t) => ({ ...t, slotId: null }));
+  work = { ...work, tokens: [...work.tokens, ...created, ...orphans] };
+  return side === "home" ? { ...work, formationId } : work;
+}
+
+/** Puts a squad member on a token (or a new token at `at`). Removes them from any other token. */
+export function placeAthlete(
+  b: BoardContent,
+  who: SquadRef,
+  target: { tokenId: string } | { x: number; y: number },
+): BoardContent {
+  const tokens = b.tokens.map((t) =>
+    t.athleteId === who.athleteId
+      ? { ...t, athleteId: null, label: t.role ?? "", number: null }
+      : t,
+  );
+  if ("tokenId" in target)
+    return {
+      ...b,
+      tokens: tokens.map((t) =>
+        t.id === target.tokenId
+          ? { ...t, athleteId: who.athleteId, label: who.label, number: who.number }
+          : t,
+      ),
+    };
+  const id = nextElementId(b, "p");
+  return {
+    ...b,
+    tokens: [
+      ...tokens,
+      {
+        id,
+        layerId: "players",
+        kind: "player",
+        athleteId: who.athleteId,
+        label: who.label,
+        number: who.number,
+        role: null,
+        slotId: null,
+        x: target.x,
+        y: target.y,
+        note: null,
+      },
+    ],
+  };
+}
+
+/** A lineup drawn as a (read-only) board: starters in their slots. */
+export function lineupBoard(l: Lineup, names: ReadonlyMap<string, SquadRef>): BoardContent {
+  const base = emptyBoardContent("field", l.surfaceId ?? "generic-field");
+  if (!l.formationId) return base;
+  const withShape = applyFormation(base, l.formationId);
+  return {
+    ...withShape,
+    tokens: withShape.tokens.map((t) => {
+      const slot = l.slots.find((s) => s.slotId === t.slotId);
+      const who = slot?.athleteId ? names.get(slot.athleteId) : undefined;
+      return who
+        ? { ...t, athleteId: who.athleteId, label: who.label, number: who.number }
+        : { ...t, label: t.role ?? "" };
+    }),
+  };
+}
+
+export interface MyRole {
+  token: BoardToken;
+  /** Arrows starting or ending at the athlete's token. */
+  arrows: readonly BoardArrow[];
+  /** How many keyframes move this athlete. */
+  movesInFrames: number;
+}
+
+/** The athlete's slice of a board, or null if they aren't on it. */
+export function myRole(b: BoardContent, athleteId: string): MyRole | null {
+  const token = b.tokens.find((t) => t.athleteId === athleteId);
+  if (!token) return null;
+  return {
+    token,
+    arrows: b.arrows.filter((a) => a.fromTokenId === token.id || a.toTokenId === token.id),
+    movesInFrames: b.frames.filter((f) => f.positions[token.id]).length,
+  };
+}

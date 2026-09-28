@@ -1,0 +1,303 @@
+import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { createBrowserRouter, type RouteObject } from "react-router";
+
+import { AppRoot, ConsoleGate, PageSkeleton, RouteError, RoutePage } from "./root";
+
+/*
+ * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
+ * module — behind a Suspense skeleton. Overlays are child routes rendered over their
+ * page (Medusa-style): the page renders <Outlet /> (RoutePage does it), so a refresh or
+ * a shared link rebuilds page + drawer.
+ */
+
+/** `lazy()` for a named export — each import() is its own chunk. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function named<M, K extends keyof M>(load: () => Promise<M>, key: K): ComponentType<any> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return lazy(async () => ({ default: (await load())[key] as ComponentType<any> }));
+}
+
+const Overview = named(() => import("@/components/dashboard/overview-view"), "OverviewView");
+const Structure = named(() => import("@/components/dashboard/structure-view"), "StructureView");
+const Seasons = named(() => import("@/components/dashboard/seasons-view"), "SeasonsView");
+const SeasonDetail = named(() => import("@/components/dashboard/season-detail-view"), "SeasonDetailPage");
+const Athletes = named(() => import("@/components/dashboard/athletes-view"), "AthletesView");
+const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffView");
+const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
+const Schedule = named(() => import("@/components/dashboard/schedule-view"), "ScheduleView");
+const NewSession = named(() => import("@/components/dashboard/schedule/new-session-flow"), "NewSessionRoute");
+const CalendarSync = named(() => import("@/components/dashboard/schedule/calendar-sync-page"), "CalendarSyncSettingsPage");
+const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
+const Announcements = named(() => import("@/components/dashboard/announcements-view"), "AnnouncementsView");
+const Ai = named(() => import("@/components/dashboard/ai/ai-preview"), "AiPage");
+const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
+
+const structure = () => import("@/routes/structure");
+const BranchCreate = named(structure, "BranchCreateRoute");
+const BranchDetail = named(structure, "BranchDetailRoute");
+const BranchEdit = named(structure, "BranchEditRoute");
+
+const seasons = () => import("@/routes/seasons");
+const SeasonCreate = named(seasons, "SeasonCreateRoute");
+const WindowForm = named(seasons, "WindowRoute");
+const AgeRuleForm = named(seasons, "AgeRuleRoute");
+
+const SportTerms = named(() => import("@/routes/settings"), "SportTermsRoute");
+
+const settings = () => import("@/components/dashboard/settings");
+const SettingsLayout = named(settings, "SettingsLayout");
+const OrganizationSettings = named(settings, "OrganizationSettingsPage");
+const EntityCreate = named(settings, "EntityCreateRoute");
+const EntityEdit = named(settings, "EntityEditRoute");
+const AcademyCreate = named(settings, "AcademyCreateRoute");
+const GeneralSettings = named(settings, "GeneralSettingsPage");
+const UsersSettings = named(settings, "UsersSettingsPage");
+const StructureSettings = named(settings, "StructureSettingsPage");
+const SportsSettings = named(settings, "SportsInSettings");
+const SpecSettings = named(settings, "SpecSettingsPage");
+const SpecRow = named(settings, "SpecRowDrawer");
+const footbar = () => import("@/components/dashboard/footbar");
+const FootbarSettings = named(footbar, "FootbarSettingsPage");
+const TeamLoad = named(footbar, "TeamLoadView");
+const FootbarSuggestions = named(footbar, "SuggestionsView");
+const athletes = () => import("@/routes/athletes");
+const RegisterAthlete = named(athletes, "RegisterAthleteRoute");
+const ImportAthletes = named(athletes, "ImportAthletesRoute");
+const AthleteProfile = named(athletes, "AthleteProfileRoute");
+const AthleteTransfer = named(athletes, "TransferRoute");
+const SignIn = named(() => import("@/routes/sign-in"), "default");
+// Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
+const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
+const OrderCreate = named(() => import("@/components/dashboard/commerce/order-create"), "OrderCreateRoute");
+const OrderDetail = named(() => import("@/components/dashboard/commerce/order-detail"), "OrderDetailRoute");
+const refundsPage = () => import("@/components/dashboard/commerce/refunds-view");
+const Refunds = named(refundsPage, "RefundsView");
+const RefundCreate = named(refundsPage, "RefundCreateRoute");
+const Returns = named(() => import("@/components/dashboard/commerce/returns-view"), "ReturnsView");
+const disputesPage = () => import("@/components/dashboard/commerce/disputes-view");
+const Disputes = named(disputesPage, "DisputesView");
+const DisputeDetail = named(disputesPage, "DisputeDetailRoute");
+const casesPage = () => import("@/components/dashboard/commerce/cases-view");
+const Cases = named(casesPage, "CasesView");
+const CaseCreate = named(casesPage, "CaseCreateRoute");
+const CaseDetail = named(casesPage, "CaseDetailRoute");
+const walletsPage = () => import("@/components/dashboard/commerce/wallets-view");
+const Wallets = named(walletsPage, "WalletsView");
+const WalletAdjust = named(walletsPage, "WalletAdjustRoute");
+const discountsPage = () => import("@/components/dashboard/commerce/discounts-view");
+const Discounts = named(discountsPage, "DiscountsView");
+const DiscountCreate = named(discountsPage, "DiscountCreateRoute");
+const DiscountEdit = named(discountsPage, "DiscountEditRoute");
+const plansPage = () => import("@/components/dashboard/commerce/payment-plans-view");
+const PaymentPlans = named(plansPage, "PaymentPlansView");
+const PaymentPlanCreate = named(plansPage, "PaymentPlanCreateRoute");
+const InvoicingSettings = named(() => import("@/components/dashboard/commerce/settings-invoicing"), "InvoicingSettingsPage");
+const MembershipsSettings = named(() => import("@/components/dashboard/commerce/settings-memberships"), "MembershipsSettingsPage");
+const notifications = () => import("@/components/dashboard/notifications");
+const SendAnnouncement = named(notifications, "SendAnnouncementRoute");
+const DeliveryLog = named(notifications, "DeliveryLogView");
+const NotificationSettings = named(notifications, "NotificationSettingsPage");
+const safety = () => import("@/routes/safety");
+const Safeguarding = named(safety, "SafeguardingView");
+const SafeguardingCase = named(safety, "SafeguardingCaseRoute");
+const Incidents = named(safety, "IncidentsView");
+const IncidentDetail = named(safety, "IncidentDetailRoute");
+const RtpClearance = named(safety, "RtpClearanceRoute");
+const Credentials = named(safety, "CredentialsView");
+const CredentialCreate = named(safety, "CredentialCreateRoute");
+const ConsentReport = named(safety, "ConsentReportView");
+const AccessLog = named(safety, "AccessLogView");
+const Emergency = named(safety, "EmergencyView");
+const EmergencyCreate = named(safety, "EmergencyCreateRoute");
+const EmergencyRollCall = named(safety, "EmergencyRollCallRoute");
+const SafeguardingSettings = named(safety, "SafeguardingSettingsPage");
+
+// Coach Studio — the board editor is its own chunk (the only one that loads Konva).
+const StudioHome = named(() => import("@/components/studio/studio-home"), "StudioHome");
+const StudioBoard = named(() => import("@/components/studio/board-editor"), "BoardEditorRoute");
+const StudioPlan = named(() => import("@/components/studio/plan-builder"), "PlanBuilderRoute");
+const StudioDrills = named(() => import("@/components/studio/drill-library"), "DrillLibraryRoute");
+const StudioLineup = named(() => import("@/components/studio/lineup-builder"), "LineupBuilderRoute");
+
+const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+
+const routes: RouteObject[] = [
+  {
+    element: <AppRoot />,
+    errorElement: <RouteError />,
+    children: [
+      { path: "sign-in", element: page("Sign in", <SignIn />) },
+      {
+        element: <ConsoleGate />,
+        children: [
+          { index: true, element: page("Overview", <Overview />) },
+          {
+            path: "structure",
+            element: page("Structure", <Structure />),
+            children: [
+              { path: "branches/new", element: <BranchCreate /> },
+              { path: "branches/:id", element: <BranchDetail />, children: [{ path: "edit", element: <BranchEdit /> }] },
+            ],
+          },
+          {
+            path: "seasons",
+            element: page("Seasons", <Seasons />),
+            children: [{ path: "new", element: <SeasonCreate /> }],
+          },
+          {
+            path: "seasons/:id",
+            element: page("Season", <SeasonDetail />),
+            children: [
+              { path: "windows/new", element: <WindowForm /> },
+              { path: "windows/:windowId", element: <WindowForm /> },
+              { path: "age-rules/new", element: <AgeRuleForm /> },
+              { path: "age-rules/:ruleId", element: <AgeRuleForm /> },
+            ],
+          },
+          {
+            path: "settings",
+            // The layout renders its own <Outlet /> (secondary sidebar + content column).
+            element: (
+              <Suspense fallback={<PageSkeleton />}>
+                <SettingsLayout />
+              </Suspense>
+            ),
+            children: [
+              {
+                path: "organization",
+                element: <OrganizationSettings />,
+                children: [
+                  { path: "entities/new", element: <EntityCreate /> },
+                  { path: "entities/:entityId", element: <EntityEdit /> },
+                  { path: "academies/new", element: <AcademyCreate /> },
+                ],
+              },
+              { path: "general", element: <GeneralSettings /> },
+              { path: "users", element: <UsersSettings /> },
+              { path: "structure", element: <StructureSettings /> },
+              { path: "sports", element: <SportsSettings />, children: [{ path: ":sportKey", element: <SportTerms /> }] },
+              { path: "notifications", element: <NotificationSettings /> },
+              { path: "calendar", element: <CalendarSync /> },
+              { path: "safeguarding", element: <SafeguardingSettings /> },
+              { path: "integrations/footbar", element: <FootbarSettings /> },
+              { path: "invoicing", element: <InvoicingSettings /> },
+              { path: "memberships", element: <MembershipsSettings /> },
+              { path: ":page", element: <SpecSettings />, children: [{ path: ":row", element: <SpecRow /> }] },
+            ],
+          },
+          {
+            path: "athletes",
+            element: page("Athletes", <Athletes />),
+            children: [
+              { path: "new", element: <RegisterAthlete /> },
+              { path: "import", element: <ImportAthletes /> },
+              {
+                path: ":id",
+                element: <AthleteProfile />,
+                children: [{ path: "transfer", element: <AthleteTransfer /> }],
+              },
+            ],
+          },
+          { path: "staff", element: page("Staff", <Staff />) },
+          { path: "development/team-load", element: page("Team load", <TeamLoad />) },
+          { path: "development/suggestions", element: page("Footbar suggestions", <FootbarSuggestions />) },
+          { path: "coaches", element: page("Coaches", <Staff coaches />) },
+          { path: "teams", element: page("Teams", <Teams />) },
+          { path: "schedule", element: page("Schedule", <Schedule />), children: [{ path: "new", element: <NewSession /> }] },
+          { path: "finance", element: page("Finance", <Finance />) },
+          {
+            path: "orders",
+            element: page("Orders", <Orders />),
+            children: [
+              { path: "new", element: <OrderCreate /> },
+              { path: ":id", element: <OrderDetail /> },
+            ],
+          },
+          {
+            path: "refunds",
+            element: page("Refunds", <Refunds />),
+            children: [{ path: "new", element: <RefundCreate /> }],
+          },
+          { path: "returns", element: page("Returns", <Returns />) },
+          {
+            path: "disputes",
+            element: page("Disputes", <Disputes />),
+            children: [{ path: ":id", element: <DisputeDetail /> }],
+          },
+          {
+            path: "cases",
+            element: page("Resolution cases", <Cases />),
+            children: [
+              { path: "new", element: <CaseCreate /> },
+              { path: ":id", element: <CaseDetail /> },
+            ],
+          },
+          {
+            path: "wallets",
+            element: page("Wallets", <Wallets />),
+            children: [{ path: "adjust", element: <WalletAdjust /> }],
+          },
+          {
+            path: "discounts",
+            element: page("Discounts & promo codes", <Discounts />),
+            children: [
+              { path: "new", element: <DiscountCreate /> },
+              { path: ":id", element: <DiscountEdit /> },
+            ],
+          },
+          {
+            path: "payment-plans",
+            element: page("Payment plans", <PaymentPlans />),
+            children: [{ path: "new", element: <PaymentPlanCreate /> }],
+          },
+          {
+            path: "announcements",
+            element: page("Announcements", <Announcements />),
+            children: [{ path: "new", element: <SendAnnouncement /> }],
+          },
+          { path: "notifications/log", element: page("Delivery log", <DeliveryLog />) },
+          {
+            path: "health/safeguarding",
+            element: page("Safeguarding", <Safeguarding />),
+            children: [{ path: ":caseId", element: <SafeguardingCase /> }],
+          },
+          {
+            path: "health/incidents",
+            element: page("Incidents & injuries", <Incidents />),
+            children: [
+              {
+                path: ":incidentId",
+                element: <IncidentDetail />,
+                children: [{ path: "clearance", element: <RtpClearance /> }],
+              },
+            ],
+          },
+          {
+            path: "health/credentials",
+            element: page("Staff credentials", <Credentials />),
+            children: [{ path: "new", element: <CredentialCreate /> }],
+          },
+          { path: "health/consents", element: page("Consents", <ConsentReport />) },
+          { path: "health/access-log", element: page("Access log", <AccessLog />) },
+          {
+            path: "health/emergency",
+            element: page("Emergency alerts", <Emergency />),
+            children: [
+              { path: "new", element: <EmergencyCreate /> },
+              { path: ":broadcastId", element: <EmergencyRollCall /> },
+            ],
+          },
+          { path: "ai/:assistant?", element: <RoutePage><Ai /></RoutePage> },
+          { path: "studio", element: <RoutePage><StudioHome /></RoutePage> },
+          { path: "studio/boards/:id", element: <RoutePage><StudioBoard /></RoutePage> },
+          { path: "studio/plans/:id", element: <RoutePage><StudioPlan /></RoutePage> },
+          { path: "studio/lineups/:id", element: <RoutePage><StudioLineup /></RoutePage> },
+          { path: "studio/drills", element: <RoutePage><StudioDrills /></RoutePage> },
+          { path: "*", element: <RoutePage><Planned /></RoutePage> },
+        ],
+      },
+    ],
+  },
+];
+
+export const router = createBrowserRouter(routes);

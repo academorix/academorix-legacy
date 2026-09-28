@@ -1,0 +1,49 @@
+{
+  "name": "@academorix/web",
+  "version": "0.0.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@academorix/api": "workspace:^",
+    "@academorix/brand": "workspace:^",
+    "@academorix/domain": "workspace:^",
+    "@gravity-ui/icons": "^2.13.0",
+    "@heroui-pro/react": "1.0.0-beta.10",
+    "@heroui/react": "3.2.6",
+    "@heroui/styles": "3.2.6",
+    "@internationalized/date": "^3.12.4",
+    "@number-flow/react": "^0.5.10",
+    "@react-aria/utils": "^3.34.1",
+    "@sanity/image-url": "2.1.1",
+    "@tanstack/react-query": "^5.90.0",
+    "clsx": "2.1.1",
+    "motion": "^13.4.4",
+    "next": "16.3.6",
+    "next-sanity": "11.6.13",
+    "next-themes": "0.4.6",
+    "react": "19.3.0",
+    "react-aria": "^3.52.1",
+    "react-aria-components": "^1.21.1",
+    "react-dom": "19.3.0",
+    "react-resizable-panels": "^4.14.1",
+    "react-stately": "^3.50.0",
+    "recharts": "^3.10.1",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "postcss": "8.5.28",
+    "tailwind-variants": "3.3.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  }
+}

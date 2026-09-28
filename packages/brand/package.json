@@ -1,0 +1,22 @@
+{
+  "name": "@academorix/brand",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Academorix Brand System v1 \u2014 vendored generated tokens and logo assets",
+  "exports": {
+    "./tokens.css": "./tokens.css",
+    "./native.css": "./native.css",
+    "./assets/*": "./assets/*",
+    "./pictograms": "./pictograms.ts",
+    "./sport-patterns": "./sport-patterns.ts",
+    "./card-frames": "./card-frames.ts"
+  },
+  "main": "./pictograms.ts",
+  "types": "./pictograms.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

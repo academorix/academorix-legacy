@@ -1,0 +1,218 @@
+/**
+ * Core content model for the marketing site — shaped like the Sanity documents it will
+ * become. Every field is plain and serialisable: strings, numbers, arrays, `{ src, alt }`
+ * images and references by slug. No JSX, no functions, no class instances.
+ *
+ * A section is `{ _type, _key, ...fields }`; `SectionRenderer` maps `_type` to a component.
+ * Area-specific sections (home, sports, safety, AI, solutions) live beside this file and
+ * are unioned in `./index.ts`.
+ */
+import type { PictogramName } from "@academorix/brand/pictograms";
+
+import type { IconKey } from "./icons";
+
+export interface Seo {
+  title: string;
+  description: string;
+  /** Keep out of the sitemap and add `noindex` (stubs that have no real content yet). */
+  noIndex?: boolean;
+  /** Share image authored in Sanity. Coded OG images are used when absent. */
+  ogImage?: SanityImageRef;
+}
+
+/**
+ * A Sanity image field (asset reference + the editor's hotspot/crop) with required alt text.
+ * Resolve it with `urlFor()` from `lib/sanity/image`. Only Sanity content carries one.
+ */
+export interface SanityImageRef {
+  asset?: { _ref: string };
+  hotspot?: { x: number; y: number; height: number; width: number };
+  crop?: { top: number; bottom: number; left: number; right: number };
+  alt: string;
+}
+
+export interface ImageRef {
+  src: string;
+  alt: string;
+}
+
+export interface LinkRef {
+  label: string;
+  href: string;
+}
+
+export interface Cta extends LinkRef {
+  /** Brand rule: at most one `primary` (volt) action per view. */
+  variant?: "primary" | "secondary" | "tertiary";
+}
+
+/** Visual key for a sport surface pattern (drawn in the 24-grid grammar). */
+export type PatternKey =
+  | "pitch"
+  | "lanes"
+  | "tennisCourt"
+  | "basketballCourt"
+  | "mat"
+  | "track"
+  | "floor"
+  | "grid";
+
+/** Section colour field. `night` renders the section in the dark theme regardless of page theme. */
+export type Tone = "default" | "muted" | "night";
+
+/** Fields every section shares. `title` is a display headline; `titleMark` is a substring painted in the mark colour. */
+export interface SectionBase {
+  _key: string;
+  /** In-page anchor (`#anchor`). */
+  anchor?: string;
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  tone?: Tone;
+}
+
+export interface HeroSection extends SectionBase {
+  _type: "hero";
+  title: string;
+  body: string;
+  ctas?: Cta[];
+  bullets?: string[];
+  /** Badge shown above the headline, e.g. "Coming soon". */
+  badge?: string;
+  pictogram?: PictogramName;
+  pattern?: PatternKey;
+  /** Which illustrative mockup to show on the right. */
+  visual?: "none" | "phoneCoach" | "phoneFamily" | "phoneAthlete" | "pictogram";
+}
+
+export interface FactsSection extends SectionBase {
+  _type: "facts";
+  items: { value: string; label: string }[];
+}
+
+export interface FeatureItem {
+  title: string;
+  body: string;
+  icon?: IconKey;
+  pictogram?: PictogramName;
+  badge?: string;
+  href?: string;
+}
+
+export interface FeatureGridSection extends SectionBase {
+  _type: "featureGrid";
+  items: FeatureItem[];
+  columns?: 2 | 3 | 4;
+  link?: LinkRef;
+}
+
+export interface AudienceGridSection extends SectionBase {
+  _type: "audienceGrid";
+  items: {
+    who: string;
+    headline: string;
+    points: string[];
+    icon: IconKey;
+    where: string;
+    href: string;
+  }[];
+}
+
+export interface FaqSection extends SectionBase {
+  _type: "faq";
+  items: { q: string; a: string }[];
+  /** Emit FAQPage JSON-LD for these questions (one per page). */
+  structuredData?: boolean;
+}
+
+export interface CtaSection extends SectionBase {
+  _type: "cta";
+  title: string;
+  body: string;
+  primary: Cta;
+  secondary?: Cta;
+}
+
+export interface ProseSection extends SectionBase {
+  _type: "prose";
+  blocks: { heading?: string; paragraphs: string[]; bullets?: string[] }[];
+}
+
+export interface LinkGridSection extends SectionBase {
+  _type: "linkGrid";
+  items: {
+    title: string;
+    body: string;
+    href: string;
+    badge?: string;
+    icon?: IconKey;
+    pictogram?: PictogramName;
+  }[];
+  columns?: 2 | 3 | 4;
+}
+
+export interface ComingSoonSection extends SectionBase {
+  _type: "comingSoon";
+  title: string;
+  body: string;
+  links?: LinkRef[];
+}
+
+export interface TableSection extends SectionBase {
+  _type: "table";
+  caption: string;
+  columns: string[];
+  rows: string[][];
+  note?: string;
+}
+
+export interface StatsSection extends SectionBase {
+  _type: "stats";
+  items: { value: string; label: string }[];
+  /** Required honesty note, e.g. "Illustrative example — not a measured result." */
+  note: string;
+}
+
+/** A cell in a comparison table: a verdict (rendered icon + word) or free text. */
+export type ComparisonCell = "yes" | "no" | "partial" | { text: string };
+
+export interface ComparisonSection extends SectionBase {
+  _type: "comparison";
+  columns: { key: string; label: string; highlight?: boolean }[];
+  rows: { feature: string; values: ComparisonCell[] }[];
+  note?: string;
+}
+
+export interface TestimonialsSection extends SectionBase {
+  _type: "testimonials";
+  /** Placeholder quotes must say so in `name`/`role`; real quotes need written permission. */
+  items: { quote: string; name: string; role: string }[];
+  note?: string;
+}
+
+export interface PricingTeaserSection extends SectionBase {
+  _type: "pricingTeaser";
+  link: LinkRef;
+}
+
+export interface AppShowcaseSection extends SectionBase {
+  _type: "appShowcase";
+}
+
+export type CoreSection =
+  | HeroSection
+  | FactsSection
+  | FeatureGridSection
+  | AudienceGridSection
+  | FaqSection
+  | CtaSection
+  | ProseSection
+  | LinkGridSection
+  | ComingSoonSection
+  | TableSection
+  | StatsSection
+  | ComparisonSection
+  | TestimonialsSection
+  | PricingTeaserSection
+  | AppShowcaseSection;

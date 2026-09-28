@@ -1,0 +1,95 @@
+import type { AthleteDetail, ChildSummary } from "@academorix/api";
+import { useAthlete, useFamily } from "@academorix/api/react";
+import { router } from "expo-router";
+import { PressableFeedback } from "heroui-native";
+import { ChevronRight } from "lucide-react-native";
+import { Text, View } from "react-native";
+
+import { ELIGIBILITY } from "@/components/athlete-profile/labels";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+
+import { AthleteProgress } from "@/components/shared/athlete-progress";
+import { Avatar } from "@/components/ui/avatar";
+import { Empty } from "@/components/ui/empty";
+import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
+import { Heading } from "@/components/ui/typography";
+import { Pictogram } from "@/components/brand/pictogram";
+import { SportSurface } from "@/components/brand/sport-surface";
+import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+
+/** Family Progress — each child's progress cards, attendance and recent record. */
+export default function FamilyProgress() {
+  const q = useFamily();
+  return (
+    <QueryState query={q}>
+      {(d) =>
+        d.children.length === 0 ? (
+          <Empty
+            illustration="team-pennant"
+            title="No children linked yet"
+            description="Ask the academy to link your child to your account."
+          />
+        ) : (
+          <Screen onRefresh={q.refetch} contentClassName="gap-10">
+            {d.children.map((c) => (
+              <ChildProgress key={c.athlete.id} child={c} single={d.children.length === 1} />
+            ))}
+          </Screen>
+        )
+      }
+    </QueryState>
+  );
+}
+
+function ChildProgress({ child, single }: { child: ChildSummary; single: boolean }) {
+  const q = useAthlete(child.athlete.id);
+  // Chosen per child: each child's section takes their own sport's pattern and pictogram.
+  const theme = sportTheme(primarySportKey(child.enrollments));
+  return (
+    <View className="gap-4">
+      {single ? null : (
+        <View className="flex-row items-center gap-3 overflow-hidden rounded-md px-3 py-3">
+          <SportSurface pattern={theme.pattern} opacity={0.7} />
+          <Avatar
+            firstName={child.athlete.firstName}
+            lastName={child.athlete.lastName}
+            photoUrl={child.athlete.photoUrl}
+            seed={child.athlete.id}
+          />
+          <Heading className="flex-1 text-xl">{child.athlete.firstName}</Heading>
+          <Pictogram name={theme.pictogram} size={24} color="muted" label={theme.name} />
+        </View>
+      )}
+      <QueryState query={q} skeleton={<ListSkeleton rows={2} />}>
+        {(a) => (
+          <View className="gap-4">
+            <AthleteProgress detail={a} showRecent={single} />
+            <ProfileLink detail={a} />
+          </View>
+        )}
+      </QueryState>
+    </View>
+  );
+}
+
+/** Into the child profile: documents, consents, guardians, eligibility and career timeline. */
+function ProfileLink({ detail }: { detail: AthleteDetail }) {
+  const alerts = detail.documentAlerts.expired + detail.documentAlerts.expiring;
+  const status = detail.eligibility.status ? ELIGIBILITY[detail.eligibility.status] : null;
+  return (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={`${detail.athlete.firstName}'s profile: documents, consents and career${status ? `. ${status.label}` : ""}${alerts ? `. ${alerts} document alerts` : ""}`}
+      onPress={() => router.push({ pathname: "/players/[id]", params: { id: detail.athlete.id } })}
+      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+    >
+      <View className="flex-1 gap-1">
+        <Text className="font-body-semibold text-base text-foreground">Profile & documents</Text>
+        <Text className="font-body text-sm text-muted">Consents, guardians and career timeline</Text>
+      </View>
+      {status && status.tone !== "success" ? <Pill label={status.label} tone={status.tone} /> : null}
+      <Icon as={ChevronRight} size={18} color="muted" />
+    </PressableFeedback>
+  );
+}

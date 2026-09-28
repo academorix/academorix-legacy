@@ -1,0 +1,28 @@
+/*
+ * The console's overlay system — see TASKS.md "Console overlays" for when to use which.
+ *
+ *   RouteFocusSheet   full-screen, route-bound: stepped creates (CreateFlow `focus`)
+ *   RouteDrawer       right drawer, route-bound: edit forms, record detail (sm/md/lg/xl)
+ *   StackedDrawer     over the current overlay, by id: sub-records, "Add guardian"
+ *   StackedFocusSheet full-screen over the current overlay
+ *   OverlaySheet      the primitive (controlled) — for page-local drawers
+ *   ResourceDrawer    header / scrolling body / sticky permission-aware footer
+ *   RouteOverlayForm / OverlayForm   unsaved-changes guard (+ useBlocker on routes)
+ *   ProgressTabs      per-step status tabs for stepped creates
+ */
+export { DISCARD_SPEC, useOptionalOverlayLayer, useOverlayLayer, type OverlayLayer } from "./layer";
+export { OverlayForm, RouteOverlayForm } from "./overlay-form";
+export { OverlaySheet, type OverlaySheetProps } from "./overlay-sheet";
+export { ProgressTabs, type ProgressStatus, type ProgressStep } from "./progress-tabs";
+export {
+  DrawerFacts,
+  DrawerSection,
+  ResourceDrawer,
+  type DrawerAccess,
+  type DrawerAction,
+} from "./resource-drawer";
+export { RouteDrawer, RouteFocusSheet, useOptionalRouteOverlay, useRouteOverlay } from "./route-overlay";
+export { OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
+export { StackedDrawer, StackedFocusSheet } from "./stacked";
+export { useOptionalStackedOverlay, useStackedOverlay } from "./stacked-context";
+export { whenOverlaysIdle } from "./transition-gate";

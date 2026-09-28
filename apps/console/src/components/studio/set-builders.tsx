@@ -1,0 +1,539 @@
+import type { StudioPlayer } from "@academorix/api";
+import {
+  formatSendOff,
+  formatSwimSet,
+  parseSwimSet,
+  sequenceSeconds,
+  SWIM_ZONE_LABEL,
+  SWIM_ZONES,
+  swimTotals,
+  TECHNIQUES,
+  techniqueName,
+  type BoardCommand,
+  type BoardContent,
+  type SwimPlan,
+  type TechniqueSequence,
+  type TechniqueStep,
+} from "@academorix/domain";
+import {
+  closestCenter,
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Grip, Plus, TrashBin } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
+import { useState } from "react";
+
+import { NumberInput, SelectInput, TextInput } from "./studio-kit";
+
+const uid = (prefix: string, used: readonly { id: string }[]) => {
+  let n = used.length + 1;
+  while (used.some((u) => u.id === `${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+};
+
+/** Swimming: a set builder instead of a field — blocks of sets, lanes, zone totals. */
+export function SwimSetBuilder({
+  content,
+  squad,
+  readOnly,
+  exec,
+}: {
+  content: BoardContent;
+  squad: readonly StudioPlayer[];
+  readOnly: boolean;
+  exec: (cmd: BoardCommand, coalesceKey?: string) => void;
+}) {
+  const plan = content.swim!;
+  const set = (next: SwimPlan, key?: string) =>
+    exec({ type: "replace", content: { ...content, swim: next } }, key);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [error, setError] = useState<Record<string, string>>({});
+  const totals = swimTotals(plan);
+  const allSets = plan.blocks.flatMap((b) => b.sets);
+
+  const addSet = (blockId: string) => {
+    const text = drafts[blockId]?.trim() ?? "";
+    const parsed = parseSwimSet(text, uid("s", allSets));
+    if (!parsed) {
+      setError({ ...error, [blockId]: "Write it like 8x50 free on 1:00 EN2" });
+      return;
+    }
+    setError({ ...error, [blockId]: "" });
+    setDrafts({ ...drafts, [blockId]: "" });
+    set({
+      ...plan,
+      blocks: plan.blocks.map((b) => (b.id === blockId ? { ...b, sets: [...b.sets, parsed] } : b)),
+    });
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[1fr_18rem]">
+      <div className="space-y-3">
+        {plan.blocks.map((b) => (
+          <Card key={b.id} className="gap-2 p-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <TextInput
+                className="flex-1"
+                disabled={readOnly}
+                label="Block"
+                value={b.title}
+                onChange={(v) =>
+                  v &&
+                  set(
+                    {
+                      ...plan,
+                      blocks: plan.blocks.map((x) => (x.id === b.id ? { ...x, title: v } : x)),
+                    },
+                    `title:${b.id}`,
+                  )
+                }
+              />
+              <NumberInput
+                className="w-24"
+                disabled={readOnly}
+                label="Rounds"
+                max={20}
+                min={1}
+                suffix="×"
+                value={b.rounds}
+                onChange={(v) =>
+                  set({
+                    ...plan,
+                    blocks: plan.blocks.map((x) =>
+                      x.id === b.id
+                        ? { ...x, rounds: Math.max(1, Math.min(20, Math.round(v))) }
+                        : x,
+                    ),
+                  })
+                }
+              />
+            </div>
+            <ul className="divide-y divide-border">
+              {b.sets.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-2 py-1.5">
+                  <span className="type-data min-w-48 flex-1 text-sm">{formatSwimSet(s)}</span>
+                  <SelectInput
+                    hideLabel
+                    className="w-40"
+                    disabled={readOnly}
+                    label="Zone"
+                    options={SWIM_ZONES.map((z) => ({
+                      id: z,
+                      label: `${z} · ${SWIM_ZONE_LABEL[z]}`,
+                    }))}
+                    value={s.zone}
+                    onChange={(z) =>
+                      set({
+                        ...plan,
+                        blocks: plan.blocks.map((x) =>
+                          x.id === b.id
+                            ? {
+                                ...x,
+                                sets: x.sets.map((y) => (y.id === s.id ? { ...y, zone: z } : y)),
+                              }
+                            : x,
+                        ),
+                      })
+                    }
+                  />
+                  {!readOnly ? (
+                    <Button
+                      isIconOnly
+                      aria-label={`Remove ${formatSwimSet(s)}`}
+                      size="sm"
+                      variant="ghost"
+                      onPress={() =>
+                        set({
+                          ...plan,
+                          blocks: plan.blocks.map((x) =>
+                            x.id === b.id ? { ...x, sets: x.sets.filter((y) => y.id !== s.id) } : x,
+                          ),
+                        })
+                      }
+                    >
+                      <TrashBin aria-hidden className="size-4" />
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+              {!b.sets.length ? <li className="type-small py-2 text-muted">No sets yet.</li> : null}
+            </ul>
+            {!readOnly ? (
+              <form
+                className="flex flex-wrap items-end gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addSet(b.id);
+                }}
+              >
+                <TextInput
+                  className="flex-1"
+                  label="Add a set"
+                  placeholder="8x50 free on 1:00 EN2"
+                  value={drafts[b.id] ?? ""}
+                  onChange={(v) => setDrafts({ ...drafts, [b.id]: v })}
+                />
+                <Button size="sm" type="submit">
+                  <Plus aria-hidden className="size-4" /> Add
+                </Button>
+                {error[b.id] ? (
+                  <p className="type-small w-full text-danger" role="alert">
+                    {error[b.id]}
+                  </p>
+                ) : null}
+              </form>
+            ) : null}
+          </Card>
+        ))}
+        {!readOnly ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            onPress={() =>
+              set({
+                ...plan,
+                blocks: [
+                  ...plan.blocks,
+                  { id: uid("b", plan.blocks), title: "New block", rounds: 1, sets: [] },
+                ],
+              })
+            }
+          >
+            <Plus aria-hidden className="size-4" /> Add block
+          </Button>
+        ) : null}
+      </div>
+      <aside className="space-y-3">
+        <Card className="gap-1 p-3">
+          <p className="type-label text-muted">Totals</p>
+          <p className="text-2xl font-semibold tabular-nums">
+            {totals.distance.toLocaleString()} m
+          </p>
+          <p className="type-small text-muted">
+            ≈ {formatSendOff(totals.seconds)} in the water (fastest lane) · {plan.poolLength} m pool
+          </p>
+          <ul className="mt-2 space-y-1">
+            {SWIM_ZONES.filter((z) => totals.byZone[z] > 0).map((z) => (
+              <li key={z} className="flex items-center gap-2 text-xs">
+                <span className="w-10 font-semibold">{z}</span>
+                <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-secondary">
+                  <span
+                    className="block h-full rounded-full bg-accent"
+                    style={{ width: `${(totals.byZone[z] / Math.max(1, totals.distance)) * 100}%` }}
+                  />
+                </span>
+                <span className="w-14 text-end tabular-nums">{totals.byZone[z]} m</span>
+              </li>
+            ))}
+          </ul>
+          <SelectInput
+            className="mt-2"
+            disabled={readOnly}
+            label="Pool"
+            options={[
+              { id: "25", label: "25 m" },
+              { id: "50", label: "50 m" },
+            ]}
+            value={String(plan.poolLength) as "25" | "50"}
+            onChange={(v) => set({ ...plan, poolLength: v === "50" ? 50 : 25 })}
+          />
+        </Card>
+        <Card className="gap-2 p-3">
+          <p className="type-label text-muted">Lanes</p>
+          {plan.lanes.map((l) => (
+            <div key={l.id} className="space-y-1">
+              <p className="text-sm font-semibold">
+                {l.name}{" "}
+                <span className="type-small text-muted">+{l.intervalOffsetSec}s send-off</span>
+              </p>
+              <p className="type-small text-muted">
+                {l.athleteIds
+                  .map((id) => squad.find((p) => p.athleteId === id)?.name ?? "Swimmer")
+                  .join(", ") || "Nobody yet"}
+              </p>
+            </div>
+          ))}
+          {!readOnly && squad.length ? (
+            <div className="space-y-1 border-t border-border pt-2">
+              {squad.map((p) => {
+                const lane = plan.lanes.find((l) => l.athleteIds.includes(p.athleteId));
+                return (
+                  <SelectInput
+                    key={p.athleteId}
+                    label={p.name}
+                    options={[
+                      { id: "", label: "No lane" },
+                      ...plan.lanes.map((l) => ({ id: l.id, label: l.name })),
+                    ]}
+                    value={lane?.id ?? ""}
+                    onChange={(laneId) =>
+                      set({
+                        ...plan,
+                        lanes: plan.lanes.map((l) => ({
+                          ...l,
+                          athleteIds:
+                            l.id === laneId
+                              ? [...l.athleteIds.filter((a) => a !== p.athleteId), p.athleteId]
+                              : l.athleteIds.filter((a) => a !== p.athleteId),
+                        })),
+                      })
+                    }
+                  />
+                );
+              })}
+            </div>
+          ) : null}
+          {!readOnly && plan.lanes.length < 10 ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() =>
+                set({
+                  ...plan,
+                  lanes: [
+                    ...plan.lanes,
+                    {
+                      id: uid("l", plan.lanes),
+                      name: `Lane ${plan.lanes.length + 1}`,
+                      intervalOffsetSec: plan.lanes.length * 5,
+                      athleteIds: [],
+                    },
+                  ],
+                })
+              }
+            >
+              <Plus aria-hidden className="size-4" /> Add lane
+            </Button>
+          ) : null}
+        </Card>
+      </aside>
+    </div>
+  );
+}
+
+function SortableStep({
+  step,
+  index,
+  readOnly,
+  onChange,
+  onRemove,
+}: {
+  step: TechniqueStep;
+  index: number;
+  readOnly: boolean;
+  onChange: (s: TechniqueStep) => void;
+  onRemove: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: step.id,
+    disabled: readOnly,
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-surface p-2"
+      style={{
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.6 : 1,
+      }}
+    >
+      {!readOnly ? (
+        <button
+          aria-label={`Reorder step ${index + 1}`}
+          className="cursor-grab self-center p-1 text-muted"
+          type="button"
+          {...attributes}
+          {...listeners}
+        >
+          <Grip aria-hidden className="size-4" />
+        </button>
+      ) : null}
+      <span className="type-data self-center text-sm text-muted tabular-nums">{index + 1}.</span>
+      <SelectInput
+        className="min-w-52 flex-1"
+        disabled={readOnly}
+        label="Technique"
+        options={[
+          ...TECHNIQUES.map((t) => ({ id: t.key, label: t.name })),
+          ...(TECHNIQUES.some((t) => t.key === step.technique)
+            ? []
+            : [{ id: step.technique, label: step.technique }]),
+        ]}
+        value={step.technique}
+        onChange={(v) => onChange({ ...step, technique: v })}
+      />
+      <SelectInput
+        className="w-28"
+        disabled={readOnly}
+        label="Side"
+        options={[
+          { id: "", label: "—" },
+          { id: "left", label: "Left" },
+          { id: "right", label: "Right" },
+          { id: "both", label: "Both" },
+        ]}
+        value={step.side ?? ""}
+        onChange={(v) => onChange({ ...step, side: v ? (v as "left" | "right" | "both") : null })}
+      />
+      <NumberInput
+        className="w-20"
+        disabled={readOnly}
+        label="Reps"
+        max={200}
+        min={1}
+        value={step.reps}
+        onChange={(v) => onChange({ ...step, reps: Math.max(1, Math.min(200, Math.round(v))) })}
+      />
+      <TextInput
+        className="min-w-40 flex-1"
+        disabled={readOnly}
+        label="Cue"
+        maxLength={140}
+        value={step.cue ?? ""}
+        onChange={(v) => onChange({ ...step, cue: v || null })}
+      />
+      {!readOnly ? (
+        <Button
+          isIconOnly
+          aria-label={`Remove step ${index + 1}`}
+          size="sm"
+          variant="ghost"
+          onPress={onRemove}
+        >
+          <TrashBin aria-hidden className="size-4" />
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/** Martial arts: technique sequences, reorderable with dnd-kit. */
+export function SequenceBuilder({
+  content,
+  readOnly,
+  exec,
+}: {
+  content: BoardContent;
+  readOnly: boolean;
+  exec: (cmd: BoardCommand, coalesceKey?: string) => void;
+}) {
+  const seq = content.sequence!;
+  const set = (next: TechniqueSequence, key?: string) =>
+    exec({ type: "replace", content: { ...content, sequence: next } }, key);
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return;
+    const from = seq.steps.findIndex((s) => s.id === e.active.id);
+    const to = seq.steps.findIndex((s) => s.id === e.over!.id);
+    set({ ...seq, steps: arrayMove(seq.steps, from, to) });
+  };
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <TextInput
+          className="min-w-60 flex-1"
+          disabled={readOnly}
+          label="Sequence"
+          value={seq.title}
+          onChange={(v) => v && set({ ...seq, title: v }, "seq-title")}
+        />
+        <TextInput
+          className="w-40"
+          disabled={readOnly}
+          label="From belt"
+          value={seq.beltLevel ?? ""}
+          onChange={(v) => set({ ...seq, beltLevel: v || null }, "seq-belt")}
+        />
+        <NumberInput
+          className="w-28"
+          disabled={readOnly}
+          label="Tempo"
+          max={30}
+          min={0.5}
+          step={0.5}
+          suffix="s/rep"
+          value={seq.tempoSec}
+          onChange={(v) => set({ ...seq, tempoSec: Math.max(0.5, Math.min(30, v)) })}
+        />
+        <p className="type-small ms-auto text-muted">
+          One pass ≈{" "}
+          <span className="font-semibold text-foreground tabular-nums">
+            {formatSendOff(sequenceSeconds(seq))}
+          </span>{" "}
+          ·{" "}
+          {seq.steps
+            .map((s) => techniqueName(s.technique))
+            .slice(0, 3)
+            .join(" → ")}
+          {seq.steps.length > 3 ? " …" : ""}
+        </p>
+      </div>
+      <DndContext collisionDetection={closestCenter} sensors={sensors} onDragEnd={onDragEnd}>
+        <SortableContext items={seq.steps.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+          <ol aria-label="Steps" className="space-y-1.5">
+            {seq.steps.map((s, i) => (
+              <SortableStep
+                key={s.id}
+                index={i}
+                readOnly={readOnly}
+                step={s}
+                onChange={(next) =>
+                  set(
+                    { ...seq, steps: seq.steps.map((x) => (x.id === s.id ? next : x)) },
+                    `step:${s.id}`,
+                  )
+                }
+                onRemove={() => set({ ...seq, steps: seq.steps.filter((x) => x.id !== s.id) })}
+              />
+            ))}
+          </ol>
+        </SortableContext>
+      </DndContext>
+      {!seq.steps.length ? (
+        <p className="type-small text-muted">No steps yet — add the first technique.</p>
+      ) : null}
+      {!readOnly ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          onPress={() =>
+            set({
+              ...seq,
+              steps: [
+                ...seq.steps,
+                {
+                  id: uid("st", seq.steps),
+                  technique: TECHNIQUES[0]!.key,
+                  stance: null,
+                  side: null,
+                  reps: 5,
+                  durationSec: null,
+                  cue: null,
+                },
+              ],
+            })
+          }
+        >
+          <Plus aria-hidden className="size-4" /> Add step
+        </Button>
+      ) : null}
+    </div>
+  );
+}

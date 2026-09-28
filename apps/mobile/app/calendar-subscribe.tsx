@@ -1,0 +1,196 @@
+import type { CalendarFeedCreated, FeedOwnerOption } from "@academorix/api";
+import {
+  useCalendarFeeds,
+  useCreateCalendarFeed,
+  useRevokeCalendarFeed,
+} from "@academorix/api/react";
+import * as Haptics from "expo-haptics";
+import { Button, useToast } from "heroui-native";
+import { CalendarCheck, Check, Share2 } from "lucide-react-native";
+import { useState } from "react";
+import { Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { QueryState } from "@/components/ui/screen";
+import { Eyebrow, Title } from "@/components/ui/typography";
+
+/**
+ * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
+ * child, the coach or a team, then hands it to the share sheet or the phone's calendar
+ * (webcal://). The link is secret and shown once; a new link replaces the old one and
+ * any link can be revoked here. Feeds carry first names only.
+ *
+ * Per-event "Add to calendar" needs expo-calendar (a native module) — a follow-up.
+ */
+export default function CalendarSubscribe() {
+  const feeds = useCalendarFeeds();
+  const create = useCreateCalendarFeed();
+  const revoke = useRevokeCalendarFeed();
+  const { toast } = useToast();
+  const [choice, setChoice] = useState<string | null>(null);
+  const [created, setCreated] = useState<CalendarFeedCreated | null>(null);
+  const key = (o: FeedOwnerOption) => JSON.stringify(o.owner);
+
+  const make = async (opt: FeedOwnerOption) => {
+    try {
+      const res = await create.mutateAsync({ owner: opt.owner });
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCreated(res);
+    } catch (e) {
+      toast.show({
+        variant: "danger",
+        label: "Couldn't create the link",
+        description: e instanceof Error ? e.message : undefined,
+      });
+    }
+  };
+
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+    >
+      <View className="gap-1">
+        <Title>Subscribe to calendar</Title>
+        <Text className="font-body text-sm text-muted">
+          Your sessions appear in Google, Apple or Outlook calendar and update when times change.
+        </Text>
+      </View>
+
+      <QueryState query={feeds}>
+        {(data) =>
+          created ? (
+            <View className="gap-4">
+              <View className="flex-row items-center gap-2">
+                <Icon as={CalendarCheck} size={20} color="success" />
+                <Text className="flex-1 font-body-semibold text-base text-foreground">
+                  {created.feed.label} is ready
+                </Text>
+              </View>
+              <Text className="font-body text-sm text-muted">
+                Share the link to your calendar app now — for your security it isn't shown again.
+              </Text>
+              <Button
+                accessibilityLabel="Open in the Calendar app"
+                onPress={() =>
+                  void Linking.openURL(created.webcalUrl).catch(() =>
+                    toast.show({ variant: "danger", label: "No calendar app opened the link" }),
+                  )
+                }
+              >
+                <Button.Label className="font-body-semibold">Open in Calendar</Button.Label>
+              </Button>
+              <Button
+                variant="secondary"
+                accessibilityLabel="Share the calendar link"
+                onPress={() => void Share.share({ message: created.url, url: created.url })}
+              >
+                <Icon as={Share2} size={16} />
+                <Button.Label className="font-body-semibold">Share link</Button.Label>
+              </Button>
+              <Button variant="ghost" onPress={() => void Linking.openURL(created.googleUrl)}>
+                <Button.Label className="font-body-semibold">Add to Google Calendar</Button.Label>
+              </Button>
+            </View>
+          ) : (
+            <View className="gap-4">
+              <Eyebrow accessibilityRole="header">Which calendar</Eyebrow>
+              <View className="gap-2" accessibilityRole="radiogroup">
+                {data.options.map((o, i) => {
+                  const selected = (choice ?? key(data.options[0]!)) === key(o);
+                  return (
+                    <Pressable
+                      key={key(o)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      accessibilityLabel={`${o.label}${o.feedId ? ", already subscribed" : ""}`}
+                      onPress={() => {
+                        void Haptics.selectionAsync();
+                        setChoice(key(o));
+                      }}
+                      className={`flex-row items-center gap-3 rounded-md border px-3 py-3 ${selected ? "border-foreground bg-surface" : "border-border bg-surface"}`}
+                    >
+                      <View
+                        className={`size-5 items-center justify-center rounded-full border ${selected ? "border-foreground bg-foreground" : "border-border"}`}
+                      >
+                        {selected ? <Icon as={Check} size={12} color="background" /> : null}
+                      </View>
+                      <View className="flex-1">
+                        <Text className="font-body-semibold text-sm text-foreground">
+                          {o.label}
+                        </Text>
+                        {o.feedId ? (
+                          <Text className="font-body text-xs text-muted">
+                            Subscribed — a new link replaces it
+                          </Text>
+                        ) : i === 0 ? (
+                          <Text className="font-body text-xs text-muted">Recommended</Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Button
+                isDisabled={create.isPending || data.options.length === 0}
+                onPress={() => {
+                  const opt = data.options.find((o) => key(o) === choice) ?? data.options[0];
+                  if (opt) void make(opt);
+                }}
+              >
+                {create.isPending ? <ButtonSpinner /> : null}
+                <Button.Label className="font-body-semibold">Create calendar link</Button.Label>
+              </Button>
+              <Text className="font-body text-xs text-muted">
+                Anyone with the link can see session times, team and venue — never other children's
+                names. Revoke it below if it's shared by mistake.
+              </Text>
+
+              {data.feeds.some((f) => f.active) ? (
+                <View className="gap-2">
+                  <Eyebrow accessibilityRole="header">Your links</Eyebrow>
+                  {data.feeds
+                    .filter((f) => f.active)
+                    .map((f) => (
+                      <View
+                        key={f.id}
+                        className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-3 py-2.5"
+                      >
+                        <View className="flex-1">
+                          <Text className="font-body-semibold text-sm text-foreground">
+                            {f.label}
+                          </Text>
+                          <Text
+                            className="font-body text-xs text-muted"
+                            style={{ fontVariant: ["tabular-nums"] }}
+                          >
+                            ••••{f.tokenHint} · {f.lastFetchedAt ? "in use" : "not opened yet"}
+                          </Text>
+                        </View>
+                        <Button
+                          size="sm"
+                          variant="danger-soft"
+                          accessibilityLabel={`Revoke ${f.label}`}
+                          onPress={() =>
+                            void revoke.mutateAsync({ feedId: f.id }).then(() => {
+                              void Haptics.notificationAsync(
+                                Haptics.NotificationFeedbackType.Success,
+                              );
+                              toast.show({ variant: "success", label: "Link revoked" });
+                            })
+                          }
+                        >
+                          <Button.Label className="font-body-semibold">Revoke</Button.Label>
+                        </Button>
+                      </View>
+                    ))}
+                </View>
+              ) : null}
+            </View>
+          )
+        }
+      </QueryState>
+    </ScrollView>
+  );
+}

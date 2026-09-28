@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "include": [
+    "pictograms.ts",
+    "sport-patterns.ts",
+    "card-frames.ts"
+  ]
+}

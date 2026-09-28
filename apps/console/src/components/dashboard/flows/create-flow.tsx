@@ -1,0 +1,474 @@
+import { formatMoney } from "@academorix/domain";
+import { ArrowLeft, ClockArrowRotateLeft, TriangleExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { clsx } from "clsx";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+
+import { Field, validateField } from "../crud/resource-form";
+import type { FieldValue, FormField, FormValues } from "../crud/types";
+import {
+  OverlayForm,
+  ProgressTabs,
+  ResourceDrawer,
+  RouteDrawer,
+  RouteFocusSheet,
+  RouteOverlayForm,
+  StackedDrawer,
+  StackedFocusSheet,
+  useOptionalRouteOverlay,
+  useOverlayLayer,
+  type DrawerAction,
+  type ProgressStatus,
+} from "../drawer";
+import { formatDate } from "../format";
+import { describeError } from "../refine/http-error";
+import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
+
+/*
+ * <CreateFlow> renders a coded flow definition in its tier:
+ *   focus  → RouteFocusSheet (or StackedFocusSheet) with progress tabs
+ *   drawer → RouteDrawer md (or StackedDrawer)
+ * The inline tier is <InlineEdit>. `onSubmit` performs the create through Refine and
+ * resolves to where to go next; without it (module not shipped) saving is gated.
+ */
+
+export type FlowMode = { kind: "route" } | { kind: "stacked"; id: string };
+
+export interface FlowResult {
+  /** Route to land on after a route flow (default: back to the parent). */
+  to?: string;
+}
+
+export interface CreateFlowProps<V extends FlowValues, D> {
+  flow: CreateFlowDefinition<V, D>;
+  /** What the steps need (options, suggestions). `undefined` while it loads. */
+  data: D | undefined;
+  onSubmit?: (values: V) => Promise<FlowResult | void>;
+  mode?: FlowMode;
+  /** Draft key suffix when one flow runs per parent (e.g. per season). */
+  draftScope?: string;
+  /** Stacked flows: the created record, handed back to the parent flow. */
+  onDone?: (values: V) => void;
+  /** Drawer-tier width (default md). */
+  size?: "sm" | "md" | "lg" | "xl";
+  /** Extra footer actions (secondary; the primary stays Continue / submit). */
+  secondary?: readonly DrawerAction[];
+  /** Header subtitle override (e.g. the record being edited). */
+  subtitle?: ReactNode;
+}
+
+// --- draft -------------------------------------------------------------------------
+
+const DRAFT_PREFIX = "academorix.draft.";
+
+function readDraft<V>(key: string): V | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_PREFIX + key);
+    return raw ? (JSON.parse(raw) as V) : null;
+  } catch {
+    return null;
+  }
+}
+function writeDraft(key: string, values: unknown | null) {
+  try {
+    if (values === null) window.localStorage.removeItem(DRAFT_PREFIX + key);
+    else window.localStorage.setItem(DRAFT_PREFIX + key, JSON.stringify(values));
+  } catch {
+    /* storage blocked: the flow works, it just won't resume */
+  }
+}
+
+// --- review formatting ---------------------------------------------------------------
+
+function display(f: FormField<FormValues>, v: FieldValue): ReactNode {
+  if (v === null || v === "" || (Array.isArray(v) && v.length === 0)) return "—";
+  switch (f.kind) {
+    case "select":
+      return f.options.find((o) => o.id === v)?.label ?? String(v);
+    case "multiselect":
+      return (v as readonly string[])
+        .map((x) => f.options.find((o) => o.id === x)?.label ?? x)
+        .join(", ");
+    case "switch":
+      return v ? "Yes" : "No";
+    case "money":
+      return (
+        <span className="type-data">
+          {formatMoney({ amountMinor: v as number, currency: f.currency })}
+        </span>
+      );
+    case "date":
+      return <span className="type-data">{formatDate(String(v))}</span>;
+    case "number":
+      return <span className="type-data">{String(v)}</span>;
+    default:
+      return String(v);
+  }
+}
+
+function stepSummary<V extends FlowValues, D>(
+  step: FlowStep<V, D>,
+  values: V,
+  data: D,
+): SummaryRow[] {
+  const rows: SummaryRow[] = [];
+  for (const f of step.fields?.(data, values) ?? []) {
+    if (f.hidden?.(values as FormValues)) continue;
+    rows.push({ label: f.label, value: display(f, (values[f.name] ?? null) as FieldValue) });
+  }
+  rows.push(...(step.summarize?.(values, data) ?? []));
+  return rows;
+}
+
+// --- body ------------------------------------------------------------------------------
+
+function FlowBody<V extends FlowValues, D>({
+  flow,
+  data,
+  onSubmit,
+  mode,
+  draftScope,
+  onDone,
+  secondary,
+  subtitle,
+}: CreateFlowProps<V, D> & { mode: FlowMode; data: D }) {
+  const layer = useOverlayLayer();
+  const routeOverlay = useOptionalRouteOverlay();
+  const route = mode.kind === "route" ? routeOverlay : null;
+  const action = flow.action ?? "create";
+  const useDraft = flow.draft ?? action === "create";
+  const draftKey = draftScope ? `${flow.id}.${draftScope}` : flow.id;
+
+  // Frozen at open: a background refetch must not move the "unchanged" baseline.
+  const [initial] = useState(() => flow.initialValues(data));
+  const [restored] = useState(() => (useDraft ? readDraft<V>(draftKey) : null));
+  const [values, setValues] = useState<V>(() => (restored ? { ...initial, ...restored } : initial));
+  const [showRestored, setShowRestored] = useState(Boolean(restored));
+
+  const steps = useMemo(() => {
+    const all: FlowStep<V, D>[] = [...flow.steps];
+    if (flow.review) all.push({ id: "review", title: "Review" });
+    return all;
+  }, [flow]);
+  const [index, setIndex] = useState(0);
+  const [status, setStatus] = useState<ProgressStatus[]>(() =>
+    steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")),
+  );
+  const [submitted, setSubmitted] = useState<ReadonlySet<number>>(new Set());
+  const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+
+  const dirty = JSON.stringify(values) !== JSON.stringify(initial);
+  const done = useRef(false);
+
+  // The local draft: kept while editing, cleared on success or "Start over".
+  useEffect(() => {
+    if (done.current || !useDraft) return;
+    const t = setTimeout(() => writeDraft(draftKey, dirty ? values : null), 250);
+    return () => clearTimeout(t);
+  }, [draftKey, values, dirty, useDraft]);
+
+  const step = steps[index]!;
+  const isReview = flow.review && index === steps.length - 1;
+  const isLast = index === steps.length - 1;
+  const fields = (step.fields?.(data, values) ?? []).filter(
+    (f) => !f.hidden?.(values as FormValues),
+  );
+
+  const errorsFor = (i: number): Record<string, string> => {
+    const s = steps[i]!;
+    const e: Record<string, string> = {};
+    for (const f of s.fields?.(data, values) ?? []) {
+      const msg = validateField(f, values as FormValues);
+      if (msg) e[f.name] = msg;
+    }
+    return { ...e, ...(s.validate?.(values, data) ?? {}) };
+  };
+  const errors = errorsFor(index);
+  const showErrors = submitted.has(index);
+
+  const set = <K extends keyof V & string>(name: K, value: V[K]) => {
+    setValues((v) => ({ ...v, [name]: value }));
+    setServerError(null);
+  };
+
+  const goTo = (i: number) => {
+    setIndex(i);
+    setStatus((s) => s.map((x, j) => (j === i && x === "not-started" ? "in-progress" : x)));
+  };
+
+  const submit = async () => {
+    if (!onSubmit) return;
+    setBusy(true);
+    setServerError(null);
+    try {
+      const result = await onSubmit(values);
+      done.current = true;
+      writeDraft(draftKey, null);
+      onDone?.(values);
+      if (route) route.handleSuccess(result?.to);
+      else layer.forceClose();
+    } catch (e) {
+      setServerError(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const advance = () => {
+    setSubmitted((s) => new Set(s).add(index));
+    // Every earlier step must still be valid (a later edit can invalidate one).
+    for (let i = 0; i <= index; i++) {
+      if (Object.keys(errorsFor(i)).length) {
+        if (i !== index) {
+          setSubmitted((s) => new Set(s).add(i));
+          goTo(i);
+        } else {
+          const first = fields.find((f) => errors[f.name]);
+          if (first)
+            document
+              .querySelector<HTMLElement>(
+                `[data-field="${first.name}"] input, [data-field="${first.name}"] textarea, [data-field="${first.name}"] button`,
+              )
+              ?.focus();
+        }
+        setStatus((s) => s.map((x, j) => (j === i ? "in-progress" : x)));
+        return;
+      }
+    }
+    setStatus((s) => s.map((x, j) => (j === index ? "completed" : x)));
+    if (isLast) void submit();
+    else goTo(index + 1);
+  };
+
+  const formId = `flow-${flow.id}`;
+  const Form = mode.kind === "route" ? RouteOverlayForm : OverlayForm;
+  const focus = flow.tier === "focus";
+
+  const primaryLabel = isLast ? flow.submitLabel : "Continue";
+  const primary = isLast
+    ? onSubmit
+      ? {
+          label: primaryLabel,
+          form: formId,
+          isPending: busy,
+          access: { resource: flow.resource, action: "create" },
+        }
+      : { label: primaryLabel, module: flow.module }
+    : { label: primaryLabel, form: formId };
+
+  return (
+    <ResourceDrawer
+      footerStart={
+        steps.length > 1 ? (
+          <>
+            {index > 0 ? (
+              <Button variant="ghost" onPress={() => goTo(index - 1)}>
+                <ArrowLeft aria-hidden className="size-4" />
+                Back
+              </Button>
+            ) : null}
+            <span className="type-small text-muted tabular-nums" aria-live="polite">
+              Step {index + 1} of {steps.length}
+            </span>
+          </>
+        ) : null
+      }
+      primary={primary}
+      secondary={secondary}
+      subtitle={subtitle ?? flow.description}
+      title={flow.title}
+      toolbar={
+        steps.length > 1 ? (
+          <div className={clsx(focus && "mx-auto max-w-3xl")}>
+            <ProgressTabs
+              current={index}
+              label={`${flow.title} progress`}
+              steps={steps.map((s, i) => ({ id: s.id, title: s.title, status: status[i]! }))}
+              onSelect={goTo}
+            />
+          </div>
+        ) : undefined
+      }
+    >
+      <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
+        {flow.stub ? (
+          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
+            Preview of the flow — saving arrives with {flow.module}. Nothing you enter is sent.
+          </p>
+        ) : null}
+        {showRestored ? (
+          <div className="type-small flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
+            <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
+            <span className="me-auto">Picked up where you left off.</span>
+            <Button
+              size="sm"
+              variant="ghost"
+              onPress={() => {
+                setValues(initial);
+                writeDraft(draftKey, null);
+                setShowRestored(false);
+                setSubmitted(new Set());
+                setStatus(steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")));
+                setIndex(0);
+              }}
+            >
+              Start over
+            </Button>
+          </div>
+        ) : null}
+        {serverError ? (
+          <p
+            className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
+            role="alert"
+          >
+            <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+            {serverError}
+          </p>
+        ) : null}
+
+        <div>
+          <h2 className="type-h3">{step.title}</h2>
+          {step.description ? (
+            <p className="type-small mt-0.5 text-muted">{step.description}</p>
+          ) : null}
+        </div>
+
+        <Form id={formId} isDirty={dirty && !done.current} onSubmit={advance}>
+          {isReview ? (
+            <Review
+              data={data}
+              flow={flow}
+              steps={steps.slice(0, -1)}
+              values={values}
+              onEdit={goTo}
+            />
+          ) : (
+            <div className="space-y-5">
+              {fields.length ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  {fields.map((f) => (
+                    <div
+                      key={f.name}
+                      className={
+                        f.wide || f.kind === "textarea" || f.kind === "multiselect"
+                          ? "sm:col-span-2"
+                          : undefined
+                      }
+                      data-field={f.name}
+                    >
+                      <Field
+                        error={showErrors || touched.has(f.name) ? errors[f.name] : undefined}
+                        field={f}
+                        value={(values[f.name] ?? null) as FieldValue}
+                        onBlur={() => setTouched((t) => new Set(t).add(f.name))}
+                        onChange={(v) => set(f.name as keyof V & string, v as V[keyof V & string])}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              {step.render?.({ values, data, set, errors, showErrors })}
+            </div>
+          )}
+        </Form>
+      </div>
+    </ResourceDrawer>
+  );
+}
+
+function FlowLoading({ title }: { title: string }) {
+  return (
+    <ResourceDrawer hideCancel title={title}>
+      <div aria-busy="true" className="space-y-4" role="status">
+        <span className="sr-only">Loading</span>
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="space-y-2">
+            <div className="h-3 w-24 animate-pulse rounded-sm bg-surface-secondary" />
+            <div className="h-9 animate-pulse rounded-md bg-surface-secondary" />
+          </div>
+        ))}
+      </div>
+    </ResourceDrawer>
+  );
+}
+
+function Review<V extends FlowValues, D>({
+  flow,
+  steps,
+  values,
+  data,
+  onEdit,
+}: {
+  flow: CreateFlowDefinition<V, D>;
+  steps: readonly FlowStep<V, D>[];
+  values: V;
+  data: D;
+  onEdit: (index: number) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      {steps.map((s, i) => {
+        const rows = stepSummary(s, values, data);
+        return (
+          <section key={s.id} aria-label={s.title} className="rounded-lg border border-separator">
+            <div className="flex items-center justify-between gap-2 border-b border-separator px-4 py-2.5">
+              <h3 className="font-semibold">{s.title}</h3>
+              <Button size="sm" variant="ghost" onPress={() => onEdit(i)}>
+                Edit
+              </Button>
+            </div>
+            {rows.length ? (
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-2">
+                {rows.map((r, j) => (
+                  <div key={`${r.label}-${j}`} className="min-w-0">
+                    <dt className="type-label text-muted">{r.label}</dt>
+                    <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="type-small px-4 py-3 text-muted">Nothing added.</p>
+            )}
+          </section>
+        );
+      })}
+      <p className="type-small text-muted">
+        Nothing is saved until you press “{flow.submitLabel}”.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Render a create flow. In a route (`mode` default) it owns its overlay: RouteFocusSheet
+ * for `focus`, RouteDrawer for `drawer`. Stacked (`{ kind: "stacked", id }`) it mounts
+ * inside the current overlay; open it with `useStackedOverlay().setIsOpen(id, true)`.
+ */
+export function CreateFlow<V extends FlowValues, D>(props: CreateFlowProps<V, D>) {
+  const mode = props.mode ?? { kind: "route" };
+  const body =
+    props.data === undefined ? (
+      <FlowLoading title={props.flow.title} />
+    ) : (
+      <FlowBody {...props} data={props.data} mode={mode} />
+    );
+  if (mode.kind === "stacked")
+    return props.flow.tier === "focus" ? (
+      <StackedFocusSheet ariaLabel={props.flow.title} id={mode.id}>
+        {body}
+      </StackedFocusSheet>
+    ) : (
+      <StackedDrawer ariaLabel={props.flow.title} id={mode.id} size={props.size}>
+        {body}
+      </StackedDrawer>
+    );
+  return props.flow.tier === "focus" ? (
+    <RouteFocusSheet ariaLabel={props.flow.title}>{body}</RouteFocusSheet>
+  ) : (
+    <RouteDrawer ariaLabel={props.flow.title} size={props.size}>
+      {body}
+    </RouteDrawer>
+  );
+}

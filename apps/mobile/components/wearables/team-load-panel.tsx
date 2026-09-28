@@ -1,0 +1,85 @@
+import { useTeamLoad } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
+import { router } from "expo-router";
+import { PressableFeedback } from "heroui-native";
+import { TriangleAlert } from "lucide-react-native";
+import { Text, View } from "react-native";
+
+import { Icon } from "@/components/ui/icon";
+import { Section } from "@/components/ui/section";
+import { DataNum } from "@/components/ui/typography";
+import { Sparkline } from "@/components/viz/sparkline";
+
+import { formatDistance } from "./units";
+
+const WEEKS = 6;
+
+/**
+ * Coach-only weekly Footbar load for a team: per player, total distance over the last six
+ * weeks and a weekly-distance trend (scaled to the squad's busiest week). Hidden when no one
+ * on the roster has linked Footbar. Tapping a player opens their sessions.
+ */
+export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
+  const q = useTeamLoad(teamId, WEEKS);
+  const d = q.data;
+  if (!d || (d.connectedCount === 0 && d.rows.every((r) => r.sessions === 0))) return null;
+  const peak = Math.max(1, ...d.rows.flatMap((r) => r.weekly.map((w) => w.distanceM)));
+  const rows = [...d.rows]
+    .filter((r) => r.connection !== null || r.sessions > 0)
+    .sort((a, b) => b.distanceM - a.distanceM);
+  return (
+    <Section title={`Footbar load · ${WEEKS} weeks`}>
+      <View className="overflow-hidden rounded-md border border-border bg-surface">
+        {rows.map((r, i) => {
+          const weekly = r.weekly.map((w) => formatDistance(w.distanceM)).join(", ");
+          return (
+            <PressableFeedback
+              key={r.athleteId}
+              accessibilityRole="button"
+              accessibilityLabel={`${r.athleteName}: ${formatDistance(r.distanceM)} over ${WEEKS} weeks in ${r.sessions} sessions${r.connection === "needs_reconnect" ? ". Reconnect needed" : ""}. Open sessions`}
+              onPress={() =>
+                router.push({
+                  pathname: "/footbar/sessions/[athleteId]",
+                  params: { athleteId: r.athleteId },
+                })
+              }
+              className={`flex-row items-center gap-3 px-4 py-3 ${i === 0 ? "" : "border-t border-border"}`}
+            >
+              <View className="w-28 gap-0.5">
+                <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+                  {r.athleteName}
+                </Text>
+                {r.connection === "needs_reconnect" ? (
+                  <View className="flex-row items-center gap-1">
+                    <Icon
+                      as={TriangleAlert}
+                      size={12}
+                      color="warning-soft-foreground"
+                      strokeWidth={2.25}
+                    />
+                    <Text className="font-body-semibold text-xs text-warning-soft-foreground">
+                      Reconnect needed
+                    </Text>
+                  </View>
+                ) : (
+                  <Text className="font-body text-xs text-muted">{r.sessions} sessions</Text>
+                )}
+              </View>
+              <View className="flex-1">
+                <Sparkline
+                  values={r.weekly.map((w) => (w.distanceM / peak) * 100)}
+                  height={28}
+                  accessibilityLabel={`Weekly distance, oldest first: ${weekly}`}
+                />
+              </View>
+              <DataNum className="w-16 text-right text-sm">{formatDistance(r.distanceM)}</DataNum>
+            </PressableFeedback>
+          );
+        })}
+      </View>
+      <Text className="px-1 font-body text-xs text-muted">
+        {d.connectedCount} of {d.rosterCount} players connected.
+      </Text>
+    </Section>
+  );
+}

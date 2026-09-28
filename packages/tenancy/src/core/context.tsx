@@ -1,0 +1,216 @@
+import type { TenancySnapshot } from "@academorix/api";
+import {
+  ACADEMORIX_SCOPE_TYPES,
+  levelLabel,
+  type ScopeNode,
+  type ScopeTypeSet,
+} from "@academorix/domain";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
+import { buildTenancyModel, resolveActiveScope, type TenancyModel } from "./model";
+
+/*
+ * TenantProvider — the active tenant, the active scope, the tenant's scope levels, branding
+ * and flags for everything below it. Platform-agnostic: data, persistence, the tenant switch
+ * and the permission check are all injected, so the same provider serves the console (Refine,
+ * localStorage) and the app (React Query, SecureStore).
+ *
+ * Security: the provider never *decides* a tenant or scope. `switchTenant` asks the server
+ * (which validates the id against memberships); the active scope is a view filter honoured
+ * only when it names a node inside the caller's grants, and the server re-checks it.
+ */
+
+/** The permission check `useCan` delegates to (iam lives server-side; this is its mirror). */
+export type PermissionCheck = (
+  permission: string,
+  scope: ScopeNode | null,
+  model: TenancyModel,
+) => boolean;
+
+/** Where the active scope is remembered, per tenant. Sync on web, may be async on native. */
+export interface ScopeStorage {
+  get(key: string): string | null | Promise<string | null>;
+  set(key: string, value: string | null): void | Promise<void>;
+}
+
+export interface TenantProviderProps {
+  /** From `useTenancy()`; undefined while loading. */
+  snapshot: TenancySnapshot | undefined;
+  /** The product's level definition. Defaults to the Academorix preset. */
+  scopeTypes?: ScopeTypeSet;
+  /** Calls `identity.switchTenant` (e.g. `useSwitchTenant().mutateAsync`). */
+  onSwitchTenant?: (tenantId: string) => Promise<unknown>;
+  /** Called when the active scope changes (after validation), e.g. to refetch lists. */
+  onActiveScopeChange?: (scope: ScopeNode | null) => void;
+  /** Permission check for `useCan`. Without one, `useCan` answers false (fail closed). */
+  can?: PermissionCheck;
+  storage?: ScopeStorage;
+  children: ReactNode;
+}
+
+export interface TenancyValue {
+  status: "loading" | "ready";
+  model: TenancyModel | null;
+  activeScope: ScopeNode | null;
+  setActiveScope(id: string | null): void;
+  switchTenant(tenantId: string): Promise<void>;
+  switching: boolean;
+  can: PermissionCheck;
+}
+
+const TenancyContext = createContext<TenancyValue | null>(null);
+const storageKey = (tenantId: string) => `academorix.scope.${tenantId}`;
+const denyAll: PermissionCheck = () => false;
+
+export function TenantProvider({
+  snapshot,
+  scopeTypes = ACADEMORIX_SCOPE_TYPES,
+  onSwitchTenant,
+  onActiveScopeChange,
+  can = denyAll,
+  storage,
+  children,
+}: TenantProviderProps) {
+  const model = useMemo(
+    () => (snapshot ? buildTenancyModel(snapshot, scopeTypes) : null),
+    [snapshot, scopeTypes],
+  );
+  const tenantId = model?.tenant.id ?? null;
+  const [requested, setRequested] = useState<{ tenantId: string; id: string | null } | null>(null);
+  const [switching, setSwitching] = useState(false);
+
+  // Restore the remembered scope for this tenant.
+  useEffect(() => {
+    if (!tenantId || !storage) return;
+    let live = true;
+    void Promise.resolve(storage.get(storageKey(tenantId))).then((id) => {
+      if (live) setRequested((r) => (r?.tenantId === tenantId ? r : { tenantId, id }));
+    });
+    return () => {
+      live = false;
+    };
+  }, [tenantId, storage]);
+
+  const activeScope = useMemo(
+    () =>
+      model && requested?.tenantId === model.tenant.id
+        ? resolveActiveScope(model, requested.id)
+        : null,
+    [model, requested],
+  );
+
+  const setActiveScope = useCallback(
+    (id: string | null) => {
+      if (!model) return;
+      const next = resolveActiveScope(model, id);
+      setRequested({ tenantId: model.tenant.id, id: next?.id ?? null });
+      void storage?.set(storageKey(model.tenant.id), next?.id ?? null);
+      onActiveScopeChange?.(next);
+    },
+    [model, storage, onActiveScopeChange],
+  );
+
+  const switchTenant = useCallback(
+    async (id: string) => {
+      if (!onSwitchTenant || id === tenantId) return;
+      setSwitching(true);
+      try {
+        await onSwitchTenant(id);
+      } finally {
+        setSwitching(false);
+      }
+    },
+    [onSwitchTenant, tenantId],
+  );
+
+  const value = useMemo<TenancyValue>(
+    () => ({
+      status: model ? "ready" : "loading",
+      model,
+      activeScope,
+      setActiveScope,
+      switchTenant,
+      switching,
+      can,
+    }),
+    [model, activeScope, setActiveScope, switchTenant, switching, can],
+  );
+  return <TenancyContext.Provider value={value}>{children}</TenancyContext.Provider>;
+}
+
+export function useTenancyContext(): TenancyValue {
+  const v = useContext(TenancyContext);
+  if (!v) throw new Error("Tenancy hooks must be used inside <TenantProvider>");
+  return v;
+}
+
+/** The active tenant, its account, branding, flags and the tenant switch. */
+export function useTenant() {
+  const { model, status, switchTenant, switching } = useTenancyContext();
+  return {
+    status,
+    tenant: model?.tenant ?? null,
+    account: model?.account ?? null,
+    memberships: model?.memberships ?? [],
+    branding: model?.branding ?? null,
+    flags: model?.flags ?? {},
+    consoleRole: model?.consoleRole ?? null,
+    canSwitchTenant: model?.canSwitchTenant ?? false,
+    switchTenant,
+    switching,
+  };
+}
+
+/** The scope lists are filtered to (null = everything the caller may see) and its options. */
+export function useActiveScope() {
+  const { model, activeScope, setActiveScope } = useTenancyContext();
+  return {
+    scope: activeScope,
+    path: activeScope?.path ?? null,
+    setScope: setActiveScope,
+    options: model?.scopeOptions ?? [],
+    /** Grants on more than one scope (the mobile chip's rule). */
+    multiScope: model?.multiScope ?? false,
+    selectable: model?.selectable ?? [],
+  };
+}
+
+/** The tenant's levels (enabled, visible) and its tree. */
+export function useScopeLevels() {
+  const { model } = useTenancyContext();
+  return {
+    levels: model?.levels ?? null,
+    visibleLevels: model?.visibleLevels ?? [],
+    scopes: model?.scopes ?? [],
+    scopeTypes: model?.scopeTypes ?? ACADEMORIX_SCOPE_TYPES,
+  };
+}
+
+/** `label("branch")` → the tenant's word ("Campus"); `label("team", { plural: true })` → "Squads". */
+export function useScopeLabel() {
+  const { model } = useTenancyContext();
+  return useCallback(
+    (key: string, opts?: { plural?: boolean }) =>
+      model ? levelLabel(model.levels, key, opts) : key,
+    [model],
+  );
+}
+
+/**
+ * Whether the caller may do `permission` in `scope` (default: the active scope). The check
+ * is injected (the app wires it to its iam mirror / access control); it hides UI only —
+ * the server's answer is what counts.
+ */
+export function useCan(permission: string, scope?: ScopeNode | null): boolean {
+  const { model, activeScope, can } = useTenancyContext();
+  if (!model) return false;
+  return can(permission, scope === undefined ? activeScope : scope, model);
+}

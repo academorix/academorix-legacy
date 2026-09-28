@@ -1,0 +1,15 @@
+node_modules/
+.turbo/
+dist/
+.expo/
+.next/
+ios/
+android/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+.sanity/
+.wrangler/
+.open-next/
+*.log

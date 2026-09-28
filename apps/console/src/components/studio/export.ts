@@ -1,0 +1,72 @@
+/*
+ * Board export. PNG: the canvas rendered at print resolution. PDF: the same image in a
+ * print-ready page handed to the browser's print dialog ("Save as PDF") through a hidden
+ * iframe — no PDF library, no pop-up blocker. Video export comes later.
+ */
+
+const safeName = (title: string) =>
+  title
+    .replace(/[^\w\- ]+/g, "")
+    .trim()
+    .replace(/\s+/g, "-")
+    .toLowerCase() || "board";
+
+export function downloadPng(dataUrl: string, title: string) {
+  const a = document.createElement("a");
+  a.href = dataUrl;
+  a.download = `${safeName(title)}.png`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+const escape = (s: string) =>
+  s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
+  );
+
+/** Opens the print dialog with the board image, title and optional notes (one page, landscape). */
+export function printPdf(dataUrl: string, title: string, lines: readonly string[] = []) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  Object.assign(frame.style, {
+    position: "fixed",
+    right: "0",
+    bottom: "0",
+    width: "0",
+    height: "0",
+    border: "0",
+  });
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument;
+  const win = frame.contentWindow;
+  if (!doc || !win) {
+    frame.remove();
+    return;
+  }
+  doc.open();
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${escape(title)}</title>
+<style>
+  @page { size: landscape; margin: 12mm; }
+  body { font-family: Barlow, system-ui, sans-serif; margin: 0; color: #141612; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  img { width: 100%; max-height: 150mm; object-fit: contain; display: block; }
+  ul { margin: 10px 0 0; padding-left: 18px; font-size: 12px; }
+  footer { margin-top: 8px; font-size: 10px; color: #666; }
+</style></head><body>
+<h1>${escape(title)}</h1>
+<img alt="${escape(title)}" src="${dataUrl}">
+${lines.length ? `<ul>${lines.map((l) => `<li>${escape(l)}</li>`).join("")}</ul>` : ""}
+<footer>Academorix Coach Studio</footer>
+</body></html>`);
+  doc.close();
+  const img = doc.querySelector("img");
+  const go = () => {
+    win.focus();
+    win.print();
+    setTimeout(() => frame.remove(), 1000);
+  };
+  if (img && !img.complete) img.onload = go;
+  else go();
+}

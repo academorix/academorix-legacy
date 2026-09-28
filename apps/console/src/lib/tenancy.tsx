@@ -1,0 +1,91 @@
+import { useSwitchTenant, useTenancy } from "@academorix/api/react";
+import type { ScopeNode } from "@academorix/domain";
+import { roleCheck, TenantProvider, useActiveScope, type ScopeStorage } from "@academorix/tenancy";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, type ReactNode } from "react";
+
+/*
+ * The console's TenantProvider: the tenancy snapshot from `useTenancy()`, the tenant switch
+ * through `identity.switchTenant`, the active scope remembered per tenant in localStorage,
+ * and a role table for `useCan`.
+ *
+ * The active scope is also published to `activeScope` (below) so Refine's data provider can
+ * filter every list to it without each page passing `meta.scopePath` itself.
+ */
+
+// --- the active scope, readable outside React (the data provider) ------------------------
+let currentPath: string | null = null;
+export const activeScope = {
+  path: () => currentPath,
+  set(path: string | null) {
+    currentPath = path;
+  },
+};
+
+const storage: ScopeStorage = {
+  get(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      if (value) window.localStorage.setItem(key, value);
+      else window.localStorage.removeItem(key);
+    } catch {
+      /* storage blocked */
+    }
+  },
+};
+
+/** A UI mirror of iam for `useCan` — the server's answer is what counts. */
+export const consoleCan = roleCheck({
+  "structure.edit": ["owner", "admin"],
+  "structure.view": ["owner", "admin", "branch_manager"],
+  "athletes.create": ["owner", "admin", "branch_manager", "front_desk"],
+  "teams.create": ["owner", "admin", "branch_manager"],
+  "finance.manage": ["owner", "admin", "finance"],
+});
+
+export function ConsoleTenancy({ children }: { children: ReactNode }) {
+  const qc = useQueryClient();
+  const tenancy = useTenancy();
+  const switcher = useSwitchTenant();
+
+  const onActiveScopeChange = useCallback(
+    (scope: ScopeNode | null) => {
+      if (activeScope.path() === (scope?.path ?? null)) return;
+      activeScope.set(scope?.path ?? null);
+      void qc.invalidateQueries({ queryKey: ["data"] });
+    },
+    [qc],
+  );
+
+  // A new tenant starts at "All" until its remembered scope is restored.
+  const tenantId = tenancy.data?.tenant.id;
+  useEffect(() => {
+    activeScope.set(null);
+  }, [tenantId]);
+
+  return (
+    <TenantProvider
+      can={consoleCan}
+      snapshot={tenancy.data}
+      storage={storage}
+      onActiveScopeChange={onActiveScopeChange}
+      onSwitchTenant={(id) => switcher.mutateAsync({ tenantId: id })}
+    >
+      <ScopeSync onChange={onActiveScopeChange} />
+      {children}
+    </TenantProvider>
+  );
+}
+
+/** Mirrors a scope restored from storage (not a user pick) into `activeScope`. */
+function ScopeSync({ onChange }: { onChange: (s: ScopeNode | null) => void }) {
+  const { scope } = useActiveScope();
+  useEffect(() => onChange(scope), [scope, onChange]);
+  return null;
+}

@@ -1,0 +1,633 @@
+import { formatMoney } from "@academorix/domain";
+import { ArrowRight, CircleCheck, CircleMinus, CircleXmark } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
+import Link from "next/link";
+
+import type {
+  AppShowcaseSection,
+  AudienceGridSection,
+  ComingSoonSection,
+  ComparisonCell,
+  ComparisonSection,
+  CoreSection,
+  CtaSection,
+  FactsSection,
+  FaqSection,
+  FeatureGridSection,
+  HeroSection,
+  LinkGridSection,
+  PricingTeaserSection,
+  ProseSection,
+  StatsSection,
+  TableSection,
+  TestimonialsSection,
+} from "@/lib/marketing/content";
+
+import { Badge } from "../badge";
+import { CtaLink } from "../cta-link";
+import { Display, Eyebrow } from "../display";
+import { Faq } from "../faq";
+import { Icon } from "../icon";
+import { JsonLd } from "../json-ld";
+import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
+import { PhoneCarousel } from "../phone-carousel";
+import { Pictogram } from "../pictogram";
+import { PLANS } from "../pricing-data";
+import { SpeedBar } from "../speed-bar";
+import { SportPattern } from "../sport-pattern";
+import { StoreBadges } from "../store-badges";
+import { MarkedTitle, SectionShell, cardCls, textLinkCls } from "./shell";
+import type { SectionProps, SectionRenderers } from "./types";
+
+const COLS: Record<2 | 3 | 4, string> = {
+  2: "md:grid-cols-2",
+  3: "md:grid-cols-2 lg:grid-cols-3",
+  4: "sm:grid-cols-2 xl:grid-cols-4",
+};
+
+function Hero({ section }: SectionProps<HeroSection>) {
+  const id = section.anchor ?? section._key;
+  const visual = section.visual ?? (section.pictogram ? "pictogram" : "none");
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className={cn(
+        "relative overflow-hidden px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-24 lg:px-10",
+        section.tone === "default" ? "" : "dark bg-background text-foreground",
+      )}
+      id={id}
+    >
+      {section.pattern ? (
+        <SportPattern
+          className="absolute inset-0 size-full text-foreground/[0.07]"
+          kind={section.pattern}
+        />
+      ) : null}
+      <div
+        className={cn(
+          "relative mx-auto grid max-w-7xl items-center gap-12",
+          visual !== "none" && "lg:grid-cols-[1.25fr_1fr]",
+        )}
+      >
+        <div className="flex flex-col gap-7">
+          <div className="flex flex-wrap items-center gap-3">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            {section.badge ? <Badge tone="new">{section.badge}</Badge> : null}
+          </div>
+          <div className="flex gap-4 sm:gap-6">
+            <SpeedBar className="w-3 sm:w-5" />
+            <Display as="h1" id={`${id}-heading`} size="xl">
+              <MarkedTitle mark={section.titleMark} title={section.title} />
+            </Display>
+          </div>
+          <p className="type-body-lg max-w-[60ch] text-muted">{section.body}</p>
+          {section.ctas?.length ? (
+            <div className="flex flex-wrap gap-3">
+              {section.ctas.map((c) => (
+                <CtaLink
+                  key={c.href + c.label}
+                  href={c.href}
+                  size="lg"
+                  variant={c.variant ?? "primary"}
+                >
+                  {c.label}
+                </CtaLink>
+              ))}
+            </div>
+          ) : null}
+          {section.bullets?.length ? (
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+              {section.bullets.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+        {visual === "pictogram" && section.pictogram ? (
+          <div className="relative mx-auto flex aspect-square w-full max-w-[360px] items-center justify-center rounded-[6px] bg-surface text-mark shadow-(--surface-shadow)">
+            {section.pattern ? (
+              <SportPattern
+                className="absolute inset-4 text-foreground/15"
+                kind={section.pattern}
+              />
+            ) : null}
+            <Pictogram className="relative size-40" name={section.pictogram} size={160} />
+          </div>
+        ) : null}
+        {visual === "phoneCoach" || visual === "phoneFamily" || visual === "phoneAthlete" ? (
+          <div className="relative flex justify-center lg:justify-end">
+            <Phone
+              className="light rotate-[-3deg] max-[400px]:w-[240px]"
+              label="The Academorix app, illustrative screen"
+            >
+              {visual === "phoneCoach" ? (
+                <CoachScreen />
+              ) : visual === "phoneFamily" ? (
+                <FamilyScreen />
+              ) : (
+                <AthleteScreen />
+              )}
+            </Phone>
+          </div>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function Facts({ section }: SectionProps<FactsSection>) {
+  return (
+    <section
+      aria-label={section.title ?? "At a glance"}
+      className="border-b border-separator px-4 py-10 sm:px-6 lg:px-10"
+      id={section.anchor}
+    >
+      <dl className="mx-auto grid max-w-7xl grid-cols-2 gap-8 lg:grid-cols-4">
+        {section.items.map((f) => (
+          <div key={f.label} className="flex flex-col gap-2">
+            <dt className="order-2 text-sm text-muted">{f.label}</dt>
+            <dd className="order-1 font-display text-[56px] leading-[0.85] font-black italic tabular-nums">
+              {f.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+function FeatureGrid({ section }: SectionProps<FeatureGridSection>) {
+  return (
+    <SectionShell section={section}>
+      <ul className={cn("grid gap-4", COLS[section.columns ?? 3])}>
+        {section.items.map((f) => (
+          <li key={f.title} className={cn(cardCls, "relative flex flex-col gap-3 p-6")}>
+            <div className="flex items-start justify-between gap-3">
+              <span className="flex size-10 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
+                {f.pictogram ? (
+                  <Pictogram name={f.pictogram} size={20} />
+                ) : f.icon ? (
+                  <Icon className="size-5" name={f.icon} />
+                ) : null}
+              </span>
+              {f.badge ? <Badge>{f.badge}</Badge> : null}
+            </div>
+            <h3 className="type-h3">
+              {f.href ? (
+                <Link
+                  className="after:absolute after:inset-0 hover:underline focus-visible:outline-none"
+                  href={f.href}
+                >
+                  {f.title}
+                </Link>
+              ) : (
+                f.title
+              )}
+            </h3>
+            <p className="text-sm text-muted">{f.body}</p>
+          </li>
+        ))}
+      </ul>
+      {section.link ? (
+        <p className="mt-8">
+          <Link className={textLinkCls} href={section.link.href}>
+            {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Link>
+        </p>
+      ) : null}
+    </SectionShell>
+  );
+}
+
+function AudienceGrid({ section }: SectionProps<AudienceGridSection>) {
+  return (
+    <SectionShell section={section}>
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {section.items.map((a) => (
+          <li key={a.who} className={cn(cardCls, "group relative flex flex-col gap-4 p-6")}>
+            <div className="flex items-center justify-between">
+              <span className="flex size-10 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
+                <Icon className="size-5" name={a.icon} />
+              </span>
+              <span className="type-caption text-muted">{a.where}</span>
+            </div>
+            <div>
+              <p className="type-label text-mark">{a.who}</p>
+              <h3 className="type-h2 mt-1">
+                <Link
+                  className="after:absolute after:inset-0 focus-visible:outline-none group-hover:underline"
+                  href={a.href}
+                >
+                  {a.headline}
+                </Link>
+              </h3>
+            </div>
+            <ul className="flex flex-col gap-2 text-sm text-muted">
+              {a.points.map((p) => (
+                <li key={p} className="flex gap-2">
+                  <span
+                    aria-hidden
+                    className="mt-2 h-1 w-2.5 shrink-0 bg-mark [transform:skewX(var(--lean))]"
+                  />
+                  {p}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
+function FaqBlock({ section }: SectionProps<FaqSection>) {
+  return (
+    <SectionShell section={section}>
+      <Faq items={section.items} />
+      {section.structuredData ? (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: section.items.map((i) => ({
+              "@type": "Question",
+              name: i.q,
+              acceptedAnswer: { "@type": "Answer", text: i.a },
+            })),
+          }}
+        />
+      ) : null}
+    </SectionShell>
+  );
+}
+
+/** Closing band on a volt field — ink on volt in both themes, with the graphite keyline. */
+function CtaBand({ section }: SectionProps<CtaSection>) {
+  const id = section.anchor ?? section._key;
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="px-4 py-16 sm:px-6 md:py-[72px] lg:px-10"
+      id={id}
+    >
+      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 overflow-hidden rounded-[6px] bg-volt p-8 text-ink shadow-[0_0_0_1.5px_var(--graphite)] md:flex-row md:items-end md:justify-between md:p-14">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <Display className="text-ink" id={`${id}-heading`}>
+            {section.title}
+          </Display>
+          <p className="type-body-lg text-ink/80">{section.body}</p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <CtaLink
+            className="shadow-none [--button-bg-hover:var(--graphite)] [--button-bg-pressed:var(--graphite)] [--button-bg:var(--ink)] [--button-fg:var(--chalk)] focus-visible:outline-ink"
+            href={section.primary.href}
+            size="lg"
+          >
+            {section.primary.label}
+          </CtaLink>
+          {section.secondary ? (
+            <CtaLink
+              className="border-ink [--button-bg-hover:oklch(0.135_0.006_125/0.1)] [--button-fg:var(--ink)] focus-visible:outline-ink"
+              href={section.secondary.href}
+              size="lg"
+              variant="outline"
+            >
+              {section.secondary.label}
+            </CtaLink>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Prose({ section }: SectionProps<ProseSection>) {
+  return (
+    <SectionShell section={section}>
+      <div className="flex max-w-3xl flex-col gap-10">
+        {section.blocks.map((b, i) => (
+          <div key={b.heading ?? i} className="flex flex-col gap-3">
+            {b.heading ? <h3 className="type-h2">{b.heading}</h3> : null}
+            {b.paragraphs.map((p) => (
+              <p key={p} className="type-body max-w-[72ch] text-muted">
+                {p}
+              </p>
+            ))}
+            {b.bullets?.length ? (
+              <ul className="flex flex-col gap-2 text-muted">
+                {b.bullets.map((x) => (
+                  <li key={x} className="flex gap-2">
+                    <span
+                      aria-hidden
+                      className="mt-2.5 h-1 w-2.5 shrink-0 bg-mark [transform:skewX(var(--lean))]"
+                    />
+                    {x}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ))}
+      </div>
+    </SectionShell>
+  );
+}
+
+function LinkGrid({ section }: SectionProps<LinkGridSection>) {
+  return (
+    <SectionShell section={section}>
+      <ul className={cn("grid gap-4", COLS[section.columns ?? 3])}>
+        {section.items.map((l) => (
+          <li
+            key={l.href}
+            className={cn(
+              cardCls,
+              "group relative flex flex-col gap-3 p-6 transition-shadow hover:shadow-[0_0_0_1.5px_var(--mark)]",
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              {l.pictogram || l.icon ? (
+                <span className="flex size-10 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
+                  {l.pictogram ? (
+                    <Pictogram name={l.pictogram} size={20} />
+                  ) : l.icon ? (
+                    <Icon className="size-5" name={l.icon} />
+                  ) : null}
+                </span>
+              ) : null}
+              {l.badge ? <Badge tone={l.badge === "New" ? "new" : "soon"}>{l.badge}</Badge> : null}
+            </div>
+            <h3 className="type-h3">
+              <Link
+                className="after:absolute after:inset-0 focus-visible:outline-none"
+                href={l.href}
+              >
+                {l.title}
+              </Link>
+            </h3>
+            <p className="text-sm text-muted">{l.body}</p>
+            <ArrowRight
+              aria-hidden
+              className="mt-auto size-4 text-link transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100"
+            />
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
+function ComingSoon({ section }: SectionProps<ComingSoonSection>) {
+  return (
+    <SectionShell section={{ ...section, title: undefined }}>
+      <div className={cn(cardCls, "flex max-w-3xl flex-col gap-4 p-8")}>
+        <Badge className="self-start">Coming soon</Badge>
+        <h2 className="type-h1">{section.title}</h2>
+        <p className="type-body-lg text-muted">{section.body}</p>
+        {section.links?.length ? (
+          <ul className="flex flex-wrap gap-x-6 gap-y-2">
+            {section.links.map((l) => (
+              <li key={l.href}>
+                <Link className={textLinkCls} href={l.href}>
+                  {l.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </SectionShell>
+  );
+}
+
+function Table({ section }: SectionProps<TableSection>) {
+  return (
+    <SectionShell section={section}>
+      <div className={cn(cardCls, "overflow-x-auto")}>
+        <table className="w-full min-w-[560px] text-start text-sm">
+          <caption className="sr-only">{section.caption}</caption>
+          <thead>
+            <tr className="border-b border-separator">
+              {section.columns.map((c) => (
+                <th key={c} className="type-label px-5 py-3 text-start text-muted" scope="col">
+                  {c}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {section.rows.map((r) => (
+              <tr key={r.join("|")} className="border-b border-separator last:border-0">
+                {r.map((cell, i) =>
+                  i === 0 ? (
+                    <th key={i} className="px-5 py-3 text-start font-semibold" scope="row">
+                      {cell}
+                    </th>
+                  ) : (
+                    <td key={i} className="px-5 py-3 text-muted">
+                      {cell}
+                    </td>
+                  ),
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {section.note ? <p className="type-caption mt-3 text-muted">{section.note}</p> : null}
+    </SectionShell>
+  );
+}
+
+function Stats({ section }: SectionProps<StatsSection>) {
+  return (
+    <SectionShell section={section}>
+      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {section.items.map((s) => (
+          <div key={s.label} className={cn(cardCls, "flex flex-col gap-2 p-6")}>
+            <dt className="order-2 text-sm text-muted">{s.label}</dt>
+            <dd className="order-1 font-display text-[48px] leading-[0.85] font-black italic tabular-nums">
+              {s.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className="type-caption mt-3 flex items-center gap-2 text-muted">
+        <Badge tone="example">Example</Badge>
+        {section.note}
+      </p>
+    </SectionShell>
+  );
+}
+
+const VERDICT = {
+  yes: { Icon: CircleCheck, word: "Yes", cls: "text-success" },
+  partial: { Icon: CircleMinus, word: "Partly", cls: "text-warning" },
+  no: { Icon: CircleXmark, word: "No", cls: "text-muted" },
+} as const;
+
+function Verdict({ cell }: { cell: ComparisonCell }) {
+  if (typeof cell === "object") return <span className="text-sm">{cell.text}</span>;
+  const v = VERDICT[cell];
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", v.cls)}>
+      <v.Icon aria-hidden className="size-4" />
+      <span className={cell === "no" ? "text-muted" : "text-foreground"}>{v.word}</span>
+    </span>
+  );
+}
+
+function Comparison({ section }: SectionProps<ComparisonSection>) {
+  return (
+    <SectionShell section={section}>
+      <div className={cn(cardCls, "overflow-x-auto")}>
+        <table className="w-full min-w-[640px] text-sm">
+          <caption className="sr-only">{section.title}</caption>
+          <thead>
+            <tr>
+              <th className="px-5 py-4 text-start" scope="col">
+                <span className="sr-only">Capability</span>
+              </th>
+              {section.columns.map((c) => (
+                <th
+                  key={c.key}
+                  className={cn(
+                    "px-5 py-4 text-start align-bottom",
+                    c.highlight && "bg-accent-soft/60",
+                  )}
+                  scope="col"
+                >
+                  <span className={cn("type-h3", c.highlight && "text-foreground")}>{c.label}</span>
+                  {c.highlight ? (
+                    <span
+                      aria-hidden
+                      className="mt-2 block h-1 w-8 bg-mark [transform:skewX(var(--lean))]"
+                    />
+                  ) : null}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {section.rows.map((r) => (
+              <tr key={r.feature} className="border-t border-separator">
+                <th className="px-5 py-3 text-start font-medium" scope="row">
+                  {r.feature}
+                </th>
+                {r.values.map((v, i) => (
+                  <td
+                    key={i}
+                    className={cn(
+                      "px-5 py-3",
+                      section.columns[i]?.highlight && "bg-accent-soft/60",
+                    )}
+                  >
+                    <Verdict cell={v} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {section.note ? <p className="type-caption mt-3 text-muted">{section.note}</p> : null}
+    </SectionShell>
+  );
+}
+
+function Testimonials({ section }: SectionProps<TestimonialsSection>) {
+  return (
+    <SectionShell section={section}>
+      <ul className="grid gap-4 lg:grid-cols-3">
+        {section.items.map((q) => (
+          <li key={q.quote} className={cn(cardCls, "flex flex-col gap-5 p-6")}>
+            <span
+              aria-hidden
+              className="font-display text-[56px] leading-[0.5] font-black text-mark italic"
+            >
+              “
+            </span>
+            <blockquote className="type-body-lg">{q.quote}</blockquote>
+            <p className="mt-auto text-sm">
+              <span className="font-semibold">{q.name}</span>
+              <span className="block text-muted">{q.role}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+      {section.note ? <p className="type-caption mt-3 text-muted">{section.note}</p> : null}
+    </SectionShell>
+  );
+}
+
+function PricingTeaser({ section }: SectionProps<PricingTeaserSection>) {
+  return (
+    <SectionShell section={section}>
+      <ul className="grid gap-4 md:grid-cols-3">
+        {PLANS.map((p) => (
+          <li
+            key={p.id}
+            className={cn(
+              "flex flex-col gap-2 rounded-[6px] bg-surface p-6",
+              p.featured ? "shadow-[0_0_0_1.5px_var(--mark)]" : "shadow-(--surface-shadow)",
+            )}
+          >
+            <h3 className="type-title italic">{p.name}</h3>
+            <p className="text-sm text-muted">{p.limits}</p>
+            <p className="type-data mt-2 text-lg">
+              {p.monthly ? `From ${formatMoney(p.monthly)} / month` : "Priced with you"}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-8">
+        <Link className={textLinkCls} href={section.link.href}>
+          {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Link>
+      </p>
+    </SectionShell>
+  );
+}
+
+function AppShowcase({ section }: SectionProps<AppShowcaseSection>) {
+  const slides = [
+    { key: "coach", title: "Coach", caption: "Next session, replies, attendance due.", screen: <CoachScreen />, label: "Coach's Today screen" },
+    { key: "family", title: "Family", caption: "Every child's week, RSVP and invoices.", screen: <FamilyScreen />, label: "Family home screen with two children and an invoice" },
+    { key: "athlete", title: "Athlete", caption: "Progress card and attendance this term.", screen: <AthleteScreen />, label: "Athlete progress screen with a rating card" },
+  ];
+  return (
+    <SectionShell headerAside={<StoreBadges />} section={{ ...section, tone: section.tone ?? "night" }}>
+      <PhoneCarousel
+        label="App screens"
+        slides={slides.map((p) => ({
+          key: p.key,
+          title: p.title,
+          caption: p.caption,
+          phone: (
+            <Phone className="light w-full max-w-[260px]" label={`The Academorix app: ${p.label}`}>
+              {p.screen}
+            </Phone>
+          ),
+        }))}
+      />
+    </SectionShell>
+  );
+}
+
+export const CORE_SECTIONS: SectionRenderers<CoreSection> = {
+  hero: Hero,
+  facts: Facts,
+  featureGrid: FeatureGrid,
+  audienceGrid: AudienceGrid,
+  faq: FaqBlock,
+  cta: CtaBand,
+  prose: Prose,
+  linkGrid: LinkGrid,
+  comingSoon: ComingSoon,
+  table: Table,
+  stats: Stats,
+  comparison: Comparison,
+  testimonials: Testimonials,
+  pricingTeaser: PricingTeaser,
+  appShowcase: AppShowcase,
+};

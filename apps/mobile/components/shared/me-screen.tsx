@@ -1,0 +1,182 @@
+import { useTenantContext } from "@academorix/api/react";
+import * as Haptics from "expo-haptics";
+import { router, type Href } from "expo-router";
+import { ListGroup, Skeleton, useToast } from "heroui-native";
+import {
+  ArrowLeftRight,
+  ChevronRight,
+  LifeBuoy,
+  LogOut,
+  Megaphone,
+  Settings,
+  type LucideIcon,
+} from "lucide-react-native";
+import type { ReactNode } from "react";
+import { Alert, Text, View } from "react-native";
+
+import { Crest } from "@/components/brand/crest";
+
+import { Avatar } from "@/components/ui/avatar";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Screen } from "@/components/ui/screen";
+import { Eyebrow } from "@/components/ui/typography";
+import { PERSONAS } from "@/lib/persona";
+import { useSignedIn } from "@/lib/session";
+
+/**
+ * The "Me" tab body shared by every persona (S2): profile, academy, switcher, links, sign out.
+ * The family's "Family" tab passes its household (children, guardians) as `household`.
+ */
+export function MeScreen({ household }: { household?: ReactNode } = {}) {
+  const { me, persona, signOut } = useSignedIn();
+  const tenant = useTenantContext();
+  const { toast } = useToast();
+  const membership = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
+  const academy = tenant.data?.tenant ?? membership?.tenant ?? null;
+
+  const confirmSignOut = () => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert("Sign out?", "You'll need to sign in again to see your academy.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign out",
+        style: "destructive",
+        onPress: () => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          void signOut().then(
+            () => toast.show({ label: "Signed out" }),
+            () => toast.show({ variant: "danger", label: "Couldn't sign out. Try again." }),
+          );
+        },
+      },
+    ]);
+  };
+
+  return (
+    <Screen onRefresh={() => tenant.refetch()}>
+      <View
+        accessible
+        accessibilityLabel={`${me.user.firstName} ${me.user.lastName}, ${me.user.email}, viewing as ${PERSONAS[persona].label}`}
+        className="items-center gap-3 pt-2"
+      >
+        <Avatar
+          firstName={me.user.firstName}
+          lastName={me.user.lastName}
+          photoUrl={me.user.avatarUrl}
+          size="xl"
+          seed={me.user.id}
+        />
+        <View className="items-center gap-1">
+          <Text className="font-heading-semibold text-2xl text-foreground">
+            {me.user.firstName} {me.user.lastName}
+          </Text>
+          <Text className="font-body text-sm text-muted">{me.user.email}</Text>
+        </View>
+        <Pill label={PERSONAS[persona].label} tone="accent" />
+      </View>
+
+      <View className="gap-2">
+        <Eyebrow className="px-1">Academy</Eyebrow>
+        {academy ? (
+          <View
+            accessible
+            accessibilityLabel={`Academy: ${academy.name}`}
+            className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
+          >
+            <Crest name={academy.name} color={academy.brandColor} logoUrl={academy.logoUrl} height={44} />
+            <View className="flex-1">
+              <Text className="font-heading-semibold text-base text-foreground">
+                {academy.name}
+              </Text>
+              {membership ? (
+                <Text className="font-body text-sm text-muted">
+                  {membership.personas.map((p) => PERSONAS[p].label).join(" · ")}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <Skeleton className="h-20 w-full rounded-md" />
+        )}
+      </View>
+
+      {household}
+
+      {me.personas.length > 1 ? (
+        <ListGroup className="rounded-md">
+          <Row
+            icon={ArrowLeftRight}
+            title="Switch profile"
+            description={`Viewing as ${PERSONAS[persona].label}`}
+            onPress={() => router.push("/switch-profile")}
+          />
+        </ListGroup>
+      ) : null}
+
+      <ListGroup className="rounded-md">
+        <Row icon={Settings} title="Settings" href="/settings" />
+        <Row icon={Megaphone} title="Announcements" href="/announcements" />
+        <Row
+          icon={LifeBuoy}
+          title="Help & support"
+          onPress={() =>
+            toast.show({ label: "Help centre coming soon", description: "Ask your academy's front desk in the meantime." })
+          }
+        />
+      </ListGroup>
+
+      <ListGroup className="rounded-md">
+        <ListGroup.Item
+          accessibilityRole="button"
+          accessibilityLabel="Sign out"
+          onPress={confirmSignOut}
+        >
+          <ListGroup.ItemPrefix>
+            <Icon as={LogOut} size={20} color="danger" />
+          </ListGroup.ItemPrefix>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle className="font-body-semibold text-danger">
+              Sign out
+            </ListGroup.ItemTitle>
+          </ListGroup.ItemContent>
+        </ListGroup.Item>
+      </ListGroup>
+    </Screen>
+  );
+}
+
+function Row({
+  icon,
+  title,
+  description,
+  href,
+  onPress,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description?: string;
+  href?: Href;
+  onPress?: () => void;
+}) {
+  return (
+    <ListGroup.Item
+      accessibilityRole="button"
+      accessibilityLabel={description ? `${title}, ${description}` : title}
+      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
+    >
+      <ListGroup.ItemPrefix>
+        <Icon as={icon} size={20} color="muted" />
+      </ListGroup.ItemPrefix>
+      <ListGroup.ItemContent>
+        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
+        {description ? (
+          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
+        ) : null}
+      </ListGroup.ItemContent>
+      <ListGroup.ItemSuffix>
+        <Icon as={ChevronRight} size={18} color="muted" />
+      </ListGroup.ItemSuffix>
+    </ListGroup.Item>
+  );
+}

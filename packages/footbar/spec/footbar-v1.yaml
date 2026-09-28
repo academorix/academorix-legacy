@@ -1,0 +1,1038 @@
+openapi: 3.0.3
+info:
+  title: Footbar API Reference
+  version: 1.0.0 (v1)
+  x-logo:
+    url: https://footbarstorage.blob.core.windows.net/meteorclone-static/okocha_static/images/footbar_logo.png
+    backgroundColor: '#1A1F2C'
+    altText: Footbar
+  description: "\n\nFootbar provides a public Web API that developers may use to retrieve\
+    \ Footbar user data collected by the Footbar Meteor tracker. Anyone may use the\
+    \ Web APIs to build integrations with the Footbar data services, so long as their\
+    \ application complies with the [Footbar API Terms and Conditions](https://footbar.com/pages/footbar_api_policy),\
+    \ and the Footbar user consents to share their data with the developer’s application.\n\
+    \nHere are some resources to help you get started.\n\n\n\n* [Developer Guide](#section/Developer-guide)\
+    \ contains information such as how to get started using the Web APIs, tips for\
+    \ designing your application, best practices and sample code.\n* The API endpoint\
+    \ pages show you the proper syntax, the expected response and meaning, and any\
+    \ nuances that you need to be aware of. The endpoints are grouped by the following,\n\
+    \    * [Authorization](#section/Developer-guide/Authorization) contains the endpoints\
+    \ needed to manage consent to Footbar user data.\n    * [Session](#tag/Session)\
+    \ provides information about a user's session.\n    * [Profile](#tag/Profile)\
+    \ returns basic information about the user who shared their data with your application.\n\
+    \    * [EPTS Data](#tag/EPTS-Data) provides EPTS-formatted session timeline data,\
+    \ billed per request. Available as an add-on (see [Pricing](#section/Developer-guide/Pricing)).\n\
+    \n\n# Developer guide\n\nThe Footbar API Developer Guide is intended to help a\
+    \ developer get started using the APIs, along with providing additional content\
+    \ on implementing the endpoints.\n\nThis guide provides the following resources,\n\
+    \n\n\n* [Getting Started](#section/Developer-guide/Getting-Started) explains how\
+    \ to create a Footbar developer account and register an application.\n* [Authorization](#section/Developer-guide/Authorization)\
+    \ steps you through implementing the Authorization Code Grant Flow.\n* [Application\
+    \ Design](#section/Developer-guide/Application-Design) contains various topics\
+    \ to consider when building your application.\n* [Using Webhooks](#section/Developer-guide/Using-webhooks)\
+    \ explains the importance of webhooks and the best practices for implementing\
+    \ them in your solution.\n* [Best Practices](#section/Developer-guide/Best-Practices)\
+    \ contains suggestions from the support and engineering teams on concepts requested\
+    \ by the developer community.\n* [Libraries and Sample Code](#section/Developer-guide/Libraries-and-Sample-Code)\
+    \ provides a list of OAuth2 libraries and sample code our developer community\
+    \ found and has successfully used.\n* [EPTS Data](#section/Developer-guide/EPTS-Data)\
+    \ explains how to use the three EPTS endpoints together, the billing model, and\
+    \ how to handle the tracking stream.\n* [Pricing](#section/Developer-guide/Pricing)\
+    \ covers the tier-based subscription plans, player limits, and the optional EPTS\
+    \ Data add-on billed per request.\n* The [FAQ](#section/Developer-guide/FAQ) will\
+    \ finally try to answer all unanswered questions. If you have more trouble, please\
+    \ reach out [help@footbar.com](mailto:help@footbar.com).\n\n\n## Getting Started\n\
+    \n\n### Creating a Footbar developer account\n\nTo use the Footbar APIs, you need\
+    \ to have a Footbar developer account. To create a developer account,\n\n\n\n\
+    1. Use the mobile app or go to [https://developers.footbar.com/register/](https://developers.footbar.com/register/)\
+    \ to register for a Footbar account. An existing Footbar account can be used.\n\
+    2. You will be able to access [https://developers.footbar.com/apps/create/](https://developers.footbar.com/apps/create/)\
+    \ to register new applications used to query the Web APIs.\n\n\n### Registering\
+    \ an Application\n\nAn application must be registered within the developer account\
+    \ prior to calling the Footbar Web APIs for the first time. Each registered application\
+    \ is provided with a client ID and secret. These client credentials will need\
+    \ to be referenced by the application during user authorization.\n\n\n#### Steps\
+    \ to register your application with Footbar\n\nGo to [https://developers.footbar.com/apps/create/](https://developers.footbar.com/apps/create/).\n\
+    \nFill out the following fields:\n\n\n<table>\n  <tr>\n   <td>Name\n   </td>\n\
+    \   <td>required\n   </td>\n   <td>Name of the application.\n   </td>\n  </tr>\n\
+    \  <tr>\n   <td>Description\n   </td>\n   <td>required\n   </td>\n   <td>Description\
+    \ that will be displayed to the user on the consent screen. Not localized yet,\
+    \ so write it in your user's favorite language.\n   </td>\n  </tr>\n  <tr>\n \
+    \  <td>Client id\n   </td>\n   <td>required\n   </td>\n   <td>Do not change. It\
+    \ will remain visible later from the application detail page, but you should still\
+    \ store it for your own configuration needs.\n   </td>\n  </tr>\n  <tr>\n   <td>Client\
+    \ secret\n   </td>\n   <td>required\n   </td>\n   <td>Do not change, and store\
+    \ it now, you will not be able to access it later.\n   </td>\n  </tr>\n  <tr>\n\
+    \   <td>Redirect URIs\n   </td>\n   <td>required\n   </td>\n   <td>A list of allowed\
+    \ URIs for the authorization process, space separated. Later in the authorization\
+    \ process, you'll be asked to provide a redirect uri, it must be listed here first.\n\
+    \   </td>\n  </tr>\n  <tr>\n   <td>Scope\n   </td>\n   <td>required\n   </td>\n\
+    \   <td>Choose what type of access will be required from user. Please refer to\
+    \ <a href=\"#section/Developer-guide/Application-Design\">design guidelines</a>.\n\
+    \   </td>\n  </tr>\n  <tr>\n   <td>Webhooks callback\n   </td>\n   <td>optional\n\
+    \   </td>\n   <td>URL called on webhook events. Leave empty to not use the webhooks\
+    \ mechanism. Please refer to <a href=\"#section/Developer-guide/Using-webhooks\"\
+    >webhooks section</a>.\n   </td>\n  </tr>\n</table>\n\n\n    **NOTE: **All URLs\
+    \ must be absolute and use https.\n\n\n### Application Settings\n\nAll registered\
+    \ applications will appear under the developer’s account at  [https://developers.footbar.com/apps/list/](https://developers.footbar.com/apps/list/).\
+    \ Selecting one of the applications will display the application detail view.\n\
+    \n\n### Tell your players to grant your appapplication access to their stats\n\
+    \nThe final step is that each of your players grants the application access to\
+    \ their stats. To speed up the process, the application detail view contains a\
+    \ link and a QR code that you can directly give to your players.\nThis link will\
+    \ open their Footbar app and lead them to the consent screen.\nIt is advised to\
+    \ send them this link by messaging or to include it directly to your app under\
+    \ a button called \"Import my Footbar stats\".\n\n\n    **NOTE: **If you chose\
+    \ the read_from_trackers scope, the user will directly receive a push notification\
+    \ to grant your application access, but you can also give them the link.\n\n\n\
+    ## Authorization\n\nFootbar requires applications to use the[ OAuth 2.0 Authorization\
+    \ Framework](https://tools.ietf.org/html/rfc6749) to securely authorize access\
+    \ to user data. Many times, OAuth 2.0 libraries contain sample code to help you\
+    \ get started. Footbar Web API uses a common implementation of the OAuth 2.0 specification.\n\
+    \nThere are three main steps to OAuth 2.0:\n\n1. Request authorization from a\
+    \ user to access their data.\n2. Query the user's data using the provided _access\
+    \ token_.\n3. Refresh expired access tokens with the corresponding _refresh token_.\n\
+    \nTo have more examples on how to perform authorization see [Libraries and Sample\
+    \ Code](#section/Developer-guide/Libraries-and-Sample-Code).\n\n## Application\
+    \ Design\n\n### Scopes\n\nAll Footbar API endpoints that retrieve user data require\
+    \ user consent to that data collection through a scope. The application must provide\
+    \ the required scope when calling the Authorize endpoint. The access token issued\
+    \ will only contain the scopes the Footbar user authorized.\n\nThere are two major\
+    \ way to use the Footbar API, you must chose only one of them according the way\
+    \ you want to operate:\n\n- If your player has its own Meteor tracker and you\
+    \ want to get access to every session he does, then chose the `read` scope. It's\
+    \ then your responsability to guide the user to the authentication process, so\
+    \ he can grant you access.\n- If you have your own fleet of tracker and lend it\
+    \ to the player over every game, then we suggest to chose the `read_from_trackers`\
+    \ scope. In this case, the user will receive a push notification the first time\
+    \ he does a session with one of your trackers, to automatically ask him to grant\
+    \ you access to his statistics. Please contact us to make sure your tracker fleet\
+    \ is properly registered as it.\n\nIn any case, those scopes will grant you access\
+    \ to the player's profile information.\n\n**Available Scopes**\n\n<table>\n  <tr>\n\
+    \   <td>read\n   </td>\n   <td>Grants permission to read every session of Footbar\
+    \ user.\n   </td>\n  </tr>\n  <tr>\n   <td>read_from_trackers\n   </td>\n   <td>Grants\
+    \ permission to read every session of Footbar user made with a specific set of\
+    \ trackers.\n   </td>\n  </tr>\n</table>\n\n## Using webhooks\n\nFootbar has developed\
+    \ a webhook service allowing 3rd-party applications to be notified for some events,\
+    \ for example when a Footbar user has a new session. These events are pushed to\
+    \ the callback configured in the app creation, shortly after the events occur.\
+    \ This prevents the need for you to develop a polling or scheduling system looking\
+    \ for new data.\n\n### Events data\n\nCurrently the events supported by the webhook\
+    \ mechanism are:\n\n- New session created, updated or deleted.\n- User deauthorized\
+    \ app.\n\nWhen one of these events occurs, a POST request is done to the callback\
+    \ configured, with the following body.\n\n<table>\n  <tr>\n   <td>object_type\n\
+    \   </td>\n   <td>Always either \"user\" or \"session\".\n   </td>\n  </tr>\n\
+    \  <tr>\n   <td>object_id\n   </td>\n   <td>For session events, the session's\
+    \ id, for user events, the user's id.\n   </td>\n  </tr>\n  <tr>\n   <td>aspect_type\n\
+    \   </td>\n   <td>Always either \"create\", \"update\" or \"destroy\".\n   </td>\n\
+    \  </tr>\n  <tr>\n   <td>updates\n   </td>\n   <td>Dictionnary detailing the updates.\
+    \ For app deauthorization events, there is always an \"authorized\": \"false\"\
+    \ key-value pair.\n   </td>\n  </tr>\n  <tr>\n   <td>user_id\n   </td>\n   <td>The\
+    \ user's id.\n   </td>\n  </tr>\n  <tr>\n   <td>event_time\n   </td>\n   <td>The\
+    \ UTC time the event occurred, on the format \"YYYY-MM-DDTHH:mm:ssZ\".\n   </td>\n\
+    \  </tr>\n</table>\n\n\nNote that if the scope chosen for the app is `read`, every\
+    \ session will generate an event, and if the scope is `read_from_trackers`, only\
+    \ session generated with a tracker of your fleet will generate an event.\n\nThe\
+    \ subscription callback endpoint must acknowledge the POST of each new event with\
+    \ a status code of 200 OK within two seconds. Event pushes are retried up to three\
+    \ times if a 200 is not returned. If your application needs to do more processing\
+    \ of the received information, it should do so asynchronously.\nIn case of failure,\
+    \ a mail to your developer address will be sent.\n\n## Best Practices\n\n### Requesting\
+    \ Scopes\n\nFootbar displays a consent screen to the user, asking them to authorize\
+    \ your application to access their data.\n\n### Using Tokens Effectively\n\nWhen\
+    \ a Footbar user consents through the Authorization Code Grant Flow, the application\
+    \ is provided with an active access token and refresh token. The access token\
+    \ and refresh token are unique to each user and associated with only the client\
+    \ ID in which they were created. The access token grants permission to access\
+    \ the user data. This token has a default lifespan of 8 hours before becoming\
+    \ invalid. For the application to maintain their consent, the refresh token should\
+    \ be used when the access token expires to get a new access token/refresh token\
+    \ pair. The refresh token never expires, but can only be used once. After the\
+    \ refresh token has been used, it becomes invalid and the application has to use\
+    \ a new refresh token.\n\n### About units and numerical values\n\nNote that all\
+    \ numerical values provided by the Footbar API are standardized in the international\
+    \ system unit (e.g., meters, seconds, etc.). This standardization ensures consistency\
+    \ and compatibility across different applications and regions.\n\nHowever, we\
+    \ recognize that players and teams may have their own preferred unit systems for\
+    \ various metrics. It is the responsibility of the application developer to handle\
+    \ the conversion of these standardized values into the unit system that best suits\
+    \ the player's or team's preferences.\n\n## Libraries and Sample Code\n\n### OAuth\
+    \ 2.0 Libraries\n\nThe Footbar Web API is a common implementation of the OAuth\
+    \ 2.0 specification.\n\nMost of the libraries can be found here : [https://oauth.net/code/#client-libraries](https://oauth.net/code/#client-libraries)\n\
+    \n### OAuth 2.0 Sample Code\n\nAfter the application is created, we recommend\
+    \ creating a PKCE code challenge and verifier before asking the player for consent.\
+    \ PKCE is supported by the Footbar authorization code flow and is the recommended\
+    \ integration pattern for public and mobile-facing clients. In the below, there\
+    \ is an example of how such a code verifier is generated in python.\n\n1. Export\
+    \ both `CLIENT ID` and `CLIENT SECRET`.\n\n```\nexport CLIENT_ID=<client_id>\n\
+    export CLIENT_SECRET=<client_secret>\n```\n\n2. Generate `CODE_VERIFIER` and `CODE_CHALLENGE`.\n\
+    \n```\nimport random\nimport string\nimport base64\nimport hashlib\n\ncode_verifier\
+    \ = ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(random.randint(43,\
+    \ 128)))\ncode_verifier = base64.urlsafe_b64encode(code_verifier.encode('utf-8'))\n\
+    \ncode_challenge = hashlib.sha256(code_verifier).digest()\ncode_challenge = base64.urlsafe_b64encode(code_challenge).decode('utf-8').replace('=',\
+    \ '')\n```\n\nAfter we have generated both code challenge and code verifier, we\
+    \ can ask a player for authorization:\n\n1. Paste your `CLIENT_ID` and `CODE_CHALLENGE`\
+    \ into this URL:\n`https://api.footbar.com/oauth/authorize/?response_type=code&code_challenge=<code_challenge>&code_challenge_method=S256&client_id=<client_id>&redirect_uri=<your_redirect_uri>`\n\
+    Note that the `<your_redirect_uri>` must be one of the ones your provided in the\
+    \ [app creation form](#section/Developer-guide/Getting-Started).\n\n2. Go to the\
+    \ browser.\n3. Paste URL and hit enter.\n4. After that, you should see the Consent\
+    \ form. Click Authorize.\n5. After authorizing, a redirection to the uri you passed\
+    \ will be done, with the code in parameters : `<your_redirect_uri>?code=<code_to_store>`.\
+    \ If you provide a `state` parameter in the initial authorization request, it\
+    \ will be returned unchanged in the callback and should be verified by your client.\n\
+    6. Copy the authorization code. Beware, it's gonna be usable only once, you need\
+    \ to exchange it against the access and refresh token.\n7. Perform a POST request\
+    \ to exchange the authorization code:\n\n```\nexport CODE=<code_to_store>\nexport\
+    \ CODE_VERIFIER=<code_verifier>\n\ncurl -X POST -H \"Cache-Control: no-cache\"\
+    \ -H \"Content-Type: application/x-www-form-urlencoded\" \"https://api.footbar.com/oauth/token/\"\
+    \ -d \"client_id=${CLIENT_ID}\" -d \"client_secret=${CLIENT_SECRET}\" -d \"code=${CODE}\"\
+    \ -d \"code_verifier=${CODE_VERIFIER}\" -d \"grant_type=authorization_code\" -d\
+    \ \"scope=read\"\n```\n\n8. If all goes well, the response is a dictionary containing\
+    \ both access_token and refresh_token, as well as a user id, that you will store\
+    \ in your database, attached to your user account.\n\n```\n{\"access_token\":\
+    \ \"E1Nzlbs7rkpq83cu5Dx1hHSHEUZsfY\", \"expires_in\": 28800, \"token_type\": \"\
+    Bearer\", \"scope\": \"read\", \"refresh_token\": \"wtaCCwK17ItmOcCpMCxJSPsYObPdfQ\"\
+    , \"user\": {\"id\": 1}}\n```\n\n    **NOTE: **The life length of the authorization\
+    \ code is 60 seconds. If it's not exchanged for an access token within that time,\
+    \ you must restart the authentication process.\n\n9. You can use the API. \nFor\
+    \ example:\n\n```\nexport ACCESS_TOKEN=<access_token>\n\ncurl https://api.footbar.com/v1/profile/detail/?user_id=1\
+    \ -H \"Authorization: Bearer ${ACCESS_TOKEN}\"\nor\ncurl https://api.footbar.com/v1/session/list/\
+    \ -H \"Authorization: Bearer ${ACCESS_TOKEN}\"\n\nTo get more information about\
+    \ the curl answer:\ncurl https://api.footbar.com/v1/session/list/ -H \"Authorization:\
+    \ Bearer ${ACCESS_TOKEN}\" -v\n```\n\n10. When you access token has expired, you\
+    \ need to get a new one by perform a POST request to with the refresh token:\n\
+    \n```\nexport REFRESH_TOKEN=<refresh_token>\n\ncurl -X POST -H \"Cache-Control:\
+    \ no-cache\" -H \"Content-Type: application/x-www-form-urlencoded\" \"https://api.footbar.com/oauth/token/\"\
+    \ -d \"client_id=${CLIENT_ID}\" -d \"grant_type=refresh_token\" -d \"refresh_token=${REFRESH_TOKEN}\"\
+    \n```\n\nYou will receive the following response.\n\n```\n{\"access_token\": \"\
+    uPUgMotox6XCftG3L08jgQumIehE3F\", \"expires_in\": 28800, \"token_type\": \"Bearer\"\
+    , \"scope\": \"read\", \"refresh_token\": \"0ukLHlYt2nwnqMbibsuUmmmZjKV8MH\",\
+    \ \"user\": {\"id\": 1}}\n```\n\nStore the new `refresh_token` returned by this\
+    \ response and replace the previous\none. If the refresh token is expired, revoked,\
+    \ already replaced, or the player\nhas removed the app authorization, the token\
+    \ endpoint returns an OAuth error\nsuch as `invalid_grant`. In that case, discard\
+    \ the stored refresh token and send\nthe player through the authorization flow\
+    \ again.\n\n## EPTS Data\n\nThe [EPTS Data](#tag/EPTS-Data) endpoints return session\
+    \ timeline data formatted according to the [FIFA EPTS Common Data Format](https://football-technology.fifa.com/media/1624/epts_data_format_specification.pdf).\
+    \ They are available as a pay-per-request add-on through Discovery EPTS, Starter,\
+    \ Traction, or a support-managed Custom arrangement (see [Pricing](#section/Developer-guide/Pricing)).\n\
+    \nThere are three complementary endpoints you compose to cover your use case:\n\
+    \n- **EPTS metadata** returns a small XML file containing the session context,\
+    \ player attributes, and the column schema for the two companion streams. Always\
+    \ a good first call.\n- **EPTS tracking** streams the continuous kinematic data\
+    \ frame by frame: speed, high-acceleration flag, and high-deceleration flag. One\
+    \ row per sensor frame. This response can reach ~150 MB for a two-hour session.\n\
+    - **EPTS events** returns the discrete event timeline: gesture transitions (values:\
+    \ `other`, `pass`, `rest`, `run`, `shot`, `walk`), shots with their measured speed,\
+    \ and — for game sessions only — game phase changes. Stance frames are never emitted\
+    \ as events; they are merged with the preceding gesture. Each event row also carries\
+    \ gesture-probability extra columns (`gesture_other`, `gesture_pass`, `gesture_run`,\
+    \ `gesture_shot`, `gesture_stance`, `gesture_walk`).\n\n### Billing\n\nBilling\
+    \ is counted at the session level, not per endpoint. One call to EPTS tracking\
+    \ and one call to EPTS events on the same session are charged as a single unit.\
+    \ A second call to either endpoint on the same session counts as a second unit.\
+    \ This gives you the flexibility to fetch tracking and events independently without\
+    \ being charged twice for the same session's data.\n\n### Session readiness\n\n\
+    The tracking and events endpoints serve a pre-computed session timeline. The first\
+    \ time a session's timeline is requested it may not have been computed yet (or\
+    \ may be missing some columns). When that happens the endpoint responds with **`503\
+    \ Service Unavailable`** and a **`Retry-After`** header giving the number of seconds\
+    \ to wait, and it schedules the computation in the background. Poll the same request\
+    \ again after the indicated delay — the computation usually completes within a\
+    \ few minutes, after which the endpoint returns `200` with the data. The `Retry-After`\
+    \ value is a hint, not a guarantee; back off and keep polling if you still get\
+    \ a `503`.\n\nA `503` without a `Retry-After` header indicates a transient server-side\
+    \ issue rather than a session being prepared; retry with your own backoff.\n\n\
+    You are only billed for successful (`200`) responses, so polling a not-yet-ready\
+    \ session does not incur charges.\n\n### Handling the tracking stream\n\nDo not\
+    \ buffer the full tracking response. Use a streaming HTTP client and process each\
+    \ line as it arrives:\n\n```python\nimport requests\n\nresponse = requests.get(\n\
+    \    'https://api.footbar.com/v1/session/epts-tracking/?id=<session_id>',\n  \
+    \  headers={'Authorization': 'Bearer <access_token>'},\n    stream=True,\n)\n\
+    response.raise_for_status()\n\nfor line in response.iter_lines():\n    if line:\n\
+    \        frame_id, timestamp, speed, high_acc, high_dec = line.decode().split(':')\n\
+    \        # process frame...\n```\n\n### x/y position\n\nFootbar trackers capture\
+    \ motion data and do not include GPS or optical positioning. The tracking stream\
+    \ therefore does not include x/y pitch coordinates.\n\n### Game phases\n\nGame\
+    \ phase events are only present in the events stream for game sessions — those\
+    \ with a `match_type` of `11` (11-a-side) or `ss` (5-a-side). Training and running\
+    \ sessions do not include game phase data.\n\n## Pricing\n\nThe Footbar API uses\
+    \ a tier-based pricing model. Your tier is determined by the number of players\
+    \ whose data your application accesses. Self-service subscriptions are limited\
+    \ to the Discovery EPTS add-on, Starter, and Traction packages. Larger packages\
+    \ and bespoke arrangements are handled by the Footbar team at [pro@footbar.com](mailto:pro@footbar.com).\n\
+    \nBilling for Starter and Traction is annual and managed through Stripe Checkout.\
+    \ Checkout accepts **card** and **SEPA Direct Debit** payments. The Discovery\
+    \ EPTS add-on is billed monthly, with EPTS Data usage billed per successful request.\n\
+    \n### Database API\n\n| Plan | Players | Price | Rate limits | Availability |\n\
+    |------|---------|-------|-------------|--------------|\n| Discovery | 1 – 100\
+    \ | Free | 100 req/min · 100 req/week | Default |\n| Starter | 101 – 500 | €2,500\
+    \ / year | 100 req/min | Self-service Checkout |\n| Traction | 501 – 1,000 | €3,500\
+    \ / year | 100 req/min | Self-service Checkout |\n| Custom | 1,000+ | Custom quote\
+    \ | Custom | Contact support |\n\nStarter and Traction lift the weekly request\
+    \ cap that applies to the Discovery tier, retaining only the flood-protection\
+    \ limit of 100 req/min. If your application exceeds the player limit of its current\
+    \ plan, you will be notified and invited to contact support for an upgrade.\n\n\
+    ### EPTS Data add-on\n\nThe [EPTS Data](#tag/EPTS-Data) endpoint returns session\
+    \ timeline data in EPTS format. It is billed per successful request, on top of\
+    \ the database subscription.\n\n| Plan | Price per request |\n|------|------------------|\n\
+    | Discovery | €0.05 *(add-on activation required — see below)* |\n| Starter |\
+    \ €0.03 |\n| Traction | €0.02 |\n| Custom | Custom quote |\n\n**Discovery tier:**\
+    \ access to the EPTS Data endpoint is blocked by default. It can be unlocked from\
+    \ application settings by subscribing to the **Discovery EPTS** add-on at **€25/month**,\
+    \ after which each request is billed at €0.05 on top of the monthly add-on fee.\n\
+    \nUsage is aggregated and billed automatically by Stripe at the end of each billing\
+    \ period.\n\n### Subscribing\n\nNew subscriptions are started directly from your\
+    \ [application settings](https://developers.footbar.com/apps/list/). The package\
+    \ selector offers only:\n\n* **Discovery EPTS**: monthly add-on for Discovery\
+    \ applications.\n* **Starter**: annual database subscription for up to 500 players.\n\
+    * **Traction**: annual database subscription for up to 1,000 players.\n\nAfter\
+    \ selecting a package, Stripe Checkout confirms the subscription and collects\
+    \ payment by card or SEPA Direct Debit.\n\nExisting subscriptions use the Stripe\
+    \ Billing Portal for billing administration only: invoices, payment methods, and\
+    \ cancellation. Package upgrades are not changed directly in Stripe Portal. Use\
+    \ the **Request package upgrade** button from the application billing section\
+    \ to contact Footbar support; the team will review the application and handle\
+    \ the upgrade with you.\n\nIf you hold a licence key issued by Footbar, you can\
+    \ activate it from the same interface. Stripe billing starts automatically once\
+    \ the licence period ends, with no gap in service. For the Custom tier or any\
+    \ bespoke arrangement, contact us at [pro@footbar.com](mailto:pro@footbar.com).\n\
+    \n### Rate limiting\n\nAll plans share a flood-protection limit of **100 requests\
+    \ per minute** per application. The Discovery tier additionally enforces a **100\
+    \ requests per week** ceiling on the database endpoints. Exceeding either limit\
+    \ returns HTTP 429. When your application is throttled for the first time, a notification\
+    \ email is sent to the address on the developer account.\n\n## FAQ\n\n**As a coach,\
+    \ can I use the API to extract my players data?**\n\nTechnically you can, but\
+    \ keep in mind that the API has been designed for third party entities that want\
+    \ to build a full app around the player's data, so it may be overkill. If you\
+    \ only want to export your player's data in excel format after each game for example,\
+    \ note that the coach platform allows you to do so.\nMoreover, the API does not\
+    \ allow you to manage your team and your sessions, while the coach platform allows\
+    \ it.\n\n**Can I create teams and games in the coach platform, and access it from\
+    \ the API?**\n\nNot yet. Please keep in mind that the API and the Coach platform,\
+    \ though they are both profesional tools offered by Footbar, are two different\
+    \ projects, with different purpose.\nIf your app needs to create a logic of teams\
+    \ and game, please handle it yourself, use Footbar API to gather players' data\
+    \ one by one, and feel free to group them as you want on your app.\n\n**Can I\
+    \ access the raw values of the Meteor tracker's sensors?**\n\nNo you can't. One\
+    \ of the major value proposition of Footbar is the AI layer that understands Football\
+    \ from the player's leg movement, and provide performance evalution. If that's\
+    \ not what you are looking for, you should look for another tool.\n\n**Can I access\
+    \ a player's session data in the EPTS format?**\n\nYes. The [EPTS Data](#tag/EPTS-Data)\
+    \ endpoints return session timeline data formatted according to the EPTS standard,\
+    \ split across three complementary endpoints: metadata, tracking, and events.\
+    \ They are available as a pay-per-request add-on through Discovery EPTS, Starter,\
+    \ Traction, or a support-managed Custom arrangement (see [Pricing](#section/Developer-guide/Pricing)\
+    \ for rates). Discovery tier applications must first activate the EPTS Data add-on\
+    \ from their application settings before making requests to these endpoints.\n\
+    \n**What is the EPTS format?**\n\nEPTS (Electronic Performance and Tracking Systems)\
+    \ is an open standard published by FIFA to ensure interoperability between tracking\
+    \ data providers and analysis tools. It defines a metadata XML file describing\
+    \ the session and players, alongside a raw data stream with one row per sensor\
+    \ frame. You can find the full specification on the [FIFA Football Technology\
+    \ website](https://football-technology.fifa.com).\n\n**Do I need to call all three\
+    \ EPTS endpoints?**\n\nNo. Fetch only what you need. The metadata endpoint is\
+    \ a natural starting point as it describes the session context and documents the\
+    \ schema for the other two streams. Tracking and events are independent and can\
+    \ be fetched separately depending on your use case.\n\n**How does EPTS billing\
+    \ work exactly?**\n\nBilling is counted at the session level, not per endpoint.\
+    \ One call to EPTS tracking and one call to EPTS events on the same session are\
+    \ charged as a single unit. A second call to either endpoint on the same session\
+    \ counts as a second unit. The metadata endpoint is always free. For rates by\
+    \ plan, see [Pricing](#section/Developer-guide/Pricing).\n\n**Why is x/y position\
+    \ not available in the tracking stream?**\n\nFootbar trackers are worn on the\
+    \ player's leg and capture motion data. Speed and acceleration are derived from\
+    \ the leg motion signal. Pitch coordinates require GPS or optical systems, which\
+    \ are not part of the Footbar tracker.\n\n**Are game phases always present in\
+    \ the events stream?**\n\nNo. Game phase events are only emitted for game sessions\
+    \ — those with a `match_type` of `11` (11-a-side) or `ss` (5-a-side). Training\
+    \ and running sessions do not include game phase data.\n\n**Which gesture labels\
+    \ can appear in the events stream?**\n\nThe possible gesture event values are\
+    \ `other`, `pass`, `rest`, `run`, `shot`, and `walk`. `rest` is emitted when the\
+    \ player is not actively performing a recognisable gesture: frames immediately\
+    \ adjacent to a sensor data gap (> 1 s between consecutive frames) and frames\
+    \ where the measured speed is below 0.25 m/s are both labelled `rest` — with the\
+    \ exception of `pass` and `shot`, which are always preserved regardless of speed.\
+    \ Stance frames are never emitted as a gesture event; they are merged with the\
+    \ preceding gesture (the time window a player spent in stance is attributed to\
+    \ the gesture that came before it). Dribble and tackle are not served individually\
+    \ at this stage; they are grouped under `other` so that the gesture-probability\
+    \ extra columns always sum to 1.\n\n**How do I handle the EPTS tracking response\
+    \ without running out of memory?**\n\nThe tracking stream can reach ~150 MB for\
+    \ a two-hour session. Use a streaming HTTP client and process each line as it\
+    \ arrives rather than buffering the full response. See [EPTS Data](#section/Developer-guide/EPTS-Data)\
+    \ in the developer guide for a Python example.\n\n**Can I build an app for other\
+    \ sports than Football?**\n\nNo, the Footbar API has been designed and optimized\
+    \ to cover football practice, and you shall not encourage the user to use their\
+    \ tracker in another way than the one suggested by Footbar. Please find all the\
+    \ detail of accepted/rejected use cases in our [API policy](https://footbar.com/pages/footbar_api_policy).\n\
+    \n**Why do I get `invalid_client` during token exchange?**\n\nThis usually means\
+    \ that the `client_id` or `client_secret` is wrong, or that your client credentials\
+    \ do not belong to the same Footbar environment you are calling. It can also happen\
+    \ if your secret was copied incorrectly when the app was created. The client secret\
+    \ is only shown once and is stored hashed afterwards, so if in doubt you should\
+    \ generate fresh credentials and update your application configuration.\n\n**Why\
+    \ does authorization succeed but token exchange still fail?**\n\nFirst verify\
+    \ that the `redirect_uri` used in the token exchange exactly matches one of the\
+    \ redirect URIs registered on your application. Differences such as a missing\
+    \ trailing slash, a different scheme, or a different hostname are enough to make\
+    \ the authorization code unusable.\n\n**Should I use the `state` parameter?**\n\
+    \nYes. Even though it is optional in OAuth 2.0, it is strongly recommended. Your\
+    \ application should send an opaque `state` value during authorization and verify\
+    \ that the same value is returned on callback. This helps correlate the authorization\
+    \ response to the original request and protects your integration against callback\
+    \ mixups.\n\n**Can I rely on the client secret being visible later in the dashboard?**\n\
+    \nNo. Only the client id remains visible later. The client secret must be copied\
+    \ and stored securely when the application is created.\n\n**What should my webhook\
+    \ endpoint do?**\n\nYour webhook endpoint should acknowledge the request quickly\
+    \ with HTTP 200, log the event, and move heavier processing to asynchronous work.\
+    \ Webhook deliveries may be retried, so your processing should be idempotent.\n"
+paths:
+  /v1/session/detail/:
+    get:
+      operationId: Get session detail
+      description: Get a player's session detail from it's id.
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: integer
+        description: Filter by id
+        required: true
+      tags:
+      - Session
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionAPI'
+          description: Session retrieved
+        '400':
+          description: Bad request (something invalid)
+  /v1/session/list/:
+    get:
+      operationId: List sessions
+      description: Get a list of a player's sessions.
+      tags:
+      - Session
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionListAPIList'
+          description: List of sessions retrieved
+        '400':
+          description: Bad request (something invalid)
+  /v1/session/epts-metadata/:
+    get:
+      operationId: Get session EPTS metadata
+      description: Return the EPTS metadata XML for this session.
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: integer
+        description: Session id
+        required: true
+      tags:
+      - EPTS Data
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/xml:
+              schema:
+                type: string
+                format: binary
+          description: EPTS Common Data Format metadata XML file. Session context
+            — id, title, description, start/stop timestamps, timezone, location, city,
+            match type (11-a-side / 5-a-side / training / running), position played,
+            own and opponent scores, goals scored, assists delivered, rated perceived
+            exertion (RPE). Player identity and physical attributes — first name,
+            last name, nickname, date of birth, gender, height (m), weight (kg), age
+            category, preferred foot, preferred position. Device — tracker MAC address.
+            Data format declaration — column schema for the companion epts-tracking
+            and epts-events streams.
+        '400':
+          description: Bad request (something invalid)
+        '404':
+          description: Session not found or no tracking data available.
+  /v1/session/epts-tracking/:
+    get:
+      operationId: Get session EPTS tracking data
+      description: Stream the EPTS continuous tracking data for this session.
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: integer
+        description: Session id
+        required: true
+      tags:
+      - EPTS Data
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: binary
+          description: 'EPTS Common Data Format continuous tracking stream. Streamed
+            row-by-row; do not buffer the full response (up to ~150 MB for a two-hour
+            session). Columns: frame_id (sequential integer), timestamp (ISO 8601
+            UTC), speed (m/s), high_acc (1 when a high-acceleration event is active,
+            else 0), high_dec (1 when a high-deceleration event is active, else 0).
+            One row per sensor frame at the device recording frequency. x/y pitch
+            position is not available.'
+        '400':
+          description: Bad request (something invalid)
+        '402':
+          description: EPTS Data add-on not activated. Discovery-tier apps must subscribe
+            to access this endpoint.
+        '404':
+          description: Session not found or no tracking data available.
+        '503':
+          description: Tracking data is not ready yet. The encoded session is missing
+            or has not been fully computed, so a recompute has been scheduled asynchronously;
+            retry after the delay (in seconds) given in the Retry-After response header
+            — the recompute may take a few minutes. Also returned (without a Retry-After
+            header and without scheduling a recompute) when the data store is temporarily
+            unavailable.
+  /v1/session/epts-events/:
+    get:
+      operationId: Get session EPTS events
+      description: Return the EPTS discrete events for this session.
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: integer
+        description: Session id
+        required: true
+      tags:
+      - EPTS Data
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            text/plain:
+              schema:
+                type: string
+                format: binary
+          description: 'EPTS discrete event stream, one row per event. Columns: timestamp
+            (ISO 8601 UTC), type, value, extra. Event types and values: gesture —
+            value is the dominant gesture at transition (other / pass / rest / run
+            / shot / walk); shot — value is shot speed in m/s. For game sessions (match_type
+            11 or ss) only: game_phase — value is the new phase (beg / pp / wa / ht
+            / out / end). rest is emitted for frames adjacent to a sensor gap (> 1
+            s) or where speed is below 0.25 m/s (pass and shot are exempt). Stance
+            frames are merged with the preceding gesture and never appear as a gesture
+            event value. Only rows where the value changes from the previous frame
+            are emitted, keeping the payload small. Gesture probabilities are available
+            as extra columns: gesture_other, gesture_pass, gesture_run, gesture_shot,
+            gesture_stance, gesture_walk.'
+        '400':
+          description: Bad request (something invalid)
+        '402':
+          description: EPTS Data add-on not activated. Discovery-tier apps must subscribe
+            to access this endpoint.
+        '404':
+          description: Session not found or no tracking data available.
+        '503':
+          description: Event data is not ready yet. The encoded session is missing
+            or has not been fully computed, so a recompute has been scheduled asynchronously;
+            retry after the delay (in seconds) given in the Retry-After response header
+            — the recompute may take a few minutes. Also returned (without a Retry-After
+            header and without scheduling a recompute) when the data store is temporarily
+            unavailable.
+  /v1/profile/detail/:
+    get:
+      operationId: Get profile detail
+      description: Get a player's profile detail from its user id.
+      parameters:
+      - in: query
+        name: user_id
+        schema:
+          type: integer
+        description: Filter by user id
+        required: true
+      tags:
+      - Profile
+      security:
+      - tokenAuth: []
+      - oauth2:
+        - read
+      - oauth2:
+        - read_from_trackers
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileAPI'
+          description: Profile retrieved
+        '400':
+          description: Bad request (something invalid)
+components:
+  schemas:
+    AgeCategoryEnum:
+      enum:
+      - U6
+      - U7
+      - U8
+      - U9
+      - U10
+      - U11
+      - U12
+      - U13
+      - U14
+      - U15
+      - U16
+      - U17
+      - U18
+      - U19
+      - SNR
+      - VTR
+      type: string
+    FavFootEnum:
+      enum:
+      - r
+      - l
+      - b
+      - n
+      type: string
+      description: |-
+        * `r` - right
+        * `l` - left
+        * `b` - both
+        * `n` - none
+    GenderEnum:
+      enum:
+      - m
+      - f
+      type: string
+      description: |-
+        * `m` - male
+        * `f` - female
+    MatchTypeEnum:
+      enum:
+      - '11'
+      - ss
+      - tr
+      - ru
+      type: string
+      description: |-
+        * `11` - Game
+        * `ss` - Small-sided game
+        * `tr` - Training
+        * `ru` - Running
+    PaginatedSessionListAPIList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionListAPI'
+    PositionEnum:
+      enum:
+      - gk
+      - rb
+      - cb
+      - lb
+      - rwb
+      - lwb
+      - cdm
+      - cm
+      - cam
+      - rm
+      - lm
+      - rw
+      - lw
+      - cf
+      - st
+      type: string
+      description: |-
+        * `gk` - goal keeper
+        * `rb` - right back
+        * `cb` - center back
+        * `lb` - left back
+        * `rwb` - right wing back
+        * `lwb` - left wing back
+        * `cdm` - center defensive midfielder
+        * `cm` - center midfielder
+        * `cam` - center attacking midfielder
+        * `rm` - right midfielder
+        * `lm` - left midfielder
+        * `rw` - right winger
+        * `lw` - left winger
+        * `cf` - center forward
+        * `st` - striker
+    ProfileAPI:
+      type: object
+      description: Basic serializer for profile.
+      properties:
+        user_id:
+          type: integer
+          nullable: true
+          readOnly: true
+        nickname:
+          type: string
+          description: Return user nickname.
+          readOnly: true
+        fav_foot:
+          allOf:
+          - $ref: '#/components/schemas/FavFootEnum'
+          nullable: true
+          readOnly: true
+        fav_position:
+          type: string
+          readOnly: true
+        first_name:
+          type: string
+          description: Retrieve first name.
+          readOnly: true
+        last_name:
+          type: string
+          description: Retrieve last name.
+          readOnly: true
+        gender:
+          allOf:
+          - $ref: '#/components/schemas/GenderEnum'
+          readOnly: true
+        d_o_b:
+          type: string
+          format: date
+          description: Return user date of birth.
+          readOnly: true
+        profile_pic:
+          type: string
+          format: uri
+          readOnly: true
+        age_category:
+          allOf:
+          - $ref: '#/components/schemas/AgeCategoryEnum'
+          description: Return the current season age category.
+          readOnly: true
+        height:
+          type: number
+          format: double
+          description: Return user height.
+          readOnly: true
+        weight:
+          type: number
+          format: double
+          description: Return user weight.
+          readOnly: true
+        strength:
+          allOf:
+          - $ref: '#/components/schemas/StrengthEnum'
+          readOnly: true
+        country_flag:
+          type: string
+          format: uri
+          readOnly: true
+          description: URL of the country flag
+    SessionAPI:
+      type: object
+      description: Public serializer for session.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date-time
+          description: Start date (UTC)
+        stop_date:
+          type: string
+          format: date-time
+          description: Stop date (UTC)
+        playing_time:
+          type: number
+          format: double
+          description: Effective playing time (s)
+        title:
+          type: string
+          description: Title of the session
+          maxLength: 70
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+              - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+              - 12.9721
+              - 77.5933
+              minItems: 2
+              maxItems: 3
+          description: Location in OpenStreetMap
+        match_type:
+          allOf:
+          - $ref: '#/components/schemas/MatchTypeEnum'
+          description: |-
+            Match type
+
+            * `11` - Game
+            * `ss` - Small-sided game
+            * `tr` - Training
+            * `ru` - Running
+        position:
+          $ref: '#/components/schemas/PositionEnum'
+        score_stars:
+          type: number
+          format: double
+          description: Score for the session (0 to 5). Only used in matchs (not in
+            running or training)
+        distance:
+          type: number
+          format: double
+          description: Distance (m)
+        pass_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Number of passes
+        shot_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Number of shots
+        shot_speed:
+          type: number
+          format: double
+          description: Max shot speed (m/s)
+        avg_shot_speed:
+          type: number
+          format: double
+          description: Average shot speed (m/s)
+        dribble_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Number of dribbles. Not used in app anymore.
+        time_with_ball:
+          type: number
+          format: double
+          description: Number of seconds of dribbling (s)
+        activity:
+          type: number
+          format: double
+          description: '% of activity (%)'
+        time_running:
+          type: number
+          format: double
+          description: Return the product of activity by the full session duration.
+          readOnly: true
+        run_count:
+          type: string
+          readOnly: true
+          description: Number of runs
+        sprint_count:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: Number of sprints
+        avg_sprint_speed:
+          type: number
+          format: double
+          description: Average sprint speed (m/s)
+        sprint_speed:
+          type: number
+          format: double
+          description: Max sprint speed (m/s)
+        hsr_plus:
+          type: number
+          format: double
+          description: Return High-Speed Running Plus distance (high + sprint).
+          readOnly: true
+        stop_and_go:
+          type: string
+          readOnly: true
+          description: Average number of quick rhythm changes by five minutes
+        acceleration:
+          type: string
+          readOnly: true
+          description: Standardized time to reach 18km/h (s)
+        distance_5min:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: date
+                description: Start of the 5min interval
+              low:
+                type: integer
+                description: Walking distance (m)
+              normal:
+                type: integer
+                description: Running distance (m)
+              high:
+                type: integer
+                description: Sprinting distance (m)
+          description: Walking/Running/Sprinting distance by 5 minutes slices
+        tracker_data:
+          type: object
+          properties:
+            tracker_mac:
+              type: integer
+            tracker_name:
+              type: str
+          readOnly: true
+          description: Tracker data (name and address)
+      required:
+      - distance_5min
+      - location
+      - title
+    SessionListAPI:
+      type: object
+      description: Public serializer for a list of session.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        start_date:
+          type: string
+          format: date-time
+          description: Start date (UTC)
+        stop_date:
+          type: string
+          format: date-time
+          description: Stop date (UTC)
+        title:
+          type: string
+          description: Title of the session
+          maxLength: 70
+        location:
+          type: object
+          properties:
+            type:
+              type: string
+              enum:
+              - Point
+            coordinates:
+              type: array
+              items:
+                type: number
+                format: float
+              example:
+              - 12.9721
+              - 77.5933
+              minItems: 2
+              maxItems: 3
+          description: Location in OpenStreetMap
+        match_type:
+          allOf:
+          - $ref: '#/components/schemas/MatchTypeEnum'
+          description: |-
+            Match type
+
+            * `11` - Game
+            * `ss` - Small-sided game
+            * `tr` - Training
+            * `ru` - Running
+        position:
+          $ref: '#/components/schemas/PositionEnum'
+        score_stars:
+          type: number
+          format: double
+          description: Score for the session (0 to 5). Only used in matchs (not in
+            running or training)
+        tracker_data:
+          type: object
+          properties:
+            tracker_mac:
+              type: integer
+            tracker_name:
+              type: str
+          readOnly: true
+          description: Tracker data (name and address)
+      required:
+      - location
+      - title
+    StrengthEnum:
+      enum:
+      - tec
+      - pac
+      - sta
+      - sho
+      - un
+      type: string
+      description: |-
+        * `tec` - technical
+        * `pac` - sprinter
+        * `sta` - endurant
+        * `sho` - shooter
+        * `un` - undefined
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    oauth2:
+      type: oauth2
+      flows: {}
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
+servers:
+- url: https://api.footbar.com
+  description: Default server

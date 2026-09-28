@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Academorix Console</title>
+    <meta name="description" content="The Academorix academy console." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfcf7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0e0a" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script>
+      /* Apply the saved theme before first paint (Night is the default). */
+      try {
+        var t = localStorage.getItem("academorix.console.theme");
+        if (t === "light") document.documentElement.classList.replace("dark", "light");
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="min-h-screen bg-background text-foreground antialiased">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

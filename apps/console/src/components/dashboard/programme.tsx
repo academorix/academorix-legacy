@@ -1,0 +1,94 @@
+import type { SportKey } from "@academorix/domain";
+import { sport } from "@academorix/domain";
+import { clsx } from "clsx";
+
+/**
+ * Brand programme families (Academorix Brand System v1, "Programme colours").
+ * A programme colour is a tag, a calendar tab or a chart series — never a button,
+ * a focus ring or a background.
+ */
+export type Programme =
+  | "team"
+  | "aquatic"
+  | "individual"
+  | "academic"
+  | "combat"
+  | "youth"
+  | "elite"
+  | "community";
+
+/*
+ * Presentation-only lookup: which brand programme family a sport's tags use.
+ * Typed over every SportKey so a new registry sport fails the typecheck until it is
+ * placed. Requested upstream as `SportConfig.programme` (TASKS.md → Requests).
+ */
+const SPORT_PROGRAMME: Readonly<Record<SportKey, Programme>> = {
+  football: "team",
+  basketball: "team",
+  swimming: "aquatic",
+  tennis: "individual",
+  karate: "combat",
+  generic: "community",
+};
+
+export const programmeOf = (key: SportKey): Programme => SPORT_PROGRAMME[key] ?? "community";
+
+/** Solid programme colour as a CSS value — for chart series and calendar tabs (both themes). */
+export const programmeColor = (p: Programme) => `var(--programme-${p})`;
+
+/* Literal class strings so Tailwind can see them. Soft on light, solid on dark. */
+const TAG: Record<Programme, string> = {
+  team: "bg-(--programme-team-soft) text-(--programme-team-soft-foreground) dark:bg-programme-team dark:text-(--programme-team-foreground)",
+  aquatic:
+    "bg-(--programme-aquatic-soft) text-(--programme-aquatic-soft-foreground) dark:bg-programme-aquatic dark:text-(--programme-aquatic-foreground)",
+  individual:
+    "bg-(--programme-individual-soft) text-(--programme-individual-soft-foreground) dark:bg-programme-individual dark:text-(--programme-individual-foreground)",
+  academic:
+    "bg-(--programme-academic-soft) text-(--programme-academic-soft-foreground) dark:bg-programme-academic dark:text-(--programme-academic-foreground)",
+  combat:
+    "bg-(--programme-combat-soft) text-(--programme-combat-soft-foreground) dark:bg-programme-combat dark:text-(--programme-combat-foreground)",
+  youth:
+    "bg-(--programme-youth-soft) text-(--programme-youth-soft-foreground) dark:bg-programme-youth dark:text-(--programme-youth-foreground)",
+  elite:
+    "bg-(--programme-elite-soft) text-(--programme-elite-soft-foreground) dark:bg-programme-elite dark:text-(--programme-elite-foreground) dark:ring-1 dark:ring-foreground",
+  community:
+    "bg-(--programme-community-soft) text-(--programme-community-soft-foreground) dark:bg-programme-community dark:text-(--programme-community-foreground)",
+};
+
+const TAB: Record<Programme, string> = {
+  team: "bg-programme-team",
+  aquatic: "bg-programme-aquatic",
+  individual: "bg-programme-individual",
+  academic: "bg-programme-academic",
+  combat: "bg-programme-combat",
+  youth: "bg-programme-youth",
+  elite: "bg-programme-elite",
+  community: "bg-programme-community",
+};
+
+/** A sport tag: programme colour plus the registry's sport name — colour is never the only cue. */
+export function SportTag({ sportKey, className }: { sportKey: SportKey; className?: string }) {
+  const p = programmeOf(sportKey);
+  return (
+    <span
+      className={clsx(
+        "inline-flex h-6 items-center gap-1.5 rounded-sm px-2 text-xs font-semibold whitespace-nowrap",
+        TAG[p],
+        className,
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+      {sport(sportKey).name}
+    </span>
+  );
+}
+
+/** The 4px calendar tab — solid in both themes. Decorative; pair it with text. */
+export function ProgrammeTab({ sportKey, className }: { sportKey: SportKey; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={clsx("w-1 shrink-0 rounded-full", TAB[programmeOf(sportKey)], className)}
+    />
+  );
+}

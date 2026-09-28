@@ -1,0 +1,577 @@
+import type { StudioLineupView, StudioPlayer } from "@academorix/api";
+import {
+  useArchiveStudioItem,
+  useSaveStudioLineup,
+  useStudioLineup,
+  useStudioSquad,
+} from "@academorix/api/react";
+import {
+  assignSlot,
+  changeFormation,
+  checkLineup,
+  emptyBoardContent,
+  formation as formationOf,
+  moveToBench,
+  placeFormation,
+  removeFromLineup,
+  sport,
+  surface as surfaceOf,
+  type Id,
+  type LineupContent,
+  type SurfaceId,
+} from "@academorix/domain";
+import {
+  closestCenter,
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { ArrowLeft, CircleExclamation, FloppyDisk, TriangleExclamation } from "@gravity-ui/icons";
+import { Button, Card, Chip, toast } from "@heroui/react";
+import { clsx } from "clsx";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router";
+
+import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
+
+import { FormationPicker } from "./formation-picker";
+import { DraggablePlayer, type PlayerDragData } from "./roster-panel";
+import {
+  PlayerStatus,
+  SelectInput,
+  SessionAttach,
+  TextArea,
+  TextInput,
+  toastError,
+} from "./studio-kit";
+import { SurfaceSvg } from "./surface-svg";
+
+export function LineupBuilderRoute() {
+  const { id } = useParams();
+  const q = useStudioLineup(id as Id<"lineup">);
+  if (q.isLoading) return <RowsSkeleton label="Loading lineup" rows={8} />;
+  if (q.error || !q.data) return <ErrorNote error={q.error} onRetry={() => void q.refetch()} />;
+  return <LineupBuilder key={q.data.id} lineup={q.data} />;
+}
+
+type From = "squad" | "bench" | "slot";
+type DragData = PlayerDragData & { from?: From };
+
+function SlotTarget({
+  slotId,
+  role,
+  player,
+  left,
+  top,
+  captain,
+  readOnly,
+}: {
+  slotId: string;
+  role: string;
+  player: StudioPlayer | undefined;
+  left: number;
+  top: number;
+  captain: boolean;
+  readOnly: boolean;
+}) {
+  const drop = useDroppable({ id: `slot:${slotId}` });
+  const drag = useDraggable({
+    id: `slotp:${player?.athleteId ?? slotId}`,
+    data: player ? ({ type: "player", player, from: "slot" } satisfies DragData) : undefined,
+    disabled: readOnly || !player,
+  });
+  const warn =
+    player && (player.availability !== "available" || player.eligibility === "ineligible");
+  return (
+    <div
+      ref={drop.setNodeRef}
+      className="absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+      style={{ left: `${left}%`, top: `${top}%` }}
+    >
+      <div
+        ref={drag.setNodeRef}
+        aria-label={
+          player
+            ? `${role}: ${player.name}${captain ? ", captain" : ""}`
+            : `${role}: empty — drop a player here`
+        }
+        className={clsx(
+          "flex size-10 items-center justify-center rounded-full border-2 text-sm font-extrabold shadow",
+          player
+            ? "border-[#141612] bg-[#c6f432] text-[#141612]"
+            : "border-dashed border-white/80 bg-black/25 text-white",
+          drop.isOver && "ring-4 ring-white/70",
+          warn && "outline-2 outline-offset-2 outline-[#ffb020] outline-dashed",
+          player && !readOnly && "cursor-grab",
+          drag.isDragging && "opacity-40",
+        )}
+        {...drag.attributes}
+        {...drag.listeners}
+      >
+        {player ? (player.number ?? player.label.slice(0, 2)) : role}
+      </div>
+      <span className="mt-1 max-w-full truncate rounded bg-black/55 px-1.5 text-[11px] font-semibold text-white">
+        {player ? `${player.label}${captain ? " (C)" : ""}` : role}
+      </span>
+    </div>
+  );
+}
+
+function BenchItem({ player, readOnly }: { player: StudioPlayer; readOnly: boolean }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: `bench:${player.athleteId}`,
+    data: { type: "player", player, from: "bench" } satisfies DragData,
+    disabled: readOnly,
+  });
+  return (
+    <li
+      ref={setNodeRef}
+      className={clsx(
+        "flex items-center gap-2 rounded-lg border border-border bg-surface px-2 py-1.5",
+        !readOnly && "cursor-grab",
+        isDragging && "opacity-50",
+      )}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+    >
+      <span className="type-data w-7 text-muted tabular-nums">
+        {player.number !== null ? `#${player.number}` : ""}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{player.name}</span>
+      <PlayerStatus compact p={player} />
+    </li>
+  );
+}
+
+function DropList({
+  id,
+  label,
+  children,
+  className,
+}: {
+  id: string;
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id });
+  return (
+    <ul
+      ref={setNodeRef}
+      aria-label={label}
+      className={clsx(
+        "min-h-16 space-y-1 rounded-xl p-1 transition-colors",
+        isOver && "bg-accent/10",
+        className,
+      )}
+    >
+      {children}
+    </ul>
+  );
+}
+
+function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
+  const readOnly = !lineup.canEdit;
+  const navigate = useNavigate();
+  const cfg = sport(lineup.sportKey).studio;
+  const [title, setTitle] = useState(lineup.title);
+  const [surfaceId, setSurfaceId] = useState<SurfaceId>(
+    lineup.surfaceId ?? cfg.surfaces[0] ?? "generic-field",
+  );
+  const [shared, setShared] = useState(lineup.sharedWithAthletes);
+  const [l, setL] = useState<LineupContent>({
+    formationId: lineup.formationId,
+    slots: lineup.slots,
+    bench: lineup.bench,
+    captainId: lineup.captainId,
+    setPieces: lineup.setPieces,
+    notes: lineup.notes,
+  });
+  const [version, setVersion] = useState(lineup.version);
+  useEffect(() => setVersion((v) => Math.max(v, lineup.version)), [lineup.version]);
+  const [dragging, setDragging] = useState<StudioPlayer | null>(null);
+  const squadQ = useStudioSquad(lineup.teamId, lineup.eventId);
+  const save = useSaveStudioLineup();
+  const archive = useArchiveStudioItem();
+  const players = useMemo(() => squadQ.data?.players ?? [], [squadQ.data]);
+  const byId = useMemo(() => new Map(players.map((p) => [p.athleteId as string, p])), [players]);
+
+  const snapshot = (x: object) => JSON.stringify(x);
+  const [savedAs, setSavedAs] = useState(() =>
+    snapshot({
+      title: lineup.title,
+      surfaceId: lineup.surfaceId ?? cfg.surfaces[0] ?? "generic-field",
+      shared: lineup.sharedWithAthletes,
+      l: {
+        formationId: lineup.formationId,
+        slots: lineup.slots,
+        bench: lineup.bench,
+        captainId: lineup.captainId,
+        setPieces: lineup.setPieces,
+        notes: lineup.notes,
+      },
+    }),
+  );
+  const dirty = snapshot({ title, surfaceId, shared, l }) !== savedAs;
+
+  const s = surfaceOf(surfaceId);
+  const fm = formationOf(l.formationId);
+  const placed = fm ? placeFormation(fm, surfaceId) : [];
+  const vb = s.viewBox;
+  const inLineup = new Set(
+    [...l.slots.map((x) => x.athleteId), ...l.bench].filter(Boolean) as string[],
+  );
+  const issues = checkLineup(
+    l,
+    players.map((p) => ({
+      athleteId: p.athleteId,
+      availability: p.availability,
+      eligible: p.eligibility !== "ineligible",
+    })),
+    { playersPerSide: s.playersPerSide, maxBench: cfg.maxBench },
+  );
+  const everyone = [...l.slots.map((x) => x.athleteId), ...l.bench].filter(
+    (x): x is Id<"athlete"> => !!x,
+  );
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+  const onDragStart = (e: DragStartEvent) =>
+    setDragging((e.active.data.current as DragData | undefined)?.player ?? null);
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragging(null);
+    const d = e.active.data.current as DragData | undefined;
+    const over = e.over?.id ? String(e.over.id) : null;
+    if (!d || !over || readOnly) return;
+    const who = d.player.athleteId;
+    if (over.startsWith("slot:")) setL(assignSlot(l, over.slice(5), who));
+    else if (over === "bench") setL(moveToBench(l, who));
+    else if (over.startsWith("bench:")) {
+      const target = over.slice(6) as Id<"athlete">;
+      if (d.from === "bench") {
+        const from = l.bench.indexOf(who);
+        const to = l.bench.indexOf(target);
+        if (from >= 0 && to >= 0 && from !== to)
+          setL({ ...l, bench: arrayMove([...l.bench], from, to) });
+      } else setL(moveToBench(l, who, l.bench.indexOf(target)));
+    } else if (over === "squad") setL(removeFromLineup(l, who));
+  };
+
+  const doSave = () =>
+    save.mutate(
+      {
+        ...l,
+        id: lineup.id,
+        version,
+        title,
+        teamId: lineup.teamId,
+        eventId: lineup.eventId,
+        surfaceId,
+        sharedWithAthletes: shared,
+      },
+      {
+        onSuccess: (x) => {
+          setVersion(x.version);
+          setSavedAs(snapshot({ title, surfaceId, shared, l }));
+          toast.success("Lineup saved");
+        },
+        onError: (err) => toastError("Couldn't save the lineup", err),
+      },
+    );
+
+  const surfaces = cfg.surfaces;
+
+  return (
+    <DndContext
+      collisionDetection={closestCenter}
+      sensors={sensors}
+      onDragCancel={() => setDragging(null)}
+      onDragEnd={onDragEnd}
+      onDragStart={onDragStart}
+    >
+      <div className="space-y-4">
+        <title>{`${title} · Lineup`}</title>
+        <header className="flex flex-wrap items-center gap-2">
+          <Link
+            aria-label="Back to Coach Studio"
+            className="rounded-md p-1 text-muted hover:bg-surface-secondary"
+            to="/studio"
+          >
+            <ArrowLeft aria-hidden className="size-5" />
+          </Link>
+          <TextInput
+            hideLabel
+            className="w-80 max-w-full"
+            disabled={readOnly}
+            label="Lineup title"
+            maxLength={80}
+            value={title}
+            onChange={setTitle}
+          />
+          <Chip size="sm" variant="soft">
+            <Chip.Label>{lineup.team.name}</Chip.Label>
+          </Chip>
+          <span
+            aria-live="polite"
+            className={clsx("type-small", dirty ? "text-warning" : "text-muted")}
+          >
+            {readOnly
+              ? "Read-only"
+              : save.isPending
+                ? "Saving…"
+                : dirty
+                  ? "Unsaved changes"
+                  : "All changes saved"}
+          </span>
+          {!readOnly ? (
+            <div className="ms-auto flex gap-1.5">
+              <Button
+                size="sm"
+                variant="danger-soft"
+                onPress={() =>
+                  archive.mutate(
+                    { kind: "lineup", id: lineup.id },
+                    {
+                      onSuccess: () => void navigate("/studio"),
+                      onError: (err) => toastError("Couldn't archive", err),
+                    },
+                  )
+                }
+              >
+                Archive
+              </Button>
+              <Button isDisabled={!dirty || save.isPending} size="sm" onPress={doSave}>
+                <FloppyDisk aria-hidden className="size-4" /> Save
+              </Button>
+            </div>
+          ) : null}
+        </header>
+
+        <div className="grid gap-4 xl:grid-cols-[16rem_minmax(0,1fr)_20rem]">
+          <Card className="order-2 max-h-[70vh] gap-2 overflow-hidden p-3 xl:order-1">
+            <h2 className="type-h3">Squad</h2>
+            <p className="type-small text-muted">
+              Drag onto a position or the bench. Drag back here to leave out.
+            </p>
+            <DropList className="overflow-y-auto" id="squad" label="Not selected">
+              {players
+                .filter((p) => !inLineup.has(p.athleteId))
+                .map((p) => (
+                  <DraggablePlayer
+                    key={p.athleteId}
+                    disabled={readOnly}
+                    idPrefix="squad"
+                    player={p}
+                  />
+                ))}
+              {squadQ.isLoading ? <li className="type-small text-muted">Loading squad…</li> : null}
+            </DropList>
+          </Card>
+
+          <div className="order-1 space-y-3 xl:order-2">
+            <div className="relative overflow-hidden rounded-xl">
+              <SurfaceSvg
+                content={emptyBoardContent("field", surfaceId)}
+                label={`${s.label} with the starting lineup`}
+              />
+              <div className="absolute inset-0">
+                {placed.map((p) => {
+                  const slot = l.slots.find((x) => x.slotId === p.id);
+                  const player = slot?.athleteId ? byId.get(slot.athleteId) : undefined;
+                  return (
+                    <SlotTarget
+                      key={p.id}
+                      captain={!!player && l.captainId === player.athleteId}
+                      left={((p.x - vb.x) / vb.w) * 100}
+                      player={player}
+                      readOnly={readOnly}
+                      role={p.role}
+                      slotId={p.id}
+                      top={((p.y - vb.y) / vb.h) * 100}
+                    />
+                  );
+                })}
+              </div>
+              {!fm ? (
+                <p className="absolute inset-x-0 top-1/2 text-center text-sm font-semibold text-white">
+                  Pick a formation →
+                </p>
+              ) : null}
+            </div>
+            {issues.length ? (
+              <ul aria-label="Lineup checks" className="space-y-1">
+                {issues.map((i, k) => (
+                  <li
+                    key={k}
+                    className={clsx(
+                      "type-small flex items-center gap-1.5",
+                      i.level === "error" ? "text-danger" : "text-warning",
+                    )}
+                  >
+                    {i.level === "error" ? (
+                      <CircleExclamation aria-hidden className="size-3.5" />
+                    ) : (
+                      <TriangleExclamation aria-hidden className="size-3.5" />
+                    )}
+                    {i.message}
+                    {i.athleteId && byId.get(i.athleteId) ? `: ${byId.get(i.athleteId)!.name}` : ""}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <Panel
+              description={
+                cfg.maxBench ? `Up to ${cfg.maxBench}. Drag to reorder.` : "Drag to reorder."
+              }
+              title={`Bench (${l.bench.length})`}
+            >
+              <SortableContext
+                items={l.bench.map((a) => `bench:${a}`)}
+                strategy={verticalListSortingStrategy}
+              >
+                <DropList id="bench" label="Bench">
+                  {l.bench.map((a) => {
+                    const p = byId.get(a);
+                    return p ? <BenchItem key={a} player={p} readOnly={readOnly} /> : null;
+                  })}
+                  {!l.bench.length ? (
+                    <li className="type-small p-3 text-center text-muted">
+                      Drop substitutes here.
+                    </li>
+                  ) : null}
+                </DropList>
+              </SortableContext>
+            </Panel>
+          </div>
+
+          <aside className="order-3 space-y-4">
+            <Panel title="Formation">
+              <div className="space-y-3">
+                <SelectInput<SurfaceId>
+                  disabled={readOnly}
+                  label="Pitch"
+                  options={surfaces.map((id) => ({ id, label: surfaceOf(id).label }))}
+                  value={surfaceId}
+                  onChange={(id) => {
+                    setSurfaceId(id);
+                    if (fm && surfaceOf(id).format !== fm.format)
+                      setL({ ...l, formationId: null, slots: [], bench: everyone });
+                  }}
+                />
+                <FormationPicker
+                  disabled={readOnly}
+                  surfaceId={surfaceId}
+                  value={l.formationId}
+                  onPick={(f) => setL(changeFormation(l, f.id))}
+                />
+              </div>
+            </Panel>
+            <Panel title="Match day">
+              <div className="space-y-3">
+                <SessionAttach
+                  canEdit={!readOnly && !dirty}
+                  itemId={lineup.id}
+                  kind="lineup"
+                  session={lineup.session}
+                  teamId={lineup.teamId}
+                />
+                <SelectInput
+                  disabled={readOnly}
+                  label="Captain"
+                  options={[
+                    { id: "", label: "No captain" },
+                    ...everyone.map((a) => ({ id: a as string, label: byId.get(a)?.name ?? a })),
+                  ]}
+                  value={l.captainId ?? ""}
+                  onChange={(v) => setL({ ...l, captainId: v ? (v as Id<"athlete">) : null })}
+                />
+                {cfg.setPieces.length ? (
+                  <div className="space-y-2">
+                    <p className="type-label text-muted">Set pieces</p>
+                    {cfg.setPieces.map((sp) => {
+                      const cur = l.setPieces.find((x) => x.kind === sp.key);
+                      return (
+                        <SelectInput
+                          key={sp.key}
+                          disabled={readOnly}
+                          label={sp.label}
+                          options={[
+                            { id: "", label: "—" },
+                            ...everyone.map((a) => ({
+                              id: a as string,
+                              label: byId.get(a)?.name ?? a,
+                            })),
+                          ]}
+                          value={cur?.takerId ?? ""}
+                          onChange={(v) => {
+                            const takerId = v ? (v as Id<"athlete">) : null;
+                            setL({
+                              ...l,
+                              setPieces: cur
+                                ? l.setPieces.map((x) =>
+                                    x.kind === sp.key ? { ...x, takerId } : x,
+                                  )
+                                : [
+                                    ...l.setPieces,
+                                    { kind: sp.key, takerId, boardId: null, note: null },
+                                  ],
+                            });
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                ) : null}
+                <TextArea
+                  disabled={readOnly}
+                  label="Notes for the team"
+                  maxLength={500}
+                  value={l.notes ?? ""}
+                  onChange={(v) => setL({ ...l, notes: v || null })}
+                />
+                <label className="flex items-start gap-2 text-sm">
+                  <input
+                    checked={shared}
+                    className="mt-1 accent-(--accent)"
+                    disabled={readOnly}
+                    type="checkbox"
+                    onChange={(e) => setShared(e.target.checked)}
+                  />
+                  <span>
+                    <span className="font-semibold">Share with the squad</span>
+                    <span className="type-small block text-muted">
+                      Picked players see their position (or the bench) in the app.
+                    </span>
+                  </span>
+                </label>
+                {dirty && !readOnly ? (
+                  <p className="type-small text-muted">Save before attaching to a match.</p>
+                ) : null}
+              </div>
+            </Panel>
+          </aside>
+        </div>
+      </div>
+      <DragOverlay dropAnimation={null}>
+        {dragging ? (
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-3 py-1 text-sm font-semibold text-[#141612] shadow-lg">
+            {dragging.number !== null ? `#${dragging.number}` : null} {dragging.name}
+          </span>
+        ) : null}
+      </DragOverlay>
+    </DndContext>
+  );
+}

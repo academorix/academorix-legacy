@@ -1,0 +1,230 @@
+import { Xmark } from "@gravity-ui/icons";
+import { Sheet } from "@heroui-pro/react/sheet";
+import { Button, Tooltip } from "@heroui/react";
+import { useCan } from "@refinedev/core";
+import { clsx } from "clsx";
+import type { ReactNode } from "react";
+
+import { availableIn, type ModuleId } from "../nav";
+import { useOverlayLayer } from "./layer";
+
+/*
+ * The anatomy every drawer and focus sheet shares:
+ *
+ *   header  — title, subtitle, meta chips, optional header actions, close
+ *   body    — the only scrolling region
+ *   footer  — sticky; secondaries, then ONE primary (the view's single volt action)
+ *
+ * The primary is permission-aware: give it `access` and `useCan` decides; without an
+ * `onPress` it renders gated ("Available in M#"). Close goes through the layer, so a
+ * dirty form asks "Discard unsaved changes?" first.
+ */
+
+export interface DrawerAccess {
+  resource: string;
+  action: "create" | "edit" | "delete" | (string & {});
+  params?: Record<string, unknown>;
+}
+
+export interface DrawerAction {
+  label: ReactNode;
+  onPress?: () => void;
+  /** Submit a form by id (the form lives in the body; the button in the footer). */
+  form?: string;
+  isPending?: boolean;
+  isDisabled?: boolean;
+  /** Ask Refine's access control before enabling. */
+  access?: DrawerAccess;
+  /** When there's no handler: which module brings it. */
+  module?: ModuleId;
+  variant?: "secondary" | "tertiary" | "ghost" | "danger" | "danger-soft";
+  icon?: ReactNode;
+}
+
+function DisabledWithReason({
+  reason,
+  label,
+  variant,
+  icon,
+}: {
+  reason: string;
+  label: ReactNode;
+  variant: "primary" | DrawerAction["variant"];
+  icon?: ReactNode;
+}) {
+  return (
+    <Tooltip delay={200}>
+      <Tooltip.Trigger
+        aria-label={`${typeof label === "string" ? label : "Action"} — ${reason}`}
+        className="inline-flex rounded-[var(--radius)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <Button isDisabled aria-hidden excludeFromTabOrder variant={variant}>
+          {icon}
+          {label}
+        </Button>
+      </Tooltip.Trigger>
+      <Tooltip.Content placement="top">{reason}</Tooltip.Content>
+    </Tooltip>
+  );
+}
+
+function ActionButton({ action, primary }: { action: DrawerAction; primary?: boolean }) {
+  const can = useCan({
+    resource: action.access?.resource ?? "",
+    action: action.access?.action ?? "",
+    params: action.access?.params,
+    queryOptions: { enabled: Boolean(action.access) },
+  });
+  const variant = primary ? "primary" : (action.variant ?? "secondary");
+  const denied =
+    action.access && can.data && !can.data.can ? (can.data.reason ?? "Not allowed") : null;
+  const gated = !action.onPress && !action.form ? availableIn(action.module ?? "M11") : null;
+  const reason = denied ?? gated;
+  if (reason)
+    return (
+      <DisabledWithReason
+        icon={action.icon}
+        label={action.label}
+        reason={reason}
+        variant={variant}
+      />
+    );
+  return (
+    <Button
+      form={action.form}
+      isDisabled={action.isDisabled || (Boolean(action.access) && can.isPending)}
+      isPending={action.isPending}
+      type={action.form ? "submit" : "button"}
+      variant={variant}
+      onPress={action.onPress}
+    >
+      {action.icon}
+      {action.label}
+    </Button>
+  );
+}
+
+export function ResourceDrawer({
+  title,
+  subtitle,
+  meta,
+  headerActions,
+  children,
+  primary,
+  secondary,
+  footerStart,
+  footerEnd,
+  hideCancel,
+  cancelLabel = "Cancel",
+  bodyClassName,
+  toolbar,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  /** Chips under the title (status, programme, counts). */
+  meta?: ReactNode;
+  headerActions?: ReactNode;
+  children: ReactNode;
+  primary?: DrawerAction;
+  secondary?: readonly DrawerAction[];
+  /** Left side of the footer (e.g. "Step 2 of 4", Back). */
+  footerStart?: ReactNode;
+  /** Custom buttons before the primary (e.g. GatedButtons for writes still to come). */
+  footerEnd?: ReactNode;
+  hideCancel?: boolean;
+  cancelLabel?: string;
+  bodyClassName?: string;
+  /** Pinned under the header, above the scrolling body (progress tabs, a filter bar). */
+  toolbar?: ReactNode;
+}) {
+  const layer = useOverlayLayer();
+  const hasFooter = Boolean(primary || secondary?.length || footerStart || !hideCancel);
+  return (
+    <>
+      <Sheet.Header className="flex flex-row items-start gap-3 border-b border-separator pb-3 pt-[max(1rem,env(safe-area-inset-top))]">
+        <div className="min-w-0 flex-1">
+          <Sheet.Heading className="type-h3 truncate">{title}</Sheet.Heading>
+          {subtitle ? <div className="type-small mt-0.5 text-muted">{subtitle}</div> : null}
+          {meta ? <div className="mt-2 flex flex-wrap items-center gap-1.5">{meta}</div> : null}
+        </div>
+        {headerActions ? (
+          <div className="flex shrink-0 items-center gap-1.5">{headerActions}</div>
+        ) : null}
+        <Button
+          isIconOnly
+          aria-label="Close"
+          className="-me-1.5 shrink-0"
+          size="sm"
+          variant="ghost"
+          onPress={() => layer.requestClose()}
+        >
+          <Xmark aria-hidden className="size-4" />
+        </Button>
+      </Sheet.Header>
+      {toolbar ? (
+        <div className="shrink-0 border-b border-separator px-5 py-3">{toolbar}</div>
+      ) : null}
+      <Sheet.Body className={clsx("min-h-0 flex-1 overflow-y-auto py-4", bodyClassName)}>
+        {children}
+      </Sheet.Body>
+      {hasFooter ? (
+        <Sheet.Footer className="flex flex-wrap items-center gap-2 border-t border-separator pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div className="me-auto flex items-center gap-2">{footerStart}</div>
+          {!hideCancel ? (
+            <Button variant="tertiary" onPress={() => layer.requestClose()}>
+              {cancelLabel}
+            </Button>
+          ) : null}
+          {secondary?.map((a, i) => (
+            <ActionButton key={i} action={a} />
+          ))}
+          {primary ? <ActionButton primary action={primary} /> : null}
+        </Sheet.Footer>
+      ) : null}
+    </>
+  );
+}
+
+/** A labelled section inside a drawer body. */
+export function DrawerSection({
+  title,
+  action,
+  children,
+  className,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section aria-label={title} className={clsx("space-y-2", className)}>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="type-label text-muted">{title}</h3>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Label/value facts in a two-column grid. */
+export function DrawerFacts({
+  items,
+}: {
+  items: readonly { label: string; value: ReactNode; wide?: boolean }[];
+}) {
+  return (
+    <dl className="grid grid-cols-2 gap-3">
+      {items.map((f) => (
+        <div
+          key={f.label}
+          className={clsx("rounded-md bg-surface-secondary p-3", f.wide && "col-span-2")}
+        >
+          <dt className="type-label text-muted">{f.label}</dt>
+          <dd className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{f.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

@@ -1,0 +1,44 @@
+import { TenantList } from "@academorix/tenancy/native";
+import * as Haptics from "expo-haptics";
+import { router } from "expo-router";
+import { useToast } from "heroui-native";
+import { ScrollView, Text } from "react-native";
+
+import { Eyebrow, Title } from "@/components/ui/typography";
+import { PERSONAS } from "@/lib/persona";
+import { useSignedIn } from "@/lib/session";
+
+/**
+ * The academy switcher sheet, opened from the header lockup when the person belongs to more
+ * than one academy (a parent with children at two, a coach who works at both). The server
+ * checks the choice against memberships; the app never picks a tenant on its own.
+ */
+export default function SwitchAcademy() {
+  const { persona } = useSignedIn();
+  const { toast } = useToast();
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+      <Title>Academies</Title>
+      <Eyebrow>Switch to</Eyebrow>
+      <TenantList
+        describe={(m) =>
+          m.personas.length
+            ? m.personas.map((p) => PERSONAS[p as keyof typeof PERSONAS]?.label ?? p).join(" · ")
+            : "Staff"
+        }
+        onError={(message) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          toast.show({ variant: "danger", label: "Warning: couldn't switch", description: message });
+        }}
+        onSwitched={() => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          if (router.canDismiss()) router.dismiss();
+          else router.replace(PERSONAS[persona].root);
+        }}
+      />
+      <Text className="font-body text-sm text-muted">
+        Each academy keeps its own people, schedule and payments. You see what your role there allows.
+      </Text>
+    </ScrollView>
+  );
+}

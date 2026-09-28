@@ -1,0 +1,259 @@
+import type { Id } from "@academorix/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import { newIdempotencyKey } from "../idempotency";
+import type { AccessLogQuery } from "../safety";
+import { useApi } from "./index";
+
+/*
+ * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or
+ * "admin"/"safety" (console reads), so a safety write refreshes exactly the safety
+ * screens. Emergency reads poll while mounted so roll-calls move live.
+ */
+
+export const safetyKeys = {
+  family: ["safety", "family"] as const,
+  pickup: (athleteId: string) => ["safety", "pickup", athleteId] as const,
+  tracker: (athleteId: string) => ["safety", "tracker", athleteId] as const,
+  consents: (athleteId: string) => ["safety", "consents", athleteId] as const,
+  accessLog: (athleteId: string) => ["safety", "accessLog", athleteId] as const,
+  medical: (athleteId: string, eventId?: string) =>
+    ["safety", "medical", athleteId, eventId ?? null] as const,
+  incidents: (athleteId?: string) => ["safety", "incidents", athleteId ?? "all"] as const,
+  incident: (id: string) => ["safety", "incident", id] as const,
+  alerts: ["safety", "alerts"] as const,
+  session: (eventId: string) => ["safety", "session", eventId] as const,
+  broadcast: (id: string) => ["safety", "broadcast", id] as const,
+  // console
+  cases: ["safety", "admin", "cases"] as const,
+  case: (id: string) => ["safety", "admin", "case", id] as const,
+  credentials: ["safety", "admin", "credentials"] as const,
+  settings: ["safety", "admin", "settings"] as const,
+  pickupEvents: ["safety", "admin", "pickupEvents"] as const,
+  consentReport: ["safety", "admin", "consentReport"] as const,
+  adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
+  adminIncidents: ["safety", "admin", "incidents"] as const,
+  emergencyCandidates: ["safety", "admin", "emergencyCandidates"] as const,
+  broadcasts: ["safety", "admin", "broadcasts"] as const,
+};
+
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
+  a: infer A,
+  ...r: never[]
+) => unknown
+  ? A
+  : never;
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+
+/** A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots). */
+function useSafetyWrite<K extends keyof AcademorixClient>(
+  method: K,
+  extra: readonly string[] = [],
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<Arg<K>>) => {
+      const full = {
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>;
+      return (
+        api[method] as (
+          a: Arg<K>,
+        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
+      )(full);
+    },
+    onSettled: () =>
+      Promise.all(
+        ["safety", "notifications", ...extra].map((r) => qc.invalidateQueries({ queryKey: [r] })),
+      ),
+  });
+}
+
+// --- family reads ---------------------------------------------------------------------------
+export const useFamilySafety = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.family,
+    queryFn: () => api.familySafety(),
+    refetchInterval: 30_000,
+  });
+};
+export const usePickupOverview = (athleteId: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.pickup(athleteId ?? ""),
+    queryFn: () => api.pickupOverview(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+/** The live tracker; polls every 20s while mounted (push replaces this later). */
+export const useSessionTracker = (athleteId: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.tracker(athleteId ?? ""),
+    queryFn: () => api.sessionTracker(athleteId!),
+    enabled: !!athleteId,
+    refetchInterval: 20_000,
+  });
+};
+export const useConsentCenter = (athleteId: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.consents(athleteId ?? ""),
+    queryFn: () => api.consentCenter(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+export const useAccessLog = (athleteId: Id<"athlete"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.accessLog(athleteId ?? ""),
+    queryFn: () => api.accessLog(athleteId!),
+    enabled: !!athleteId,
+  });
+};
+/** Coaches pass the session; the server logs the read and returns `card: null` outside the window. */
+export const useMedicalCard = (
+  athleteId: Id<"athlete"> | null,
+  q?: { eventId?: Id<"event">; reason?: string },
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.medical(athleteId ?? "", q?.eventId),
+    queryFn: () => api.medicalCard(athleteId!, q),
+    enabled: !!athleteId,
+    // The window opens and closes on the clock — re-check each minute; never cache the card.
+    refetchInterval: 60_000,
+    gcTime: 0,
+  });
+};
+export const useIncidents = (athleteId?: Id<"athlete">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.incidents(athleteId),
+    queryFn: () => api.incidents(athleteId ? { athleteId } : undefined),
+  });
+};
+export const useIncident = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.incident(id ?? ""),
+    queryFn: () => api.incident(id!),
+    enabled: !!id,
+  });
+};
+export const useMyEmergencyAlerts = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.alerts,
+    queryFn: () => api.myEmergencyAlerts(),
+    refetchInterval: 30_000,
+  });
+};
+
+// --- coach reads ------------------------------------------------------------------------------
+export const useSessionSafety = (eventId: Id<"event"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.session(eventId ?? ""),
+    queryFn: () => api.sessionSafety(eventId!),
+    enabled: !!eventId,
+    refetchInterval: 30_000,
+  });
+};
+/** Live roll-call: polls every 5s while mounted. */
+export const useEmergencyBroadcast = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.broadcast(id ?? ""),
+    queryFn: () => api.emergencyBroadcast(id!),
+    enabled: !!id,
+    refetchInterval: 5_000,
+  });
+};
+
+// --- console reads ----------------------------------------------------------------------------
+export const useSafeguardingCases = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.cases,
+    queryFn: () => api.safeguardingCases(),
+    retry: false,
+  });
+};
+export const useSafeguardingCase = (id: string | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.case(id ?? ""),
+    queryFn: () => api.safeguardingCase(id!),
+    enabled: !!id,
+    retry: false,
+  });
+};
+export const useCredentialBoard = () => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.credentials, queryFn: () => api.credentialBoard() });
+};
+export const useSafetySettings = () => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.settings, queryFn: () => api.safetySettings() });
+};
+export const useAdminPickupEvents = () => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.pickupEvents, queryFn: () => api.adminPickupEvents() });
+};
+export const useConsentReport = () => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.consentReport, queryFn: () => api.consentReport() });
+};
+export const useAdminAccessLog = (q?: AccessLogQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.adminAccessLog(q), queryFn: () => api.adminAccessLog(q) });
+};
+export const useAdminIncidents = () => {
+  const api = useApi();
+  return useQuery({ queryKey: safetyKeys.adminIncidents, queryFn: () => api.adminIncidents() });
+};
+export const useEmergencyCandidates = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.emergencyCandidates,
+    queryFn: () => api.emergencyCandidates(),
+  });
+};
+/** Console list with roll-calls; polls every 5s so acknowledgements tick in live. */
+export const useEmergencyBroadcasts = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.broadcasts,
+    queryFn: () => api.emergencyBroadcasts(),
+    refetchInterval: 5_000,
+  });
+};
+
+// --- writes -----------------------------------------------------------------------------------
+export const useSavePickupPerson = () => useSafetyWrite("savePickupPerson");
+export const useRevokePickupPerson = () => useSafetyWrite("revokePickupPerson");
+export const useIssuePickupCode = () => useSafetyWrite("issuePickupCode");
+export const useCancelPickupCode = () => useSafetyWrite("cancelPickupCode");
+export const useSetConsent = () => useSafetyWrite("setConsent");
+export const useUpdateMedicalCard = () => useSafetyWrite("updateMedicalCard");
+export const useSignOffIncident = () => useSafetyWrite("signOffIncident");
+export const useAcknowledgeEmergency = () => useSafetyWrite("acknowledgeEmergency");
+export const useAdvanceSession = () => useSafetyWrite("advanceSession", ["coachToday", "event"]);
+export const useVerifyPickup = () => useSafetyWrite("verifyPickup");
+export const useReportIncident = () => useSafetyWrite("reportIncident");
+export const useAdvanceRtp = () => useSafetyWrite("advanceRtp");
+export const useRaiseConcern = () => useSafetyWrite("raiseConcern");
+export const useUpdateSafeguardingCase = () => useSafetyWrite("updateSafeguardingCase");
+export const useSaveCredential = () => useSafetyWrite("saveCredential");
+export const useSaveRatioRules = () => useSafetyWrite("saveRatioRules");
+export const useSavePickupPolicy = () => useSafetyWrite("savePickupPolicy");
+export const useSaveAutonomyPolicy = () => useSafetyWrite("saveAutonomyPolicy");
+export const useRecordRtpClearance = () => useSafetyWrite("recordRtpClearance");
+export const useSendEmergencyBroadcast = () =>
+  useSafetyWrite("sendEmergencyBroadcast", ["events", "event", "coachToday", "family", "admin"]);
+export const useCloseEmergencyBroadcast = () => useSafetyWrite("closeEmergencyBroadcast");

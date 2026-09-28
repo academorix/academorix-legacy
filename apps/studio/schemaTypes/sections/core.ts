@@ -1,0 +1,230 @@
+/** Core sections — mirrors `apps/web/lib/marketing/content/schema/core.ts` field for field. */
+import { defineArrayMember, defineField } from "sanity";
+
+import {
+  bool,
+  ctaList,
+  defineSection,
+  iconField,
+  num,
+  objList,
+  pictogramField,
+  str,
+  strList,
+  text,
+  typed,
+  typedList,
+} from "../helpers";
+import { HERO_VISUALS, PATTERNS } from "../lists";
+
+const columns = num("columns", { list: [2, 3, 4] });
+
+export const hero = defineSection(
+  "hero",
+  "Hero",
+  [
+    text("body", { required: true }),
+    ctaList("ctas"),
+    strList("bullets"),
+    str("badge", { description: 'Shown above the headline, e.g. "Coming soon".' }),
+    pictogramField(),
+    str("pattern", { list: PATTERNS }),
+    str("visual", { list: HERO_VISUALS, description: "Which illustrative mockup to show." }),
+  ],
+  { requireTitle: true },
+);
+
+export const facts = defineSection("facts", "Facts strip", [
+  objList("items", "fact", [str("value", { required: true }), str("label", { required: true })], {
+    required: true,
+    preview: { select: { title: "value", subtitle: "label" } },
+  }),
+]);
+
+export const featureGrid = defineSection("featureGrid", "Feature grid", [
+  objList(
+    "items",
+    "featureItem",
+    [
+      str("title", { required: true }),
+      text("body", { required: true }),
+      iconField(),
+      pictogramField(),
+      str("badge"),
+      str("href"),
+    ],
+    { required: true },
+  ),
+  columns,
+  typed("link", "linkRef"),
+]);
+
+export const audienceGrid = defineSection("audienceGrid", "Audience grid", [
+  objList(
+    "items",
+    "audience",
+    [
+      str("who", { required: true }),
+      str("headline", { required: true }),
+      strList("points", { required: true }),
+      iconField("icon", { required: true }),
+      str("where", { required: true }),
+      str("href", { required: true }),
+    ],
+    { required: true, preview: { select: { title: "who", subtitle: "headline" } } },
+  ),
+]);
+
+export const faq = defineSection("faq", "FAQ", [
+  objList(
+    "items",
+    "faqItem",
+    [
+      str("q", { title: "Question", required: true }),
+      text("a", { title: "Answer", required: true }),
+    ],
+    {
+      required: true,
+      preview: { select: { title: "q", subtitle: "a" } },
+    },
+  ),
+  bool("structuredData", {
+    description: "Emit FAQPage JSON-LD for these questions (one per page).",
+  }),
+]);
+
+export const cta = defineSection(
+  "cta",
+  "Call to action",
+  [
+    text("body", { required: true }),
+    typed("primary", "ctaLink", { required: true }),
+    typed("secondary", "ctaLink"),
+  ],
+  { requireTitle: true },
+);
+
+export const prose = defineSection("prose", "Prose", [
+  objList(
+    "blocks",
+    "proseBlock",
+    [
+      str("heading"),
+      strList("paragraphs", { required: true, multiline: true }),
+      strList("bullets"),
+    ],
+    { required: true, preview: { select: { title: "heading" } } },
+  ),
+]);
+
+export const linkGrid = defineSection("linkGrid", "Link grid", [
+  objList(
+    "items",
+    "linkGridItem",
+    [
+      str("title", { required: true }),
+      text("body", { required: true }),
+      str("href", { required: true }),
+      str("badge"),
+      iconField(),
+      pictogramField(),
+    ],
+    { required: true },
+  ),
+  columns,
+]);
+
+export const comingSoon = defineSection(
+  "comingSoon",
+  "Coming soon",
+  [text("body", { required: true }), typedList("links", "linkRef")],
+  { requireTitle: true },
+);
+
+export const table = defineSection("table", "Table", [
+  str("caption", { required: true }),
+  strList("columns", { required: true }),
+  typedList("rows", "tableRow", { required: true }),
+  text("note"),
+]);
+
+export const stats = defineSection("stats", "Stats", [
+  objList("items", "stat", [str("value", { required: true }), str("label", { required: true })], {
+    required: true,
+    preview: { select: { title: "value", subtitle: "label" } },
+  }),
+  text("note", {
+    required: true,
+    description: 'Required honesty note, e.g. "Illustrative example — not a measured result."',
+  }),
+]);
+
+export const comparison = defineSection("comparison", "Comparison table", [
+  objList(
+    "columns",
+    "comparisonColumn",
+    [str("key", { required: true }), str("label", { required: true }), bool("highlight")],
+    { required: true, preview: { select: { title: "label", subtitle: "key" } } },
+  ),
+  objList(
+    "rows",
+    "comparisonRow",
+    [
+      str("feature", { required: true }),
+      defineField({
+        name: "values",
+        type: "array",
+        description: "One cell per column, in column order.",
+        of: [defineArrayMember({ type: "comparisonCell" })],
+        validation: (r) => r.required().min(1),
+      }),
+    ],
+    { required: true, preview: { select: { title: "feature" } } },
+  ),
+  text("note"),
+]);
+
+export const testimonials = defineSection("testimonials", "Testimonials", [
+  objList(
+    "items",
+    "testimonial",
+    [
+      text("quote", { required: true }),
+      str("name", { required: true }),
+      str("role", { required: true }),
+    ],
+    {
+      required: true,
+      description:
+        "Placeholder quotes must say so in name/role; real quotes need written permission.",
+      preview: { select: { title: "name", subtitle: "role" } },
+    },
+  ),
+  text("note"),
+]);
+
+export const pricingTeaser = defineSection("pricingTeaser", "Pricing teaser", [
+  typed("link", "linkRef", { required: true }),
+]);
+
+export const appShowcase = defineSection("appShowcase", "App showcase", [], {
+  description: "Coded phone showcase; only the heading is content.",
+});
+
+export const CORE_SECTIONS = [
+  hero,
+  facts,
+  featureGrid,
+  audienceGrid,
+  faq,
+  cta,
+  prose,
+  linkGrid,
+  comingSoon,
+  table,
+  stats,
+  comparison,
+  testimonials,
+  pricingTeaser,
+  appShowcase,
+];

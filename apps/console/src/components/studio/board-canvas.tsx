@@ -1,0 +1,970 @@
+import type { StudioPlayer } from "@academorix/api";
+import {
+  distance,
+  fitViewport,
+  markingPath,
+  screenToSurface,
+  selectInRect,
+  snapAngle,
+  snapPoint,
+  snapToGrid,
+  surface as surfaceOf,
+  surfaceToScreen,
+  zoomAt,
+  type ArrowType,
+  type BoardContent,
+  type BoardToken,
+  type EquipmentKind,
+  type Guide,
+  type Point,
+  type Viewport,
+} from "@academorix/domain";
+import type Konva from "konva";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  Arrow,
+  Circle,
+  Ellipse,
+  Group,
+  Layer,
+  Line,
+  Path,
+  Rect,
+  RegularPolygon,
+  Stage,
+  Text,
+  Transformer,
+} from "react-konva";
+
+import {
+  ARROW_PAINT,
+  EQUIPMENT_PAINT,
+  GROUND_PAINT,
+  RUNOFF,
+  STATUS_PAINT,
+  TOKEN_PAINT,
+  ZONE_PAINT,
+  tokenRadius,
+  wavyPoints,
+} from "./palette";
+
+export type Tool =
+  | "select"
+  | "pan"
+  | "player"
+  | "opponent"
+  | "ball"
+  | "coach"
+  | `arrow:${ArrowType}`
+  | "zone-rect"
+  | "zone-ellipse"
+  | "text"
+  | `equip:${EquipmentKind}`;
+
+export interface CanvasHandle {
+  /** PNG of the whole surface (selection hidden by the caller first). */
+  toDataURL(width?: number): string | null;
+  /** Browser client coordinates → surface metres (dnd-kit drops). Null when outside. */
+  clientToSurface(clientX: number, clientY: number): Point | null;
+  zoom(factor: number): void;
+  fit(): void;
+}
+
+export interface BoardCanvasProps {
+  content: BoardContent;
+  /** Where movable elements are drawn (keyframe / playback). */
+  positions: ReadonlyMap<string, Point>;
+  /** Arrows appearing after this keyframe are dimmed (editing) or hidden (playing). */
+  keyframe: number;
+  playing: boolean;
+  tool: Tool;
+  selection: readonly string[];
+  readOnly: boolean;
+  grid: number;
+  /** Snap targets (formation slots). */
+  anchors: readonly Point[];
+  squad: ReadonlyMap<string, StudioPlayer>;
+  panHeld: boolean;
+  onSelect(ids: string[], additive: boolean): void;
+  /** Drag in progress (`end` seals the undo step). */
+  onTranslate(ids: readonly string[], dx: number, dy: number, phase: "move" | "end"): void;
+  onPlace(tool: Tool, at: Point): void;
+  onArrow(
+    type: ArrowType,
+    points: number[],
+    fromTokenId: string | null,
+    toTokenId: string | null,
+  ): void;
+  onZone(shape: "rect" | "ellipse", rect: { x: number; y: number; w: number; h: number }): void;
+  onResizeZone(id: string, rect: { x: number; y: number; w: number; h: number }): void;
+}
+
+type Draft =
+  | { kind: "marquee"; from: Point; to: Point }
+  | { kind: "arrow"; type: ArrowType; from: Point; to: Point; fromTokenId: string | null }
+  | { kind: "zone"; shape: "rect" | "ellipse"; from: Point; to: Point }
+  | { kind: "pan"; startClient: Point; startView: Viewport };
+
+const initials = (label: string) =>
+  label
+    .split(/\s+/)
+    .map((w) => w[0] ?? "")
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+
+export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
+  function BoardCanvas(props, ref) {
+    const { content, positions, tool, selection, readOnly, grid, anchors, squad } = props;
+    const s = surfaceOf(content.surfaceId);
+    const vb = s.viewBox;
+    const r = tokenRadius(s.field.w);
+
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const stageRef = useRef<Konva.Stage>(null);
+    const trRef = useRef<Konva.Transformer>(null);
+    const [size, setSize] = useState({ w: 800, h: 520 });
+    const [view, setView] = useState<Viewport>(() => fitViewport(vb, 800, 520));
+    // Until the coach zooms or pans, the surface refits whenever the canvas resizes.
+    const manual = useRef(false);
+    const vbRef = useRef(vb);
+    vbRef.current = vb;
+    const [draft, setDraft] = useState<Draft | null>(null);
+    const [guides, setGuides] = useState<Guide[]>([]);
+    const drag = useRef<{ ids: string[]; last: Point } | null>(null);
+
+    // Keep the stage sized to its container; refit when the surface changes.
+    useEffect(() => {
+      const el = wrapRef.current;
+      if (!el) return;
+      const ro = new ResizeObserver(([entry]) => {
+        if (!entry) return;
+        const w = Math.max(200, Math.floor(entry.contentRect.width));
+        const h = Math.max(200, Math.floor(entry.contentRect.height));
+        setSize({ w, h });
+        if (!manual.current) setView(fitViewport(vbRef.current, w, h));
+      });
+      ro.observe(el);
+      return () => ro.disconnect();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+    useEffect(() => {
+      manual.current = false;
+      setView(fitViewport(vb, size.w, size.h));
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [content.surfaceId]);
+
+    const fit = useCallback(() => {
+      manual.current = false;
+      setView(fitViewport(vb, size.w, size.h));
+    }, [vb, size]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        toDataURL(width = 1600) {
+          const stage = stageRef.current;
+          if (!stage) return null;
+          const tl = surfaceToScreen(view, { x: vb.x, y: vb.y });
+          const w = vb.w * view.scale;
+          const h = vb.h * view.scale;
+          return stage.toDataURL({
+            x: tl.x,
+            y: tl.y,
+            width: w,
+            height: h,
+            pixelRatio: width / w,
+            mimeType: "image/png",
+          });
+        },
+        clientToSurface(clientX, clientY) {
+          const box = wrapRef.current?.getBoundingClientRect();
+          if (!box) return null;
+          if (
+            clientX < box.left ||
+            clientX > box.right ||
+            clientY < box.top ||
+            clientY > box.bottom
+          )
+            return null;
+          return screenToSurface(view, { x: clientX - box.left, y: clientY - box.top });
+        },
+        zoom(factor) {
+          manual.current = true;
+          setView((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, factor));
+        },
+        fit,
+      }),
+      [view, vb, size, fit],
+    );
+
+    // Transformer follows a single selected zone.
+    useEffect(() => {
+      const tr = trRef.current;
+      const stage = stageRef.current;
+      if (!tr || !stage) return;
+      const one =
+        selection.length === 1 ? content.zones.find((z) => z.id === selection[0]) : undefined;
+      const node = one && !readOnly ? stage.findOne(`#${one.id}`) : undefined;
+      tr.nodes(node ? [node] : []);
+      tr.getLayer()?.batchDraw();
+    }, [selection, content.zones, readOnly]);
+
+    const hidden = useMemo(
+      () => new Set(content.layers.filter((l) => !l.visible).map((l) => l.id)),
+      [content.layers],
+    );
+    const locked = useMemo(
+      () => new Set(content.layers.filter((l) => l.locked).map((l) => l.id)),
+      [content.layers],
+    );
+    const selected = useMemo(() => new Set(selection), [selection]);
+    const pos = (id: string, p: Point) => positions.get(id) ?? p;
+
+    const pointer = (): Point | null => {
+      const p = stageRef.current?.getPointerPosition();
+      return p ? screenToSurface(view, p) : null;
+    };
+    const tokenAt = (p: Point): BoardToken | null => {
+      let best: BoardToken | null = null;
+      let bestD = r * 1.3;
+      for (const t of content.tokens) {
+        if (hidden.has(t.layerId)) continue;
+        const d = distance(p, pos(t.id, t));
+        if (d <= bestD) {
+          best = t;
+          bestD = d;
+        }
+      }
+      return best;
+    };
+
+    const panning = tool === "pan" || props.panHeld;
+
+    // --- stage pointer handling ------------------------------------------------------------
+    const onDown = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      const p = pointer();
+      if (!p) return;
+      const evt = e.evt as MouseEvent;
+      if (panning || evt.button === 1) {
+        setDraft({
+          kind: "pan",
+          startClient: { x: evt.clientX ?? 0, y: evt.clientY ?? 0 },
+          startView: view,
+        });
+        return;
+      }
+      if (readOnly) return;
+      const onEmpty = e.target === e.target.getStage() || e.target.name() === "ground";
+      if (tool === "select") {
+        if (onEmpty) {
+          if (!evt.shiftKey) props.onSelect([], false);
+          setDraft({ kind: "marquee", from: p, to: p });
+        }
+        return;
+      }
+      if (tool.startsWith("arrow:")) {
+        const from = tokenAt(p);
+        const start = from ? pos(from.id, from) : snapToGrid(p, grid);
+        setDraft({
+          kind: "arrow",
+          type: tool.slice(6) as ArrowType,
+          from: start,
+          to: start,
+          fromTokenId: from?.id ?? null,
+        });
+        return;
+      }
+      if (tool === "zone-rect" || tool === "zone-ellipse") {
+        const at = snapToGrid(p, grid);
+        setDraft({
+          kind: "zone",
+          shape: tool === "zone-rect" ? "rect" : "ellipse",
+          from: at,
+          to: at,
+        });
+        return;
+      }
+      // Place tools: players, ball, coach, equipment, text.
+      props.onPlace(
+        tool,
+        snapPoint(p, {
+          grid,
+          anchors: tool === "player" ? anchors : undefined,
+          anchorThreshold: r * 1.5,
+        }).point,
+      );
+    };
+
+    const onMove = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if (!draft) return;
+      const evt = e.evt as MouseEvent;
+      if (draft.kind === "pan") {
+        manual.current = true;
+        setView({
+          ...draft.startView,
+          x: draft.startView.x + (evt.clientX - draft.startClient.x),
+          y: draft.startView.y + (evt.clientY - draft.startClient.y),
+        });
+        return;
+      }
+      const p = pointer();
+      if (!p) return;
+      if (draft.kind === "arrow") {
+        const target = tokenAt(p);
+        let to =
+          target && target.id !== draft.fromTokenId ? pos(target.id, target) : snapToGrid(p, grid);
+        if (evt.shiftKey) to = snapAngle(draft.from, to, 15);
+        setDraft({ ...draft, to });
+      } else if (draft.kind === "zone") setDraft({ ...draft, to: snapToGrid(p, grid) });
+      else setDraft({ ...draft, to: p });
+    };
+
+    const onUp = (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if (!draft) return;
+      const evt = e.evt as MouseEvent;
+      setDraft(null);
+      if (draft.kind === "marquee") {
+        if (distance(draft.from, draft.to) < 0.3) return;
+        const items = [
+          ...content.tokens
+            .filter((t) => !hidden.has(t.layerId) && !locked.has(t.layerId))
+            .map((t) => ({ id: t.id, ...pos(t.id, t) })),
+          ...content.equipment
+            .filter((x) => !hidden.has(x.layerId) && !locked.has(x.layerId))
+            .map((x) => ({ id: x.id, ...pos(x.id, x) })),
+          ...content.notes
+            .filter((x) => !hidden.has(x.layerId) && !locked.has(x.layerId))
+            .map((x) => ({ id: x.id, x: x.x, y: x.y })),
+          ...content.zones
+            .filter((x) => !hidden.has(x.layerId) && !locked.has(x.layerId))
+            .map((x) => ({ id: x.id, x: x.x + x.w / 2, y: x.y + x.h / 2 })),
+          ...content.arrows
+            .filter((x) => !hidden.has(x.layerId) && !locked.has(x.layerId))
+            .map((x) => ({ id: x.id, x: x.points[0]!, y: x.points[1]! })),
+        ];
+        props.onSelect(selectInRect(items, draft.from, draft.to), evt.shiftKey);
+      } else if (draft.kind === "arrow") {
+        if (distance(draft.from, draft.to) < 0.5) return;
+        const target = tokenAt(draft.to);
+        props.onArrow(
+          draft.type,
+          [draft.from.x, draft.from.y, draft.to.x, draft.to.y].map(
+            (v) => Math.round(v * 100) / 100,
+          ),
+          draft.fromTokenId,
+          target && target.id !== draft.fromTokenId ? target.id : null,
+        );
+      } else if (draft.kind === "zone") {
+        const x = Math.min(draft.from.x, draft.to.x);
+        const y = Math.min(draft.from.y, draft.to.y);
+        const w = Math.abs(draft.from.x - draft.to.x);
+        const h = Math.abs(draft.from.y - draft.to.y);
+        if (w > 0.5 && h > 0.5) props.onZone(draft.shape, { x, y, w, h });
+      }
+    };
+
+    const onWheel = (e: Konva.KonvaEventObject<WheelEvent>) => {
+      e.evt.preventDefault();
+      const p = stageRef.current?.getPointerPosition();
+      if (!p) return;
+      const factor = Math.exp(-e.evt.deltaY * (e.evt.ctrlKey ? 0.01 : 0.0015));
+      manual.current = true;
+      setView((v) => zoomAt(v, p, factor, 0.5, 400));
+    };
+
+    // --- element dragging with snapping ----------------------------------------------------
+    const canDrag = (layerId: string) =>
+      !readOnly && !locked.has(layerId) && tool === "select" && !panning;
+
+    const startDrag = (id: string, at: Point, evt: MouseEvent) => {
+      const ids = selected.has(id) ? [...selection] : [id];
+      if (!selected.has(id)) props.onSelect([id], evt.shiftKey);
+      drag.current = { ids, last: at };
+    };
+    const moveDrag = (node: Konva.Node, snapTokens: boolean) => {
+      const d = drag.current;
+      if (!d) return;
+      const raw = { x: node.x(), y: node.y() };
+      const others = content.tokens
+        .filter((t) => !d.ids.includes(t.id) && !hidden.has(t.layerId))
+        .map((t) => pos(t.id, t));
+      const res = snapPoint(raw, {
+        grid,
+        anchors: snapTokens ? anchors : undefined,
+        anchorThreshold: r * 1.2,
+        align: snapTokens ? others : undefined,
+        alignThreshold: r * 0.5,
+        bounds: vb,
+      });
+      node.position(res.point);
+      setGuides(res.guides);
+      const dx = res.point.x - d.last.x;
+      const dy = res.point.y - d.last.y;
+      if (dx || dy) {
+        props.onTranslate(d.ids, dx, dy, "move");
+        d.last = res.point;
+      }
+    };
+    const endDrag = () => {
+      if (drag.current) props.onTranslate(drag.current.ids, 0, 0, "end");
+      drag.current = null;
+      setGuides([]);
+    };
+
+    const click = (id: string) => (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      if (tool !== "select" || panning) return;
+      e.cancelBubble = true;
+      const shift = (e.evt as MouseEvent).shiftKey;
+      // Pressing an already-selected element keeps the group, so a multi-select drags together.
+      if (!shift && selected.has(id)) return;
+      props.onSelect([id], shift);
+    };
+
+    const ground = GROUND_PAINT[s.ground];
+    const lineWidth = Math.max(0.08, 1.4 / view.scale);
+    const selColor = "#5ab0ff";
+
+    // --- layer contents in layer order ------------------------------------------------------
+    const renderLayer = (layerId: string) => {
+      if (hidden.has(layerId)) return null;
+      const lk = locked.has(layerId);
+      return (
+        <Group key={layerId} listening={!lk}>
+          {content.zones
+            .filter((z) => z.layerId === layerId)
+            .map((z) => {
+              const common = {
+                id: z.id,
+                fill: ZONE_PAINT[z.tone],
+                opacity: 0.28,
+                stroke: selected.has(z.id) ? selColor : ZONE_PAINT[z.tone],
+                strokeWidth: selected.has(z.id) ? lineWidth * 2 : lineWidth,
+                strokeScaleEnabled: false,
+                draggable: canDrag(z.layerId),
+                onMouseDown: click(z.id),
+                onTap: click(z.id),
+                onDragStart: (e: Konva.KonvaEventObject<DragEvent>) =>
+                  startDrag(z.id, { x: z.x, y: z.y }, e.evt),
+                onDragMove: (e: Konva.KonvaEventObject<DragEvent>) => moveDrag(e.target, false),
+                onDragEnd: endDrag,
+                onTransformEnd: (e: Konva.KonvaEventObject<Event>) => {
+                  const n = e.target;
+                  const w = Math.max(0.5, z.w * n.scaleX());
+                  const h = Math.max(0.5, z.h * n.scaleY());
+                  n.scale({ x: 1, y: 1 });
+                  const x = z.shape === "rect" ? n.x() : n.x() - w / 2;
+                  const y = z.shape === "rect" ? n.y() : n.y() - h / 2;
+                  props.onResizeZone(z.id, { x, y, w, h });
+                },
+              };
+              return z.shape === "rect" ? (
+                <Rect key={z.id} {...common} height={z.h} width={z.w} x={z.x} y={z.y} />
+              ) : (
+                <Ellipse
+                  key={z.id}
+                  {...common}
+                  radiusX={z.w / 2}
+                  radiusY={z.h / 2}
+                  x={z.x + z.w / 2}
+                  y={z.y + z.h / 2}
+                  onDragStart={(e) =>
+                    startDrag(z.id, { x: z.x + z.w / 2, y: z.y + z.h / 2 }, e.evt)
+                  }
+                />
+              );
+            })}
+          {content.zones
+            .filter((z) => z.layerId === layerId && z.label)
+            .map((z) => (
+              <Text
+                key={`${z.id}-label`}
+                fill="#ffffff"
+                fontFamily="Barlow, sans-serif"
+                fontSize={r * 0.75}
+                fontStyle="600"
+                listening={false}
+                text={z.label ?? ""}
+                x={z.x + 0.3}
+                y={z.y + 0.3}
+              />
+            ))}
+          {content.equipment
+            .filter((x) => x.layerId === layerId)
+            .map((x) => {
+              const p = pos(x.id, x);
+              const c = EQUIPMENT_PAINT[x.kind];
+              const sel = selected.has(x.id);
+              return (
+                <Group
+                  key={x.id}
+                  draggable={canDrag(x.layerId)}
+                  rotation={x.rotation}
+                  x={p.x}
+                  y={p.y}
+                  onDragEnd={endDrag}
+                  onDragMove={(e) => moveDrag(e.target, false)}
+                  onDragStart={(e) => startDrag(x.id, p, e.evt)}
+                  onMouseDown={click(x.id)}
+                  onTap={click(x.id)}
+                >
+                  {x.kind === "goal" || x.kind === "mini_goal" ? (
+                    <Rect
+                      height={x.kind === "goal" ? 3 : 1.6}
+                      offsetX={0.4}
+                      offsetY={x.kind === "goal" ? 1.5 : 0.8}
+                      stroke={sel ? selColor : c}
+                      strokeWidth={0.2}
+                      width={0.8}
+                    />
+                  ) : x.kind === "ladder" ? (
+                    <Rect
+                      height={0.7}
+                      offsetX={1.5}
+                      offsetY={0.35}
+                      stroke={sel ? selColor : c}
+                      strokeWidth={0.12}
+                      width={3}
+                    />
+                  ) : x.kind === "pole" || x.kind === "mannequin" ? (
+                    <Rect
+                      cornerRadius={0.2}
+                      fill={c}
+                      height={r * 1.4}
+                      offsetX={r * 0.25}
+                      offsetY={r * 0.7}
+                      stroke={sel ? selColor : "#1a1a1a"}
+                      strokeWidth={0.06}
+                      width={r * 0.5}
+                    />
+                  ) : x.kind === "ball" ? (
+                    <Circle
+                      fill={c}
+                      radius={r * 0.4}
+                      stroke={sel ? selColor : "#1a1a1a"}
+                      strokeWidth={0.06}
+                    />
+                  ) : x.kind === "disc" ? (
+                    <Circle
+                      fill={c}
+                      radius={r * 0.35}
+                      stroke={sel ? selColor : "#1a1a1a"}
+                      strokeWidth={0.05}
+                    />
+                  ) : (
+                    <RegularPolygon
+                      fill={c}
+                      radius={r * 0.6}
+                      sides={3}
+                      stroke={sel ? selColor : "#1a1a1a"}
+                      strokeWidth={0.06}
+                    />
+                  )}
+                </Group>
+              );
+            })}
+          {content.arrows
+            .filter((a) => a.layerId === layerId)
+            .map((a) => {
+              const future = a.appearsAt > props.keyframe;
+              if (future && props.playing) return null;
+              const paint = ARROW_PAINT[a.type];
+              const pts = a.type === "dribble" ? wavyPoints(a.points, 0.35, 1.2) : [...a.points];
+              const sel = selected.has(a.id);
+              return (
+                <Group
+                  key={a.id}
+                  draggable={canDrag(a.layerId)}
+                  opacity={future ? 0.35 : 1}
+                  onDragEnd={(e) => {
+                    const dx = e.target.x();
+                    const dy = e.target.y();
+                    e.target.position({ x: 0, y: 0 });
+                    if (dx || dy) {
+                      props.onTranslate([a.id], dx, dy, "move");
+                      props.onTranslate([a.id], 0, 0, "end");
+                    }
+                  }}
+                  onMouseDown={click(a.id)}
+                  onTap={click(a.id)}
+                >
+                  <Arrow
+                    dash={paint.dash ?? undefined}
+                    fill={sel ? selColor : paint.color}
+                    hitStrokeWidth={1.2}
+                    lineCap="round"
+                    lineJoin="round"
+                    pointerLength={0.9}
+                    pointerWidth={0.8}
+                    points={pts}
+                    stroke={sel ? selColor : paint.color}
+                    strokeWidth={paint.width}
+                  />
+                  {a.label ? (
+                    <Text
+                      fill="#ffffff"
+                      fontFamily="Barlow, sans-serif"
+                      fontSize={r * 0.7}
+                      fontStyle="600"
+                      listening={false}
+                      text={a.label}
+                      x={(a.points[0]! + a.points[a.points.length - 2]!) / 2 + 0.3}
+                      y={(a.points[1]! + a.points[a.points.length - 1]!) / 2 - r}
+                    />
+                  ) : null}
+                </Group>
+              );
+            })}
+          {content.tokens
+            .filter((t) => t.layerId === layerId)
+            .map((t) => {
+              const p = pos(t.id, t);
+              const paint = TOKEN_PAINT[t.kind];
+              const sel = selected.has(t.id);
+              const who = t.athleteId ? squad.get(t.athleteId) : undefined;
+              const rr = t.kind === "ball" ? r * 0.45 : r;
+              const text = t.number !== null ? String(t.number) : initials(t.label || t.role || "");
+              const status =
+                who?.availability === "unavailable" || who?.eligibility === "ineligible"
+                  ? STATUS_PAINT.unavailable
+                  : who?.availability === "doubtful" || who?.eligibility === "action_needed"
+                    ? STATUS_PAINT.doubtful
+                    : null;
+              return (
+                <Group
+                  key={t.id}
+                  draggable={canDrag(t.layerId)}
+                  x={p.x}
+                  y={p.y}
+                  onDragEnd={endDrag}
+                  onDragMove={(e) => moveDrag(e.target, t.kind !== "ball")}
+                  onDragStart={(e) => startDrag(t.id, p, e.evt)}
+                  onMouseDown={click(t.id)}
+                  onTap={click(t.id)}
+                >
+                  {sel ? (
+                    <Circle
+                      dash={[0.3, 0.2]}
+                      radius={rr * 1.45}
+                      stroke={selColor}
+                      strokeWidth={0.14}
+                    />
+                  ) : null}
+                  {status ? (
+                    <Circle
+                      dash={[0.35, 0.18]}
+                      radius={rr * 1.22}
+                      stroke={status}
+                      strokeWidth={0.16}
+                    />
+                  ) : null}
+                  <Circle
+                    fill={paint.fill}
+                    radius={rr}
+                    shadowBlur={0.4}
+                    shadowColor="#000"
+                    shadowOpacity={0.35}
+                    stroke={paint.stroke}
+                    strokeWidth={0.07}
+                  />
+                  {t.kind !== "ball" && text ? (
+                    <Text
+                      align="center"
+                      fill={paint.text}
+                      fontFamily="Barlow Condensed, Barlow, sans-serif"
+                      fontSize={rr * 0.95}
+                      fontStyle="800"
+                      height={rr * 2}
+                      listening={false}
+                      offsetX={rr}
+                      offsetY={rr}
+                      text={text}
+                      verticalAlign="middle"
+                      width={rr * 2}
+                    />
+                  ) : null}
+                  {t.kind !== "ball" && t.label ? (
+                    <Text
+                      align="center"
+                      fill="#ffffff"
+                      fontFamily="Barlow, sans-serif"
+                      fontSize={rr * 0.62}
+                      fontStyle="600"
+                      listening={false}
+                      offsetX={rr * 3}
+                      shadowBlur={0.3}
+                      shadowColor="#000"
+                      shadowOpacity={0.9}
+                      text={t.label}
+                      width={rr * 6}
+                      y={rr * 1.25}
+                    />
+                  ) : null}
+                  {status ? (
+                    <Group listening={false} x={rr * 0.8} y={-rr * 0.8}>
+                      <Circle
+                        fill={status}
+                        radius={rr * 0.42}
+                        stroke="#141612"
+                        strokeWidth={0.05}
+                      />
+                      <Text
+                        align="center"
+                        fill="#141612"
+                        fontSize={rr * 0.6}
+                        fontStyle="800"
+                        height={rr * 0.84}
+                        offsetX={rr * 0.42}
+                        offsetY={rr * 0.42}
+                        text="!"
+                        verticalAlign="middle"
+                        width={rr * 0.84}
+                      />
+                    </Group>
+                  ) : null}
+                  {who?.rsvp === "confirmed" || who?.rsvp === "pending" ? (
+                    <Circle
+                      fill={
+                        who.rsvp === "confirmed"
+                          ? STATUS_PAINT.rsvpConfirmed
+                          : STATUS_PAINT.rsvpPending
+                      }
+                      listening={false}
+                      radius={rr * 0.26}
+                      stroke="#141612"
+                      strokeWidth={0.04}
+                      x={-rr * 0.85}
+                      y={-rr * 0.8}
+                    />
+                  ) : null}
+                </Group>
+              );
+            })}
+          {content.notes
+            .filter((n) => n.layerId === layerId)
+            .map((n) => {
+              const sel = selected.has(n.id);
+              return (
+                <Group
+                  key={n.id}
+                  draggable={canDrag(n.layerId)}
+                  x={n.x}
+                  y={n.y}
+                  onDragEnd={endDrag}
+                  onDragMove={(e) => moveDrag(e.target, false)}
+                  onDragStart={(e) => startDrag(n.id, n, e.evt)}
+                  onMouseDown={click(n.id)}
+                  onTap={click(n.id)}
+                >
+                  <Text
+                    fill="#ffffff"
+                    fontFamily="Barlow, sans-serif"
+                    fontSize={r * 0.8}
+                    fontStyle="600"
+                    padding={0.2}
+                    shadowBlur={0.3}
+                    shadowColor="#000"
+                    shadowOpacity={0.9}
+                    text={n.text}
+                    textDecoration={sel ? "underline" : ""}
+                  />
+                </Group>
+              );
+            })}
+        </Group>
+      );
+    };
+
+    const cursor = panning
+      ? draft?.kind === "pan"
+        ? "grabbing"
+        : "grab"
+      : tool === "select"
+        ? "default"
+        : "crosshair";
+
+    return (
+      <div
+        ref={wrapRef}
+        aria-label="Board canvas. Use the toolbar or keyboard shortcuts to add and move elements."
+        className="absolute inset-0 overflow-hidden rounded-xl bg-[#1d3b2a] select-none"
+        role="application"
+        style={{ cursor }}
+      >
+        <Stage
+          ref={stageRef}
+          height={size.h}
+          width={size.w}
+          onMouseDown={onDown}
+          onMouseLeave={() => draft?.kind === "pan" && setDraft(null)}
+          onMouseMove={onMove}
+          onMouseUp={onUp}
+          onTouchEnd={onUp}
+          onTouchMove={onMove}
+          onTouchStart={onDown}
+          onWheel={onWheel}
+        >
+          <Layer>
+            <Group scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y}>
+              <Rect
+                fill={RUNOFF[s.ground]}
+                height={vb.h}
+                name="ground"
+                width={vb.w}
+                x={vb.x}
+                y={vb.y}
+              />
+              <Rect
+                fill={ground.fill}
+                height={s.field.h}
+                name="ground"
+                width={s.field.w}
+                x={s.field.x}
+                y={s.field.y}
+              />
+              {s.ground === "grass"
+                ? Array.from({ length: 10 }, (_, i) =>
+                    i % 2 ? (
+                      <Rect
+                        key={i}
+                        fill={ground.stripe}
+                        height={s.field.h}
+                        listening={false}
+                        width={s.field.w / 10}
+                        x={s.field.x + (i * s.field.w) / 10}
+                        y={s.field.y}
+                      />
+                    ) : null,
+                  )
+                : null}
+              {s.markings.map((m, i) => (
+                <Path
+                  key={i}
+                  dash={m.dashed ? [0.6, 0.5] : undefined}
+                  data={markingPath(m)}
+                  fill={"fill" in m && m.fill ? ground.line : undefined}
+                  listening={false}
+                  stroke={ground.line}
+                  strokeWidth={0.12}
+                />
+              ))}
+              {drag.current && anchors.length
+                ? anchors.map((a, i) => (
+                    <Circle
+                      key={i}
+                      dash={[0.25, 0.25]}
+                      listening={false}
+                      radius={r * 1.1}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth={0.08}
+                      x={a.x}
+                      y={a.y}
+                    />
+                  ))
+                : null}
+            </Group>
+          </Layer>
+          <Layer>
+            <Group scaleX={view.scale} scaleY={view.scale} x={view.x} y={view.y}>
+              {content.layers.map((l) => renderLayer(l.id))}
+              {guides.map((g, i) =>
+                g.axis === "x" ? (
+                  <Line
+                    key={i}
+                    dash={[0.4, 0.3]}
+                    listening={false}
+                    points={[g.value, vb.y, g.value, vb.y + vb.h]}
+                    stroke="#5ab0ff"
+                    strokeWidth={0.08}
+                  />
+                ) : (
+                  <Line
+                    key={i}
+                    dash={[0.4, 0.3]}
+                    listening={false}
+                    points={[vb.x, g.value, vb.x + vb.w, g.value]}
+                    stroke="#5ab0ff"
+                    strokeWidth={0.08}
+                  />
+                ),
+              )}
+              {draft?.kind === "marquee" ? (
+                <Rect
+                  dash={[0.3, 0.2]}
+                  fill="rgba(90,176,255,0.12)"
+                  height={draft.to.y - draft.from.y}
+                  listening={false}
+                  stroke="#5ab0ff"
+                  strokeWidth={0.08}
+                  width={draft.to.x - draft.from.x}
+                  x={draft.from.x}
+                  y={draft.from.y}
+                />
+              ) : null}
+              {draft?.kind === "arrow" ? (
+                <Arrow
+                  dash={ARROW_PAINT[draft.type].dash ?? undefined}
+                  fill={ARROW_PAINT[draft.type].color}
+                  listening={false}
+                  opacity={0.8}
+                  pointerLength={0.9}
+                  pointerWidth={0.8}
+                  points={
+                    draft.type === "dribble"
+                      ? wavyPoints([draft.from.x, draft.from.y, draft.to.x, draft.to.y], 0.35, 1.2)
+                      : [draft.from.x, draft.from.y, draft.to.x, draft.to.y]
+                  }
+                  stroke={ARROW_PAINT[draft.type].color}
+                  strokeWidth={ARROW_PAINT[draft.type].width}
+                />
+              ) : null}
+              {draft?.kind === "zone" ? (
+                draft.shape === "rect" ? (
+                  <Rect
+                    dash={[0.3, 0.2]}
+                    fill="rgba(198,244,50,0.2)"
+                    height={draft.to.y - draft.from.y}
+                    listening={false}
+                    stroke="#c6f432"
+                    strokeWidth={0.1}
+                    width={draft.to.x - draft.from.x}
+                    x={draft.from.x}
+                    y={draft.from.y}
+                  />
+                ) : (
+                  <Ellipse
+                    dash={[0.3, 0.2]}
+                    fill="rgba(198,244,50,0.2)"
+                    listening={false}
+                    radiusX={Math.abs(draft.to.x - draft.from.x) / 2}
+                    radiusY={Math.abs(draft.to.y - draft.from.y) / 2}
+                    stroke="#c6f432"
+                    strokeWidth={0.1}
+                    x={(draft.from.x + draft.to.x) / 2}
+                    y={(draft.from.y + draft.to.y) / 2}
+                  />
+                )
+              ) : null}
+            </Group>
+            <Transformer
+              ref={trRef}
+              ignoreStroke
+              rotateEnabled={false}
+              anchorSize={8}
+              borderStroke="#5ab0ff"
+              anchorStroke="#5ab0ff"
+            />
+          </Layer>
+        </Stage>
+      </div>
+    );
+  },
+);

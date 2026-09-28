@@ -1,0 +1,229 @@
+import { isApiError, type WearableSessionDetail } from "@academorix/api";
+import { useEptsTimeline, useFetchEpts, useQuoteEpts } from "@academorix/api/react";
+import { formatMoney, type Id, type ProviderTier } from "@academorix/domain";
+import { CircleInfo, TriangleExclamation } from "@gravity-ui/icons";
+import { Spinner, toast } from "@heroui/react";
+import { useEffect, useRef } from "react";
+
+import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import { formatDate, formatTime } from "../format";
+import { ErrorNote, RowsSkeleton } from "../ui";
+import { PhasesTimeline, SpeedBands } from "./charts";
+import { formatSpeed } from "./units";
+
+/*
+ * EPTS — Footbar's paid per-match timeline. The flow: the session drawer's one primary
+ * action opens a cost confirmation (sm) → a fresh quote (price + confirmation token) →
+ * confirm → fetchEpts with that token → Footbar answers "preparing" (503 + Retry-After)
+ * → useEptsTimeline polls until "ready" → aggregates render here. The raw stream is
+ * never stored; only the aggregates below.
+ */
+
+export const TIER_LABEL: Record<ProviderTier, string> = {
+  discovery: "Discovery",
+  starter: "Starter",
+  traction: "Traction",
+};
+
+const errorMessage = (e: unknown, fallback: string) => (isApiError(e) ? e.message : fallback);
+
+/** The EPTS block inside the session drawer: state of the timeline, or why it can't be fetched. */
+export function EptsSection({ session }: { session: WearableSessionDetail }) {
+  const q = useEptsTimeline(session.id);
+  const t = q.data ?? null;
+
+  return (
+    <DrawerSection title="Match timeline (EPTS)">
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : q.isPending ? (
+        <RowsSkeleton label="Loading match timeline" rows={2} />
+      ) : !t ? (
+        <p className="type-small text-muted">
+          {session.canFetchEpts
+            ? "Not fetched. Footbar charges per match for the full timeline (speed bands, accelerations, shots, game phases) — the cost is shown before anything is billed."
+            : (session.eptsBlockedReason ?? "The match timeline isn't available for this session.")}
+        </p>
+      ) : t.status === "preparing" ? (
+        <div
+          aria-live="polite"
+          className="flex items-center gap-3 rounded-md bg-surface-secondary p-3 text-sm"
+          role="status"
+        >
+          <Spinner size="sm" />
+          <span>
+            Footbar is preparing the timeline…
+            <span className="block text-muted">
+              Checking again in {t.retryAfterS ?? 3} s · requested by {t.requestedBy} at{" "}
+              {formatTime(t.requestedAt)}
+            </span>
+          </span>
+        </div>
+      ) : t.summary ? (
+        <div className="space-y-5">
+          <p className="type-small text-muted tabular-nums">
+            Fetched by {t.requestedBy} on {formatDate(t.requestedAt)} · {formatMoney(t.cost)} billed
+            to the academy
+          </p>
+          <DrawerFacts
+            items={[
+              {
+                label: "Top speed",
+                value: <span className="tabular-nums">{formatSpeed(t.summary.maxSpeedMps)}</span>,
+              },
+              {
+                label: "High accelerations",
+                value: <span className="tabular-nums">{t.summary.highAccCount}</span>,
+              },
+              {
+                label: "High decelerations",
+                value: <span className="tabular-nums">{t.summary.highDecCount}</span>,
+              },
+              {
+                label: "Shots",
+                value: <span className="tabular-nums">{t.summary.shots.length}</span>,
+              },
+            ]}
+          />
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">Time in speed bands</h4>
+            <SpeedBands bands={t.summary.speedBands} />
+          </div>
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">Game phases</h4>
+            <PhasesTimeline
+              endsAt={session.endsAt}
+              phases={t.summary.phases}
+              shots={t.summary.shots}
+              startsAt={session.startsAt}
+            />
+          </div>
+          {t.summary.shots.length ? (
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold">Shots</h4>
+              <ol className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm tabular-nums sm:grid-cols-3">
+                {t.summary.shots.map((s, i) => (
+                  <li key={`${s.at}-${i}`} className="flex justify-between gap-3">
+                    <span className="text-muted">
+                      {Math.round((Date.parse(s.at) - Date.parse(session.startsAt)) / 60_000)}′
+                    </span>
+                    <span className="font-medium">{formatSpeed(s.speedMps)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <p className="type-small text-muted">The timeline is ready but carried no aggregates.</p>
+      )}
+    </DrawerSection>
+  );
+}
+
+/**
+ * Cost confirmation (sm). A fresh quote every time it opens; confirming passes the
+ * quote's token to fetchEpts (the server refuses a fetch without one).
+ */
+export function EptsCostDrawer({
+  sessionId,
+  sessionTitle,
+  isOpen,
+  onOpenChange,
+}: {
+  sessionId: Id<"wearableSession">;
+  sessionTitle: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const quote = useQuoteEpts();
+  const fetchEpts = useFetchEpts();
+  // One idempotency key per confirmation, reused on a retry of the same intent.
+  const intent = useRef<string | null>(null);
+  const { mutate: requestQuote, reset: resetQuote } = quote;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    intent.current = null;
+    resetQuote();
+    requestQuote(sessionId);
+  }, [isOpen, sessionId, requestQuote, resetQuote]);
+
+  const q = quote.data;
+  const price = q ? formatMoney(q.price) : null;
+
+  const confirm = async () => {
+    if (!q) return;
+    intent.current ??= crypto.randomUUID();
+    try {
+      await fetchEpts.mutateAsync({
+        wearableSessionId: sessionId,
+        confirmationToken: q.confirmationToken,
+        idempotencyKey: intent.current,
+      });
+      toast.success("Timeline requested — Footbar is preparing it");
+      onOpenChange(false);
+    } catch (e) {
+      toast.danger(errorMessage(e, "Couldn't request the timeline"));
+    }
+  };
+
+  return (
+    <OverlaySheet
+      ariaLabel="Confirm timeline cost"
+      isOpen={isOpen}
+      size="sm"
+      onOpenChange={onOpenChange}
+    >
+      <ResourceDrawer
+        primary={{
+          label: price ? `Fetch for ${price}` : "Fetch timeline",
+          onPress: () => void confirm(),
+          isDisabled: !q,
+          isPending: fetchEpts.isPending,
+        }}
+        subtitle={sessionTitle}
+        title="Fetch match timeline"
+      >
+        {quote.isError ? (
+          <ErrorNote error={quote.error} onRetry={() => requestQuote(sessionId)} />
+        ) : !q ? (
+          <RowsSkeleton label="Getting the price" rows={2} />
+        ) : (
+          <div className="space-y-4">
+            <div className="rounded-md bg-surface-secondary p-4">
+              <p className="type-label text-muted">Cost</p>
+              <p className="mt-1 text-2xl font-semibold tabular-nums">{price}</p>
+              <p className="type-small mt-1 text-muted">
+                {price} for this match, billed to the academy
+                {q.units > 1 ? ` (${q.units} units)` : ""}.
+              </p>
+            </div>
+            {q.alreadyFetched ? (
+              <p className="flex items-start gap-2 text-sm text-warning" role="alert">
+                <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  <strong>Already fetched.</strong> Fetching again bills again.
+                </span>
+              </p>
+            ) : null}
+            <DrawerFacts
+              items={[
+                { label: "Footbar tier", value: TIER_LABEL[q.tier] },
+                {
+                  label: "Quote valid until",
+                  value: <span className="tabular-nums">{formatTime(q.expiresAt)}</span>,
+                },
+              ]}
+            />
+            <p className="type-small flex items-start gap-2 text-muted">
+              <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0" />
+              Footbar prepares the timeline after you confirm; it usually takes a few seconds. Only
+              aggregates are kept — never the raw position stream.
+            </p>
+          </div>
+        )}
+      </ResourceDrawer>
+    </OverlaySheet>
+  );
+}

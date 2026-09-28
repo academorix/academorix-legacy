@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  canTransitionRsvp,
+  formatMoney,
+  isWithin,
+  money,
+  overallRating,
+  parseId,
+  sport,
+  SPORTS,
+  summarizeRsvps,
+  terminology,
+  ageOn,
+  addMoney,
+} from "./index";
+
+describe("sport registry", () => {
+  it("every sport has complete terminology and a non-empty attribute set", () => {
+    for (const cfg of Object.values(SPORTS)) {
+      for (const [term, value] of Object.entries(cfg.terminology))
+        expect(value, `${cfg.key}.${term}`).toBeTruthy();
+      expect(cfg.attributeSet.attributes.length).toBeGreaterThan(0);
+      const keys = cfg.attributeSet.attributes.map((a) => a.key);
+      expect(new Set(keys).size, `${cfg.key} attribute keys unique`).toBe(keys.length);
+    }
+  });
+
+  it("team size is consistent with lineup capability", () => {
+    for (const cfg of Object.values(SPORTS)) {
+      if (cfg.capabilities.includes("LINEUP_BUILDER") || cfg.capabilities.includes("FORMATIONS"))
+        expect(cfg.teamSize).toBeGreaterThan(0);
+    }
+  });
+
+  it("falls back to generic for unknown sports", () => {
+    expect(sport("rugby").key).toBe("generic");
+    expect(sport(undefined).key).toBe("generic");
+  });
+
+  it("applies the tenant terminology overlay without changing behaviour", () => {
+    const t = terminology("football", [
+      { sportKey: "football", enabled: true, terminology: { event: "Fixture" } },
+    ]);
+    expect(t.event).toBe("Fixture");
+    expect(t.venue).toBe("Pitch");
+  });
+
+  it("computes an overall from rating attributes only", () => {
+    expect(overallRating("football", { pac: 80, sho: 70, position: "FWD" })).toBe(75);
+    expect(overallRating("swimming", { free50: 31.2 })).toBeNull();
+  });
+});
+
+describe("rsvp state machine", () => {
+  it("allows the documented transitions", () => {
+    expect(canTransitionRsvp("pending", "confirmed")).toBe(true);
+    expect(canTransitionRsvp("pending", "declined")).toBe(true);
+    expect(canTransitionRsvp("confirmed", "cancelled")).toBe(true);
+    expect(canTransitionRsvp("declined", "confirmed")).toBe(true);
+  });
+  it("rejects the rest", () => {
+    expect(canTransitionRsvp("pending", "cancelled")).toBe(false);
+    expect(canTransitionRsvp("confirmed", "confirmed")).toBe(false);
+    expect(canTransitionRsvp("declined", "cancelled")).toBe(false);
+  });
+  it("summarizes buckets", () => {
+    expect(
+      summarizeRsvps([
+        { status: "confirmed" },
+        { status: "pending" },
+        { status: "declined" },
+        { status: "cancelled" },
+      ]),
+    ).toEqual({ confirmed: 1, pending: 1, declined: 2, total: 4 });
+  });
+});
+
+describe("money, ids, scopes, ages", () => {
+  it("rejects fractional minor units and mixed currencies", () => {
+    expect(() => money(10.5, "AED")).toThrow();
+    expect(() => addMoney(money(1, "AED"), money(1, "SAR"))).toThrow();
+  });
+  it("formats with the currency exponent", () => {
+    expect(formatMoney(money(45000, "AED"))).toContain("450");
+    expect(formatMoney(money(12500, "BHD"))).toContain("12.5");
+  });
+  it("parses prefixed ids strictly", () => {
+    expect(parseId("athlete", "ath_1")).toBe("ath_1");
+    expect(() => parseId("athlete", "tea_1")).toThrow();
+  });
+  it("scope containment mirrors ltree <@", () => {
+    expect(isWithin("elite.football.downtown", "elite.football")).toBe(true);
+    expect(isWithin("elite.footballers", "elite.football")).toBe(false);
+  });
+  it("computes age on a date", () => {
+    expect(ageOn("2016-03-10", new Date("2026-03-09T00:00:00Z"))).toBe(9);
+    expect(ageOn("2016-03-10", new Date("2026-03-10T00:00:00Z"))).toBe(10);
+  });
+});
+
+describe("formatMoney fraction digits", () => {
+  it("shows all minor digits when there is a fraction, none when whole", () => {
+    expect(formatMoney(money(3184650, "AED"))).toContain("31,846.50");
+    expect(formatMoney(money(45000, "AED"))).not.toContain(".");
+  });
+});

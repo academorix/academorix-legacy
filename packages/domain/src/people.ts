@@ -1,0 +1,199 @@
+import type { Id, Iso, IsoDate } from "./ids";
+import type { AttributeValues, SportKey } from "./sports";
+import type { Tenant } from "./tenancy";
+
+/** Access role — distinct from a team *position* (head coach, captain). */
+export type Role =
+  | "owner"
+  | "admin"
+  | "branch_manager"
+  | "head_coach"
+  | "coach"
+  | "parent_guardian"
+  | "athlete"
+  | "front_desk"
+  | "finance"
+  | "medical"
+  | "viewer";
+
+/** A scoped grant: a role on a scope path, optionally time-boxed. */
+export interface Grant {
+  role: Role;
+  scopePath: string;
+  expiresAt: Iso | null;
+}
+
+/**
+ * The experience a user is in. One app, one account; the persona picks the
+ * tab set. Derived from grants — it never widens what the server allows.
+ */
+export type Persona = "coach" | "family" | "athlete";
+
+export interface User {
+  id: Id<"user">;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string | null;
+  avatarUrl: string | null;
+  locale: "en" | "ar";
+}
+
+export interface TenantMembership {
+  tenant: Pick<Tenant, "id" | "name" | "slug" | "logoUrl" | "brandColor">;
+  personas: readonly Persona[];
+}
+
+/** Bootstrap payload (`GET /auth/me`) for the active tenant. */
+export interface Me {
+  user: User;
+  memberships: readonly TenantMembership[];
+  activeTenantId: Id<"tenant">;
+  personas: readonly Persona[];
+  grants: readonly Grant[];
+  /** Linked athlete when the user is themselves an athlete (older kids). */
+  athleteId: Id<"athlete"> | null;
+  staffId: Id<"staff"> | null;
+  /** Set for academy staff who may open the web console (owner, admin, …). */
+  consoleRole: Role | null;
+}
+
+export type Gender = "male" | "female";
+/**
+ * Athlete lifecycle (§12.1): active → suspended → reactivated (active again);
+ * archived is a leaver — out of rosters and active lists, history kept.
+ */
+export type AthleteStatus = "active" | "suspended" | "archived";
+
+export interface Athlete {
+  id: Id<"athlete">;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: IsoDate;
+  gender: Gender;
+  photoUrl: string | null;
+  status: AthleteStatus;
+  /** Optional link to the cross-academy Academorix ID — never PII from another tenant. */
+  personId: Id<"person"> | null;
+  medicalNotes: string | null;
+}
+
+export type Relationship = "mother" | "father" | "guardian" | "other";
+
+export type ConsentKind = "photo" | "medical" | "transport";
+export const CONSENT_KINDS: readonly ConsentKind[] = ["photo", "medical", "transport"];
+
+/** Who recorded a guardian's current consent decision, and when (null = never recorded). */
+export interface ConsentRecord {
+  by: Id<"user"> | null;
+  at: Iso | null;
+}
+
+export type CommunicationChannel = "push" | "email" | "sms" | "whatsapp";
+
+export interface CommunicationPrefs {
+  /** Channels in the guardian's order of preference; at least one. */
+  channels: readonly CommunicationChannel[];
+  language: "en" | "ar";
+}
+
+export interface GuardianLink {
+  athleteId: Id<"athlete">;
+  userId: Id<"user">;
+  relationship: Relationship;
+  isPrimary: boolean;
+  /** This guardian's decision per consent; the athlete's effective consent is the latest decision (see `effectiveConsents`). */
+  consents: Record<ConsentKind, boolean>;
+  consentLog: Record<ConsentKind, ConsentRecord>;
+  /** Contact order, 1 = called first. The primary guardian is always 1. */
+  order: number;
+  /** Free-text custody arrangement visible to staff (e.g. "Collect only by mother on weekdays"). */
+  custodyNote: string | null;
+  /** May collect the athlete from sessions. */
+  canPickUp: boolean;
+  communication: CommunicationPrefs;
+}
+
+export type SquadRole = "player" | "captain" | "trialist";
+
+/** Why an enrollment ended. `transfer` is set only by a completed transfer. */
+export type EnrollmentEndReason =
+  | "transfer"
+  | "left"
+  | "season_end"
+  | "removed"
+  | "archived"
+  | "other";
+
+/** An athlete's placement in a team for a season — the attribute host. */
+export interface Enrollment {
+  id: Id<"enrollment">;
+  athleteId: Id<"athlete">;
+  teamId: Id<"team">;
+  seasonId: Id<"season">;
+  sportKey: SportKey;
+  squadRole: SquadRole;
+  jerseyNumber: number | null;
+  startedOn: IsoDate;
+  endedOn: IsoDate | null;
+  /** Set together with `endedOn`; enrollments are never deleted (append-only history, §9.1). */
+  endReason: EnrollmentEndReason | null;
+  /** The transfer that closed this enrollment (or opened it — see the transfer record). */
+  transferId: Id<"transfer"> | null;
+  attributeSetVersion: number;
+  attributes: AttributeValues;
+}
+
+export type StaffTitle = "head_coach" | "coach" | "assistant_coach" | "front_desk" | "admin";
+
+export interface Staff {
+  id: Id<"staff">;
+  userId: Id<"user">;
+  displayName: string;
+  title: StaffTitle;
+  avatarUrl: string | null;
+  sports: readonly SportKey[];
+}
+
+export type TeamLevel = "foundation" | "development" | "advanced" | "elite";
+
+export interface Team {
+  id: Id<"team">;
+  scopeId: Id<"scope">;
+  scopePath: string;
+  branchScopeId: Id<"scope">;
+  seasonId: Id<"season">;
+  name: string;
+  sportKey: SportKey;
+  ageGroup: string;
+  level: TeamLevel;
+  capacity: number;
+  status: "active" | "archived";
+}
+
+export type CoachRole = "head_coach" | "assistant";
+
+export interface CoachAssignment {
+  staffId: Id<"staff">;
+  teamId: Id<"team">;
+  role: CoachRole;
+  startedOn: IsoDate;
+  endedOn: IsoDate | null;
+}
+
+/** Age in whole years on `onDate`. */
+export function ageOn(dateOfBirth: IsoDate, onDate: Date = new Date()): number {
+  const dob = new Date(`${dateOfBirth}T00:00:00Z`);
+  let age = onDate.getUTCFullYear() - dob.getUTCFullYear();
+  const m = onDate.getUTCMonth() - dob.getUTCMonth();
+  if (m < 0 || (m === 0 && onDate.getUTCDate() < dob.getUTCDate())) age--;
+  return age;
+}
+
+export function fullName(p: { firstName: string; lastName: string }): string {
+  return `${p.firstName} ${p.lastName}`;
+}
+
+export function initials(p: { firstName: string; lastName: string }): string {
+  return `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`.toUpperCase();
+}

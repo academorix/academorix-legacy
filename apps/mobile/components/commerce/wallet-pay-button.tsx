@@ -1,0 +1,26 @@
+import { useWallet } from "@academorix/api/react";
+import { formatMoney, type Id } from "@academorix/domain";
+import { router } from "expo-router";
+import { Button } from "heroui-native";
+import { Wallet } from "lucide-react-native";
+
+import { Icon } from "@/components/ui/icon";
+
+/** "Use wallet credit" — opens the split-pay sheet for an invoice; hidden with no usable credit. */
+export function WalletPayButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
+  const wallet = useWallet();
+  const usable = wallet.data?.usable;
+  if (!usable || usable.amountMinor <= 0) return null;
+  return (
+    <Button
+      variant="secondary"
+      onPress={() => router.push({ pathname: "/pay-split", params: { invoiceId } })}
+      accessibilityLabel={`Pay using wallet credit, ${formatMoney(usable)} available`}
+    >
+      <Icon as={Wallet} size={18} />
+      <Button.Label className="font-body-semibold">
+        Use wallet credit · {formatMoney(usable)}
+      </Button.Label>
+    </Button>
+  );
+}

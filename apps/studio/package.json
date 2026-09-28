@@ -1,0 +1,31 @@
+{
+  "name": "@academorix/studio",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Sanity Studio for the Academorix landing site (project 8h1qe8ww, dataset production)",
+  "scripts": {
+    "dev": "sanity dev --port 3333",
+    "build": "sanity build",
+    "start": "sanity start --port 3333",
+    "deploy": "sanity deploy",
+    "typecheck": "tsc --noEmit",
+    "typegen": "sanity exec scripts/extract-schema.ts && sanity typegen generate",
+    "seed": "sanity exec scripts/seed.ts",
+    "schema:extract": "sanity exec scripts/extract-schema.ts"
+  },
+  "dependencies": {
+    "@sanity/document-internationalization": "4.1.1",
+    "@sanity/icons": "^5.2.2",
+    "@sanity/vision": "4.22.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "sanity": "4.22.1",
+    "styled-components": "^6.5.3"
+  },
+  "devDependencies": {
+    "@sanity/schema": "4.22.1",
+    "@types/node": "20.19.43",
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}

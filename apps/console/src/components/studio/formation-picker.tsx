@@ -1,0 +1,113 @@
+import {
+  formationsFor,
+  placeFormation,
+  surface as surfaceOf,
+  type Formation,
+  type SurfaceId,
+} from "@academorix/domain";
+import { clsx } from "clsx";
+
+const PHASE_LABEL: Record<Formation["phase"], string> = {
+  shape: "Shapes",
+  attack: "Attack",
+  defence: "Defence",
+  rotation: "Rotations",
+};
+
+/** A formation as dots on a mini surface outline. */
+export function FormationThumb({
+  formation,
+  surfaceId,
+}: {
+  formation: Formation;
+  surfaceId: SurfaceId;
+}) {
+  const s = surfaceOf(surfaceId);
+  const vb = s.viewBox;
+  const r = Math.max(0.8, s.field.w / 45);
+  return (
+    <svg
+      aria-hidden
+      className="h-12 w-full"
+      preserveAspectRatio="xMidYMid meet"
+      viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+    >
+      <rect
+        fill="currentColor"
+        fillOpacity={0.08}
+        height={s.field.h}
+        rx={0.5}
+        width={s.field.w}
+        x={s.field.x}
+        y={s.field.y}
+      />
+      <line
+        stroke="currentColor"
+        strokeOpacity={0.25}
+        strokeWidth={0.3}
+        x1={s.field.x + s.field.w / 2}
+        x2={s.field.x + s.field.w / 2}
+        y1={s.field.y}
+        y2={s.field.y + s.field.h}
+      />
+      {placeFormation(formation, surfaceId).map((p) => (
+        <circle key={p.id} cx={p.x} cy={p.y} fill="currentColor" r={r} />
+      ))}
+    </svg>
+  );
+}
+
+/** Formations for a surface's format, grouped by phase. */
+export function FormationPicker({
+  surfaceId,
+  value,
+  onPick,
+  disabled,
+}: {
+  surfaceId: SurfaceId;
+  value: string | null;
+  onPick: (f: Formation) => void;
+  disabled?: boolean;
+}) {
+  const list = formationsFor(surfaceOf(surfaceId).format);
+  if (!list.length)
+    return (
+      <p className="type-small text-muted">
+        No formations for this surface — place players freely.
+      </p>
+    );
+  const phases = [...new Set(list.map((f) => f.phase))];
+  return (
+    <div className="space-y-3">
+      {phases.map((ph) => (
+        <div key={ph}>
+          {phases.length > 1 ? (
+            <p className="type-label mb-1 text-muted">{PHASE_LABEL[ph]}</p>
+          ) : null}
+          <div className="grid grid-cols-2 gap-1.5">
+            {list
+              .filter((f) => f.phase === ph)
+              .map((f) => (
+                <button
+                  key={f.id}
+                  aria-pressed={value === f.id}
+                  className={clsx(
+                    "flex flex-col items-stretch gap-1 rounded-lg border p-1.5 text-start text-xs font-semibold transition-colors disabled:opacity-50",
+                    value === f.id
+                      ? "border-accent bg-accent/10 text-foreground"
+                      : "border-border hover:bg-surface-secondary",
+                  )}
+                  disabled={disabled}
+                  type="button"
+                  onClick={() => onPick(f)}
+                >
+                  <FormationThumb formation={f} surfaceId={surfaceId} />
+                  {f.name}
+                </button>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

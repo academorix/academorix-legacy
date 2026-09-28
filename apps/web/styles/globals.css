@@ -1,0 +1,113 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+@import "@heroui-pro/react/css";
+/* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
+@import "@academorix/brand/tokens.css";
+
+@source "../node_modules/@heroui-pro/react/dist";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * next/font loads the brand families under generated names; point the brand's font
+ * variables at them. Everything else (colours, radius, motion, elevation) comes from
+ * the brand tokens unchanged.
+ */
+:root {
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    var(--font-barlow-condensed), var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", "Menlo", monospace;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-endorse: var(--font-endorse);
+  --font-mono: var(--font-mono);
+
+  --color-volt: var(--volt);
+  --color-volt-100: var(--volt-100);
+  --color-volt-300: var(--volt-300);
+  --color-volt-700: var(--volt-700);
+  --color-volt-900: var(--volt-900);
+  --color-grass-volt: var(--grass-volt);
+  --color-amber: var(--amber);
+  --color-amber-100: var(--amber-100);
+  --color-amber-900: var(--amber-900);
+  --color-signal: var(--signal);
+  --color-ink: var(--ink);
+  --color-paper: var(--paper);
+  --color-night: var(--night);
+  --color-chalk: var(--chalk);
+  --color-graphite: var(--graphite);
+  --color-mark: var(--mark);
+
+  --color-programme-team: var(--programme-team);
+  --color-programme-aquatic: var(--programme-aquatic);
+  --color-programme-individual: var(--programme-individual);
+  --color-programme-academic: var(--programme-academic);
+  --color-programme-combat: var(--programme-combat);
+  --color-programme-youth: var(--programme-youth);
+  --color-programme-elite: var(--programme-elite);
+  --color-programme-community: var(--programme-community);
+
+  --ease-burst: var(--ease-burst);
+  --ease-press: var(--ease-press);
+}
+
+body {
+  font: var(--body);
+  font-family: var(--font-sans);
+}
+
+/* Brand type roles as utilities: display/title in Barlow Condensed, UI in Barlow. */
+@utility type-display-xl {
+  font: var(--display-xl);
+  letter-spacing: var(--display-xl-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-display {
+  font: var(--display);
+  letter-spacing: var(--display-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-title {
+  font: var(--title);
+  letter-spacing: var(--title-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-h1 {
+  font: var(--h1);
+  letter-spacing: var(--h1-letter-spacing);
+}
+@utility type-h2 {
+  font: var(--h2);
+  letter-spacing: var(--h2-letter-spacing);
+}
+@utility type-h3 {
+  font: var(--h3);
+  letter-spacing: var(--h3-letter-spacing);
+}
+@utility type-body-lg {
+  font: var(--body-lg);
+}
+@utility type-body {
+  font: var(--body);
+}
+@utility type-small {
+  font: var(--small);
+}
+@utility type-data {
+  font: var(--data);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-label {
+  font: var(--label);
+  letter-spacing: var(--label-letter-spacing);
+  text-transform: uppercase;
+}
+@utility type-caption {
+  font: var(--caption);
+}

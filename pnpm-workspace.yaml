@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
+onlyBuiltDependencies:
+  - "@heroui-pro/react"
+  - esbuild
+  - heroui-native-pro
+  - uniwind-pro

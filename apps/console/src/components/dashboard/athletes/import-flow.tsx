@@ -1,0 +1,304 @@
+import type { ImportResult } from "@academorix/api";
+import { useImportAthletes } from "@academorix/api/react";
+import { IMPORT_COLUMNS, MAX_IMPORT_ROWS } from "@academorix/domain";
+import {
+  ArrowDownToLine,
+  CircleCheck,
+  CircleExclamation,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
+import { Button, Description, Label, TextArea, TextField, toast } from "@heroui/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+import { downloadCsv } from "../crud/csv";
+import { CreateFlow } from "../flows/create-flow";
+import { defineCreateFlow, type StepRenderProps } from "../flows/types";
+import { describeError } from "../refine/http-error";
+import { StepNote } from "./register-flow";
+
+/*
+ * /athletes/import — CSV bulk import (focus tier): Upload → Check (a server dry run: per-row
+ * errors and warnings) → Confirm (creates only the valid rows). One idempotency key per
+ * import; the file never leaves the browser except to the import endpoint.
+ */
+
+interface ImportValues {
+  [k: string]: unknown;
+  idempotencyKey: string;
+  fileName: string;
+  csv: string;
+  /** The csv the dry run below was made for (a new file needs a new check). */
+  checkedCsv: string;
+  valid: number;
+  invalid: number;
+  fileErrors: number;
+}
+
+const TEMPLATE = [
+  IMPORT_COLUMNS.join(","),
+  "Omar,Haddad,2014-03-09,male,Rania,Haddad,rania.haddad@example.com,+971500000001,mother,U12 Boys,7",
+].join("\r\n");
+
+function UploadStep({ values, set, errors, showErrors }: StepRenderProps<ImportValues, null>) {
+  const input = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const read = (file: File | undefined) => {
+    if (!file) return;
+    setReading(true);
+    void file
+      .text()
+      .then((text) => {
+        set("csv", text);
+        set("fileName", file.name);
+      })
+      .finally(() => setReading(false));
+  };
+  return (
+    <div className="space-y-4">
+      <StepNote>
+        One athlete per row, up to {MAX_IMPORT_ROWS}. Columns:{" "}
+        <span className="type-data">{IMPORT_COLUMNS.join(", ")}</span>. Dates as YYYY-MM-DD; team by
+        name. A guardian with an existing email is reused.
+      </StepNote>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          ref={input}
+          accept=".csv,text/csv"
+          aria-label="CSV file"
+          className="sr-only"
+          type="file"
+          onChange={(e) => read(e.target.files?.[0])}
+        />
+        <Button isPending={reading} variant="secondary" onPress={() => input.current?.click()}>
+          Choose CSV file
+        </Button>
+        <Button variant="ghost" onPress={() => downloadCsv("athletes-template", TEMPLATE)}>
+          <ArrowDownToLine aria-hidden className="size-4" />
+          Download template
+        </Button>
+        {values.fileName ? <span className="type-small text-muted">{values.fileName}</span> : null}
+      </div>
+      <TextField
+        className="w-full"
+        isInvalid={showErrors && Boolean(errors.csv)}
+        name="csv"
+        value={values.csv}
+        onChange={(v) => {
+          set("csv", v);
+          if (values.fileName) set("fileName", "");
+        }}
+      >
+        <Label>Or paste CSV</Label>
+        <TextArea className="type-data w-full text-xs" rows={8} />
+        <Description>The first line must be the header row.</Description>
+      </TextField>
+      {showErrors && errors.csv ? <StepNote tone="danger">{errors.csv}</StepNote> : null}
+    </div>
+  );
+}
+
+function CheckStep({ values, set, errors, showErrors }: StepRenderProps<ImportValues, null>) {
+  const dry = useImportAthletes();
+  const [result, setResult] = useState<ImportResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setError(null);
+    dry
+      .mutateAsync({ csv: values.csv, dryRun: true })
+      .then((r) => {
+        if (!live) return;
+        setResult(r);
+        set("checkedCsv", values.csv);
+        set("valid", r.report.valid);
+        set("invalid", r.report.invalid);
+        set("fileErrors", r.report.fileErrors.length);
+      })
+      .catch((e: unknown) => live && setError(describeError(e)));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values.csv]);
+
+  const rows = useMemo(
+    () =>
+      [...(result?.report.rows ?? [])].sort(
+        (a, b) => (b.errors.length ? 1 : 0) - (a.errors.length ? 1 : 0) || a.line - b.line,
+      ),
+    [result],
+  );
+
+  if (error) return <StepNote tone="danger">{error}</StepNote>;
+  if (!result)
+    return (
+      <p aria-busy="true" className="type-small text-muted" role="status">
+        Checking {values.fileName || "the file"}…
+      </p>
+    );
+  const r = result.report;
+  return (
+    <div className="space-y-4">
+      {r.fileErrors.length ? (
+        <StepNote tone="danger">{r.fileErrors.join(" ")}</StepNote>
+      ) : (
+        <dl className="grid grid-cols-3 gap-3">
+          {[
+            ["Rows", r.total],
+            ["Ready", r.valid],
+            ["With errors", r.invalid],
+          ].map(([label, n]) => (
+            <div key={label} className="rounded-md bg-surface-secondary p-3">
+              <dt className="type-label text-muted">{label}</dt>
+              <dd className="type-data text-lg">{n}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {r.ignoredColumns.length ? (
+        <StepNote>Ignored columns: {r.ignoredColumns.join(", ")}.</StepNote>
+      ) : null}
+      {rows.length ? (
+        <ul
+          aria-label="Dry-run results per row"
+          className="divide-y divide-separator rounded-lg border border-separator"
+        >
+          {rows.map((row) => (
+            <li key={row.line} className="space-y-1 px-4 py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="font-medium">
+                  {[row.raw.first_name, row.raw.last_name].filter(Boolean).join(" ") || "—"}
+                  <span className="type-small ms-2 font-normal text-muted">
+                    Line {row.line}
+                    {row.raw.date_of_birth ? ` · ${row.raw.date_of_birth}` : ""}
+                    {row.raw.team ? ` · ${row.raw.team}` : ""}
+                  </span>
+                </p>
+                {row.errors.length ? null : (
+                  <span className="type-small inline-flex items-center gap-1 text-success">
+                    <CircleCheck aria-hidden className="size-3.5" />
+                    Ready
+                  </span>
+                )}
+              </div>
+              {row.errors.length ? (
+                <ul className="type-small space-y-0.5 text-danger">
+                  {row.errors.map((e, i) => (
+                    <li key={i} className="flex items-start gap-1">
+                      <CircleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                      <span>
+                        Error{e.field ? ` (${e.field.replace(/_/g, " ")})` : ""}: {e.message}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {row.warnings.length ? (
+                <ul className="type-small space-y-0.5 text-warning">
+                  {row.warnings.map((w, i) => (
+                    <li key={i} className="flex items-start gap-1">
+                      <TriangleExclamation aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                      <span>Warning: {w.message}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {showErrors && errors.check ? <StepNote tone="danger">{errors.check}</StepNote> : null}
+      <p className="type-small text-muted">
+        Fix rows with errors in your file and upload it again, or continue — only ready rows are
+        imported.
+      </p>
+    </div>
+  );
+}
+
+const importFlow = defineCreateFlow<ImportValues, null>({
+  id: "m2.import-athletes",
+  resource: "athletes",
+  tier: "focus",
+  module: "M2",
+  title: "Import athletes",
+  description: "Bring a roster in from a spreadsheet.",
+  submitLabel: "Import athletes",
+  review: false,
+  draft: false,
+  initialValues: () => ({
+    idempotencyKey: crypto.randomUUID(),
+    fileName: "",
+    csv: "",
+    checkedCsv: "",
+    valid: 0,
+    invalid: 0,
+    fileErrors: 0,
+  }),
+  steps: [
+    {
+      id: "upload",
+      title: "Upload",
+      render: (p) => <UploadStep {...p} />,
+      validate: (v): Record<string, string> => (v.csv.trim() ? {} : { csv: "Choose a CSV file or paste its contents" }),
+    },
+    {
+      id: "check",
+      title: "Check",
+      description: "A dry run — nothing is created yet.",
+      render: (p) => <CheckStep {...p} />,
+      validate: (v): Record<string, string> =>
+        v.checkedCsv !== v.csv
+          ? { check: "Wait for the check to finish" }
+          : v.fileErrors
+            ? { check: "Fix the file problems first" }
+            : v.valid === 0
+              ? { check: "No rows are ready to import" }
+              : {},
+    },
+    {
+      id: "confirm",
+      title: "Confirm",
+      render: ({ values }) => (
+        <div className="space-y-3">
+          <p className="text-base">
+            <span className="type-data font-semibold">{values.valid}</span> athlete
+            {values.valid === 1 ? "" : "s"} will be created
+            {values.invalid ? (
+              <>
+                ; <span className="type-data">{values.invalid}</span> row
+                {values.invalid === 1 ? "" : "s"} with errors will be skipped
+              </>
+            ) : null}
+            .
+          </p>
+          <StepNote>
+            Guardians get family-app accounts (existing emails are reused) and athletes are placed
+            in the named teams. Nobody is invoiced by an import.
+          </StepNote>
+        </div>
+      ),
+    },
+  ],
+});
+
+export function ImportAthletesRoute() {
+  const commit = useImportAthletes();
+  return (
+    <CreateFlow
+      data={null}
+      flow={importFlow}
+      onSubmit={async (v) => {
+        const r = await commit.mutateAsync({
+          csv: v.csv,
+          dryRun: false,
+          idempotencyKey: v.idempotencyKey,
+        });
+        toast.success(`${r.created.length} athlete${r.created.length === 1 ? "" : "s"} imported`, {
+          description: r.report.invalid ? `${r.report.invalid} rows skipped` : undefined,
+        });
+      }}
+    />
+  );
+}

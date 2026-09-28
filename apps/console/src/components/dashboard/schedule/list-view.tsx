@@ -1,0 +1,86 @@
+import type { BoardSession, ScheduleBoard } from "@academorix/api";
+import { localDateOf } from "@academorix/domain";
+import { Card } from "@heroui/react";
+import { clsx } from "clsx";
+
+import { colorOf, SessionMarks } from "./agenda-board";
+import { formatClockRange, formatDay } from "./time";
+
+/** The narrow-screen view: sessions grouped by academy-local day. */
+export function ListView({
+  board,
+  sessions,
+  selectedId,
+  onSelect,
+}: {
+  board: ScheduleBoard;
+  sessions: readonly BoardSession[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  const tz = board.timeZone;
+  const days = new Map<string, BoardSession[]>();
+  for (const s of [...sessions].sort((a, b) => a.start.localeCompare(b.start))) {
+    const k = localDateOf(s.start, tz);
+    days.set(k, [...(days.get(k) ?? []), s]);
+  }
+  const coachName = (id: string) => board.coaches.find((c) => c.staffId === id)?.name.split(" ")[0] ?? "";
+  if (days.size === 0)
+    return (
+      <Card className="p-6 text-center">
+        <p className="type-small text-muted">Nothing scheduled in this range.</p>
+      </Card>
+    );
+  return (
+    <ol aria-label="Sessions by day" className="space-y-3">
+      {[...days].map(([day, items]) => (
+        <li key={day}>
+          <Card className="gap-0 p-0">
+            <h2 className="type-h3 px-4 pt-3 pb-1">{formatDay(items[0]!.start, tz)}</h2>
+            <ul className="divide-y divide-separator px-2 pb-2">
+              {items.map((s) => (
+                <li key={s.eventId}>
+                  <button
+                    aria-current={selectedId === s.eventId || undefined}
+                    className={clsx(
+                      "flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-start hover:bg-default/60 focus-visible:outline-2 focus-visible:outline-focus",
+                      selectedId === s.eventId && "bg-default/60",
+                      s.status === "cancelled" && "opacity-60",
+                    )}
+                    type="button"
+                    onClick={() => onSelect(s.eventId)}
+                  >
+                    <span aria-hidden className="mt-1 h-9 w-1 shrink-0 rounded-full" style={{ background: colorOf(s.sportKey) }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate font-medium">{s.teamName}</span>
+                        <SessionMarks session={s} />
+                        {s.status === "cancelled" ? <span className="text-xs text-danger">Cancelled</span> : null}
+                      </span>
+                      <span className="type-data block text-sm text-muted">
+                        {formatClockRange(s.start, s.end, tz)} · {s.venue}
+                      </span>
+                      <span className="block truncate text-xs text-muted">
+                        {s.title}
+                        {s.series ? ` · ${s.series.label}` : ""}
+                        {s.coachStaffIds.length ? ` · ${s.coachStaffIds.map(coachName).join(", ")}` : ""}
+                      </span>
+                      {s.conflicts[0] ? (
+                        <span className={clsx("mt-0.5 block text-xs", s.conflicts[0].severity === "block" ? "text-danger" : "text-warning")}>
+                          {s.conflicts[0].message}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="type-data shrink-0 text-xs text-muted" aria-label={`${s.rsvp.confirmed} confirmed of ${s.rsvp.total}`}>
+                      {s.rsvp.confirmed}/{s.rsvp.total}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </li>
+      ))}
+    </ol>
+  );
+}

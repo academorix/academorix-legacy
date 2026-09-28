@@ -1,0 +1,277 @@
+import type { EventSummary } from "@academorix/api";
+import { useCoachToday } from "@academorix/api/react";
+import { sport } from "@academorix/domain";
+import { router } from "expo-router";
+import { Button, PressableFeedback, Skeleton } from "heroui-native";
+import { ChevronRight, ClipboardCheck, Clock, MapPin, ShieldCheck } from "lucide-react-native";
+import { Text, View } from "react-native";
+
+import { attendanceOpen, useNow } from "@/components/coach/use-now";
+import { AcademyHeader } from "@/components/brand/academy-header";
+import { Pictogram, type PictoName } from "@/components/brand/pictogram";
+import { ProgrammeTag } from "@/components/brand/programme-tag";
+import { EventCard } from "@/components/event-card";
+import { Icon } from "@/components/ui/icon";
+import { QueryState, Screen } from "@/components/ui/screen";
+import { Empty } from "@/components/ui/empty";
+import { Card, Section } from "@/components/ui/section";
+import { Pill } from "@/components/ui/pill";
+import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { RsvpBar } from "@/components/viz/rsvp-bar";
+import { dayLabel, relativeFromNow, time, timeRange } from "@/lib/format";
+import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
+
+const openAttendance = (eventId: string) =>
+  router.push({ pathname: "/attendance/[eventId]", params: { eventId } });
+
+function kindLabel(s: EventSummary): string {
+  const t = sport(s.event.sportKey).terminology;
+  return s.event.kind === "match" ? t.event : t.training;
+}
+
+/** The session a coach should be thinking about now: the next one today not yet over, else the next upcoming. */
+function pickNextUp(today: readonly EventSummary[], upcoming: readonly EventSummary[], now: Date) {
+  const live = today.find(
+    (s) => s.event.status === "scheduled" && new Date(s.event.endsAt).getTime() > now.getTime(),
+  );
+  return live ?? upcoming.find((s) => s.event.status === "scheduled") ?? null;
+}
+
+/**
+ * The session to think about now. Neutral card, the programme's 4px calendar tab on the
+ * leading edge, the session title in italic display (coach surfaces), replies as a stacked
+ * bar — and, once the register opens, the screen's one volt action: Take attendance.
+ */
+function NextUpHero({ summary, now }: { summary: EventSummary; now: Date }) {
+  const { event, team, rsvp } = summary;
+  const started = new Date(event.startsAt).getTime() <= now.getTime();
+  const canTake = attendanceOpen(event.startsAt, now);
+  const countdown = started ? "Happening now" : `Starts ${relativeFromNow(event.startsAt, now)}`;
+  const programme = PROGRAMMES[programmeOf(event.sportKey)];
+  return (
+    <View className="flex-row overflow-hidden rounded-md border border-border bg-surface">
+      <View className={`w-1 ${programme.solid}`} />
+      <View className="flex-1 gap-4 p-4">
+        <PressableFeedback
+          accessibilityRole="button"
+          accessibilityLabel={`Next up: ${kindLabel(summary)}, ${event.title}, ${team.name}, ${countdown}`}
+          onPress={() => router.push({ pathname: "/events/[id]", params: { id: event.id } })}
+          className="gap-3"
+        >
+          <View className="flex-row items-center justify-between gap-2">
+            <Eyebrow>Next up · {kindLabel(summary)}</Eyebrow>
+            <Pill label={countdown} tone={started ? "success" : "neutral"} icon={Clock} />
+          </View>
+          <View className="flex-row items-start gap-3">
+            <View className="size-12 items-center justify-center rounded-md bg-surface-secondary">
+              <Pictogram name={sportPictogram(event.sportKey)} size={32} color="foreground" />
+            </View>
+            <View className="flex-1 gap-1">
+              <Title numberOfLines={2} className="text-2xl leading-7">
+                {event.title}
+              </Title>
+              <Text className="font-body text-sm text-muted">
+                {team.name} · {dayLabel(event.startsAt, now)} {timeRange(event.startsAt, event.endsAt)}
+                {event.meetAt ? ` · meet ${time(event.meetAt)}` : ""}
+              </Text>
+              <View className="flex-row items-center gap-1">
+                <Icon as={MapPin} size={14} color="muted" />
+                <Text numberOfLines={1} className="flex-1 font-body text-sm text-muted">
+                  {event.venue}
+                </Text>
+              </View>
+            </View>
+            <Icon as={ChevronRight} size={18} color="muted" />
+          </View>
+          <ProgrammeTag sportKey={event.sportKey} />
+          <RsvpBar rsvp={rsvp} />
+        </PressableFeedback>
+        {canTake ? (
+          <Button
+            size="lg"
+            onPress={() => openAttendance(event.id)}
+            accessibilityLabel={`Take attendance for ${event.title}`}
+          >
+            <Button.Label className="font-body-semibold">Take attendance</Button.Label>
+          </Button>
+        ) : null}
+        {canTake ? (
+          <Button
+            variant="secondary"
+            onPress={() => router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })}
+            accessibilityLabel={`Session safety for ${event.title}: ratio, check-in and pickup`}
+          >
+            <Icon as={ShieldCheck} size={16} />
+            <Button.Label className="font-body-semibold">Session safety</Button.Label>
+          </Button>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Stat({ icon, value, label }: { icon: PictoName; value: number; label: string }) {
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${value} ${label}`}
+      className="flex-1 gap-2 rounded-md border border-border bg-surface p-3"
+    >
+      <Pictogram name={icon} size={20} color="muted" />
+      <DataNum className="text-3xl leading-9">{value}</DataNum>
+      <Text className="font-body text-xs text-muted">{label}</Text>
+    </View>
+  );
+}
+
+function AttendanceDueRow({ summary }: { summary: EventSummary }) {
+  const { event, team } = summary;
+  return (
+    <Card className="flex-row items-center gap-3">
+      <View className="size-10 items-center justify-center rounded-md bg-warning-soft">
+        <Icon as={ClipboardCheck} size={20} color="warning-soft-foreground" />
+      </View>
+      <View className="flex-1">
+        <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
+          {event.title}
+        </Text>
+        <Text className="font-body text-xs text-muted">
+          {team.name} · {dayLabel(event.startsAt)} {time(event.startsAt)}
+        </Text>
+      </View>
+      <Button
+        size="sm"
+        variant="secondary"
+        onPress={() => openAttendance(event.id)}
+        accessibilityLabel={`Take attendance for ${event.title}, ${team.name}`}
+      >
+        <Button.Label className="font-body-semibold">Take</Button.Label>
+      </Button>
+    </Card>
+  );
+}
+
+function TodaySkeleton() {
+  return (
+    <View className="gap-4 px-4 pt-4">
+      <Skeleton className="h-5 w-48 rounded-md" />
+      <Skeleton className="h-64 w-full rounded-md" />
+      <View className="flex-row gap-3">
+        <Skeleton className="h-24 flex-1 rounded-md" />
+        <Skeleton className="h-24 flex-1 rounded-md" />
+        <Skeleton className="h-24 flex-1 rounded-md" />
+      </View>
+      <Skeleton className="h-20 w-full rounded-md" />
+    </View>
+  );
+}
+
+function shortDay(d: Date): string {
+  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** A link row into the two-week agenda ("Week"), which lives under Today. */
+function WeekLink({ count }: { count: number }) {
+  return (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={`Week: ${count} sessions in the next 7 days. Opens the two-week schedule`}
+      onPress={() => router.push("/coach/schedule")}
+      className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
+    >
+      <Pictogram name="schedule" size={24} color="muted" />
+      <View className="flex-1">
+        <Text className="font-body-semibold text-base text-foreground">Week</Text>
+        <Text className="font-body text-sm text-muted">
+          {count === 1 ? "1 session" : `${count} sessions`} in the next 7 days · two-week agenda
+        </Text>
+      </View>
+      <Icon as={ChevronRight} size={18} color="muted" />
+    </PressableFeedback>
+  );
+}
+
+/** C1 — the coach's day: what's next, what needs doing, what's coming. */
+export default function CoachToday() {
+  const q = useCoachToday();
+  const now = useNow();
+  return (
+    <QueryState query={q} skeleton={<TodaySkeleton />}>
+      {(d) => {
+        const next = pickNextUp(d.today, d.upcoming, now);
+        const restToday = d.today.filter((s) => s.event.id !== next?.event.id);
+        const branch = next?.branchName ?? d.today[0]?.branchName ?? null;
+        return (
+          <Screen onRefresh={q.refetch}>
+            <AcademyHeader
+              title="Today"
+              subtitle={[shortDay(now), branch].filter(Boolean).join(" · ")}
+            />
+
+            {next ? (
+              <NextUpHero summary={next} now={now} />
+            ) : (
+              <Empty
+                illustration="empty-week"
+                title="Nothing coming up"
+                description="No sessions in the next 7 days."
+              />
+            )}
+
+            <View className="flex-row gap-3">
+              <Stat icon="session" value={d.today.length} label="sessions today" />
+              <Stat icon="message" value={d.pendingRsvps} label="replies awaiting" />
+              <Stat icon="attendance" value={d.attendanceDue.length} label="registers due" />
+            </View>
+
+            {d.attendanceDue.length ? (
+              <Section title="Attendance to take" pictogram="attendance">
+                <View className="gap-3">
+                  {d.attendanceDue.map((s) => (
+                    <AttendanceDueRow key={s.event.id} summary={s} />
+                  ))}
+                </View>
+              </Section>
+            ) : null}
+
+            <Section
+              title={next && d.today.some((s) => s.event.id === next.event.id) ? "Later today" : "Today"}
+              pictogram="session"
+            >
+              {restToday.length ? (
+                <View className="gap-3">
+                  {restToday.map((s) => (
+                    <EventCard key={s.event.id} summary={s} mode="coach" />
+                  ))}
+                </View>
+              ) : (
+                <Text className="px-1 font-body text-muted">
+                  {d.today.length ? "Nothing else today." : "Nothing scheduled today."}
+                </Text>
+              )}
+            </Section>
+
+            <WeekLink count={d.upcoming.length} />
+
+            {d.upcoming.length ? (
+              <Section
+                title="Next 7 days"
+                pictogram="schedule"
+                action="Week"
+                onAction={() => router.push("/coach/schedule")}
+              >
+                <View className="gap-3">
+                  {d.upcoming
+                    .filter((s) => s.event.id !== next?.event.id)
+                    .map((s) => (
+                      <EventCard key={s.event.id} summary={s} mode="coach" />
+                    ))}
+                </View>
+              </Section>
+            ) : null}
+          </Screen>
+        );
+      }}
+    </QueryState>
+  );
+}

@@ -1,0 +1,192 @@
+import type { Id, Iso, IsoDate } from "../ids";
+import type { Money } from "../billing";
+import type { CreditNoteId, OrderId, OrderLineId, RefundId, ReturnId } from "./ids";
+
+/*
+ * Refunds — full or partial, to the original card or to wallet credit. Money only
+ * moves when a refund is PROCESSED; a refund over the approval threshold (or asked for
+ * by a family) waits in `pending_approval` for someone holding `invoices.refund`, and
+ * the approver must not be the requester (four eyes). Requests are idempotent by key.
+ */
+
+export type RefundDestination = "card" | "wallet";
+
+export type RefundReason =
+  | "session_cancelled"
+  | "duplicate_charge"
+  | "billing_error"
+  | "injury_medical"
+  | "relocation"
+  | "service_quality"
+  | "kit_return"
+  | "goodwill"
+  | "other";
+
+export const REFUND_REASONS: readonly { code: RefundReason; label: string }[] = [
+  { code: "session_cancelled", label: "Session or event cancelled" },
+  { code: "duplicate_charge", label: "Duplicate charge" },
+  { code: "billing_error", label: "Billing error" },
+  { code: "injury_medical", label: "Injury or medical" },
+  { code: "relocation", label: "Moving away" },
+  { code: "service_quality", label: "Service quality" },
+  { code: "kit_return", label: "Kit return" },
+  { code: "goodwill", label: "Goodwill gesture" },
+  { code: "other", label: "Other" },
+];
+
+export type RefundStatus = "pending_approval" | "processed" | "rejected";
+
+export interface Refund {
+  id: RefundId;
+  orderId: OrderId | null;
+  invoiceId: Id<"invoice"> | null;
+  returnId: ReturnId | null;
+  payerUserId: Id<"user">;
+  amount: Money;
+  destination: RefundDestination;
+  reason: RefundReason;
+  note: string;
+  status: RefundStatus;
+  requestedByUserId: Id<"user">;
+  /** A family asked (always needs approval) vs staff issued. */
+  requestedBy: "family" | "staff";
+  requestedAt: Iso;
+  decidedByUserId: Id<"user"> | null;
+  decidedAt: Iso | null;
+  decisionNote: string | null;
+  processedAt: Iso | null;
+  creditNoteId: CreditNoteId | null;
+}
+
+/** Default: refunds above AED/SAR 500.00 need a second person's approval. */
+export const DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR = 50_000;
+
+/** What can still be refunded: paid minus every refund that isn't rejected. */
+export function refundableMinor(
+  paidMinor: number,
+  refunds: readonly Pick<Refund, "status" | "amount">[],
+): number {
+  const committed = refunds
+    .filter((r) => r.status !== "rejected")
+    .reduce((s, r) => s + r.amount.amountMinor, 0);
+  return Math.max(0, paidMinor - committed);
+}
+
+/** Refund amount problems, or null. Refunds never exceed what was paid. */
+export function checkRefundAmount(amountMinor: number, refundable: number): string | null {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return "Enter a positive amount";
+  if (refundable <= 0) return "Nothing left to refund";
+  if (amountMinor > refundable) return "A refund can't exceed what was paid (less earlier refunds)";
+  return null;
+}
+
+/** Families always go through approval; staff only above the threshold. */
+export function refundNeedsApproval(
+  amountMinor: number,
+  requestedBy: Refund["requestedBy"],
+  thresholdMinor = DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
+): boolean {
+  return requestedBy === "family" || amountMinor > thresholdMinor;
+}
+
+/** Why this user can't decide this refund, or null. */
+export function refundDecisionBlocker(
+  r: Pick<Refund, "status" | "requestedByUserId" | "requestedBy">,
+  deciderUserId: string,
+): string | null {
+  if (r.status !== "pending_approval") return "This refund has already been decided";
+  if (r.requestedBy === "staff" && r.requestedByUserId === deciderUserId)
+    return "Someone else must approve a refund you requested";
+  return null;
+}
+
+// --- returns (kit only) --------------------------------------------------------------------
+
+/*
+ *   requested ─► approved ─► received ─► refunded
+ *       │                        └─────► exchanged
+ *       └► rejected
+ */
+export type ReturnStatus =
+  | "requested"
+  | "approved"
+  | "rejected"
+  | "received"
+  | "refunded"
+  | "exchanged";
+export type ReturnResolution = "refund" | "exchange";
+export type ReturnReason = "wrong_size" | "damaged" | "not_as_described" | "changed_mind" | "other";
+
+export const RETURN_REASONS: readonly { code: ReturnReason; label: string }[] = [
+  { code: "wrong_size", label: "Wrong size" },
+  { code: "damaged", label: "Damaged or faulty" },
+  { code: "not_as_described", label: "Not as described" },
+  { code: "changed_mind", label: "Changed my mind" },
+  { code: "other", label: "Other" },
+];
+
+const RETURN_TRANSITIONS: Record<ReturnStatus, readonly ReturnStatus[]> = {
+  requested: ["approved", "rejected"],
+  approved: ["received"],
+  received: ["refunded", "exchanged"],
+  rejected: [],
+  refunded: [],
+  exchanged: [],
+};
+
+export const nextReturnStatuses = (s: ReturnStatus): readonly ReturnStatus[] =>
+  RETURN_TRANSITIONS[s];
+export const canTransitionReturn = (from: ReturnStatus, to: ReturnStatus) =>
+  RETURN_TRANSITIONS[from].includes(to);
+
+export interface ReturnRequest {
+  id: ReturnId;
+  orderId: OrderId;
+  lineId: OrderLineId;
+  payerUserId: Id<"user">;
+  itemName: string;
+  quantity: number;
+  reason: ReturnReason;
+  resolution: ReturnResolution;
+  /** For exchanges: the variant wanted (e.g. size). */
+  exchangeVariant: string | null;
+  note: string;
+  status: ReturnStatus;
+  requestedAt: Iso;
+  windowEndsOn: IsoDate;
+  history: readonly {
+    status: ReturnStatus;
+    at: Iso;
+    byUserId: Id<"user"> | null;
+    note: string | null;
+  }[];
+  refundId: RefundId | null;
+}
+
+/** Last day a line can be returned: delivery (fulfilment) + the product's window. */
+export function returnWindowEnd(fulfilledOn: IsoDate, windowDays: number): IsoDate {
+  return new Date(Date.parse(`${fulfilledOn}T00:00:00Z`) + windowDays * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+/** Why a return can't be requested for this line, or null. Kit only, inside its window. */
+export function returnBlocker(input: {
+  kind: string;
+  returnWindowDays: number | null;
+  fulfilledOn: IsoDate | null;
+  today: IsoDate;
+  quantity: number;
+  lineQuantity: number;
+  alreadyReturning: number;
+}): string | null {
+  if (input.kind !== "kit") return "Only kit and merchandise can be returned";
+  if (input.returnWindowDays === null) return "This item can't be returned";
+  if (!input.fulfilledOn) return "The item hasn't been handed over yet";
+  if (input.today > returnWindowEnd(input.fulfilledOn, input.returnWindowDays))
+    return `The ${input.returnWindowDays}-day return window has closed`;
+  if (!Number.isInteger(input.quantity) || input.quantity < 1) return "Choose how many to return";
+  if (input.quantity + input.alreadyReturning > input.lineQuantity)
+    return "That's more than you bought";
+  return null;
+}

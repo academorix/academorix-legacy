@@ -1,0 +1,282 @@
+import type {
+  CaseId,
+  CaseStatus,
+  Id,
+  OrderId,
+  OrderKind,
+  OrderStatus,
+  Refund,
+  ReturnStatus,
+} from "@academorix/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import type { OrderDraft } from "../commerce";
+import { newIdempotencyKey } from "../idempotency";
+import { useApi } from "./index";
+
+/*
+ * Commerce hooks. Every key sits under "commerce" (family + console reads); a commerce
+ * write refreshes every "commerce" read plus the billing reads it touches (invoices,
+ * the family overview, console invoice lists), so a split payment updates the wallet,
+ * the order timeline and the invoice at once.
+ */
+
+export const commerceKeys = {
+  wallet: ["commerce", "wallet"] as const,
+  methods: ["commerce", "methods"] as const,
+  orders: (status?: OrderStatus) => ["commerce", "orders", status ?? "all"] as const,
+  order: (id: string) => ["commerce", "order", id] as const,
+  quote: (q: { invoiceId?: string; orderId?: string }) => ["commerce", "quote", q] as const,
+  cases: ["commerce", "cases"] as const,
+  case: (id: string) => ["commerce", "case", id] as const,
+  // console
+  adminOrders: (q?: object) => ["commerce", "admin", "orders", q ?? {}] as const,
+  products: ["commerce", "admin", "products"] as const,
+  payers: ["commerce", "admin", "payers"] as const,
+  orderQuote: (d: OrderDraft) => ["commerce", "admin", "orderQuote", d] as const,
+  refunds: (status?: string) => ["commerce", "admin", "refunds", status ?? "all"] as const,
+  returns: (status?: string) => ["commerce", "admin", "returns", status ?? "all"] as const,
+  disputes: ["commerce", "admin", "disputes"] as const,
+  adminCases: (q?: object) => ["commerce", "admin", "cases", q ?? {}] as const,
+  assignees: ["commerce", "admin", "assignees"] as const,
+  wallets: ["commerce", "admin", "wallets"] as const,
+  walletActivity: (payerUserId?: string) =>
+    ["commerce", "admin", "walletActivity", payerUserId ?? "all"] as const,
+  adminWallet: (payerUserId: string) => ["commerce", "admin", "wallet", payerUserId] as const,
+  ledger: ["commerce", "admin", "ledger"] as const,
+  discounts: ["commerce", "admin", "discounts"] as const,
+  plans: ["commerce", "admin", "plans"] as const,
+  dunning: ["commerce", "admin", "dunning"] as const,
+  settings: ["commerce", "admin", "settings"] as const,
+  invoicing: ["commerce", "admin", "invoicing"] as const,
+  zatca: (q: { invoiceId?: string; orderId?: string }) =>
+    ["commerce", "admin", "zatca", q] as const,
+};
+
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
+  a: infer A,
+  ...r: never[]
+) => unknown
+  ? A
+  : never;
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+type Result<K extends keyof AcademorixClient> = Awaited<
+  ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>
+>;
+
+/** Billing roots every money write can change. */
+const MONEY_ROOTS = [
+  "commerce",
+  "invoices",
+  "invoice",
+  "family",
+  "admin",
+  "notifications",
+] as const;
+
+/** A commerce write: adds an idempotency key (reuse it when retrying), refreshes money reads. */
+function useCommerceWrite<K extends keyof AcademorixClient>(method: K) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<Arg<K>>) => {
+      const full = {
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>;
+      return (api[method] as (a: Arg<K>) => Promise<Result<K>>)(full);
+    },
+    onSettled: () => Promise.all(MONEY_ROOTS.map((r) => qc.invalidateQueries({ queryKey: [r] }))),
+  });
+}
+
+// --- family reads -------------------------------------------------------------------------------
+export const useWallet = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.wallet, queryFn: () => api.wallet() });
+};
+export const useSavedPaymentMethods = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.methods, queryFn: () => api.savedPaymentMethods() });
+};
+export const useMyOrders = (status?: OrderStatus) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.orders(status),
+    queryFn: () => api.myOrders(status ? { status } : undefined),
+  });
+};
+export const useOrder = (id: OrderId | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.order(id ?? ""),
+    queryFn: () => api.order(id!),
+    enabled: !!id,
+  });
+};
+export const usePaymentQuote = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.quote(q ?? {}),
+    queryFn: () => api.paymentQuote(q!),
+    enabled: !!q && !!(q.invoiceId || q.orderId),
+  });
+};
+export const useMyCases = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.cases, queryFn: () => api.myCases() });
+};
+export const useResolutionCase = (id: CaseId | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.case(id ?? ""),
+    queryFn: () => api.resolutionCase(id!),
+    enabled: !!id,
+  });
+};
+
+// --- family writes ------------------------------------------------------------------------------
+export const useAddPaymentMethod = () => useCommerceWrite("addPaymentMethod");
+export const useSetDefaultPaymentMethod = () => useCommerceWrite("setDefaultPaymentMethod");
+export const useSetAutopay = () => useCommerceWrite("setAutopay");
+export const useRemovePaymentMethod = () => useCommerceWrite("removePaymentMethod");
+export const usePayWithSplit = () => useCommerceWrite("payWithSplit");
+export const useRequestRefund = () => useCommerceWrite("requestRefund");
+export const useRequestReturn = () => useCommerceWrite("requestReturn");
+export const useOpenCase = () => useCommerceWrite("openCase");
+export const useReplyToCase = () => useCommerceWrite("replyToCase");
+export const useFreezeMembership = () => useCommerceWrite("freezeMembership");
+
+// --- console reads ------------------------------------------------------------------------------
+export const useAdminOrders = (q?: {
+  status?: OrderStatus;
+  kind?: OrderKind;
+  payerUserId?: Id<"user">;
+}) => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.adminOrders(q), queryFn: () => api.adminOrders(q) });
+};
+export const useAdminProducts = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.products,
+    queryFn: () => api.adminProducts(),
+    staleTime: 5 * 60_000,
+  });
+};
+export const useAdminPayers = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.payers, queryFn: () => api.adminPayers() });
+};
+/** Live pricing preview for a draft (discounts, sibling rule, VAT per line, issuer). */
+export const useOrderQuote = (draft: OrderDraft | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.orderQuote(draft ?? ({} as OrderDraft)),
+    queryFn: () => api.quoteOrder(draft!),
+    enabled: !!draft && draft.lines.length > 0,
+    placeholderData: (prev) => prev,
+  });
+};
+export const useAdminRefunds = (status?: Refund["status"]) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.refunds(status),
+    queryFn: () => api.adminRefunds(status ? { status } : undefined),
+  });
+};
+export const useAdminReturns = (status?: ReturnStatus) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.returns(status),
+    queryFn: () => api.adminReturns(status ? { status } : undefined),
+  });
+};
+export const useAdminDisputes = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.disputes, queryFn: () => api.adminDisputes() });
+};
+export const useAdminCases = (q?: { status?: CaseStatus; assigneeUserId?: Id<"user"> }) => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.adminCases(q), queryFn: () => api.adminCases(q) });
+};
+export const useAdminAssignees = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.assignees,
+    queryFn: () => api.adminAssignees(),
+    staleTime: 5 * 60_000,
+  });
+};
+export const useAdminWallets = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.wallets, queryFn: () => api.adminWallets() });
+};
+export const useAdminWalletActivity = (payerUserId?: Id<"user">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.walletActivity(payerUserId),
+    queryFn: () => api.adminWalletActivity(payerUserId ? { payerUserId } : undefined),
+  });
+};
+export const useAdminWallet = (payerUserId: Id<"user"> | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.adminWallet(payerUserId ?? ""),
+    queryFn: () => api.adminWallet(payerUserId!),
+    enabled: !!payerUserId,
+  });
+};
+export const useAdminLedgerSummary = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.ledger, queryFn: () => api.adminLedgerSummary() });
+};
+export const useAdminDiscounts = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.discounts, queryFn: () => api.adminDiscounts() });
+};
+export const useAdminPaymentPlans = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.plans, queryFn: () => api.adminPaymentPlans() });
+};
+export const useAdminDunning = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.dunning, queryFn: () => api.adminDunning() });
+};
+export const useCommerceSettings = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.settings, queryFn: () => api.commerceSettings() });
+};
+export const useInvoicingSettings = () => {
+  const api = useApi();
+  return useQuery({ queryKey: commerceKeys.invoicing, queryFn: () => api.invoicingSettings() });
+};
+export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderId } | null) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: commerceKeys.zatca(q ?? {}),
+    queryFn: () => api.zatcaPreview(q!),
+    enabled: !!q && !!(q.invoiceId || q.orderId),
+  });
+};
+
+// --- console writes -----------------------------------------------------------------------------
+export const useCreateOrder = () => useCommerceWrite("createOrder");
+export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
+export const useIssueRefund = () => useCommerceWrite("issueRefund");
+export const useDecideRefunds = () => useCommerceWrite("decideRefunds");
+export const useAdvanceReturns = () => useCommerceWrite("advanceReturns");
+export const useAddDisputeEvidence = () => useCommerceWrite("addDisputeEvidence");
+export const useSubmitDisputeEvidence = () => useCommerceWrite("submitDisputeEvidence");
+export const useAcceptDisputes = () => useCommerceWrite("acceptDisputes");
+export const useCreateCase = () => useCommerceWrite("createCase");
+export const useUpdateCase = () => useCommerceWrite("updateCase");
+export const useAssignCases = () => useCommerceWrite("assignCases");
+export const useAdjustWallet = () => useCommerceWrite("adjustWallet");
+export const useUpsertDiscount = () => useCommerceWrite("upsertDiscount");
+export const useSetDiscountsActive = () => useCommerceWrite("setDiscountsActive");
+export const useCreatePaymentPlan = () => useCommerceWrite("createPaymentPlan");
+export const useCancelPaymentPlans = () => useCommerceWrite("cancelPaymentPlans");
+export const useUpdateCommerceSettings = () => useCommerceWrite("updateCommerceSettings");
+export const useUpdateZatcaProfile = () => useCommerceWrite("updateZatcaProfile");

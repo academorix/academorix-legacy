@@ -1,0 +1,115 @@
+import { Spinner } from "@heroui/react";
+import { Suspense, useEffect, type ReactNode } from "react";
+import { RouterProvider as AriaRouterProvider } from "react-aria-components";
+import {
+  isRouteErrorResponse,
+  Link,
+  Outlet,
+  useHref,
+  useLocation,
+  useNavigate,
+  useRouteError,
+  type NavigateOptions,
+} from "react-router";
+
+import { ConsoleRefine } from "@/components/dashboard/refine";
+import { ConsoleShell } from "@/components/dashboard/shell";
+import { RowsSkeleton } from "@/components/dashboard/ui";
+import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
+import { ConsoleTenancy } from "@/lib/tenancy";
+
+declare module "react-aria-components" {
+  interface RouterConfig {
+    routerOptions: NavigateOptions;
+  }
+}
+
+/** Root route: react-aria links navigate through React Router; the console session. */
+export function AppRoot() {
+  const navigate = useNavigate();
+  return (
+    <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
+      <ConsoleSessionProvider>
+        <Outlet />
+      </ConsoleSessionProvider>
+    </AriaRouterProvider>
+  );
+}
+
+function FullScreenSpinner({ label }: { label: string }) {
+  return (
+    <div aria-busy="true" className="grid min-h-dvh place-items-center bg-background" role="status">
+      <Spinner aria-label={label} />
+    </div>
+  );
+}
+
+/** Every route except /sign-in requires a console session. */
+export function ConsoleGate() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { status } = useConsoleSession();
+
+  useEffect(() => {
+    if (status === "signed_out")
+      void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
+  }, [status, pathname, search, navigate]);
+
+  if (status !== "ready") return <FullScreenSpinner label="Loading the console" />;
+  return (
+    <ConsoleRefine>
+      <ConsoleTenancy>
+        <ConsoleShell>
+          <Suspense fallback={<PageSkeleton />}>
+            <Outlet />
+          </Suspense>
+        </ConsoleShell>
+      </ConsoleTenancy>
+    </ConsoleRefine>
+  );
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="space-y-6">
+      <div className="h-9 w-56 animate-pulse rounded-md bg-surface-secondary" />
+      <RowsSkeleton label="Loading" rows={8} />
+    </div>
+  );
+}
+
+/** A lazily loaded page: document title, its own suspense boundary, and the overlay outlet. */
+export function RoutePage({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <>
+      {title ? <title>{`${title} · Academorix Console`}</title> : null}
+      <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
+      {/* Child routes (drawers, focus sheets) render over the page. */}
+      <Suspense fallback={null}>
+        <Outlet />
+      </Suspense>
+    </>
+  );
+}
+
+export { FullScreenSpinner };
+
+/** Route error boundary: a calm message instead of React Router's developer screen. */
+export function RouteError() {
+  const error = useRouteError();
+  const notFound = isRouteErrorResponse(error) && error.status === 404;
+  if (import.meta.env.DEV) console.error(error);
+  return (
+    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
+      <div className="max-w-sm space-y-3 text-center">
+        <h1 className="type-h2">{notFound ? "Page not found" : "Something went wrong"}</h1>
+        <p className="type-small text-muted">
+          {notFound ? "That page doesn't exist." : "This page hit an error. Reload, or go back to the overview."}
+        </p>
+        <Link className="font-semibold underline underline-offset-4" to="/">
+          Back to the overview
+        </Link>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,69 @@
+import type {
+  Account,
+  Id,
+  Role,
+  ScopeLevelChangePreview,
+  ScopeNode,
+  Tenant,
+  TenantMembership,
+  TenantScopeConfig,
+} from "@academorix/domain";
+
+/*
+ * Tenancy read model and writes (`platform/tenancy` + `identity.switchTenant`).
+ *
+ * The active tenant is session state. `switchTenant` takes a tenant id only as a *hint*:
+ * the server checks it against the caller's memberships and answers `not_found` for anything
+ * else (no existence leak). After that, no request carries a tenant or scope — the session
+ * does. The scope a list is filtered to (the header's scope switcher) is a view filter within
+ * the caller's grants, validated the same way.
+ */
+
+export interface TenancySnapshot {
+  account: Pick<Account, "id" | "name"> | null;
+  tenant: Tenant;
+  /** Every academy the caller belongs to (drives the tenant switcher). */
+  memberships: readonly TenantMembership[];
+  /** The levels this tenant uses and its label overrides; resolve with the product's type set. */
+  scopeConfig: TenantScopeConfig;
+  /** The part of the tree the caller can see: granted subtrees plus their ancestors. */
+  scopes: readonly ScopeNode[];
+  /** ltree paths the caller holds grants on in this tenant. */
+  grantedPaths: readonly string[];
+  /** The caller's console role in this tenant, if any (presentation only). */
+  consoleRole: Role | null;
+  /** Flags / entitlements for this tenant. */
+  flags: Readonly<Record<string, boolean>>;
+}
+
+export interface ScopeNodeInput {
+  /** Set to rename or move an existing node. */
+  id?: Id<"scope">;
+  type: string;
+  parentId: Id<"scope"> | null;
+  name: string;
+}
+
+export interface ScopeLevelsResult {
+  preview: ScopeLevelChangePreview;
+  applied: boolean;
+  snapshot: TenancySnapshot;
+}
+
+export interface TenancyApi {
+  /** `GET /tenancy/context` — the active tenant's structure for TenantProvider. */
+  tenancy(): Promise<TenancySnapshot>;
+  /** `POST /identity/switch-tenant` — `tenantId` is a hint checked against memberships. */
+  switchTenant(input: { idempotencyKey: string; tenantId: string }): Promise<TenancySnapshot>;
+  /** Create, rename or move a scope node (owners / admins). Moving rewrites every path below. */
+  saveScopeNode(input: { idempotencyKey: string } & ScopeNodeInput): Promise<ScopeNode>;
+  /**
+   * Change the levels the tenant uses (and their labels). `dryRun: true` returns the migration
+   * preview; a commit applies it in one step, or fails `failed_precondition` with the reasons.
+   */
+  setScopeLevels(input: {
+    idempotencyKey: string;
+    config: TenantScopeConfig;
+    dryRun: boolean;
+  }): Promise<ScopeLevelsResult>;
+}

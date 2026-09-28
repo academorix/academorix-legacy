@@ -1,0 +1,239 @@
+
+import { Sheet } from "@heroui-pro/react/sheet";
+import { clsx } from "clsx";
+import {
+  cloneElement,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+
+import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
+import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
+import { StackedOverlayProvider } from "./stacked-context";
+import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
+
+/*
+ * The one overlay primitive every drawer in the console is built from — a HeroUI Pro
+ * Sheet (not forked, not the base Drawer). It owns:
+ *   - size + responsive placement (right ≥ 900px; bottom sheet with snap points below),
+ *   - nesting: inside another layer it mounts as `Sheet.NestedRoot`, so the parent
+ *     recedes (scaled back by the Sheet, greyed here),
+ *   - the animated close (through `Sheet.Close`, which also releases the parent),
+ *   - the unsaved-changes guard (a dirty layer isn't dismissable by backdrop, drag or
+ *     Esc — those ask first),
+ *   - sequencing: its enter/exit animation holds the transition gate, and `onExited`
+ *     fires only after the exit animation,
+ *   - focus: returns to whatever opened it.
+ */
+
+/** The Sheet's transition (TRANSITIONS.DURATION = 0.5s) plus a frame. */
+const EXIT_MS = 520;
+
+/** Captures Sheet's own animated close (`closeSheet`) so code can call it. */
+function CloseBridge({
+  onPress,
+  capture,
+}: {
+  onPress?: () => void;
+  capture: (fn: (() => void) | undefined) => void;
+}) {
+  useEffect(() => {
+    capture(onPress);
+    return () => capture(undefined);
+  }, [onPress, capture]);
+  return null;
+}
+
+function CloseBridgeSlot({ capture }: { capture: (fn: (() => void) | undefined) => void }) {
+  // Sheet.Close clones its child with `onPress = closeSheet`.
+  return (
+    <Sheet.Close>
+      {cloneElement(<CloseBridge capture={capture} />) as ReactElement<{ onPress?: () => void }>}
+    </Sheet.Close>
+  );
+}
+
+export interface OverlaySheetProps {
+  isOpen: boolean;
+  /** Called with false once a close has been decided (the exit animation then plays). */
+  onOpenChange: (open: boolean) => void;
+  /** After the exit animation — navigate away / unmount here. */
+  onExited?: () => void;
+  size?: OverlaySize;
+  /** Accessible name when the content has no Sheet.Heading. */
+  ariaLabel?: string;
+  children: ReactNode;
+}
+
+export function OverlaySheet({
+  isOpen,
+  onOpenChange,
+  onExited,
+  size = "md",
+  ariaLabel,
+  children,
+}: OverlaySheetProps) {
+  const id = useId();
+  const parent = useOptionalOverlayLayer();
+  const nested = parent !== null && parent.presentation === "overlay";
+  const depth = (nested ? parent.depth : 0) + 1;
+  const placement = useOverlayPlacement();
+  const bottom = placement === "bottom";
+  const full = size === "full";
+
+  const sheetClose = useRef<(() => void) | undefined>(undefined);
+  const captureClose = useCallback((fn: (() => void) | undefined) => {
+    sheetClose.current = fn;
+  }, []);
+  /** True while a close started inside the Sheet (its own animated close path). */
+  const closingViaSheet = useRef(false);
+
+  const close = useCallback(() => {
+    closingViaSheet.current = true;
+    if (sheetClose.current) sheetClose.current();
+    else onOpenChange(false);
+  }, [onOpenChange]);
+
+  const { layer, promptElement, reset } = useLayerController({
+    id,
+    depth,
+    presentation: "overlay",
+    size,
+    placement,
+    close,
+  });
+
+  // The element that had focus when the layer opened gets it back after the exit.
+  const opener = useRef<HTMLElement | null>(null);
+  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onExitedRef = useRef(onExited);
+  onExitedRef.current = onExited;
+
+  const finishExit = useCallback(() => {
+    exitTimer.current = null;
+    releaseOverlayGate(id);
+    const el = opener.current;
+    opener.current = null;
+    onExitedRef.current?.();
+    requestAnimationFrame(() => {
+      if (el?.isConnected && (document.activeElement === document.body || !document.activeElement))
+        el.focus();
+    });
+  }, [id]);
+
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (isOpen === wasOpen.current) return;
+    wasOpen.current = isOpen;
+    holdOverlayGate(id);
+    if (isOpen) {
+      reset();
+      closingViaSheet.current = false;
+      if (exitTimer.current) clearTimeout(exitTimer.current);
+      exitTimer.current = null;
+      if (document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
+      return;
+    }
+    // Closed from outside (a parent's state) rather than through the Sheet: still release
+    // the parent layer a nested sheet pushed back.
+    if (!closingViaSheet.current && nested) sheetClose.current?.();
+    closingViaSheet.current = false;
+    // The exit animation runs TRANSITIONS.DURATION (0.5s); finish after it, however the
+    // close started (the Sheet reports onAnimationEnd only for its own closes).
+    exitTimer.current = setTimeout(finishExit, EXIT_MS);
+  }, [isOpen, id, reset, nested, finishExit]);
+  useEffect(
+    () => () => {
+      if (exitTimer.current) clearTimeout(exitTimer.current);
+      releaseOverlayGate(id);
+    },
+    [id],
+  );
+
+  const onAnimationEnd = (open: boolean) => {
+    if (open) releaseOverlayGate(id);
+  };
+
+  // A stacked child is open: this layer recedes.
+  const [stackedOpen, setStackedOpen] = useState(false);
+
+  const [snap, setSnap] = useState<number | string | null>(1);
+  useEffect(() => {
+    if (isOpen) setSnap(1);
+  }, [isOpen]);
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    // A dirty layer isn't keyboard-dismissable; Esc asks instead.
+    if (e.key === "Escape" && layer.isDirty) {
+      e.preventDefault();
+      e.stopPropagation();
+      layer.requestClose();
+    }
+  };
+
+  const Root = nested ? Sheet.NestedRoot : Sheet;
+  const width = full ? undefined : OVERLAY_WIDTH[size];
+  // Lower levels peek out ~24px per level behind a stacked layer.
+  const peek = 24 * depth;
+
+  return (
+    <Root
+      isDismissable={!layer.isDirty}
+      isDetached={full && !bottom}
+      isOpen={isOpen}
+      placement={placement}
+      {...(bottom
+        ? {
+            snapPoints: [...BOTTOM_SNAP_POINTS],
+            activeSnapPoint: snap,
+            onActiveSnapPointChange: setSnap,
+          }
+        : {})}
+      onAnimationEnd={onAnimationEnd}
+      onOpenChange={(open) => {
+        if (open) return;
+        closingViaSheet.current = true;
+        onOpenChange(false);
+      }}
+    >
+      <Sheet.Backdrop variant={nested ? "transparent" : "opaque"}>
+        <Sheet.Content
+          className={clsx(bottom ? "w-full" : "h-dvh", full && !bottom && "h-[calc(100dvh-1rem)]")}
+          style={
+            bottom
+              ? undefined
+              : { width: full ? "calc(100vw - 1rem)" : `min(${width}px, calc(100vw - ${peek}px))` }
+          }
+        >
+          <Sheet.Dialog
+            aria-label={ariaLabel}
+            className={clsx(
+              "flex h-full flex-col transition-[filter] duration-500",
+              stackedOpen && "brightness-[.86] saturate-[.8]",
+            )}
+            data-overlay-depth={depth}
+            data-overlay-size={size}
+          >
+            {/* Esc on a dirty layer asks first (bubbles here before the Modal's handler). */}
+            <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
+              {bottom ? <Sheet.Handle /> : null}
+              <CloseBridgeSlot capture={captureClose} />
+              <LayerProvider layer={layer}>
+                <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
+                  {children}
+                </StackedOverlayProvider>
+              </LayerProvider>
+            </div>
+          </Sheet.Dialog>
+        </Sheet.Content>
+      </Sheet.Backdrop>
+      {promptElement}
+    </Root>
+  );
+}

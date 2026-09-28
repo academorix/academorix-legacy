@@ -1,0 +1,80 @@
+import type { Id } from "./ids";
+
+/*
+ * The commercial account above tenants, and the legal entities that invoice
+ * (borrowed from Shopify's Organization model — TASKLIST.md).
+ *
+ *   Account         the customer of Academorix: owns one or more academies (tenants) and
+ *                   the business entities they bill through.
+ *   BusinessEntity  a legal person that issues invoices (a company or an individual), with
+ *                   its tax registration. Scopes (organizations / branches) are assigned an
+ *                   entity; a scope without one inherits its parent's.
+ *
+ * Ids are prefixed like every public id: `Id<"account">` (`acc_…`) and `Id<"entity">`
+ * (`ent_…`), registered in `ids.ts`.
+ */
+
+export type AccountId = Id<"account">;
+export type BusinessEntityId = Id<"entity">;
+
+export interface Account {
+  id: AccountId;
+  name: string;
+  /** Academies (tenants) under this account. */
+  tenantIds: readonly Id<"tenant">[];
+}
+
+export type BusinessEntityType = "company" | "individual";
+export type BusinessEntityStatus = "active" | "archived";
+
+export interface BusinessEntity {
+  id: BusinessEntityId;
+  accountId: AccountId;
+  legalName: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+  type: BusinessEntityType;
+  /** VAT registration number (TRN in the UAE, VAT number in KSA). */
+  vatNumber: string | null;
+  /** Commercial registration / trade licence number (companies). */
+  crNumber: string | null;
+  address: string;
+  status: BusinessEntityStatus;
+  /** Scopes (organizations / branches) that invoice through this entity. */
+  assignedScopeIds: readonly Id<"scope">[];
+}
+
+/** Countries where invoicing requires a VAT number on the entity. */
+const VAT_REQUIRED = new Set(["AE", "SA", "BH", "OM"]);
+
+/** Tax details an invoice would need but the entity lacks, or [] when complete. */
+export function missingTaxDetails(e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber">): string[] {
+  const missing: string[] = [];
+  if (VAT_REQUIRED.has(e.country) && !e.vatNumber?.trim()) missing.push("VAT number");
+  if (e.type === "company" && !e.crNumber?.trim()) missing.push("Commercial registration");
+  return missing;
+}
+
+/** Show only the last 4 characters of a tax / registration number. */
+export function maskTaxNumber(n: string | null | undefined): string {
+  if (!n) return "—";
+  const s = n.replace(/\s+/g, "");
+  return s.length <= 4 ? s : `${"•".repeat(Math.min(8, s.length - 4))}${s.slice(-4)}`;
+}
+
+/**
+ * The entity a scope invoices through: its own assignment, else the nearest ancestor's
+ * (`ancestors` ordered nearest first). `inherited` names where it came from.
+ */
+export function invoicingEntityFor(
+  scopeId: Id<"scope">,
+  ancestors: readonly Id<"scope">[],
+  entities: readonly BusinessEntity[],
+): { entity: BusinessEntity; inheritedFrom: Id<"scope"> | null } | null {
+  const active = entities.filter((e) => e.status === "active");
+  for (const [i, s] of [scopeId, ...ancestors].entries()) {
+    const e = active.find((x) => x.assignedScopeIds.includes(s));
+    if (e) return { entity: e, inheritedFrom: i === 0 ? null : s };
+  }
+  return null;
+}

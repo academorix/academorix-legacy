@@ -1,0 +1,107 @@
+import type { Id, Iso, IsoDate } from "./ids";
+
+/** Money is always integer minor units + ISO 4217 currency. Never a float. */
+export interface Money {
+  amountMinor: number;
+  currency: string;
+}
+
+export type Cadence = "monthly" | "termly" | "annual";
+
+export interface MembershipPlan {
+  id: Id<"plan">;
+  name: string;
+  cadence: Cadence;
+  price: Money;
+  teamId: Id<"team"> | null;
+  description: string;
+}
+
+export type MembershipStatus = "trialing" | "active" | "past_due" | "paused" | "cancelled";
+
+/** One membership per child, one payer (D5). Guardians who aren't the payer see it read-only. */
+export interface Membership {
+  id: Id<"membership">;
+  athleteId: Id<"athlete">;
+  payerUserId: Id<"user">;
+  planId: Id<"plan">;
+  status: MembershipStatus;
+  currentPeriodStart: IsoDate;
+  currentPeriodEnd: IsoDate;
+  nextBillOn: IsoDate | null;
+  cancelAtPeriodEnd: boolean;
+  pausedAt: Iso | null;
+  /** Sibling discount in basis points applied at the last invoice. */
+  siblingDiscountBps: number;
+}
+
+export type InvoiceStatus = "draft" | "issued" | "partially_paid" | "paid" | "overdue" | "void";
+
+export interface InvoiceLine {
+  description: string;
+  quantity: number;
+  unit: Money;
+  total: Money;
+}
+
+/** One invoice per membership per period (D4); the family view groups them in the UI. */
+export interface Invoice {
+  id: Id<"invoice">;
+  number: string;
+  membershipId: Id<"membership"> | null;
+  athleteId: Id<"athlete">;
+  payerUserId: Id<"user">;
+  status: InvoiceStatus;
+  issuedOn: IsoDate;
+  dueOn: IsoDate;
+  lines: readonly InvoiceLine[];
+  subtotal: Money;
+  discount: Money;
+  tax: Money;
+  total: Money;
+  amountDue: Money;
+  /** Date the invoice was settled; null while open. */
+  paidOn: IsoDate | null;
+}
+
+export type PaymentMethodBrand = "visa" | "mastercard" | "amex" | "apple_pay" | "google_pay";
+
+export interface PaymentMethod {
+  id: string;
+  brand: PaymentMethodBrand;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+}
+
+export function money(amountMinor: number, currency: string): Money {
+  if (!Number.isInteger(amountMinor)) throw new Error("Money must be integer minor units");
+  return { amountMinor, currency };
+}
+
+export function addMoney(a: Money, b: Money): Money {
+  if (a.currency !== b.currency)
+    throw new Error(`Currency mismatch: ${a.currency} vs ${b.currency}`);
+  return money(a.amountMinor + b.amountMinor, a.currency);
+}
+
+/** Minor-unit exponent per currency (AED/SAR/USD = 2, BHD/KWD = 3). */
+export function currencyExponent(currency: string): number {
+  return ["BHD", "KWD", "OMR", "JOD"].includes(currency) ? 3 : 2;
+}
+
+export function formatMoney(m: Money, locale = "en"): string {
+  const exp = currencyExponent(m.currency);
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: m.currency,
+    minimumFractionDigits: m.amountMinor % 10 ** exp === 0 ? 0 : exp,
+    maximumFractionDigits: exp,
+  }).format(m.amountMinor / 10 ** exp);
+}
+
+/** Can this user mutate billing on the membership? Only the designated payer (or an admin, server-side). */
+export function isPayer(membership: Pick<Membership, "payerUserId">, userId: string): boolean {
+  return membership.payerUserId === userId;
+}

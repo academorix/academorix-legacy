@@ -1,0 +1,63 @@
+import { useEffect, type ReactNode } from "react";
+
+import { OverlaySheet } from "./overlay-sheet";
+import { MAX_OVERLAY_DEPTH, type OverlaySize } from "./sizes";
+import { useStackedOverlay } from "./stacked-context";
+
+/*
+ * Stacked layers (≈ Medusa's StackedDrawer / StackedFocusModal): declared inside a route
+ * drawer or focus sheet, opened by id through `useStackedOverlay().setIsOpen(id, true)`,
+ * rendered as `Sheet.NestedRoot` so the host recedes. The host keeps its own state — a
+ * half-filled parent form is untouched while a stacked "Add guardian" is open.
+ * Max depth 3 (route layer + two stacked); a fourth is refused.
+ */
+
+interface StackedProps {
+  /** Unique among the stacked layers of the same host. */
+  id: string;
+  size?: OverlaySize;
+  ariaLabel?: string;
+  onExited?: () => void;
+  children: ReactNode;
+}
+
+function Stacked({
+  id,
+  size,
+  ariaLabel,
+  onExited,
+  children,
+}: StackedProps & { size: OverlaySize }) {
+  const { register, unregister, getIsOpen, setIsOpen, depth } = useStackedOverlay();
+  useEffect(() => {
+    register(id);
+    return () => unregister(id);
+  }, [id, register, unregister]);
+
+  if (depth + 1 > MAX_OVERLAY_DEPTH) {
+    if (import.meta.env.DEV)
+      console.error(`StackedDrawer "${id}": overlays stack at most ${MAX_OVERLAY_DEPTH} deep.`);
+    return null;
+  }
+  return (
+    <OverlaySheet
+      ariaLabel={ariaLabel}
+      isOpen={getIsOpen(id)}
+      size={size}
+      onExited={onExited}
+      onOpenChange={(open) => setIsOpen(id, open)}
+    >
+      {children}
+    </OverlaySheet>
+  );
+}
+
+/** A drawer stacked over the current overlay. Default size `md`. */
+export function StackedDrawer({ size = "md", ...rest }: StackedProps) {
+  return <Stacked size={size} {...rest} />;
+}
+
+/** A full-screen focus sheet stacked over the current overlay. */
+export function StackedFocusSheet(props: Omit<StackedProps, "size">) {
+  return <Stacked size="full" {...props} />;
+}

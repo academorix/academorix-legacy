@@ -1,0 +1,347 @@
+import { useUpdateAttributes } from "@academorix/api/react";
+import {
+  sport,
+  type AttributeDef,
+  type AttributeValues,
+  type Enrollment,
+} from "@academorix/domain";
+import * as Haptics from "expo-haptics";
+import { Button, Spinner, useToast } from "heroui-native";
+import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
+import { useMemo, useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+import { FilterChip } from "@/components/coach/filter-chip";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { Card } from "@/components/ui/section";
+import { Eyebrow } from "@/components/ui/typography";
+
+type Value = number | string | boolean;
+type Draft = Record<string, Value | undefined>;
+
+/**
+ * Coach assessment editor (C6). Inputs come from the sport's attribute set in the
+ * registry — rating → stepper, number/duration → numeric field, select → chips,
+ * boolean → yes/no. The server validates again and is the authority.
+ *
+ * Presented as a native page sheet; errors render inline because a toast would
+ * sit underneath the modal.
+ */
+export function AssessSheet({
+  open,
+  onClose,
+  enrollment,
+  athleteName,
+  teamName,
+}: {
+  open: boolean;
+  onClose: () => void;
+  enrollment: Pick<Enrollment, "id" | "sportKey" | "attributes">;
+  athleteName: string;
+  teamName: string;
+}) {
+  return (
+    <Modal
+      visible={open}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+    >
+      {open ? (
+        <Editor
+          onClose={onClose}
+          enrollment={enrollment}
+          athleteName={athleteName}
+          teamName={teamName}
+        />
+      ) : null}
+    </Modal>
+  );
+}
+
+function Editor({
+  onClose,
+  enrollment,
+  athleteName,
+  teamName,
+}: {
+  onClose: () => void;
+  enrollment: Pick<Enrollment, "id" | "sportKey" | "attributes">;
+  athleteName: string;
+  teamName: string;
+}) {
+  const cfg = sport(enrollment.sportKey);
+  const update = useUpdateAttributes();
+  const { toast } = useToast();
+  const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes }));
+  const [text, setText] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      cfg.attributeSet.attributes
+        .filter((a) => a.type === "number" || a.type === "duration")
+        .map((a) => {
+          const v = enrollment.attributes[a.key];
+          return [a.key, typeof v === "number" ? String(v) : ""];
+        }),
+    ),
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const groups = useMemo(() => {
+    const m = new Map<string, AttributeDef[]>();
+    for (const a of cfg.attributeSet.attributes) m.set(a.group, [...(m.get(a.group) ?? []), a]);
+    return [...m.entries()];
+  }, [cfg]);
+
+  const changed: AttributeValues = useMemo(() => {
+    const out: Record<string, Value> = {};
+    for (const [k, v] of Object.entries(draft))
+      if (v !== undefined && v !== enrollment.attributes[k]) out[k] = v;
+    return out;
+  }, [draft, enrollment.attributes]);
+  const changeCount = Object.keys(changed).length;
+
+  const set = (key: string, v: Value | undefined) => {
+    setError(null);
+    setDraft((d) => ({ ...d, [key]: v }));
+  };
+
+  const save = () => {
+    if (!changeCount) return onClose();
+    update.mutate(
+      { enrollmentId: enrollment.id, values: changed },
+      {
+        onSuccess: () => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          onClose();
+          toast.show({
+            variant: "success",
+            label: "Assessment saved",
+            description: `${athleteName} · ${teamName}`,
+          });
+        },
+        onError: (e) => {
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          setError(e instanceof Error ? e.message : "Couldn't save the assessment.");
+        },
+      },
+    );
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1 bg-background"
+    >
+      <View className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
+        <View className="flex-1">
+          <Text accessibilityRole="header" className="font-heading-semibold text-lg text-foreground">
+            Assess {athleteName}
+          </Text>
+          <Text className="font-body text-sm text-muted">
+            {cfg.name} · {teamName}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close without saving"
+          hitSlop={10}
+          onPress={onClose}
+          className="size-9 items-center justify-center rounded-full bg-surface-secondary"
+        >
+          <Icon as={X} size={18} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="gap-6 px-4 pb-10 pt-4"
+      >
+        {groups.map(([group, defs]) => (
+          <View key={group} className="gap-3">
+            <Eyebrow className="px-1">{group}</Eyebrow>
+            <Card className="gap-4">
+              {defs.map((def) => (
+                <Field
+                  key={def.key}
+                  def={def}
+                  value={draft[def.key]}
+                  text={text[def.key] ?? ""}
+                  onText={(s) => {
+                    setText((t) => ({ ...t, [def.key]: s }));
+                    const n = Number(s.replace(",", "."));
+                    set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
+                  }}
+                  onChange={(v) => set(def.key, v)}
+                />
+              ))}
+            </Card>
+          </View>
+        ))}
+
+        {error ? (
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-center gap-2 rounded-md bg-danger-soft p-3"
+          >
+            <Icon as={TriangleAlert} size={18} color="danger" />
+            <Text className="flex-1 font-body text-sm text-danger">{error}</Text>
+          </View>
+        ) : null}
+
+        <Button onPress={save} isDisabled={update.isPending}>
+          {update.isPending ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {changeCount ? `Save ${changeCount} change${changeCount === 1 ? "" : "s"}` : "Done"}
+          </Button.Label>
+        </Button>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+function Field({
+  def,
+  value,
+  text,
+  onText,
+  onChange,
+}: {
+  def: AttributeDef;
+  value: Value | undefined;
+  text: string;
+  onText: (s: string) => void;
+  onChange: (v: Value) => void;
+}) {
+  const label = (
+    <Text className="font-body-semibold text-sm text-foreground">
+      {def.label}
+      {def.unit ? <Text className="font-body text-muted"> ({def.unit})</Text> : null}
+    </Text>
+  );
+
+  switch (def.type) {
+    case "rating":
+      return (
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">{label}</View>
+          <RatingStepper
+            label={def.label}
+            value={typeof value === "number" ? value : null}
+            min={def.min ?? 1}
+            max={def.max ?? 99}
+            onChange={onChange}
+          />
+        </View>
+      );
+    case "number":
+    case "duration":
+      return (
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            {label}
+            {def.type === "duration" ? (
+              <Text className="font-body text-xs text-muted">
+                Seconds{def.lowerIsBetter ? " · lower is better" : ""}
+              </Text>
+            ) : null}
+          </View>
+          <TextInput
+            accessibilityLabel={`${def.label}${def.type === "duration" ? " in seconds" : ""}`}
+            value={text}
+            onChangeText={onText}
+            keyboardType="decimal-pad"
+            placeholder="—"
+            className="w-28 rounded-lg border border-field-border bg-field-background px-3 py-2.5 text-right font-body-semibold text-base text-field-foreground"
+            placeholderTextColorClassName="accent-muted"
+          />
+        </View>
+      );
+    case "select":
+      return (
+        <View className="gap-2">
+          {label}
+          <View className="flex-row flex-wrap gap-2">
+            {(def.options ?? []).map((o) => (
+              <FilterChip key={o} label={o} selected={value === o} onPress={() => onChange(o)} />
+            ))}
+          </View>
+        </View>
+      );
+    case "boolean":
+      return (
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">{label}</View>
+          <View className="flex-row gap-2">
+            <FilterChip label="Yes" selected={value === true} onPress={() => onChange(true)} />
+            <FilterChip label="No" selected={value === false} onPress={() => onChange(false)} />
+          </View>
+        </View>
+      );
+  }
+}
+
+function RatingStepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number | null;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  const bump = (delta: number) => {
+    const base = value ?? Math.round((min + max) / 2);
+    const next = Math.max(min, Math.min(max, base + (value === null ? 0 : delta)));
+    if (next !== value) {
+      void Haptics.selectionAsync();
+      onChange(next);
+    }
+  };
+  const btn = (delta: number, icon: typeof Plus, disabled: boolean) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${delta > 0 ? "Increase" : "Decrease"} ${label}`}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      hitSlop={6}
+      onPress={() => bump(delta)}
+      onLongPress={() => bump(delta * 5)}
+      accessibilityHint="Long press to change by 5"
+      className={`size-9 items-center justify-center rounded-full bg-surface-secondary ${disabled ? "opacity-40" : ""}`}
+    >
+      <Icon as={icon} size={16} />
+    </Pressable>
+  );
+  return (
+    <View
+      accessible={false}
+      accessibilityLabel={`${label}: ${value ?? "not rated"}`}
+      className="flex-row items-center gap-2"
+    >
+      {btn(-1, Minus, value !== null && value <= min)}
+      <Text
+        accessibilityLiveRegion="polite"
+        className={`w-10 text-center font-body-semibold text-xl ${value === null ? "text-muted" : "text-foreground"}`}
+        style={{ fontVariant: ["tabular-nums"] }}
+      >
+        {value ?? "—"}
+      </Text>
+      {btn(1, Plus, value !== null && value >= max)}
+    </View>
+  );
+}
+

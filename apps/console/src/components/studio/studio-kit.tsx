@@ -1,0 +1,388 @@
+import type { StudioPlayer, StudioSessionRef } from "@academorix/api";
+import { useAdminEvents, useAttachToSession } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
+import { CircleCheckFill, CircleExclamationFill, Clock, HeartCrack } from "@gravity-ui/icons";
+import { Button, Chip, toast } from "@heroui/react";
+import { clsx } from "clsx";
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { NavLink } from "react-router";
+
+import { errorMessage } from "@/components/dashboard/crud/use-resource";
+import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
+
+/** Toast an API failure the console way. */
+export function toastError(title: string, e: unknown) {
+  toast.danger(title, { description: errorMessage(e) });
+}
+
+const fieldClass =
+  "w-full rounded-lg border border-border bg-field px-2.5 py-1.5 text-sm text-field-foreground outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:opacity-60";
+
+export function TextInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+  disabled,
+  className,
+  hideLabel,
+  maxLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  hideLabel?: boolean;
+  maxLength?: number;
+}) {
+  const id = useId();
+  return (
+    <div className={clsx("flex min-w-0 flex-col gap-1", className)}>
+      <label className={clsx("type-label text-muted", hideLabel && "sr-only")} htmlFor={id}>
+        {label}
+      </label>
+      <input
+        className={fieldClass}
+        disabled={disabled}
+        id={id}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+export function TextArea({
+  label,
+  value,
+  onChange,
+  rows = 3,
+  disabled,
+  placeholder,
+  maxLength,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  disabled?: boolean;
+  placeholder?: string;
+  maxLength?: number;
+}) {
+  const id = useId();
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <label className="type-label text-muted" htmlFor={id}>
+        {label}
+      </label>
+      <textarea
+        className={clsx(fieldClass, "resize-y")}
+        disabled={disabled}
+        id={id}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        rows={rows}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+export function NumberInput({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  disabled,
+  className,
+  suffix,
+}: {
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  disabled?: boolean;
+  className?: string;
+  suffix?: string;
+}) {
+  const id = useId();
+  return (
+    <div className={clsx("flex min-w-0 flex-col gap-1", className)}>
+      <label className="type-label text-muted" htmlFor={id}>
+        {label}
+      </label>
+      <span className="flex items-center gap-1.5">
+        <input
+          className={clsx(fieldClass, "tabular-nums")}
+          disabled={disabled}
+          id={id}
+          inputMode="numeric"
+          max={max}
+          min={min}
+          step={step}
+          type="number"
+          value={Number.isFinite(value) ? value : ""}
+          onChange={(e) => {
+            const n = Number(e.target.value);
+            if (Number.isFinite(n)) onChange(n);
+          }}
+        />
+        {suffix ? <span className="type-small text-muted">{suffix}</span> : null}
+      </span>
+    </div>
+  );
+}
+
+export function SelectInput<T extends string>({
+  label,
+  value,
+  onChange,
+  options,
+  disabled,
+  className,
+  hideLabel,
+}: {
+  label: string;
+  value: T;
+  onChange: (v: T) => void;
+  options: readonly { id: T; label: string }[];
+  disabled?: boolean;
+  className?: string;
+  hideLabel?: boolean;
+}) {
+  const id = useId();
+  return (
+    <div className={clsx("flex min-w-0 flex-col gap-1", className)}>
+      <label className={clsx("type-label text-muted", hideLabel && "sr-only")} htmlFor={id}>
+        {label}
+      </label>
+      <select
+        className={fieldClass}
+        disabled={disabled}
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+      >
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/** Section links shared by every Studio page. */
+export function StudioNav() {
+  const links = [
+    { to: "/studio", label: "Boards & plans", end: true },
+    { to: "/studio/drills", label: "Drill library", end: false },
+  ];
+  return (
+    <nav aria-label="Coach Studio" className="flex flex-wrap gap-1">
+      {links.map((l) => (
+        <NavLink
+          key={l.to}
+          className={({ isActive }) =>
+            clsx(
+              "rounded-full px-3 py-1 text-sm font-semibold transition-colors",
+              isActive ? "bg-foreground text-background" : "text-muted hover:bg-surface-secondary",
+            )
+          }
+          end={l.end}
+          to={l.to}
+        >
+          {l.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+/** RSVP / availability / eligibility for a squad member — words + icon, never colour alone. */
+export function PlayerStatus({ p, compact }: { p: StudioPlayer; compact?: boolean }) {
+  const items: {
+    key: string;
+    icon: ReactNode;
+    label: string;
+    tone: "danger" | "warning" | "success" | "default";
+  }[] = [];
+  if (p.availability === "unavailable")
+    items.push({
+      key: "av",
+      icon: <HeartCrack aria-hidden className="size-3" />,
+      label: p.availabilityNote ?? "Unavailable",
+      tone: "danger",
+    });
+  else if (p.availability === "doubtful")
+    items.push({
+      key: "av",
+      icon: <CircleExclamationFill aria-hidden className="size-3" />,
+      label: p.availabilityNote ?? "Doubtful",
+      tone: "warning",
+    });
+  if (p.eligibility === "ineligible")
+    items.push({
+      key: "el",
+      icon: <CircleExclamationFill aria-hidden className="size-3" />,
+      label: "Ineligible",
+      tone: "danger",
+    });
+  else if (p.eligibility === "action_needed")
+    items.push({
+      key: "el",
+      icon: <CircleExclamationFill aria-hidden className="size-3" />,
+      label: "Documents due",
+      tone: "warning",
+    });
+  if (p.rsvp === "confirmed")
+    items.push({
+      key: "rsvp",
+      icon: <CircleCheckFill aria-hidden className="size-3" />,
+      label: "Going",
+      tone: "success",
+    });
+  else if (p.rsvp === "pending")
+    items.push({
+      key: "rsvp",
+      icon: <Clock aria-hidden className="size-3" />,
+      label: "No reply",
+      tone: "default",
+    });
+  if (!items.length)
+    return compact ? null : <span className="type-small text-muted">Available</span>;
+  return (
+    <span className="flex flex-wrap gap-1">
+      {items.map((i) => (
+        <Chip key={i.key} color={i.tone} size="sm" variant="soft">
+          {i.icon}
+          <Chip.Label>{compact && i.key === "rsvp" ? i.label : i.label}</Chip.Label>
+        </Chip>
+      ))}
+    </span>
+  );
+}
+
+/** Upcoming sessions of a team (next 6 weeks), for attaching a plan or lineup. */
+export function useTeamSessions(
+  teamId: Id<"team"> | null | undefined,
+  kind?: "match" | "training",
+) {
+  const range = useMemo(() => {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(from.getTime() + 42 * 86_400_000);
+    return { from: from.toISOString(), to: to.toISOString() };
+  }, []);
+  const q = useAdminEvents({ ...range, teamId: teamId ?? undefined });
+  const sessions = (q.data ?? [])
+    .map((s) => s.event)
+    .filter((e) => e.status !== "cancelled" && (!kind || e.kind === kind))
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  return { ...q, sessions: teamId ? sessions : [] };
+}
+
+/** "Attach to session": pick one of the team's upcoming sessions, or detach. */
+export function SessionAttach({
+  kind,
+  itemId,
+  teamId,
+  session,
+  canEdit,
+}: {
+  kind: "plan" | "lineup";
+  itemId: Id<"sessionPlan"> | Id<"lineup">;
+  teamId: Id<"team"> | null;
+  session: StudioSessionRef | null;
+  canEdit: boolean;
+}) {
+  const { sessions, isLoading } = useTeamSessions(teamId, kind === "lineup" ? "match" : undefined);
+  const attach = useAttachToSession();
+  const [pick, setPick] = useState<string>("");
+  const choose = pick || sessions.find((s) => s.id !== session?.id)?.id || "";
+
+  if (!teamId)
+    return (
+      <p className="type-small text-muted">
+        Pick a team to attach this {kind} to one of its sessions.
+      </p>
+    );
+
+  const run = (eventId: Id<"event"> | null) =>
+    attach.mutate(
+      { kind, id: itemId, eventId },
+      {
+        onSuccess: () =>
+          toast.success(eventId ? "Attached to the session" : "Detached from the session"),
+        onError: (e) => toastError("Couldn't update the session", e),
+      },
+    );
+
+  return (
+    <div className="space-y-2">
+      {session ? (
+        <p className="text-sm">
+          <span className="font-semibold">{session.title}</span>
+          <span className="block type-small text-muted">
+            {formatShortDate(session.startsAt)} ·{" "}
+            {formatTimeRange(session.startsAt, session.endsAt)} · {session.minutes} min
+          </span>
+        </p>
+      ) : (
+        <p className="type-small text-muted">Not attached to a session yet.</p>
+      )}
+      {canEdit ? (
+        <div className="flex flex-wrap items-end gap-2">
+          <SelectInput
+            className="min-w-52 flex-1"
+            disabled={isLoading || !sessions.length}
+            label={kind === "lineup" ? "Match" : "Session"}
+            options={
+              sessions.length
+                ? sessions.map((s) => ({
+                    id: s.id,
+                    label: `${formatShortDate(s.startsAt)} · ${s.title}${s.id === session?.id ? " (attached)" : ""}`,
+                  }))
+                : [{ id: "", label: isLoading ? "Loading sessions…" : "No upcoming sessions" }]
+            }
+            value={choose}
+            onChange={setPick}
+          />
+          <Button
+            isDisabled={!choose || choose === session?.id || attach.isPending}
+            size="sm"
+            onPress={() => run(choose as Id<"event">)}
+          >
+            {session ? "Move here" : "Attach to session"}
+          </Button>
+          {session ? (
+            <Button
+              isDisabled={attach.isPending}
+              size="sm"
+              variant="secondary"
+              onPress={() => run(null)}
+            >
+              Detach
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** Minutes → "1 h 05 min" / "45 min". */
+export function minutesLabel(m: number) {
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+}

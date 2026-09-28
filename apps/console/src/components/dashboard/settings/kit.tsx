@@ -1,0 +1,297 @@
+import { ChevronRight, CircleInfo } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
+import { useOne, useUpdate, type HttpError } from "@refinedev/core";
+import { clsx } from "clsx";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Link, useBlocker } from "react-router";
+
+import type { SettingsValues } from "@/lib/fixture-settings";
+
+import { ConfirmDialog } from "../crud/confirm-dialog";
+import { Field } from "../crud/resource-form";
+import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { DISCARD_SPEC } from "../drawer";
+
+/*
+ * Settings page kit (Shopify-admin style): a centred narrow column, card sections with a
+ * heading and helper text, clickable rows (chevron → a route drawer), inline fields, and
+ * the contextual save bar ("Unsaved changes — Discard / Save") that also guards
+ * navigation away from unsaved edits.
+ */
+
+export function SettingsPage({
+  title,
+  description,
+  actions,
+  children,
+}: {
+  title: string;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mx-auto w-full max-w-[720px] space-y-5 px-4 py-6 sm:px-6">
+      <title>{`${title} · Settings · Academorix Console`}</title>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="type-h2">{title}</h1>
+          {description ? <p className="type-small mt-1 text-muted">{description}</p> : null}
+        </div>
+        {actions}
+      </header>
+      {children}
+    </div>
+  );
+}
+
+export function SettingsCard({
+  title,
+  helper,
+  action,
+  children,
+  flush,
+}: {
+  title: string;
+  helper?: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
+  /** Children run edge to edge (tables, row lists). */
+  flush?: boolean;
+}) {
+  return (
+    <Card className="gap-0 p-0">
+      <div className="flex items-start justify-between gap-3 px-4 pt-4 pb-3 sm:px-5">
+        <div className="min-w-0">
+          <h2 className="font-semibold">{title}</h2>
+          {helper ? <p className="type-small mt-0.5 text-muted">{helper}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children ? (
+        <div className={flush ? "border-t border-separator" : "px-4 pb-4 sm:px-5"}>{children}</div>
+      ) : null}
+    </Card>
+  );
+}
+
+/** A clickable settings row: label, current value, chevron. `to` opens a route drawer. */
+export function SettingsRow({
+  label,
+  value,
+  description,
+  to,
+  icon,
+  trailing,
+}: {
+  label: string;
+  value?: ReactNode;
+  description?: ReactNode;
+  to?: string;
+  icon?: ReactNode;
+  trailing?: ReactNode;
+}) {
+  const body = (
+    <>
+      {icon ? <span className="shrink-0 text-muted">{icon}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium">{label}</span>
+        {description ? <span className="type-small block text-muted">{description}</span> : null}
+      </span>
+      {value !== undefined ? (
+        <span className="min-w-0 truncate text-end text-sm text-muted">{value}</span>
+      ) : null}
+      {trailing}
+      {to ? <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" /> : null}
+    </>
+  );
+  const cls = "flex items-center gap-3 px-4 py-3 sm:px-5";
+  return (
+    <li className="border-t border-separator first:border-t-0">
+      {to ? (
+        <Link
+          className={clsx(
+            cls,
+            "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
+          )}
+          to={to}
+        >
+          {body}
+        </Link>
+      ) : (
+        <div className={cls}>{body}</div>
+      )}
+    </li>
+  );
+}
+
+export function SettingsRows({ children }: { children: ReactNode }) {
+  return <ul>{children}</ul>;
+}
+
+/** Inline fields in the shared Field component, two columns on wide screens. */
+export function SettingsFields({
+  fields,
+  values,
+  onChange,
+  errors,
+  disabled,
+}: {
+  fields: readonly FormField<FormValues>[];
+  values: SettingsValues;
+  onChange: (name: string, value: FieldValue) => void;
+  errors?: Readonly<Record<string, string>>;
+  disabled?: boolean;
+}) {
+  return (
+    <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2" disabled={disabled}>
+      {fields
+        .filter((f) => !f.hidden?.(values as FormValues))
+        .map((f) => (
+          <div
+            key={f.name}
+            className={
+              f.wide || f.kind === "textarea" || f.kind === "multiselect"
+                ? "sm:col-span-2"
+                : undefined
+            }
+          >
+            <Field
+              error={errors?.[f.name]}
+              field={f}
+              value={(values[f.name] ?? null) as FieldValue}
+              onBlur={() => undefined}
+              onChange={(v) => onChange(f.name, v)}
+            />
+          </div>
+        ))}
+    </fieldset>
+  );
+}
+
+export function ReadOnlyNote({ children }: { children?: ReactNode }) {
+  return (
+    <p className="type-small flex items-center gap-1.5 rounded-md bg-surface-secondary px-3 py-2 text-muted">
+      <CircleInfo aria-hidden className="size-3.5 shrink-0" />
+      {children ?? "View only — owners and admins can change settings."}
+    </p>
+  );
+}
+
+/**
+ * The contextual save bar: appears over the top bar while there are unsaved edits,
+ * and asks before navigating away from them.
+ */
+export function ContextualSaveBar({
+  dirty,
+  saving,
+  onDiscard,
+  onSave,
+}: {
+  dirty: boolean;
+  saving?: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
+}) {
+  const proceeding = useRef(false);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && !saving && currentLocation.pathname !== nextLocation.pathname,
+  );
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", onUnload);
+    return () => window.removeEventListener("beforeunload", onUnload);
+  }, [dirty]);
+
+  return (
+    <>
+      {dirty
+        ? createPortal(
+            <div
+              aria-label="Unsaved changes"
+              className="fixed inset-x-0 top-0 z-40 flex min-h-14 items-center gap-3 border-b border-separator bg-night px-4 pt-[env(safe-area-inset-top)] text-chalk shadow-lg sm:px-6"
+              role="region"
+            >
+              <CircleInfo aria-hidden className="size-4 shrink-0" />
+              <p className="flex-1 font-medium">Unsaved changes</p>
+              <Button className="text-chalk" size="sm" variant="ghost" onPress={onDiscard}>
+                Discard
+              </Button>
+              <Button isPending={saving} size="sm" onPress={onSave}>
+                Save
+              </Button>
+            </div>,
+            document.body,
+          )
+        : null}
+      <ConfirmDialog
+        isOpen={blocker.state === "blocked"}
+        spec={DISCARD_SPEC}
+        onConfirm={() => {
+          proceeding.current = true;
+          onDiscard();
+          blocker.proceed?.();
+        }}
+        onOpenChange={(open) => {
+          if (open) return;
+          if (!proceeding.current) blocker.reset?.();
+          proceeding.current = false;
+        }}
+      />
+    </>
+  );
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+/**
+ * A settings page's values: stored values over `defaults`, a local draft on top, and
+ * save / discard through Refine (`scope-settings`, key `<scope|tenant>:<page>`).
+ */
+export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
+  const { query, result } = useOne<{ id: string; values: SettingsValues }, HttpError>({
+    resource: "scope-settings",
+    id: key ?? "",
+    queryOptions: { enabled: Boolean(key) },
+    errorNotification: false,
+  });
+  const update = useUpdate<{ id: string; values: SettingsValues }, HttpError>();
+  const [draft, setDraft] = useState<SettingsValues>({});
+
+  // A different scope / page starts clean.
+  useEffect(() => setDraft({}), [key]);
+
+  const defaultsKey = JSON.stringify(defaults);
+  const baseline = useMemo<SettingsValues>(
+    () => ({ ...(JSON.parse(defaultsKey) as SettingsValues), ...(result?.values ?? {}) }),
+    [defaultsKey, result],
+  );
+  const values = useMemo(() => ({ ...baseline, ...draft }), [baseline, draft]);
+  const dirty = Object.keys(draft).some((k) => !same(draft[k], baseline[k]));
+
+  return {
+    loaded: Boolean(result) || !key,
+    isError: query.isError,
+    values,
+    baseline,
+    dirty,
+    saving: update.mutation.isPending,
+    set: (name: string, value: FieldValue) =>
+      setDraft((d) => ({ ...d, [name]: value as SettingsValues[string] })),
+    discard: () => setDraft({}),
+    save: async (message = "Settings saved") => {
+      if (!key) return;
+      await update.mutateAsync({
+        resource: "scope-settings",
+        id: key,
+        values: { values: { ...draft } },
+        successNotification: () => ({ type: "success", message }),
+      });
+      setDraft({});
+    },
+  };
+}

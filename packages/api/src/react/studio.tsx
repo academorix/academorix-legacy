@@ -1,0 +1,178 @@
+import type { Id } from "@academorix/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import { newIdempotencyKey } from "../idempotency";
+import type { StudioDrillQuery } from "../studio";
+import { useApi } from "./index";
+
+/*
+ * Coach Studio hooks. Every key sits under "studio", so any Studio write refreshes the
+ * Studio screens; attaching to a session also refreshes the Agenda reads ("event",
+ * "events", "admin") that show the attachment.
+ */
+
+export const studioKeys = {
+  all: ["studio"] as const,
+  teams: ["studio", "teams"] as const,
+  squad: (teamId: string, eventId?: string | null) =>
+    ["studio", "squad", teamId, eventId ?? null] as const,
+  boards: (teamId?: string) => ["studio", "boards", teamId ?? "all"] as const,
+  board: (id: string) => ["studio", "board", id] as const,
+  drills: (q?: StudioDrillQuery) => ["studio", "drills", q ?? {}] as const,
+  plans: (teamId?: string) => ["studio", "plans", teamId ?? "all"] as const,
+  plan: (id: string) => ["studio", "plan", id] as const,
+  lineups: (teamId?: string) => ["studio", "lineups", teamId ?? "all"] as const,
+  lineup: (id: string) => ["studio", "lineup", id] as const,
+  session: (eventId: string) => ["studio", "session", eventId] as const,
+  myRoles: ["studio", "myRoles"] as const,
+  myRole: (id: string, athleteId?: string) => ["studio", "myRole", id, athleteId ?? null] as const,
+};
+
+export const useStudioTeams = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: studioKeys.teams, queryFn: () => api.studioTeams(), enabled });
+};
+
+export const useStudioSquad = (
+  teamId: Id<"team"> | null | undefined,
+  eventId?: Id<"event"> | null,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.squad(teamId ?? "", eventId),
+    queryFn: () => api.studioSquad({ teamId: teamId!, eventId: eventId ?? null }),
+    enabled: !!teamId,
+  });
+};
+
+export const useStudioBoards = (teamId?: Id<"team">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.boards(teamId),
+    queryFn: () => api.studioBoards({ teamId }),
+  });
+};
+
+export const useStudioBoard = (id: Id<"board"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.board(id ?? ""),
+    queryFn: () => api.studioBoard(id!),
+    enabled: !!id,
+  });
+};
+
+export const useStudioDrills = (q?: StudioDrillQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: studioKeys.drills(q), queryFn: () => api.studioDrills(q) });
+};
+
+export const useStudioPlans = (teamId?: Id<"team">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.plans(teamId),
+    queryFn: () => api.studioPlans({ teamId }),
+  });
+};
+
+export const useStudioPlan = (id: Id<"sessionPlan"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.plan(id ?? ""),
+    queryFn: () => api.studioPlan(id!),
+    enabled: !!id,
+  });
+};
+
+export const useStudioLineups = (teamId?: Id<"team">) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.lineups(teamId),
+    queryFn: () => api.studioLineups({ teamId }),
+  });
+};
+
+export const useStudioLineup = (id: Id<"lineup"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.lineup(id ?? ""),
+    queryFn: () => api.studioLineup(id!),
+    enabled: !!id,
+  });
+};
+
+export const useSessionStudio = (eventId: Id<"event"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.session(eventId ?? ""),
+    queryFn: () => api.sessionStudio(eventId!),
+    enabled: !!eventId,
+  });
+};
+
+export const useMyRoles = (enabled = true) => {
+  const api = useApi();
+  return useQuery({ queryKey: studioKeys.myRoles, queryFn: () => api.myRoles(), enabled });
+};
+
+export const useMyRole = (
+  id: Id<"board"> | Id<"lineup"> | null | undefined,
+  athleteId?: Id<"athlete">,
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.myRole(id ?? "", athleteId),
+    queryFn: () => api.myRole({ id: id!, athleteId }),
+    enabled: !!id,
+  });
+};
+
+// --- writes: one idempotency key per call (a retry of the same intent reuses the mutation) ---
+
+type Input<M extends keyof AcademorixClient> = AcademorixClient[M] extends (
+  input: infer I,
+) => unknown
+  ? Omit<I, "idempotencyKey">
+  : never;
+
+function useStudioWrite<M extends keyof AcademorixClient, R>(
+  method: M,
+  call: (api: AcademorixClient, input: Input<M> & { idempotencyKey: string }) => Promise<R>,
+  alsoInvalidate: readonly (readonly unknown[])[] = [],
+) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationKey: ["studio", method],
+    mutationFn: (input: Input<M>) =>
+      call(api, { ...input, idempotencyKey: newIdempotencyKey() } as Input<M> & {
+        idempotencyKey: string;
+      }),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: studioKeys.all }),
+        ...alsoInvalidate.map((k) => qc.invalidateQueries({ queryKey: k })),
+      ]);
+    },
+  });
+}
+
+export const useSaveStudioBoard = () =>
+  useStudioWrite("saveStudioBoard", (api, i) => api.saveStudioBoard(i));
+export const useSaveStudioDrill = () =>
+  useStudioWrite("saveStudioDrill", (api, i) => api.saveStudioDrill(i));
+export const useForkStudioDrill = () =>
+  useStudioWrite("forkStudioDrill", (api, i) => api.forkStudioDrill(i));
+export const useSaveStudioPlan = () =>
+  useStudioWrite("saveStudioPlan", (api, i) => api.saveStudioPlan(i));
+export const useSaveStudioLineup = () =>
+  useStudioWrite("saveStudioLineup", (api, i) => api.saveStudioLineup(i), [["event"], ["events"]]);
+export const useArchiveStudioItem = () =>
+  useStudioWrite("archiveStudioItem", (api, i) => api.archiveStudioItem(i));
+export const useAttachToSession = () =>
+  useStudioWrite("attachToSession", (api, i) => api.attachToSession(i), [
+    ["event"],
+    ["events"],
+    ["admin"],
+  ]);

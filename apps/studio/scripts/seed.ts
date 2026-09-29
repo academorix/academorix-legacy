@@ -80,6 +80,10 @@ const REPLACE_EN = new Set([
   // 2026-09-29: also gained `preferences` (footer language + currency pickers).
   "siteSettings-en",
   "page-home",
+  // 2026-09-29: SEO descriptions shortened to ≤160 characters.
+  "page-features",
+  "page-safety",
+  "page-trust",
   // 2026-09-29: /ai became "The Academorix Engine"; the AI mega-menu became one link; the
   // resource hubs list real documents; System status moved to status.academorix.com.
   "page-ai",

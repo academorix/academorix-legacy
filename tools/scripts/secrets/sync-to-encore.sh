@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Copy backend secrets from Infisical (/services/backend) into Encore's secret manager.
+#
+# A HUMAN runs this. Values flow Infisical -> stdin of `encore secret set`; they are never
+# printed, written to a file, or put on a command line. Names come from the secret("…")
+# declarations in services/, so a new secret is picked up without editing this script.
+#
+#   bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types>
+#   bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr
+#   bash tools/scripts/secrets/sync-to-encore.sh prod prod
+set -euo pipefail
+
+infisical_env="${1:?infisical env (dev|staging|prod)}"
+encore_types="${2:?encore types, e.g. local,dev,pr or prod}"
+vault_path="/services/backend"
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root/services"
+
+command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+command -v encore >/dev/null || { echo "encore CLI not found" >&2; exit 1; }
+grep -q '"id": ""' encore.app && [[ "$encore_types" != "local" ]] && {
+  echo "services/encore.app has no id — run 'encore app link' first (only --type local works unlinked)." >&2
+  exit 1
+}
+
+names=$(grep -rhoE 'secret\("[A-Za-z0-9_]+"\)' . --include='*.ts' \
+  --exclude-dir=node_modules --exclude-dir=encore.gen | sed -E 's/secret\("(.*)"\)/\1/' | sort -u)
+
+set_count=0
+missing=()
+for name in $names; do
+  if ! value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)" \
+    || [[ -z "$value" ]]; then
+    missing+=("$name")
+    continue
+  fi
+  printf '%s' "$value" | encore secret set --type "$encore_types" "$name" >/dev/null
+  unset value
+  echo "set  $name  ->  encore [$encore_types]"
+  set_count=$((set_count + 1))
+done
+
+echo "done: $set_count set, ${#missing[@]} missing in Infisical $infisical_env:$vault_path"
+for name in "${missing[@]}"; do echo "  missing  $name"; done

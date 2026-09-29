@@ -320,6 +320,242 @@ Every page picks ONE frame. `import { PageShell, DateNav, ViewSwitcher, FiltersP
 - [x] Schedule session drawer: docked on the canvas ≥ 900px (no backdrop, grid stays live), bottom sheet below. `?view=resources|map|…` deep-links a view.
 - [x] `nav.ts`: Progress & skill cards / Assessments → athlete profile (`/athletes?tab=…`, partial), Medical & clearances → `/health/incidents?status=clearance`, Check-in & credentials → `/health/credentials?view=board`, Facilities & resources → `/schedule?view=resources`, Membership plans → `/settings/memberships` (live), Payments → `/orders?tab=payments` (live). Registers stays planned (no attendance page). `assertUniqueNavIds` throws in dev on a duplicate group/item id.
 
+
+### Console conventions — pickers, segments, tabs (agent-console-audit, 2026-09-29)
+
+**Pickers (`components/dashboard/pickers/`).** Every dropdown is a HeroUI v3 **ComboBox** (type to filter, `↑/↓` `Enter` `Esc`, grouped sections with headers, a description line per option, empty + loading states, optional clear, single or multiple with removable chips). React Aria keys can't be `""`, so options with an empty id ("None", "All") are mapped internally.
+
+| Component | For |
+| --- | --- |
+| `EntityCombobox` | a record: athlete, guardian, team, staff, vendor, calendar — a loaded list (`options`) or an async search (`load(query)`, 200ms debounce, stale answers dropped), `selectedOptions` for labels not loaded yet |
+| `ScopeCombobox` | a scope node — grouped by level with the tenant's own level words (Branches / Squads), trail as the description; `allow`, `showSingle`, `multiple`. `ScopePicker` / `ScopeField` (flows, forms) delegate to it. `HeaderScopeCombobox` is the header's "All branches" switcher (full ≥ 1024px, icon + short label 640–1023px, top of the nav sheet on phones) |
+| `EnumCombobox` | a fixed list (status, category, role, period); `allLabel` adds the "All …" option (id `all`) |
+
+- **Rule:** an entity or **> 7 options → ComboBox with search** (Entity / Enum); **≤ 5 mutually exclusive *view* options → `ViewSegment`**; everything else → `EnumCombobox`. **No raw `Select`, `NativeSelect` or `<select>`.**
+- `@academorix/forms/web` renders `select` / `multiselect` as a ComboBox by default and takes `select` / `multiselect` / `scope` slots; the console's `Field` passes `EnumCombobox` / `ScopeField`, so every `defineForm` and CreateFlow field is a ComboBox.
+- **Check:** `pnpm --filter @academorix/console check:pickers` (also the tail of `lint`) fails on a raw `<select>`, a `Select` import from `@heroui/react`, or `NativeSelect` anywhere in `apps/console/src` or `packages/forms/src/web` outside `pickers/`.
+- Menus stay menus: a Dropdown of *actions* (row actions, bulk bar, column visibility, the account menu with language / digits / theme / sign out) is not a picker. RadioGroups stay for form decisions that need an explanation per choice (registration decision, "this / following / all" series edits).
+
+**Segment vs Tabs.**
+
+- **`ViewSegment`** (`layout/view-segment.tsx`, HeroUI Pro `Segment`): switches the *view or filter of the same content in place*, 2–5 short options — Unread / All, Day / Week / Month / Resources / List / Map, List / Map, Queue / Closed, Active / Archived, Upcoming / Results, weeks 4 / 6 / 8, monthly / annual. Optional URL sync (`param="view"`). `PageShell`'s `ViewSwitcher` is a ViewSegment. Items are radios (`getByRole("radio")` in tests).
+- **`PageTabs`** (`layout/page-tabs.tsx`, HeroUI `Tabs`): switches between *different panels / sections* of a record or page — athlete profile, Expenses / Recurring / Vendors, Payroll runs / profiles, Wallet balances / activity. URL-synced (`?tab=`) by default; `value` + `onChange` for a page that syncs the URL itself; the tab list scrolls sideways on phones; `<PageTabs.Panel id>` children or `content` per tab. `useUrlView(param, ids, fallback)` keeps the last choice while a child route drops the param (a drawer's own query).
+
+**Pickers inventory (before → after).** 12 raw HeroUI `Select` sites, 2 native `<select>`, 1 custom listbox (header scope switcher), 3 forms-adapter controls (select, multiselect checkbox group, scope fallback) and 1 scope checkbox tree — all now ComboBoxes. Call sites: 159 coded `select` / `multiselect` / `scope` form fields (136 · 13 · 10) through the adapter, 19 `FilterSelect`, 6 `PickSelect`, 1 `PickOne`, 31 Studio `SelectInput`, 2 `ScopePicker`.
+
+| File:line (today) | Was | Now | Purpose | Options |
+| --- | --- | --- | --- | --- |
+| `dashboard/shell.tsx:628` (+ `:579` nav sheet) | `@academorix/tenancy/web` ScopeSwitcher (custom listbox) | `HeaderScopeCombobox` | header scope ("All branches") | tree, 4–8 |
+| `dashboard/filters.tsx:28` `FilterSelect` (19 sites: athletes ×6, schedule ×4, leads ×2, competition ×2, credentials, resource-table filters, Studio ×4) | HeroUI Select | `EnumCombobox` + "All …" | list filters | 3–20 |
+| `dashboard/development/kit.tsx:147` `PickSelect` (pathways, performance ×3, competition) | HeroUI Select | `EnumCombobox` | team / test picker | 4–20 |
+| `dashboard/structure-kit.tsx:110` `PickOne` (season detail) | HeroUI Select | `EnumCombobox` | required single choice | 2–6 |
+| `dashboard/tenancy/scope-picker.tsx:80` `ScopePicker` / `ScopeField` | HeroUI Select + checkbox tree | `ScopeCombobox` (single / multiple chips) | where a record sits (flows, Structure move) | tree |
+| `dashboard/crud/resource-form.tsx:184,198` (all `defineForm` / CreateFlow fields) | forms adapter Select / CheckboxGroup | `EnumCombobox` (single / multiple) | every coded select / multiselect | 2–60 |
+| `packages/forms/src/web/field-control.tsx` | HeroUI Select / CheckboxGroup | HeroUI ComboBox (+ chips), `select`/`multiselect` slots | package default | — |
+| `dashboard/athletes-view.tsx:880` | HeroUI Select | `EnumCombobox` (grouped built-in / yours) | saved athlete views | 4–10 |
+| `dashboard/settings/settings-shell.tsx:201` | HeroUI Select | `EnumCombobox` (Academy / Branches) | settings scope | 3–8 |
+| `dashboard/settings/organization-page.tsx:255, 267` | HeroUI Select ×2 | `EnumCombobox` ×2 | entity type filter, sort | 3 · 3 |
+| `dashboard/settings/structure-builder.tsx:527` | HeroUI Select | `EnumCombobox` | node level | 1–4 |
+| `dashboard/schedule/subscribe-drawer.tsx:159` | HeroUI Select | `EntityCombobox` | calendar feed owner | 2–12 |
+| `dashboard/notifications/settings-page.tsx:180` | HeroUI Select (per row) | `EnumCombobox` | instant / digest per category | 2 |
+| `dashboard/footbar/team-load-view.tsx:50` | HeroUI Select | `EntityCombobox` (grouped by branch) | team | 12 |
+| `dashboard/player-card/assessment-entry.tsx:258` | HeroUI Select | `EnumCombobox` | attribute choice (belt, position) | 3–12 |
+| `dashboard/reports/attendance-analytics-view.tsx:94` | native `<select>` | `EntityCombobox` | coach filter | 8 |
+| `studio/studio-kit.tsx:164` `SelectInput` (31 sites) | native `<select>` | `EnumCombobox` | surface, team, session, lane, equipment… | 2–20 |
+
+**Tabs / segments inventory (before → after).** 15 `Tabs` sites + 1 `ToggleButtonGroup` + 9 `ViewSwitcher` call sites.
+
+| File | Was | Now | Why |
+| --- | --- | --- | --- |
+| `notifications/bell.tsx` | Tabs Unread / All | `ViewSegment` | same inbox, filtered |
+| `safety/safeguarding-view.tsx` | Tabs Queue / Closed | `ViewSegment` | same cases, filtered |
+| `settings/organization-page.tsx` | Tabs Active / Archived | `ViewSegment` | same entities, filtered |
+| `competition/competition-views.tsx` (fixtures) | Tabs Upcoming / Results | `ViewSegment` | same fixtures, filtered |
+| `footbar/team-load-view.tsx` | ToggleButtonGroup 4 / 6 / 8 weeks | `ViewSegment` | range of the same chart |
+| `layout/page-shell.tsx` `ViewSwitcher` (schedule, structure, facilities, global-id links, finance overview, attendance analytics, reports home, messages ×2) | Tabs | `ViewSegment` | view of the same content |
+| `finance-ops/expenses-view.tsx`, `payroll-view.tsx`, `commerce/wallets-view.tsx`, `payment-plans-view.tsx`, `care/documents-view.tsx`, `development/awards-view.tsx`, `pathways-view.tsx`, `performance-view.tsx`, `competition/competition-views.tsx` (detail) | Tabs (some URL-synced by hand) | `PageTabs` | different panels |
+| `athletes/athlete-profile.tsx` | Tabs (local state) | Tabs, URL-synced via `useUrlView` (`?tab=card`) | record sections (the tab list sits in the drawer header, so it keeps HeroUI Tabs directly) |
+
+### Console page audit (agent-console-audit, 2026-09-29)
+
+Crawler: `tests/e2e/console/page-audit.spec.ts` (opt-in: `E2E_AUDIT=1 E2E_ONLY=console pnpm --filter @academorix/e2e exec playwright test console/page-audit --project=console`). Signs in as the owner (reem@) and as front desk (hessa@), visits every route in `nav.ts` + `router.tsx` (settings pages and nested drawer routes with fixture ids — 146), classifies each (renders / blank / error boundary / planned scaffold / no-access / 404), records console + page errors, and measures horizontal page overflow at 375 / 390 / 768 / 1024 / 1440 (owner). Output: `tests/e2e/.cache/page-audit/<persona>.json`.
+
+**Result:** 0 blank, 0 crashes, 0 console errors (owner or front desk). Before: 6 blank (`/families`, `/teams/rosters`, `/teams/trials`, `/schedule/training`, `/schedule/matches`, `/schedule/private-sessions` — nav items with no page and no catalogue entry, so `PlannedModulePage` returned `null`) and 5 pages with page-level horizontal scroll. Front desk sees a calm "Your role can't see …" note on the 17 routes its role can't read — never a blank page.
+
+**Fixes:** Families & guardians built (below); training → the schedule's List view, matches → Competition › Fixtures (old URLs redirect); rosters / trials / private sessions get catalogue entries (honest "planned" scaffolds, nav status `planned`); `PlannedModulePage` never renders nothing. Overflow: absolutely-positioned `sr-only` text and hidden checkbox inputs escaped their `overflow-x-auto` table wrappers (now `position: relative` globally), card bodies / planned sections get `min-w-0`, charts are capped at 100%.
+
+**Responsive pass (all routes, 375 · 390 · 768 · 1024 · 1440):** no horizontal page scroll anywhere; ResourceTable is a card list below 768; every drawer is a bottom sheet below 900; Schedule opens on List below 900 (Week / Month hidden there); the Studio board keeps its zoom in / out / fit buttons (+ `+ − 0`); the leads kanban scrolls its columns inside its own container; charts resize; `ResourceForm` is one column below 640; `/settings` is the index page on phones (each item pushes its page); stepped flows show "Step 2 of 6 · <title>" + a progress bar instead of the stepper below 640. Playwright: `mobile-smoke.spec.ts` (375: 10 key pages + header + nav-sheet scope, screenshots attached) and `screens.spec.ts` (1440: 8 key pages, screenshots attached, no horizontal scroll).
+
+**Mobile header (< 640):** menu · A mark · page title (truncated) · search · bell · avatar, every target ≥ 44px; the scope switcher lives at the top of the nav sheet; the theme toggle is in the avatar menu (all widths); search opens ⌘K full-screen. 640–1023: menu · lockup · scope as an icon + short label · search icon · bell · avatar. ≥ 1024: full scope combobox + "Jump to… ⌘K".
+
+**Families & guardians** (`components/dashboard/families/`, `/families`, `/families/:householdId`, `/families/link`): households derived from the M2 athlete read model (children sharing a guardian share a household; id = the lowest guardian user id) — guardians, children, payer, balance (sum of open invoices), contact preference (primary guardian's first channel + language) and consent status (photo / medical / transport across the children); search (guardian, child, email, phone) + Balance / Consents / Branch filters; household drawer (guardians in contact order with relationship, channels, pickup + custody note; children → athlete profile; per-child balances + payer; Messages link); "Link a guardian" drawer flow (existing guardian or a new person by email → `upsertGuardianLink`); bulk / single "Message" = one private `startThread` per household (families never share a thread), delivered through the notification center. **API request:** an `adminHouseholds` read (households + guardian prefs + consent summary in one call) — today the page loads each athlete's detail for contact preference and consents (N+1 on the real backend).
+
+**Notifications:** the header bell opens a floating drawer (OverlaySheet `md`, right ≥ 900 / bottom sheet below) — Unread / All `ViewSegment`, mark all read, inline actions (Going / Can't go / Acknowledge via `actOnNotification`; Pay navigates, never charges), infinite scroll (`useInfiniteQuery` + sentinel), Delivery log + Settings links; the bell stays a single control (no nested buttons). Esc inside an open picker in a dirty drawer now closes the picker instead of asking to discard.
+
+**Still unimplemented (planned scaffolds):**
+
+| Route | Missing |
+| --- | --- |
+| `/regions` | regions read/write API (currency, tax, locale, timezone per region) and a Regions page — settings shows regions only through Structure |
+| `/teams/rosters` | cross-team roster view (bulk moves, capacity alerts, shirt numbers); rosters live in the Teams drawer today |
+| `/teams/trials` | trial board: invite → attend → verdict → offer (invites already go out from Pathways & scouting) |
+| `/schedule/private-sessions` | session packs (Commerce products), coach free-slot booking, credit debit on attendance, expiry |
+| `/attendance/registers` | a registers review page (submitted / confirmed); registers are taken on mobile only |
+| `/finance/memberships` | memberships list (pause / resume / cancel); plans are live in Settings › Memberships |
+
+<details><summary>Per-route table (146 routes)</summary>
+
+| Route | Owner (reem@) | Front desk (hessa@) | 375 · 390 · 768 · 1024 · 1440 | Fix owner |
+| --- | --- | --- | --- | --- |
+| `/` | renders | renders | ✓ | — |
+| `/structure` | renders | renders | ✓ | — |
+| `/structure/branches/new` | renders | renders | ✓ | — |
+| `/structure/branches/scp_downtown` | renders | no-access note | ✓ | — |
+| `/structure/branches/scp_downtown/edit` | renders | no-access note | ✓ | — |
+| `/regions` | planned scaffold | planned scaffold | ✓ | M1 — agent-scopes (regions read/write API) |
+| `/seasons` | renders | renders | ✓ | — |
+| `/seasons/new` | renders | renders | ✓ | — |
+| `/seasons/sea_current` | renders | no-access note | ✓ | — |
+| `/seasons/sea_current/windows/new` | renders | no-access note | ✓ | — |
+| `/seasons/sea_current/age-rules/new` | renders | no-access note | ✓ | — |
+| `/facilities` | renders | renders | ✓ | — |
+| `/athletes` | renders | renders | ✓ | — |
+| `/athletes/new` | renders | renders | ✓ | — |
+| `/athletes/import` | renders | renders | ✓ | — |
+| `/athletes/ath_adam` | renders | renders | ✓ | — |
+| `/athletes/ath_adam/transfer` | renders | renders | ✓ | — |
+| `/athletes?tab=card` | renders | renders | ✓ | — |
+| `/athletes?tab=assessment` | renders | renders | ✓ | — |
+| `/families` | renders (was **blank** → fixed) | renders | ✓ | — |
+| `/families/link` | renders (new) | renders | ✓ | — |
+| `/staff` | renders | renders | ✓ | — |
+| `/coaches` | renders | renders | ✓ | — |
+| `/people/links` | renders | renders | ✓ | — |
+| `/documents` | renders | renders | ✓ | — |
+| `/teams` | renders | renders | ✓ | — |
+| `/teams/rosters` | planned scaffold (was **blank** → fixed) | planned scaffold | ✓ | M3 — agent-squads |
+| `/teams/trials` | planned scaffold (was **blank** → fixed) | planned scaffold | ✓ | M3 — agent-squads + agent-enrollment-crm |
+| `/enrollment/registrations` | renders | renders | ✓ | — |
+| `/enrollment/waitlist` | renders | renders | ✓ (fixed overflow at 375–1024) | — |
+| `/enrollment/offers` | renders | renders | ✓ | — |
+| `/enrollment/leads` | renders | renders | ✓ | — |
+| `/enrollment/leads/new` | renders | renders | ✓ | — |
+| `/schedule` | renders | renders | ✓ | — |
+| `/schedule/new` | renders | renders | ✓ | — |
+| `/schedule?view=resources` | renders | renders | ✓ | — |
+| `/schedule?view=map` | renders | renders | ✓ | — |
+| `/schedule/training` | renders (was **blank** → fixed) | renders | ✓ | — |
+| `/schedule/matches` | renders (was **blank** → fixed) | renders | ✓ | — |
+| `/schedule/private-sessions` | planned scaffold (was **blank** → fixed) | planned scaffold | ✓ | M11 — agent-scheduling + agent-commerce (packs) |
+| `/schedule/bookings` | renders | renders | ✓ | — |
+| `/attendance/registers` | planned scaffold | planned scaffold | ✓ | M5 — agent-offline / agent-scheduling |
+| `/health/credentials?view=board` | renders | renders | ✓ | — |
+| `/attendance/analytics` | renders | no-access note | ✓ (fixed overflow at 375–390) | — |
+| `/studio` | renders | renders | ✓ | — |
+| `/studio/drills` | renders | renders | ✓ | — |
+| `/development/performance` | renders | renders | ✓ | — |
+| `/development/performance/record` | renders | renders | ✓ | — |
+| `/development/team-load` | renders | renders | ✓ | — |
+| `/development/suggestions` | renders | renders | ✓ | — |
+| `/development/pathways` | renders | renders | ✓ | — |
+| `/development/pathways/prospects/new` | renders | renders | ✓ | — |
+| `/development/pathways/notes/new` | renders | renders | ✓ | — |
+| `/development/awards` | renders | renders | ✓ | — |
+| `/development/awards/issue` | renders | renders | ✓ | — |
+| `/development/awards/templates/new` | renders | renders | ✓ | — |
+| `/health/medical` | renders | no-access note | ✓ | — |
+| `/health/incidents` | renders | renders | ✓ | — |
+| `/health/incidents?status=clearance` | renders | renders | ✓ | — |
+| `/health/incidents/inc_adam_ankle` | renders | renders | ✓ | — |
+| `/health/safeguarding` | renders | renders | ✓ | — |
+| `/health/credentials` | renders | renders | ✓ | — |
+| `/health/credentials/new` | renders | renders | ✓ | — |
+| `/health/consents` | renders | renders | ✓ | — |
+| `/health/access-log` | renders | renders | ✓ | — |
+| `/health/emergency` | renders | renders | ✓ | — |
+| `/health/emergency/new` | renders | renders | ✓ | — |
+| `/competition` | renders | renders | ✓ | — |
+| `/competition/new` | renders | renders | ✓ | — |
+| `/competition/fixtures` | renders | renders | ✓ | — |
+| `/competition/standings` | renders | renders | ✓ | — |
+| `/finance` | renders | renders | ✓ | — |
+| `/orders?tab=payments` | renders | renders | ✓ | — |
+| `/finance/memberships` | planned scaffold | planned scaffold | ✓ (fixed overflow at 375) | M7 — agent-commerce |
+| `/finance/expenses` | renders | renders | ✓ | — |
+| `/finance/expenses/new` | renders | renders | ✓ | — |
+| `/finance/expenses/recurring/new` | renders | renders | ✓ | — |
+| `/finance/expenses/vendors/new` | renders | renders | ✓ | — |
+| `/finance/expenses/categories/new` | renders | renders | ✓ | — |
+| `/finance/payroll` | renders | no-access note | ✓ | — |
+| `/finance/payroll/new` | renders | no-access note | ✓ | — |
+| `/finance/payroll/profiles/new` | renders | no-access note | ✓ | — |
+| `/finance/overview` | renders | no-access note | ✓ (fixed overflow at 375–390) | — |
+| `/orders` | renders | renders | ✓ | — |
+| `/orders/new` | renders | renders | ✓ | — |
+| `/refunds` | renders | renders | ✓ | — |
+| `/refunds/new` | renders | renders | ✓ | — |
+| `/returns` | renders | renders | ✓ | — |
+| `/disputes` | renders | no-access note | ✓ | — |
+| `/cases` | renders | renders | ✓ | — |
+| `/cases/new` | renders | renders | ✓ | — |
+| `/wallets` | renders | renders | ✓ | — |
+| `/wallets/adjust` | renders | renders | ✓ | — |
+| `/discounts` | renders | no-access note | ✓ | — |
+| `/discounts/new` | renders | no-access note | ✓ | — |
+| `/payment-plans` | renders | renders | ✓ | — |
+| `/payment-plans/new` | renders | renders | ✓ | — |
+| `/front-desk` | renders | renders | ✓ | — |
+| `/front-desk/visitors` | renders | renders | ✓ | — |
+| `/front-desk/visitors/new` | renders | renders | ✓ | — |
+| `/front-desk/visitors/day-pass` | renders | renders | ✓ | — |
+| `/front-desk/approvals` | renders | renders | ✓ | — |
+| `/announcements` | renders | renders | ✓ | — |
+| `/announcements/new` | renders | renders | ✓ | — |
+| `/messages` | renders | renders | ✓ | — |
+| `/notifications/log` | renders | renders | ✓ | — |
+| `/ai` | renders | renders | ✓ | — |
+| `/ai/coach` | renders | renders | ✓ | — |
+| `/ai/academy` | renders | renders | ✓ | — |
+| `/ai/athlete` | renders | renders | ✓ | — |
+| `/ai/parent` | renders | renders | ✓ | — |
+| `/ai/video` | renders | renders | ✓ | — |
+| `/reports` | renders | no-access note | ✓ | — |
+| `/reports/schedules/new` | renders | no-access note | ✓ | — |
+| `/reports/attendance` | renders | no-access note | ✓ | — |
+| `/settings` | renders | renders | ✓ | — |
+| `/settings/organization` | renders | renders | ✓ | — |
+| `/settings/organization/entities/new` | renders | renders | ✓ | — |
+| `/settings/organization/academies/new` | renders | renders | ✓ | — |
+| `/settings/profile` | renders | renders | ✓ | — |
+| `/settings/general` | renders | renders | ✓ | — |
+| `/settings/users` | renders | renders | ✓ | — |
+| `/settings/structure` | renders | renders | ✓ | — |
+| `/settings/sports` | renders | renders | ✓ | — |
+| `/settings/sports/football` | renders | renders | ✓ | — |
+| `/settings/plan` | renders | renders | ✓ | — |
+| `/settings/billing` | renders | renders | ✓ | — |
+| `/settings/domains` | renders | renders | ✓ | — |
+| `/settings/security` | renders | renders | ✓ | — |
+| `/settings/audit` | renders | renders | ✓ | — |
+| `/settings/privacy` | renders | renders | ✓ | — |
+| `/settings/integrations` | renders | renders | ✓ | — |
+| `/settings/integrations/footbar` | renders | renders | ✓ | — |
+| `/settings/seasons` | renders | renders | ✓ | — |
+| `/settings/payments` | renders | renders | ✓ | — |
+| `/settings/invoicing` | renders | renders | ✓ | — |
+| `/settings/memberships` | renders | renders | ✓ | — |
+| `/settings/notifications` | renders | renders | ✓ (fixed overflow at 375–390) | — |
+| `/settings/safeguarding` | renders | renders | ✓ | — |
+| `/settings/documents` | renders | renders | ✓ | — |
+| `/settings/locations` | renders | renders | ✓ | — |
+| `/settings/calendar` | renders | renders | ✓ | — |
+| `/settings/languages` | renders | renders | ✓ | — |
+| `/settings/website` | renders | renders | ✓ | — |
+| `/settings/policies` | renders | renders | ✓ | — |
+| `/definitely-not-a-page` | 404 page | 404 page | ✓ | — (expected) |
+
+</details>
+
 ## Landing (agent-landing) — 2026-09-28
 
 - [x] Page-builder content model (Sanity-shaped): `apps/web/lib/marketing/content/` — `schema/*` (doc + section types), `docs/*` (data), `navigation.ts` (`siteSettings.navigation`), one loader `getPage/getAll/getNavigation`. Pages render via `<DocPage>` → `SectionRenderer`.
@@ -801,38 +1037,46 @@ Rule: a subscriber imports only the `Topic` from the owner's `events.ts`. Payloa
 | `invoice-changed` | agent-be-money (`services/commerce/events.ts`) | `kind: issued \| paid \| payment_failed \| reminder \| overdue \| voided`, `invoiceId`, `number`, `payerUserId`, `athleteId`, `scopePath`, `total`/`amountDue` (minor + currency), `dueOn` | notifications |
 | `refund-changed` | agent-be-money (`services/commerce/events.ts`) | `kind: requested \| processed \| rejected`, `refundId`, `orderId`, `invoiceId`, `payerUserId`, `amountMinor`, `currency`, `destination` | notifications |
 | `wallet-credited` | agent-be-money (`services/commerce/events.ts`) | `grantId`, `payerUserId`, `amountMinor`, `currency`, `source`, `reason`, `expiresOn` | notifications |
-| `athlete-registered` | agent-be-people (`services/people/events.ts`) ✅ | `athleteId`, `scopeId`, `scopePath`, `athlete {firstName,lastName,dateOfBirth}`, `guardians[] {userId,isPrimary}`, `enrollment {enrollmentId,teamId,seasonId,sportKey,startedOn} \| null`, `membership {planId,payerUserId} \| null` (price comes from commerce's plan), `source: create \| import \| registration \| offer`, `sourceId`, `actorUserId`, `occurredAt`; dedupe per (athlete, enrollment) → commerce creates the membership + first invoice (and should report the invoice back so people can set `offer.invoiceId` / `payLink`) | commerce |
-| `enrollment-changed` | agent-be-people (`services/people/events.ts`) ✅ | `kind: started \| ended`, `enrollmentId`, `athleteId`, `teamId`, `seasonId`, `sportKey`, `scopePath`, `on`, `endReason`, `transferId` | scheduling (rosters), commerce, structure (window counts) |
-| `guardian-linked` | agent-be-people (`services/people/events.ts`) ✅ | `kind: linked \| unlinked`, `athleteId`, `userId`, `childCount` (0 ⇒ revoke) | iam (grant / revoke the `guardian` role on the root) |
+| `athlete-registered` | agent-be-people (`services/people/events.ts`) ✅ | `athleteId`, `scopeId`, `scopePath`, `athlete {firstName,lastName,dateOfBirth}`, `guardians[] {userId,isPrimary}`, `enrollment {enrollmentId,teamId,seasonId,sportKey,startedOn} \| null`, `membership {planId,payerUserId} \| null` (price comes from commerce's plan), `source: create \| import \| registration \| offer`, `sourceId`, `actorUserId`, `occurredAt`; dedupe per (athlete, enrollment) → commerce creates the membership + first invoice and reports the invoice back on `invoice-issued-for-registration` ✅ | commerce ✅ (membership + first invoice → `invoice-issued-for-registration`), safety, development, competition, reports, scheduling (guardian links) — ✅ wired (agent-wiring, 2026-09-29) |
+| `enrollment-changed` | agent-be-people (`services/people/events.ts`) ✅ | `kind: started \| ended`, `enrollmentId`, `athleteId`, `teamId`, `seasonId`, `sportKey`, `scopePath`, `on`, `endReason`, `transferId` | scheduling ✅ (rosters + RSVPs → `roster-changed`), safety, development, competition, reports, wearables — ✅ wired (agent-wiring, 2026-09-29). Additive v1 fields: `athlete {firstName,lastName,dateOfBirth}`, `jerseyNumber`, `squadRole` |
+| `guardian-linked` | agent-be-people (`services/people/events.ts`) ✅ | `kind: linked \| unlinked`, `athleteId`, `userId`, `childCount` (0 ⇒ revoke) | iam ✅ (`iam-guardian-role`: grant / revoke `guardian` + `own-children` on the root, ordered by `occurredAt`, idempotent, publishes `grant-changed`), notifications, safety, development, competition, scheduling (person links) — ✅ wired (agent-wiring, 2026-09-29) |
 | `offer-changed` | agent-be-people (`services/people/events.ts`) ✅ | `kind: sent \| accepted \| declined \| expired \| withdrawn \| extended`, `offerId`, `teamId`, `teamName`, `guardianUserId`, `childFirstName`, `expiresAt` | notifications |
 | `lead-message-requested` | agent-be-people (`services/people/events.ts`) ✅ | `purpose: service \| marketing` (consent already checked), `channel: email \| whatsapp`, `body`, `recipients[] {leadId,name,email,phone}`, `sentByUserId` | notifications |
-| `session-changed` | agent-be-ops (expected) | notifications needs: `kind: created \| changed \| cancelled`, `eventId`, `title`, `startsAt`, `previousStartsAt?`, `venue?`, `recipientUserIds[]` (or `teamId` + roster); finance needs `status`, `coachStaffIds[]`, `completed`/register state for delivered-session payroll | notifications, finance |
-| `booking-created` | agent-be-ops (`services/facilities/events.ts`) — **live** | `bookingId`, `resourceId`, `kind: hold \| hire`, `status`, `title`, `startsAt`/`endsAt`, `headcount`, `customerKind`, `customerUserId`, `quote` (`currency`, `totalMinor`, `minutes`), `awaitsPayment` | **commerce (agent-be-money, TODO)**: when `awaitsPayment`, open the member hire's order, then call facilities' internal `attachBookingOrder({ bookingId, orderId, orderNumber })`; when that order is paid call `confirmBookingPayment({ bookingId })` (pending_payment → confirmed, idempotent). notifications |
-| `booking-cancelled` | agent-be-ops (`services/facilities/events.ts`) — **live** | `bookingId`, `orderId`, `reason` | **commerce (agent-be-money, TODO)**: void the booking's unpaid order (facilities refuses to cancel a paid one until it's refunded from the order) |
-| — (sync calls, no topic) | agent-be-ops (`services/front-desk`) → agent-be-care (`services/safety`) — **wired** | front-desk calls safety's `advanceSession` (desk check-in, Arrived / Checked in only), `sessionSafety` (board roster: stages, pickup list, medical flag) and `verifyPickup` (desk pickup) under the caller's AuthData | **safety (agent-be-care, FYI)**: front-desk depends on those three endpoints keeping their shapes and on `reception.checkin` staying enough for desk roles. Safety only knows athletes from people's events, so a scheduling-only roster gets `athlete not found` on pickup |
-| — (commerce accepts a synthetic payer) | agent-be-ops (`services/front-desk/passes.ts`) → agent-be-money (`services/commerce`) — **needs confirming** | front-desk sells walk-in day passes on ONE synthetic payer per academy (`desk_settings.walk_in_payer_user_id`, a `usr_…` id front-desk generates, not a real identity user) via `createOrderEndpoint` | **commerce (agent-be-money, TODO)**: accept this payer on orders / invoices (no identity lookup, no family account, no dunning / reminders for it) and show it as "Walk-in customer"; or expose an internal "desk POS payer" endpoint front-desk can call instead |
+| `session-changed` | agent-be-ops (`services/scheduling/events.ts`, published from `publish.ts`) — **live** | notifications needs: `kind: created \| changed \| cancelled`, `eventId`, `title`, `startsAt`, `previousStartsAt?`, `venue?`, `recipientUserIds[]` (or `teamId` + roster); finance needs `status`, `coachStaffIds[]`, `completed`/register state for delivered-session payroll | notifications, finance, reports ✅ (venue / home-away), calendar-sync — ✅ wired (agent-wiring, 2026-09-29). Additive v1 fields: `sessionKind`, `status`, `venue`, `homeAway`, `coachStaffIds[]` |
+| `booking-created` | agent-be-ops (`services/facilities/events.ts`) — **live** | `bookingId`, `resourceId`, `kind: hold \| hire`, `status`, `title`, `startsAt`/`endsAt`, `headcount`, `customerKind`, `customerUserId`, `quote` (`currency`, `totalMinor`, `minutes`), `awaitsPayment` | commerce ✅ (`onBookingCreated`: order + invoice → `attachBookingOrder`; paid → `confirmBookingPayment`; a tenant commerce hasn't seen yet resolves its root through `tenancy.rootScope`), notifications — tests in `commerce/wiring.test.ts` — ✅ wired (agent-wiring, 2026-09-29) |
+| `booking-cancelled` | agent-be-ops (`services/facilities/events.ts`) — **live** | `bookingId`, `orderId`, `reason` | commerce ✅ (unpaid order cancelled, invoice voided by a reversing posting, once) — tested — ✅ wired (agent-wiring, 2026-09-29) |
+| — (sync calls, no topic) | agent-be-ops (`services/front-desk`) → agent-be-care (`services/safety`) — **wired** | front-desk calls safety's `advanceSession` (desk check-in, Arrived / Checked in only), `sessionSafety` (board roster: stages, pickup list, medical flag) and `verifyPickup` (desk pickup) under the caller's AuthData | safety now also learns athletes from `scheduling.roster-changed` ✅, so desk pickup works on a scheduling-only roster; `front-desk.test.ts` proves a real **blocked** and a **released** pickup — ✅ wired (agent-wiring, 2026-09-29) |
+| — (commerce accepts a synthetic payer) | agent-be-ops (`services/front-desk/passes.ts`) → agent-be-money (`services/commerce`) — **wired** | front-desk sells walk-in day passes on ONE synthetic payer per academy (`desk_settings.walk_in_payer_user_id`, a `usr_…` id front-desk generates, not a real identity user) via `createOrderEndpoint` | commerce ✅: internal `walkInPayer({ proposedUserId })` (one per academy, adopts front-desk's stored id; `walk_in_payers`), `payerLabels` → "Walk-in customer"; the dunning run and the admin dunning list skip it; no identity lookup. front-desk calls `commerce.walkInPayer` — ✅ wired (agent-wiring, 2026-09-29) |
 | `transfer-changed` | agent-be-people (`services/people/events.ts`; added by agent-be-ops) — **live** | `transferId`, `status`, `athleteId`/`athleteName`, `fromTeamName`/`toTeamName`, `fromBranchName`/`toBranchName`, `effectiveOn`, `requestedByName`, `requestedAt`, `scopePath` | front-desk (approvals inbox) |
 | `document-changed` | agent-be-people (`services/people/events.ts`; added by agent-be-ops) — **live** | `documentId`, `state: pending \| verified \| rejected`, `athleteId`/`athleteName`, `type`, `label`, `expiresOn`, `uploadedByName`, `uploadedAt`, `scopePath` | front-desk (approvals inbox) |
-| `wearable-connection-changed` | agent-be-integrations (`services/wearables/events.ts`) — **live** | `kind: connected \| needs_reconnect \| revoked`, `connectionId`, `athleteId`, `provider`, `reason`, `notifyUserIds[]` (who connected) | notifications (expected: tell the guardian to reconnect) |
+| `wearable-connection-changed` | agent-be-integrations (`services/wearables/events.ts`) — **live** | `kind: connected \| needs_reconnect \| revoked`, `connectionId`, `athleteId`, `provider`, `reason`, `notifyUserIds[]` (who connected) | notifications ✅ (`progress.wearable_reconnect` to `notifyUserIds` on needs_reconnect / revoked; `connected` silent) — ✅ wired (agent-wiring, 2026-09-29) |
 | `wearable-session-imported` | agent-be-integrations (`services/wearables/events.ts`) — **live** | `athleteId`, `wearableSessionId`, `sportKey`, `activity`, `matchedEventId`, `matchedTeamId`, `recent[]` (≤ 10 sessions: `durationS`, `playingTimeS`, `maxSprintSpeedMps`, `accelerationS`, `shotCount`, `maxShotSpeedMps`) | development (agent-be-growth: run `suggestAttributeDeltas`, keep pending suggestions) |
-| `wearable-cost-incurred` | agent-be-integrations (`services/wearables/events.ts`) — **live** | `kind: epts`, `eptsRequestId` (= dedupeKey), `wearableSessionId`, `athleteId`, `units`, `amountMinor` + `currency` (EUR, provider's), `tier`, `requestedByUserId` | commerce / finance (agent-be-money: post the pass-through cost to the academy's ledger; FX is theirs) |
+| `wearable-cost-incurred` | agent-be-integrations (`services/wearables/events.ts`) — **live** | `kind: epts`, `eptsRequestId` (= dedupeKey), `wearableSessionId`, `athleteId`, `units`, `amountMinor` + `currency` (EUR, provider's), `tier`, `requestedByUserId` | finance ✅ (`finance-wearable-costs`: platform vendor "Footbar" per academy, staged `expense_accrued` Dr `expense:wearables` / Cr `payable:<ven_…>` → commerce ledger, key `wearable_cost:<eptsRequestId>`; kept in EUR — FX at the P&L) — ✅ wired (agent-wiring, 2026-09-29) |
 | (consumed) `enrollment-changed`, `scope-changed` | — | wearables keeps an `athlete_placements` read model (teams, paths, sport) | wearables |
 | (consumed) `session-changed` | — | calendar-sync mirrors sessions into coaches' calendars (reads `sessionInfo` for coach staff ids); busy blocks go to `scheduling.replaceBusyBlocks` (sync call to the owner's feed) | calendar-sync |
-| (category, not a topic) `documents` notification category | agent-care (`packages/domain/src/notifications.ts`, 2026-09-29) | New non-mandatory category **Documents & forms** — kinds `document_expiring` (`documentId`, `athleteId`, `expiresOn`, `threshold` 30/14/7/0), `document_rejected` (`documentId`, `athleteId`), `signature_requested` (`requestId`, `athleteId`); moved off `announcements`. Defaults in-app + push + email; quiet hours / digest apply; deep links `/documents`, `/documents?tab=expiring`, `/documents/sign/:requestId`. The notifications port must add it to the category table, preference matrix + modes (existing stored preferences need a `documents` default), templates and deep links | notifications (agent-be-money) |
-| `card-updated` | agent-be-growth (`services/development/events.ts`) — **live** | `enrollmentId`, `athleteId`, `teamId`, `sportKey`, `seasonId`, `values` (the whole card), `changed[]`, `evolvedTo` (tier or null), `assessmentId` | **people (agent-be-people, TODO)**: mirror `values` onto `enrollments.attributes` (development is the one writer of a rating); notifications: "new assessment" |
-| `award-issued` | agent-be-growth (`services/development/events.ts`) — **live** | `kind: issued \| revoked`, `awardId`, `athleteId`, `templateName`, `level` | notifications (TODO) |
-| `fixture-changed` | agent-be-growth (`services/competition/events.ts`) — **live** | `kind: scheduled \| moved \| result \| cancelled`, `fixtureId`, `competitionId`, `competitionName`, `teamId`, `scopePath`, `eventId` (once linked), `title` ("vs X · League"), `opponent`, `homeAway`, `startsAt`, `endsAt`, `venue`, `status`, `result {ours, theirs, outcome}` | **scheduling (agent-be-ops, TODO)**: upsert the team's `match` event keyed on `fixtureId`, then call `competition.linkFixtureEvent({ tenantId, fixtureId, eventId, lineupId? })` (internal); notifications: fixture changes / results |
-| `report-digest-requested` | agent-be-growth (`services/reports/events.ts`) — **live** | `scheduleId`, `recipient {userId, name, email}`, `reportTitle`, `scopeLabel`, `periodLabel`, `highlights[]`, `preview {columns, rows}`, `totalRows`, `reportUrl`, `csv {filename, csv, rows} \| null` — the `report-digest` e-mail's props; permissions already re-checked at send | **notifications (agent-be-money, TODO)**: render `report-digest`, deliver by e-mail (waits on `ResendApiKey`) |
+| (category, not a topic) `documents` notification category | agent-care (`packages/domain/src/notifications.ts`, 2026-09-29) | New non-mandatory category **Documents & forms** — kinds `document_expiring` (`documentId`, `athleteId`, `expiresOn`, `threshold` 30/14/7/0), `document_rejected` (`documentId`, `athleteId`), `signature_requested` (`requestId`, `athleteId`); moved off `announcements`. Defaults in-app + push + email; quiet hours / digest apply; deep links `/documents`, `/documents?tab=expiring`, `/documents/sign/:requestId`. The notifications port must add it to the category table, preference matrix + modes (existing stored preferences need a `documents` default), templates and deep links | notifications ✅ — stored preferences without `documents` get the product defaults (`defaultsFrom` / `preferenceOf` merge per category; pinned in `notifications/wiring.test.ts`) — ✅ wired (agent-wiring, 2026-09-29) |
+| `card-updated` | agent-be-growth (`services/development/events.ts`) — **live** | `enrollmentId`, `athleteId`, `teamId`, `sportKey`, `seasonId`, `values` (the whole card), `changed[]`, `evolvedTo` (tier or null), `assessmentId` | people ✅ (`people-card-mirror`: `values` → `enrollments.attributes`); notifications "new assessment" still open — ✅ wired (agent-wiring, 2026-09-29) |
+| `award-issued` | agent-be-growth (`services/development/events.ts`) — **live** | `kind: issued \| revoked`, `awardId`, `athleteId`, `templateName`, `level` | notifications ✅ (`progress.award_issued` → the athlete's guardians; revokes silent) — ✅ wired (agent-wiring, 2026-09-29) |
+| `fixture-changed` | agent-be-growth (`services/competition/events.ts`) — **live** | `kind: scheduled \| moved \| result \| cancelled`, `fixtureId`, `competitionId`, `competitionName`, `teamId`, `scopePath`, `eventId` (once linked), `title` ("vs X · League"), `opponent`, `homeAway`, `startsAt`, `endsAt`, `venue`, `status`, `result {ours, theirs, outcome}` | scheduling ✅ (`scheduling-fixtures`: match event keyed on `fixtureId` (reuses an unlinked match that day), moves / cancels follow, `home_away` kept, then `competition.linkFixtureEvent`); notifications for fixture results still open — ✅ wired (agent-wiring, 2026-09-29) |
+| `report-digest-requested` | agent-be-growth (`services/reports/events.ts`) — **live** | `scheduleId`, `recipient {userId, name, email}`, `reportTitle`, `scopeLabel`, `periodLabel`, `highlights[]`, `preview {columns, rows}`, `totalRows`, `reportUrl`, `csv {filename, csv, rows} \| null` — the `report-digest` e-mail's props; permissions already re-checked at send | notifications ✅ (`report-digest` e-mail via Resend, once per dedupe key in `digest_sends`; skipped until `ResendApiKey` is set; the CSV is named in the mail but not attached yet) — ✅ wired (agent-wiring, 2026-09-29) |
 | (consumed) `athlete-registered`, `enrollment-changed`, `guardian-linked`, `attendance-submitted`, `wearable-session-imported`, `scope-changed` | — | development keeps `dev_*` read models (athletes, placements, guardian links, attendance marks); wearable metrics → `suggestAttributeDeltas` → pending card suggestions | development |
 | (consumed) `athlete-registered`, `enrollment-changed`, `guardian-linked`, `scope-changed` | — | competition keeps squads + family links | competition |
-| (consumed) `attendance-submitted`, `session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`, `scope-changed` | — | reports keeps `rpt_*` read models; **asks**: agent-be-ops add `marks[] {athleteId, status, rsvp}` to `attendance-submitted` (today late / excused / RSVP need `reports.syncRegister`) and `venue` / `homeAway` to `session-changed`; agent-be-people a `lead-changed` topic (today `reports.syncLead`); names + e-mails of staff via `reports.syncPerson` | reports |
-| `safety-alert` | agent-be-care (`services/safety/events.ts`) — **live** | `kind: pickup_blocked \| pickup_released \| concern_raised \| incident_reported \| emergency_sent \| assignment_blocked`, `refId`, `athleteId?`, `eventId?`, `staffId?`, `severity?`, `recipientUserIds[]` — ids only (notifications are delivered separately through `notifications.emitIntents`) | scheduling (assignment_blocked, optional), notifications (optional) |
-| `medical-status-changed` | agent-be-care (`services/medical/events.ts`) — **live** | `athleteId`, `status: available \| injured \| cleared`, `statusNote` (coach-safe), `clearance: valid \| expired \| unknown`, `clearanceExpiresOn`, `hasAlert`, `cause` | safety (alert flag); expected: people (eligibility `medicalClearance`), studio |
+| (consumed) `attendance-submitted`, `session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`, `scope-changed` | — | reports keeps `rpt_*` read models; **asks**: agent-be-ops add `marks[] {athleteId, status, rsvp}` to `attendance-submitted` (today late / excused / RSVP need `reports.syncRegister`) and `venue` / `homeAway` to `session-changed`; agent-be-people a `lead-changed` topic (today `reports.syncLead`); names + e-mails of staff via `reports.syncPerson` | reports — asks done ✅: `marks[]` on `attendance-submitted`, `venue` / `homeAway` on `session-changed`, `people.lead-changed`, staff names + e-mail from `tenancy.staff-changed`, teams from `tenancy.team-changed` (sync endpoints kept for the dev seed) |
+| `safety-alert` | agent-be-care (`services/safety/events.ts`) — **live** | `kind: pickup_blocked \| pickup_released \| concern_raised \| incident_reported \| emergency_sent \| assignment_blocked`, `refId`, `athleteId?`, `eventId?`, `staffId?`, `severity?`, `recipientUserIds[]` — ids only (notifications are delivered separately through `notifications.emitIntents`) | scheduling (optional); notifications: **not subscribed on purpose** — every kind already reaches people through safety's `emitIntents` hand-off, a subscriber would notify twice (agent-wiring, 2026-09-29) |
+| `medical-status-changed` | agent-be-care (`services/medical/events.ts`) — **live** | `athleteId`, `status: available \| injured \| cleared`, `statusNote` (coach-safe), `clearance: valid \| expired \| unknown`, `clearanceExpiresOn`, `hasAlert`, `cause` | safety (alert flag), people ✅ (`athletes.medical_clearance` → eligibility), scheduling ✅ (roster eligibility → studio), studio (availability, already) — ✅ wired (agent-wiring, 2026-09-29) |
 | `medical-accessed` | agent-be-care (`services/medical/events.ts`) — **live** | `athleteId`, `actorUserId`, `actorName`, `actorRole`, `reason`, `eventId?` | safety (family access log) |
 | `file-uploaded` | agent-be-care (`services/files/events.ts`) — **live** | `fileId`, `purpose`, `ownerId?`, `mime`, `sizeBytes` | files (virus-scan hook) |
 | (consumed) `athlete-registered`, `guardian-linked`, `enrollment-changed` | — | safety keeps the care read model (athletes, guardians, teams) that medical / messaging / documents read via `safety.careContext` | safety |
 | (consumed) `document-changed` | — | documents keeps the review-queue read model | documents |
-| (request) staff + DSL rota feeds | agent-be-people / iam (expected) | safety needs staff (`staffId`, `userId`, name, title, teams, office flag) and the DSL rota (holders of the `dsl` role) — call `safety.syncStaff` / `safety.syncDslRota` until events exist | safety |
+| (request) staff + DSL rota feeds | tenancy (staff) / iam (DSL) — **live** | safety needs staff (`staffId`, `userId`, name, title, teams, office flag) and the DSL rota (holders of the `dsl` role) — call `safety.syncStaff` / `safety.syncDslRota` until events exist | safety ✅ — staff from `tenancy.staff-changed`, DSL rota from `iam.grant-changed` (role `dsl`, re-checked in iam on revoke); `syncStaff` / `syncDslRota` kept for the dev seed — ✅ wired (agent-wiring, 2026-09-29) |
+| `invoice-issued-for-registration` | agent-wiring (`services/commerce/events.ts`) — **live** | `athleteId`, `source`, `sourceId` (offer / registration id), `membershipId`, `invoiceId`, `number`, `status`, `amountDue`, `dueOn`, `payPath` (`/pay/:invoiceId`) | people ✅ (offer `invoiceId` + `payLink`, registration `result.invoiceId`) |
+| `team-changed` · `season-changed` · `age-rule-changed` · `window-changed` | agent-wiring (`services/tenancy/events.ts`; tenancy owns teams — a team IS a scope node — plus seasons and staff: `structure.ts`) — **live** | full snapshots with a per-row `revision`: team (branch, sport, age group, level, capacity, season, age rule, window, plan, coaches with names), season, age rule, window | people ✅ (`team_refs`), scheduling ✅ (teams + level), development ✅, competition ✅, reports ✅, safety ✅ (team names); the interim `syncTeam` endpoints stay for the dev seed |
+| `staff-changed` | agent-wiring (`services/tenancy/events.ts`) — **live** | `staffId`, `userId`, name, title, work e-mail, `office`, `teamIds[]`, `status` | safety ✅, calendar-sync ✅ (user ↔ staff links), scheduling ✅ (staff person links), reports ✅ (names + e-mail) |
+| `grant-changed` | agent-wiring (`services/iam/events.ts`) — **live** | `kind: given \| revoked`, `grantId`, `userId`, `role`, `permission`, `scopePath` | safety ✅ (DSL rota) |
+| `athlete-updated` | agent-wiring (`services/people/events.ts`) — **live** | `athleteId`, names, `dateOfBirth`, `gender`, `photoConsent` (every linked guardian said yes), `selfUserId`, `status` — on create / edit / consent / status | development ✅ (replaces `syncAthlete` for gender / photo consent / own login) |
+| `lead-changed` | agent-wiring (`services/people/events.ts`) — **live** | `leadId`, `stage`, `source`, `sportKey`, `branchScopeId`, `trialBooked`, `registered`, `lostReason`, `createdAt` (no contact details) | reports ✅ (replaces `syncLead`) |
+| `trial-session-changed` | agent-wiring (`services/scheduling/events.ts`) — **live** | the trial session (`id`, scope, `teamId`, `title`, `sportKey`, `branchName`, `venue`, times, `capacity`, `status`) | people ✅ (replaces `syncTrialSession`) |
+| `roster-changed` | agent-wiring (`services/scheduling/events.ts`) — **live** | `teamId`, `teamName`, `teamPath`, `joined[] {athleteId, names, dateOfBirth}`, `left[]` | safety ✅ (athletes + teams for desk pickup) |
 
 ## M5 Attendance analytics + Reports & exports (agent-reports, 2026-09-28) ✅ on fixtures
 
@@ -1013,3 +1257,18 @@ Three Encore services, ported from the fixture adapters (`packages/api/src/fixtu
 - **documents** (`services/documents`): review queue over `people.document-changed`, reject through people, file slots, cron `documents-expiry-reminders`, versioned templates (append-only versions), immutable hash-bound signatures.
 - Shared (additive): ids `pka pkc pke cns crd inc sgc emb alg`; audit targets `pickup_event`, `file` + actions `pickup_code.issued|cancelled`, `pickup.verified`, `incident.signed_off|rtp_updated`, `emergency.closed`, `credential.expired`, `file.uploaded|scanned`, `message.purged`; `lib/contracts.test.ts` care block (23 fits); root `AGENTS.md` PII row; `services/README.md` events + `PickupCodePepper`.
 - **Follow-ups:** people / iam to feed `syncStaff` + `syncDslRota`; eligibility + Studio to consume `medical-status-changed`; clients send `fileIds` for attachments (the contract still has local `FileDraft`s); a scanning provider; rendered signed PDFs; realtime threads; `medical_sharing` consent is shown to coaches but not yet enforced on the on-duty window (fixture parity).
+
+## 100% of landing content in Sanity + Arabic for every document (agent-sanity-100) — 2026-09-29
+
+No dataset writes, no deploys, nothing committed. Live dataset read (public API) to confirm the 50 docs still match the snapshot (all `_updatedAt` = import time).
+
+- [x] **Pricing teaser** — `components/marketing/pricing-data.ts` is now `getPlanSummaries(locale)` over `getPage("page", "pricing", locale)`; `LocalizedDocPage` loads it (only when the page has a `pricingTeaser`) and passes `site.plans` to the section. No document uses `pricingTeaser` today; the plumbing is ready for one.
+- [x] **Site copy → `siteSettings`** (TS `content/schema/site.ts`, Studio `schemaTypes/documents/site-settings.ts`, five field groups): SEO defaults (default title, Organization / SoftwareApplication JSON-LD), contact (`hello@academorix.com`; phone/address optional, not invented), social links (empty — none exist yet), footer (tagline, motto, `© {year}` line), chrome (skip link, menu / theme / language labels, "new" badge word, menu footer line), notices (translation pending; legal draft), consent banner (new optional `copy` prop on `@academorix/analytics` `ConsentBanner`, defaults unchanged for the console), 404 page, form copy for demo / waitlist / DPA (labels, placeholders, options with fixed ids, validation + server messages, success copy), and ~150 component labels (pricing units/templates, sport grid/switcher, charts, ROI, sport pages, safety/AI illustrations, store badges, verdicts). `{token}` templates are filled by `lib/marketing/copy.ts`. Client components read it via `SiteCopyProvider` (RootShell); sections via `SectionProps.site`.
+- [x] **Page-level copy → sections**: `appShowcase.slides` + `carouselLabel`; `/solutions` is now a `page` document (`page-solutions`: hero + two new `solutionIndex` sections) instead of a coded route; OG cards read their document (no hard-coded OG text); the sitemap drops its hard-coded `/solutions`. Server field errors are shown with the CMS message. Deleted `lib/i18n/ui.ts`, `content/ar.ts`, `routes/solutions-index.tsx`. New per-locale `not-found.tsx` + `[...missing]` catch-all.
+- [x] **Guardrail** — `apps/web/scripts/content-boundary.test.mjs` (`pnpm --filter @academorix/web test`, part of `verify:fast`) fails if anything outside `lib/marketing/content/` (or the Studio seed) imports `content/local`, `content/docs/*`, `content/navigation` or `content/ar/*`. `local.ts` / loader document the snapshot as a build-time fallback; every fallback logs `[content] fallback: …` once per key in production.
+- [x] **Arabic** — dictionaries `content/ar/*.ts` (2,323 strings + 71 title marks, MSA / Gulf, Western digits, product names / prices / URLs kept) applied by `ar/translate.ts` (technical keys skipped). Seed writes `seed/landing-ar-full.ndjson`: 45 AR docs (14 page, 7 sport, 10 solution, 8 resource, 4 legal, `navigation-ar`, `siteSettings-ar`; ids `<type>-<slug>-ar`, matching the existing 4) + 43 `translation.metadata` (v6 shape). Legal AR = `translationPending` + noindex + "Draft translation — the English version prevails" notice; no other AR doc is pending. The loader uses the same drafts while the dataset lacks an AR doc (pending only if a string is missing).
+- [x] **Seed checks** (`pnpm --filter @academorix/studio test` = `seed --check`, in `verify:fast`): schema conformance, Studio validation rules offline (`scripts/validate.ts`: required / min / max / regex / custom), Arabic completeness + no conflicting entries + titleMark ⊂ title, and a GROQ-projection → `normalize.ts` round-trip for every EN and AR doc. Warnings only: 4 EN (and 2 AR) meta descriptions > 180 chars (pre-existing).
+- [x] **English seed** — `seed/landing.ndjson` (45, adds `page-solutions`) + `seed/landing-en-replace.ndjson` (`siteSettings-en`, `page-home` — changed since the first import). Typegen regenerated.
+- [x] **Verify** — web build ✓ with Sanity reachable and with `SANITY_DISABLED=1` (118 pages each); `/`, `/pricing`, `/ar`, `/ar/pricing`, `/ar/sports/football`, `/ar/solutions/academy-owners`, `/ar/safety` 200 on :3100 with `dir="rtl"` on `/ar*`; web + studio + analytics typecheck/test ✓; oxlint 0 errors; Studio build ✓.
+- [ ] 🔒 **Human, in order** (from `apps/studio`, after `npx sanity login`): `npx sanity dataset export production production-backup.tar.gz --overwrite` → `npx sanity migration run translation-metadata-language-field --no-dry-run` → `npx sanity dataset import seed/landing.ndjson production --missing` → `npx sanity dataset import seed/landing-en-replace.ndjson production --replace` → `npx sanity dataset import seed/landing-ar-full.ndjson production --replace`.
+- [ ] Not moved (code by design / follow-ups): device-mockup sample text inside `*/mockups/*`, `phone.tsx`, `day-timeline` cards, `tracker.tsx`, `rtl-demo.tsx`, hero art (illustrations); player-card layout labels (`player-card.tsx`, `sport-cards.ts`, allowed code); sport registry terminology / attribute names (`@academorix/domain`, English on `/ar` — belongs in `@academorix/i18n`); email subjects in `lib/forms/deliver.ts` (team-facing) and API route messages. `[slug]` OG cards keep `alt = "Academorix"` so they stay prerendered. The 404 renders client-side inside the locale layout (Next's multiple-root-layout behaviour; `global-not-found` would fix it). Arabic OG images still need an Arabic font. After the import, clear `REPLACE_EN` in `scripts/seed.ts`.

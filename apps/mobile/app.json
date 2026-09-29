@@ -2,6 +2,7 @@
   "expo": {
     "name": "Academorix",
     "slug": "academorix",
+    "owner": "academorix",
     "scheme": "academorix",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -15,7 +16,19 @@
     },
     "android": {
       "package": "app.academorix.mobile",
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.CAMERA",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ]
     },
     "web": {
       "bundler": "metro"
@@ -72,6 +85,18 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "87186970-dd0a-46c3-9e24-eefae491db46"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/87186970-dd0a-46c3-9e24-eefae491db46"
     }
   }
 }

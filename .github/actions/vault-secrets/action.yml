@@ -24,6 +24,8 @@ runs:
       uses: Infisical/secrets-action@v1
       with:
         method: oidc
+        # The project lives on the EU instance (.infisical.json); the action defaults to US.
+        domain: https://eu.infisical.com
         identity-id: ${{ inputs.identity-id }}
         project-slug: ${{ inputs.project-slug }}
         env-slug: ${{ inputs.env-slug }}

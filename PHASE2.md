@@ -148,36 +148,36 @@ These are already known from earlier agent reports:
     - Overview KPI `dl` structure.
     - `/demo` has 3 contrast failures.
 - **Backend integration gaps (from be-people / be-money / be-client):**
-  - iam subscribes to `people.guardian-linked` to grant / revoke the guardian role.
-  - Commerce reports the first invoice / pay link back to people (offers, registrations).
-  - Structure publishes team / season / age-rule / window events so people can drop its interim copies.
-  - Scheduling publishes trial sessions.
-  - Rate-limit the public registration endpoints.
-  - Tests for the commerce ↔ facilities booking handlers.
-  - Identity `GET /me`; endpoints for `renameAccount` and `scopeSettings`.
+  - ✅ iam subscribes to `people.guardian-linked` to grant / revoke the guardian role (agent-wiring, 2026-09-29).
+  - ✅ Commerce reports the first invoice / pay link back to people (`invoice-issued-for-registration`).
+  - ✅ Structure publishes team / season / age-rule / window events (tenancy owns them: `structure.ts`); people, scheduling, development, competition, reports, safety subscribe.
+  - ✅ Scheduling publishes trial sessions (`trial-session-changed`).
+  - ✅ Rate-limit the public registration endpoints (cache counter per IP hash + tenant: 60 option reads / 10 submits per hour).
+  - ✅ Tests for the commerce ↔ facilities booking handlers (`commerce/wiring.test.ts`).
+  - ✅ Identity `GET /identity/me`; `PATCH /account` (renameAccount), `GET` / `PATCH /settings/:key` (tenancy). The http client's `me()` still uses the fixture shadow — mapping it is be-client's.
   - Align the remaining read shapes so be-client can map them over HTTP (wrapped lists, path ids, split `athlete()`).
   - Magic link / 2FA in http mode on the console.
 - **Landing:** Tailwind scanned build output (`.next-e2e`) and emitted invalid CSS. Fixed with `@source not` for `.next`, `.next-e2e` and `.open-next` in `globals.css` (2026-09-29).
 - **Cross-service subscriptions still to wire (integration wiring pass):**
-  - notifications ← `wearable-connection-changed`;
-  - commerce ledger ← `wearable-cost-incurred` (needs a Footbar vendor / payable);
-  - commerce accepts the synthetic walk-in payer per academy (front-desk day passes);
-  - iam ← `people.guardian-linked`;
-  - calendar-sync ← a staff-links feed from the staff owner;
-  - front-desk ← the safety pickup/verify endpoint + medical-alert flag;
+  - ✅ notifications ← `wearable-connection-changed`;
+  - ✅ ledger ← `wearable-cost-incurred` (finance: Footbar vendor + payable → commerce ledger);
+  - ✅ commerce accepts the synthetic walk-in payer per academy (front-desk day passes);
+  - ✅ iam ← `people.guardian-linked`;
+  - ✅ calendar-sync ← `tenancy.staff-changed` (staff links);
+  - ✅ front-desk ← the safety pickup/verify endpoint + medical-alert flag (blocked + released pickup tested);
   - map the new endpoints (wearables, calendar-sync, front-desk, finance, notifications) in the `@academorix/api` http adapter.
 - **From be-growth (for the integration wiring pass):**
   - **people:**
-    - mirror `card-updated` onto enrollment attributes;
-    - send gender / photo consent / the athlete's own login to `development.syncAthlete`;
-    - add a `lead-changed` topic.
+    - ✅ mirror `card-updated` onto enrollment attributes;
+    - ✅ send gender / photo consent / the athlete's own login to development (`athlete-updated`);
+    - ✅ add a `lead-changed` topic.
   - **scheduling:**
-    - subscribe to `fixture-changed` → create the match event → call `competition.linkFixtureEvent`;
-    - add per-athlete marks to `attendance-submitted`;
-    - add venue and home/away to `session-changed`.
-  - **notifications:** consume `report-digest-requested` and `award-issued`.
-  - **structure:** team events, replacing the `syncTeam` calls into development / competition / reports / people.
-  - **safety:** learn athletes from scheduling rosters too, or seed test worlds via people (front-desk's pickup test gets "athlete not found").
+    - ✅ subscribe to `fixture-changed` → create the match event → call `competition.linkFixtureEvent`;
+    - ✅ add per-athlete marks to `attendance-submitted`;
+    - ✅ add venue and home/away to `session-changed`.
+  - ✅ **notifications:** consume `report-digest-requested` and `award-issued`.
+  - ✅ **structure:** team events, replacing the `syncTeam` calls into development / competition / reports / people.
+  - ✅ **safety:** learn athletes from scheduling rosters too (`roster-changed`).
 - _(Phase 1 agents append their follow-ups here.)_
 
 ---
@@ -292,6 +292,15 @@ The go-ahead confirms Encore.ts as the backend, and the region / residency choic
 - [x] Floating right drawers (8px inset + `--radius`×2) for RouteDrawer / OverlaySheet / StackedDrawer / RouteFocusSheet; bottom sheets unchanged.
 - [x] `nav.ts` status sync + dev-only duplicate-id check.
 - [ ] Trials kanban → canvas and a Facilities page with list ↔ map, once those pages exist (enrollment-crm / facilities-globalid).
+
+### 2B-13 · Console audit: pickers, segments, notifications, families, responsive: `agent-console-audit` ✅ (2026-09-29)
+
+- [x] Header bell → floating notifications drawer (bottom sheet on phones): Unread / All segment, mark all read, inline actions, infinite scroll, Delivery log + Settings.
+- [x] Every dropdown → HeroUI ComboBox (`EntityCombobox`, `ScopeCombobox` + header switcher, `EnumCombobox`), forms web adapter included; `check:pickers` in lint. Inventory + rule in TASKS.md "Console conventions".
+- [x] `ViewSegment` (view of the same content) vs `PageTabs` (different panels, URL-synced); every Tabs / toggle group migrated.
+- [x] `/families` built (households, drawer, link a guardian, filters, per-household private messages).
+- [x] Page-audit crawler (`E2E_AUDIT=1`), all blank pages fixed, no-access states for front desk confirmed; phone header; responsive pass at 375 / 390 / 768 / 1024 / 1440; 375 + 1440 screenshot specs.
+- [ ] Planned scaffolds: regions, rosters, trials, private sessions, registers, memberships list. API: `adminHouseholds`.
 
 ### 2C-1 · Platform services: `agent-backend-platform` ✅ foundation built (2026-09-28, agent-backend-foundation)
 

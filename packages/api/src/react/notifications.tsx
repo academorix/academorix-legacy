@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { DeliveryLogQuery, NotificationQuery } from "../notifications";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Notification center hooks. Every key sits under "notifications" (the user's inbox and

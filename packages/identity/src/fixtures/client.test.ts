@@ -16,14 +16,9 @@ function setup(surface: "console" | "mobile" = "console") {
   return { api, identity, tokenStore, outbox };
 }
 
-async function expectCode(p: Promise<unknown>, code: Parameters<typeof isIdentityError>[1]) {
-  try {
-    await p;
-    expect.unreachable();
-  } catch (e) {
-    expect(isIdentityError(e, code)).toBe(true);
-  }
-}
+/** A `toSatisfy` predicate: the rejection is an identity error with this code. */
+const identityError = (code: Parameters<typeof isIdentityError>[1]) => (e: unknown) =>
+  isIdentityError(e, code);
 
 describe("fixture lookup (console)", () => {
   it("owner with two workspaces → picker; the hint skips it", async () => {
@@ -76,25 +71,22 @@ describe("fixture sign-in", () => {
 
   it("empty password and unknown accounts are invalid_credentials", async () => {
     const { identity } = setup();
-    await expectCode(
+    await expect(
       identity.signInPassword({ email: "reem@elite.academy", password: "" }),
-      "invalid_credentials",
-    );
-    await expectCode(
-      identity.signInPassword({ email: "nobody@x.y", password: "x" }),
-      "invalid_credentials",
+    ).rejects.toSatisfy(identityError("invalid_credentials"));
+    await expect(identity.signInPassword({ email: "nobody@x.y", password: "x" })).rejects.toSatisfy(
+      identityError("invalid_credentials"),
     );
   });
 
   it("passkey needs the email in the demo; social is unavailable", async () => {
     const { identity } = setup();
-    await expectCode(identity.signInPasskey(), "method_unavailable");
+    await expect(identity.signInPasskey()).rejects.toSatisfy(identityError("method_unavailable"));
     expect((await identity.signInPasskey({ email: "hessa@elite.academy" })).status).toBe(
       "signed_in",
     );
-    await expectCode(
-      identity.signInSocial({ provider: "google", callbackURL: "/" }),
-      "method_unavailable",
+    await expect(identity.signInSocial({ provider: "google", callbackURL: "/" })).rejects.toSatisfy(
+      identityError("method_unavailable"),
     );
   });
 
@@ -106,7 +98,9 @@ describe("fixture sign-in", () => {
     const token = outbox.take("reem@elite.academy")!;
     expect(token).toBeTruthy();
     expect((await identity.verifyMagicLink({ token })).status).toBe("signed_in");
-    await expectCode(identity.verifyMagicLink({ token }), "link_expired");
+    await expect(identity.verifyMagicLink({ token })).rejects.toSatisfy(
+      identityError("link_expired"),
+    );
   });
 
   it("2FA: enrolled accounts get a challenge; totp and a backup code (once) pass", async () => {
@@ -118,7 +112,9 @@ describe("fixture sign-in", () => {
 
     const o = await identity.signInPassword({ email: "reem@elite.academy", password: "x" });
     expect(o).toEqual({ status: "two_factor_required", factors: ["totp", "backup_code"] });
-    await expectCode(identity.verify2FA({ factor: "totp", code: "000000" }), "invalid_code");
+    await expect(identity.verify2FA({ factor: "totp", code: "000000" })).rejects.toSatisfy(
+      identityError("invalid_code"),
+    );
     expect((await identity.verify2FA({ factor: "totp", code: FIXTURE_TOTP_CODE })).status).toBe(
       "signed_in",
     );
@@ -129,14 +125,15 @@ describe("fixture sign-in", () => {
     expect((await identity.verify2FA({ factor: "backup_code", code })).status).toBe("signed_in");
     await identity.signOut();
     await identity.signInPassword({ email: "reem@elite.academy", password: "x" });
-    await expectCode(identity.verify2FA({ factor: "backup_code", code }), "invalid_code");
+    await expect(identity.verify2FA({ factor: "backup_code", code })).rejects.toSatisfy(
+      identityError("invalid_code"),
+    );
   });
 
   it("verify2FA without a pending sign-in is unauthenticated", async () => {
     const { identity } = setup();
-    await expectCode(
-      identity.verify2FA({ factor: "totp", code: FIXTURE_TOTP_CODE }),
-      "unauthenticated",
+    await expect(identity.verify2FA({ factor: "totp", code: FIXTURE_TOTP_CODE })).rejects.toSatisfy(
+      identityError("unauthenticated"),
     );
   });
 });
@@ -170,11 +167,15 @@ describe("fixture session", () => {
 
   it("switchTenant is membership-checked", async () => {
     const { identity } = setup();
-    await expectCode(identity.switchTenant("ten_ace"), "unauthenticated");
+    await expect(identity.switchTenant("ten_ace")).rejects.toSatisfy(
+      identityError("unauthenticated"),
+    );
     await identity.signInDemo("reem@elite.academy");
     expect((await identity.switchTenant("ten_ace")).activeTenantId).toBe("ten_ace");
     expect((await identity.switchTenant("ten_elite")).activeTenantId).toBe("ten_elite");
-    await expectCode(identity.switchTenant("ten_unknown"), "not_a_member");
+    await expect(identity.switchTenant("ten_unknown")).rejects.toSatisfy(
+      identityError("not_a_member"),
+    );
   });
 
   it("sessions and passkeys", async () => {

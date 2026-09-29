@@ -4,7 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { AcademorixClient } from "../client";
 import type { FacilityBookingDraft, FacilityBookingQuery } from "../facilities";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Facilities & bookings (M11). Every key sits under "facilities"; a booking write also

@@ -13,7 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AcademorixClient } from "../client";
 import type { OrderDraft } from "../commerce";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Commerce hooks. Every key sits under "commerce" (family + console reads); a commerce

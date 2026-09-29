@@ -6,7 +6,6 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
-import { createContext, useContext, type ReactNode } from "react";
 
 import type {
   AcademorixClient,
@@ -15,25 +14,9 @@ import type {
   EventQuery,
 } from "../client";
 import { newIdempotencyKey } from "../idempotency";
+import { useApi } from "./api-context";
 
-const ApiContext = createContext<AcademorixClient | null>(null);
-
-/** Provides the client. The app owns the QueryClientProvider (one per app). */
-export function ApiProvider({
-  client,
-  children,
-}: {
-  client: AcademorixClient;
-  children: ReactNode;
-}) {
-  return <ApiContext.Provider value={client}>{children}</ApiContext.Provider>;
-}
-
-export function useApi(): AcademorixClient {
-  const c = useContext(ApiContext);
-  if (!c) throw new Error("useApi must be used inside <ApiProvider>");
-  return c;
-}
+export { ApiProvider, useApi } from "./api-context";
 
 export const queryKeys = {
   me: ["me"] as const,

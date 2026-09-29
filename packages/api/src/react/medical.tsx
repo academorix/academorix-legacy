@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Medical & clearances (M11) hooks. Special-category data: profile reads are never

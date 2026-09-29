@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Academorix ID links (cross-academy). Keys sit under "personLinks"; a decision or end

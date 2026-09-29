@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
 import type { ScopeNodeInput } from "../tenancy";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Tenancy hooks — the data `@academorix/tenancy`'s TenantProvider is fed from.

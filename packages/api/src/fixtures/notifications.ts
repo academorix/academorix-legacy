@@ -787,16 +787,11 @@ export function notificationModule(deps: NotificationModuleDeps) {
   /** Scheduled announcements go out on the first read after their time (fixture "cron"). */
   const flushScheduled = () => {
     const t = now().getTime();
-    for (const s of [...scheduled]) {
-      if (s.input.sendAt && new Date(s.input.sendAt).getTime() <= t) {
-        scheduled.splice(scheduled.indexOf(s), 1);
-        publishAnnouncement(
-          s.id as Id<"announcement">,
-          s.input,
-          s.author,
-          new Date(s.input.sendAt),
-        );
-      }
+    // Collect first: the loop below removes from `scheduled` while it publishes.
+    const due = scheduled.filter((s) => s.input.sendAt && new Date(s.input.sendAt).getTime() <= t);
+    for (const s of due) {
+      scheduled.splice(scheduled.indexOf(s), 1);
+      publishAnnouncement(s.id as Id<"announcement">, s.input, s.author, new Date(s.input.sendAt!));
     }
   };
 
@@ -938,7 +933,7 @@ export function notificationModule(deps: NotificationModuleDeps) {
               delete draft.children[athleteId];
               continue;
             }
-            const next = { ...(draft.children[athleteId] ?? {}), ...child };
+            const next = { ...draft.children[athleteId], ...child };
             // Locked cells can't be overridden off per child either.
             if (child.matrix) {
               const probe = structuredClone(draft.matrix);

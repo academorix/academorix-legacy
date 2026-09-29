@@ -27,10 +27,13 @@ describe("sport registry", () => {
   });
 
   it("team size is consistent with lineup capability", () => {
-    for (const cfg of Object.values(SPORTS)) {
-      if (cfg.capabilities.includes("LINEUP_BUILDER") || cfg.capabilities.includes("FORMATIONS"))
-        expect(cfg.teamSize).toBeGreaterThan(0);
-    }
+    const withLineups = Object.values(SPORTS).filter(
+      (cfg) =>
+        cfg.capabilities.includes("LINEUP_BUILDER") || cfg.capabilities.includes("FORMATIONS"),
+    );
+    expect(withLineups.filter((cfg) => !((cfg.teamSize ?? 0) > 0)).map((cfg) => cfg.key)).toEqual(
+      [],
+    );
   });
 
   it("falls back to generic for unknown sports", () => {

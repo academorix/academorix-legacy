@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { AccessLogQuery } from "../safety";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or

@@ -9,7 +9,7 @@ import {
 
 import type { AuditLogFilter } from "../audit";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Audit hooks. Keys sit under "audit". The log is never cached across mounts

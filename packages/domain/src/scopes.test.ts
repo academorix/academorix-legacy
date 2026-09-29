@@ -301,7 +301,7 @@ describe("validation", () => {
       "root_missing",
       "unknown_type",
     ])
-      expect(codes, c).toContain(c);
+      expect(codes).toContain(c);
   });
 
   it("checks a create or move against the tenant's levels", () => {

@@ -8,7 +8,7 @@ import type {
   SaveReportScheduleInput,
 } from "../reports";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Reports & analytics hooks. Every read sits under "reports"; the figures are derived at

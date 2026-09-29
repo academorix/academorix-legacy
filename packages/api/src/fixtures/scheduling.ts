@@ -328,7 +328,7 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
   {
     const groups = new Map<string, ScheduledEvent[]>();
     for (const e of world.events) {
-      if (e.kind !== "training" || /^Extra /.test(e.title)) continue;
+      if (e.kind !== "training" || e.title.startsWith("Extra ")) continue;
       const tz = tzOfBranch(e.branchScopeId);
       const dur = Math.round((Date.parse(e.endsAt) - Date.parse(e.startsAt)) / MINUTE);
       const k = `${e.teamId}|${utcToLocal(e.startsAt, tz).slice(11)}|${dur}`;
@@ -1001,7 +1001,10 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
     const s = staffOf(u);
     const visible = isConsole(u) ? links : links.filter((l) => l.staffId === s?.id);
     return {
-      links: visible.map((l) => ({ ...l, staffName: world.staff.find((x) => x.id === l.staffId)?.displayName ?? "Coach" })),
+      links: visible.map((l) => ({
+        ...l,
+        staffName: world.staff.find((x) => x.id === l.staffId)?.displayName ?? "Coach",
+      })),
       overlayEnabled: overlayPrefs.get(u.id) ?? true,
       canConnect: Boolean(s),
       providers: CALENDAR_PROVIDERS.map((p) => ({

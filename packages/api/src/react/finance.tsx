@@ -18,7 +18,7 @@ import type {
   SubmitExpenseInput,
 } from "../finance";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Finance-ops hooks (expenses, payroll, P&L). Every key sits under "finance"; money

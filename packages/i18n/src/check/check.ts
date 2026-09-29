@@ -136,7 +136,7 @@ export function findHardcodedStrings(source: string, opts?: ScanOptions): Hardco
     .replace(/(^|[^:"'`])\/\/.*$/gm, (m, pre: string) => pre + " ".repeat(m.length - pre.length));
 
   // JSX text: `>Some words<` — not after `=`/`-` (arrow, `->`), no code punctuation inside.
-  for (const m of code.matchAll(/(?<![=\-])>([^<>{}]+)</g)) {
+  for (const m of code.matchAll(/(?<![=-])>([^<>{}]+)</g)) {
     const text = m[1] ?? "";
     if (/[;=()`]|&&|\|\||=>/.test(text)) continue;
     push((m.index ?? 0) + 1 + (text.length - text.trimStart().length), text, "jsx-text");

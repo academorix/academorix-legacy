@@ -3,7 +3,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { ScheduleBoardQuery, SessionDraft, SessionMoveInput } from "../scheduling";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Scheduling hooks (agenda board, move/resize with conflict preview, the "New session"

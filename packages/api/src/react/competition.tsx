@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AcademorixClient } from "../client";
 import type { FixtureQuery } from "../competition";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Competition hooks. Keys sit under "competition"; writes also refresh the schedule roots

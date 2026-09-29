@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AcademorixClient } from "../client";
 import type { LeadQuery, OfferQuery, RegistrationQuery } from "../enrollment";
 import { newIdempotencyKey } from "../idempotency";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * M4 Enrollment & CRM hooks. Every key sits under "enrollment". A write refreshes every

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 
 import { newIdempotencyKey } from "../idempotency";
 import type { WearableSessionQuery, WearablesClient } from "../wearables";
-import { useApi } from "./index";
+import { useApi } from "./api-context";
 
 /*
  * Wearables (Footbar) hooks. Every key sits under "wearables". An approved

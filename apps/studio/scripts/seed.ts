@@ -118,6 +118,28 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
+  // 2026-09-29: legal drafts for counsel review — terms, privacy, DPA and cookies rewritten in
+  // full for Figentra Technologies FZ-LLC (RAKEZ licence 47034892), each with the "Pending
+  // legal review — English prevails" notice, "The short version" box and a contents list
+  // (prose `tocLabel`, block `anchor` / `boxed`). The legal hub lists the new summaries; About
+  // gained "Who we are"; the Trust center names its sub-processors (row `vendor`) and states
+  // UAE hosting (AWS me-central-1), as do page-safety and page-ai (above); pricing's VAT line
+  // says Figentra is not VAT-registered; siteSettings-en (above) gained `footer.legalNotice`,
+  // the Figentra copyright line and the "Pending legal review" notice title.
+  "legal-terms",
+  "legal-privacy",
+  "legal-dpa",
+  "legal-cookies",
+  "page-legal",
+  "page-about",
+  // 2026-09-29 (landing polish): "Start free" is the primary action (`console:/sign-up?plan=free`)
+  // — navigation-en gained `ctas.startFree` / `ctas.dashboard`, sign in became `console:/sign-in`,
+  // and the Solutions menu previews real screenshots (`preview.kind: "screen"`, optional
+  // `image`); page-pricing gained the free-plan band (`freeBand`) and "Get started" on
+  // Starter/Pro; page-home gained Start free in the hero and CTA band and the empty
+  // `trustLogos` slot; page-about was restructured (story, beliefs, company, how we build);
+  // siteSettings-en gained `careersVisible: false` and `labels.nav.learnMore`. All of these ids
+  // are already listed above.
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

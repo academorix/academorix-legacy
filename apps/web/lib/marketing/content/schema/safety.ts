@@ -185,8 +185,8 @@ export interface DataResidencySection extends SectionBase {
 export interface SubProcessorsSection extends SectionBase {
   _type: "subProcessors";
   columns: string[];
-  /** Categories only; vendor names are published later. */
-  rows: { purpose: string; data: string; region: string }[];
+  /** One row per purpose; `vendor` names the provider (the section `status` shows when absent). */
+  rows: { purpose: string; data: string; region: string; vendor?: string }[];
   status: string;
   note: string;
 }

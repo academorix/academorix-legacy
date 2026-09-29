@@ -75,8 +75,8 @@ export const STRINGS: Record<string, string> = {
   "No setup fee": "بلا رسوم إعداد",
   "Monthly plans cancel any time": "الخطط الشهرية تُلغى في أي وقت",
   "Free for families to use": "مجاني للعائلات",
-  "Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia). Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
-    "الأسعار لا تشمل ضريبة القيمة المضافة، وتُضاف حيث تنطبق (مثلاً 5% في الإمارات و15% في السعودية). وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
+  "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة. شركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
 
   // Estimator
   Estimator: "حاسبة السعر",
@@ -157,8 +157,8 @@ export const STRINGS: Record<string, string> = {
     "الرياضي الذي لديه عضوية نشطة خلال الشهر. الرياضيون المؤرشفون وسجلّهم لا يُحتسبون ضمن حدّك.",
   "Which currency will we be billed in, and is VAT included?":
     "بأي عملة ستتم فوترتنا، وهل ضريبة القيمة المضافة مشمولة؟",
-  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia).":
-    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). الأسعار لا تشمل ضريبة القيمة المضافة، وتُضاف حيث تنطبق (مثلاً 5% في الإمارات و15% في السعودية).",
+  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable.":
+    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). الأسعار لا تشمل ضريبة القيمة المضافة. شركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
   "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
     "لا. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. وتضيف الخطة الاحترافية وما فوقها إعداداً بمرافقة، وتحصل خطة المؤسسات على إعداد مخصّص.",

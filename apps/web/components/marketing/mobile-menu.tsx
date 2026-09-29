@@ -17,6 +17,7 @@ import { CtaLink } from "./cta-link";
 import { LanguageSwitch } from "./language-switch";
 import { isActiveHref, linkFocus } from "./nav-utils";
 import { Pictogram } from "./pictogram";
+import { useSignedInHint } from "./signed-in-hint";
 import { CurrencyPicker } from "./preferences/currency-picker";
 import { SmartLink } from "./smart-link";
 import { SportPattern } from "./sport-pattern";
@@ -222,6 +223,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const reduce = useReducedMotion();
+  const signedIn = useSignedInHint();
   const { locale, settings } = useSiteCopy();
   const { chrome } = settings;
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -366,22 +368,47 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
               <LanguageSwitch popoverClassName="dark" />
               <CurrencyPicker popoverClassName="dark" />
             </div>
+            {signedIn ? (
+              <CtaLink
+                className="w-full sm:flex-1"
+                href={nav.ctas.dashboard.href}
+                size="lg"
+                track="cta.mobileMenu.dashboard"
+                onClick={close}
+              >
+                {nav.ctas.dashboard.label}
+              </CtaLink>
+            ) : (
+              <CtaLink
+                className="w-full sm:flex-1"
+                href={nav.ctas.startFree.href}
+                size="lg"
+                track="cta.mobileMenu.startFree"
+                onClick={close}
+              >
+                {nav.ctas.startFree.label}
+              </CtaLink>
+            )}
             <CtaLink
               className="w-full sm:flex-1"
               href={nav.ctas.demo.href}
               size="lg"
+              variant="secondary"
               onClick={close}
             >
               {nav.ctas.demo.label}
             </CtaLink>
-            <CtaLink
-              className="w-full sm:flex-1"
-              href={nav.ctas.signIn.href}
-              size="lg"
-              variant="secondary"
-            >
-              {nav.ctas.signIn.label}
-            </CtaLink>
+            {signedIn ? null : (
+              <CtaLink
+                className="w-full sm:flex-1"
+                href={nav.ctas.signIn.href}
+                size="lg"
+                variant="tertiary"
+                onClick={close}
+              >
+                {nav.ctas.signIn.label}
+              </CtaLink>
+            )}
           </motion.div>
         </motion.div>
       ) : null}

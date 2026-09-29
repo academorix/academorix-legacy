@@ -1,7 +1,7 @@
 /** Home-page and product-visualisation sections (interactive; rendered by client islands). */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
-import type { Cta, LinkRef, SectionBase } from "./core";
+import type { Cta, LinkRef, SanityImageRef, SectionBase } from "./core";
 
 export type PersonaKey = "owner" | "coach" | "parent" | "athlete";
 
@@ -71,7 +71,23 @@ export interface RtlDemoSection extends SectionBase {
   points: string[];
 }
 
+/**
+ * Logos of academies and clubs that use Academorix. Renders nothing until a logo is uploaded
+ * with `permissionConfirmed` ticked — written permission from the club, never assumed.
+ */
+export interface TrustLogosSection extends SectionBase {
+  _type: "trustLogos";
+  logos?: {
+    name: string;
+    logo?: SanityImageRef;
+    href?: string;
+    /** The club gave written permission to show its name and logo. Required to render. */
+    permissionConfirmed?: boolean;
+  }[];
+}
+
 export type HomeSection =
+  | TrustLogosSection
   | PersonaHeroSection
   | DayTimelineSection
   | SportSwitcherSection

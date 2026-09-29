@@ -9,7 +9,7 @@ import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavigationDoc } from "@/lib/marketing/content";
 
 import { useSiteCopy } from "../site/site-copy";
-import { CtaLink } from "./cta-link";
+import { HeaderActions } from "./header-actions";
 import { MobileMenu } from "./mobile-menu";
 import { MegaMenu } from "./nav/mega-menu";
 import { linkFocus } from "./nav-utils";
@@ -29,7 +29,7 @@ function BrandSymbol() {
 }
 
 /**
- * One volt action per view: the header's "Book a demo" is volt only while no other volt
+ * One volt action per view: the header's "Start free" is volt only while no other volt
  * action (a `data-volt` CTA in the page) is on screen and no menu is open; otherwise it
  * steps down to a secondary button. Starts secondary so the first paint never shows two.
  */
@@ -96,23 +96,7 @@ export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: L
           <span className="lg:max-xl:hidden">
             <ThemeToggle />
           </span>
-          <Link
-            className={cn(
-              "hidden h-10 items-center px-2 text-sm font-medium whitespace-nowrap hover:text-mark sm:inline-flex",
-              linkFocus,
-            )}
-            href={nav.ctas.signIn.href}
-          >
-            {nav.ctas.signIn.label}
-          </Link>
-          <CtaLink
-            className="hidden whitespace-nowrap transition-colors sm:inline-flex"
-            href={nav.ctas.demo.href}
-            size="sm"
-            variant={volt ? "primary" : "secondary"}
-          >
-            {nav.ctas.demo.label}
-          </CtaLink>
+          <HeaderActions ctas={nav.ctas} volt={volt} />
           <MobileMenu nav={nav} pathname={pathname} />
         </div>
       </div>

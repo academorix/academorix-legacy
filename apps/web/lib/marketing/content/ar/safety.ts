@@ -244,8 +244,8 @@ export const STRINGS: Record<string, string> = {
     "الفئات العمرية إعدادات افتراضية. ويمكن لكل أكاديمية تعديلها حسب المنطقة بما يتوافق مع القانون المحلي.",
   "Data protection": "حماية البيانات",
   "Less data, kept closer, never sold": "بيانات أقل، أقرب إليك، ولا تُباع أبداً",
-  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It stays in-region, it never feeds analytics, and families can take it or erase it.":
-    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يبقى داخل المنطقة، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه.",
+  "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the UAE, it never feeds analytics, and families can take it or erase it.":
+    "يحتوي سجل الطفل على ما تحتاجه الأكاديمية لإدارة حصة آمنة، ولا شيء غير ذلك. يُستضاف في الإمارات، ولا يغذّي التحليلات أبداً، ويمكن للعائلات أخذه أو محوه.",
   "First name": "الاسم الأول",
   "Age group": "الفئة العمرية",
   "Guardians and pickup list": "أولياء الأمور وقائمة المستلمين",
@@ -256,9 +256,9 @@ export const STRINGS: Record<string, string> = {
   "Minimised by default": "بالحد الأدنى افتراضياً",
   "First name, age group, guardians, consents and medical notes. No school, no home address unless billing needs it.":
     "الاسم الأول، والفئة العمرية، وأولياء الأمور، والموافقات، والملاحظات الطبية. لا مدرسة، ولا عنوان منزل ما لم تحتجه الفوترة.",
-  "Hosted in-region": "مستضافة داخل المنطقة",
-  "Academy data is hosted in the customer's region. The exact region is confirmed in each contract.":
-    "تُستضاف بيانات الأكاديمية في منطقة العميل. وتُحدَّد المنطقة بدقة في كل عقد.",
+  "Hosted in the UAE": "مستضافة في الإمارات",
+  "Academy data is hosted in the United Arab Emirates, and we tell academies before it moves.":
+    "تُستضاف بيانات الأكاديمية في الإمارات العربية المتحدة، ونُبلغ الأكاديميات قبل نقلها.",
   "No child PII in analytics": "لا بيانات شخصية للأطفال في التحليلات",
   "Product analytics never receive a child's name, face or medical data. Events use opaque ids.":
     "لا تتلقى تحليلات المنتج أبداً اسم طفل أو وجهه أو بياناته الطبية. والأحداث تستخدم معرّفات مجهولة.",
@@ -288,8 +288,8 @@ export const STRINGS: Record<string, string> = {
   "No. Team media is checked against consent when it's shared, and children without photo consent are blurred or left out automatically.":
     "لا. تُطابَق وسائط الفريق مع الموافقات عند مشاركتها، والأطفال الذين لا يملكون موافقة على الصور يُموَّهون أو يُستبعدون تلقائياً.",
   "Where is my child's data stored?": "أين تُخزَّن بيانات طفلي؟",
-  "In the academy's region. The hosting region is confirmed in each academy's contract, and child data is never sent to analytics tools.":
-    "في منطقة الأكاديمية. تُحدَّد منطقة الاستضافة في عقد كل أكاديمية، ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
+  "In the United Arab Emirates, in the Amazon Web Services me-central-1 region. Child data is never sent to analytics tools.":
+    "في الإمارات العربية المتحدة، في منطقة me-central-1 لدى Amazon Web Services. ولا تُرسل بيانات الأطفال أبداً إلى أدوات التحليل.",
   "Can I get a copy of my data, or have it deleted?":
     "هل يمكنني الحصول على نسخة من بياناتي أو حذفها؟",
   "Yes. You can export your family's data from the app, and ask for it to be erased, subject to the retention rules the academy must follow by law.":
@@ -298,11 +298,11 @@ export const STRINGS: Record<string, string> = {
   "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.":
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
-  "How Academorix protects academy and family data: security, in-region hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.":
-    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة داخل المنطقة، والمعالِجون الفرعيون، واتفاقيات المعالجة، وخارطة الشهادات، والإفصاح المسؤول.",
+  "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.":
+    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة في الإمارات، والمعالِجون الفرعيون، واتفاقيات المعالجة، وخارطة الشهادات، والإفصاح المسؤول.",
   "How we look after your data": "كيف نعتني ببياناتك",
-  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow.":
-    "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا.",
+  "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.":
+    "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC.",
   "Request a DPA": "اطلب اتفاقية معالجة البيانات",
   "Guardian safety features": "ميزات سلامة الأطفال",
   "Security practices": "الممارسات الأمنية",
@@ -319,8 +319,8 @@ export const STRINGS: Record<string, string> = {
   "Access to athlete records is written to an audit log. Families can read the part about their own child.":
     "يُكتب الوصول إلى سجلات الرياضيين في سجل تدقيق. ويمكن للعائلات قراءة الجزء الخاص بطفلها.",
   "Backups and recovery": "النسخ الاحتياطي والاستعادة",
-  "Data is backed up automatically, in-region, and restores are rehearsed rather than assumed.":
-    "تُنسخ البيانات احتياطياً تلقائياً داخل المنطقة، وتُختبر الاستعادة فعلياً بدل افتراض نجاحها.",
+  "Data is backed up automatically, in the UAE, and restores are rehearsed rather than assumed.":
+    "تُنسخ البيانات احتياطياً تلقائياً في الإمارات، وتُختبر الاستعادة فعلياً بدل افتراض نجاحها.",
   "Tenant isolation": "عزل المستأجرين",
   "Each academy's data is separated in the application and again in the database, so a missed filter returns nothing.":
     "بيانات كل أكاديمية معزولة في التطبيق ثم مرة أخرى في قاعدة البيانات، فأي فلتر منسيّ لا يُرجع شيئاً.",
@@ -328,37 +328,39 @@ export const STRINGS: Record<string, string> = {
   "Staff accounts support multi-factor sign-in, and academies can require it for every admin.":
     "حسابات الموظفين تدعم التحقق متعدد العوامل، ويمكن للأكاديميات فرضه على كل مسؤول.",
   "Data residency": "إقامة البيانات",
-  "Your data stays in your region": "بياناتك تبقى في منطقتك",
-  "Academy records, files and backups are hosted in the customer's region. We confirm the exact hosting region in each customer contract.":
-    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في منطقة العميل. ونؤكّد منطقة الاستضافة بدقة في عقد كل عميل.",
+  "Your data is hosted in the UAE": "بياناتك مستضافة في الإمارات",
+  "Academy records, files and backups are hosted in the United Arab Emirates, in the Amazon Web Services me-central-1 region. Enterprise customers can discuss other data locations with us.":
+    "تُستضاف سجلات الأكاديمية وملفاتها ونسخها الاحتياطية في الإمارات العربية المتحدة، في منطقة me-central-1 لدى Amazon Web Services. ويمكن لعملاء Enterprise مناقشة مواقع أخرى للبيانات معنا.",
   "Athlete and family records": "سجلات الرياضيين والعائلات",
   "Files and media": "الملفات والوسائط",
   Backups: "النسخ الاحتياطية",
   "Audit log": "سجل التدقيق",
-  "Region confirmed per contract": "المنطقة تُؤكَّد في كل عقد",
+  "No silent moves": "لا نقل دون إبلاغ",
   "We don't move a customer's data to another region without telling them first.":
     "لا ننقل بيانات أي عميل إلى منطقة أخرى دون إبلاغه أولاً.",
   "Analytics without children": "تحليلات بلا أطفال",
   "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.":
     "تتلقى تحليلات المنتج معرّفات مجهولة فقط. أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنتج أبداً.",
-  "Support tooling may process limited staff contact details outside the region. This will be listed with our sub-processors.":
-    "قد تعالج أدوات الدعم بيانات اتصال محدودة للموظفين خارج المنطقة. وسيُذكر ذلك مع قائمة المعالِجين الفرعيين.",
+  "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.":
+    "يعالج بعض المعالِجين الفرعيين، مثل خدمات إرسال البريد الإلكتروني والتحليلات، بيانات محدودة خارج منطقة الاستضافة. وهم مدرجون أدناه.",
   "Sub-processors": "المعالِجون الفرعيون",
   "Who helps us run the service": "من يساعدنا في تشغيل الخدمة",
-  "The full list of named sub-processors will be published here before general availability. Until then, these are the categories we expect to use.":
-    "ستُنشر القائمة الكاملة بأسماء المعالِجين الفرعيين هنا قبل الإتاحة العامة. وحتى ذلك الحين، هذه هي الفئات التي نتوقع استخدامها.",
+  'The providers we use or plan to use. Entries marked "To be confirmed" are not final; we\'ll publish the confirmed list before general availability.':
+    "مزوّدو الخدمات الذين نستخدمهم أو نعتزم استخدامهم. البنود المعلَّمة بعبارة «سيُحدَّد لاحقاً» ليست نهائية، وسننشر القائمة المؤكَّدة قبل الإتاحة العامة.",
   Purpose: "الغرض",
   "Data involved": "البيانات المعنية",
   Region: "المنطقة",
   Vendor: "المورّد",
-  "Cloud hosting": "الاستضافة السحابية",
+  "Application hosting and deployment": "استضافة التطبيق ونشره",
   "All academy data": "كل بيانات الأكاديمية",
-  "Email and SMS delivery": "إرسال البريد الإلكتروني والرسائل النصية",
+  "Email delivery": "إرسال البريد الإلكتروني",
   "Guardian contact details, message text": "بيانات اتصال أولياء الأمور، ونص الرسائل",
   "To be confirmed": "سيُحدَّد لاحقاً",
-  "Guardian billing details": "بيانات الفوترة لأولياء الأمور",
-  "Customer support": "دعم العملاء",
-  "Staff contact details": "بيانات اتصال الموظفين",
+  "Guardian billing details, academy payout details":
+    "بيانات الفوترة لأولياء الأمور، وبيانات مدفوعات الأكاديمية",
+  "Cloud infrastructure, databases and backups":
+    "البنية التحتية السحابية وقواعد البيانات والنسخ الاحتياطية",
+  "Recipient email address, message content": "عنوان البريد الإلكتروني للمستلم، ومحتوى الرسالة",
   "We'll notify customers before adding or replacing a sub-processor.":
     "سنُبلغ العملاء قبل إضافة أي معالِج فرعي أو استبداله.",
   "Certification roadmap": "خارطة طريق الشهادات",
@@ -404,6 +406,37 @@ export const STRINGS: Record<string, string> = {
   "Have a security questionnaire?": "لديك استبيان أمني؟",
   "Bring it to a demo and we'll answer it with you, line by line.":
     "أحضِره إلى عرض توضيحي وسنجيب عنه معك، سطراً بسطر.",
+  UAE: "الإمارات",
+  "UAE (me-central-1)": "الإمارات (me-central-1)",
+  "Encore Cloud": "Encore Cloud",
+  "Amazon Web Services": "Amazon Web Services",
+  Stripe: "Stripe",
+  Resend: "Resend",
+  Expo: "Expo",
+  PostHog: "PostHog",
+  Footbar: "Footbar",
+  "Better Stack": "Better Stack",
+  Cloudflare: "Cloudflare",
+  Sanity: "Sanity",
+  "Google Analytics 4": "Google Analytics 4",
+  EU: "الاتحاد الأوروبي",
+  "Push notifications": "الإشعارات الفورية",
+  "Device push token, notification text": "رمز الإشعارات للجهاز، ونص الإشعار",
+  "Product analytics (with consent)": "تحليلات المنتج (بموافقة)",
+  "Opaque ids and usage events, never children's personal data":
+    "معرّفات مجهولة وأحداث استخدام، ولا بيانات شخصية للأطفال أبداً",
+  "Wearables (optional, with guardian consent)":
+    "الأجهزة القابلة للارتداء (اختيارية، بموافقة ولي الأمر)",
+  "Training sessions from the athlete's device": "الحصص التدريبية من جهاز الرياضي",
+  "Status page": "صفحة الحالة",
+  "Email address, if you subscribe to updates": "عنوان البريد الإلكتروني، إذا اشتركت في التحديثات",
+  "Website hosting and delivery": "استضافة الموقع وتوصيله",
+  "Website traffic, no academy data": "حركة زيارات الموقع، ولا بيانات للأكاديميات",
+  "Global network": "شبكة عالمية",
+  "Website content": "محتوى الموقع",
+  "No academy data": "لا بيانات للأكاديميات",
+  "Website analytics (with consent)": "تحليلات الموقع (بموافقة)",
+  "Website usage, no academy data": "استخدام الموقع، ولا بيانات للأكاديميات",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
@@ -422,7 +455,7 @@ export const MARKS: Record<string, string> = {
   "Less data, kept closer, never sold": "ولا تُباع أبداً",
   "How we look after your data": "ببياناتك",
   "What we do, every day": "كل يوم",
-  "Your data stays in your region": "في منطقتك",
+  "Your data is hosted in the UAE": "في الإمارات",
   "Who helps us run the service": "يساعدنا",
   "Where we're heading": "نتجه",
   "Request our DPA": "اتفاقية معالجة البيانات",

@@ -29,6 +29,8 @@ const CLOSE_DELAY = 150;
 const AIM_DELAY = 260;
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const SPRING = { type: "spring", stiffness: 420, damping: 38, mass: 0.9 } as const;
+/** The panel's entrance: a 180ms fade + scale (size changes between menus keep the spring). */
+const ENTER = { duration: 0.18, ease: [0.2, 0, 0, 1] } as const;
 
 function menuActive(pathname: string, menu: NavMenu) {
   if (menu.href) return isActiveHref(pathname, menu.href);
@@ -65,7 +67,8 @@ function useSize<T extends HTMLElement>() {
  * towards the open panel, crossing another trigger doesn't switch menus straight away.
  * Keyboard (disclosure-navigation pattern): ←/→ between triggers, ↓/Enter/Space opens,
  * Tab moves into the panel, Esc closes and returns focus. Route change and outside click
- * close it. Reduced motion: no morph, no slide, instant.
+ * close it. Motion: the panel fades and scales in over 180ms and morphs its size between
+ * menus; the Solutions preview crossfades. Reduced motion: no morph, no scale, instant.
  */
 export function MegaMenu({
   menus,
@@ -332,19 +335,22 @@ export function MegaMenu({
                 className="pointer-events-auto relative overflow-hidden rounded-(--radius-lg) border border-separator bg-background shadow-[0_24px_64px_-16px_oklch(0_0_0/0.35),var(--overlay-shadow)]"
                 exit={{
                   opacity: 0,
-                  y: reduce ? 0 : -6,
-                  scale: reduce ? 1 : 0.985,
-                  transition: { duration: reduce ? 0 : 0.14 },
+                  y: reduce ? 0 : -4,
+                  scale: reduce ? 1 : 0.97,
+                  transition: { duration: reduce ? 0 : 0.15, ease: [0.4, 0, 1, 1] },
                 }}
                 id={panelId}
                 initial={{
                   opacity: 0,
-                  y: reduce ? 0 : -8,
-                  scale: reduce ? 1 : 0.985,
+                  y: reduce ? 0 : -6,
+                  scale: reduce ? 1 : 0.97,
                   width: size?.width ?? "auto",
                   height: size?.height ?? "auto",
                 }}
-                transition={reduce ? { duration: 0 } : { ...SPRING, opacity: { duration: 0.16 } }}
+                style={{ transformOrigin: "top center" }}
+                transition={
+                  reduce ? { duration: 0 } : { ...SPRING, opacity: ENTER, scale: ENTER, y: ENTER }
+                }
                 onKeyDown={onPanelKey}
               >
                 <AnimatePresence initial={false} mode="popLayout">

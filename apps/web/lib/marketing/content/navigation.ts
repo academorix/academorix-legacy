@@ -3,7 +3,13 @@
  * full-screen mobile menu and the footer. menus → groups → items, plus a featured rail per
  * menu and the footer bar shared by every menu.
  */
-import { CONSOLE_URL, DEMO_HREF, STATUS_URL } from "../site";
+import {
+  CONSOLE_HOME_HREF,
+  DEMO_HREF,
+  SIGN_IN_CONTENT_HREF,
+  START_FREE_HREF,
+  STATUS_URL,
+} from "../site";
 import { SPORT_DOCS } from "./docs/sports";
 import type { NavItem, NavigationDoc } from "./schema";
 
@@ -14,9 +20,10 @@ const ROLES: NavItem[] = [
     href: "/solutions/academy-owners",
     icon: "report",
     preview: {
-      kind: "persona",
-      persona: "owner",
+      kind: "screen",
+      screen: "owner-overview",
       proof: "Collected, due and overdue on one screen — no month-end spreadsheet.",
+      alt: "The console overview: active athletes, attendance, money collected and overdue, and a 12-week attendance chart",
     },
   },
   {
@@ -25,9 +32,10 @@ const ROLES: NavItem[] = [
     href: "/solutions/coaches",
     icon: "coach",
     preview: {
-      kind: "persona",
-      persona: "coach",
+      kind: "screen",
+      screen: "coach-today",
       proof: "The register in a few taps at the poolside, even with no signal.",
+      alt: "The coach app's Today screen: the next training session, who is going, and registers due",
     },
   },
   {
@@ -36,9 +44,10 @@ const ROLES: NavItem[] = [
     href: "/solutions/families",
     icon: "guardian",
     preview: {
-      kind: "persona",
-      persona: "parent",
+      kind: "screen",
+      screen: "family-home",
       proof: "Both children's weeks, one-tap replies and every receipt together.",
+      alt: "The family app's home screen: each child's team and attendance, and open invoices",
     },
   },
   {
@@ -47,9 +56,10 @@ const ROLES: NavItem[] = [
     href: "/solutions/athletes",
     icon: "athlete",
     preview: {
-      kind: "persona",
-      persona: "athlete",
+      kind: "screen",
+      screen: "athlete-card",
       proof: "A progress card shaped by your sport, updated after every assessment.",
+      alt: "An athlete's profile in the app: attendance and a gold football progress card",
     },
   },
 ];
@@ -60,36 +70,72 @@ const ORGANISATIONS: NavItem[] = [
     description: "Multi-branch pathways from U6 to elite",
     href: "/solutions/sports-academies",
     icon: "programme-elite",
+    preview: {
+      kind: "screen",
+      screen: "structure",
+      proof: "Every branch, team and season in one tree, with the right currency and tax for each.",
+      alt: "The console's organisations and branches: regions, branches, teams and athletes per branch",
+    },
   },
   {
     title: "Clubs",
     description: "Squads, fixtures and memberships",
     href: "/solutions/clubs",
     icon: "programme-team",
+    preview: {
+      kind: "screen",
+      screen: "fixtures",
+      proof: "Fixtures, competitions and results, entered by coaches and published to families.",
+      alt: "The console's fixtures list: upcoming matches by competition and date",
+    },
   },
   {
     title: "Schools",
     description: "Term timetables, invoices to the school",
     href: "/solutions/schools",
     icon: "programme-academic",
+    preview: {
+      kind: "screen",
+      screen: "schedule",
+      proof: "Term timetables on one calendar, with every venue and coach in view.",
+      alt: "The console's week calendar with recurring swim and football sessions",
+    },
   },
   {
     title: "Swim schools",
     description: "Lanes, sets, PB times and levels",
     href: "/solutions/swim-schools",
     icon: "programme-aquatic",
+    preview: {
+      kind: "screen",
+      screen: "registers",
+      proof: "Every session's register, with late ones flagged before they're forgotten.",
+      alt: "The console's attendance registers: open, late, submitted and confirmed sessions",
+    },
   },
   {
     title: "Multi-sport centres",
     description: "Every programme, one family account",
     href: "/solutions/multi-sport-centres",
     icon: "programme-community",
+    preview: {
+      kind: "screen",
+      screen: "families",
+      proof: "One household per family, whatever each child trains in.",
+      alt: "The console's families and guardians: households, guardians, balances and consents",
+    },
   },
   {
     title: "Gyms & activity centres",
     description: "Classes, capacity and passes",
     href: "/solutions/gyms-and-activity-centres",
     icon: "programme-individual",
+    preview: {
+      kind: "screen",
+      screen: "facilities",
+      proof: "Spaces, capacity, opening hours and hire prices in one list.",
+      alt: "The console's facilities and resources: venues, pitches and courts with capacity and hire prices",
+    },
   },
 ];
 
@@ -217,7 +263,9 @@ export const NAVIGATION: NavigationDoc = {
   _id: "navigation",
   ctas: {
     demo: { label: "Book a demo", href: DEMO_HREF },
-    signIn: { label: "Sign in", href: CONSOLE_URL },
+    signIn: { label: "Sign in", href: SIGN_IN_CONTENT_HREF },
+    startFree: { label: "Start free", href: START_FREE_HREF },
+    dashboard: { label: "Open dashboard", href: CONSOLE_HOME_HREF },
   },
   footerLinks: [
     { label: "Book a demo", href: DEMO_HREF },
@@ -265,7 +313,7 @@ export const NAVIGATION: NavigationDoc = {
         kind: "preview",
         eyebrow: "Preview",
         defaultPreview: ROLES[0]!.preview!,
-        note: "Illustrative screens and demo data.",
+        note: "Real screens from the demo academy.",
       },
     },
     {

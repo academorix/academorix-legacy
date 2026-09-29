@@ -14,7 +14,7 @@ export const LOCALE_META: Record<
   Locale,
   { dir: "ltr" | "rtl"; label: string; htmlLang: string; ogLocale: string }
 > = {
-  en: { dir: "ltr", label: "English", htmlLang: "en", ogLocale: "en_US" },
+  en: { dir: "ltr", label: "English", htmlLang: "en", ogLocale: "en_AE" },
   ar: { dir: "rtl", label: "العربية", htmlLang: "ar", ogLocale: "ar_AE" },
 };
 

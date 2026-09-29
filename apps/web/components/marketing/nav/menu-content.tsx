@@ -5,7 +5,7 @@ import { TextShimmer } from "@heroui-pro/react/text-shimmer";
 import { cn } from "@heroui/styles";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import type {
   LinkRef,
@@ -22,7 +22,8 @@ import { isActiveHref, linkFocus } from "../nav-utils";
 import { Pictogram } from "../pictogram";
 import { SmartLink, isExternal } from "../smart-link";
 import { SportPattern } from "../sport-pattern";
-import { MiniEngine, RailPreview } from "./previews";
+import { MiniEngine, RailPreview, ScreenPreview } from "./previews";
+import { PRODUCT_SCREENS } from "./product-screens";
 
 /** Nominal zone widths (px). The panel's width is their sum, so each menu morphs to its own size. */
 const ZONE_W: Record<NavGroup["layout"], number> = {
@@ -53,7 +54,13 @@ interface ItemProps {
   item: NavItem;
   pathname: string;
   onNavigate: () => void;
-  onPreview: (p: NavPreview) => void;
+  onPreview: (item: NavItem) => void;
+}
+
+/** What the rail previews: the hovered or focused item's preview (and the item, for its link). */
+interface Active {
+  preview: NavPreview;
+  item: NavItem | null;
 }
 
 function current(pathname: string, href: string) {
@@ -62,7 +69,7 @@ function current(pathname: string, href: string) {
 
 function hoverProps({ item, onPreview }: Pick<ItemProps, "item" | "onPreview">) {
   return item.preview
-    ? { onPointerEnter: () => onPreview(item.preview!), onFocus: () => onPreview(item.preview!) }
+    ? { onPointerEnter: () => onPreview(item), onFocus: () => onPreview(item) }
     : {};
 }
 
@@ -98,13 +105,20 @@ function FeatureTile({ item, pathname, onNavigate }: ItemProps) {
   );
 }
 
-function Tile({ item, pathname, onNavigate, onPreview }: ItemProps) {
+function Tile({
+  item,
+  pathname,
+  onNavigate,
+  onPreview,
+  activeHref,
+}: ItemProps & { activeHref?: string }) {
   return (
     <Link
       {...hoverProps({ item, onPreview })}
       aria-current={current(pathname, item.href)}
       className={cn(
         "group flex items-center gap-3 rounded-[8px] bg-surface p-3.5 shadow-(--surface-shadow) transition-[transform,box-shadow] duration-(--motion-quick) hover:-translate-y-0.5 hover:shadow-[0_0_0_1.5px_var(--mark)] motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        item.preview && activeHref === item.href && "shadow-[0_0_0_1.5px_var(--mark)]",
         linkFocus,
       )}
       href={item.href}
@@ -126,7 +140,13 @@ function Tile({ item, pathname, onNavigate, onPreview }: ItemProps) {
   );
 }
 
-function Row({ item, pathname, onNavigate, onPreview }: ItemProps) {
+function Row({
+  item,
+  pathname,
+  onNavigate,
+  onPreview,
+  activeHref,
+}: ItemProps & { activeHref?: string }) {
   const { chrome } = useSiteCopy().settings;
   const cur = current(pathname, item.href);
   return (
@@ -135,6 +155,7 @@ function Row({ item, pathname, onNavigate, onPreview }: ItemProps) {
       aria-current={cur}
       className={cn(
         "group flex items-start gap-3 rounded-[6px] p-2 transition-colors duration-(--motion-instant) hover:bg-surface-secondary",
+        item.preview && activeHref === item.href && "bg-surface-secondary",
         linkFocus,
       )}
       href={item.href}
@@ -259,7 +280,11 @@ function HelpTile({ item, pathname, onNavigate }: ItemProps) {
   );
 }
 
-function GroupView({ group, ...rest }: Omit<ItemProps, "item"> & { group: NavGroup }) {
+function GroupView({
+  group,
+  activeHref,
+  ...rest
+}: Omit<ItemProps, "item"> & { group: NavGroup; activeHref?: string }) {
   const heading = group.title ? (
     <p className="type-label mb-3 px-2 text-muted">{group.title}</p>
   ) : null;
@@ -275,7 +300,7 @@ function GroupView({ group, ...rest }: Omit<ItemProps, "item"> & { group: NavGro
       body = list(
         group.items.map((i) => (
           <li key={i.href}>
-            <Tile item={i} {...rest} />
+            <Tile activeHref={activeHref} item={i} {...rest} />
           </li>
         )),
         "flex flex-col gap-2",
@@ -285,7 +310,7 @@ function GroupView({ group, ...rest }: Omit<ItemProps, "item"> & { group: NavGro
       body = list(
         group.items.map((i) => (
           <li key={i.href + i.title}>
-            <Row item={i} {...rest} />
+            <Row activeHref={activeHref} item={i} {...rest} />
           </li>
         )),
         cn("grid gap-0.5", group.columns === 2 && "grid-cols-2 gap-x-4"),
@@ -344,11 +369,11 @@ function GroupView({ group, ...rest }: Omit<ItemProps, "item"> & { group: NavGro
 
 function Rail({
   featured,
-  preview,
+  active,
   onNavigate,
 }: {
   featured: NavFeatured;
-  preview: NavPreview | null;
+  active: Active | null;
   onNavigate: () => void;
 }) {
   const reduce = useReducedMotion();
@@ -356,21 +381,31 @@ function Rail({
   const railCls = "flex h-full flex-col gap-4 rounded-[8px] bg-surface-secondary p-4";
   switch (featured.kind) {
     case "preview": {
-      const p = preview ?? featured.defaultPreview;
-      const key = p.kind === "sport" ? p.sport : p.persona;
+      const p = active?.preview ?? featured.defaultPreview;
+      const key =
+        p.kind === "sport"
+          ? p.sport
+          : p.kind === "screen"
+            ? `${p.screen}:${active?.item?.href}`
+            : p.persona;
       return (
-        <div className={cn(railCls, "overflow-hidden")}>
+        <div className={cn(railCls, "overflow-hidden")} data-menu-preview="">
           <p className="type-label text-[10px] text-muted">{featured.eyebrow}</p>
           <div className="relative flex-1">
+            {/* Crossfade: the outgoing preview fades while the incoming one fades in over it. */}
             <AnimatePresence initial={false} mode="popLayout">
               <motion.div
                 key={key}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: reduce ? 0 : -6 }}
-                initial={{ opacity: 0, y: reduce ? 0 : 6 }}
-                transition={{ duration: reduce ? 0 : 0.18 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                initial={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
               >
-                <RailPreview preview={p} />
+                {p.kind === "screen" ? (
+                  <ScreenPreview item={active?.item ?? null} preview={p} onNavigate={onNavigate} />
+                ) : (
+                  <RailPreview preview={p} />
+                )}
               </motion.div>
             </AnimatePresence>
           </div>
@@ -527,6 +562,18 @@ function FooterBar({ links, onNavigate }: { links: LinkRef[]; onNavigate: () => 
   );
 }
 
+/**
+ * The rail's first preview: the item whose preview is the menu's default (so "Learn more" has
+ * somewhere to go), else the default alone.
+ */
+function initialActive(menu: NavMenu): Active | null {
+  if (menu.featured?.kind !== "preview") return null;
+  const want = JSON.stringify(menu.featured.defaultPreview);
+  const items = (menu.groups ?? []).flatMap((g) => g.items);
+  const item = items.find((i) => i.preview && JSON.stringify(i.preview) === want) ?? null;
+  return { preview: menu.featured.defaultPreview, item };
+}
+
 /** One menu's panel content: groups as zones, the featured rail, and the shared footer bar. */
 export function MenuContent({
   menu,
@@ -539,8 +586,15 @@ export function MenuContent({
   pathname: string;
   onNavigate: () => void;
 }) {
-  const [preview, setPreview] = useState<NavPreview | null>(null);
   const groups = menu.groups ?? [];
+  const [active, setActive] = useState<Active | null>(() => initialActive(menu));
+  // Warm the cache for this menu's screenshots so hovering swaps instantly.
+  useEffect(() => {
+    for (const g of menu.groups ?? [])
+      for (const i of g.items)
+        if (i.preview?.kind === "screen")
+          new window.Image().src = PRODUCT_SCREENS[i.preview.screen].src;
+  }, [menu.groups]);
   const cols = groups.map(
     (g) => `minmax(0,${g.layout === "list" && g.columns === 2 ? LIST2_W : ZONE_W[g.layout]}px)`,
   );
@@ -553,12 +607,13 @@ export function MenuContent({
             key={g.key}
             group={g}
             pathname={pathname}
+            activeHref={active?.item?.href}
             onNavigate={onNavigate}
-            onPreview={setPreview}
+            onPreview={(item) => item.preview && setActive({ preview: item.preview, item })}
           />
         ))}
         {menu.featured ? (
-          <Rail featured={menu.featured} preview={preview} onNavigate={onNavigate} />
+          <Rail active={active} featured={menu.featured} onNavigate={onNavigate} />
         ) : null}
       </div>
       <FooterBar links={footerLinks} onNavigate={onNavigate} />

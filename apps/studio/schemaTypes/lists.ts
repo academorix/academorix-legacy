@@ -116,7 +116,20 @@ export const NAV_GROUP_LAYOUTS = [
   "sportTiles",
   "helpTiles",
 ];
-export const NAV_PREVIEW_KINDS = ["persona", "sport"];
+export const NAV_PREVIEW_KINDS = ["persona", "sport", "screen"];
+/** `ProductScreen` — real screenshots in apps/web/public/product (console demo academy + mobile app). */
+export const PRODUCT_SCREENS = [
+  { title: "Console: owner overview", value: "owner-overview" },
+  { title: "Console: organisations & branches", value: "structure" },
+  { title: "Console: fixtures", value: "fixtures" },
+  { title: "Console: schedule (week)", value: "schedule" },
+  { title: "Console: attendance registers", value: "registers" },
+  { title: "Console: families & guardians", value: "families" },
+  { title: "Console: facilities & resources", value: "facilities" },
+  { title: "App: coach today", value: "coach-today" },
+  { title: "App: family home", value: "family-home" },
+  { title: "App: athlete progress card", value: "athlete-card" },
+];
 
 export const SPORT_STATUSES = [
   { title: "Registry (coded sport)", value: "registry" },
@@ -165,4 +178,13 @@ export const HELP_CATEGORIES = [
   { title: "Fees and payments", value: "payments" },
   { title: "The family app", value: "guardianApp" },
   { title: "Safe pickup", value: "safety" },
+];
+
+/** `SpotName` — the brand kit's spot illustrations (packages/brand/assets/illustrations). */
+export const SPOT_ILLUSTRATIONS = [
+  { title: "Onboarding (start line)", value: "onboarding" },
+  { title: "Attendance", value: "attendance" },
+  { title: "Payment", value: "payment" },
+  { title: "Pennant win", value: "pennantWin" },
+  { title: "Empty schedule", value: "emptySchedule" },
 ];

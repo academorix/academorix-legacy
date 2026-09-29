@@ -219,8 +219,8 @@ export const STRINGS: Record<string, string> = {
   "Uptime and incidents for the app and the console.": "مدة التشغيل والأعطال للتطبيق ولوحة التحكم.",
   "Terms, privacy, data processing and cookies.":
     "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط.",
-  "Terms, privacy, data processing and cookies. Final texts are published after legal review; until then each page says so.":
-    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط. تُنشر النصوص النهائية بعد المراجعة القانونية؛ وحتى ذلك الحين تذكر كل صفحة ذلك.",
+  "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.":
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط من شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix. كل وثيقة بانتظار المراجعة القانونية، والنص الإنجليزي هو المعتمد.",
   "Terms of service": "شروط الخدمة",
   "The agreement between Academorix and the academies that use it.":
     "الاتفاقية بين Academorix والأكاديميات التي تستخدمه.",
@@ -300,6 +300,17 @@ export const STRINGS: Record<string, string> = {
   "Five plans, sized by athletes, branches and staff. Guardian safety and the coach, family and athlete apps are in every one.":
     "خمس خطط بحسب الرياضيين والفروع والموظفين. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل واحدة منها.",
   "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
+  "Who we are": "من نحن",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) in the United Arab Emirates, under Services Licence No. 47034892.":
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة برمجيات مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز) في الإمارات العربية المتحدة، بموجب رخصة الخدمات رقم 47034892.",
+  "The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.":
+    "الاتفاقية بين شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix والأكاديميات التي تستخدمه.",
+  "How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.":
+    "كيف تجمع شركة Figentra Technologies FZ-LLC المشغّلة لـ Academorix البيانات الشخصية، بما فيها بيانات الأطفال، وتستخدمها وتحميها.",
+  "The data processing terms between Figentra Technologies FZ-LLC (processor), which operates Academorix, and your academy (controller).":
+    "شروط معالجة البيانات بين شركة Figentra Technologies FZ-LLC (المعالِج) المشغّلة لـ Academorix وأكاديميتك (المتحكّم).",
+  "Which cookies and similar storage the Academorix website and console use, why, and how to change your choices.":
+    "ما ملفات تعريف الارتباط ووسائل التخزين المماثلة التي يستخدمها موقع Academorix ولوحة التحكم، ولماذا، وكيف تغيّر خياراتك.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

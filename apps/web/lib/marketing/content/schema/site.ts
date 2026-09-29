@@ -52,6 +52,8 @@ export interface FooterCopy {
   motto: string;
   /** `{year}` is filled in. */
   copyright: string;
+  /** Small print under the copyright: the operating company, its licence and registered address. */
+  legalNotice: string;
 }
 
 export interface ChromeCopy {
@@ -507,6 +509,8 @@ export interface UiLabels {
     personas: { owner: string; coach: string; parent: string; athlete: string };
     liveCard: string;
     plannedCard: string;
+    /** The Solutions menu preview's link to the hovered item's page. */
+    learnMore: string;
   };
   /** The resource library: hub lists and article pages. */
   library: {
@@ -574,4 +578,9 @@ export interface SiteSettingsDoc {
   notFound: NotFoundCopy;
   forms: FormsCopy;
   labels: UiLabels;
+  /**
+   * Show the Careers page. While false (the default), Careers is left out of the menus, the
+   * footer and the sitemap, and `/careers` redirects (307) to `/about`.
+   */
+  careersVisible: boolean;
 }

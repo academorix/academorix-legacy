@@ -11,15 +11,16 @@ export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteCont
   const needsPlans = doc.sections.some(
     (s) => s._type === "pricingTeaser" || s._type === "demoBooking",
   );
-  const [settings, plans, sports] = await Promise.all([
+  const [settings, pricing, sports] = await Promise.all([
     getSiteSettings(locale),
-    needsPlans ? getPlanSummaries(locale) : Promise.resolve([]),
+    needsPlans ? getPlanSummaries(locale) : Promise.resolve({ plans: [], freeBand: null }),
     getAll("sport", locale),
   ]);
   return {
     locale,
     settings,
-    plans,
+    plans: pricing.plans,
+    freeBand: pricing.freeBand,
     sportNames: Object.fromEntries(sports.map((s) => [s.slug, s.title])),
   };
 }

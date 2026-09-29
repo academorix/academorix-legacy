@@ -10,7 +10,7 @@
 import CogIcon from "@sanity/icons/Cog";
 import { defineField, defineType, type FieldDefinition } from "sanity";
 
-import { obj, objList, str, text, typed } from "../helpers";
+import { bool, obj, objList, str, text, typed } from "../helpers";
 
 /** A group of required single-line strings. `tokens` documents the `{tokens}` a field carries. */
 function strings(
@@ -123,7 +123,10 @@ export const siteSettings = defineType({
 
     obj(
       "footer",
-      strings(["tagline", "motto", "copyright"], { copyright: "{year}" }, ["tagline"]),
+      strings(["tagline", "motto", "copyright", "legalNotice"], { copyright: "{year}" }, [
+        "tagline",
+        "legalNotice",
+      ]),
       {
         title: "Footer",
         required: true,
@@ -642,7 +645,7 @@ export const siteSettings = defineType({
             strings(["owner", "coach", "parent", "athlete"]),
             false,
           ),
-          ...strings(["liveCard", "plannedCard"]),
+          ...strings(["liveCard", "plannedCard", "learnMore"]),
         ]),
         group("library", "Resource library", [
           ...strings(
@@ -690,6 +693,13 @@ export const siteSettings = defineType({
       ],
       { title: "Component labels", required: true, group: "labels" },
     ),
+    bool("careersVisible", {
+      title: "Show the Careers page",
+      description:
+        "Off (the default): Careers is left out of the menus, the footer and the sitemap, and /careers redirects to /about. Turn on when there are roles to list.",
+      initialValue: false,
+      group: "general",
+    }),
   ],
   preview: {
     select: { language: "language", title: "siteName" },

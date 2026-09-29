@@ -312,10 +312,11 @@ export const subProcessors = defineSection("subProcessors", "Sub-processors", [
       str("purpose", { required: true }),
       str("data", { required: true }),
       str("region", { required: true }),
+      str("vendor", { description: "The provider's name. The section status shows when empty." }),
     ],
     {
       required: true,
-      description: "Categories only; vendor names are published later.",
+      description: "One row per purpose.",
       preview: { select: { title: "purpose", subtitle: "region" } },
     },
   ),

@@ -1,6 +1,7 @@
 /** `_type → component` map for home-page and product-visualisation sections. */
 import { sport } from "@academorix/domain";
 import { ArrowRight } from "@gravity-ui/icons";
+import Image from "next/image";
 import Link from "next/link";
 
 import type {
@@ -12,9 +13,11 @@ import type {
   RtlDemoSection,
   SportGridSection,
   SportSwitcherSection,
+  TrustLogosSection,
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
+import { urlFor } from "@/lib/sanity/image";
 
 import { programmeOf } from "../programmes";
 import { SectionShell, textLinkCls } from "../sections/shell";
@@ -116,7 +119,53 @@ function RtlBlock({ section }: SectionProps<RtlDemoSection>) {
   );
 }
 
+/**
+ * Club and academy logos. Only logos with an image and `permissionConfirmed` render; with none,
+ * the section renders nothing at all (no heading, no empty strip).
+ */
+function TrustLogosBlock({ section }: SectionProps<TrustLogosSection>) {
+  const logos = (section.logos ?? []).filter((l) => l.permissionConfirmed && l.logo?.asset);
+  if (!logos.length) return null;
+  return (
+    <section
+      aria-label={section.eyebrow ?? section.title}
+      className="px-4 py-10 sm:px-6 lg:px-10"
+      data-trust-logos=""
+    >
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-6">
+        {section.eyebrow ? <p className="type-label text-muted">{section.eyebrow}</p> : null}
+        <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
+          {logos.map((l) => {
+            const img = (
+              <Image
+                alt={l.logo?.alt || l.name}
+                className="h-10 w-auto opacity-80 grayscale transition hover:opacity-100 hover:grayscale-0 motion-reduce:transition-none"
+                height={80}
+                src={urlFor(l.logo!).height(80).url()}
+                unoptimized
+                width={200}
+              />
+            );
+            return (
+              <li key={l.name}>
+                {l.href ? (
+                  <a href={l.href} rel="noopener noreferrer" target="_blank">
+                    {img}
+                  </a>
+                ) : (
+                  img
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export const HOME_SECTIONS: SectionRenderers<HomeSection> = {
+  trustLogos: TrustLogosBlock,
   personaHero: PersonaHeroBlock,
   dayTimeline: DayTimelineBlock,
   sportSwitcher: SportSwitcherBlock,

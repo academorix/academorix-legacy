@@ -92,7 +92,8 @@ export const STRINGS: Record<string, string> = {
     "تسري هذه في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية أيضاً إيقاف المحرّك بالكامل، ويبقى كل شيء آخر يعمل.",
   "Child data minimised: only what a request needs":
     "بيانات الأطفال في حدّها الأدنى: فقط ما يحتاجه الطلب",
-  "Hosted and processed in your academy's region": "استضافة ومعالجة في منطقة أكاديميتك",
+  "Hosted in the UAE; AI providers listed as sub-processors first":
+    "مستضافة في الإمارات؛ ومزوّدو الذكاء الاصطناعي يُدرجون كمعالِجين فرعيين أولاً",
   "Never used to train third-party models": "لا تُستخدم أبداً لتدريب نماذج جهات خارجية",
   "Every use recorded in the audit log": "كل استخدام يُسجَّل في سجل التدقيق",
 

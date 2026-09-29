@@ -507,14 +507,18 @@ function SubProcessors({ section, site }: SectionProps<SubProcessorsSection>) {
           </thead>
           <tbody className="divide-y divide-separator">
             {section.rows.map((r) => (
-              <tr key={r.purpose}>
+              <tr key={`${r.purpose}-${r.vendor ?? ""}`}>
                 <th className="px-4 py-3 text-start font-semibold" scope="row">
                   {r.purpose}
                 </th>
                 <td className="px-4 py-3 text-muted">{r.data}</td>
                 <td className="px-4 py-3 text-muted">{r.region}</td>
                 <td className="px-4 py-3">
-                  <span className="text-muted">{section.status}</span>
+                  {r.vendor ? (
+                    <span className="font-medium">{r.vendor}</span>
+                  ) : (
+                    <span className="text-muted">{section.status}</span>
+                  )}
                 </td>
               </tr>
             ))}

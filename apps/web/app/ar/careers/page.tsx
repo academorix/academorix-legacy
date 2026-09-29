@@ -1,5 +1,5 @@
-import { pageRoute } from "@/components/marketing/page-route";
+import { careersRoute } from "@/components/marketing/careers-route";
 
-const route = pageRoute("careers", "ar");
+const route = careersRoute("ar");
 export const generateMetadata = route.generateMetadata;
 export default route.Page;

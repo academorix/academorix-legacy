@@ -9,11 +9,12 @@
  * Voice: Modern Standard Arabic for a Gulf audience, confident and warm, sentence case; not
  * word-for-word. Product names (Academorix, Footbar), numbers (Western digits), prices, currency
  * codes, URLs and slugs stay as they are. Owner decision (2026-09-29): accepted without a native
- * review; only legal documents carry a "draft translation — English prevails" notice.
+ * review; only legal documents carry a "Pending legal review — English prevails" notice.
  */
 import type { AnyDoc, NavigationDoc, SiteSettingsDoc } from "../schema";
 
 import * as ai from "./ai";
+import * as landing from "./landing";
 import * as legal from "./legal";
 import * as navigation from "./navigation";
 import * as pages from "./pages";
@@ -38,6 +39,7 @@ const PARTS = [
   solutions,
   resources,
   legal,
+  landing,
 ];
 
 /** The merged Arabic dictionary. A later part never silently overrides an earlier one (the seed checks). */

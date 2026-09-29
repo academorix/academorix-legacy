@@ -1,0 +1,200 @@
+import { stegaClean } from "next-sanity";
+
+import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { SHARE_LABELS } from "@/lib/share/labels";
+import { resolveShare } from "@/lib/share/resolve";
+
+import {
+  COLLECTIONS,
+  collectionOfHub,
+  getAll,
+  getLibrary,
+  getLibraryEntry,
+  getPage,
+  getSiteSettings,
+  type AnyDoc,
+  type DocType,
+  type DocTypeMap,
+  type LibraryDoc,
+  type PostDoc,
+} from "../content";
+import { SITE_NAME } from "../site";
+import { renderOgCard } from "./card";
+import { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE } from "./tokens";
+
+export { renderOgCard, clip, type OgCardInput } from "./card";
+export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
+
+/**
+ * Share cards for every landing route. Each route's `opengraph-image.tsx` is a few lines over
+ * one of the factories below, so a page and its card can't drift: the card's title and
+ * description are the page's own Sanity SEO fields (`seo.title`, `seo.description`), the
+ * eyebrow its first section's. Next applies the card to the route's `og:image` and — through
+ * its Open Graph → Twitter inheritance — `twitter:image`, unless the editor set a share image
+ * (`seo.ogImage`) in the Studio, which then wins.
+ *
+ * Every factory uses static `size` / `contentType` / `alt`, so the cards are prerendered
+ * (`generateImageMetadata` would make them on-demand).
+ */
+
+/** The image's alt text: the brand, in the locale's script. */
+const BRAND_NAME: Record<Locale, string> = { en: SITE_NAME, ar: "أكاديموريكس" };
+
+/** Drops a leading or trailing brand name from an SEO title — the card carries the wordmark. */
+function cardTitle(seoTitle: string): string {
+  const brand =
+    /^(?:Academorix|أكاديموريكس)\s*[—–:|-]\s*|\s*[—–:|-]\s*(?:Academorix|أكاديموريكس)$/u;
+  const t = seoTitle.replace(brand, "").trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : seoTitle;
+}
+
+type CardOpts = { eyebrow?: string; badge?: string; tint?: string };
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * The card for a content document; every word comes from the document. Title and subtitle
+ * are the SEO title and description; the eyebrow is the first of the hero's eyebrow, the
+ * hero's headline and the document title that doesn't just repeat the title.
+ */
+export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts = {}) {
+  const title = cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[locale]));
+  const first = doc?.sections[0] as { eyebrow?: unknown; title?: unknown } | undefined;
+  const eyebrow = [opts.eyebrow, first?.eyebrow, first?.title, doc?.title]
+    .map((e) => (typeof e === "string" ? stegaClean(e).trim() : ""))
+    .find((e) => e && norm(e) !== norm(title));
+  return renderOgCard({
+    locale,
+    eyebrow: eyebrow ?? BRAND_NAME[locale],
+    title,
+    subtitle: stegaClean(doc?.seo.description),
+    badge: stegaClean(opts.badge),
+    tint: opts.tint,
+  });
+}
+
+const staticMeta = (locale: Locale) => ({
+  alt: BRAND_NAME[locale],
+  size: OG_SIZE,
+  contentType: OG_CONTENT_TYPE,
+});
+
+/** `opengraph-image` exports for a fixed-path `page` document (`/pricing`, `/ar/ai`, …). */
+export function pageOgImage(slug: string, locale: Locale = DEFAULT_LOCALE) {
+  return {
+    ...staticMeta(locale),
+    async Image() {
+      return renderDocOg(await getPage("page", slug, locale), locale);
+    },
+  };
+}
+
+type SlugParams = { params: Promise<{ slug: string }> };
+type CollectionType = Exclude<DocType, "page">;
+
+/**
+ * `opengraph-image` exports for `/<base>/[slug]` over every document of a type. `decorate`
+ * adds type-specific touches (a sport's tint, a solution's card label).
+ */
+export function collectionOgImage<T extends CollectionType>(
+  type: T,
+  locale: Locale = DEFAULT_LOCALE,
+  decorate?: (doc: DocTypeMap[T], locale: Locale) => CardOpts | Promise<CardOpts>,
+) {
+  return {
+    ...staticMeta(locale),
+    async generateStaticParams() {
+      return (await getAll(type, locale)).map((d) => ({ slug: d.slug }));
+    },
+    async Image({ params }: SlugParams) {
+      const doc = await getPage(type, (await params).slug, locale);
+      return renderDocOg(doc, locale, doc && decorate ? await decorate(doc, locale) : {});
+    },
+  };
+}
+
+/** A sport's card: the sport's name as eyebrow, its programme tint, "planned" when on the roadmap. */
+export const sportCard = async (doc: DocTypeMap["sport"], locale: Locale): Promise<CardOpts> => ({
+  eyebrow: `${doc.title} · ${BRAND_NAME[locale]}`,
+  badge:
+    doc.status === "roadmap"
+      ? (await getSiteSettings(locale)).labels.sports.plannedCard
+      : undefined,
+  tint: OG_COLORS[doc.theme.tint],
+});
+
+/** A solution's card: the hero's card label as eyebrow. */
+export const solutionCard = (doc: DocTypeMap["solution"]): CardOpts => {
+  const hero = doc.sections.find((s) => s._type === "solutionHero") as
+    | { cardLabel?: string }
+    | undefined;
+  return { eyebrow: hero?.cardLabel };
+};
+
+type EntryParams = { params: Promise<{ slug: string; entry: string }> };
+
+/** `opengraph-image` exports for `/resources/<hub>/<entry>` (posts, guides, case studies, …). */
+export function libraryOgImage(locale: Locale = DEFAULT_LOCALE) {
+  return {
+    ...staticMeta(locale),
+    async generateStaticParams() {
+      const out: { slug: string; entry: string }[] = [];
+      for (const def of Object.values(COLLECTIONS)) {
+        if (!def.detail) continue;
+        const docs = (await getLibrary(def.type, locale)) as LibraryDoc[];
+        for (const d of docs)
+          if (!def.kind || (d as PostDoc).kind === def.kind)
+            out.push({ slug: def.hub, entry: d.slug });
+      }
+      return out;
+    },
+    async Image({ params }: EntryParams) {
+      const { slug, entry } = await params;
+      const collection = collectionOfHub(slug);
+      const def = collection ? COLLECTIONS[collection] : null;
+      const [doc, hub] = def
+        ? await Promise.all([
+            getLibraryEntry(def.type, entry, locale) as Promise<LibraryDoc | null>,
+            getPage("resource", def.hub, locale),
+          ])
+        : [null, null];
+      return renderOgCard({
+        locale,
+        eyebrow: stegaClean(hub?.title ?? BRAND_NAME[locale]),
+        title: stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]),
+        subtitle: stegaClean(doc?.seo.description || doc?.summary),
+      });
+    },
+  };
+}
+
+type TokenParams = { params: Promise<{ token: string }> };
+
+/**
+ * `opengraph-image` exports for `/s/<token>`: the shared achievement's card, drawn from the
+ * server's snapshot only (first name + initial, no photo, no place), in the sport's tint.
+ * Rendered on request (tokens aren't known at build time); an expired or unknown token gets
+ * a plain brand card.
+ */
+export function shareOgImage(locale: Locale = DEFAULT_LOCALE) {
+  return {
+    ...staticMeta(locale),
+    async Image({ params }: TokenParams) {
+      const labels = SHARE_LABELS[locale];
+      const snap = await resolveShare((await params).token);
+      if (!snap)
+        return renderOgCard({
+          locale,
+          eyebrow: labels.unavailableEyebrow,
+          title: labels.unavailableTitle,
+        });
+      return renderOgCard({
+        locale,
+        eyebrow: [labels.kind[snap.kind], snap.sportName].filter(Boolean).join(" · "),
+        title: snap.headline,
+        subtitle: [snap.displayName, snap.detail].filter(Boolean).join(" — ") || undefined,
+        tint: OG_COLORS[snap.accent] ?? OG_COLORS.volt,
+      });
+    },
+  };
+}

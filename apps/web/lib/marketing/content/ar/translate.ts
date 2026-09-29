@@ -45,6 +45,7 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   "id",
   "planIds",
   "extraBranchAddOn",
+  "email",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
@@ -80,6 +81,8 @@ export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
   "platform",
   "role",
   "badge",
+  "screen",
+  "illustration",
 ]);
 
 const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;

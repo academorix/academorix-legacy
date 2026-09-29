@@ -5,6 +5,7 @@
  */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
+import type { AboutSection } from "./about";
 import type { AiSection } from "./ai";
 import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core";
 import type { HomeSection, PersonaKey } from "./home";
@@ -14,6 +15,7 @@ import type { SafetySection } from "./safety";
 import type { SolutionSection } from "./solutions";
 import type { SportSection, SportTheme } from "./sports";
 
+export type * from "./about";
 export type * from "./ai";
 export type * from "./core";
 export type * from "./home";
@@ -33,6 +35,7 @@ export type Section =
   | AiSection
   | SolutionSection
   | PricingSection
+  | AboutSection
   | LibraryListSection;
 export type SectionType = Section["_type"];
 
@@ -91,7 +94,32 @@ export interface LegalDoc extends DocBase<"legal"> {
 /** What the menu's right rail previews while an item is hovered or focused. */
 export type NavPreview =
   | { kind: "persona"; persona: PersonaKey; proof: string }
-  | { kind: "sport"; sport: string };
+  | { kind: "sport"; sport: string }
+  | {
+      kind: "screen";
+      /** A real product screenshot in `public/product` (see `components/marketing/nav/product-screens`). */
+      screen: ProductScreen;
+      /** One line: the benefit this screen stands for. */
+      proof: string;
+      /** What the screenshot shows (alt text). */
+      alt: string;
+    };
+
+/**
+ * Product screenshots captured from the console's demo academy and the mobile app, cropped
+ * and optimised to WebP in `apps/web/public/product/`.
+ */
+export type ProductScreen =
+  | "owner-overview"
+  | "structure"
+  | "fixtures"
+  | "schedule"
+  | "registers"
+  | "families"
+  | "facilities"
+  | "coach-today"
+  | "family-home"
+  | "athlete-card";
 
 /** One navigation link. Shaped like a Sanity `navItem` object. */
 export interface NavItem {
@@ -104,6 +132,11 @@ export interface NavItem {
   /** Surface motif for sport tiles. */
   motif?: PatternKey;
   preview?: NavPreview;
+  /**
+   * Optional photograph for the menu preview (a real, licensed photo uploaded in Sanity). The
+   * preview shows the screenshot until one is set. Never stock photos of children.
+   */
+  image?: SanityImageRef;
 }
 
 /**
@@ -159,7 +192,12 @@ export interface NavigationDoc {
   /** Shown along the bottom of every open menu. */
   footerLinks: LinkRef[];
   footer: { heading: string; items: NavItem[] }[];
-  ctas: { demo: LinkRef; signIn: LinkRef };
+  /**
+   * Header and mobile-menu actions. `startFree` is the primary action (the console's self-serve
+   * sign-up, `console:/sign-up?plan=free`); `dashboard` replaces sign in and start free for a
+   * visitor the console has marked as signed in (`amx_signed_in=1`).
+   */
+  ctas: { demo: LinkRef; signIn: LinkRef; startFree: LinkRef; dashboard: LinkRef };
 }
 
 export interface DocTypeMap {

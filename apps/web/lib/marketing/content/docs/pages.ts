@@ -4,8 +4,9 @@
  */
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
-import { DEMO_HREF, STATUS_URL } from "../../site";
+import { DEMO_HREF, START_FREE_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";
+import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
 import { LEGAL } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
@@ -32,7 +33,8 @@ const HOME: PageDoc = {
       titleMark: "One",
       body: "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.",
       ctas: [
-        { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        { label: "Start free", href: START_FREE_HREF, variant: "primary" },
+        { label: "Book a demo", href: DEMO_HREF, variant: "secondary" },
         { label: "Explore the platform", href: "/features", variant: "tertiary" },
       ],
       personas: [
@@ -103,6 +105,13 @@ const HOME: PageDoc = {
         { value: "4", label: "access layers: academy, branch, team, person" },
         { value: "2", label: "languages written first-hand, with right-to-left" },
       ],
+    },
+    {
+      // Empty until a club gives written permission: logos render only with
+      // `permissionConfirmed` ticked in Sanity. No club names or logos are assumed.
+      _type: "trustLogos",
+      _key: "logos",
+      eyebrow: "Academies on Academorix",
     },
     {
       _type: "dayTimeline",
@@ -297,9 +306,9 @@ const HOME: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Bring your whole academy with you",
-      body: "See Academorix with your own sports, branches and squads in a 30-minute demo.",
-      primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: "See pricing", href: "/pricing" },
+      body: "Start free with up to 5 athletes, or see Academorix with your own sports, branches and squads in a 30-minute demo.",
+      primary: { label: "Start free", href: START_FREE_HREF },
+      secondary: { label: "Book a demo", href: DEMO_HREF },
     },
   ],
 };
@@ -443,7 +452,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies. Final texts are published after legal review; until then each page says so.",
+      body: "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. Each document is pending legal review, and the English version prevails.",
       visual: "none",
     },
     {
@@ -469,65 +478,7 @@ const LEGAL_HUB: PageDoc = {
   ],
 };
 
-const ABOUT: PageDoc = {
-  _type: "page",
-  _id: "page.about",
-  slug: "about",
-  path: "/about",
-  title: "About",
-  seo: {
-    title: "About Academorix",
-    description: "Why we're building the operating system for sports academies.",
-  },
-  sections: [
-    {
-      _type: "hero",
-      _key: "hero",
-      eyebrow: "About",
-      title: "Built for the people who run the session",
-      titleMark: "session",
-      body: "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.",
-      visual: "pictogram",
-      pictogram: "programme-team",
-      pattern: "pitch",
-    },
-    {
-      _type: "prose",
-      _key: "why",
-      blocks: [
-        {
-          heading: "Why sports academies",
-          paragraphs: [
-            "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't — a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.",
-          ],
-        },
-        {
-          heading: "What we believe",
-          paragraphs: ["Three commitments shape every screen."],
-          bullets: [
-            "Every sport, no forks: the platform speaks each sport's language without special-case code",
-            "Safety is enforced by the product, not written in a policy nobody reads",
-            "Families never pay to use the app",
-          ],
-        },
-        {
-          heading: "Where we are",
-          paragraphs: [
-            "We're building with our first academies in the Gulf, in English and Arabic from day one. If you'd like to be one of them, book a demo.",
-          ],
-        },
-      ],
-    },
-    {
-      _type: "cta",
-      _key: "cta",
-      title: "Help shape Academorix",
-      body: "Our first academies shape what we build next.",
-      primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: "Careers", href: "/careers" },
-    },
-  ],
-};
+// ABOUT lives in ./about.ts (the About page's own structure).
 
 const CAREERS: PageDoc = {
   _type: "page",

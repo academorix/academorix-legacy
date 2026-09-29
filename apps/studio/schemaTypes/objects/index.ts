@@ -12,14 +12,15 @@ import {
   NAV_PREVIEW_KINDS,
   PATTERNS,
   PERSONAS,
+  PRODUCT_SCREENS,
   SPORT_HERO_VARIANTS,
   SPORT_MOTIONS,
   SPORT_TINTS,
 } from "../lists";
 
 const HREF_RULE = {
-  pattern: /^(\/|#|https?:\/\/|mailto:|tel:)/,
-  name: "a path (/…), an anchor (#…) or an absolute URL",
+  pattern: /^(\/|#|https?:\/\/|mailto:|tel:|console:\/)/,
+  name: "a path (/…), an anchor (#…), an absolute URL or a console link (console:/sign-up?plan=free)",
 };
 
 /** An image with hotspot/crop and required alt text. */
@@ -227,13 +228,31 @@ export const navPreview = defineType({
     defineField({
       name: "proof",
       type: "string",
-      hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind !== "persona",
+      description: "One line: the benefit the preview stands for.",
+      hidden: ({ parent }) => {
+        const kind = (parent as { kind?: string } | undefined)?.kind;
+        return kind !== "persona" && kind !== "screen";
+      },
     }),
     defineField({
       name: "sport",
       type: "string",
       description: "Sport slug.",
       hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind !== "sport",
+    }),
+    defineField({
+      name: "screen",
+      type: "string",
+      description: "A real product screenshot (apps/web/public/product).",
+      options: { list: PRODUCT_SCREENS },
+      hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind !== "screen",
+    }),
+    defineField({
+      name: "alt",
+      type: "string",
+      title: "Screenshot description",
+      description: "What the screenshot shows, for screen readers.",
+      hidden: ({ parent }) => (parent as { kind?: string } | undefined)?.kind !== "screen",
     }),
   ],
 });
@@ -251,6 +270,13 @@ export const navItem = defineType({
     str("badge"),
     str("motif", { list: PATTERNS, description: "Surface motif for sport tiles." }),
     defineField({ name: "preview", type: "navPreview" }),
+    defineField({
+      name: "image",
+      type: "accessibleImage",
+      title: "Preview photo",
+      description:
+        "Optional. A real, licensed photo for the menu preview (see the brand kit's photography direction); the screenshot preview shows until one is set. No stock photos of children.",
+    }),
   ],
   preview: { select: { title: "title", subtitle: "href" } },
 });

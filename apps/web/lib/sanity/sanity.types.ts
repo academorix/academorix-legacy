@@ -75,6 +75,11 @@ export type Checklist = {
   items: Array<string>;
 };
 
+export type FreeBand = {
+  title: string;
+  body: string;
+};
+
 export type Athletes = {
   label: string;
   min: number;
@@ -97,6 +102,35 @@ export type OverLimit = {
   cta: LinkRef;
 };
 
+export type Company = {
+  heading: string;
+  paragraphs: Array<string>;
+  details: Array<{
+    label: string;
+    value: string;
+    _type: "aboutDetail";
+    _key: string;
+  }>;
+};
+
+export type Regions = {
+  heading: string;
+  body: string;
+  places: Array<string>;
+  languages: Array<string>;
+};
+
+export type Contact = {
+  heading: string;
+  body: string;
+  items: Array<{
+    label: string;
+    email: string;
+    _type: "aboutContact";
+    _key: string;
+  }>;
+};
+
 export type LibraryList = {
   _type: "libraryList";
   eyebrow?: string;
@@ -105,10 +139,92 @@ export type LibraryList = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  collection: "blog" | "guides" | "caseStudies" | "templates" | "webinars" | "help" | "changelog";
+  collection:
+    | "blog"
+    | "guides"
+    | "caseStudies"
+    | "templates"
+    | "webinars"
+    | "help"
+    | "changelog";
   emptyTitle: string;
   emptyBody: string;
   emptyLink?: LinkRef;
+};
+
+export type AboutCompany = {
+  _type: "aboutCompany";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  company: Company;
+  regions: Regions;
+  contact: Contact;
+};
+
+export type AboutBeliefs = {
+  _type: "aboutBeliefs";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    title: string;
+    body: string;
+    pictogram:
+      | "symbol"
+      | "programme-aquatic"
+      | "programme-academic"
+      | "programme-elite"
+      | "programme-team"
+      | "programme-individual"
+      | "programme-combat"
+      | "programme-youth"
+      | "programme-community"
+      | "session"
+      | "attendance"
+      | "athlete"
+      | "coach"
+      | "guardian"
+      | "invoice"
+      | "schedule"
+      | "venue"
+      | "report"
+      | "message"
+      | "payment"
+      | "next"
+      | "sport-football"
+      | "sport-swimming"
+      | "sport-basketball"
+      | "sport-martial-arts"
+      | "sport-tennis"
+      | "sport-gymnastics"
+      | "sport-athletics"
+      | "sport-other"
+      | "class"
+      | "exam";
+    _type: "aboutBelief";
+    _key: string;
+  }>;
+};
+
+export type AboutStory = {
+  _type: "aboutStory";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  paragraphs: Array<string>;
+  illustration:
+    "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
+  quote?: string;
 };
 
 export type PricingEnterprise = {
@@ -358,6 +474,7 @@ export type PricingPlans = {
   }>;
   assurances?: Array<string>;
   note?: string;
+  freeBand?: FreeBand;
 };
 
 export type SolutionIntegrations = {
@@ -1009,6 +1126,7 @@ export type SubProcessors = {
     purpose: string;
     data: string;
     region: string;
+    vendor?: string;
     _type: "subProcessor";
     _key: string;
   }>;
@@ -1595,6 +1713,24 @@ export type PersonaHero = {
   }>;
 };
 
+export type TrustLogos = {
+  _type: "trustLogos";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  logos?: Array<{
+    name: string;
+    logo?: AccessibleImage;
+    href?: string;
+    permissionConfirmed?: boolean;
+    _type: "trustLogo";
+    _key: string;
+  }>;
+};
+
 export type AppShowcase = {
   _type: "appShowcase";
   eyebrow?: string;
@@ -1839,8 +1975,11 @@ export type Prose = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
+  tocLabel?: string;
   blocks: Array<{
     heading?: string;
+    anchor?: string;
+    boxed?: boolean;
     paragraphs: Array<string>;
     bullets?: Array<string>;
     _type: "proseBlock";
@@ -2237,14 +2376,27 @@ export type NavItem = {
     | "floor"
     | "grid";
   preview?: NavPreview;
+  image?: AccessibleImage;
 };
 
 export type NavPreview = {
   _type: "navPreview";
-  kind: "persona" | "sport";
+  kind: "persona" | "sport" | "screen";
   persona?: "owner" | "coach" | "parent" | "athlete";
   proof?: string;
   sport?: string;
+  screen?:
+    | "owner-overview"
+    | "structure"
+    | "fixtures"
+    | "schedule"
+    | "registers"
+    | "families"
+    | "facilities"
+    | "coach-today"
+    | "family-home"
+    | "athlete-card";
+  alt?: string;
 };
 
 export type SportTheme = {
@@ -2257,9 +2409,32 @@ export type SportTheme = {
     | "matGrid"
     | "apparatus"
     | "trackCurve";
-  motif: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
-  tint: "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
-  motion: "ballArc" | "ripple" | "rally" | "bounce" | "beltStripe" | "levelFill" | "sprint";
+  motif:
+    | "pitch"
+    | "lanes"
+    | "tennisCourt"
+    | "basketballCourt"
+    | "mat"
+    | "track"
+    | "floor"
+    | "grid";
+  tint:
+    | "team"
+    | "aquatic"
+    | "individual"
+    | "combat"
+    | "community"
+    | "youth"
+    | "academic"
+    | "elite";
+  motion:
+    | "ballArc"
+    | "ripple"
+    | "rally"
+    | "bounce"
+    | "beltStripe"
+    | "levelFill"
+    | "sprint";
 };
 
 export type TableRow = {
@@ -2447,7 +2622,8 @@ export type NavMenu = {
   groups?: Array<{
     key: string;
     title?: string;
-    layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
+    layout:
+      "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
     columns?: 1 | 2;
     items: Array<
       {
@@ -2498,7 +2674,14 @@ export type SiteSettings = {
     address?: string;
   };
   social?: Array<{
-    platform: "instagram" | "linkedin" | "x" | "youtube" | "tiktok" | "facebook" | "whatsapp";
+    platform:
+      | "instagram"
+      | "linkedin"
+      | "x"
+      | "youtube"
+      | "tiktok"
+      | "facebook"
+      | "whatsapp";
     url: string;
     label: string;
     _type: "socialLink";
@@ -2508,6 +2691,7 @@ export type SiteSettings = {
     tagline: string;
     motto: string;
     copyright: string;
+    legalNotice: string;
   };
   chrome: {
     skipToContent: string;
@@ -2926,6 +3110,7 @@ export type SiteSettings = {
       };
       liveCard: string;
       plannedCard: string;
+      learnMore: string;
     };
     library: {
       backTo: string;
@@ -2968,6 +3153,7 @@ export type SiteSettings = {
       opensInNewTab: string;
     };
   };
+  careersVisible?: boolean;
 };
 
 export type Navigation = {
@@ -3000,6 +3186,8 @@ export type Navigation = {
   ctas: {
     demo: LinkRef;
     signIn: LinkRef;
+    startFree: LinkRef;
+    dashboard: LinkRef;
   };
 };
 
@@ -3202,6 +3390,9 @@ export type Legal = {
       } & AppShowcase)
     | ({
         _key: string;
+      } & TrustLogos)
+    | ({
+        _key: string;
       } & PersonaHero)
     | ({
         _key: string;
@@ -3341,6 +3532,15 @@ export type Legal = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & AboutStory)
+    | ({
+        _key: string;
+      } & AboutBeliefs)
+    | ({
+        _key: string;
+      } & AboutCompany)
     | ({
         _key: string;
       } & LibraryList)
@@ -3414,6 +3614,9 @@ export type Resource = {
       } & AppShowcase)
     | ({
         _key: string;
+      } & TrustLogos)
+    | ({
+        _key: string;
       } & PersonaHero)
     | ({
         _key: string;
@@ -3553,6 +3756,15 @@ export type Resource = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & AboutStory)
+    | ({
+        _key: string;
+      } & AboutBeliefs)
+    | ({
+        _key: string;
+      } & AboutCompany)
     | ({
         _key: string;
       } & LibraryList)
@@ -3658,6 +3870,9 @@ export type Solution = {
       } & AppShowcase)
     | ({
         _key: string;
+      } & TrustLogos)
+    | ({
+        _key: string;
       } & PersonaHero)
     | ({
         _key: string;
@@ -3797,6 +4012,15 @@ export type Solution = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & AboutStory)
+    | ({
+        _key: string;
+      } & AboutBeliefs)
+    | ({
+        _key: string;
+      } & AboutCompany)
     | ({
         _key: string;
       } & LibraryList)
@@ -3905,6 +4129,9 @@ export type Sport = {
       } & AppShowcase)
     | ({
         _key: string;
+      } & TrustLogos)
+    | ({
+        _key: string;
       } & PersonaHero)
     | ({
         _key: string;
@@ -4044,6 +4271,15 @@ export type Sport = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & AboutStory)
+    | ({
+        _key: string;
+      } & AboutBeliefs)
+    | ({
+        _key: string;
+      } & AboutCompany)
     | ({
         _key: string;
       } & LibraryList)
@@ -4116,6 +4352,9 @@ export type Page = {
       } & AppShowcase)
     | ({
         _key: string;
+      } & TrustLogos)
+    | ({
+        _key: string;
       } & PersonaHero)
     | ({
         _key: string;
@@ -4255,6 +4494,15 @@ export type Page = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & AboutStory)
+    | ({
+        _key: string;
+      } & AboutBeliefs)
+    | ({
+        _key: string;
+      } & AboutCompany)
     | ({
         _key: string;
       } & LibraryList)
@@ -4384,10 +4632,17 @@ export type AllSanitySchemaTypes =
   | Alert
   | Pickup
   | Checklist
+  | FreeBand
   | Athletes
   | Branches
   | OverLimit
+  | Company
+  | Regions
+  | Contact
   | LibraryList
+  | AboutCompany
+  | AboutBeliefs
+  | AboutStory
   | PricingEnterprise
   | PricingAddOns
   | PricingComparison
@@ -4435,6 +4690,7 @@ export type AllSanitySchemaTypes =
   | SportSwitcher
   | DayTimeline
   | PersonaHero
+  | TrustLogos
   | AppShowcase
   | PricingTeaser
   | Testimonials
@@ -4519,6 +4775,15 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -4706,6 +4971,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -4729,6 +4997,15 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -4916,6 +5193,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -4940,6 +5220,15 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -5127,6 +5416,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -5183,6 +5475,15 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -5370,6 +5671,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -5429,6 +5733,15 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -5616,6 +5929,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -5650,6 +5966,15 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -5837,6 +6162,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -5860,6 +6188,15 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -6047,6 +6384,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -6071,6 +6411,15 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -6258,6 +6607,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -6314,6 +6666,15 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -6501,6 +6862,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Testimonials)
+          | ({
+              _key: string;
+            } & TrustLogos)
           | ({
               _key: string;
             } & TrustPractices)
@@ -6560,6 +6924,15 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         sections: Array<
           | ({
               _key: string;
+            } & AboutBeliefs)
+          | ({
+              _key: string;
+            } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutStory)
+          | ({
+              _key: string;
             } & AcademyCharts)
           | ({
               _key: string;
@@ -6749,6 +7122,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & Testimonials)
           | ({
               _key: string;
+            } & TrustLogos)
+          | ({
+              _key: string;
             } & TrustPractices)
           | ({
               _key: string;
@@ -6779,7 +7155,8 @@ export type NAVIGATION_QUERY_RESULT = {
     groups?: Array<{
       key: string;
       title?: string;
-      layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
+      layout:
+        "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
       columns?: 1 | 2;
       items: Array<
         {
@@ -6867,6 +7244,8 @@ export type NAVIGATION_QUERY_RESULT = {
   ctas: {
     demo: LinkRef;
     signIn: LinkRef;
+    startFree: LinkRef;
+    dashboard: LinkRef;
   };
 } | null;
 
@@ -6894,7 +7273,14 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   social?: Array<{
-    platform: "facebook" | "instagram" | "linkedin" | "tiktok" | "whatsapp" | "x" | "youtube";
+    platform:
+      | "facebook"
+      | "instagram"
+      | "linkedin"
+      | "tiktok"
+      | "whatsapp"
+      | "x"
+      | "youtube";
     url: string;
     label: string;
     _type: "socialLink";
@@ -6904,6 +7290,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     tagline: string;
     motto: string;
     copyright: string;
+    legalNotice: string;
   };
   chrome: {
     skipToContent: string;
@@ -7322,6 +7709,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       };
       liveCard: string;
       plannedCard: string;
+      learnMore: string;
     };
     library: {
       backTo: string;
@@ -7364,6 +7752,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       opensInNewTab: string;
     };
   };
+  careersVisible?: boolean;
 } | null;
 
 // Source: ../web/lib/sanity/queries.ts
@@ -7423,7 +7812,8 @@ export type LIBRARY_BY_TYPE_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category:
+          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;
@@ -7551,7 +7941,8 @@ export type LIBRARY_BY_SLUG_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category:
+          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;

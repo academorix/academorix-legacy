@@ -16,7 +16,8 @@ export const STRINGS: Record<string, string> = {
   "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.":
     "نظام التشغيل للأكاديميات الرياضية. الجداول والفرق والحضور والتقدّم والحماية والمدفوعات، لكل رياضة وفي كل فرع.",
   "Train · Learn · Compete · Belong": "تدرّب · تعلّم · نافِس · انتمِ",
-  "© {year} Academorix. All rights reserved.": "© {year} Academorix. جميع الحقوق محفوظة.",
+  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
+    "© {year} Figentra Technologies FZ-LLC. جميع الحقوق محفوظة.",
   "Skip to content": "انتقل إلى المحتوى",
   "Academorix home": "الصفحة الرئيسية لـ Academorix",
   Main: "القائمة الرئيسية",
@@ -33,7 +34,7 @@ export const STRINGS: Record<string, string> = {
   New: "جديد",
   "Translation pending": "الترجمة قيد الإعداد",
   "Parts of this page are still in English.": "بعض أجزاء هذه الصفحة ما زالت بالإنجليزية.",
-  "Draft translation": "ترجمة أولية",
+  "Pending legal review": "بانتظار المراجعة القانونية",
   "The English version of this document prevails.":
     "النسخة الإنجليزية من هذه الوثيقة هي المعتمدة عند أي اختلاف.",
   "Cookie and analytics categories": "فئات ملفات تعريف الارتباط والتحليلات",
@@ -359,9 +360,9 @@ export const STRINGS: Record<string, string> = {
   "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.":
     "رسم توضيحي: تمرين {child} يمرّ عبر {stages}؛ وبطاقة تؤكّد أن {child} استُلم من قِبل {by} الساعة {time}، {method}.",
   "{child} is collected": "تم استلام {child}",
-  "Diagram: inside the customer's region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.":
-    "مخطط: داخل منطقة العميل توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنطقة أبداً.",
-  "Customer's region": "منطقة العميل",
+  "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.":
+    "مخطط: داخل منطقة الاستضافة في الإمارات توجد {stores}. لا يذهب إلى تحليلات المنتج إلا معرّفات مجهولة؛ أسماء الأطفال وصورهم وملاحظاتهم الطبية لا تغادر المنطقة أبداً.",
+  "Hosting region: UAE": "منطقة الاستضافة: الإمارات",
   "No names, photos or medical notes": "لا أسماء ولا صور ولا ملاحظات طبية",
   "Live pickup": "استلام مباشر",
   "By {by} at {time}": "بواسطة {by} الساعة {time}",
@@ -409,6 +410,8 @@ export const STRINGS: Record<string, string> = {
   Results: "النتائج",
   "More in {hub}": "المزيد في {hub}",
   "(opens in a new tab)": "(يُفتح في علامة تبويب جديدة)",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة في المنطقة الحرة مرخّصة من هيئة منطقة رأس الخيمة الاقتصادية (راكز)، رخصة الخدمات رقم 47034892. العنوان المسجّل: VUNE3340، مبنى كومباس – الحليلة، منطقة الحليلة الصناعية - المنطقة الحرة، رأس الخيمة، الإمارات العربية المتحدة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

@@ -84,6 +84,17 @@ export interface PricingPlansSection extends SectionBase {
   /** Short lines under the cards, e.g. "No setup fee". */
   assurances?: string[];
   note?: string;
+  /**
+   * The free-forever plan as a slim band under the paid cards ("Just starting? Free for up to 5
+   * athletes and 1 branch") with the free plan's action. Without it the free plan is a card.
+   */
+  freeBand?: FreeBand;
+}
+
+/** The slim "start free" band under the paid plan cards (pricing page and home teaser). */
+export interface FreeBand {
+  title: string;
+  body: string;
 }
 
 export interface PricingEstimatorSection extends SectionBase {

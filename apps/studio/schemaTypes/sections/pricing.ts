@@ -105,6 +105,11 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
   ),
   strList("assurances"),
   text("note"),
+  obj("freeBand", [str("title", { required: true }), str("body", { required: true })], {
+    title: "Free plan band",
+    description:
+      'The free plan as a slim band under the paid cards ("Just starting?" + "Free for up to 5 athletes and 1 branch"), with the free plan\'s action. Empty = the free plan is a card.',
+  }),
 ]);
 
 export const pricingEstimator = defineSection("pricingEstimator", "Pricing estimator", [

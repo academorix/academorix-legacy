@@ -133,11 +133,20 @@ export const cta = defineSection(
 );
 
 export const prose = defineSection("prose", "Prose", [
+  str("tocLabel", {
+    title: "Contents label",
+    description: "When set, a contents list with this label links to every block with an anchor.",
+  }),
   objList(
     "blocks",
     "proseBlock",
     [
       str("heading"),
+      str("anchor", {
+        description: "In-page anchor for the heading (#anchor); listed in the contents.",
+        regex: { pattern: /^[a-z0-9-]+$/, name: "kebab-case" },
+      }),
+      bool("boxed", { description: "Render the block in a box (a summary or a notice)." }),
       strList("paragraphs", { required: true, multiline: true }),
       strList("bullets"),
     ],

@@ -1,5 +1,6 @@
 /** Home-page sections — mirrors `content/schema/home.ts`. */
 import {
+  bool,
   ctaList,
   defineSection,
   num,
@@ -101,7 +102,34 @@ export const rtlDemo = defineSection("rtlDemo", "RTL demo", [
   strList("points", { required: true }),
 ]);
 
+/**
+ * Logos of academies and clubs that use Academorix. Nothing renders until a logo has an image
+ * and "Permission confirmed" is ticked.
+ */
+export const trustLogos = defineSection("trustLogos", "Trust logos", [
+  objList(
+    "logos",
+    "trustLogo",
+    [
+      str("name", {
+        required: true,
+        description: "The club or academy (also the logo's alt text).",
+      }),
+      typed("logo", "accessibleImage"),
+      str("href", { description: "Optional link to the club's site (https://…)." }),
+      bool("permissionConfirmed", {
+        title: "Permission confirmed",
+        description:
+          "Tick only with the club's written permission to show its name and logo. Unticked logos never render.",
+        initialValue: false,
+      }),
+    ],
+    { preview: { select: { title: "name", subtitle: "href", media: "logo" } } },
+  ),
+]);
+
 export const HOME_SECTIONS = [
+  trustLogos,
   personaHero,
   dayTimeline,
   sportSwitcher,

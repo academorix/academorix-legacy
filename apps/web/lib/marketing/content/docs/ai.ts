@@ -135,7 +135,10 @@ export const AI_PAGES: PageDoc[] = [
             illustrationStep: 7,
             specs: [
               { code: "7.1", text: "Child data minimised: only what a request needs" },
-              { code: "7.2", text: "Hosted and processed in your academy's region" },
+              {
+                code: "7.2",
+                text: "Hosted in the UAE; AI providers listed as sub-processors first",
+              },
               { code: "7.3", text: "Never used to train third-party models" },
               { code: "7.4", text: "Every use recorded in the audit log" },
             ],

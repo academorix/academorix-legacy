@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 import type { AnyDoc, Section } from "@/lib/marketing/content";
 
+import { ABOUT_SECTIONS } from "../about/sections";
 import { AI_SECTIONS } from "../ai/sections";
 import { HOME_SECTIONS } from "../home/sections";
 import { LibraryList } from "../library/list";
@@ -21,6 +22,7 @@ const RENDERERS = {
   ...AI_SECTIONS,
   ...SOLUTION_SECTIONS,
   ...PRICING_SECTIONS,
+  ...ABOUT_SECTIONS,
   libraryList: LibraryList,
 } as Record<Section["_type"], ComponentType<SectionProps<Section>>>;
 

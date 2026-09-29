@@ -1,15 +1,21 @@
 "use client";
 
+import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { motion, useReducedMotion } from "motion/react";
+import Image from "next/image";
+import Link from "next/link";
 
-import type { NavPreview } from "@/lib/marketing/content";
+import type { NavItem, NavPreview } from "@/lib/marketing/content";
 import { sportCard } from "@/lib/marketing/sport-cards";
+import { urlFor } from "@/lib/sanity/image";
 
 import { useSiteCopy } from "../../site/site-copy";
 import { Status } from "../badge";
 import { AthleteScreen, CoachScreen, FamilyScreen } from "../phone";
 import { PlayerCard } from "../player-card";
+import { linkFocus } from "../nav-utils";
+import { PRODUCT_SCREENS } from "./product-screens";
 
 /** A phone screen, cropped to its top half — enough to recognise the persona's home. */
 function MiniPhone({ children }: { children: React.ReactNode }) {
@@ -63,7 +69,7 @@ function OwnerWidget() {
 }
 
 /** The right-rail preview for a hovered persona or sport. Illustrative; hidden from AT (the link says where it goes). */
-export function RailPreview({ preview }: { preview: NavPreview }) {
+export function RailPreview({ preview }: { preview: Exclude<NavPreview, { kind: "screen" }> }) {
   const labels = useSiteCopy().settings.labels.nav;
   if (preview.kind === "sport") {
     const card = sportCard(preview.sport);
@@ -150,5 +156,86 @@ export function MiniEngine() {
         )),
       )}
     </svg>
+  );
+}
+
+/**
+ * A real product screenshot (or, once the owner uploads one, a licensed photo) for the
+ * hovered Solutions item, with its one-line benefit and a "Learn more" link to its page.
+ */
+export function ScreenPreview({
+  preview,
+  item,
+  onNavigate,
+}: {
+  preview: Extract<NavPreview, { kind: "screen" }>;
+  item: NavItem | null;
+  onNavigate: () => void;
+}) {
+  const { learnMore } = useSiteCopy().settings.labels.nav;
+  const screen = PRODUCT_SCREENS[preview.screen];
+  const photo = item?.image?.asset ? item.image : null;
+  return (
+    <div className="flex flex-col gap-3">
+      <div
+        className={cn(
+          "relative isolate aspect-[4/3] w-full overflow-hidden rounded-[6px] bg-night shadow-(--surface-shadow)",
+          !photo && screen.surface === "app" && "flex justify-center pt-4",
+        )}
+      >
+        {photo ? (
+          <Image
+            alt={photo.alt}
+            className="size-full object-cover"
+            height={420}
+            src={urlFor(photo).width(560).height(420).url()}
+            unoptimized
+            width={560}
+          />
+        ) : screen.surface === "app" ? (
+          <>
+            <div
+              aria-hidden
+              className="brand-pattern-lanes dark absolute inset-0 -z-[1] opacity-80"
+            />
+            <Image
+              alt={preview.alt}
+              className="h-auto w-[64%] self-start rounded-t-[14px] shadow-[0_0_0_4px_oklch(0.18_0_0)]"
+              height={screen.height}
+              src={screen.src}
+              unoptimized
+              width={screen.width}
+            />
+          </>
+        ) : (
+          <Image
+            alt={preview.alt}
+            className="size-full object-cover"
+            height={screen.height}
+            src={screen.src}
+            unoptimized
+            width={screen.width}
+          />
+        )}
+      </div>
+      <p className="text-sm leading-snug">{preview.proof}</p>
+      {item ? (
+        <Link
+          className={cn(
+            "group inline-flex items-center gap-1.5 self-start text-sm font-semibold text-link",
+            linkFocus,
+          )}
+          href={item.href}
+          onClick={onNavigate}
+        >
+          {learnMore}
+          <span className="sr-only">: {item.title}</span>
+          <ArrowRight
+            aria-hidden
+            className="size-4 transition-transform duration-(--motion-quick) group-hover:translate-x-0.5 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+          />
+        </Link>
+      ) : null}
+    </div>
   );
 }

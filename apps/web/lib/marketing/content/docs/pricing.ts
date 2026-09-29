@@ -7,6 +7,7 @@
  *
  * Every amount is integer minor units, authored per currency (not FX-converted at runtime).
  */
+import { START_FREE_HREF } from "../../site";
 import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
 /** Minor units per currency, e.g. `p(99_00, 99_00, 29_00)` = AED 99 / SAR 99 / USD 29. */
@@ -85,7 +86,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Basic player cards and reports",
               "In-app notifications",
             ],
-            cta: { label: "Get started free", href: "/demo?plan=free" },
+            cta: { label: "Get started free", href: START_FREE_HREF },
           },
           {
             id: "starter",
@@ -108,7 +109,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Your crest & colours in the apps",
               "Email support",
             ],
-            cta: { label: "Book a demo", href: "/demo?plan=starter" },
+            cta: { label: "Get started", href: "console:/sign-up?plan=starter" },
           },
           {
             id: "pro",
@@ -132,7 +133,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Footbar & wearables add-on",
               "Email & chat support",
             ],
-            cta: { label: "Book a demo", href: "/demo?plan=pro" },
+            cta: { label: "Get started", href: "console:/sign-up?plan=pro" },
             featured: true,
             badge: "Recommended",
           },
@@ -192,7 +193,11 @@ export const PRICING_PAGES: PageDoc[] = [
           "Monthly plans cancel any time",
           "Free for families to use",
         ],
-        note: "Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia). Card processing fees charged by the payment provider apply on top of the Academorix payment fee.",
+        note: "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.",
+        freeBand: {
+          title: "Just starting?",
+          body: "Free for up to 5 athletes and 1 branch.",
+        },
       },
       {
         _type: "pricingEstimator",
@@ -341,7 +346,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia).",
+            a: "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable.",
           },
           {
             q: "Is there a setup fee?",
@@ -354,8 +359,8 @@ export const PRICING_PAGES: PageDoc[] = [
         _key: "cta",
         title: "Get a price for your academy",
         body: "Start free, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.",
-        primary: { label: "Book a demo", href: "/demo" },
-        secondary: { label: "Compare plans", href: "#compare" },
+        primary: { label: "Start free", href: START_FREE_HREF },
+        secondary: { label: "Book a demo", href: "/demo" },
       },
     ],
   },

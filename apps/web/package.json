@@ -14,7 +14,7 @@
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "build:cf": "opennextjs-cloudflare build",
     "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "test": "node --test scripts/content-boundary.test.mjs"
+    "test": "node --test scripts/content-boundary.test.mjs scripts/og-coverage.test.mjs scripts/arabic-shape.test.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

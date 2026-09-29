@@ -35,6 +35,7 @@ import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
 import { PhoneCarousel } from "../phone-carousel";
 import { Pictogram } from "../pictogram";
 import { PlanFromPrice } from "../preferences/plan-price";
+import { FreeBand } from "../pricing/free-band";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import { StoreBadges } from "../store-badges";
@@ -311,32 +312,77 @@ function CtaBand({ section }: SectionProps<CtaSection>) {
 }
 
 function Prose({ section }: SectionProps<ProseSection>) {
+  // Block headings sit under the section title when there is one, else directly under the h1.
+  const Heading = section.title ? "h3" : "h2";
+  const toc = section.tocLabel
+    ? section.blocks.filter((b): b is typeof b & { anchor: string; heading: string } =>
+        Boolean(b.anchor && b.heading),
+      )
+    : [];
   return (
     <SectionShell section={section}>
-      <div className="flex max-w-3xl flex-col gap-10">
-        {section.blocks.map((b, i) => (
-          <div key={b.heading ?? i} className="flex flex-col gap-3">
-            {b.heading ? <h3 className="type-h2">{b.heading}</h3> : null}
-            {b.paragraphs.map((p) => (
-              <p key={p} className="type-body max-w-[72ch] text-muted">
-                {p}
-              </p>
-            ))}
-            {b.bullets?.length ? (
-              <ul className="flex flex-col gap-2 text-muted">
-                {b.bullets.map((x) => (
-                  <li key={x} className="flex gap-2">
-                    <span
-                      aria-hidden
-                      className="mt-2.5 h-1 w-2.5 shrink-0 bg-mark [transform:skewX(var(--lean))]"
-                    />
-                    {x}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ))}
+      <div
+        className={cn(
+          "flex flex-col gap-10",
+          toc.length ? "lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-12" : "",
+        )}
+      >
+        {toc.length ? (
+          <nav
+            aria-label={section.tocLabel}
+            className={cn(
+              cardCls,
+              "p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto",
+            )}
+          >
+            <p className="type-caption mb-3 font-semibold text-foreground">{section.tocLabel}</p>
+            <ol className="flex flex-col gap-2 text-sm">
+              {toc.map((b) => (
+                <li key={b.anchor}>
+                  <a
+                    className="text-muted underline-offset-4 hover:text-foreground hover:underline"
+                    href={`#${b.anchor}`}
+                  >
+                    {b.heading}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+        <div className="flex max-w-3xl min-w-0 flex-col gap-10">
+          {section.blocks.map((b, i) => (
+            <div
+              key={b.anchor ?? b.heading ?? i}
+              className={cn(
+                "flex flex-col gap-3",
+                b.anchor ? "scroll-mt-24" : "",
+                b.boxed ? cn(cardCls, "border-s-4 border-s-mark p-6") : "",
+              )}
+              id={b.anchor}
+            >
+              {b.heading ? <Heading className="type-h2">{b.heading}</Heading> : null}
+              {b.paragraphs.map((p) => (
+                <p key={p} className="type-body max-w-[72ch] text-muted">
+                  {p}
+                </p>
+              ))}
+              {b.bullets?.length ? (
+                <ul className="flex flex-col gap-2 text-muted">
+                  {b.bullets.map((x) => (
+                    <li key={x} className="flex gap-2">
+                      <span
+                        aria-hidden
+                        className="mt-2.5 h-1 w-2.5 shrink-0 bg-mark [transform:skewX(var(--lean))]"
+                      />
+                      {x}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ))}
+        </div>
       </div>
     </SectionShell>
   );
@@ -577,10 +623,18 @@ function Testimonials({ section }: SectionProps<TestimonialsSection>) {
 
 /** Plan summaries from the pricing document (`site.plans`, loaded through the loader). */
 function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
+  // The paid plans in one row (the recommended one highlighted); the free plan as a band below.
+  const free = site.freeBand ? site.plans.find((p) => p.freeForever) : undefined;
+  const cards = free ? site.plans.filter((p) => p !== free) : site.plans;
   return (
     <SectionShell section={section}>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {site.plans.map((p) => (
+      <ul
+        className={cn(
+          "grid gap-4 sm:grid-cols-2",
+          cards.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5",
+        )}
+      >
+        {cards.map((p) => (
           <li
             key={p.id}
             className={cn(
@@ -600,6 +654,14 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
           </li>
         ))}
       </ul>
+      {free && site.freeBand ? (
+        <FreeBand
+          band={site.freeBand}
+          className="mt-4"
+          cta={free.cta}
+          ctaLabelSuffix={fill(site.settings.labels.pricing.planCta, { plan: free.name })}
+        />
+      ) : null}
       <p className="mt-8">
         <Link className={textLinkCls} href={section.link.href}>
           {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />

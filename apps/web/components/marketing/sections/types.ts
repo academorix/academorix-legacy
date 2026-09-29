@@ -1,7 +1,14 @@
 import type { ComponentType } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
-import type { AnyDoc, PriceTable, Section, SiteSettingsDoc } from "@/lib/marketing/content";
+import type {
+  AnyDoc,
+  FreeBand,
+  LinkRef,
+  PriceTable,
+  Section,
+  SiteSettingsDoc,
+} from "@/lib/marketing/content";
 
 /** A plan as other pages summarise it (home / core `pricingTeaser`), from the pricing document. */
 export interface PlanSummary {
@@ -16,6 +23,7 @@ export interface PlanSummary {
   fromPrice?: PriceTable | null;
   limits: string;
   featured?: boolean;
+  cta: LinkRef;
 }
 
 /** Page-independent content every section may need, loaded once per page on the server. */
@@ -24,6 +32,8 @@ export interface SiteContext {
   settings: SiteSettingsDoc;
   /** Plans from the pricing document (only loaded when the page has a `pricingTeaser`). */
   plans: readonly PlanSummary[];
+  /** The pricing document's free-plan band, when it has one (the teaser shows it too). */
+  freeBand: FreeBand | null;
   /** Sport registry key → the sport document's title in this locale. */
   sportNames: Readonly<Record<string, string>>;
 }

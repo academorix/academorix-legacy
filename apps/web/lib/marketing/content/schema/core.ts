@@ -134,9 +134,22 @@ export interface CtaSection extends SectionBase {
   secondary?: Cta;
 }
 
+/** One block of running text. Paragraphs render first, then the bullets. */
+export interface ProseBlock {
+  heading?: string;
+  /** In-page anchor for the heading (`#anchor`); a block with one is listed in the contents. */
+  anchor?: string;
+  /** Render the block in a box (a summary or a notice). */
+  boxed?: boolean;
+  paragraphs: string[];
+  bullets?: string[];
+}
+
 export interface ProseSection extends SectionBase {
   _type: "prose";
-  blocks: { heading?: string; paragraphs: string[]; bullets?: string[] }[];
+  /** When set, a contents list (this label) links to every block that has an `anchor`. */
+  tocLabel?: string;
+  blocks: ProseBlock[];
 }
 
 export interface LinkGridSection extends SectionBase {

@@ -12,11 +12,12 @@ import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
 import { CurrencyHint } from "./preferences/currency-hint";
+import { FreeBand } from "./pricing/free-band";
 import { BillingSwitch, usePricingState } from "./pricing/controls";
 import { LIMIT_KEYS, limitLine } from "./pricing/plan-limits";
 import { billed, monthsSaved, priceIn, type Billing } from "./pricing/pricing-math";
 
-type Props = Pick<PricingPlansSection, "plans" | "regions" | "assurances" | "note">;
+type Props = Pick<PricingPlansSection, "plans" | "regions" | "assurances" | "note" | "freeBand">;
 
 /**
  * Billing switch and the display-currency hint (the currency itself is picked in the footer).
@@ -57,7 +58,7 @@ function PlanCard({
   const headingId = `plan-${plan.id}`;
   const t = useSiteCopy().settings.labels.pricing;
   const priceCls =
-    "font-display text-[44px] leading-[0.9] font-black tabular-nums xl:text-[34px] 2xl:text-[40px]";
+    "font-display text-[44px] leading-[0.9] font-black tabular-nums xl:text-[38px] 2xl:text-[42px]";
   return (
     <li
       aria-labelledby={headingId}
@@ -74,8 +75,8 @@ function PlanCard({
         </h2>
         {plan.featured && plan.badge ? <Badge tone="new">{plan.badge}</Badge> : null}
       </div>
-      {/* Three lines reserved at five columns, so the prices line up across the cards. */}
-      <p className="type-body text-muted xl:min-h-[3lh]">{plan.forWho}</p>
+      {/* Two lines reserved at four columns, so the prices line up across the cards. */}
+      <p className="type-body text-muted xl:min-h-[2lh]">{plan.forWho}</p>
       <div className="min-h-[92px]">
         {plan.freeForever ? (
           <>
@@ -141,10 +142,13 @@ function PlanCard({
 }
 
 /** The plan cards, reading the shared billing/currency selection. */
-export function PricingCards({ plans, regions, assurances, note }: Props) {
+export function PricingCards({ plans, regions, assurances, note, freeBand }: Props) {
   const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
   const { region } = s;
+  // With a free band, the free-forever plan leaves the row of cards and becomes the band.
+  const free = freeBand ? plans.find((p) => p.freeForever) : undefined;
+  const cards = free ? plans.filter((p) => p !== free) : plans;
   return (
     <div className="flex flex-col gap-8">
       <p className="sr-only" role="status">
@@ -153,11 +157,23 @@ export function PricingCards({ plans, regions, assurances, note }: Props) {
           region: region?.label ?? s.currency,
         })}
       </p>
-      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:items-stretch xl:grid-cols-5">
-        {plans.map((plan) => (
+      <ul
+        className={cn(
+          "grid gap-4 md:grid-cols-2 lg:items-stretch",
+          cards.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-5",
+        )}
+      >
+        {cards.map((plan) => (
           <PlanCard key={plan.id} billing={s.billing} currency={s.currency} plan={plan} />
         ))}
       </ul>
+      {free && freeBand ? (
+        <FreeBand
+          band={freeBand}
+          cta={free.cta}
+          ctaLabelSuffix={fill(t.planCta, { plan: free.name })}
+        />
+      ) : null}
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         {assurances?.length ? (
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

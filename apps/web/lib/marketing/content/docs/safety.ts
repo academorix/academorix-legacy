@@ -451,7 +451,7 @@ const SAFETY: PageDoc = {
       eyebrow: "Data protection",
       title: "Less data, kept closer, never sold",
       titleMark: "never sold",
-      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It stays in-region, it never feeds analytics, and families can take it or erase it.",
+      lede: "A child's record holds what the academy needs to run a session safely, and nothing it doesn't. It's hosted in the UAE, it never feeds analytics, and families can take it or erase it.",
       record: [
         { field: "First name", kept: true },
         { field: "Age group", kept: true },
@@ -470,8 +470,8 @@ const SAFETY: PageDoc = {
         },
         {
           icon: "pin",
-          title: "Hosted in-region",
-          body: "Academy data is hosted in the customer's region. The exact region is confirmed in each contract.",
+          title: "Hosted in the UAE",
+          body: "Academy data is hosted in the United Arab Emirates, and we tell academies before it moves.",
         },
         {
           icon: "eyeOff",
@@ -520,7 +520,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "In the academy's region. The hosting region is confirmed in each academy's contract, and child data is never sent to analytics tools.",
+          a: "In the United Arab Emirates, in the Amazon Web Services me-central-1 region. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",
@@ -548,7 +548,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security, in-region hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
+      "How Academorix protects academy and family data: security, UAE hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
   },
   sections: [
     {
@@ -558,7 +558,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust center",
       title: "How we look after your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow.",
+      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow. Academorix is a brand of Figentra Technologies FZ-LLC.",
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "primary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },
@@ -593,7 +593,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically, in-region, and restores are rehearsed rather than assumed.",
+          body: "Data is backed up automatically, in the UAE, and restores are rehearsed rather than assumed.",
         },
         {
           icon: "persons",
@@ -613,14 +613,14 @@ const TRUST: PageDoc = {
       anchor: "residency",
       tone: "muted",
       eyebrow: "Data residency",
-      title: "Your data stays in your region",
-      titleMark: "in your region",
-      lede: "Academy records, files and backups are hosted in the customer's region. We confirm the exact hosting region in each customer contract.",
+      title: "Your data is hosted in the UAE",
+      titleMark: "in the UAE",
+      lede: "Academy records, files and backups are hosted in the United Arab Emirates, in the Amazon Web Services me-central-1 region. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
           icon: "globe",
-          title: "Region confirmed per contract",
+          title: "No silent moves",
           body: "We don't move a customer's data to another region without telling them first.",
         },
         {
@@ -629,7 +629,7 @@ const TRUST: PageDoc = {
           body: "Product analytics receive opaque ids only. Children's names, photos and medical notes never leave the product.",
         },
       ],
-      note: "Support tooling may process limited staff contact details outside the region. This will be listed with our sub-processors.",
+      note: "Some sub-processors, such as email delivery and analytics, process limited data outside the hosting region. They're listed below.",
     },
     {
       _type: "subProcessors",
@@ -638,19 +638,77 @@ const TRUST: PageDoc = {
       eyebrow: "Sub-processors",
       title: "Who helps us run the service",
       titleMark: "helps us",
-      lede: "The full list of named sub-processors will be published here before general availability. Until then, these are the categories we expect to use.",
+      lede: 'The providers we use or plan to use. Entries marked "To be confirmed" are not final; we\'ll publish the confirmed list before general availability.',
       columns: ["Purpose", "Data involved", "Region", "Vendor"],
       rows: [
-        { purpose: "Cloud hosting", data: "All academy data", region: "Customer's region" },
         {
-          purpose: "Email and SMS delivery",
-          data: "Guardian contact details, message text",
-          region: "To be confirmed",
+          purpose: "Application hosting and deployment",
+          data: "All academy data",
+          region: "UAE",
+          vendor: "Encore Cloud",
         },
-        { purpose: "Payments", data: "Guardian billing details", region: "To be confirmed" },
-        { purpose: "Customer support", data: "Staff contact details", region: "To be confirmed" },
+        {
+          purpose: "Cloud infrastructure, databases and backups",
+          data: "All academy data",
+          region: "UAE (me-central-1)",
+          vendor: "Amazon Web Services",
+        },
+        {
+          purpose: "Payments",
+          data: "Guardian billing details, academy payout details",
+          region: "To be confirmed",
+          vendor: "Stripe",
+        },
+        {
+          purpose: "Email delivery",
+          data: "Recipient email address, message content",
+          region: "To be confirmed",
+          vendor: "Resend",
+        },
+        {
+          purpose: "Push notifications",
+          data: "Device push token, notification text",
+          region: "To be confirmed",
+          vendor: "Expo",
+        },
+        {
+          purpose: "Product analytics (with consent)",
+          data: "Opaque ids and usage events, never children's personal data",
+          region: "EU",
+          vendor: "PostHog",
+        },
+        {
+          purpose: "Wearables (optional, with guardian consent)",
+          data: "Training sessions from the athlete's device",
+          region: "To be confirmed",
+          vendor: "Footbar",
+        },
+        {
+          purpose: "Status page",
+          data: "Email address, if you subscribe to updates",
+          region: "To be confirmed",
+          vendor: "Better Stack",
+        },
+        {
+          purpose: "Website hosting and delivery",
+          data: "Website traffic, no academy data",
+          region: "Global network",
+          vendor: "Cloudflare",
+        },
+        {
+          purpose: "Website content",
+          data: "No academy data",
+          region: "To be confirmed",
+          vendor: "Sanity",
+        },
+        {
+          purpose: "Website analytics (with consent)",
+          data: "Website usage, no academy data",
+          region: "To be confirmed",
+          vendor: "Google Analytics 4",
+        },
       ],
-      status: "To be published",
+      status: "To be confirmed",
       note: "We'll notify customers before adding or replacing a sub-processor.",
     },
     {

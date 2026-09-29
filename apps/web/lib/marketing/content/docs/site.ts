@@ -22,7 +22,9 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
     tagline:
       "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.",
     motto: "Train · Learn · Compete · Belong",
-    copyright: "© {year} Academorix. All rights reserved.",
+    copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
+    legalNotice:
+      "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Al Hulaila Industrial Zone-FZ, Ras Al Khaimah, United Arab Emirates.",
   },
   chrome: {
     skipToContent: "Skip to content",
@@ -54,7 +56,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   notices: {
     pendingTitle: "Translation pending",
     pendingBody: "Parts of this page are still in English.",
-    legalDraftTitle: "Draft translation",
+    legalDraftTitle: "Pending legal review",
     legalDraftBody: "The English version of this document prevails.",
   },
   consent: {
@@ -423,8 +425,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         "Illustration: {child}'s training moves through {stages}; a card confirms {child} was collected by {by} at {time}, {method}.",
       collected: "{child} is collected",
       residencyDiagram:
-        "Diagram: inside the customer's region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.",
-      customersRegion: "Customer's region",
+        "Diagram: inside the UAE hosting region sit {stores}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.",
+      customersRegion: "Hosting region: UAE",
       noPersonalData: "No names, photos or medical notes",
       livePickup: "Live pickup",
       pickedUpBy: "By {by} at {time}",
@@ -442,6 +444,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       },
       liveCard: "live card",
       plannedCard: "planned card",
+      learnMore: "Learn more",
     },
     library: {
       backTo: "Back to {hub}",
@@ -478,4 +481,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       opensInNewTab: "(opens in a new tab)",
     },
   },
+  // Careers is hidden until there are roles to list (owner decision, 2026-09-29).
+  careersVisible: false,
 };

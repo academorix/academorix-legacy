@@ -107,6 +107,7 @@ export function MarketingFooter({
           <ThemeToggle />
         </div>
       </div>
+      <p className="type-caption mx-auto mt-4 max-w-7xl text-muted">{footer.legalNotice}</p>
     </footer>
   );
 }

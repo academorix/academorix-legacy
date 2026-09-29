@@ -71,6 +71,7 @@ function Plans({ section }: SectionProps<PricingPlansSection>) {
         </div>
         <PricingCards
           assurances={section.assurances}
+          freeBand={section.freeBand}
           note={section.note}
           plans={section.plans}
           regions={section.regions}

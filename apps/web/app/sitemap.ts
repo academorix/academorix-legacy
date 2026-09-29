@@ -5,6 +5,9 @@ import {
   COLLECTIONS,
   getAll,
   getLibrary,
+  getSiteSettings,
+  hiddenPaths,
+  isHiddenPath,
   libraryPath,
   pathOf,
   type LibraryDoc,
@@ -19,15 +22,18 @@ import { absoluteUrl } from "@/lib/marketing/site";
  * translations are drafts (English prevails) and carry `noindex`.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [pages, sports, solutions, resources, legal] = await Promise.all([
+  const [pages, sports, solutions, resources, legal, settings] = await Promise.all([
     getAll("page"),
     getAll("sport"),
     getAll("solution"),
     getAll("resource"),
     getAll("legal"),
+    getSiteSettings(),
   ]);
+  // Pages switched off in siteSettings (Careers while `careersVisible` is false) are left out.
+  const hidden = hiddenPaths(settings);
   const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter(
-    (d) => !d.seo.noIndex,
+    (d) => !d.seo.noIndex && !isHiddenPath(pathOf(d), hidden),
   );
   // Resource-library documents with their own page (the changelog is one timeline page).
   const library: LibraryDoc[] = [];

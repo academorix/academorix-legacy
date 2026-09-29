@@ -145,7 +145,7 @@ export async function getAll<T extends DocType>(
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<DocTypeMap[T][]> {
   const en = await getAllEn(type);
-  if (locale === DEFAULT_LOCALE) return en;
+  if (locale === DEFAULT_LOCALE) return en.map((doc) => localizeHrefs(doc, locale));
   const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
     query: DOCS_BY_TYPE_QUERY,
     params: { type, language: locale },
@@ -162,7 +162,10 @@ export async function getPage<T extends DocType>(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
 ): Promise<DocTypeMap[T] | null> {
-  if (locale === DEFAULT_LOCALE) return getPageEn(type, slug);
+  if (locale === DEFAULT_LOCALE) {
+    const doc = await getPageEn(type, slug);
+    return doc ? localizeHrefs(doc, locale) : null;
+  }
   const [res, en] = await Promise.all([
     sanityFetch<DOC_BY_SLUG_QUERY_RESULT>({
       query: DOC_BY_SLUG_QUERY,
@@ -184,14 +187,59 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
       params: { language },
       tags: ["sanity:navigation"],
     });
-  const en = await fetchNav(DEFAULT_LOCALE);
+  const [en, settings] = await Promise.all([fetchNav(DEFAULT_LOCALE), getSiteSettings(locale)]);
   if (!en) fallback("navigation", "Sanity unavailable or no document");
-  const base = en ? toNavigation(en) : LOCAL_NAVIGATION;
-  if (locale === DEFAULT_LOCALE) return base;
+  const base = en ? withDefaultCtas(toNavigation(en), LOCAL_NAVIGATION) : LOCAL_NAVIGATION;
+  const hidden = hiddenPaths(settings);
+  if (locale === DEFAULT_LOCALE) return withoutPaths(localizeHrefs(base, locale), hidden);
   const own = await fetchNav(locale);
-  if (own) return localizeHrefs(toNavigation(own), locale);
+  if (own)
+    return withoutPaths(
+      localizeHrefs(
+        withDefaultCtas(toNavigation(own), arabicNavigation(LOCAL_NAVIGATION).value),
+        locale,
+      ),
+      hidden,
+    );
   fallback(`navigation:${locale}`, "no document in the locale");
-  return localizeHrefs(locale === "ar" ? arabicNavigation(base).value : base, locale);
+  return withoutPaths(
+    localizeHrefs(locale === "ar" ? arabicNavigation(base).value : base, locale),
+    hidden,
+  );
+}
+
+/** Header actions the dataset does not have yet (added to the model before an import) come from the snapshot. */
+function withDefaultCtas(nav: NavigationDoc, defaults: NavigationDoc): NavigationDoc {
+  return { ...nav, ctas: { ...defaults.ctas, ...nav.ctas } };
+}
+
+/**
+ * Pages switched off in `siteSettings` (today: Careers, while `careersVisible` is false). Their
+ * links leave the menus and the footer, the sitemap skips them and the route redirects.
+ */
+export function hiddenPaths(settings: Pick<SiteSettingsDoc, "careersVisible">): string[] {
+  return settings.careersVisible ? [] : ["/careers"];
+}
+
+/** True when `href` (in any locale) is one of `paths`. */
+export function isHiddenPath(href: string, paths: readonly string[]): boolean {
+  const path = href.replace(/^\/ar(?=\/|$)/, "").split(/[?#]/)[0] || "/";
+  return paths.includes(path);
+}
+
+function withoutPaths(nav: NavigationDoc, paths: readonly string[]): NavigationDoc {
+  if (!paths.length) return nav;
+  const keep = <I extends { href: string }>(items: I[]) =>
+    items.filter((i) => !isHiddenPath(i.href, paths));
+  return {
+    ...nav,
+    menus: nav.menus.map((m) => ({
+      ...m,
+      groups: m.groups?.map((g) => ({ ...g, items: keep(g.items) })),
+    })),
+    footer: nav.footer.map((c) => ({ ...c, items: keep(c.items) })),
+    footerLinks: keep(nav.footerLinks),
+  };
 }
 
 type Plain = Record<string, unknown>;

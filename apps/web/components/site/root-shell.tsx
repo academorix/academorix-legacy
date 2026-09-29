@@ -34,7 +34,12 @@ export async function RootShell({ locale, children }: { locale: Locale; children
       dir={meta.dir}
       lang={meta.htmlLang}
     >
-      <body className="min-h-screen bg-background text-foreground antialiased">
+      {/* Browser extensions (Grammarly and similar) add attributes to <body> before React
+          hydrates; this only silences attribute mismatches on this one element. */}
+      <body
+        className="min-h-screen bg-background text-foreground antialiased"
+        suppressHydrationWarning
+      >
         <SiteCopyProvider value={{ locale, settings }}>
           <Providers>
             <div className="flex min-h-screen flex-col overflow-x-clip">

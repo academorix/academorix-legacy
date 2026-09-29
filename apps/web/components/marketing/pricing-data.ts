@@ -1,5 +1,5 @@
 import type { Locale } from "@/lib/i18n/locale";
-import { getPage, type PricingPlansSection } from "@/lib/marketing/content";
+import { getPage, type FreeBand, type PricingPlansSection } from "@/lib/marketing/content";
 
 import type { PlanSummary } from "./sections/types";
 
@@ -9,11 +9,13 @@ import type { PlanSummary } from "./sections/types";
  * Studio updates every teaser. Amounts are per-currency tables in integer minor units; the
  * teaser shows the visitor's display currency (`preferences/plan-price`).
  */
-export async function getPlanSummaries(locale: Locale): Promise<PlanSummary[]> {
+export async function getPlanSummaries(
+  locale: Locale,
+): Promise<{ plans: PlanSummary[]; freeBand: FreeBand | null }> {
   const pricing = await getPage("page", "pricing", locale);
   const plans = pricing?.sections.find((s): s is PricingPlansSection => s._type === "pricingPlans");
-  if (!plans) return [];
-  return plans.plans.map((p) => ({
+  if (!plans) return { plans: [], freeBand: null };
+  const summaries = plans.plans.map((p) => ({
     id: p.id,
     name: p.name,
     forWho: p.forWho,
@@ -22,5 +24,7 @@ export async function getPlanSummaries(locale: Locale): Promise<PlanSummary[]> {
     fromPrice: p.fromPrice ?? null,
     limits: p.limits,
     featured: p.featured,
+    cta: p.cta,
   }));
+  return { plans: summaries, freeBand: plans.freeBand ?? null };
 }

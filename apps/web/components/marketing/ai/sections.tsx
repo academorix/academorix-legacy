@@ -1,41 +1,31 @@
 /**
- * `_type → component` map for Academorix Intelligence (AI, coming soon). Server components;
- * animation and interactive mockups live in client islands beside this file.
+ * `_type → component` map for the Academorix Engine (AI, coming soon). Server components; the
+ * scroll-driven engine and the waitlist form are client islands beside this file.
  */
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
-import type { ComponentType, ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import type {
   AiEngineSection,
-  AiPrinciplesSection,
   AiSection,
   AiTeaserSection,
   AiWaitlistSection,
-  AssistantKey,
-  AssistantShowcaseSection,
   SectionBase,
 } from "@/lib/marketing/content";
+import { LOCALE_META } from "@/lib/i18n/locale";
 
 import { Badge } from "../badge";
+import { CtaLink } from "../cta-link";
 import { Display, Eyebrow } from "../display";
 import { Icon } from "../icon";
-import { MarkedTitle, SectionShell, cardCls, textLinkCls } from "../sections/shell";
+import { JsonLd } from "../json-ld";
+import { MarkedTitle, TONE, cardCls, textLinkCls } from "../sections/shell";
 import type { SectionProps, SectionRenderers } from "../sections/types";
-import { EngineDiagram } from "./engine-diagram";
-import { AthleteMockup } from "./mockups/athlete";
-import { CoachMockup } from "./mockups/coach";
-import { OwnerMockup } from "./mockups/owner";
-import { ParentMockup } from "./mockups/parent";
-import { VideoMockup } from "./mockups/video";
+import { SportPattern } from "../sport-pattern";
+import { EngineSection } from "./engine-section";
 import { WaitlistForm } from "./waitlist-form";
-
-const TONE = {
-  default: "",
-  muted: "bg-surface-secondary/60",
-  night: "dark bg-background text-foreground",
-} as const;
 
 /** Section frame for sections that lay out their own header (two-column layouts). */
 function Frame({
@@ -63,101 +53,124 @@ function Frame({
   );
 }
 
+/** The whole `/ai` body: hero, the eight-phase engine, and the "data out" cards. */
 function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
-  return (
-    <SectionShell section={section}>
-      <EngineDiagram labels={site.settings.labels.common} section={section} />
-    </SectionShell>
-  );
-}
-
-const MOCKUPS: Record<AssistantKey, ComponentType> = {
-  coach: CoachMockup,
-  owner: OwnerMockup,
-  athlete: AthleteMockup,
-  parent: ParentMockup,
-  video: VideoMockup,
-};
-
-function AssistantShowcase({ section, site }: SectionProps<AssistantShowcaseSection>) {
   const id = section.anchor ?? section._key;
-  const Mockup = MOCKUPS[section.assistant];
-  const mockupFirst = section.mockupSide === "start";
+  const rtl = LOCALE_META[site.locale].dir === "rtl";
+  const heading = (text: string, mark: string | undefined, hid: string) => (
+    <Display id={hid}>
+      <MarkedTitle mark={mark} title={text} />
+    </Display>
+  );
   return (
-    <Frame section={section}>
-      <div className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className={cn("flex flex-col gap-6", mockupFirst && "lg:order-2")}>
-          <header className="flex flex-col gap-3">
-            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <p className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">{section.name}</span>
-              <span className="text-muted">· {section.audience}</span>
-              <Badge>{section.badge}</Badge>
-            </p>
-            <Display id={`${id}-heading`}>
-              <MarkedTitle mark={section.titleMark} title={section.title ?? section.name} />
-            </Display>
-            <p className="type-body-lg max-w-[60ch] text-muted">{section.summary}</p>
+    <div className={cn(TONE[section.tone ?? "default"])}>
+      {/* Hero */}
+      <section
+        aria-labelledby={`${id}-heading`}
+        className="relative overflow-hidden px-4 pt-14 pb-16 sm:px-6 md:pt-24 md:pb-24 lg:px-10"
+        id={id}
+      >
+        <SportPattern className="absolute inset-0 size-full text-foreground/[0.06]" kind="grid" />
+        <div className="relative mx-auto flex max-w-5xl flex-col items-start gap-7">
+          <p className="inline-flex items-center gap-2 rounded-(--radius) border border-separator px-2.5 py-1 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
+            <span aria-hidden className="size-1.5 rounded-full bg-volt" />
+            {section.specBadge}
+          </p>
+          <Display as="h1" id={`${id}-heading`} size="xl">
+            <MarkedTitle mark={section.titleMark} title={section.title} />
+          </Display>
+          {section.lede ? (
+            <p className="type-body-lg max-w-[62ch] text-muted">{section.lede}</p>
+          ) : null}
+          {section.ctas.length ? (
+            <div className="flex flex-wrap gap-3">
+              {section.ctas.map((c) => (
+                <CtaLink
+                  key={c.href + c.label}
+                  href={c.href}
+                  size="lg"
+                  variant={c.variant ?? "primary"}
+                >
+                  {c.label}
+                </CtaLink>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Engine */}
+      <section
+        aria-labelledby={`${section.engineAnchor}-heading`}
+        className="scroll-mt-20 border-t border-separator px-4 py-16 sm:px-6 md:py-[72px] lg:px-10"
+        id={section.engineAnchor}
+      >
+        <div className="mx-auto max-w-7xl">
+          <header className="mb-10 flex max-w-3xl flex-col gap-3 md:mb-12">
+            <Eyebrow>{section.engineEyebrow}</Eyebrow>
+            {heading(
+              section.engineTitle,
+              section.engineTitleMark,
+              `${section.engineAnchor}-heading`,
+            )}
+            {section.engineLede ? (
+              <p className="type-body-lg max-w-[72ch] text-muted">{section.engineLede}</p>
+            ) : null}
           </header>
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {section.capabilities.map((c) => (
-              <li key={c.title} className="flex gap-3">
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
-                  <Icon className="size-4" name={c.icon} />
-                </span>
-                <div className="flex flex-col gap-0.5">
-                  <h3 className="font-semibold">{c.title}</h3>
-                  <p className="text-sm text-muted">{c.body}</p>
+          <EngineSection rtl={rtl} section={section} />
+        </div>
+      </section>
+
+      {/* Data out */}
+      <section
+        aria-labelledby={`${section.outputsAnchor}-heading`}
+        className="scroll-mt-20 border-t border-separator px-4 py-16 sm:px-6 md:py-[72px] lg:px-10"
+        id={section.outputsAnchor}
+      >
+        <div className="mx-auto max-w-7xl">
+          <header className="mb-10 flex max-w-3xl flex-col gap-3 md:mb-12">
+            <Eyebrow>{section.outputsEyebrow}</Eyebrow>
+            {heading(
+              section.outputsTitle,
+              section.outputsTitleMark,
+              `${section.outputsAnchor}-heading`,
+            )}
+            {section.outputsLede ? (
+              <p className="type-body-lg max-w-[72ch] text-muted">{section.outputsLede}</p>
+            ) : null}
+          </header>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {section.outputs.map((o) => (
+              <li key={o.title} className={cn(cardCls, "flex flex-col gap-3 p-6")}>
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex size-10 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
+                    <Icon className="size-5" name={o.icon} />
+                  </span>
+                  <Badge>{o.badge}</Badge>
                 </div>
+                <h3 className="type-h3">{o.title}</h3>
+                <p className="text-sm text-muted">{o.body}</p>
               </li>
             ))}
           </ul>
-          {section.guardrails?.length ? (
-            <ul
-              aria-label={site.settings.labels.common.guardrails}
-              className="flex flex-col gap-2 border-t border-separator pt-4"
-            >
-              {section.guardrails.map((g) => (
-                <li key={g} className="flex items-start gap-2 text-sm">
-                  <Icon className="mt-0.5 size-4 shrink-0 text-mark" name="shield" />
-                  {g}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <p className="type-caption mt-6 text-muted">{section.note}</p>
         </div>
-        <figure className={cn("flex flex-col gap-3", mockupFirst && "lg:order-1")}>
-          <Mockup />
-          <figcaption className="type-caption text-muted">{section.caption}</figcaption>
-        </figure>
-      </div>
-    </Frame>
-  );
-}
+      </section>
 
-function AiPrinciples({ section }: SectionProps<AiPrinciplesSection>) {
-  return (
-    <SectionShell section={section}>
-      <ol className="grid gap-px overflow-hidden rounded-[6px] bg-separator sm:grid-cols-2 lg:grid-cols-3">
-        {section.items.map((p, i) => (
-          <li key={p.title} className="flex flex-col gap-3 bg-background p-6">
-            <div className="flex items-center justify-between">
-              <span className="flex size-10 items-center justify-center rounded-(--radius) bg-surface text-mark">
-                <Icon className="size-5" name={p.icon} />
-              </span>
-              <span
-                aria-hidden
-                className="font-display text-3xl font-black text-muted/50 italic tabular-nums"
-              >
-                {String(i + 1).padStart(2, "0")}
-              </span>
-            </div>
-            <h3 className="type-h3">{p.title}</h3>
-            <p className="text-sm text-muted">{p.body}</p>
-          </li>
-        ))}
-      </ol>
-    </SectionShell>
+      {section.faqs.length ? (
+        <JsonLd
+          data={{
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: section.faqs.map((i) => ({
+              "@type": "Question",
+              name: i.q,
+              acceptedAnswer: { "@type": "Answer", text: i.a },
+            })),
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -243,8 +256,6 @@ function AiTeaser({ section }: SectionProps<AiTeaserSection>) {
 
 export const AI_SECTIONS: SectionRenderers<AiSection> = {
   aiEngine: AiEngine,
-  assistantShowcase: AssistantShowcase,
-  aiPrinciples: AiPrinciples,
   aiWaitlist: AiWaitlist,
   aiTeaser: AiTeaser,
 };

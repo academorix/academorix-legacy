@@ -3,6 +3,15 @@ const nextConfig = {
   agentRules: false,
   // tests/e2e builds into its own dir so it never collides with a running `next dev`.
   ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  // System status lives on Better Stack (STATUS_URL in lib/marketing/site.ts). The old
+  // "coming soon" hub redirects there in both locales.
+  async redirects() {
+    const status = "https://status.academorix.com";
+    return [
+      { source: "/resources/status", destination: status, permanent: true },
+      { source: "/ar/resources/status", destination: status, permanent: true },
+    ];
+  },
   transpilePackages: [
     "@academorix/api",
     "@academorix/domain",

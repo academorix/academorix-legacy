@@ -1,37 +1,57 @@
 /**
- * Arabic (resources): English text → Arabic draft. Generated from the translation worksheet; edit
- * freely — the seed (`pnpm --filter @academorix/studio seed`) checks every entry is used and
- * every English string has one. See `./index.ts` for the voice and the rules.
+ * Arabic (resources hubs): English text → Arabic draft. The library documents themselves
+ * (posts, templates, help articles…) are translated as whole documents in
+ * `../library/*`, not here. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  "Blog is on its way": "المدوّنة في الطريق",
-  "Practical writing for academy owners and head coaches — how busy academies plan a term, cut the Saturday-morning message storm and keep families paying on time.":
-    "كتابات عملية لمالكي الأكاديميات والمدرّبين الرئيسيين — كيف تخطط الأكاديميات المزدحمة لفصل كامل، وتتخلّص من سيل رسائل صباح السبت، وتحافظ على انتظام دفع العائلات.",
+  "Notes on running a sports academy: planning, safeguarding, families and money.":
+    "ملاحظات حول إدارة أكاديمية رياضية: التخطيط والحماية والعائلات والمال.",
+  "Blog: notes on running a sports academy": "المدوّنة: ملاحظات حول إدارة أكاديمية رياضية",
+  "The first posts are being written": "نكتب أولى التدوينات الآن",
+  "Practical writing for academy owners and head coaches is on its way. In the meantime, see how the platform handles a busy week.":
+    "كتابات عملية لمالكي الأكاديميات والمدرّبين الرئيسيين في الطريق. وحتى ذلك الحين، شاهد كيف تتعامل المنصة مع أسبوع مزدحم.",
   "See the platform": "اطّلع على المنصة",
-  "Guides & playbooks is on its way": "الأدلة وكتيّبات العمل في الطريق",
-  "Setting up branches and squads, moving from spreadsheets, running your first grading day, and a safeguarding checklist for new academies.":
-    "إعداد الفروع والفرق، والانتقال من جداول البيانات، وتنظيم أول يوم لاختبارات الترقية، وقائمة تحقق للحماية في الأكاديميات الجديدة.",
-  "Templates is on its way": "القوالب في الطريق",
-  "Editable session plans per sport, a participation waiver, and photo, medical and marketing consent forms that match how Academorix records consent.":
-    "خطط حصص قابلة للتعديل لكل رياضة، ونموذج إعفاء للمشاركة، ونماذج موافقة على الصور والمعلومات الطبية والتسويق تطابق طريقة تسجيل Academorix للموافقات.",
+
+  "Step-by-step playbooks for owners, coaches and admins.":
+    "كتيّبات عمل خطوة بخطوة للمالكين والمدرّبين والإداريين.",
+  "Guides and playbooks for sports academies": "أدلة وكتيّبات عمل للأكاديميات الرياضية",
+  "Guides are on their way": "الأدلة في الطريق",
+  "Step-by-step playbooks for owners and coaches will be listed here.":
+    "ستُدرج هنا كتيّبات عمل خطوة بخطوة للمالكين والمدرّبين.",
+
+  "Term plans, forms, policies and fee schedules you can copy and adapt.":
+    "خطط فصول ونماذج وسياسات وجداول رسوم يمكنك نسخها وتعديلها.",
+  "Free templates for sports academies": "قوالب مجانية للأكاديميات الرياضية",
+  "Templates are on their way": "القوالب في الطريق",
+  "Term plans, registration forms and policies you can adapt will be listed here.":
+    "ستُدرج هنا خطط الفصول ونماذج التسجيل والسياسات التي يمكنك تعديلها.",
   "How consent works": "كيف تعمل الموافقات",
-  "Case studies is on its way": "دراسات الحالة في الطريق",
-  "We'll publish case studies only with the academy's written permission and only with results they measured themselves.":
-    "لن ننشر دراسات حالة إلا بإذن كتابي من الأكاديمية، وبنتائج قاستها بنفسها فقط.",
-  "Webinars is on its way": "الندوات عبر الإنترنت في الطريق",
-  "Short live sessions: a tour of the console, the coach app on the pitch, and safeguarding by design. Recordings will be listed here.":
-    "جلسات مباشرة قصيرة: جولة في لوحة التحكم، وتطبيق المدرّب في الملعب، والحماية بالتصميم. وستُدرج التسجيلات هنا.",
+
+  "How academies run on Academorix, published only with their permission.":
+    "كيف تعمل الأكاديميات على Academorix، ولا ننشرها إلا بإذنها.",
+  "Case studies: academies running on Academorix": "دراسات الحالة: أكاديميات تعمل على Academorix",
+  "No case studies yet, on purpose": "لا دراسات حالة بعد، عن قصد",
+  "We publish a case study only with the academy's written permission and only with results they measured themselves. The first ones will appear here once they're approved.":
+    "لا ننشر دراسة حالة إلا بإذن كتابي من الأكاديمية، وبنتائج قاستها بنفسها فقط. وستظهر الأولى هنا بعد اعتمادها.",
+
+  "Live walkthroughs and Q&A with the team, and recordings when they're done.":
+    "جولات مباشرة وأسئلة وأجوبة مع الفريق، والتسجيلات بعد انتهائها.",
+  "Webinars: live walkthroughs of Academorix": "الندوات عبر الإنترنت: جولات مباشرة في Academorix",
+  "No webinars scheduled yet": "لا ندوات مجدولة بعد",
+  "Short live sessions are being planned. Tell us what you'd like covered and we'll let you know when one is scheduled.":
+    "نخطط لجلسات مباشرة قصيرة. أخبرنا بما تودّ أن نتناوله، وسنبلغك عند تحديد موعد إحداها.",
   "Book a 1:1 demo instead": "احجز عرضاً توضيحياً فردياً بدلاً من ذلك",
-  "Help center is on its way": "مركز المساعدة في الطريق",
-  "Searchable help for every persona: inviting families, taking attendance offline, paying invoices, and managing consent.":
-    "مساعدة قابلة للبحث لكل دور: دعوة العائلات، وتسجيل الحضور دون اتصال، ودفع الفواتير، وإدارة الموافقات.",
-  "Changelog is on its way": "سجل التغييرات في الطريق",
-  "A dated public record of every release that changes what you see — new features, fixes and anything that affects your data.":
-    "سجل علني مؤرّخ لكل إصدار يغيّر ما تراه — الميزات الجديدة والإصلاحات وأي شيء يمسّ بياناتك.",
-  "Academorix AI (coming soon)": "Academorix AI (قريباً)",
-  "System status is on its way": "حالة النظام في الطريق",
-  "A public status page on its own subdomain, with incident history and subscriptions for updates. It goes live with general availability.":
-    "صفحة حالة علنية على نطاق فرعي خاص بها، مع سجل الأعطال وإمكانية الاشتراك في التحديثات. تُطلق مع الإتاحة العامة.",
+
+  "Answers for owners, coaches, admins and families.":
+    "إجابات للمالكين والمدرّبين والإداريين والعائلات.",
+  "Help articles are on their way": "مقالات المساعدة في الطريق",
+  "Until they're here, our team answers every question directly.":
+    "وحتى تصل، يجيب فريقنا عن كل سؤال مباشرة.",
+
+  "Changelog: what's new in Academorix": "سجل التغييرات: الجديد في Academorix",
+  "Nothing to report yet": "لا جديد بعد",
+  "Every release that changes what you see will be recorded here, with its date.":
+    "سيُسجَّل هنا كل إصدار يغيّر ما تراه، مع تاريخه.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

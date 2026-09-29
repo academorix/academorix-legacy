@@ -8,6 +8,7 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 import type { AiSection } from "./ai";
 import type { CoreSection, LinkRef, PatternKey, SanityImageRef, Seo } from "./core";
 import type { HomeSection, PersonaKey } from "./home";
+import type { LibraryListSection } from "./library";
 import type { PricingSection } from "./pricing";
 import type { SafetySection } from "./safety";
 import type { SolutionSection } from "./solutions";
@@ -16,6 +17,7 @@ import type { SportSection, SportTheme } from "./sports";
 export type * from "./ai";
 export type * from "./core";
 export type * from "./home";
+export type * from "./library";
 export type * from "./pricing";
 export type * from "./safety";
 export type * from "./solutions";
@@ -30,7 +32,8 @@ export type Section =
   | SafetySection
   | AiSection
   | SolutionSection
-  | PricingSection;
+  | PricingSection
+  | LibraryListSection;
 export type SectionType = Section["_type"];
 
 interface DocBase<T extends string> {

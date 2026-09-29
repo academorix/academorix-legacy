@@ -154,6 +154,12 @@ export const STRINGS: Record<string, string> = {
   Privacy: "الخصوصية",
   Terms: "الشروط",
   Cookies: "ملفات تعريف الارتباط",
+  "Live uptime and incident history": "التوافر المباشر وسجل الأعطال",
+  "The Academorix Engine waitlist is open": "قائمة انتظار محرّك Academorix مفتوحة",
+  "AI built for the people who coach kids. Join to hear first.":
+    "ذكاء اصطناعي صُمّم لمن يدرّبون الأطفال. انضم لتسمع أولاً.",
+  "Six weeks out, one calendar and a plan families can read.":
+    "قبل ستة أسابيع، تقويم واحد، وخطة تفهمها العائلات.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

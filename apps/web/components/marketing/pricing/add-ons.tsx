@@ -19,9 +19,9 @@ export function PricingAddOns({
   section: PricingAddOnsSection;
   regions: readonly PricingRegion[];
 }) {
-  const s = usePricingState(regions[0]?.currency ?? "AED");
+  const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
-  const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
+  const { region } = s;
   return (
     <>
       <ul className="grid gap-4 md:grid-cols-3">

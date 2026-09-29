@@ -1,3 +1,7 @@
+import type { Locale } from "@/lib/i18n/locale";
+
+import { WORDMARK_AR } from "./wordmark-ar-geometry";
+
 /**
  * The Academorix wordmark, drawn inline so it follows the theme without swapping files:
  * the mark takes `--mark` (grass volt on paper, volt on night) and the name takes the
@@ -8,15 +12,40 @@
  */
 export function Wordmark({
   className,
-  title = "Academorix",
+  locale,
+  title,
 }: {
   className?: string;
+  /** `ar` renders the brand kit's Arabic wordmark; everything else the Latin one. */
+  locale?: Locale;
   title?: string;
 }) {
+  if (locale === "ar") {
+    return (
+      <svg
+        aria-label={title ?? "أكاديموريكس"}
+        className={className}
+        role="img"
+        viewBox={WORDMARK_AR.viewBox}
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <polygon points={WORDMARK_AR.bar} style={{ fill: "var(--mark)" }} />
+        <path
+          d={WORDMARK_AR.name}
+          style={{ fill: "var(--foreground)" }}
+          transform={WORDMARK_AR.nameTransform}
+        />
+      </svg>
+    );
+  }
   return (
     <svg
-      aria-label={title}
+      aria-label={title ?? "Academorix"}
       className={className}
+      // The wordmark is Latin artwork: on /ar the inherited `direction: rtl` would anchor the
+      // text at its right edge (running it over the mark and off the viewBox), and the Arabic
+      // display font would restyle the letters. Pin both.
+      direction="ltr"
       role="img"
       viewBox="0 0 420 64"
       xmlns="http://www.w3.org/2000/svg"
@@ -34,7 +63,13 @@ export function Wordmark({
         fontStyle="italic"
         fontWeight="900"
         letterSpacing="-0.28"
-        style={{ fill: "var(--foreground)", fontFamily: "var(--font-display)" }}
+        direction="ltr"
+        style={{
+          fill: "var(--foreground)",
+          fontFamily: "var(--font-barlow-condensed), var(--font-barlow), sans-serif",
+          unicodeBidi: "isolate",
+        }}
+        textAnchor="start"
         x="120"
         y="49"
       >

@@ -10,7 +10,6 @@ import type { NavigationDoc } from "@/lib/marketing/content";
 
 import { useSiteCopy } from "../site/site-copy";
 import { CtaLink } from "./cta-link";
-import { LanguageSwitch } from "./language-switch";
 import { MobileMenu } from "./mobile-menu";
 import { MegaMenu } from "./nav/mega-menu";
 import { linkFocus } from "./nav-utils";
@@ -79,7 +78,7 @@ export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: L
           href={localePath("/", locale)}
         >
           <span className="block lg:max-xl:hidden">
-            <Wordmark className="h-6 w-auto sm:h-7" title="Academorix" />
+            <Wordmark className="h-6 w-auto sm:h-7" locale={locale} />
           </span>
           <span className="hidden lg:max-xl:block">
             <BrandSymbol />
@@ -94,7 +93,6 @@ export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: L
         />
 
         <div className="ms-auto flex items-center gap-1 sm:gap-2">
-          <LanguageSwitch />
           <span className="lg:max-xl:hidden">
             <ThemeToggle />
           </span>

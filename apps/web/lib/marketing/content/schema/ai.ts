@@ -1,70 +1,84 @@
 /**
- * Academorix Intelligence (AI) sections. Everything here is marketed as "Coming soon": no AI
- * is live, and every surface says so. Plain serialisable data only — the mockups are coded
- * components picked by a string key.
+ * Academorix Engine (AI) sections. Everything here is marketed as "Coming soon": no AI is live,
+ * and every surface says so. Plain serialisable data only — the engine illustration is coded
+ * (inline SVG) and picks which part to light from `illustrationStep`.
  */
 import type { IconKey } from "./icons";
-import type { LinkRef, SectionBase } from "./core";
+import type { Cta, LinkRef, SectionBase } from "./core";
 
-/** One labelled item in the engine diagram. */
-export interface AiEngineItem {
-  label: string;
-  icon: IconKey;
-  /** Short qualifier shown under the label, e.g. "Consented athletes only". */
-  note?: string;
-  /** Not in the first release (e.g. video). Rendered with a "Later" badge. */
-  later?: boolean;
+/** One numbered row of a phase's specification (`1.1`, `1.2` …). */
+export interface AiEngineSpec {
+  /** Row number, e.g. "1.1". */
+  code: string;
+  text: string;
 }
 
-/** `aiEngine` — animated inputs → analysis → outputs diagram. */
+/** One phase of the engine, data in → data out. */
+export interface AiEnginePhase {
+  /** Short index label, e.g. "Collect the signals". */
+  label: string;
+  title: string;
+  body: string;
+  specs: AiEngineSpec[];
+  /**
+   * Which part of the engine illustration lights up: 1 signals · 2 context · 3 weighting ·
+   * 4 drafting · 5 checks · 6 learning loop · 7 safety shell · 8 everything (the FAQ phase).
+   */
+  illustrationStep: number;
+  /** Render the section's FAQ entries inside this phase's card (the last phase). */
+  showFaqs?: boolean;
+}
+
+/** One "data out" card. */
+export interface AiEngineOutput {
+  title: string;
+  body: string;
+  icon: IconKey;
+  /** e.g. "Coming soon". */
+  badge: string;
+}
+
+/**
+ * `aiEngine` — the whole "Academorix Engine" page body: hero (`title`, `titleMark`, `lede`,
+ * `specBadge`, `ctas`), the sticky scroll-driven engine (`phases`, `faqs`) and the "data out"
+ * cards (`outputs`).
+ */
 export interface AiEngineSection extends SectionBase {
   _type: "aiEngine";
-  /** Badge on the diagram, e.g. "Coming soon". */
-  badge: string;
-  inputsLabel: string;
-  inputs: AiEngineItem[];
-  analysisLabel: string;
-  analysis: AiEngineItem[];
-  /** The hard line shown under the analysis column, e.g. "Never a medical diagnosis". */
-  guardrail: string;
-  outputsLabel: string;
-  outputs: AiEngineItem[];
-  /** One worked, explainable example insight shown beneath the diagram. */
-  example: { insight: string; basedOn: string };
+  title: string;
+  /** The small spec badge in the hero, e.g. "Academorix Engine · Coming soon". */
+  specBadge: string;
+  ctas: Cta[];
+  /** In-page anchor of the engine block (the hero's "See how it works" target). */
+  engineAnchor: string;
+  engineEyebrow: string;
+  engineTitle: string;
+  engineTitleMark?: string;
+  engineLede?: string;
+  /** Accessible name of the phase index. */
+  indexLabel: string;
+  /** Prefix of the card label: "Phase" → "■ PHASE 1". */
+  phaseLabel: string;
+  /** Heading above the numbered spec rows. */
+  specsLabel: string;
+  /** Illustration labels: where data enters and leaves the engine. */
+  dataInLabel: string;
+  dataOutLabel: string;
+  /** Text alternative for the (decorative, animated) engine illustration. */
+  illustrationLabel: string;
+  phases: AiEnginePhase[];
+  faqs: { q: string; a: string }[];
+  outputsAnchor: string;
+  outputsEyebrow: string;
+  outputsTitle: string;
+  outputsTitleMark?: string;
+  outputsLede?: string;
+  outputs: AiEngineOutput[];
   /** Honesty note, e.g. "Illustrative. Nothing here is live yet." */
   note: string;
 }
 
-export type AssistantKey = "coach" | "owner" | "athlete" | "parent" | "video";
-
-/** `assistantShowcase` — one assistant, told in detail next to a coded mockup. */
-export interface AssistantShowcaseSection extends SectionBase {
-  _type: "assistantShowcase";
-  /** Which coded mockup to show. */
-  assistant: AssistantKey;
-  /** Assistant name, e.g. "Coach assistant". */
-  name: string;
-  /** Who it is for, e.g. "For coaches". */
-  audience: string;
-  /** "Coming soon" or "Later". */
-  badge: string;
-  summary: string;
-  capabilities: { title: string; body: string; icon: IconKey }[];
-  /** Guardrails specific to this assistant. */
-  guardrails?: string[];
-  /** Which side the mockup sits on at desktop widths. */
-  mockupSide?: "start" | "end";
-  /** Caption under the mockup, e.g. "Illustrative preview. First names only, example data." */
-  caption: string;
-}
-
-/** `aiPrinciples` — the commitments that hold before anything ships. */
-export interface AiPrinciplesSection extends SectionBase {
-  _type: "aiPrinciples";
-  items: { title: string; body: string; icon: IconKey }[];
-}
-
-/** `aiWaitlist` — "Join the waitlist" form. Form UI only; nothing is submitted anywhere. */
+/** `aiWaitlist` — "Join the waitlist" form, posted to `/api/forms/waitlist`. */
 export interface AiWaitlistSection extends SectionBase {
   _type: "aiWaitlist";
   title: string;
@@ -91,9 +105,4 @@ export interface AiTeaserSection extends SectionBase {
   link: LinkRef;
 }
 
-export type AiSection =
-  | AiEngineSection
-  | AssistantShowcaseSection
-  | AiPrinciplesSection
-  | AiWaitlistSection
-  | AiTeaserSection;
+export type AiSection = AiEngineSection | AiWaitlistSection | AiTeaserSection;

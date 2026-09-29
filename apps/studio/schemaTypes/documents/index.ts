@@ -13,15 +13,10 @@ import RocketIcon from "@sanity/icons/Rocket";
 import StarIcon from "@sanity/icons/Star";
 import UsersIcon from "@sanity/icons/Users";
 import type { ComponentType } from "react";
-import {
-  defineArrayMember,
-  defineField,
-  defineType,
-  type FieldDefinition,
-  type SlugValidationContext,
-} from "sanity";
+import { defineArrayMember, defineField, defineType, type FieldDefinition } from "sanity";
 
-import { apiVersion } from "../../env";
+import { isUniquePerLanguage, languageField } from "./shared";
+import { LIBRARY_DOCUMENT_TYPES, richText } from "./library";
 import { SECTION_TYPES } from "../sections";
 import {
   num,
@@ -48,23 +43,7 @@ const GROUPS = [
   { name: "seo", title: "SEO" },
 ];
 
-export const languageField = defineField({
-  name: "language",
-  type: "string",
-  readOnly: true,
-  hidden: true,
-});
-
-async function isUniquePerLanguage(slug: string, ctx: SlugValidationContext): Promise<boolean> {
-  const { document, getClient } = ctx;
-  if (!document) return true;
-  const id = document._id.replace(/^drafts\./, "");
-  return getClient({ apiVersion }).fetch<boolean>(
-    `!defined(*[_type == $type && slug.current == $slug && coalesce(language, "en") == $language
-      && !(_id in [$id, "drafts." + $id])][0]._id)`,
-    { type: document._type, slug, language: (document.language as string | undefined) ?? "en", id },
-  );
-}
+export { isUniquePerLanguage, languageField } from "./shared";
 
 /** Group the ~65 section types in the "Add item" menu. */
 const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
@@ -144,8 +123,9 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
   {
     name: "ai",
     title: "AI (coming soon)",
-    of: ["aiEngine", "assistantShowcase", "aiPrinciples", "aiWaitlist", "aiTeaser"],
+    of: ["aiEngine", "aiWaitlist", "aiTeaser"],
   },
+  { name: "library", title: "Resource library", of: ["libraryList"] },
   {
     name: "solutions",
     title: "Solutions",
@@ -473,5 +453,16 @@ export const navigation = defineType({
   },
 });
 
-export const DOCUMENT_TYPES = [page, sport, solution, resource, legal, navigation, siteSettings];
+export const DOCUMENT_TYPES = [
+  page,
+  sport,
+  solution,
+  resource,
+  legal,
+  ...LIBRARY_DOCUMENT_TYPES,
+  navigation,
+  siteSettings,
+];
+export const LIBRARY_SUPPORT_TYPES = [richText];
+export { LIBRARY_TYPES } from "./library";
 export const NAVIGATION_TYPES = [navMenu, ...FEATURED_TYPES];

@@ -4,7 +4,7 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type { AnyDoc, SanityImageRef, SiteSettingsDoc } from "./content";
+import type { AnyDoc, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
 import { getSiteSettings, pathOf } from "./content";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
 
@@ -54,12 +54,20 @@ export function docMetadata(
   doc: AnyDoc,
   opts?: { absoluteTitle?: boolean; locale?: Locale },
 ): Metadata {
+  return pathMetadata(pathOf(doc), doc.seo, opts);
+}
+
+/** Metadata for any page served at `base` (an English path) with its own SEO fields. */
+export function pathMetadata(
+  base: string,
+  seo: Seo,
+  opts?: { absoluteTitle?: boolean; locale?: Locale; type?: "website" | "article" },
+): Metadata {
   const locale = opts?.locale ?? "en";
-  const base = pathOf(doc);
   const url = absoluteUrl(localePath(base, locale));
-  const title = stegaClean(doc.seo.title);
-  const description = stegaClean(doc.seo.description);
-  const image = shareImage(doc.seo.ogImage);
+  const title = stegaClean(seo.title);
+  const description = stegaClean(seo.description);
+  const image = shareImage(seo.ogImage);
   return {
     title: opts?.absoluteTitle ? { absolute: title } : title,
     description,
@@ -69,7 +77,7 @@ export function docMetadata(
       description,
       url,
       siteName: SITE_NAME,
-      type: "website",
+      type: opts?.type ?? "website",
       locale: LOCALE_META[locale].ogLocale,
       alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale),
       ...(image ? { images: [image] } : {}),
@@ -80,7 +88,7 @@ export function docMetadata(
       description,
       ...(image ? { images: [image.url] } : {}),
     },
-    robots: doc.seo.noIndex ? { index: false, follow: true } : undefined,
+    robots: seo.noIndex ? { index: false, follow: true } : undefined,
   };
 }
 

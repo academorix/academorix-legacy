@@ -8,6 +8,10 @@ import {
   type PresentationPluginOptions,
 } from "sanity/presentation";
 
+interface LibraryPreview {
+  kind?: string;
+}
+
 const BASE: Record<string, string> = {
   sport: "/sports",
   solution: "/solutions",
@@ -62,6 +66,45 @@ export const resolve: PresentationPluginOptions["resolve"] = {
         }),
       ]),
     ),
+    ...Object.fromEntries(
+      (
+        [
+          ["post", (d: LibraryPreview) => (d.kind === "guide" ? "guides" : "blog")],
+          ["caseStudy", () => "case-studies"],
+          ["template", () => "templates"],
+          ["webinar", () => "webinars"],
+          ["helpArticle", () => "help"],
+        ] as const
+      ).map(([type, hub]) => [
+        type,
+        defineLocations({
+          select: { title: "title", slug: "slug.current", kind: "kind" },
+          resolve: (doc) =>
+            doc?.slug
+              ? {
+                  locations: [
+                    {
+                      title: doc.title ?? "Untitled",
+                      href: `/resources/${hub(doc as LibraryPreview)}/${doc.slug}`,
+                    },
+                    { title: "Hub", href: `/resources/${hub(doc as LibraryPreview)}` },
+                  ],
+                }
+              : null,
+        }),
+      ]),
+    ),
+    changelogEntry: defineLocations({
+      select: { title: "title", slug: "slug.current" },
+      resolve: (doc) =>
+        doc?.slug
+          ? {
+              locations: [
+                { title: doc.title ?? "Entry", href: `/resources/changelog#${doc.slug}` },
+              ],
+            }
+          : null,
+    }),
     navigation: defineLocations({
       message: "The navigation renders on every page.",
       tone: "positive",

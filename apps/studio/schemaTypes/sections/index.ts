@@ -1,6 +1,7 @@
 import { AI_SECTIONS } from "./ai";
 import { CORE_SECTIONS } from "./core";
 import { HOME_SECTIONS } from "./home";
+import { LIBRARY_SECTIONS } from "./library";
 import { PRICING_SECTIONS } from "./pricing";
 import { SAFETY_SECTIONS } from "./safety";
 import { SOLUTION_SECTIONS } from "./solutions";
@@ -15,4 +16,5 @@ export const SECTION_TYPES = [
   ...AI_SECTIONS,
   ...SOLUTION_SECTIONS,
   ...PRICING_SECTIONS,
+  ...LIBRARY_SECTIONS,
 ];

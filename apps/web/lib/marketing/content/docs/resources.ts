@@ -1,126 +1,137 @@
 /**
- * `resource` documents — the Resources menu. All are "coming soon" stubs (noindex) until
- * real content exists; each says what will live there and links somewhere useful today.
+ * `resource` documents — the Resources hubs. Each hub is a short hero plus a `libraryList`
+ * section that lists its documents (posts, guides, case studies, templates, webinars, help
+ * articles or changelog entries) and shows an empty state until the first one is published.
+ *
+ * System status is not a hub: it lives at https://status.academorix.com (the navigation links
+ * there, and `/resources/status` redirects there).
  */
-import type { IconKey, ResourceDoc } from "../schema";
+import type { IconKey, LibraryCollection, LinkRef, ResourceDoc } from "../schema";
 
-interface Stub {
+interface Hub {
   slug: string;
   title: string;
   summary: string;
-  body: string;
+  seoTitle: string;
   icon: IconKey;
-  links: { label: string; href: string }[];
+  collection: LibraryCollection;
+  emptyTitle: string;
+  emptyBody: string;
+  emptyLink?: LinkRef;
 }
 
-const STUBS: Stub[] = [
+const HUBS: Hub[] = [
   {
     slug: "blog",
     title: "Blog",
-    summary: "Notes on running a sports academy: scheduling, retention, safeguarding and money.",
-    body: "Practical writing for academy owners and head coaches — how busy academies plan a term, cut the Saturday-morning message storm and keep families paying on time.",
+    summary: "Notes on running a sports academy: planning, safeguarding, families and money.",
+    seoTitle: "Blog: notes on running a sports academy",
     icon: "book",
-    links: [
-      { label: "See the platform", href: "/features" },
-      { label: "Guardian safety", href: "/safety" },
-    ],
+    collection: "blog",
+    emptyTitle: "The first posts are being written",
+    emptyBody:
+      "Practical writing for academy owners and head coaches is on its way. In the meantime, see how the platform handles a busy week.",
+    emptyLink: { label: "See the platform", href: "/features" },
   },
   {
     slug: "guides",
     title: "Guides & playbooks",
-    summary: "Step-by-step playbooks for owners and coaches.",
-    body: "Setting up branches and squads, moving from spreadsheets, running your first grading day, and a safeguarding checklist for new academies.",
+    summary: "Step-by-step playbooks for owners, coaches and admins.",
+    seoTitle: "Guides and playbooks for sports academies",
     icon: "checklist",
-    links: [
-      { label: "For academy owners", href: "/solutions/academy-owners" },
-      { label: "For coaches", href: "/solutions/coaches" },
-    ],
+    collection: "guides",
+    emptyTitle: "Guides are on their way",
+    emptyBody: "Step-by-step playbooks for owners and coaches will be listed here.",
+    emptyLink: { label: "For academy owners", href: "/solutions/academy-owners" },
   },
   {
     slug: "templates",
     title: "Templates",
-    summary: "Session plans, waivers and consent forms you can adapt.",
-    body: "Editable session plans per sport, a participation waiver, and photo, medical and marketing consent forms that match how Academorix records consent.",
+    summary: "Term plans, forms, policies and fee schedules you can copy and adapt.",
+    seoTitle: "Free templates for sports academies",
     icon: "file",
-    links: [
-      { label: "How consent works", href: "/safety" },
-      { label: "Every sport", href: "/sports" },
-    ],
+    collection: "templates",
+    emptyTitle: "Templates are on their way",
+    emptyBody: "Term plans, registration forms and policies you can adapt will be listed here.",
+    emptyLink: { label: "How consent works", href: "/safety" },
   },
   {
     slug: "case-studies",
     title: "Case studies",
-    summary: "How academies run on Academorix — published with their permission.",
-    body: "We'll publish case studies only with the academy's written permission and only with results they measured themselves.",
+    summary: "How academies run on Academorix, published only with their permission.",
+    seoTitle: "Case studies: academies running on Academorix",
     icon: "chart",
-    links: [{ label: "Book a demo", href: "/demo" }],
+    collection: "caseStudies",
+    emptyTitle: "No case studies yet, on purpose",
+    emptyBody:
+      "We publish a case study only with the academy's written permission and only with results they measured themselves. The first ones will appear here once they're approved.",
+    emptyLink: { label: "Book a demo", href: "/demo" },
   },
   {
     slug: "webinars",
     title: "Webinars",
-    summary: "Live walkthroughs and Q&A with the team.",
-    body: "Short live sessions: a tour of the console, the coach app on the pitch, and safeguarding by design. Recordings will be listed here.",
+    summary: "Live walkthroughs and Q&A with the team, and recordings when they're done.",
+    seoTitle: "Webinars: live walkthroughs of Academorix",
     icon: "video",
-    links: [{ label: "Book a 1:1 demo instead", href: "/demo" }],
+    collection: "webinars",
+    emptyTitle: "No webinars scheduled yet",
+    emptyBody:
+      "Short live sessions are being planned. Tell us what you'd like covered and we'll let you know when one is scheduled.",
+    emptyLink: { label: "Book a 1:1 demo instead", href: "/demo" },
   },
   {
     slug: "help",
     title: "Help center",
-    summary: "Answers for owners, coaches, families and athletes.",
-    body: "Searchable help for every persona: inviting families, taking attendance offline, paying invoices, and managing consent.",
+    summary: "Answers for owners, coaches, admins and families.",
+    seoTitle: "Help center",
     icon: "search",
-    links: [
-      { label: "For parents", href: "/solutions/parents" },
-      { label: "Contact", href: "/contact" },
-    ],
+    collection: "help",
+    emptyTitle: "Help articles are on their way",
+    emptyBody: "Until they're here, our team answers every question directly.",
+    emptyLink: { label: "Contact", href: "/contact" },
   },
   {
     slug: "changelog",
     title: "Changelog",
     summary: "What shipped, and when.",
-    body: "A dated public record of every release that changes what you see — new features, fixes and anything that affects your data.",
+    seoTitle: "Changelog: what's new in Academorix",
     icon: "rocket",
-    links: [{ label: "Academorix AI (coming soon)", href: "/ai" }],
-  },
-  {
-    slug: "status",
-    title: "System status",
-    summary: "Uptime and incidents for the app and the console.",
-    body: "A public status page on its own subdomain, with incident history and subscriptions for updates. It goes live with general availability.",
-    icon: "pulse",
-    links: [{ label: "Trust center", href: "/trust" }],
+    collection: "changelog",
+    emptyTitle: "Nothing to report yet",
+    emptyBody: "Every release that changes what you see will be recorded here, with its date.",
   },
 ];
 
-export const RESOURCES: ResourceDoc[] = STUBS.map((s) => ({
+export const RESOURCES: ResourceDoc[] = HUBS.map((h) => ({
   _type: "resource",
-  _id: `resource-${s.slug}`,
-  slug: s.slug,
-  title: s.title,
-  summary: s.summary,
-  status: "comingSoon",
-  seo: { title: s.title, description: s.summary, noIndex: true },
+  _id: `resource-${h.slug}`,
+  slug: h.slug,
+  title: h.title,
+  summary: h.summary,
+  status: "live",
+  seo: { title: h.seoTitle, description: h.summary },
   sections: [
     {
       _type: "hero",
       _key: "hero",
       eyebrow: "Resources",
-      title: s.title,
-      body: s.summary,
-      badge: "Coming soon",
+      title: h.title,
+      body: h.summary,
       visual: "none",
     },
     {
-      _type: "comingSoon",
-      _key: "soon",
-      title: `${s.title} is on its way`,
-      body: s.body,
-      links: s.links,
+      _type: "libraryList",
+      _key: "list",
+      anchor: "list",
+      collection: h.collection,
+      emptyTitle: h.emptyTitle,
+      emptyBody: h.emptyBody,
+      ...(h.emptyLink ? { emptyLink: h.emptyLink } : {}),
     },
   ],
 }));
 
 /** Icon per resource, for the hub page. */
 export const RESOURCE_ICONS: Record<string, IconKey> = Object.fromEntries(
-  STUBS.map((s) => [s.slug, s.icon]),
+  HUBS.map((h) => [h.slug, h.icon]),
 );

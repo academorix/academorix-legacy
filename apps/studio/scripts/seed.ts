@@ -45,13 +45,21 @@ import {
   arabicSiteSettings,
   conflictingEntries,
 } from "../../web/lib/marketing/content/ar";
+import { LOCAL_LIBRARY } from "../../web/lib/marketing/content/library";
 import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
 } from "../../web/lib/marketing/content/local";
-import { toDoc, toNavigation, type RawDoc } from "../../web/lib/sanity/normalize";
-import { PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
+import {
+  toDoc,
+  toLibraryDoc,
+  toNavigation,
+  type RawDoc,
+  type RawLibraryDoc,
+} from "../../web/lib/sanity/normalize";
+import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
+import { CASE_STUDY_DRAFTS } from "./case-study-drafts";
 import { validateDocument } from "./validate";
 
 const LANGUAGE = "en";
@@ -60,13 +68,36 @@ const SEED_DIR = resolve(import.meta.dirname, "..", "seed");
 const OUT = resolve(SEED_DIR, "landing.ndjson");
 const OUT_AR = resolve(SEED_DIR, "landing-ar-full.ndjson");
 const OUT_EN_REPLACE = resolve(SEED_DIR, "landing-en-replace.ndjson");
+const OUT_LIBRARY = resolve(SEED_DIR, "library.ndjson");
+const OUT_DRAFTS = resolve(SEED_DIR, "case-studies-drafts.ndjson");
 /**
  * English documents whose content changed after the first import (2026-09-28): `--missing`
  * would skip them, so they are also written to `landing-en-replace.ndjson` for a `--replace`
  * import. siteSettings gained the site-wide copy; page-home's appShowcase gained its slides.
  * Clear this list once they are imported.
  */
-const REPLACE_EN = new Set(["siteSettings-en", "page-home"]);
+const REPLACE_EN = new Set([
+  // 2026-09-29: also gained `preferences` (footer language + currency pickers).
+  "siteSettings-en",
+  "page-home",
+  // 2026-09-29: /ai became "The Academorix Engine"; the AI mega-menu became one link; the
+  // resource hubs list real documents; System status moved to status.academorix.com.
+  "page-ai",
+  "page-resources",
+  "navigation-en",
+  "resource-blog",
+  "resource-guides",
+  "resource-templates",
+  "resource-case-studies",
+  "resource-webinars",
+  "resource-help",
+  "resource-changelog",
+]);
+/**
+ * Documents that were imported before and no longer exist in the snapshot. A human deletes
+ * them after the imports (the seed prints the command); an import never deletes anything.
+ */
+const STALE_IDS = ["resource-status", "resource-status-ar", "translation-metadata-resource-status"];
 /** Superseded by `landing-ar-full.ndjson` (partial stubs); removed when the seed runs. */
 const OLD_AR = resolve(SEED_DIR, "landing-ar.ndjson");
 
@@ -248,7 +279,7 @@ type Doc = { _id: string; _type: string } & { [k: string]: Json };
 interface Built {
   doc: Doc;
   source: unknown;
-  kind: "doc" | "navigation" | "siteSettings";
+  kind: "doc" | "navigation" | "siteSettings" | "library";
 }
 
 const english: Built[] = [];
@@ -334,7 +365,61 @@ for (const docs of Object.values(LOCAL_DOCS)) {
   });
 }
 
-const all = [...english, ...arabic];
+// Resource library: whole-document translations (EN + AR with the same slug), their
+// translation links, and the illustrative case-study drafts (never published).
+const library: Built[] = [];
+for (const type of LIBRARY_TYPES) {
+  const { en, ar } = LOCAL_LIBRARY[type];
+  if (en.length !== ar.length) errors.push(`library ${type}: ${en.length} EN vs ${ar.length} AR`);
+  for (const doc of en) {
+    const enId = `${type}-${doc.slug}`;
+    library.push({ doc: toDocument(doc, enId, stamp()) as Doc, source: doc, kind: "library" });
+  }
+  for (const doc of ar) {
+    const enId = `${type}-${doc.slug}`;
+    if (!en.some((d) => d.slug === doc.slug)) errors.push(`${enId}-ar: no English document`);
+    library.push({
+      doc: toDocument(doc, `${enId}-ar`, stamp(), "ar") as Doc,
+      source: doc,
+      kind: "library",
+    });
+    metadata.push({
+      _id: `translation-metadata-${enId}`,
+      _type: "translation.metadata",
+      schemaTypes: [type],
+      translations: [
+        {
+          _key: "en",
+          _type: "internationalizedArrayReferenceValue",
+          language: "en",
+          value: { _type: "reference", _ref: enId },
+        },
+        {
+          _key: "ar",
+          _type: "internationalizedArrayReferenceValue",
+          language: "ar",
+          value: { _type: "reference", _ref: `${enId}-ar` },
+        },
+      ],
+    });
+  }
+}
+const libraryMetadataIds = new Set(
+  LIBRARY_TYPES.flatMap((t) =>
+    LOCAL_LIBRARY[t].en.map((d) => `translation-metadata-${t}-${d.slug}`),
+  ),
+);
+const drafts: Built[] = CASE_STUDY_DRAFTS.map((d) => {
+  if (d.status !== "draft" || !d.illustrative)
+    errors.push(`${d._id}: drafts must be illustrative drafts`);
+  return {
+    doc: toDocument(d, `drafts.caseStudy-${d.slug}`, stamp()) as Doc,
+    source: d,
+    kind: "library",
+  };
+});
+
+const all = [...english, ...arabic, ...library, ...drafts];
 const ids = [...all.map((b) => b.doc._id), ...metadata.map((d) => (d as { _id: string })._id)];
 const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) errors.push(`duplicate _id: ${dupes.join(", ")}`);
@@ -367,6 +452,12 @@ function project(b: Built): unknown {
   const d = b.doc as Record<string, unknown>;
   if (b.kind === "doc") {
     return toDoc({ ...d, slug: (d.slug as { current: string }).current } as unknown as RawDoc);
+  }
+  if (b.kind === "library") {
+    return toLibraryDoc({
+      ...d,
+      slug: (d.slug as { current: string }).current,
+    } as unknown as RawLibraryDoc);
   }
   if (b.kind === "navigation") {
     const KIND: Record<string, string> = Object.fromEntries(
@@ -406,7 +497,9 @@ const count = (type: string) => arabic.filter((b) => b.doc._type === type).lengt
 const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
 
 if (CHECK_ONLY) {
-  console.log(`Seed check passed: ${english.length} English documents, ${summary}.`);
+  console.log(
+    `Seed check passed: ${english.length} English documents, ${summary}, ${library.length} library documents, ${drafts.length} case-study drafts.`,
+  );
 } else {
   mkdirSync(SEED_DIR, { recursive: true });
   writeFileSync(OUT, ndjson(english.map((b) => b.doc)));
@@ -414,10 +507,31 @@ if (CHECK_ONLY) {
     OUT_EN_REPLACE,
     ndjson(english.filter((b) => REPLACE_EN.has(b.doc._id)).map((b) => b.doc)),
   );
-  writeFileSync(OUT_AR, ndjson([...arabic.map((b) => b.doc), ...metadata]));
+  writeFileSync(
+    OUT_AR,
+    ndjson([
+      ...arabic.map((b) => b.doc),
+      ...metadata.filter((m) => !libraryMetadataIds.has((m as { _id: string })._id)),
+    ]),
+  );
+  writeFileSync(
+    OUT_LIBRARY,
+    ndjson([
+      ...library.map((b) => b.doc),
+      ...metadata.filter((m) => libraryMetadataIds.has((m as { _id: string })._id)),
+    ]),
+  );
+  writeFileSync(OUT_DRAFTS, ndjson(drafts.map((b) => b.doc)));
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT}`);
   console.log(`Wrote ${REPLACE_EN.size} changed documents to ${OUT_EN_REPLACE}`);
   console.log(`Wrote ${summary} to ${OUT_AR}`);
+  console.log(
+    `Wrote ${library.length} library documents (EN + AR) + ${libraryMetadataIds.size} translation.metadata to ${OUT_LIBRARY}`,
+  );
+  console.log(`Wrote ${drafts.length} unpublished case-study drafts to ${OUT_DRAFTS}`);
+  console.log(
+    `After importing, delete the stale documents: npx sanity documents delete ${STALE_IDS.join(" ")}`,
+  );
   console.log("Import (after `npx sanity login` and a backup export), English first — see README.");
 }

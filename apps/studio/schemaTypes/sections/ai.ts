@@ -1,86 +1,146 @@
-/** Academorix Intelligence sections — mirrors `content/schema/ai.ts`. Everything is "Coming soon". */
-import type { FieldDefinition } from "sanity";
+/** Academorix Engine sections — mirrors `content/schema/ai.ts`. Everything is "Coming soon". */
+import { defineField, type FieldDefinition } from "sanity";
 
 import {
   bool,
+  ctaList,
   defineSection,
   iconField,
-  obj,
+  num,
   objList,
   str,
   strList,
   text,
   typed,
 } from "../helpers";
-import { ASSISTANTS } from "../lists";
 
-const engineItem = (): FieldDefinition[] => [
-  str("label", { required: true }),
-  iconField("icon", { required: true }),
-  str("note", { description: 'Short qualifier, e.g. "Consented athletes only".' }),
-  bool("later", { description: 'Not in the first release — rendered with a "Later" badge.' }),
-];
-const engineItems = (name: string) =>
-  objList(name, "aiEngineItem", engineItem(), {
-    required: true,
-    preview: { select: { title: "label", subtitle: "note" } },
-  });
 const idLabel = (name: string, member: string) =>
   objList(name, member, [str("id", { required: true }), str("label", { required: true })], {
     required: true,
     preview: { select: { title: "label", subtitle: "id" } },
   });
-const titleBodyIcon = (name: string, member: string) =>
-  objList(
+
+const kebab = { pattern: /^[a-z0-9-]+$/, name: "kebab-case" };
+
+/** A string that must appear, exactly, in the sibling field `titleField`. */
+function markOf(name: string, titleField: string, fieldset?: string): FieldDefinition {
+  return defineField({
     name,
-    member,
+    type: "string",
+    fieldset,
+    description: `A substring of ${titleField} painted in the mark colour.`,
+    validation: (r) =>
+      r.custom((value, ctx) => {
+        if (!value) return true;
+        const title = (ctx.parent as Record<string, string | undefined> | undefined)?.[titleField];
+        return (title ?? "").includes(value) || `Must appear, exactly, in ${titleField}.`;
+      }),
+  });
+}
+
+const phase = [
+  str("label", { required: true, description: "Short label for the numbered index." }),
+  str("title", { required: true }),
+  text("body", { required: true }),
+  objList(
+    "specs",
+    "aiEngineSpec",
     [
-      str("title", { required: true }),
-      text("body", { required: true }),
-      iconField("icon", { required: true }),
+      str("code", { required: true, description: 'Row number, e.g. "1.1".' }),
+      str("text", { required: true }),
     ],
     {
-      required: true,
+      description: "Numbered specification rows. Leave empty on the FAQ phase.",
+      preview: { select: { title: "text", subtitle: "code" } },
     },
-  );
-
-export const aiEngine = defineSection("aiEngine", "AI engine diagram", [
-  str("badge", { required: true }),
-  str("inputsLabel", { required: true }),
-  engineItems("inputs"),
-  str("analysisLabel", { required: true }),
-  engineItems("analysis"),
-  str("guardrail", {
+  ),
+  num("illustrationStep", {
     required: true,
-    description: 'The hard line, e.g. "Never a medical diagnosis".',
+    integer: true,
+    min: 1,
+    max: 8,
+    description:
+      "Which part of the engine lights up: 1 signals · 2 context · 3 weighting · 4 drafting · 5 checks · 6 learning loop · 7 safety shell · 8 everything.",
   }),
-  str("outputsLabel", { required: true }),
-  engineItems("outputs"),
-  obj("example", [text("insight", { required: true }), str("basedOn", { required: true })], {
-    required: true,
-  }),
-  text("note", { required: true }),
-]);
+  bool("showFaqs", { description: "Show the FAQ entries inside this phase's card." }),
+];
 
-export const assistantShowcase = defineSection("assistantShowcase", "Assistant showcase", [
-  str("assistant", {
-    required: true,
-    list: ASSISTANTS,
-    description: "Which coded mockup to show.",
-  }),
-  str("name", { required: true }),
-  str("audience", { required: true }),
-  str("badge", { required: true }),
-  text("summary", { required: true }),
-  titleBodyIcon("capabilities", "capability"),
-  strList("guardrails"),
-  str("mockupSide", { list: ["start", "end"], radio: true }),
-  str("caption", { required: true }),
-]);
-
-export const aiPrinciples = defineSection("aiPrinciples", "AI principles", [
-  titleBodyIcon("items", "principle"),
-]);
+export const aiEngine = defineSection(
+  "aiEngine",
+  "Academorix Engine (hero, phases, data out)",
+  [
+    str("specBadge", {
+      required: true,
+      description: 'Small badge in the hero, e.g. "Academorix Engine · Coming soon".',
+    }),
+    ctaList("ctas", { required: true, max: 2 }),
+    str("engineAnchor", {
+      required: true,
+      regex: kebab,
+      description: "Anchor of the engine block (the hero's “See how it works” target).",
+      fieldset: "engine",
+    }),
+    str("engineEyebrow", { required: true, fieldset: "engine" }),
+    str("engineTitle", { required: true, fieldset: "engine" }),
+    markOf("engineTitleMark", "engineTitle", "engine"),
+    text("engineLede", { fieldset: "engine", rows: 2 }),
+    str("indexLabel", {
+      required: true,
+      fieldset: "engine",
+      description: "Accessible name of the phase index.",
+    }),
+    str("phaseLabel", { required: true, fieldset: "engine", description: 'e.g. "Phase".' }),
+    str("specsLabel", { required: true, fieldset: "engine", description: 'e.g. "Specification".' }),
+    str("dataInLabel", { required: true, fieldset: "engine" }),
+    str("dataOutLabel", { required: true, fieldset: "engine" }),
+    text("illustrationLabel", {
+      required: true,
+      fieldset: "engine",
+      description: "Text alternative for the engine illustration.",
+    }),
+    objList("phases", "aiEnginePhase", phase, {
+      required: true,
+      min: 2,
+      max: 12,
+      preview: { select: { title: "title", subtitle: "label" } },
+    }),
+    objList(
+      "faqs",
+      "aiEngineFaq",
+      [
+        str("q", { required: true, title: "Question" }),
+        text("a", { required: true, title: "Answer" }),
+      ],
+      { preview: { select: { title: "q" } } },
+    ),
+    str("outputsAnchor", { required: true, regex: kebab, fieldset: "outputs" }),
+    str("outputsEyebrow", { required: true, fieldset: "outputs" }),
+    str("outputsTitle", { required: true, fieldset: "outputs" }),
+    markOf("outputsTitleMark", "outputsTitle", "outputs"),
+    text("outputsLede", { fieldset: "outputs", rows: 2 }),
+    objList(
+      "outputs",
+      "aiEngineOutput",
+      [
+        str("title", { required: true }),
+        text("body", { required: true }),
+        iconField("icon", { required: true }),
+        str("badge", { required: true }),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "badge" } } },
+    ),
+    str("note", { required: true, description: 'Honesty note, e.g. "Nothing here is live yet."' }),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The whole /ai page body. The heading fields are the hero (title, title mark, lede).",
+    fieldsets: [
+      { name: "engine", title: "Engine block" },
+      { name: "outputs", title: "Data out" },
+    ],
+  },
+);
 
 export const aiWaitlist = defineSection(
   "aiWaitlist",
@@ -93,7 +153,7 @@ export const aiWaitlist = defineSection(
     str("consentLabel", { required: true }),
     str("submitLabel", { required: true }),
   ],
-  { requireTitle: true, description: "Form UI only; nothing is submitted anywhere yet." },
+  { requireTitle: true, description: "Posted to /api/forms/waitlist and emailed to the team." },
 );
 
 export const aiTeaser = defineSection(
@@ -118,4 +178,4 @@ export const aiTeaser = defineSection(
   { requireTitle: true },
 );
 
-export const AI_SECTIONS = [aiEngine, assistantShowcase, aiPrinciples, aiWaitlist, aiTeaser];
+export const AI_SECTIONS = [aiEngine, aiWaitlist, aiTeaser];

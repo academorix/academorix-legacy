@@ -73,7 +73,7 @@ export function PricingComparison({
   regions: readonly PricingRegion[];
   annualMonthsCharged: number;
 }) {
-  const s = usePricingState(regions[0]?.currency ?? "AED");
+  const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
   const cols = section.planIds
     .map((id) => plans.find((p) => p.id === id))

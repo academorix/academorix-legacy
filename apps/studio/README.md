@@ -22,11 +22,13 @@ env.ts                  project id, dataset, languages, preview origin
 structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language) · Settings (singletons)
 presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
 schemaTypes/
-  documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts
-  sections/             every page-builder section (core, home, sports, safety, ai, solutions, pricing)
+  documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts,
+                        library.ts (post, caseStudy, template, webinar, changelogEntry, helpArticle + richText)
+  sections/             every page-builder section (core, home, sports, safety, ai, solutions, pricing, library)
   objects/              seo, accessibleImage (hotspot + alt), linkRef, ctaLink, priceTable, cells, navItem…
   helpers.ts, lists.ts  field builders; option lists mirroring the TS literal unions
-scripts/seed.ts         fallback snapshot → seed/*.ndjson (EN, EN changes, full AR) with offline validation
+scripts/seed.ts         fallback snapshot → seed/*.ndjson (EN, EN changes, full AR, library, case-study drafts) with offline validation
+scripts/case-study-drafts.ts  illustrative case-study drafts (never published; own seed file, `drafts.` ids)
 scripts/validate.ts     Studio validation rules run offline (required, min/max, regex, custom)
 scripts/extract-schema.ts  offline schema.json for typegen
 ```
@@ -92,29 +94,41 @@ the Studio names them. Keep every token when editing or translating.
 
 ## Seeding the dataset (a human runs this)
 
-`pnpm seed` writes three files (never touches the dataset) and fails on any schema, validation,
+`pnpm seed` writes five files (never touches the dataset) and fails on any schema, validation,
 translation or round-trip problem; `pnpm test` runs the same checks without writing:
 
-| File                             | Contents                                                                           | Import with |
-| -------------------------------- | ---------------------------------------------------------------------------------- | ----------- |
-| `seed/landing.ndjson`            | every English document (45)                                                        | `--missing` |
-| `seed/landing-en-replace.ndjson` | English documents changed since the first import (`siteSettings-en`, `page-home`)  | `--replace` |
-| `seed/landing-ar-full.ndjson`    | Arabic draft of every English document (45) + 43 `translation.metadata` (v6 shape) | `--replace` |
+| File                              | Contents                                                                                                                                             | Import with |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `seed/landing.ndjson`             | every English page-builder document + `navigation-en` + `siteSettings-en` (44)                                                                       | `--missing` |
+| `seed/landing-en-replace.ndjson`  | English documents changed since the first import (`REPLACE_EN`: site settings, home, `/ai`, `/resources`, navigation, the seven resource hubs)       | `--replace` |
+| `seed/landing-ar-full.ndjson`     | Arabic draft of every English document (44) + their `translation.metadata` (v6 shape)                                                                | `--replace` |
+| `seed/library.ndjson`             | the resource library, EN + AR (posts, guides, templates, webinars, help articles, changelog: 52) + 26 `translation.metadata`                         | `--missing` |
+| `seed/case-studies-drafts.ndjson` | 3 **illustrative** case studies as unpublished drafts (`drafts.caseStudy-…`, `status: draft`, `illustrative: true`). Never publish them as they are. | `--missing` |
 
-Arabic comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English text →
-Arabic; titleMarks keyed by English title). Legal drafts are `translationPending` + noindex and
-show "Draft translation — the English version prevails"; other Arabic documents carry no notice.
+Arabic page copy comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English
+text → Arabic; titleMarks keyed by English title). Library documents are translated as whole
+documents (`apps/web/lib/marketing/content/library/*`, same slug, `-ar` id suffix). Legal drafts
+are `translationPending` + noindex and show "Draft translation — the English version prevails";
+other Arabic documents carry no notice.
 
 ```bash
 cd apps/studio
 npx sanity login                                                          # once, in a browser
 pnpm seed
 npx sanity dataset export production production-backup.tar.gz --overwrite  # backup first
-npx sanity migration run translation-metadata-language-field --no-dry-run
+npx sanity migration run translation-metadata-language-field --no-dry-run  # once (v6 upgrade)
 npx sanity dataset import seed/landing.ndjson production --missing
 npx sanity dataset import seed/landing-en-replace.ndjson production --replace
 npx sanity dataset import seed/landing-ar-full.ndjson production --replace
+npx sanity dataset import seed/library.ndjson production --missing
+npx sanity dataset import seed/case-studies-drafts.ndjson production --missing
+# System status moved to https://status.academorix.com — remove the old hub:
+npx sanity documents delete resource-status resource-status-ar translation-metadata-resource-status
 ```
+
+Until `/ai`'s new content is imported, the landing serves the local `/ai` page instead of the
+dataset's old one (the loader detects the old engine-diagram shape), so deploying code before
+content never breaks the page.
 
 Ids are deterministic (`page-home`, `page-home-ar`, `sport-football-ar`, `navigation-ar`,
 `translation-metadata-page-home`…), so re-running an import updates in place. `--missing` only
@@ -168,7 +182,7 @@ sanity.io/manage → API → Webhooks → Create:
 
 - URL: `https://<landing>/api/revalidate`, method POST, dataset `production`
 - Trigger on: create, update, delete
-- Filter: `_type in ["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"]`
+- Filter: `_type in ["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings", "post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"]`
 - Projection: `{_type, "slug": slug.current}`
 - Secret: the value of `SANITY_REVALIDATE_SECRET`
 

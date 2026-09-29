@@ -1,7 +1,15 @@
 import type { MetadataRoute } from "next";
 
 import { LOCALES, localePath } from "@/lib/i18n/locale";
-import { getAll, pathOf } from "@/lib/marketing/content";
+import {
+  COLLECTIONS,
+  getAll,
+  getLibrary,
+  libraryPath,
+  pathOf,
+  type LibraryDoc,
+  type PostDoc,
+} from "@/lib/marketing/content";
 import { languageAlternates } from "@/lib/marketing/seo";
 import { absoluteUrl } from "@/lib/marketing/site";
 
@@ -21,6 +29,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter(
     (d) => !d.seo.noIndex,
   );
+  // Resource-library documents with their own page (the changelog is one timeline page).
+  const library: LibraryDoc[] = [];
+  for (const def of Object.values(COLLECTIONS)) {
+    if (!def.detail) continue;
+    const all = (await getLibrary(def.type)) as LibraryDoc[];
+    library.push(
+      ...all.filter(
+        (d) =>
+          !d.seo.noIndex &&
+          (!def.kind || (d as PostDoc).kind === def.kind) &&
+          !d.translationPending,
+      ),
+    );
+  }
+  const libraryEntries = [...new Map(library.map((d) => [libraryPath(d), d])).keys()].map(
+    (path) => ({
+      path,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+      locales: LOCALES,
+    }),
+  );
   const entries = docs.map((d) => ({
     path: pathOf(d),
     changeFrequency: "weekly" as const,
@@ -28,7 +58,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     locales: d._type === "legal" ? LOCALES.filter((l) => l === "en") : LOCALES,
   }));
   const now = new Date();
-  return entries.flatMap((e) =>
+  return [...entries, ...libraryEntries].flatMap((e) =>
     e.locales.map((locale) => ({
       url: absoluteUrl(localePath(e.path, locale)),
       lastModified: now,

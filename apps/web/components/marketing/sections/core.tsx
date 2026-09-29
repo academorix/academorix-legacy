@@ -1,4 +1,3 @@
-import { formatMoney } from "@academorix/domain";
 import { ArrowRight, CircleCheck, CircleMinus, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import Link from "next/link";
@@ -35,9 +34,11 @@ import { JsonLd } from "../json-ld";
 import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
 import { PhoneCarousel } from "../phone-carousel";
 import { Pictogram } from "../pictogram";
+import { PlanFromPrice } from "../preferences/plan-price";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import { StoreBadges } from "../store-badges";
+import { SmartLink } from "../smart-link";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
 import { fill } from "@/lib/marketing/copy";
@@ -361,12 +362,12 @@ function LinkGrid({ section }: SectionProps<LinkGridSection>) {
               {l.badge ? <Badge tone={l.badge === "New" ? "new" : "soon"}>{l.badge}</Badge> : null}
             </div>
             <h3 className="type-h3">
-              <Link
+              <SmartLink
                 className="after:absolute after:inset-0 focus-visible:outline-none"
                 href={l.href}
               >
                 {l.title}
-              </Link>
+              </SmartLink>
             </h3>
             <p className="text-sm text-muted">{l.body}</p>
             <ArrowRight
@@ -571,7 +572,6 @@ function Testimonials({ section }: SectionProps<TestimonialsSection>) {
 
 /** Plan summaries from the pricing document (`site.plans`, loaded through the loader). */
 function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
-  const t = site.settings.labels.pricing;
   return (
     <SectionShell section={section}>
       <ul className="grid gap-4 md:grid-cols-3">
@@ -586,9 +586,7 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
             <h3 className="type-title italic">{p.name}</h3>
             <p className="text-sm text-muted">{p.limits}</p>
             <p className="type-data mt-2 text-lg">
-              {p.monthly
-                ? fill(t.fromPerMonth, { price: formatMoney(p.monthly) })
-                : t.pricedWithYou}
+              <PlanFromPrice monthly={p.monthly} />
             </p>
           </li>
         ))}

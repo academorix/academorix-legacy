@@ -11,7 +11,8 @@ import { fill } from "@/lib/marketing/copy";
 import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
-import { BillingSwitch, CurrencySwitch, usePricingState } from "./pricing/controls";
+import { CurrencyHint } from "./preferences/currency-hint";
+import { BillingSwitch, usePricingState } from "./pricing/controls";
 import { billed, monthsSaved, priceIn, type Billing } from "./pricing/pricing-math";
 
 type Props = Pick<
@@ -19,16 +20,19 @@ type Props = Pick<
   "plans" | "regions" | "annualMonthsCharged" | "assurances" | "note"
 >;
 
-/** Billing + currency switches. Rendered beside the plans header. */
+/**
+ * Billing switch and the display-currency hint (the currency itself is picked in the footer).
+ * Rendered beside the plans header.
+ */
 export function PricingSwitches({
   regions,
   annualMonthsCharged,
 }: Pick<PricingPlansSection, "regions" | "annualMonthsCharged">) {
-  const s = usePricingState(regions[0]?.currency ?? "AED");
+  const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
   const saved = monthsSaved(annualMonthsCharged);
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col items-start gap-3 lg:items-end">
       <BillingSwitch
         billing={s.billing}
         savingLabel={
@@ -36,7 +40,7 @@ export function PricingSwitches({
         }
         onChange={s.setBilling}
       />
-      <CurrencySwitch currency={s.currency} regions={regions} onChange={s.setCurrency} />
+      <CurrencyHint currency={s.currency} />
     </div>
   );
 }
@@ -126,9 +130,9 @@ function PlanCard({
 
 /** The plan cards, reading the shared billing/currency selection. */
 export function PricingCards({ plans, regions, annualMonthsCharged, assurances, note }: Props) {
-  const s = usePricingState(regions[0]?.currency ?? "AED");
+  const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
-  const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
+  const { region } = s;
   return (
     <div className="flex flex-col gap-8">
       <p className="sr-only" role="status">

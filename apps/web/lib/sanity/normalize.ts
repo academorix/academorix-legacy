@@ -17,6 +17,7 @@
  */
 import type {
   AnyDoc,
+  LibraryDoc,
   NavigationDoc,
   PriceTable,
   Section,
@@ -26,6 +27,7 @@ import type {
 import type {
   ComparisonCell as SanityComparisonCell,
   DOC_BY_SLUG_QUERY_RESULT,
+  LIBRARY_BY_SLUG_QUERY_RESULT,
   NAVIGATION_QUERY_RESULT,
   PriceTable as SanityPriceTable,
   SITE_SETTINGS_QUERY_RESULT,
@@ -102,4 +104,19 @@ export function toSiteSettings(
 ): Partial<SiteSettingsDoc> {
   const { _id: _ignored, ...rest } = raw as unknown as SiteSettingsDoc;
   return rest;
+}
+
+export type RawLibraryDoc = NonNullable<LIBRARY_BY_SLUG_QUERY_RESULT["doc"]>;
+
+/**
+ * A library document: the file asset reference becomes its URL (`fileUrl`, absent until a file
+ * is uploaded) and GROQ's `null`s for unset optional fields are dropped.
+ */
+export function toLibraryDoc(raw: RawLibraryDoc): LibraryDoc {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === "file" || v === null || v === undefined) continue;
+    out[k] = v;
+  }
+  return out as unknown as LibraryDoc;
 }

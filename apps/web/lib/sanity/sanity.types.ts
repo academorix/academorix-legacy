@@ -70,11 +70,6 @@ export type Pickup = {
   method: string;
 };
 
-export type Example = {
-  insight: string;
-  basedOn: string;
-};
-
 export type Checklist = {
   heading: string;
   items: Array<string>;
@@ -100,6 +95,20 @@ export type OverLimit = {
   title: string;
   body: string;
   cta: LinkRef;
+};
+
+export type LibraryList = {
+  _type: "libraryList";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  collection: "blog" | "guides" | "caseStudies" | "templates" | "webinars" | "help" | "changelog";
+  emptyTitle: string;
+  emptyBody: string;
+  emptyLink?: LinkRef;
 };
 
 export type PricingEnterprise = {
@@ -778,307 +787,60 @@ export type AiWaitlist = {
   submitLabel: string;
 };
 
-export type AiPrinciples = {
-  _type: "aiPrinciples";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  items: Array<{
-    title: string;
-    body: string;
-    icon:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart";
-    _type: "principle";
-    _key: string;
-  }>;
-};
-
-export type AssistantShowcase = {
-  _type: "assistantShowcase";
-  eyebrow?: string;
-  title?: string;
-  titleMark?: string;
-  lede?: string;
-  anchor?: string;
-  tone?: "default" | "muted" | "night";
-  assistant: "coach" | "owner" | "athlete" | "parent" | "video";
-  name: string;
-  audience: string;
-  badge: string;
-  summary: string;
-  capabilities: Array<{
-    title: string;
-    body: string;
-    icon:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart";
-    _type: "capability";
-    _key: string;
-  }>;
-  guardrails?: Array<string>;
-  mockupSide?: "start" | "end";
-  caption: string;
-};
-
 export type AiEngine = {
   _type: "aiEngine";
   eyebrow?: string;
-  title?: string;
+  title: string;
   titleMark?: string;
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  badge: string;
-  inputsLabel: string;
-  inputs: Array<{
+  specBadge: string;
+  ctas: Array<
+    {
+      _key: string;
+    } & CtaLink
+  >;
+  engineAnchor: string;
+  engineEyebrow: string;
+  engineTitle: string;
+  engineTitleMark?: string;
+  engineLede?: string;
+  indexLabel: string;
+  phaseLabel: string;
+  specsLabel: string;
+  dataInLabel: string;
+  dataOutLabel: string;
+  illustrationLabel: string;
+  phases: Array<{
     label: string;
-    icon:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart";
-    note?: string;
-    later?: boolean;
-    _type: "aiEngineItem";
+    title: string;
+    body: string;
+    specs?: Array<{
+      code: string;
+      text: string;
+      _type: "aiEngineSpec";
+      _key: string;
+    }>;
+    illustrationStep: number;
+    showFaqs?: boolean;
+    _type: "aiEnginePhase";
     _key: string;
   }>;
-  analysisLabel: string;
-  analysis: Array<{
-    label: string;
-    icon:
-      | "bell"
-      | "calendar"
-      | "chart"
-      | "chartLine"
-      | "check"
-      | "card"
-      | "globe"
-      | "heartPulse"
-      | "layers"
-      | "megaphone"
-      | "personsLock"
-      | "qr"
-      | "shield"
-      | "shieldAlert"
-      | "stopwatch"
-      | "receipt"
-      | "medal"
-      | "branches"
-      | "persons"
-      | "person"
-      | "console"
-      | "eye"
-      | "eyeOff"
-      | "lock"
-      | "server"
-      | "database"
-      | "clock"
-      | "warning"
-      | "alert"
-      | "search"
-      | "sparkles"
-      | "mic"
-      | "comments"
-      | "mail"
-      | "file"
-      | "book"
-      | "video"
-      | "phone"
-      | "flag"
-      | "bolt"
-      | "key"
-      | "fingerprint"
-      | "cloud"
-      | "briefcase"
-      | "home"
-      | "pin"
-      | "graduation"
-      | "checklist"
-      | "gear"
-      | "wallet"
-      | "code"
-      | "target"
-      | "rocket"
-      | "bulb"
-      | "tag"
-      | "pulse"
-      | "heart";
-    note?: string;
-    later?: boolean;
-    _type: "aiEngineItem";
+  faqs?: Array<{
+    q: string;
+    a: string;
+    _type: "aiEngineFaq";
     _key: string;
   }>;
-  guardrail: string;
-  outputsLabel: string;
+  outputsAnchor: string;
+  outputsEyebrow: string;
+  outputsTitle: string;
+  outputsTitleMark?: string;
+  outputsLede?: string;
   outputs: Array<{
-    label: string;
+    title: string;
+    body: string;
     icon:
       | "bell"
       | "calendar"
@@ -1137,12 +899,10 @@ export type AiEngine = {
       | "tag"
       | "pulse"
       | "heart";
-    note?: string;
-    later?: boolean;
-    _type: "aiEngineItem";
+    badge: string;
+    _type: "aiEngineOutput";
     _key: string;
   }>;
-  example: Example;
   note: string;
 };
 
@@ -2371,6 +2131,25 @@ export type Hero = {
   visual?: "none" | "phoneCoach" | "phoneFamily" | "phoneAthlete" | "pictogram";
 };
 
+export type RichText = Array<{
+  children?: Array<{
+    marks?: Array<string>;
+    text?: string;
+    _type: "span";
+    _key: string;
+  }>;
+  style?: "normal" | "h2" | "h3" | "blockquote";
+  listItem?: "bullet" | "number";
+  markDefs?: Array<{
+    href: string;
+    _type: "link";
+    _key: string;
+  }>;
+  level?: number;
+  _type: "block";
+  _key: string;
+}>;
+
 export type NavItem = {
   _type: "navItem";
   title: string;
@@ -3063,6 +2842,46 @@ export type SiteSettings = {
       liveCard: string;
       plannedCard: string;
     };
+    library: {
+      backTo: string;
+      publishedOn: string;
+      updatedOn: string;
+      readingTime: string;
+      byAuthor: string;
+      read: string;
+      download: string;
+      noFileYet: string;
+      format: string;
+      upcoming: string;
+      recorded: string;
+      dateTbc: string;
+      register: string;
+      watch: string;
+      kinds: {
+        blog: string;
+        guide: string;
+      };
+      notify: LinkRef;
+      duration: string;
+      hosts: string;
+      changeTypes: {
+        new: string;
+        improved: string;
+        fixed: string;
+      };
+      version: string;
+      helpCategories: {
+        gettingStarted: string;
+        staff: string;
+        payments: string;
+        guardianApp: string;
+        safety: string;
+      };
+      illustrative: string;
+      results: string;
+      moreIn: string;
+      opensInNewTab: string;
+    };
   };
 };
 
@@ -3097,6 +2916,138 @@ export type Navigation = {
     demo: LinkRef;
     signIn: LinkRef;
   };
+};
+
+export type HelpArticle = {
+  _id: string;
+  _type: "helpArticle";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  category: "gettingStarted" | "staff" | "payments" | "guardianApp" | "safety";
+  updated: string;
+  body: RichText;
+  seo: Seo;
+};
+
+export type Slug = {
+  _type: "slug";
+  current: string;
+  source?: string;
+};
+
+export type ChangelogEntry = {
+  _id: string;
+  _type: "changelogEntry";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  date: string;
+  version: string;
+  type: "new" | "improved" | "fixed";
+  body: RichText;
+  seo: Seo;
+};
+
+export type Webinar = {
+  _id: string;
+  _type: "webinar";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  status: "upcoming" | "recorded";
+  date?: string;
+  durationMinutes?: number;
+  registrationUrl?: string;
+  recordingUrl?: string;
+  hosts?: Array<string>;
+  body: RichText;
+  seo: Seo;
+};
+
+export type SanityFileAssetReference = {
+  _ref: string;
+  _type: "reference";
+  _weak?: boolean;
+  [internalGroqTypeReferenceTo]?: "sanity.fileAsset";
+};
+
+export type Template = {
+  _id: string;
+  _type: "template";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  category: string;
+  format: string;
+  updated: string;
+  file?: {
+    asset?: SanityFileAssetReference;
+    media?: unknown;
+    _type: "file";
+  };
+  preview?: AccessibleImage;
+  body: RichText;
+  seo: Seo;
+};
+
+export type CaseStudy = {
+  _id: string;
+  _type: "caseStudy";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  status: "draft" | "published";
+  academy: string;
+  location?: string;
+  illustrative?: boolean;
+  results?: Array<{
+    value: string;
+    label: string;
+    _type: "caseStudyResult";
+    _key: string;
+  }>;
+  publishedAt?: string;
+  body: RichText;
+  seo: Seo;
+};
+
+export type Post = {
+  _id: string;
+  _type: "post";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
+  title: string;
+  slug: Slug;
+  summary: string;
+  kind: "blog" | "guide";
+  publishedAt: string;
+  readingMinutes: number;
+  author: string;
+  body: RichText;
+  seo: Seo;
 };
 
 export type Legal = {
@@ -3265,12 +3216,6 @@ export type Legal = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AssistantShowcase)
-    | ({
-        _key: string;
-      } & AiPrinciples)
-    | ({
-        _key: string;
       } & AiWaitlist)
     | ({
         _key: string;
@@ -3311,13 +3256,10 @@ export type Legal = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & LibraryList)
   >;
-};
-
-export type Slug = {
-  _type: "slug";
-  current: string;
-  source?: string;
 };
 
 export type Resource = {
@@ -3486,12 +3428,6 @@ export type Resource = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AssistantShowcase)
-    | ({
-        _key: string;
-      } & AiPrinciples)
-    | ({
-        _key: string;
       } & AiWaitlist)
     | ({
         _key: string;
@@ -3532,6 +3468,9 @@ export type Resource = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & LibraryList)
   >;
 };
 
@@ -3733,12 +3672,6 @@ export type Solution = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AssistantShowcase)
-    | ({
-        _key: string;
-      } & AiPrinciples)
-    | ({
-        _key: string;
       } & AiWaitlist)
     | ({
         _key: string;
@@ -3779,6 +3712,9 @@ export type Solution = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & LibraryList)
   >;
 };
 
@@ -3983,12 +3919,6 @@ export type Sport = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AssistantShowcase)
-    | ({
-        _key: string;
-      } & AiPrinciples)
-    | ({
-        _key: string;
       } & AiWaitlist)
     | ({
         _key: string;
@@ -4029,6 +3959,9 @@ export type Sport = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & LibraryList)
   >;
 };
 
@@ -4197,12 +4130,6 @@ export type Page = {
       } & AiEngine)
     | ({
         _key: string;
-      } & AssistantShowcase)
-    | ({
-        _key: string;
-      } & AiPrinciples)
-    | ({
-        _key: string;
       } & AiWaitlist)
     | ({
         _key: string;
@@ -4243,6 +4170,9 @@ export type Page = {
     | ({
         _key: string;
       } & PricingEnterprise)
+    | ({
+        _key: string;
+      } & LibraryList)
   >;
 };
 
@@ -4368,11 +4298,11 @@ export type AllSanitySchemaTypes =
   | CaseLog
   | Alert
   | Pickup
-  | Example
   | Checklist
   | Athletes
   | Branches
   | OverLimit
+  | LibraryList
   | PricingEnterprise
   | PricingAddOns
   | PricingComparison
@@ -4387,8 +4317,6 @@ export type AllSanitySchemaTypes =
   | SolutionIndex
   | AiTeaser
   | AiWaitlist
-  | AiPrinciples
-  | AssistantShowcase
   | AiEngine
   | Disclosure
   | DpaRequest
@@ -4439,6 +4367,7 @@ export type AllSanitySchemaTypes =
   | DemoBooking
   | AnchorNav
   | Hero
+  | RichText
   | NavItem
   | NavPreview
   | SportTheme
@@ -4460,8 +4389,15 @@ export type AllSanitySchemaTypes =
   | NavMenu
   | SiteSettings
   | Navigation
-  | Legal
+  | HelpArticle
   | Slug
+  | ChangelogEntry
+  | Webinar
+  | SanityFileAssetReference
+  | Template
+  | CaseStudy
+  | Post
+  | Legal
   | Resource
   | Solution
   | Sport
@@ -4507,9 +4443,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -4520,9 +4453,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -4583,6 +4513,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -4720,9 +4653,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -4733,9 +4663,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -4796,6 +4723,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -4934,9 +4864,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -4947,9 +4874,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -5010,6 +4934,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -5180,9 +5107,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -5193,9 +5117,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -5256,6 +5177,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -5429,9 +5353,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -5442,9 +5363,6 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -5505,6 +5423,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -5653,9 +5574,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -5666,9 +5584,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -5729,6 +5644,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -5866,9 +5784,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -5879,9 +5794,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -5942,6 +5854,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -6080,9 +5995,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -6093,9 +6005,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -6156,6 +6065,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -6326,9 +6238,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -6339,9 +6248,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -6402,6 +6308,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -6575,9 +6484,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiEngine)
           | ({
               _key: string;
-            } & AiPrinciples)
-          | ({
-              _key: string;
             } & AiTeaser)
           | ({
               _key: string;
@@ -6588,9 +6494,6 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AppShowcase)
-          | ({
-              _key: string;
-            } & AssistantShowcase)
           | ({
               _key: string;
             } & AudienceGrid)
@@ -6651,6 +6554,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Jobs)
+          | ({
+              _key: string;
+            } & LibraryList)
           | ({
               _key: string;
             } & LinkGrid)
@@ -7286,5 +7192,301 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       liveCard: string;
       plannedCard: string;
     };
+    library: {
+      backTo: string;
+      publishedOn: string;
+      updatedOn: string;
+      readingTime: string;
+      byAuthor: string;
+      read: string;
+      download: string;
+      noFileYet: string;
+      format: string;
+      upcoming: string;
+      recorded: string;
+      dateTbc: string;
+      register: string;
+      watch: string;
+      kinds: {
+        blog: string;
+        guide: string;
+      };
+      notify: LinkRef;
+      duration: string;
+      hosts: string;
+      changeTypes: {
+        new: string;
+        improved: string;
+        fixed: string;
+      };
+      version: string;
+      helpCategories: {
+        gettingStarted: string;
+        staff: string;
+        payments: string;
+        guardianApp: string;
+        safety: string;
+      };
+      illustrative: string;
+      results: string;
+      moreIn: string;
+      opensInNewTab: string;
+    };
   };
 } | null;
+
+// Source: ../web/lib/sanity/queries.ts
+// Variable: LIBRARY_BY_TYPE_QUERY
+// Query: {  "docs": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && coalesce(language, "en") == $language && defined(slug.current) && (_type != "caseStudy" || status == "published")]    | order(_createdAt asc, _id asc){      ...,      "slug": slug.current,      "fileUrl": file.asset->url    },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
+export type LIBRARY_BY_TYPE_QUERY_RESULT = {
+  docs: Array<
+    | {
+        _id: string;
+        _type: "caseStudy";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "draft" | "published";
+        academy: string;
+        location?: string;
+        illustrative?: boolean;
+        results?: Array<{
+          value: string;
+          label: string;
+          _type: "caseStudyResult";
+          _key: string;
+        }>;
+        publishedAt?: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "changelogEntry";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        date: string;
+        version: string;
+        type: "fixed" | "improved" | "new";
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "helpArticle";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        updated: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "post";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        kind: "blog" | "guide";
+        publishedAt: string;
+        readingMinutes: number;
+        author: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "template";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        category: string;
+        format: string;
+        updated: string;
+        file?: {
+          asset?: SanityFileAssetReference;
+          media?: unknown;
+          _type: "file";
+        };
+        preview?: AccessibleImage;
+        body: RichText;
+        seo: Seo;
+        fileUrl: string | null;
+      }
+    | {
+        _id: string;
+        _type: "webinar";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "recorded" | "upcoming";
+        date?: string;
+        durationMinutes?: number;
+        registrationUrl?: string;
+        recordingUrl?: string;
+        hosts?: Array<string>;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+  >;
+  count: number;
+};
+
+// Source: ../web/lib/sanity/queries.ts
+// Variable: LIBRARY_BY_SLUG_QUERY
+// Query: {  "doc": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language && (_type != "caseStudy" || status == "published")][0]{    ...,    "slug": slug.current,    "fileUrl": file.asset->url  },  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])}
+export type LIBRARY_BY_SLUG_QUERY_RESULT = {
+  doc:
+    | {
+        _id: string;
+        _type: "caseStudy";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "draft" | "published";
+        academy: string;
+        location?: string;
+        illustrative?: boolean;
+        results?: Array<{
+          value: string;
+          label: string;
+          _type: "caseStudyResult";
+          _key: string;
+        }>;
+        publishedAt?: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "changelogEntry";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        date: string;
+        version: string;
+        type: "fixed" | "improved" | "new";
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "helpArticle";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        updated: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "post";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        kind: "blog" | "guide";
+        publishedAt: string;
+        readingMinutes: number;
+        author: string;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | {
+        _id: string;
+        _type: "template";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        category: string;
+        format: string;
+        updated: string;
+        file?: {
+          asset?: SanityFileAssetReference;
+          media?: unknown;
+          _type: "file";
+        };
+        preview?: AccessibleImage;
+        body: RichText;
+        seo: Seo;
+        fileUrl: string | null;
+      }
+    | {
+        _id: string;
+        _type: "webinar";
+        _createdAt: string;
+        _updatedAt: string;
+        _rev: string;
+        language?: string;
+        title: string;
+        slug: string;
+        summary: string;
+        status: "recorded" | "upcoming";
+        date?: string;
+        durationMinutes?: number;
+        registrationUrl?: string;
+        recordingUrl?: string;
+        hosts?: Array<string>;
+        body: RichText;
+        seo: Seo;
+        fileUrl: null;
+      }
+    | null;
+  count: number;
+};

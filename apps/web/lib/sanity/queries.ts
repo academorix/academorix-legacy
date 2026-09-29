@@ -49,3 +49,27 @@ export const SITE_SETTINGS_QUERY =
   defineQuery(`*[_type == "siteSettings" && coalesce(language, "en") == $language][0]{
   ...
 }`);
+
+/**
+ * Resource library documents of one type in one language. Case studies are listed only when
+ * `published` (drafts and illustrative stories never reach the site); `count` counts what the
+ * site may show in any language, so "no documents of the type yet" serves the local snapshot.
+ */
+export const LIBRARY_BY_TYPE_QUERY = defineQuery(`{
+  "docs": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && coalesce(language, "en") == $language && defined(slug.current) && (_type != "caseStudy" || status == "published")]
+    | order(_createdAt asc, _id asc){
+      ...,
+      "slug": slug.current,
+      "fileUrl": file.asset->url
+    },
+  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])
+}`);
+
+export const LIBRARY_BY_SLUG_QUERY = defineQuery(`{
+  "doc": *[_type in ["post", "caseStudy", "template", "webinar", "changelogEntry", "helpArticle"] && _type == $type && slug.current == $slug && coalesce(language, "en") == $language && (_type != "caseStudy" || status == "published")][0]{
+    ...,
+    "slug": slug.current,
+    "fileUrl": file.asset->url
+  },
+  "count": count(*[_type == $type && (_type != "caseStudy" || status == "published")])
+}`);

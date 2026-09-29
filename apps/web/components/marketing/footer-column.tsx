@@ -2,12 +2,12 @@
 
 import { ChevronDown } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
 import { useId, useState } from "react";
 
 import type { NavItem } from "@/lib/marketing/content";
 
 import { Badge } from "./badge";
+import { SmartLink } from "./smart-link";
 
 const linkCls =
   "inline-flex min-h-8 items-center gap-2 rounded-(--radius) text-sm text-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
@@ -51,12 +51,12 @@ export function FooterColumn({
       <ul className={cn("flex-col gap-2 pb-4 md:flex md:pb-0", open ? "flex" : "hidden")} id={id}>
         {items.map((l) => (
           <li key={l.href + l.title}>
-            <Link className={linkCls} href={l.href}>
+            <SmartLink className={linkCls} href={l.href}>
               {l.title}
               {l.badge ? (
                 <Badge tone={l.badge === newBadge ? "new" : "soon"}>{l.badge}</Badge>
               ) : null}
-            </Link>
+            </SmartLink>
           </li>
         ))}
       </ul>

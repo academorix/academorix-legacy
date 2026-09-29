@@ -6,10 +6,11 @@ import { structureTool } from "sanity/structure";
 
 import { apiVersion, BASE_LANGUAGE, dataset, LANGUAGES, previewOrigin, projectId } from "./env";
 import { resolve } from "./presentation/resolve";
-import { PAGE_BUILDER_TYPES, SINGLETON_TYPES, schemaTypes } from "./schemaTypes";
+import { LIBRARY_TYPES, PAGE_BUILDER_TYPES, SINGLETON_TYPES, schemaTypes } from "./schemaTypes";
 import { structure } from "./structure";
 
-const LOCALIZED_TYPES: readonly string[] = [...PAGE_BUILDER_TYPES, ...SINGLETON_TYPES];
+const TRANSLATED_TYPES: readonly string[] = [...PAGE_BUILDER_TYPES, ...LIBRARY_TYPES];
+const LOCALIZED_TYPES: readonly string[] = [...TRANSLATED_TYPES, ...SINGLETON_TYPES];
 
 export default defineConfig({
   name: "academorix-web",
@@ -30,7 +31,7 @@ export default defineConfig({
     documentInternationalization({
       supportedLanguages: [...LANGUAGES],
       // Singletons are localised by fixed id (`navigation-ar`), not by the plugin.
-      schemaTypes: [...PAGE_BUILDER_TYPES],
+      schemaTypes: [...TRANSLATED_TYPES],
       languageField: "language",
     }),
     visionTool({ defaultApiVersion: apiVersion }),

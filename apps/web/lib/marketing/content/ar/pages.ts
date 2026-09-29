@@ -293,6 +293,8 @@ export const STRINGS: Record<string, string> = {
   "Find your organisation": "اعثر على مؤسستك",
   "Schools, swim schools and clubs work differently. These pages cover terms, billing, procurement and integrations for each.":
     "المدارس ومدارس السباحة والأندية تعمل بطرق مختلفة. تغطي هذه الصفحات الشروط والفوترة والمشتريات والتكاملات لكل منها.",
+  "Live uptime and incident history for the app and the console.":
+    "التوافر المباشر وسجل الأعطال للتطبيق ولوحة التحكم.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

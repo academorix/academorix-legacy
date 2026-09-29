@@ -18,7 +18,8 @@ import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { cardCls } from "../sections/shell";
-import { CurrencySwitch, usePricingState } from "./controls";
+import { CurrencyHint } from "../preferences/currency-hint";
+import { usePricingState } from "./controls";
 import { priceIn } from "./pricing-math";
 
 interface Quote {
@@ -105,11 +106,11 @@ export function PricingEstimator({
   regions: readonly PricingRegion[];
   extraBranch: PricingAddOn | undefined;
 }) {
-  const s = usePricingState(regions[0]?.currency ?? "AED");
+  const s = usePricingState(regions);
   const { labels } = useSiteCopy().settings;
   const t = labels.pricing;
   const branchWord = (n: number) => (n === 1 ? t.branchOne : fill(t.branchMany, { count: n }));
-  const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
+  const { region } = s;
   const [athletes, setAthletes] = useState(section.athletes.initial);
   const [branches, setBranches] = useState(section.branches.initial);
   const q = quote(plans, extraBranch, athletes, branches, s.currency);
@@ -121,10 +122,7 @@ export function PricingEstimator({
       <div className={cn(cardCls, "flex flex-col gap-8 p-6 md:p-8")}>
         <Range config={section.athletes} value={athletes} onChange={setAthletes} />
         <Range config={section.branches} value={branches} onChange={setBranches} />
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-6">
-          <span className="text-sm text-muted">{t.currency}</span>
-          <CurrencySwitch currency={s.currency} regions={regions} onChange={s.setCurrency} />
-        </div>
+        <CurrencyHint className="border-t border-separator pt-6" currency={s.currency} />
       </div>
 
       <div

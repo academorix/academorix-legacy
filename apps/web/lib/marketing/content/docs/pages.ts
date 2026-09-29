@@ -4,7 +4,7 @@
  */
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
-import { DEMO_HREF } from "../../site";
+import { DEMO_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";
 import { AI_HOME_SECTION } from "./ai";
 import { LEGAL } from "./legal";
@@ -401,13 +401,21 @@ const RESOURCES_HUB: PageDoc = {
       _type: "linkGrid",
       _key: "all",
       columns: 4,
-      items: RESOURCES.map((r) => ({
-        title: r.title,
-        body: r.summary,
-        href: `/resources/${r.slug}`,
-        icon: RESOURCE_ICONS[r.slug],
-        badge: r.status === "comingSoon" ? "Coming soon" : undefined,
-      })),
+      items: [
+        ...RESOURCES.map((r) => ({
+          title: r.title,
+          body: r.summary,
+          href: `/resources/${r.slug}`,
+          icon: RESOURCE_ICONS[r.slug],
+          badge: r.status === "comingSoon" ? "Coming soon" : undefined,
+        })),
+        {
+          title: "System status",
+          body: "Live uptime and incident history for the app and the console.",
+          href: STATUS_URL,
+          icon: "pulse",
+        },
+      ],
     },
   ],
 };

@@ -14,8 +14,11 @@ import { localePath } from "@/lib/i18n/locale";
 import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
+import { LanguageSwitch } from "./language-switch";
 import { isActiveHref, linkFocus } from "./nav-utils";
 import { Pictogram } from "./pictogram";
+import { CurrencyPicker } from "./preferences/currency-picker";
+import { SmartLink } from "./smart-link";
 import { SportPattern } from "./sport-pattern";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
@@ -37,7 +40,7 @@ function Row({
   const { chrome } = useSiteCopy().settings;
   const current = isActiveHref(pathname, item.href);
   return (
-    <Link
+    <SmartLink
       aria-current={current ? "page" : undefined}
       className={cn("flex min-h-12 items-center gap-3 rounded-[6px] py-2", linkFocus)}
       href={item.href}
@@ -66,7 +69,7 @@ function Row({
         </span>
         {item.description ? <span className="text-sm text-muted">{item.description}</span> : null}
       </span>
-    </Link>
+    </SmartLink>
   );
 }
 
@@ -210,7 +213,7 @@ function Accordion({
  * Full-screen menu below 1024px: large display items, left-aligned; menus with columns are
  * accordions. A modal dialog — focus is trapped, Esc closes, body scroll is locked, focus
  * returns to the trigger. Staggered entrance, off under prefers-reduced-motion. Book a demo
- * (the one volt action) and Sign in stay pinned at the bottom.
+ * (the one volt action), Sign in and the language and currency pickers stay pinned at the bottom.
  */
 export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: string }) {
   const [open, setOpen] = useState(false);
@@ -301,7 +304,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
               href={localePath("/", locale)}
               onClick={close}
             >
-              <Wordmark className="h-6 w-auto" title="Academorix" />
+              <Wordmark className="h-6 w-auto" locale={locale} />
             </Link>
             <div className="flex items-center gap-1">
               <ThemeToggle />
@@ -352,10 +355,14 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
           </nav>
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="flex shrink-0 flex-col gap-3 border-t border-separator px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:px-6"
+            className="flex shrink-0 flex-col gap-3 border-t border-separator px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:flex-wrap sm:px-6"
             initial={{ opacity: 0, y: reduce ? 0 : 12 }}
             transition={{ delay: reduce ? 0 : 0.2, duration: reduce ? 0 : 0.25 }}
           >
+            <div className="flex flex-wrap items-center gap-2 sm:basis-full">
+              <LanguageSwitch popoverClassName="dark" />
+              <CurrencyPicker popoverClassName="dark" />
+            </div>
             <CtaLink
               className="w-full sm:flex-1"
               href={nav.ctas.demo.href}

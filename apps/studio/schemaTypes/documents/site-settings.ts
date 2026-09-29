@@ -157,6 +157,26 @@ export const siteSettings = defineType({
         group: "chrome",
       },
     ),
+    obj(
+      "preferences",
+      [
+        ...strings(["languageLabel", "currencyLabel", "pricesIn", "changeCurrency"], {
+          pricesIn: "{currency}",
+        }),
+        options(
+          "currencies",
+          "Currencies",
+          "One row per currency the footer picker offers. The id is the ISO 4217 code the pricing tables carry (USD, SAR, AED); a code without prices is not shown.",
+        ),
+      ],
+      {
+        title: "Language & currency pickers",
+        description:
+          'The footer pickers and the pricing page hint ("Prices in AED · change currency in the footer"). Language rows show each language\'s own name, which is not edited here.',
+        required: true,
+        group: "chrome",
+      },
+    ),
 
     obj("notices", strings(["pendingTitle", "pendingBody", "legalDraftTitle", "legalDraftBody"]), {
       title: "Translation notices",
@@ -577,6 +597,49 @@ export const siteSettings = defineType({
             false,
           ),
           ...strings(["liveCard", "plannedCard"]),
+        ]),
+        group("library", "Resource library", [
+          ...strings(
+            [
+              "backTo",
+              "publishedOn",
+              "updatedOn",
+              "readingTime",
+              "byAuthor",
+              "read",
+              "download",
+              "noFileYet",
+              "format",
+              "upcoming",
+              "recorded",
+              "dateTbc",
+              "register",
+              "watch",
+            ],
+            {
+              backTo: "{hub}",
+              publishedOn: "{date}",
+              updatedOn: "{date}",
+              readingTime: "{minutes}",
+              byAuthor: "{author}",
+            },
+            ["noFileYet"],
+          ),
+          group("kinds", "Post kinds", strings(["blog", "guide"]), false),
+          typed("notify", "linkRef", {
+            required: true,
+            description: "Shown on a webinar that has no registration link yet.",
+          }),
+          ...strings(["duration", "hosts"], { duration: "{minutes}" }),
+          group("changeTypes", "Changelog types", strings(["new", "improved", "fixed"]), false),
+          ...strings(["version"], { version: "{version}" }),
+          group(
+            "helpCategories",
+            "Help categories",
+            strings(["gettingStarted", "staff", "payments", "guardianApp", "safety"]),
+            false,
+          ),
+          ...strings(["illustrative", "results", "moreIn", "opensInNewTab"], { moreIn: "{hub}" }),
         ]),
       ],
       { title: "Component labels", required: true, group: "labels" },

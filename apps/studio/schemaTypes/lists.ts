@@ -67,7 +67,6 @@ export const SPORT_MOTIONS = [
   "sprint",
 ];
 
-export const ASSISTANTS = ["coach", "owner", "athlete", "parent", "video"];
 export const CREDENTIAL_STATUSES = ["valid", "expiring", "expired"];
 export const ROADMAP_STATUSES = [
   { title: "Planned", value: "planned" },
@@ -130,4 +129,40 @@ export const SOLUTION_KINDS = [
 export const RESOURCE_STATUSES = [
   { title: "Live", value: "live" },
   { title: "Coming soon", value: "comingSoon" },
+];
+
+/* ------------------------------------------------------------ resource library */
+
+export const LIBRARY_COLLECTIONS = [
+  { title: "Blog posts", value: "blog" },
+  { title: "Guides", value: "guides" },
+  { title: "Case studies (published only)", value: "caseStudies" },
+  { title: "Templates", value: "templates" },
+  { title: "Webinars", value: "webinars" },
+  { title: "Help center", value: "help" },
+  { title: "Changelog (timeline)", value: "changelog" },
+];
+export const POST_KINDS = [
+  { title: "Blog post", value: "blog" },
+  { title: "Guide", value: "guide" },
+];
+export const CASE_STUDY_STATUSES = [
+  { title: "Draft (never shown)", value: "draft" },
+  { title: "Published (academy's written permission on file)", value: "published" },
+];
+export const WEBINAR_STATUSES = [
+  { title: "Upcoming", value: "upcoming" },
+  { title: "Recorded", value: "recorded" },
+];
+export const CHANGE_TYPES = [
+  { title: "New", value: "new" },
+  { title: "Improved", value: "improved" },
+  { title: "Fixed", value: "fixed" },
+];
+export const HELP_CATEGORIES = [
+  { title: "Getting started", value: "gettingStarted" },
+  { title: "Staff and roles", value: "staff" },
+  { title: "Fees and payments", value: "payments" },
+  { title: "The guardian app", value: "guardianApp" },
+  { title: "Safe pickup", value: "safety" },
 ];

@@ -17,3 +17,10 @@ in _logo.rules.json_.
 
 - The _wordmark_ is permitted on `night` with `chalk` text and a `volt` mark, and on `paper` with `graphite` text and a `grass-volt` mark — "Logo".
 - The _wordmark_'s mark and its name never share one rule for colour: the mark takes `mark`, the name takes the ambient foreground — "Logo".
+
+## Arabic name
+
+The Arabic wordmark reads **أكاديموريكس** (confirmed by the owner, 2026-09-29). It is the brand kit's
+outlined artwork (`brand-kits/academorix/assets/logos/wordmark-ar-{light,dark}.svg`), rendered on
+`/ar` by `apps/web/components/marketing/wordmark.tsx`. Arabic running text keeps the Latin name
+"Academorix"; when the name must be written in Arabic, use this spelling and no other.

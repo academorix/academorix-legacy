@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { openLanding } from "../support/landing";
+import { declineConsent, openLanding } from "../support/landing";
 
 test.describe("landing navigation", () => {
   test("mega menu works from the keyboard", async ({ page }) => {
@@ -46,14 +46,25 @@ test.describe("landing navigation", () => {
 
   test("/ar renders right-to-left in Arabic", async ({ page }) => {
     await openLanding(page, "/");
-    await page.getByRole("banner").getByRole("link", { name: "اقرأ هذه الصفحة بالعربية" }).click();
+    // The consent banner sits over the footer pickers until it is answered.
+    await declineConsent(page);
+    await page
+      .locator("footer")
+      .getByRole("button", { name: /Language/ })
+      .click();
+    await page.getByRole("option", { name: "العربية" }).click();
     await expect(page).toHaveURL(/\/ar$/);
     const html = page.locator("html");
     await expect(html).toHaveAttribute("lang", /^ar/);
     await expect(html).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/[؀-ۿ]/);
-    // The language switch points back to English.
-    await expect(page.getByRole("banner").getByRole("link", { name: /English/i })).toBeVisible();
+    // The footer language picker offers English again.
+    await declineConsent(page);
+    await page
+      .locator("footer")
+      .getByRole("button", { name: /اللغة/ })
+      .click();
+    await expect(page.getByRole("option", { name: "English" })).toBeVisible();
   });
 
   test("/ar/pricing keeps the section in Arabic", async ({ page }) => {

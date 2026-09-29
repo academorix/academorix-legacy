@@ -3,7 +3,7 @@
  * full-screen mobile menu and the footer. menus → groups → items, plus a featured rail per
  * menu and the footer bar shared by every menu.
  */
-import { CONSOLE_URL, DEMO_HREF } from "../site";
+import { CONSOLE_URL, DEMO_HREF, STATUS_URL } from "../site";
 import { SPORT_DOCS } from "./docs/sports";
 import type { NavItem, NavigationDoc } from "./schema";
 
@@ -191,10 +191,9 @@ const HELP: NavItem[] = [
   },
   {
     title: "System status",
-    description: "Status page coming soon",
-    href: "/resources/status",
+    description: "Live uptime and incident history",
+    href: STATUS_URL,
     icon: "report",
-    badge: "Soon",
   },
 ];
 
@@ -208,37 +207,6 @@ const COMPANY: NavItem[] = [
     icon: "message",
   },
   { title: "Legal", description: "Terms, privacy, DPA and cookies", href: "/legal", icon: "exam" },
-];
-
-const AI_ASSISTANTS: NavItem[] = [
-  {
-    title: "Coach assistant",
-    description: "Session plans and who needs attention",
-    href: "/ai#ai-coach",
-    icon: "coach",
-    badge: "Coming soon",
-  },
-  {
-    title: "Academy assistant",
-    description: "Ask your academy's data in plain words",
-    href: "/ai#ai-owner",
-    icon: "report",
-    badge: "Coming soon",
-  },
-  {
-    title: "Athlete assistant",
-    description: "Goals and home drills, age-appropriate",
-    href: "/ai#ai-athlete",
-    icon: "athlete",
-    badge: "Coming soon",
-  },
-  {
-    title: "Parent summary",
-    description: "A weekly digest per child, EN ⇄ AR",
-    href: "/ai#ai-parent",
-    icon: "guardian",
-    badge: "Coming soon",
-  },
 ];
 
 /** Footer-safe copy of an item list (title + href only, with its badge). */
@@ -319,27 +287,7 @@ export const NAVIGATION: NavigationDoc = {
         note: "Illustrative athlete, first name only.",
       },
     },
-    {
-      key: "ai",
-      title: "AI",
-      badge: "New",
-      groups: [
-        {
-          key: "assistants",
-          title: "Four assistants",
-          layout: "list",
-          items: AI_ASSISTANTS,
-          link: { label: "Academorix AI overview", href: "/ai" },
-        },
-      ],
-      featured: {
-        kind: "engine",
-        eyebrow: "The engine",
-        steps: ["Your records", "Explainable analysis", "Drafts you approve"],
-        body: "Built on what your academy already records — never a medical diagnosis, never a decision about a child without a human.",
-        cta: { label: "Join the waitlist", href: "/ai#waitlist" },
-      },
-    },
+    { key: "ai", title: "AI", href: "/ai", badge: "New" },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",
@@ -354,17 +302,16 @@ export const NAVIGATION: NavigationDoc = {
         items: [
           {
             label: "Coming soon",
-            title: "Academorix AI waitlist is open",
-            body: "Four assistants, explainable by design. Join to hear first.",
+            title: "The Academorix Engine waitlist is open",
+            body: "AI built for the people who coach kids. Join to hear first.",
             href: "/ai",
             badge: "New",
           },
           {
             label: "From the blog",
             title: "How busy academies plan a term",
-            body: "Our first posts are being written now.",
-            href: "/resources/blog",
-            badge: "Soon",
+            body: "Six weeks out, one calendar and a plan families can read.",
+            href: "/resources/blog/how-busy-academies-plan-a-term",
           },
         ],
       },

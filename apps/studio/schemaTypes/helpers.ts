@@ -316,7 +316,13 @@ export function defineSection(
   name: string,
   title: string,
   fields: FieldDefinition[],
-  o: { requireTitle?: boolean; icon?: ComponentType; description?: string } = {},
+  o: {
+    requireTitle?: boolean;
+    icon?: ComponentType;
+    description?: string;
+    /** Extra collapsible fieldsets (collapsed by default) beside "Heading" and "Anchor & tone". */
+    fieldsets?: { name: string; title: string }[];
+  } = {},
 ) {
   return defineType({
     name,
@@ -327,6 +333,10 @@ export function defineSection(
     fieldsets: [
       { name: "heading", title: "Heading", options: { collapsible: true, collapsed: false } },
       { name: "display", title: "Anchor & tone", options: { collapsible: true, collapsed: true } },
+      ...(o.fieldsets ?? []).map((f) => ({
+        ...f,
+        options: { collapsible: true, collapsed: true },
+      })),
     ],
     fields: [...sectionBaseFields(o.requireTitle ?? false), ...fields],
     preview: {

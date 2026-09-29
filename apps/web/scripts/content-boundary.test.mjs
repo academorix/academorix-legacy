@@ -3,13 +3,14 @@
  *
  * Every word the landing renders is authored in Sanity and reaches components through the
  * loader (`lib/marketing/content/index.ts`: getPage / getAll / getNavigation / getSiteSettings).
- * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`)
+ * The snapshot (`content/local.ts`, `content/docs/*`, `content/navigation.ts`, `content/ar/*`,
+ * `content/library/*`)
  * exists only so the loader can fall back and the Studio seed can build its NDJSON. A component
  * importing it directly would render text that editing in Sanity cannot change — the bug this
  * test exists to prevent (the home pricing teaser read prices from `content/docs/pricing`).
  *
  * Allowed importers: files inside `lib/marketing/content/` and the Studio seed
- * (`apps/studio/scripts/seed.ts`). Run: `pnpm --filter @academorix/web test`.
+ * (`apps/studio/scripts/seed.ts`, `case-study-drafts.ts`). Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -30,11 +31,14 @@ const SKIP_DIRS = new Set([
   "seed",
 ]);
 const CONTENT_DIR = join(WEB, "lib", "marketing", "content") + sep;
-const ALLOWED = new Set([resolve(APPS, "studio", "scripts", "seed.ts")]);
+const ALLOWED = new Set([
+  resolve(APPS, "studio", "scripts", "seed.ts"),
+  resolve(APPS, "studio", "scripts", "case-study-drafts.ts"),
+]);
 
-/** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…` — by alias or relative path. */
+/** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…`, `content/library/…` — by alias or relative path. */
 const SNAPSHOT =
-  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
+  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?|library(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
 const IMPORT =
   /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
 
@@ -84,6 +88,8 @@ test("the guard recognises snapshot imports", () => {
     "@/lib/marketing/content/local",
     "../lib/marketing/content/ar",
     "../lib/marketing/content/navigation.ts",
+    "@/lib/marketing/content/library",
+    "@/lib/marketing/content/library/posts",
   ]) {
     assert.ok(SNAPSHOT.test(target(file, spec)), spec);
   }

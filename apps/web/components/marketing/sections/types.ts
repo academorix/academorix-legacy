@@ -1,16 +1,15 @@
-import type { Money } from "@academorix/domain";
 import type { ComponentType } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
-import type { AnyDoc, Section, SiteSettingsDoc } from "@/lib/marketing/content";
+import type { AnyDoc, PriceTable, Section, SiteSettingsDoc } from "@/lib/marketing/content";
 
 /** A plan as other pages summarise it (home / core `pricingTeaser`), from the pricing document. */
 export interface PlanSummary {
   id: string;
   name: string;
   forWho: string;
-  /** Per month, billed monthly, in the default region's currency. `null` = priced with the academy. */
-  monthly: Money | null;
+  /** Per month, billed monthly, per currency (minor units). `null` = priced with the academy. */
+  monthly: PriceTable | null;
   limits: string;
   featured?: boolean;
 }

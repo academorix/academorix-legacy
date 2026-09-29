@@ -6,14 +6,15 @@ import type { NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 
 import { FooterColumn } from "./footer-column";
 import { LanguageSwitch } from "./language-switch";
+import { CURRENCY_PICKER_ID, CurrencyPicker } from "./preferences/currency-picker";
 import { SpeedBar } from "./speed-bar";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
 /**
  * Site footer: link columns from the `navigation` document; tagline, motto, copyright, contact
- * and social links from `siteSettings`. Logo, tagline, copyright, language and theme stay
- * visible at every width; the link columns collapse into disclosures below 768px.
+ * and social links from `siteSettings`. Logo, tagline, copyright, the language and currency
+ * pickers and the theme switch stay visible at every width; the link columns collapse into disclosures below 768px.
  */
 export function MarketingFooter({
   nav,
@@ -34,7 +35,7 @@ export function MarketingFooter({
             className="self-start rounded-(--radius) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             href={localePath("/", locale)}
           >
-            <Wordmark className="h-7 w-auto" />
+            <Wordmark className="h-7 w-auto" locale={locale} />
           </Link>
           <p className="type-body max-w-sm text-muted">{footer.tagline}</p>
           <p className="flex items-center gap-3 text-sm font-semibold">
@@ -91,8 +92,9 @@ export function MarketingFooter({
       </div>
       <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-3 border-t border-separator pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <p>{fill(footer.copyright, { year: new Date().getFullYear() })}</p>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <LanguageSwitch />
+          <CurrencyPicker id={CURRENCY_PICKER_ID} />
           <ThemeToggle />
         </div>
       </div>

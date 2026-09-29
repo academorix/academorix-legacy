@@ -3,9 +3,15 @@
  * one group per document type. Lists show every language; the i18n plugin's language badge
  * and "Translations" menu sit on each document.
  */
+import BookIcon from "@sanity/icons/Book";
+import CaseIcon from "@sanity/icons/Case";
+import ClockIcon from "@sanity/icons/Clock";
 import CogIcon from "@sanity/icons/Cog";
 import DocumentIcon from "@sanity/icons/Document";
 import DocumentTextIcon from "@sanity/icons/DocumentText";
+import DocumentsIcon from "@sanity/icons/Documents";
+import HelpCircleIcon from "@sanity/icons/HelpCircle";
+import PlayIcon from "@sanity/icons/Play";
 import MenuIcon from "@sanity/icons/Menu";
 import RocketIcon from "@sanity/icons/Rocket";
 import StarIcon from "@sanity/icons/Star";
@@ -76,6 +82,23 @@ export const structure: StructureResolver = (S) =>
       typeGroup(S, "solution", "Solutions", UsersIcon),
       typeGroup(S, "resource", "Resources", RocketIcon),
       typeGroup(S, "legal", "Legal", DocumentTextIcon),
+      S.divider(),
+      S.listItem()
+        .id("library")
+        .title("Resource library")
+        .icon(BookIcon)
+        .child(
+          S.list()
+            .title("Resource library")
+            .items([
+              typeGroup(S, "post", "Blog posts & guides", BookIcon),
+              typeGroup(S, "helpArticle", "Help center", HelpCircleIcon),
+              typeGroup(S, "template", "Templates", DocumentsIcon),
+              typeGroup(S, "webinar", "Webinars", PlayIcon),
+              typeGroup(S, "changelogEntry", "Changelog", ClockIcon),
+              typeGroup(S, "caseStudy", "Case studies", CaseIcon),
+            ]),
+        ),
       S.divider(),
       S.listItem()
         .id("settings")

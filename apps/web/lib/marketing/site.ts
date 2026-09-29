@@ -11,6 +11,9 @@ export const CONSOLE_URL = process.env.NEXT_PUBLIC_CONSOLE_URL ?? "http://localh
 
 export const SITE_NAME = "Academorix";
 export const DEMO_HREF = "/demo";
+
+/** Public status page (Better Stack), on its own subdomain. `/resources/status` redirects here. */
+export const STATUS_URL = "https://status.academorix.com";
 export const SIGN_IN_HREF = CONSOLE_URL;
 
 /** Absolute URL for a site path. */

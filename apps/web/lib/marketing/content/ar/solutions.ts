@@ -960,6 +960,8 @@ export const STRINGS: Record<string, string> = {
   "Fill every class": "املأ كل حصة",
   "See your timetable, waitlists and passes set up in a demo.":
     "شاهد جدولك وقوائم انتظارك وتذاكرك مُعدّة في عرض توضيحي.",
+  "For coaches": "للمدرّبين",
+  "For athletes": "للرياضيين",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

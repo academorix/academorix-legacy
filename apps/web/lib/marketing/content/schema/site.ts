@@ -77,6 +77,23 @@ export interface ChromeCopy {
   newBadge: string;
 }
 
+/**
+ * The footer's language and currency pickers, and the pricing page's pointer to them. Language
+ * rows show each language's own name (`LOCALE_META`), which is never translated.
+ */
+export interface PreferencesCopy {
+  /** Visible heading of the language picker's panel and its accessible name. */
+  languageLabel: string;
+  /** Visible heading of the currency picker's panel and its accessible name. */
+  currencyLabel: string;
+  /** `id` = ISO 4217 code the pricing tables carry (`PricingCurrency`); `label` = its name. */
+  currencies: LabeledOption[];
+  /** `{currency}` — the hint beside prices, e.g. "Prices in {currency}". */
+  pricesIn: string;
+  /** Link text after `pricesIn`; moves focus to the footer's currency picker. */
+  changeCurrency: string;
+}
+
 export interface NoticesCopy {
   pendingTitle: string;
   pendingBody: string;
@@ -447,6 +464,50 @@ export interface UiLabels {
     liveCard: string;
     plannedCard: string;
   };
+  /** The resource library: hub lists and article pages. */
+  library: {
+    /** `{hub}`. */
+    backTo: string;
+    /** `{date}`. */
+    publishedOn: string;
+    /** `{date}`. */
+    updatedOn: string;
+    /** `{minutes}`. */
+    readingTime: string;
+    /** `{author}`. */
+    byAuthor: string;
+    read: string;
+    kinds: { blog: string; guide: string };
+    download: string;
+    noFileYet: string;
+    format: string;
+    upcoming: string;
+    recorded: string;
+    dateTbc: string;
+    register: string;
+    watch: string;
+    /** Shown on a webinar with no registration link yet. */
+    notify: LinkRef;
+    /** `{minutes}`. */
+    duration: string;
+    hosts: string;
+    changeTypes: { new: string; improved: string; fixed: string };
+    /** `{version}`. */
+    version: string;
+    helpCategories: {
+      gettingStarted: string;
+      staff: string;
+      payments: string;
+      guardianApp: string;
+      safety: string;
+    };
+    illustrative: string;
+    results: string;
+    /** `{hub}`. */
+    moreIn: string;
+    /** Screen-reader suffix on links that open another site. */
+    opensInNewTab: string;
+  };
 }
 
 /** Singleton `siteSettings`: site-wide copy and metadata defaults, one per language. */
@@ -463,6 +524,7 @@ export interface SiteSettingsDoc {
   social?: SocialLink[];
   footer: FooterCopy;
   chrome: ChromeCopy;
+  preferences: PreferencesCopy;
   notices: NoticesCopy;
   consent: ConsentCopy;
   notFound: NotFoundCopy;

@@ -1,228 +1,163 @@
 /**
- * Arabic (ai): English text → Arabic draft. Generated from the translation worksheet; edit
- * freely — the seed (`pnpm --filter @academorix/studio seed`) checks every entry is used and
- * every English string has one. See `./index.ts` for the voice and the rules.
+ * Arabic (ai): English text → Arabic draft for `/ai`, "The Academorix Engine". Edit freely —
+ * the seed (`pnpm --filter @academorix/studio seed`) checks every English string has an entry
+ * and no entry conflicts with another part. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  "Academorix Intelligence: AI for sports academies (coming soon)":
-    "ذكاء Academorix: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",
-  "Coming soon: explainable insights and assistants for coaches, academy owners, athletes and parents, built on the data your academy already records. Humans decide. Join the waitlist.":
-    "قريباً: رؤى قابلة للتفسير ومساعدون للمدرّبين ومالكي الأكاديميات والرياضيين وأولياء الأمور، مبنية على البيانات التي تسجّلها أكاديميتك أصلاً. القرار للبشر. انضم إلى قائمة الانتظار.",
-  "Coaching insight, explained": "رؤى تدريبية، مع التفسير",
-  "Academorix Intelligence turns what your academy already records (attendance, assessments, times and notes) into insights a coach can check, drafts a human approves, and digests families actually read. It isn't live yet. We're building it in the open, and you can shape it.":
-    "يحوّل ذكاء Academorix ما تسجّله أكاديميتك أصلاً (الحضور والتقييمات والأزمنة والملاحظات) إلى رؤى يستطيع المدرّب التحقق منها، ومسوّدات يعتمدها إنسان، وملخّصات تقرؤها العائلات فعلاً. لم يُطلق بعد؛ نبنيه بشكل مفتوح، ويمكنك المساهمة في تشكيله.",
+  "The Academorix Engine": "محرّك Academorix",
+  "The Academorix Engine: AI for sports academies (coming soon)":
+    "محرّك Academorix: ذكاء اصطناعي للأكاديميات الرياضية (قريباً)",
+  "Coming soon: AI that turns what your academy already records into briefs, summaries and suggestions a coach checks. Sources shown, people decide.":
+    "قريباً: ذكاء اصطناعي يحوّل ما تسجّله أكاديميتك أصلاً إلى موجزات وملخّصات واقتراحات يراجعها المدرّب. المصادر ظاهرة، والقرار للبشر.",
+
+  // Hero
+  "Academorix Engine": "محرّك Academorix",
+  "AI built for the people who coach kids": "ذكاء اصطناعي صُمّم لمن يدرّبون الأطفال",
+  "The Academorix Engine reads what your academy already records and turns it into briefs, summaries and suggestions a coach can check. It shows its sources, it never decides for you, and it isn't live yet.":
+    "يقرأ محرّك Academorix ما تسجّله أكاديميتك أصلاً، ويحوّله إلى موجزات وملخّصات واقتراحات يستطيع المدرّب التحقق منها. يعرض مصادره، ولا يقرّر عنك أبداً، ولم يُطلق بعد.",
+  "Academorix Engine · Coming soon": "محرّك Academorix · قريباً",
   "See how it works": "شاهد كيف يعمل",
-  "Humans decide": "القرار للبشر",
-  "Every insight shows its data": "كل رؤية تعرض بياناتها",
-  "Child data never trains outside models": "بيانات الأطفال لا تدرّب نماذج خارجية أبداً",
-  "From records you keep to insight you can check": "من سجلات تحتفظ بها إلى رؤى يمكنك التحقق منها",
-  "Only what the academy already records goes in. What comes out is a suggestion with its reasons attached, never a decision.":
-    "لا يدخل إلا ما تسجّله الأكاديمية أصلاً. وما يخرج اقتراح مرفق بأسبابه، وليس قراراً أبداً.",
-  "What goes in": "ما يدخل",
-  Assessments: "التقييمات",
-  "Attendance and RSVP": "الحضور والرد على الدعوات",
-  "Training load": "حمل التدريب",
-  "Session effort": "مجهود الحصة",
-  "Match and event stats": "إحصاءات المباريات والفعاليات",
-  "Swim times and PBs": "أزمنة السباحة والأرقام الشخصية",
-  "Coach notes": "ملاحظات المدرّب",
-  Video: "الفيديو",
-  "Consented athletes only": "للرياضيين الموافِقين فقط",
-  "What it looks at": "ما ينظر إليه",
-  "Progress trends per attribute": "اتجاهات التقدّم لكل سمة",
-  "Strengths and focus areas": "نقاط القوة ومجالات التركيز",
-  "Improvement vs own history": "التحسّن مقارنة بسجلّه نفسه",
-  "Velocity, not ranking": "سرعة التحسّن، لا الترتيب",
-  "Age-group benchmarks": "مقارنات حسب الفئة العمرية",
-  Anonymised: "مجهولة الهوية",
-  "Load and readiness warnings": "تنبيهات الحمل والجاهزية",
-  "Drop-out risk": "خطر الانقطاع",
-  "Never a medical diagnosis. Anything health-related points to a qualified person.":
-    "لا تشخيص طبي أبداً. وكل ما يتعلق بالصحة يُحال إلى شخص مؤهّل.",
-  "What comes out": "ما يخرج",
-  "Explainable insights": "رؤى قابلة للتفسير",
-  "Each one shows its data": "كل رؤية تعرض بياناتها",
-  "Development-plan suggestions": "اقتراحات لخطط التطوير",
-  Digests: "ملخّصات",
-  "Weekly, per role": "أسبوعية، لكل دور",
-  "Drafts a human approves": "مسوّدات يعتمدها إنسان",
-  "Omar may need a check-in before Thursday.": "قد يحتاج عمر إلى متابعة قبل الخميس.",
-  "attendance fell 30% in 4 weeks (10 → 7 sessions) and two RSVPs went unanswered.":
-    "انخفض حضوره 30% خلال 4 أسابيع (من 10 إلى 7 حصص) ولم يُردّ على دعوتين.",
-  "Illustrative example. Nothing here is live yet.": "مثال توضيحي. لا شيء هنا متاح بعد.",
-  "Assistant 1 of 4": "المساعد 1 من 4",
-  "For coaches": "للمدرّبين",
-  "Walk in with a plan": "ادخل ومعك خطة",
-  "Before every session, the coach assistant builds a plan from your curriculum and the team's weakest attributes, flags who needs attention, and drafts the parent update you'd have written anyway. Nothing leaves until you approve it.":
-    "قبل كل حصة، يبني مساعد المدرّب خطة من منهجك ومن أضعف سمات الفريق، ويُبرز من يحتاج إلى اهتمام، ويكتب مسوّدة التحديث لأولياء الأمور التي كنت ستكتبها على أي حال. لا يُرسل شيء قبل أن تعتمده.",
-  "Session plans": "خطط الحصص",
-  "From the curriculum plus the team's weakest attributes this block.":
-    "من المنهج مع أضعف سمات الفريق في هذه المرحلة.",
-  "Drill suggestions": "اقتراحات التمارين",
-  "Swaps for the space, numbers and age group you actually have.":
-    "بدائل تناسب المساحة والعدد والفئة العمرية المتاحة لديك فعلاً.",
-  "Voice to notes": "من الصوت إلى الملاحظات",
-  "Speak after the session; it fills session notes and assessment entries for you to check.":
-    "تحدّث بعد الحصة؛ فيملأ ملاحظات الحصة وإدخالات التقييم لتراجعها.",
-  "Who needs attention": "من يحتاج إلى اهتمام",
-  "A short digest before each session, with the reason beside every name.":
-    "ملخّص قصير قبل كل حصة، مع السبب بجانب كل اسم.",
-  "Parent-update drafts": "مسوّدات تحديثات لأولياء الأمور",
-  "Written in your voice. You edit or approve before anything is sent.":
-    "مكتوبة بأسلوبك. تعدّلها أو تعتمدها قبل إرسال أي شيء.",
-  "Drafts only: the coach approves every message": "مسوّدات فقط: المدرّب يعتمد كل رسالة",
-  "No automated selection or grading": "لا اختيار ولا تقييم آلي",
-  "Illustrative preview. First names only, example data.":
-    "معاينة توضيحية. أسماء أولى فقط، وبيانات تجريبية.",
-  "Assistant 2 of 4": "المساعد 2 من 4",
-  "For owners and directors": "للمالكين والمديرين",
-  "Ask your academy a question": "اسأل أكاديميتك سؤالاً",
-  "Type the question you'd ask your operations lead and get an answer as a table, with the data it used. Forecasts flag the families likely to leave and the invoices likely to slip, early enough to do something kind about it.":
-    "اكتب السؤال الذي كنت ستطرحه على مسؤول العمليات، واحصل على الإجابة في جدول مع البيانات التي استخدمها. والتوقعات تُبرز العائلات المرجّح أن تغادر والفواتير المرجّح أن تتأخر، مبكراً بما يكفي لتتصرّف بلطف.",
-  "Plain-language questions": "أسئلة بلغة واضحة",
-  '"Which teams are under 70% attendance this month?" answered as a table.':
-    '"أي الفرق حضورها أقل من 70% هذا الشهر؟" والإجابة في جدول.',
-  "Churn forecasts": "توقّعات المغادرة",
-  "Families showing early signs of leaving, with the signals behind each.":
-    "عائلات تُظهر مؤشرات مبكرة على المغادرة، مع الإشارات وراء كل منها.",
-  "Arrears forecasts": "توقّعات المتأخرات",
-  "Invoices likely to go overdue, so reminders go out before they do.":
-    "فواتير يُرجّح أن تتأخر، لتُرسل التذكيرات قبل ذلك.",
-  "Capacity and pricing insight": "رؤى الطاقة الاستيعابية والتسعير",
-  "Where classes are full, where they're thin, and what that means for a term.":
-    "أين الحصص ممتلئة، وأين هي قليلة، وماذا يعني ذلك للفصل.",
-  "Weekly business report": "تقرير أعمال أسبوعي",
-  "Revenue, attendance and sign-ups in one page every Monday.":
-    "الإيرادات والحضور والتسجيلات في صفحة واحدة كل يوم إثنين.",
-  "No automated pricing decisions about children": "لا قرارات تسعير آلية تخص الأطفال",
-  "Only sees what your role may see": "يرى فقط ما يسمح به دورك",
-  "Illustrative preview. Example teams and numbers.": "معاينة توضيحية. فرق وأرقام تجريبية.",
-  "Assistant 3 of 4": "المساعد 3 من 4",
-  "For athletes": "للرياضيين",
-  "Know what to work on next": "اعرف ما تعمل عليه بعد ذلك",
-  'Age-appropriate goals, drills to do at home and a clear "what to work on next", all drawn from the athlete\'s own assessments. Younger athletes get a structured mode with choices, not an open chat.':
-    'أهداف تناسب العمر، وتمارين منزلية، و"ما تعمل عليه بعد ذلك" بوضوح، وكلها من تقييمات الرياضي نفسه. والرياضيون الأصغر سناً يحصلون على وضع منظّم بخيارات، لا على محادثة مفتوحة.',
-  "Personal goals": "أهداف شخصية",
-  "Small, specific and set against the athlete's own history, never a teammate's.":
-    "صغيرة ومحدّدة ومقارنة بسجل الرياضي نفسه، لا بسجل زميل أبداً.",
-  "Home drills": "تمارين منزلية",
-  "Short drills that need no equipment and no adult supervision to be safe.":
-    "تمارين قصيرة آمنة لا تحتاج إلى معدّات ولا إلى إشراف شخص بالغ.",
-  "What to work on next": "ما تعمل عليه بعد ذلك",
-  "One focus at a time, with the assessment it came from.":
-    "تركيز واحد في كل مرة، مع التقييم الذي جاء منه.",
-  Motivation: "التحفيز",
-  "Streaks and personal bests, not leaderboards.": "سلاسل الحضور والأرقام الشخصية، لا لوحات الترتيب.",
-  "No open chat for under-13s: a structured mode with choices":
-    "لا محادثة مفتوحة لمن هم دون 13 عاماً: وضع منظّم بخيارات",
-  "Guardrails on topics, tone and time of day": "ضوابط على المواضيع والأسلوب ووقت اليوم",
-  "Coaches and guardians can see what it suggested": "يرى المدرّبون وأولياء الأمور ما اقترحه",
-  "Illustrative preview. Switch between the 13+ and under-13 modes.":
-    "معاينة توضيحية. بدّل بين وضع 13+ ووضع دون 13 عاماً.",
-  "Assistant 4 of 4": "المساعد 4 من 4",
-  "Parent summaries": "ملخّصات أولياء الأمور",
-  "For parents and guardians": "لأولياء الأمور",
-  "One weekly digest per child": "ملخّص أسبوعي واحد لكل طفل",
-  "Attendance, progress, the coach's notes in plain words, next week's sessions and anything due, in one short digest per child. In English or Arabic, whichever the family reads.":
-    "الحضور والتقدّم وملاحظات المدرّب بلغة واضحة وحصص الأسبوع المقبل وأي مستحقات، في ملخّص قصير لكل طفل. بالعربية أو الإنجليزية، باللغة التي تقرؤها العائلة.",
-  "Attendance and progress": "الحضور والتقدّم",
-  "What happened this week, against the child's own last month.":
-    "ما حدث هذا الأسبوع، مقارنة بشهر الطفل الماضي.",
-  "Coach notes, summarised": "ملاحظات المدرّب، مختصرة",
-  "The gist of what the coach wrote, with a link to the full note.":
-    "خلاصة ما كتبه المدرّب، مع رابط للملاحظة الكاملة.",
-  "Upcoming sessions": "الحصص القادمة",
-  "Next week's times and venues, with RSVP in one tap.":
-    "أوقات الأسبوع المقبل وأماكنه، مع الرد على الدعوة بلمسة واحدة.",
-  "Payments due": "المدفوعات المستحقة",
-  "What's due and when. No surprises at the gate.": "ما المستحق ومتى. لا مفاجآت عند البوابة.",
-  "English ⇄ Arabic": "English ⇄ العربية",
-  "Each family reads the digest in their language, laid out right to left where needed.":
-    "كل عائلة تقرأ الملخّص بلغتها، باتجاه من اليمين إلى اليسار حيث يلزم.",
-  "Illustrative preview. Switch the digest between English and Arabic.":
-    "معاينة توضيحية. بدّل الملخّص بين الإنجليزية والعربية.",
-  "For coaches and consented athletes": "للمدرّبين والرياضيين الموافِقين",
-  "Video analysis, with consent first": "تحليل الفيديو، والموافقة أولاً",
-  "After the assistants, video: automatic highlights, pose and technique metrics, and swim stroke rate. It only ever runs for athletes whose guardians have given consent, and never on anyone else in frame.":
-    "بعد المساعدين، يأتي الفيديو: لقطات مميّزة تلقائية، ومقاييس الوضعية والتقنية، ومعدّل ضربات السباحة. لا يعمل أبداً إلا للرياضيين الذين وافق أولياء أمورهم، ولا يُطبَّق أبداً على أي شخص آخر في الصورة.",
-  Highlights: "اللقطات المميّزة",
-  "Key moments clipped from a match or session.": "أبرز اللحظات مقتطعة من مباراة أو حصة.",
-  "Pose and technique metrics": "مقاييس الوضعية والتقنية",
-  "Angles and timings a coach can compare week to week.":
-    "زوايا وتوقيتات يقارنها المدرّب أسبوعاً بعد أسبوع.",
-  "Swim stroke rate": "معدّل ضربات السباحة",
-  "Strokes per minute and splits per length.": "الضربات في الدقيقة والأزمنة لكل طول.",
-  "Guardians can withdraw consent at any time": "يمكن لأولياء الأمور سحب الموافقة في أي وقت",
-  "Illustrative preview. Abstract figure, example metrics.":
-    "معاينة توضيحية. شكل تجريدي ومقاييس تجريبية.",
-  Principles: "المبادئ",
-  "The rules it's built to": "القواعد التي بُني عليها",
-  "These hold before a single feature ships, and they don't change with the plan you're on.":
-    "تسري هذه القواعد قبل إطلاق أي ميزة، ولا تتغيّر بتغيّر خطتك.",
-  "No automated selection, grading or pricing decisions about children. The assistant suggests; a person chooses.":
-    "لا قرارات آلية في الاختيار أو التقييم أو التسعير تخص الأطفال. المساعد يقترح؛ والإنسان يختار.",
-  Explainable: "قابل للتفسير",
-  "Every insight shows the data it used, so a coach can check it and disagree with it.":
-    "كل رؤية تعرض البيانات التي استخدمتها، ليتحقق منها المدرّب ويخالفها إن شاء.",
-  "Permission-scoped": "محدود بالصلاحيات",
-  "An assistant only sees what its user may see. A coach's assistant knows their teams, not the academy's accounts.":
-    "لا يرى المساعد إلا ما يحق لمستخدمه رؤيته. مساعد المدرّب يعرف فرقه، لا حسابات الأكاديمية.",
-  "Never trains outside models": "لا يدرّب نماذج خارجية أبداً",
-  "Child data is never used to train third-party models.":
-    "لا تُستخدم بيانات الأطفال أبداً لتدريب نماذج جهات خارجية.",
-  "In-region processing": "معالجة داخل المنطقة",
-  "Your academy's data is processed in its hosting region.":
-    "تُعالَج بيانات أكاديميتك في منطقة استضافتها.",
-  "Academy-level opt-out": "إلغاء الاشتراك على مستوى الأكاديمية",
-  "An academy can switch Academorix Intelligence off entirely, and everything else keeps working.":
-    "يمكن للأكاديمية إيقاف ذكاء Academorix بالكامل، ويبقى كل شيء آخر يعمل.",
+
+  // Engine
+  "How it works": "كيف يعمل",
+  "Eight phases, from data in to data out": "ثماني مراحل، من البيانات الداخلة إلى البيانات الخارجة",
+  "data out": "البيانات الخارجة",
+  "Follow one request through the engine: what it may read, how it weighs what it finds, and the checks that run before anything reaches a person.":
+    "تابع طلباً واحداً عبر المحرّك: ما يحق له قراءته، وكيف يوازن ما يجده، والفحوص التي تجري قبل أن يصل أي شيء إلى شخص.",
+  "Engine phases": "مراحل المحرّك",
+  Phase: "المرحلة",
+  Specification: "المواصفات",
+  "Data in": "البيانات الداخلة",
+  "Data out": "البيانات الخارجة",
+  "Diagram of the Academorix Engine: a stack of layers, from the signals it reads at the top to the checked output at the bottom. The layer for the current phase is highlighted.":
+    "مخطط لمحرّك Academorix: طبقات متراصّة، من الإشارات التي يقرؤها في الأعلى إلى المخرجات المُراجَعة في الأسفل. الطبقة الخاصة بالمرحلة الحالية مُبرَزة.",
+
+  "Collect the signals": "جمع الإشارات",
+  "Start from records your academy already keeps": "البداية من سجلات تحتفظ بها أكاديميتك أصلاً",
+  "The engine has no data of its own. Every answer starts from what coaches and staff have already entered in Academorix, and only from what the person asking may see.":
+    "ليس للمحرّك بيانات خاصة به. كل إجابة تبدأ مما أدخله المدرّبون والطاقم في Academorix أصلاً، ومما يحق للسائل رؤيته فقط.",
+  "Only data your academy already holds: attendance, assessments, sessions, match events and Footbar":
+    "فقط البيانات الموجودة لدى أكاديميتك: الحضور، والتقييمات، والحصص، وأحداث المباريات، وFootbar",
+  "Consent checked for every athlete": "التحقق من الموافقة لكل رياضي",
+  "Safeguarding and medical records are never read": "سجلات الحماية والسجلات الطبية لا تُقرأ أبداً",
+  "Scoped to the asker's permissions": "محدود بصلاحيات السائل",
+
+  "Understand the context": "فهم السياق",
+  "Know who's asking, and about what": "معرفة من يسأل، وعن ماذا",
+  "The same question means different things to a coach, an owner, a parent and an athlete. Before it reads a single record, the engine settles who is asking and what they are asking about.":
+    "السؤال نفسه يعني أشياء مختلفة للمدرّب والمالك ووليّ الأمر والرياضي. قبل أن يقرأ أي سجل، يحدّد المحرّك من يسأل وعمّ يسأل.",
+  "Who is asking: a coach, an owner, a parent or an athlete":
+    "من يسأل: مدرّب أو مالك أو وليّ أمر أو رياضي",
+  "Which team the question is about": "الفريق الذي يدور حوله السؤال",
+  "The season and the age group": "الموسم والفئة العمرية",
+  "The sport's own rules, positions and attributes": "قواعد الرياضة نفسها ومراكزها وسماتها",
+
+  "Weigh what matters": "موازنة ما يهم",
+  "Weigh the evidence like a good coach would": "موازنة الأدلة كما يفعل المدرّب الجيد",
+  "Not every record counts the same. A few plain rules make sure one bad session or a noisy sensor never outweighs what a coach has seen with their own eyes.":
+    "ليست كل السجلات بالوزن نفسه. قواعد بسيطة تضمن ألّا ترجح حصة سيئة واحدة أو مستشعر مشوّش على ما رآه المدرّب بعينه.",
+  "Recent records count more than old ones": "السجلات الحديثة أثقل وزناً من القديمة",
+  "A coach's judgement counts more than sensor data": "تقدير المدرّب أثقل وزناً من بيانات المستشعرات",
+  "Trends count more than single sessions": "الاتجاهات أثقل وزناً من الحصص المنفردة",
+  "Gaps in the data are flagged, never guessed": "الفجوات في البيانات تُبرَز، ولا تُخمَّن أبداً",
+
+  "Draft the output": "صياغة المخرجات",
+  "Draft something useful, sources attached": "صياغة ما يفيد، مع المصادر",
+  "What comes out is a draft: a brief before a session, a summary for a family or a suggestion for a coach. Every statement in it links back to the record it came from.":
+    "ما يخرج مسوّدة: موجز قبل الحصة، أو ملخّص لعائلة، أو اقتراح لمدرّب. وكل عبارة فيها ترتبط بالسجل الذي جاءت منه.",
+  "A brief, a summary or a suggestion, never a verdict": "موجز أو ملخّص أو اقتراح، وليس حكماً أبداً",
+  "Written in English or Arabic": "مكتوبة بالعربية أو الإنجليزية",
+  "Every claim linked to its source record": "كل معلومة مرتبطة بسجلها المصدر",
+
+  "Check before it's shown": "الفحص قبل العرض",
+  "Check it before anyone sees it": "الفحص قبل أن يراه أحد",
+  "Every draft passes a set of checks before it reaches a screen. A draft that fails is held back, not softened.":
+    "تمر كل مسوّدة بمجموعة فحوص قبل أن تصل إلى أي شاشة. والمسوّدة التي لا تجتازها تُحجب، ولا تُلطَّف.",
+  "Facts validated against the records they cite": "التحقق من الحقائق مقابل السجلات التي تستشهد بها",
+  "The engine never writes ratings: it pre-fills, and a coach decides":
+    "المحرّك لا يكتب التقييمات أبداً: يملأ مسبقاً، والمدرّب يقرّر",
+  "Tone adjusted for children and their families": "نبرة تناسب الأطفال وعائلاتهم",
+  "A person approves anything that is saved": "شخص يعتمد كل ما يُحفظ",
+
+  "Learn from your coaches": "التعلّم من مدرّبيك",
+  "Get better at your academy, and only yours": "يتحسّن في أكاديميتك، وأكاديميتك وحدها",
+  "When a coach edits or rejects a suggestion, the engine takes note. Those lessons shape future suggestions for the same academy and go nowhere else.":
+    "عندما يعدّل المدرّب اقتراحاً أو يرفضه، يأخذ المحرّك ذلك في الحسبان. وتشكّل هذه الدروس الاقتراحات القادمة للأكاديمية نفسها، ولا تذهب إلى أي مكان آخر.",
+  "Edits and rejections tune future suggestions": "التعديلات والرفض تضبط الاقتراحات القادمة",
+  "Tuning stays inside your academy": "الضبط يبقى داخل أكاديميتك",
+
+  "Safety & privacy": "الأمان والخصوصية",
+  "Safety and privacy, all the way through": "الأمان والخصوصية في كل خطوة",
+  "These hold in every phase and on every plan. An academy can also switch the engine off entirely, and everything else keeps working.":
+    "تسري هذه في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية أيضاً إيقاف المحرّك بالكامل، ويبقى كل شيء آخر يعمل.",
+  "Child data minimised: only what a request needs":
+    "بيانات الأطفال في حدّها الأدنى: فقط ما يحتاجه الطلب",
+  "Hosted and processed in your academy's region": "استضافة ومعالجة في منطقة أكاديميتك",
+  "Never used to train third-party models": "لا تُستخدم أبداً لتدريب نماذج جهات خارجية",
+  "Every use recorded in the audit log": "كل استخدام يُسجَّل في سجل التدقيق",
+
+  FAQs: "الأسئلة الشائعة",
+  "Questions, answered": "أسئلة وأجوبة",
+  "What owners, coaches and parents ask us most about the engine.":
+    "أكثر ما يسألنا عنه المالكون والمدرّبون وأولياء الأمور بشأن المحرّك.",
+  "Is the Academorix Engine live?": "هل محرّك Academorix متاح الآن؟",
+  "No. It's coming soon, and nothing on this page is live yet. Join the waitlist to hear first and to try early previews.":
+    "لا. سيأتي قريباً، ولا شيء في هذه الصفحة متاح بعد. انضم إلى قائمة الانتظار لتسمع أولاً وتجرّب المعاينات المبكرة.",
+  "Will it make decisions about my athletes?": "هل سيتخذ قرارات بشأن رياضييّ؟",
+  "No. It never selects, rates or grades a child on its own. It pre-fills and suggests, shows its sources, and a coach or owner decides.":
+    "لا. لا يختار طفلاً ولا يقيّمه ولا يصنّفه من تلقاء نفسه أبداً. يملأ مسبقاً ويقترح، ويعرض مصادره، والمدرّب أو المالك يقرّر.",
+  "What data does it read?": "ما البيانات التي يقرؤها؟",
+  "Only what your academy already records in Academorix: attendance, assessments, sessions, match events and Footbar data, for athletes whose consent is on file. It never reads safeguarding or medical records.":
+    "فقط ما تسجّله أكاديميتك أصلاً في Academorix: الحضور، والتقييمات، والحصص، وأحداث المباريات، وبيانات Footbar، للرياضيين الذين لديهم موافقة مسجّلة. ولا يقرأ سجلات الحماية أو السجلات الطبية أبداً.",
+  "Who can see what it produces?": "من يستطيع رؤية ما ينتجه؟",
+  "Only people who could already see the records behind it. The engine uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
+    "فقط من يستطيع أصلاً رؤية السجلات التي بُني عليها. يستخدم المحرّك الصلاحيات نفسها المطبّقة في بقية Academorix، فموجز المدرّب يغطي فرقه هو.",
+  "Is our data used to train AI models?": "هل تُستخدم بياناتنا لتدريب نماذج الذكاء الاصطناعي؟",
+  "Child data is never used to train third-party models. Lessons from your coaches' edits tune suggestions for your academy only.":
+    "لا تُستخدم بيانات الأطفال أبداً لتدريب نماذج جهات خارجية. والدروس المستفادة من تعديلات مدرّبيك تضبط الاقتراحات لأكاديميتك وحدها.",
+  "Does it work in Arabic?": "هل يعمل بالعربية؟",
+  "Yes. Every output can be written in English or Arabic, and families read their summary in the language they chose.":
+    "نعم. يمكن كتابة كل المخرجات بالعربية أو الإنجليزية، وتقرأ العائلات ملخّصها باللغة التي اختارتها.",
+  "Can my academy switch it off?": "هل تستطيع أكاديميتي إيقافه؟",
+  "Yes. An academy can turn the engine off entirely, and every other part of Academorix keeps working as before.":
+    "نعم. يمكن للأكاديمية إيقاف المحرّك بالكامل، ويستمر كل جزء آخر من Academorix في العمل كما كان.",
+  "How much will it cost?": "كم ستكون التكلفة؟",
+  "We haven't set pricing yet. Waitlist members will hear first, before anything changes on your plan.":
+    "لم نحدّد الأسعار بعد. سيعلم أعضاء قائمة الانتظار أولاً، قبل أي تغيير في خطتك.",
+
+  // Data out
+  "What comes out the other end": "ما يخرج من الطرف الآخر",
+  "other end": "الطرف الآخر",
+  "Four outputs, each a draft a person checks. All of them are coming soon.":
+    "أربعة مخرجات، كلٌّ منها مسوّدة يراجعها شخص. وجميعها قادمة قريباً.",
+  "Coach brief": "موجز المدرّب",
+  "Before each session: who's missing, who's improving and one thing to watch, with the records behind every line.":
+    "قبل كل حصة: من الغائب، ومن يتحسّن، وأمر واحد يستحق المتابعة، مع السجلات وراء كل سطر.",
+  "Academy insights": "رؤى الأكاديمية",
+  "Attendance, retention and arrears trends across teams and branches, in plain words, for owners and directors.":
+    "اتجاهات الحضور والاحتفاظ والمتأخرات عبر الفرق والفروع، بكلمات بسيطة، للمالكين والمديرين.",
+  "Athlete progress": "تقدّم الرياضي",
+  "Progress notes pre-filled against the athlete's own history, for the coach to confirm or change.":
+    "ملاحظات تقدّم مملوءة مسبقاً مقارنةً بسجلّ الرياضي نفسه، ليؤكدها المدرّب أو يغيّرها.",
+  "Parent weekly summary": "الملخّص الأسبوعي لوليّ الأمر",
+  "One short summary per child each week, in English or Arabic, approved by the coach before it's sent.":
+    "ملخّص قصير لكل طفل كل أسبوع، بالعربية أو الإنجليزية، يعتمده المدرّب قبل إرساله.",
+  "Illustrative. Nothing on this page is live yet.": "توضيحي. لا شيء في هذه الصفحة متاح بعد.",
+
+  // Waitlist
   Waitlist: "قائمة الانتظار",
   "Help us build it": "ساعدنا في بنائه",
-  "Join the waitlist and tell us which assistant you'd use first. Early members get previews, and a say in what we build next.":
-    "انضم إلى قائمة الانتظار وأخبرنا بأي مساعد ستستخدمه أولاً. يحصل الأعضاء الأوائل على معاينات، ورأي فيما نبنيه لاحقاً.",
+  "Join the waitlist and tell us which output you'd use first. Early members get previews, and a say in what we build next.":
+    "انضم إلى قائمة الانتظار وأخبرنا بأي المخرجات ستستخدم أولاً. يحصل الأعضاء الأوائل على معاينات، ورأي فيما نبنيه لاحقاً.",
   "Early previews before general release": "معاينات مبكرة قبل الإطلاق العام",
   "A short call with the team, if you'd like one": "مكالمة قصيرة مع الفريق، إن رغبت",
   "No newsletters unless you ask": "لا نشرات بريدية إلا إذا طلبت",
   "Parent or guardian": "وليّ أمر",
-  "Video analysis (later)": "تحليل الفيديو (لاحقاً)",
-  "Academorix may email me about Academorix Intelligence. I can leave the waitlist at any time.":
-    "أوافق على أن تراسلني Academorix بخصوص ذكاء Academorix. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
-  "Academorix Intelligence, asked and answered": "ذكاء Academorix: أسئلة وأجوبة",
-  "Is Academorix Intelligence available now?": "هل ذكاء Academorix متاح الآن؟",
-  "No. It's coming soon, and nothing on this page is live yet. Join the waitlist to hear first and to try early previews.":
-    "لا. سيأتي قريباً، ولا شيء في هذه الصفحة متاح بعد. انضم إلى قائمة الانتظار لتسمع أولاً وتجرّب المعاينات المبكرة.",
-  "Will it make decisions about my athletes?": "هل سيتخذ قرارات بشأن رياضييّ؟",
-  "No. It never selects, grades or prices anything about a child on its own. It suggests, explains why, and a coach or owner decides.":
-    "لا. لا يختار أبداً ولا يقيّم ولا يسعّر أي شيء يخص طفلاً من تلقاء نفسه. يقترح، ويشرح السبب، والمدرّب أو المالك يقرّر.",
-  "What data does it use?": "ما البيانات التي يستخدمها؟",
-  "Only what your academy already records in Academorix: assessments, attendance and RSVPs, training load, match stats, swim times, coach notes and payments. Video comes later and only for consented athletes.":
-    "فقط ما تسجّله أكاديميتك أصلاً في Academorix: التقييمات، والحضور والرد على الدعوات، وحمل التدريب، وإحصاءات المباريات، وأزمنة السباحة، وملاحظات المدرّبين، والمدفوعات. الفيديو يأتي لاحقاً وللرياضيين الموافِقين فقط.",
-  "Is our data used to train AI models?": "هل تُستخدم بياناتنا لتدريب نماذج الذكاء الاصطناعي؟",
-  "Child data is never used to train third-party models. Your academy's data is processed in its hosting region.":
-    "لا تُستخدم بيانات الأطفال أبداً لتدريب نماذج جهات خارجية. وتُعالَج بيانات أكاديميتك في منطقة استضافتها.",
-  "Can a parent or coach see things they shouldn't?": "هل يمكن لوليّ أمر أو مدرّب رؤية ما لا يحق له؟",
-  "No. Each assistant only sees what its user is already allowed to see, using the same permissions as the rest of Academorix.":
-    "لا. كل مساعد يرى فقط ما يحق لمستخدمه رؤيته أصلاً، بالصلاحيات نفسها المطبّقة في بقية Academorix.",
-  "Can my academy switch it off?": "هل تستطيع أكاديميتي إيقافه؟",
-  "Yes. An academy can opt out of Academorix Intelligence entirely, and every other part of Academorix keeps working as before.":
-    "نعم. يمكن للأكاديمية إلغاء الاشتراك في ذكاء Academorix بالكامل، ويستمر كل جزء آخر من Academorix في العمل كما كان.",
-  "Does it give medical or injury advice?": "هل يقدّم نصائح طبية أو بشأن الإصابات؟",
-  "No. Load and readiness warnings flag patterns for a coach to look at. It never makes a medical diagnosis and points health questions to a qualified person.":
-    "لا. تنبيهات الحمل والجاهزية تُبرز أنماطاً ليطّلع عليها المدرّب. لا يقدّم تشخيصاً طبياً أبداً، ويحيل الأسئلة الصحية إلى شخص مؤهّل.",
-  "How much will it cost?": "كم ستكون التكلفة؟",
-  "We haven't set pricing yet. Waitlist members will hear first, before anything changes on your plan.":
-    "لم نحدّد الأسعار بعد. سيعلم أعضاء قائمة الانتظار أولاً، قبل أي تغيير في خطتك.",
+  "Academorix may email me about the Academorix Engine. I can leave the waitlist at any time.":
+    "أوافق على أن تراسلني Academorix بخصوص محرّك Academorix. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
 export const MARKS: Record<string, string> = {
-  "Coaching insight, explained": "مع التفسير",
-  "From records you keep to insight you can check": "يمكنك التحقق منها",
-  "Walk in with a plan": "خطة",
-  "Ask your academy a question": "سؤالاً",
-  "Know what to work on next": "بعد ذلك",
-  "One weekly digest per child": "لكل طفل",
-  "Video analysis, with consent first": "والموافقة أولاً",
-  "The rules it's built to": "بُني عليها",
-  "Academorix Intelligence, asked and answered": "وأجوبة",
+  "AI built for the people who coach kids": "يدرّبون الأطفال",
 };

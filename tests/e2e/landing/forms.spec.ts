@@ -99,7 +99,7 @@ test.describe("AI waitlist form", () => {
     await form.getByRole("textbox", { name: /^Name/ }).fill("Omar Test");
     await form.getByRole("textbox", { name: /Work email/ }).fill("omar@academy.example");
     await chooseFirstByKeyboard(page, form.getByRole("button", { name: /Your role/ }));
-    await setChecked(form.getByRole("checkbox", { name: "Coach assistant" }));
+    await setChecked(form.getByRole("checkbox", { name: "Coach brief" }));
     await setChecked(form.getByRole("checkbox", { name: /Academorix may email me/ }));
     await form
       .getByRole("button", { name: /waitlist|Join|list/i })

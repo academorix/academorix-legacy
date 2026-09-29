@@ -141,3 +141,19 @@ body {
   letter-spacing: 0;
   line-height: 1.3;
 }
+
+/* The Academorix Engine illustration: dashes flowing along the data arrows. Static when the
+   reader prefers reduced motion. */
+@keyframes engine-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.engine-flow {
+  animation: engine-flow 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .engine-flow {
+    animation: none;
+  }
+}

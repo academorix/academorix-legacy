@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "@gravity-ui/icons";
+import { ArrowRight, ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { TextShimmer } from "@heroui-pro/react/text-shimmer";
 import { cn } from "@heroui/styles";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
@@ -20,6 +20,7 @@ import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { isActiveHref, linkFocus } from "../nav-utils";
 import { Pictogram } from "../pictogram";
+import { SmartLink, isExternal } from "../smart-link";
 import { SportPattern } from "../sport-pattern";
 import { MiniEngine, RailPreview } from "./previews";
 
@@ -226,15 +227,15 @@ function SportTile({ item, pathname, onNavigate, onPreview }: ItemProps) {
 }
 
 function HelpTile({ item, pathname, onNavigate }: ItemProps) {
-  const status = item.href.endsWith("/resources/status");
   return (
-    <Link
+    <SmartLink
       aria-current={current(pathname, item.href)}
       className={cn(
         "group flex items-center gap-3 rounded-[8px] bg-surface-secondary p-3 hover:bg-accent-soft/60",
         linkFocus,
       )}
       href={item.href}
+      icon={false}
       onClick={onNavigate}
     >
       {item.icon ? (
@@ -245,19 +246,16 @@ function HelpTile({ item, pathname, onNavigate }: ItemProps) {
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-center gap-2 text-sm font-semibold">
           {item.title}
-          {status ? (
-            <span className="relative flex size-2">
-              {/* Neutral dot: the status page isn't live yet, so this never implies "all systems operational". */}
-              <span className="absolute inset-0 animate-ping rounded-full bg-muted/60 motion-reduce:hidden" />
-              <span className="relative size-2 rounded-full bg-muted" />
-            </span>
+          {isExternal(item.href) ? (
+            <ArrowUpRightFromSquare aria-hidden className="size-3 opacity-70 rtl:-scale-x-100" />
           ) : null}
+          {item.badge ? <Badge>{item.badge}</Badge> : null}
         </span>
         {item.description ? (
           <span className="text-[12px] text-muted">{item.description}</span>
         ) : null}
       </span>
-    </Link>
+    </SmartLink>
   );
 }
 

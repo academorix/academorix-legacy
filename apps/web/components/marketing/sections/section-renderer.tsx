@@ -4,6 +4,7 @@ import type { AnyDoc, Section } from "@/lib/marketing/content";
 
 import { AI_SECTIONS } from "../ai/sections";
 import { HOME_SECTIONS } from "../home/sections";
+import { LibraryList } from "../library/list";
 import { PRICING_SECTIONS } from "../pricing/sections";
 import { SAFETY_SECTIONS } from "../safety/sections";
 import { SOLUTION_SECTIONS } from "../solutions/sections";
@@ -20,6 +21,7 @@ const RENDERERS = {
   ...AI_SECTIONS,
   ...SOLUTION_SECTIONS,
   ...PRICING_SECTIONS,
+  libraryList: LibraryList,
 } as Record<Section["_type"], ComponentType<SectionProps<Section>>>;
 
 /** Page builder: renders a document's `sections[]` in order. Unknown types render nothing. */

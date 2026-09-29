@@ -220,6 +220,8 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 
 ### Mobile
 
+- [x] Goals: athlete tab, family child goals + cheers, coach approvals + team list; large-title alignment fix (2026-09-29 — TASKS.md "Goals")
+
 - [x] One native rebuild with all native modules (§3) — agent-native 2026-09-28
 - [ ] Real auth + Face ID; push; Stripe; QR pickup; photo upload; calendar; card image share; Skia boards
 - [ ] Arabic/RTL; offline attendance queue; PostHog; forms package
@@ -237,6 +239,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
 - [x] Academorix Assistant (✨ header button + ⌘J; right drawer / bottom sheet; suggested prompts from route + record; "What I can do"; Coming soon + Notify me; prompts recorded via `assistantInterest`, never answered; context registry drops safeguarding / medical, tested) — AI pages and sidebar items removed, `/ai/*` redirects open the panel (2026-09-29)
 - [x] Coach console role: `coach` is a console role limited to their teams (iam `console-areas.ts` + `console.workspace`), coach dashboard, attendance register drawer, `/me`, no-access notes on gated routes, "Raise a concern"; demo coach **daniel@elite.academy**; page audit as the coach: 0 blank / 0 errors (2026-09-29)
 - [ ] Full click-through QA (DSL) at desktop + 375px; the real backend's coach scoping (`services/*` still to honour team-scoped console roles)
+- [x] Goals: athlete drawer tab, `/development/goals` overview, goal-limit setting (2026-09-29 — TASKS.md "Goals")
 - [ ] Arabic/RTL; PostHog; Tauri desktop; deploy + wildcard subdomains
 
 ### Landing + Studio

@@ -22,6 +22,7 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Callout } from "@/components/safety/callout";
+import { moduleOn } from "@/lib/config";
 import { errorText, splitName } from "@/components/safety/labels";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -284,13 +285,15 @@ function Body({
             <Icon as={ClipboardPlus} size={16} />
             <Button.Label className="font-body-semibold">Report an incident</Button.Label>
           </Button>
-          <Button
-            variant="danger-soft"
-            onPress={() => router.push({ pathname: "/safety/concern", params: { eventId } })}
-          >
-            <Icon as={MessageSquareWarning} size={16} color="danger" />
-            <Button.Label className="font-body-semibold">I'm concerned</Button.Label>
-          </Button>
+          {moduleOn("raiseConcern") ? (
+            <Button
+              variant="danger-soft"
+              onPress={() => router.push({ pathname: "/safety/concern", params: { eventId } })}
+            >
+              <Icon as={MessageSquareWarning} size={16} color="danger" />
+              <Button.Label className="font-body-semibold">I'm concerned</Button.Label>
+            </Button>
+          ) : null}
         </View>
       </Section>
     </Screen>

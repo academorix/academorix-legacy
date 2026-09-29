@@ -5,6 +5,7 @@ import { Button, Table } from "@heroui/react";
 import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
+import { pathEnabled } from "@/lib/modules";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
@@ -60,9 +61,11 @@ export function AcademyDashboard() {
         actions={
           <>
             <SummariseChip prompt="Summarise this week at the academy" />
-            <Link className={link} to="/reports">
-              {t("console.analytics.reportsLink")}
-            </Link>
+            {pathEnabled("/reports") ? (
+              <Link className={link} to="/reports">
+                {t("console.analytics.reportsLink")}
+              </Link>
+            ) : null}
           </>
         }
         description={

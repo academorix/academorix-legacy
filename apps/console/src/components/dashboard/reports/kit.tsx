@@ -294,9 +294,12 @@ export function PrintHeader({
   scope: string;
   generatedAt: string;
 }) {
+  // The academy's own name (never a demo tenant's) on the printout.
+  const me = useConsoleSession().me;
+  const academy = me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.name;
   return (
     <header className="mb-4 hidden border-b border-separator pb-2 print:block">
-      <p className="type-label text-muted">Elite Sports Academy · Academorix</p>
+      <p className="type-label text-muted">{academy ? `${academy} · Academorix` : "Academorix"}</p>
       <h1 className="text-xl font-semibold">{title}</h1>
       <p className="type-small text-muted">
         {scope} · generated {new Date(generatedAt).toLocaleString("en")}

@@ -1,61 +1,60 @@
 import type { AcademorixClient } from "@academorix/api";
-import {
-  createFixtureClient,
-  isFixtureAcademySpec,
-  type FixtureAcademySpec,
-} from "@academorix/api/fixtures";
+import { createUnavailableClient } from "@academorix/api/http";
+
+import { CONFIG_ERROR } from "./config";
+import type * as FixturesModule from "./fixtures";
+import type { LiveBackend } from "./live";
 
 /**
- * The one client the console talks to. Default: the in-memory fixture adapter (Elite Sports
- * Academy). With `VITE_API_MODE=http` + `VITE_API_URL`, the Encore adapter (`./live`), which
- * serves each method from its endpoint where one exists and from the fixture otherwise.
- * The comparison below is replaced at build time, so a fixture build drops `./live` entirely.
+ * The one client the console talks to.
+ *
+ *   development (default)  the in-memory fixture adapter (Elite Sports Academy demo). With
+ *                          `VITE_API_MODE=http` + `VITE_API_URL`, the Encore adapter (`./live`):
+ *                          each method from its endpoint where one exists, from the fixture
+ *                          otherwise.
+ *   staging / production   `VITE_APP_ENV=staging|production` builds are http and `strict`: a
+ *                          method without an endpoint is a clear "not available" error, never
+ *                          demo data, and `__FIXTURES__` is false so the fixture code isn't in
+ *                          the bundle at all (`./fixtures` is dead code the bundler drops).
+ *
+ * `installBackend()` runs once, from `main.tsx`, BEFORE the first render; `api`, `liveBackend`
+ * and `fixtures` are live bindings that hold their real values from then on. It is an async
+ * function called from a plain statement, never a top-level `await`: the live and fixture
+ * chunks import shared code from the entry chunk, and a top-level await in the entry would
+ * deadlock that cycle in a production build (the page stays blank).
+ *
+ * The comparisons below are replaced at build time, so a build drops what it doesn't use.
  */
-const live = import.meta.env.VITE_API_MODE === "http" ? (await import("./live")).backend : null;
 
 /** The live backend (API origin, http client, Better Auth identity) — null on fixtures. */
-export const liveBackend = live;
+export let liveBackend: LiveBackend | null = null;
 
-/*
- * Fixture self-serve sign-up. `createAcademy` hands the new academy's spec to
- * `onAcademyCreated`; it is kept in localStorage so the next load rebuilds the adapter on a
- * BLANK world (the new academy, its branch, the owner) instead of the demo academy. Signing
- * out clears it, so the demo academy comes back on the next load. The spec holds no secret.
- */
+/** The demo-data module — present only in builds that allow fixtures, and only when not live. */
+export let fixtures: typeof FixturesModule | null = null;
+
+/** Until `installBackend()` resolves this refuses everything; a strict build with no backend keeps it. */
+export let api: AcademorixClient = createUnavailableClient("The API isn't ready yet.");
+
 export const FIXTURE_ACADEMY_KEY = "academorix.console.fixture-academy";
 
-function readFixtureAcademy(): FixtureAcademySpec | undefined {
-  try {
-    const raw = window.localStorage.getItem(FIXTURE_ACADEMY_KEY);
-    const spec: unknown = raw ? JSON.parse(raw) : null;
-    return isFixtureAcademySpec(spec) ? spec : undefined;
-  } catch {
-    return undefined; // blocked storage or a corrupt value: the demo academy
-  }
-}
-
-function storeFixtureAcademy(spec: FixtureAcademySpec) {
-  try {
-    window.localStorage.setItem(FIXTURE_ACADEMY_KEY, JSON.stringify(spec));
-  } catch {
-    /* blocked storage — the new academy lasts until the next load */
-  }
+export async function installBackend(): Promise<void> {
+  liveBackend =
+    import.meta.env.VITE_API_MODE === "http" ? await (await import("./live")).createLive() : null;
+  fixtures = __FIXTURES__ && !liveBackend ? await import("./fixtures") : null;
+  // A strict build without a backend gets a client that refuses everything (the app renders
+  // `CONFIG_ERROR` instead — see `AppRoot`), never a fixture.
+  api =
+    liveBackend?.api ??
+    fixtures?.createFixtureApi() ??
+    createUnavailableClient(CONFIG_ERROR ?? "No backend is configured for this build.");
 }
 
 /** Forget the self-served fixture academy (sign-out). No-op against a live backend. */
 export function clearFixtureAcademy() {
-  if (live) return;
+  if (liveBackend) return;
   try {
     window.localStorage.removeItem(FIXTURE_ACADEMY_KEY);
   } catch {
     /* blocked storage */
   }
 }
-
-export const api: AcademorixClient =
-  live?.api ??
-  createFixtureClient({
-    latencyMs: 250,
-    academy: readFixtureAcademy(),
-    onAcademyCreated: storeFixtureAcademy,
-  });

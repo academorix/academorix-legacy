@@ -6,12 +6,13 @@ import { Suspense, useMemo, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { pathEnabled } from "@/lib/modules";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud/use-media-query";
 import { initialsOf } from "../labels";
 import { InitialsAvatar, RowsSkeleton } from "../ui";
-import { SETTINGS_ITEMS, type SettingsItem } from "./registry";
+import { SETTINGS_ITEMS, settingsItemAllowed, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { EnumCombobox } from "../pickers";
 
@@ -115,8 +116,13 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   const { t, locale } = useI18n();
   const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
-  const tenantItems = SETTINGS_ITEMS.filter((i) => i.level === "tenant" && matches(i, q, label));
-  const scopeItems = SETTINGS_ITEMS.filter((i) => i.level === "scope" && matches(i, q, label));
+  const role = me?.consoleRole ?? null;
+  // Items of a module switched off here, or owner-only ones for other roles, aren't listed.
+  const visible = SETTINGS_ITEMS.filter(
+    (i) => pathEnabled(`/settings/${i.id}`) && settingsItemAllowed(i, role),
+  );
+  const tenantItems = visible.filter((i) => i.level === "tenant" && matches(i, q, label));
+  const scopeItems = visible.filter((i) => i.level === "scope" && matches(i, q, label));
   const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
   const List = variant === "sidebar" ? "ul" : "ul";
   const Row = variant === "sidebar" ? ItemLink : IndexRow;

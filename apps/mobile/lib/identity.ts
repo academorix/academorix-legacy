@@ -1,24 +1,28 @@
 import type { BiometricGate, IdentityClient } from "@academorix/identity";
-import { createFixtureIdentityClient } from "@academorix/identity/fixtures";
-import { localAuthBiometricGate, secureTokenStore } from "@academorix/identity/native";
+import { localAuthBiometricGate } from "@academorix/identity/native";
 import * as LocalAuthentication from "expo-local-authentication";
-import * as SecureStore from "expo-secure-store";
 
-import { api, liveBackend } from "./api";
+import { api, fixtures, liveBackend } from "./api";
+import { CONFIG_ERROR } from "./config";
 
 /**
- * The app's identity client. Fixture mode (default): demo accounts sign in by email
- * (`signInDemo`). `EXPO_PUBLIC_API_MODE=http`: Better Auth (`createNativeIdentityClient`), bearer
- * token in SecureStore under the same key, so dev sessions survive the switch.
+ * The app's identity client. Fixture mode (development default): demo accounts sign in by
+ * email (`signInDemo`). `EXPO_PUBLIC_API_MODE=http`: Better Auth (`createNativeIdentityClient`),
+ * bearer token in SecureStore under the same key, so dev sessions survive the switch. Staging /
+ * production builds carry no demo identity at all (see `./fixtures`).
  */
-const fixtureIdentity = liveBackend
-  ? null
-  : createFixtureIdentityClient(
-      { api },
-      { surface: "mobile", tokenStore: secureTokenStore(SecureStore, "academorix.session") },
-    );
+const fixtureIdentity = fixtures ? fixtures.createFixtureIdentity(api) : null;
 
-export const identity: IdentityClient = liveBackend?.identity ?? fixtureIdentity!;
+/** What a strict build without a backend holds: nothing answers (the root layout shows CONFIG_ERROR). */
+const unavailableIdentity = new Proxy({} as IdentityClient, {
+  get: (_t, prop) =>
+    typeof prop === "string" && prop !== "then"
+      ? () => Promise.reject(new Error(CONFIG_ERROR ?? "No backend is configured for this build."))
+      : undefined,
+});
+
+export const identity: IdentityClient =
+  liveBackend?.identity ?? fixtureIdentity ?? unavailableIdentity;
 
 /** True when sign-in goes to a real backend (email + password; no demo list). */
 export const identityIsLive = liveBackend !== null;

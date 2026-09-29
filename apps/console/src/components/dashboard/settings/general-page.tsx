@@ -16,6 +16,7 @@ import type { FieldValue } from "../crud/types";
 import { useConsoleList } from "../refine";
 import { RowsSkeleton } from "../ui";
 import {
+  ComingSoonCard,
   ContextualSaveBar,
   ReadOnlyNote,
   SettingsCard,
@@ -30,17 +31,11 @@ import { useSettingsScope } from "./scope";
 
 /*
  * /settings/general for the selected organization or branch. A branch's name and address
- * save to the branch (Refine → upsertBranch); contact, units and ID formats save to the
+ * save to the branch (Refine → upsertBranch); contact saves to the
  * scope's settings. Region, currency and time zone come from the branch's region.
  */
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
-
-/** "INV-1001, INV-1002, INV-1003…" */
-export function idPreview(prefix: string, suffix: string, next: number, padding: number): string {
-  const n = (i: number) => `${prefix}${String(next + i).padStart(padding, "0")}${suffix}`;
-  return `${n(0)}, ${n(1)}, ${n(2)}…`;
-}
 
 export function GeneralSettingsPage() {
   const { scope } = useSettingsScope();
@@ -57,12 +52,6 @@ export function GeneralSettingsPage() {
   const draft = useSettingsDraft(key, {
     email: "",
     phone: "",
-    units: "metric",
-    invoicePrefix: "INV-",
-    invoiceSuffix: "",
-    invoiceNext: 1001,
-    invoicePadding: 4,
-    receiptPrefix: "RCT-",
   });
 
   const b = scope?.branch?.branch ?? null;
@@ -90,13 +79,6 @@ export function GeneralSettingsPage() {
 
   const inv = entities.data ? invoicingEntityFor(scope.id, scope.ancestors, entities.data) : null;
   const v = draft.values;
-  const preview = idPreview(
-    String(v.invoicePrefix ?? ""),
-    String(v.invoiceSuffix ?? ""),
-    Number(v.invoiceNext ?? 1),
-    Number(v.invoicePadding ?? 0),
-  );
-
   const save = async () => {
     setSaving(true);
     try {
@@ -216,45 +198,10 @@ export function GeneralSettingsPage() {
         </SettingsRows>
       </SettingsCard>
 
-      <SettingsCard helper="Distances, pool lengths and heights." title="Units">
-        <SettingsFields
-          disabled={!editable}
-          fields={[
-            {
-              name: "units",
-              label: "Measurement units",
-              kind: "select",
-              options: [
-                { id: "metric", label: "Metric (m, kg)" },
-                { id: "imperial", label: "Imperial (yd, lb)" },
-              ],
-            },
-          ]}
-          values={v}
-          onChange={draft.set}
-        />
-      </SettingsCard>
-
-      <SettingsCard
-        helper="How invoice and receipt numbers look. Numbers never repeat."
-        title="ID formats"
-      >
-        <SettingsFields
-          disabled={!editable}
-          fields={[
-            { name: "invoicePrefix", label: "Invoice prefix", kind: "text" },
-            { name: "invoiceSuffix", label: "Invoice suffix", kind: "text" },
-            { name: "invoiceNext", label: "Next number", kind: "number", min: 1 },
-            { name: "invoicePadding", label: "Minimum digits", kind: "number", min: 0, max: 10 },
-            { name: "receiptPrefix", label: "Receipt prefix", kind: "text" },
-          ]}
-          values={v}
-          onChange={draft.set}
-        />
-        <p className="type-small mt-3 rounded-md bg-surface-secondary px-3 py-2" aria-live="polite">
-          Preview: <span className="type-data font-semibold">{preview}</span>
-        </p>
-      </SettingsCard>
+      <ComingSoonCard title="Units & ID formats">
+        Measurement units and invoice and receipt number formats aren&apos;t configurable yet.
+        Invoice numbers are set under Invoicing &amp; tax.
+      </ComingSoonCard>
 
       <ContextualSaveBar
         dirty={dirty}

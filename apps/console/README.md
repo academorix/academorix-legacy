@@ -12,12 +12,67 @@ pnpm --filter @academorix/e2e exec playwright test --project=console   # E2E_CON
 
 ## Run modes
 
-| Mode              | How                                                     | What answers                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| fixture (default) | nothing to set                                          | the in-memory fixture adapter (`@academorix/api/fixtures`): the Elite Sports Academy demo, demo accounts, any password. Data resets on every full page load.                |
-| http              | `VITE_API_MODE=http VITE_API_URL=http://localhost:4000` | the Encore backend (`encore run`) for mapped services; Better Auth's HttpOnly session cookie on the API origin. Unmapped methods still run on a fixture as the same person. |
+| Mode                  | How                                                                                | What answers                                                                                                                                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| fixture (default)     | nothing to set                                                                     | the in-memory fixture adapter (`@academorix/api/fixtures`): the Elite Sports Academy demo, demo accounts, any password. Data resets on every full page load.                                       |
+| http (development)    | `VITE_API_MODE=http VITE_API_URL=http://localhost:4000`                            | the Encore backend (`encore run`) for mapped services; Better Auth's HttpOnly session cookie on the API origin. Unmapped methods still run on a fixture as the same person (the "fixture shadow"). |
+| **staging / production** | `VITE_APP_ENV=staging` or `production` (+ `VITE_API_MODE=http` and `VITE_API_URL`) | the Encore backend only. **Never demo data**: see "No demo data in staging / production".                                                                                                          |
 
-Screens only use the hooks from `@academorix/api/react`; `src/lib/api.ts` picks the adapter.
+Screens only use the hooks from `@academorix/api/react`; `src/lib/api.ts` picks the adapter
+(`installBackend()`, awaited in `main.tsx` before the first render).
+
+## No demo data in staging / production
+
+`VITE_APP_ENV=staging|production` builds are **strict**:
+
+- `vite.config.ts` refuses to build one without `VITE_API_MODE=http` and `VITE_API_URL`, and sets
+  `__FIXTURES__ = false`. Every dynamic import of the fixture world (`src/lib/fixtures.ts`: the
+  demo adapter, the demo identity, the demo workspaces) is then dead code: **the bundle carries none
+  of it** (about 340 KiB gzip less on the first load; `node ci/scripts/console-bundle-budget.mjs`).
+- The http client is `strict` (`createHttpClient({ strict: true })`): a method with no endpoint yet
+  rejects with `NotAvailableError` instead of falling back to a fixture. Screens show a
+  "Coming soon / not available yet" note (`ErrorNote`), never sample rows. Nothing is retried.
+- A build that slipped through without an API origin renders a configuration error page
+  (`AppRoot`), not the demo.
+- Check a built bundle: `grep -l "reem@elite.academy" apps/console/dist/assets/*.js` finds nothing.
+
+## Module flags ("Coming soon")
+
+`MODULE_FLAGS` in `@academorix/api` (`packages/api/src/flags.ts`) is the one coded list of product
+modules. `pilot: true` modules are on in staging and production; **development shows everything**.
+Console routes map to modules in `src/lib/modules.ts` (first matching prefix wins).
+
+A module that is off:
+
+- is **not listed** in the sidebar or ⌘K (`useCanOpen`), nor in the settings sidebar;
+- shows the shared "Coming soon" page (`components/dashboard/coming-soon.tsx`) when opened by link
+  (`RouteGate`), whatever the role.
+
+Flip one without a code change: `VITE_MODULES_ON=payroll,expenses` / `VITE_MODULES_OFF=athletes`
+(comma lists of module keys; `off` wins). Unknown keys are ignored.
+
+Pilot set (2026-09-30, LAUNCH-PLAN §0): structure, regions, seasons, sports, facilities, athletes,
+families, documents, teams, rosters, enrollment (leads, registrations, waitlist, offers), schedule
+and matches, attendance registers, goals & assessments, medical status, incidents, safe pickup
+settings, invoices, orders / payments / refunds, memberships, announcements and the delivery log.
+Off until wired: staff and coaches (no staff endpoint yet), studio, competition, wearables,
+payroll, expenses, finance overview and commerce ops (returns, disputes, cases, wallets,
+discounts, payment plans), front desk, messaging threads, reports, trials, private sessions,
+attendance analytics, pathways, awards, performance, safeguarding cases, credentials, consents
+report, access log, emergency alerts, global ID links, facility bookings.
+
+## Settings
+
+- **Plan** (`/settings/plan`) reads the academy's real plan: `GET /tenancy/plan` (`tenant_plans`,
+  limits from `packages/domain/src/academy-plans.ts`). Owner only (`settings.billing.manage`), as
+  is **Billing**, which is "Coming soon".
+- **Users & access** (`/settings/users`) lists and edits grants through the iam service
+  (`GET/POST/PATCH /iam/grants`, `PUT /iam/grants/:id/revoke`; client methods `accessGrants`,
+  `giveAccessGrant`, `changeAccessGrant`, `revokeAccessGrant`). A grant's role and place are fixed
+  once given: revoke and give a new one. Inviting staff by email is "Coming soon" (no backend
+  endpoint yet).
+- Controls that saved values nothing reads are gone or say "Coming soon": Security, Billing, Data &
+  privacy, API keys and webhooks, the Stripe connect drawer, custom domains, units and ID formats.
 
 ## Self-serve sign-up (`/sign-up`)
 
@@ -80,23 +135,37 @@ after sign-up. It is **cleared** on sign-out and when the session expires (`unau
 
 ## Environment (build time, none secret)
 
-| Variable             | Purpose                                                   | Production               |
-| -------------------- | --------------------------------------------------------- | ------------------------ |
-| `VITE_API_MODE`      | `fixture` (default) or `http`                             | `http`                   |
-| `VITE_API_URL`       | Encore API origin                                         | the API origin           |
-| `VITE_API_SERVICES`  | optional: which mapped services go over http              |                          |
-| `VITE_COOKIE_DOMAIN` | Domain of the `amx_signed_in` hint cookie                 | `.academorix.com`        |
-| `VITE_LANDING_URL`   | landing origin for "Book a demo", pricing and legal links | `https://academorix.com` |
-| `VITE_POSTHOG_KEY`   | product analytics (only after consent)                    | set by a human           |
-| `VITE_POSTHOG_HOST`  | PostHog host                                              |                          |
+| Variable             | Purpose                                                                                 | Staging / production                 |
+| -------------------- | --------------------------------------------------------------------------------------- | ------------------------------------ |
+| `VITE_APP_ENV`       | `development` (default), `staging` or `production`: strict, no fixtures, pilot modules  | `staging` / `production`             |
+| `VITE_API_MODE`      | `fixture` (default in development) or `http`                                            | `http` (required)                    |
+| `VITE_API_URL`       | Encore API origin                                                                       | the API origin (required)            |
+| `VITE_API_SERVICES`  | optional: which mapped services go over http (development only in practice)             |                                      |
+| `VITE_MODULES_ON`    | optional: module keys to force on                                                       |                                      |
+| `VITE_MODULES_OFF`   | optional: module keys to force off                                                      |                                      |
+| `VITE_COOKIE_DOMAIN` | Domain of the `amx_signed_in` hint cookie                                               | `.academorix.com`                    |
+| `VITE_LANDING_URL`   | landing origin for "Book a demo", pricing and legal links                               | `https://academorix.com`             |
+| `VITE_POSTHOG_KEY`   | product analytics (only after consent)                                                  | set by a human                       |
+| `VITE_POSTHOG_HOST`  | PostHog host                                                                            |                                      |
+
+Staging build (Cloudflare preview; the API origin is the Encore Cloud staging URL):
+
+```bash
+VITE_APP_ENV=staging VITE_API_MODE=http VITE_API_URL=https://<staging api origin> \
+VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://<landing preview or academorix.com> \
+pnpm --filter @academorix/console build
+```
 
 Production build:
 
 ```bash
-VITE_API_MODE=http VITE_API_URL=https://<api origin> \
+VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=https://api.academorix.com \
 VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com \
 pnpm --filter @academorix/console build
 ```
+
+The API's CORS list (`services/encore.app`) and Better Auth's trusted origins must include the
+console origin, or sign-in fails in the browser.
 
 A human then runs `wrangler deploy`. The route in `wrangler.jsonc` binds `app.academorix.com` as a
 custom domain.

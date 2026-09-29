@@ -14,6 +14,7 @@ import {
 import { Text, View } from "react-native";
 
 import { Callout } from "@/components/safety/callout";
+import { moduleOn } from "@/lib/config";
 import { LinkRow, RowGroup } from "@/components/safety/link-row";
 import { Avatar } from "@/components/ui/avatar";
 import { Pill } from "@/components/ui/pill";
@@ -145,12 +146,14 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
           }
           onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
         />
-        <LinkRow
-          icon={HeartPulse}
-          title="Medical card"
-          detail="Allergies, conditions, medication, emergency contacts"
-          onPress={() => router.push({ pathname: "/safety/medical/[athleteId]", params })}
-        />
+        {moduleOn("medicalRecords") ? (
+          <LinkRow
+            icon={HeartPulse}
+            title="Medical card"
+            detail="Allergies, conditions, medication, emergency contacts"
+            onPress={() => router.push({ pathname: "/safety/medical/[athleteId]", params })}
+          />
+        ) : null}
         <LinkRow
           icon={Eye}
           title="Who viewed my child's data"

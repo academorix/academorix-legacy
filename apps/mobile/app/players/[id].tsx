@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { CareerTimeline } from "@/components/athlete-profile/career-timeline";
+import { moduleOn } from "@/lib/config";
 import { ConsentsSection } from "@/components/athlete-profile/consents-section";
 import { DocumentsSection } from "@/components/athlete-profile/documents-section";
 import { EligibilityBadges, EligibilityCard } from "@/components/athlete-profile/eligibility-card";
@@ -114,7 +115,7 @@ export default function PlayerDetail() {
               />
               <CareerTimeline athleteId={d.athlete.id} />
               <Recent d={d} />
-              {d.canEditAttributes ? (
+              {d.canEditAttributes && moduleOn("raiseConcern") ? (
                 <Button
                   variant="danger-soft"
                   onPress={() =>

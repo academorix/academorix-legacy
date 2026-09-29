@@ -1,6 +1,11 @@
+import { roleMayHave } from "@academorix/iam";
 import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
+
+import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
+import { pathEnabled } from "@/lib/modules";
 
 import type { SettingsValues } from "@academorix/api";
 
@@ -8,6 +13,7 @@ import type { FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
+  ComingSoonCard,
   ContextualSaveBar,
   ReadOnlyNote,
   SettingsCard,
@@ -28,6 +34,11 @@ export function SpecSettingsPage() {
   const spec = SETTINGS_SPECS[page];
   const item = settingsItem(page);
   const level = item?.level ?? "scope";
+  const t = useT();
+  const me = useConsoleSession().me;
+  const role = me?.consoleRole ?? null;
+  const activeSlug =
+    me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.slug ?? null;
   const { structure, scope } = useSettingsScope();
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
@@ -38,12 +49,26 @@ export function SpecSettingsPage() {
   });
 
   const defaults = useMemo(
-    () => (spec?.defaults && structure ? spec.defaults({ structure, scope }) : {}),
-    [spec, structure, scope],
+    () =>
+      spec?.defaults && structure ? spec.defaults({ structure, slug: activeSlug, scope }) : {},
+    [spec, structure, scope, activeSlug],
   );
   const draft = useSettingsDraft(spec && structure ? key : null, defaults);
 
   if (!spec || !item) return <SettingsPage title="Not found">{null}</SettingsPage>;
+  // Plan and Billing are the owner's (`settings.billing.manage`): admins and others get a note.
+  if (item.requires && !roleMayHave(role, item.requires))
+    return (
+      <SettingsPage title={spec.title}>
+        <ReadOnlyNote>{t("console.plan.ownerOnly")}</ReadOnlyNote>
+      </SettingsPage>
+    );
+  if (spec.comingSoon)
+    return (
+      <SettingsPage description={spec.description} title={spec.title}>
+        <ComingSoonCard title={spec.title}>{spec.comingSoon}</ComingSoonCard>
+      </SettingsPage>
+    );
   if (level === "tenant" && tenantRead.data && !tenantRead.data.can)
     return (
       <SettingsPage title={spec.title}>
@@ -64,7 +89,7 @@ export function SpecSettingsPage() {
     );
 
   const editable = can.data?.can ?? false;
-  const ctx: SpecContext = { structure, scope, values: draft.values };
+  const ctx: SpecContext = { structure, slug: activeSlug, scope, values: draft.values };
   return (
     <SettingsPage
       description={
@@ -79,8 +104,15 @@ export function SpecSettingsPage() {
     >
       {!editable ? <ReadOnlyNote /> : null}
       {spec.cards.map((c) => {
+        if (c.comingSoon)
+          return (
+            <ComingSoonCard key={c.id} title={c.title}>
+              {c.comingSoon}
+            </ComingSoonCard>
+          );
         const fields = c.fields?.(ctx) ?? [];
-        const rows = c.rows?.(ctx) ?? [];
+        // A row that links to a module switched off in this environment isn't offered.
+        const rows = (c.rows?.(ctx) ?? []).filter((r) => !r.to || pathEnabled(r.to));
         return (
           <SettingsCard
             key={c.id}
@@ -142,7 +174,7 @@ export function SpecRowDrawer() {
 
   const rowSpec = useMemo(() => {
     if (!spec || !structure) return undefined;
-    const ctx: SpecContext = { structure, scope, values: {} };
+    const ctx: SpecContext = { structure, slug: null, scope, values: {} };
     return spec.cards.flatMap((c) => c.rows?.(ctx) ?? []).find((r) => r.id === row);
   }, [spec, structure, scope, row]);
 

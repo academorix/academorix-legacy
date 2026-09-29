@@ -1,0 +1,102 @@
+import type { ModuleKey } from "@academorix/api";
+
+import { moduleOn } from "./config";
+
+/*
+ * Console routes → module flags (`MODULE_FLAGS` in @academorix/api). The first matching prefix
+ * wins, so list the more specific paths first. A path with no entry is always available
+ * (overview, settings, profile).
+ *
+ * One rule for hidden modules, everywhere: the nav and ⌘K do not list them, and opening one by
+ * link shows the "Coming soon" page (`ComingSoonPage`) — never a screen on demo data.
+ */
+const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKey])[] = [
+  // academy
+  ["/structure", "structure"],
+  ["/regions", "regions"],
+  ["/seasons", "seasons"],
+  ["/settings/sports", "sports"],
+  ["/facilities", "facilities"],
+  ["/schedule/bookings", "bookings"],
+  ["/schedule/private-sessions", "privateSessions"],
+  ["/schedule", "schedule"],
+  // people
+  ["/athletes", "athletes"],
+  ["/families", "families"],
+  ["/staff", "staff"],
+  ["/coaches", "coaches"],
+  ["/people/links", "globalIds"],
+  ["/documents", "documents"],
+  // teams
+  ["/teams/rosters", "rosters"],
+  ["/teams/trials", "trials"],
+  ["/teams", "teams"],
+  ["/enrollment", "enrollment"],
+  // attendance
+  ["/attendance/registers", "attendance"],
+  ["/attendance/analytics", "attendanceAnalytics"],
+  // development
+  ["/development/goals", "goals"],
+  ["/development/performance", "performance"],
+  ["/development/pathways", "pathways"],
+  ["/development/awards", "awards"],
+  ["/development/team-load", "wearables"],
+  ["/development/suggestions", "wearables"],
+  ["/settings/integrations/footbar", "wearables"],
+  ["/studio", "studio"],
+  ["/competition", "competition"],
+  // health & safety
+  ["/health/medical", "medical"],
+  ["/health/incidents", "incidents"],
+  ["/health/safeguarding", "safeguarding"],
+  ["/health/credentials", "credentials"],
+  ["/health/consents", "consents"],
+  ["/health/access-log", "accessLog"],
+  ["/health/emergency", "emergency"],
+  ["/settings/safeguarding", "pickup"],
+  // money
+  ["/finance/memberships", "memberships"],
+  ["/settings/memberships", "memberships"],
+  ["/finance/expenses", "expenses"],
+  ["/finance/payroll", "payroll"],
+  ["/finance/overview", "financeOps"],
+  ["/finance", "invoices"],
+  ["/orders", "payments"],
+  ["/refunds", "payments"],
+  ["/returns", "financeOps"],
+  ["/disputes", "financeOps"],
+  ["/cases", "financeOps"],
+  ["/wallets", "financeOps"],
+  ["/discounts", "financeOps"],
+  ["/payment-plans", "financeOps"],
+  // communication
+  ["/announcements", "announcements"],
+  ["/notifications", "announcements"],
+  ["/settings/notifications", "announcements"],
+  ["/messages", "messages"],
+  ["/reports", "reports"],
+  ["/front-desk", "frontDesk"],
+];
+
+/** Routes whose module can't be a prefix (a param in the middle). Checked before the prefixes. */
+const ROUTE_PATTERNS: readonly (readonly [pattern: RegExp, module: ModuleKey])[] = [
+  // Writing a medical clearance from an incident (medical STATUS is the pilot, not records).
+  [/^\/health\/incidents\/[^/]+\/clearance$/, "medicalRecords"],
+];
+
+const bare = (path: string) => (path.split(/[?#]/)[0] ?? "").replace(/\/+$/, "") || "/";
+
+/** The module a console path belongs to, or null (always available). */
+export function moduleForPath(path: string): ModuleKey | null {
+  const p = bare(path);
+  for (const [re, key] of ROUTE_PATTERNS) if (re.test(p)) return key;
+  for (const [prefix, key] of ROUTE_MODULES)
+    if (p === prefix || p.startsWith(`${prefix}/`)) return key;
+  return null;
+}
+
+/** Whether a console path is shown in this build (nav, ⌘K and the route gate ask this). */
+export function pathEnabled(path: string): boolean {
+  const key = moduleForPath(path);
+  return key === null || moduleOn(key);
+}

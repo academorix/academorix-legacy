@@ -1,9 +1,12 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, isNotAvailable } from "@academorix/api";
 import { ArrowRotateLeft, TriangleExclamation, Tray } from "@gravity-ui/icons";
 import { Button, Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { useT } from "@/lib/i18n";
+
+import { isHttpError } from "./refine/http-error";
 import { SpotIllustration, type SpotName } from "./spot-illustration";
 
 /** Page title row: upright-italic title (≤ 28px in operator surfaces), description, actions. */
@@ -96,23 +99,33 @@ export function EmptyNote({
 
 /** Error card with a retry. `aborted` means the data changed underneath us — reload. */
 export function ErrorNote({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = isApiError(error)
-    ? error.code === "permission_denied"
-      ? "Your role can't see this section."
-      : error.message
-    : "Something went wrong loading this section.";
+  const t = useT();
+  // "Not available yet" is a build decision, not a fault: say so, and don't offer a retry.
+  const notYet = isNotAvailable(error) || (isHttpError(error) && error.notAvailable === true);
+  const message = notYet
+    ? t("console.state.unavailable")
+    : isApiError(error)
+      ? error.code === "permission_denied"
+        ? t("console.state.noAccess")
+        : error.code === "unavailable"
+          ? t("console.state.offline")
+          : error.message
+      : t("console.state.loadFailedBody");
   return (
     <div
       className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center"
+      data-testid={notYet ? "not-available" : "error-note"}
       role="alert"
     >
       <TriangleExclamation aria-hidden className="size-6 text-danger" />
-      <p className="font-semibold">Couldn&apos;t load this</p>
+      <p className="font-semibold">
+        {notYet ? t("common.comingSoon") : t("console.state.loadFailed")}
+      </p>
       <p className="type-small max-w-sm text-muted">{message}</p>
-      {onRetry ? (
+      {onRetry && !notYet ? (
         <Button size="sm" variant="secondary" onPress={onRetry}>
           <ArrowRotateLeft aria-hidden className="size-4" />
-          Try again
+          {t("console.state.retry")}
         </Button>
       ) : null}
     </div>

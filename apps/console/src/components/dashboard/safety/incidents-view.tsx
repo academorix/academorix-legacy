@@ -7,6 +7,8 @@ import { clsx } from "clsx";
 import { useMemo } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
+
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -255,7 +257,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
           : undefined
       }
       secondary={
-        needsClearance
+        needsClearance && moduleOn("medicalRecords")
           ? [
               {
                 label: "Record medical clearance",

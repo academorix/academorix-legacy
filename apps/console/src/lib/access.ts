@@ -2,14 +2,25 @@ import { consoleAreaFor, consoleRoleCanOpen, isTeamScopedConsoleRole } from "@ac
 import { useCallback } from "react";
 
 import { useConsoleSession } from "./console-session";
+import { pathEnabled } from "./modules";
 
 /*
  * Which console areas the signed-in role may open (nav, ⌘K and the route gate) — a UI
  * mirror of `@academorix/iam`'s console areas; the server still answers every read.
  */
 
-/** `(path) => boolean` for the session's console role. */
+/**
+ * `(path) => boolean` for the session's console role AND the build's module flags: a module
+ * that is off in this environment is not listed in the nav or ⌘K (the route gate shows its
+ * "Coming soon" page for a typed link).
+ */
 export function useCanOpen(): (path: string) => boolean {
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  return useCallback((path: string) => pathEnabled(path) && consoleRoleCanOpen(role, path), [role]);
+}
+
+/** `(path) => boolean` for the role alone (the route gate tells "no access" from "coming soon"). */
+export function useRoleCanOpen(): (path: string) => boolean {
   const role = useConsoleSession().me?.consoleRole ?? null;
   return useCallback((path: string) => consoleRoleCanOpen(role, path), [role]);
 }

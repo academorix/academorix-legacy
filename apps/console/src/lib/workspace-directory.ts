@@ -1,7 +1,6 @@
 import type { Role } from "@academorix/domain";
 import type { LookupResult, WorkspaceHint } from "@academorix/identity";
-import { workspaceBySlug as fixtureWorkspaceBySlug } from "@academorix/identity/fixtures";
-
+import { fixtures } from "./api";
 import { identity } from "./identity";
 
 /*
@@ -49,7 +48,8 @@ export function markWorkspaceActive(slug: string) {
 
 /** Public branding for a workspace slug (subdomain / `?workspace=` hint). */
 export function workspaceBySlug(slug: string | null) {
-  return fixtureWorkspaceBySlug(slug);
+  // Demo branding only in builds that carry the demo directory; a real backend answers `lookup`.
+  return fixtures ? fixtures.fixtureWorkspaceBySlug(slug) : null;
 }
 
 /** Identifier-first lookup, with this device's "last active" per workspace folded in. */

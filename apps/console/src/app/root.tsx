@@ -19,6 +19,7 @@ import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
+import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { ConsoleTenancy } from "@/lib/tenancy";
 
@@ -28,8 +29,36 @@ declare module "react-aria-components" {
   }
 }
 
+/**
+ * A staging / production build with no backend configured. It never falls back to demo data;
+ * it says so. Static text on purpose: no providers (i18n, session) are mounted behind it.
+ */
+function ConfigErrorScreen({ reason }: { reason: string }) {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
+      <div className="max-w-md space-y-3 text-center">
+        <h1 className="type-h2">This app isn&apos;t configured</h1>
+        <p className="type-small text-muted">
+          This build has no backend to talk to, so it won&apos;t show demo data. Ask whoever
+          deployed it to check the build settings.
+        </p>
+        <p className="type-small text-muted" dir="rtl" lang="ar">
+          هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
+        </p>
+        <p className="type-caption font-mono text-muted" dir="ltr">
+          {reason}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Root route: react-aria links navigate through React Router; the console session. */
 export function AppRoot() {
+  return CONFIG_ERROR ? <ConfigErrorScreen reason={CONFIG_ERROR} /> : <ConfiguredRoot />;
+}
+
+function ConfiguredRoot() {
   const navigate = useNavigate();
   return (
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>

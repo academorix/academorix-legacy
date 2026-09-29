@@ -2,6 +2,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
+import { moduleOn } from "@/lib/config";
 import { NATIVE_TABS_DIRECTION, useT } from "@/lib/i18n";
 
 /** Coach tab set (Brand System mock c): Today · Roster · Plans · Notes · Me. */
@@ -27,7 +28,8 @@ export default function CoachTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.roster} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.roster")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(plans)">
+      {/* Coach Studio is off in staging / production until it is wired (module flags). */}
+      <NativeTabs.Trigger hidden={!moduleOn("studio")} name="(plans)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.plans} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.plans")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

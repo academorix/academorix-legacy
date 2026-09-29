@@ -15,11 +15,12 @@ import {
 } from "@expo-google-fonts/barlow-condensed";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "heroui-native";
 import { useEffect } from "react";
+import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
 
@@ -29,6 +30,8 @@ import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
 import { api } from "@/lib/api";
 import { applyStoredAppearance } from "@/lib/appearance";
+import { CONFIG_ERROR } from "@/lib/config";
+import { hiddenModuleAt } from "@/lib/modules";
 import { queryClient } from "@/lib/query";
 import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
@@ -65,10 +68,36 @@ function RootStack() {
     BarlowCondensed_900Black_Italic,
   });
   const ready = (fontsLoaded || !!fontError) && status !== "loading";
+  const router = useRouter();
+  const pathname = usePathname();
+  // A route whose module is off in this environment (deep link, stale push) → "Coming soon".
+  const hidden = hiddenModuleAt(pathname);
 
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  useEffect(() => {
+    if (ready && status === "signedIn" && hidden)
+      router.replace({ pathname: "/coming-soon", params: { module: hidden } });
+  }, [ready, status, hidden, router]);
+
+  // A staging / production build with no backend: say so, never fall back to demo data.
+  if (CONFIG_ERROR && ready)
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-background px-8">
+        <Text className="text-center text-xl font-bold text-foreground">
+          This app isn&apos;t configured
+        </Text>
+        <Text className="text-center text-base text-muted">
+          This build has no backend to talk to, so it won&apos;t show demo data.
+        </Text>
+        <Text className="text-center text-base text-muted">
+          هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
+        </Text>
+        <Text className="text-center text-xs text-muted">{CONFIG_ERROR}</Text>
+      </View>
+    );
 
   if (!ready) return null;
 

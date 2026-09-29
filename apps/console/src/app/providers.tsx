@@ -1,3 +1,4 @@
+import { isNotAvailable } from "@academorix/api";
 import { ApiProvider } from "@academorix/api/react";
 import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -6,6 +7,26 @@ import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { ConsoleI18n } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
+
+/** Codes that are an answer, not a fault: retrying can't change them. */
+const FINAL = new Set([
+  "invalid_argument",
+  "failed_precondition",
+  "not_found",
+  "permission_denied",
+  "unauthenticated",
+]);
+
+/**
+ * True for a failure a retry can't fix. Reads fail as an `ApiError` from the hooks and as a
+ * Refine `HttpError` (whose `code` rides along) from the data provider — both are checked.
+ */
+function isFinalAnswer(error: unknown): boolean {
+  if (isNotAvailable(error)) return true;
+  if (typeof error !== "object" || error === null) return false;
+  const e = error as { code?: unknown; notAvailable?: unknown };
+  return e.notAvailable === true || (typeof e.code === "string" && FINAL.has(e.code));
+}
 
 /**
  * App-wide providers for the console SPA. Night (dark) is the console's default theme
@@ -16,7 +37,16 @@ export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
+        defaultOptions: {
+          queries: {
+            staleTime: 30_000,
+            refetchOnWindowFocus: false,
+            // An answer (no access, not found, "not available yet") is final: show it now, with
+            // its retry button, instead of a skeleton for the length of three backoffs. Only a
+            // network failure or a server hiccup is retried (twice).
+            retry: (count: number, error: unknown) => count < 2 && !isFinalAnswer(error),
+          },
+        },
       }),
   );
 

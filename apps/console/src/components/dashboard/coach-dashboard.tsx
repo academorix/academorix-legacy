@@ -18,6 +18,7 @@ import { SummariseChip, useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
 import { PageShell } from "./layout";
+import { moduleOn } from "@/lib/config";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
 import { AttendanceRegisterDrawer } from "./schedule/attendance-register-drawer";
 import {
@@ -66,15 +67,17 @@ export function CoachDashboard() {
       actions={
         <>
           <SummariseChip prompt="What needs my attention today?" />
-          <Button
-            className="min-h-11 sm:min-h-9"
-            size="sm"
-            variant="secondary"
-            onPress={() => setRaising(true)}
-          >
-            <ShieldExclamation aria-hidden className="size-4" />
-            Raise a concern
-          </Button>
+          {moduleOn("raiseConcern") ? (
+            <Button
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant="secondary"
+              onPress={() => setRaising(true)}
+            >
+              <ShieldExclamation aria-hidden className="size-4" />
+              Raise a concern
+            </Button>
+          ) : null}
         </>
       }
       description={`${formatWeekday(new Date())} · your teams only`}
@@ -277,7 +280,9 @@ export function CoachDashboard() {
         </div>
       </div>
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
-      <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} />
+      {moduleOn("raiseConcern") ? (
+        <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} />
+      ) : null}
     </PageShell>
   );
 }

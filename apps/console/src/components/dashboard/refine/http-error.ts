@@ -1,4 +1,4 @@
-import { isApiError, planLimitKind, type ApiErrorCode } from "@academorix/api";
+import { isApiError, isNotAvailable, planLimitKind, type ApiErrorCode } from "@academorix/api";
 import type { PlanLimitKind } from "@academorix/domain";
 import type { HttpError } from "@refinedev/core";
 
@@ -23,6 +23,8 @@ export interface ConsoleHttpError extends HttpError {
   code: ApiErrorCode | "unknown";
   /** Set when the academy's plan refused the write (show the upgrade prompt). */
   planLimit?: PlanLimitKind | null;
+  /** The backend doesn't serve this yet (strict builds): "not available yet", no retry. */
+  notAvailable?: true;
 }
 
 /** The sentence a failed write shows. */
@@ -47,6 +49,7 @@ export function toHttpError(e: unknown): ConsoleHttpError {
       statusCode: STATUS[e.code],
       message: describeError(e),
       planLimit: planLimitKind(e),
+      ...(isNotAvailable(e) ? { notAvailable: true as const } : {}),
     };
   return { code: "unknown", statusCode: 500, message: describeError(e) };
 }

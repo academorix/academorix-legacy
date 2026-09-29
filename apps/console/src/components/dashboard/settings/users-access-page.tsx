@@ -1,3 +1,10 @@
+import { isApiError, newIdempotencyKey, type AccessGrantView } from "@academorix/api";
+import {
+  useAccessGrants,
+  useChangeAccessGrant,
+  useGiveAccessGrant,
+  useRevokeAccessGrant,
+} from "@academorix/api/react";
 import type { ScopeNode } from "@academorix/domain";
 import {
   ACADEMORIX_CONDITIONS,
@@ -15,28 +22,49 @@ import { useTenancyContext } from "@academorix/tenancy";
 import { Button, Chip, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 
+import { useConsoleSession } from "@/lib/console-session";
+import { useT } from "@/lib/i18n";
+
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
 import type { FieldValue, FormField, FormValues } from "../crud/types";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { initialsOf } from "../labels";
 import { useConsoleList, type StaffRecord } from "../refine";
-import { InitialsAvatar, RowsSkeleton } from "../ui";
-import {
-  accessPeople,
-  accessStore,
-  ensureAccessSeed,
-  useAccessGrants,
-  type AccessPerson,
-} from "./access-store";
-import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
+import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
+import { ComingSoonCard, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
 /*
- * Settings → Users & access: every staff member with their grants (role @ scope), drawers to
- * add / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
- * may or may not do something at a scope. Grants are fixture-backed (access-store.ts);
- * decisions come only from @academorix/iam.
+ * Settings → Users & access: everyone with access, with their grants (role @ scope), drawers to
+ * give / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
+ * may or may not do something at a scope. Grants are the iam service's (`/iam/grants`) — the
+ * fixture keeps them in memory in development; decisions come only from @academorix/iam.
+ *
+ * Who is listed: everyone holding a grant, plus staff records without one. Names and emails
+ * come from the staff list when the backend serves it (it doesn't yet — see MODULE_FLAGS.staff);
+ * otherwise a person shows as "Staff member". Inviting by email needs a backend endpoint that
+ * doesn't exist yet: the page says so instead of pretending.
  */
+
+interface AccessPerson {
+  userId: string;
+  name: string;
+  email: string | null;
+}
+
+/** A server grant as `@academorix/iam` reads it. */
+const toIamGrant = (g: AccessGrantView): AcademorixGrant =>
+  ({
+    id: g.id,
+    subjectId: g.subjectUserId,
+    scopePath: g.scopePath,
+    conditions: g.conditions as AcademorixCondition[],
+    startsAt: g.startsAt,
+    expiresAt: g.expiresAt,
+    note: g.note,
+    ...(g.role ? { role: g.role } : { permission: g.permission }),
+  }) as AcademorixGrant;
 
 type Drawer =
   | { kind: "grant"; person: AccessPerson; grant: AcademorixGrant | null }
@@ -98,11 +126,42 @@ function GrantChip({
 }
 
 export function UsersAccessContent() {
+  const t = useT();
+  const me = useConsoleSession().me;
   const staff = useConsoleList<StaffRecord>("staff");
   const { scopes, root } = useScopes();
-  ensureAccessSeed(staff.data, scopes, root?.path ?? null);
-  const grants = useAccessGrants();
-  const people = useMemo(() => accessPeople(staff.data), [staff.data]);
+  const list = useAccessGrants();
+  const grants = useMemo(() => (list.data ?? []).map(toIamGrant), [list.data]);
+  const people = useMemo<AccessPerson[]>(() => {
+    const known = new Map<string, AccessPerson>();
+    for (const s of staff.data ?? [])
+      known.set(s.staff.userId as string, {
+        userId: s.staff.userId as string,
+        name: s.staff.displayName,
+        email: s.email,
+      });
+    if (me)
+      known.set(me.user.id as string, {
+        userId: me.user.id as string,
+        name: `${me.user.firstName} ${me.user.lastName}`.trim(),
+        email: me.user.email,
+      });
+    const out = new Map(known);
+    for (const g of list.data ?? [])
+      if (!out.has(g.subjectUserId))
+        out.set(g.subjectUserId, {
+          userId: g.subjectUserId,
+          name: g.subjectName || t("console.users.unknownPerson"),
+          email: g.subjectEmail ?? null,
+        });
+    // Everyone with a grant, plus staff without one; named people first.
+    const withGrant = new Set((list.data ?? []).map((g) => g.subjectUserId));
+    return [...out.values()]
+      .filter(
+        (p) => withGrant.has(p.userId) || staff.data?.some((s) => s.staff.userId === p.userId),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [staff.data, list.data, me, t]);
   const canManage = useAllowed("users-access", "create");
   const [drawer, setDrawer] = useState<Drawer | null>(null);
   const [now] = useState(() => new Date());
@@ -117,10 +176,16 @@ export function UsersAccessContent() {
         helper="Grants are per scope: a branch manager's grant covers their branches only."
         title="Staff"
       >
-        {!staff.data ? (
+        {list.isPending ? (
           <div className="p-4">
             <RowsSkeleton label="Loading staff" rows={4} />
           </div>
+        ) : list.isError ? (
+          <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
+        ) : people.length === 0 ? (
+          <p className="type-small px-4 py-6 text-center text-muted">
+            {t("console.users.noPeople")}
+          </p>
         ) : (
           <SettingsRows>
             {people.map((p) => {
@@ -171,6 +236,9 @@ export function UsersAccessContent() {
           </SettingsRows>
         )}
       </SettingsCard>
+      <ComingSoonCard title={t("console.users.inviteTitle")}>
+        {t("console.users.inviteBody")}
+      </ComingSoonCard>
       <SettingsCard
         flush
         helper="Roles are coded in @academorix/iam; custom roles arrive later."
@@ -240,6 +308,12 @@ function GrantDrawer({
   };
   const [values, setValues] = useState<FormValues>(initial);
   const [errors, setErrors] = useState<string[]>([]);
+  const [refused, setRefused] = useState<string | null>(null);
+  const [planLimited, setPlanLimited] = useState(false);
+  const give = useGiveAccessGrant();
+  const change = useChangeAccessGrant();
+  const revoke = useRevokeAccessGrant();
+  const [idem] = useState(newIdempotencyKey);
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const id = "iam-grant-form";
 
@@ -261,6 +335,9 @@ function GrantDrawer({
     { name: "expiresAt", label: "Ends on (optional)", kind: "date" },
     { name: "note", label: "Note", kind: "textarea" },
   ];
+  // A grant's role and place are fixed once given (the server edits only the end date, note
+  // and conditions): to change either, revoke it and give a new one.
+  const shown = grant ? fields.filter((f) => f.name !== "role" && f.name !== "scope") : fields;
 
   const toGrant = (): Omit<AcademorixGrant, "id"> => {
     const path = scopes.find((n) => n.id === values.scope)?.path ?? "";
@@ -288,9 +365,14 @@ function GrantDrawer({
                 label: "Revoke",
                 variant: "danger-soft",
                 onPress: () => {
-                  accessStore.revoke(grant.id);
-                  toast.success(`Revoked ${roleLabel(grant.role ?? "")} for ${person.name}`);
-                  onDone();
+                  revoke.mutate(grant.id, {
+                    onSuccess: () => {
+                      toast.success(`Revoked ${roleLabel(grant.role ?? "")} for ${person.name}`);
+                      onDone();
+                    },
+                    onError: (e) =>
+                      setRefused(isApiError(e) ? e.message : "Couldn't revoke that grant."),
+                  });
                 },
               },
             ]
@@ -309,15 +391,46 @@ function GrantDrawer({
             id: grant?.id ?? "new",
           } as AcademorixGrant);
           setErrors(problems);
+          setRefused(null);
           if (problems.length) return;
-          if (grant) accessStore.update(grant.id, g);
-          else accessStore.add(g);
+          try {
+            if (grant)
+              await change.mutateAsync({
+                idempotencyKey: idem,
+                id: grant.id,
+                expiresAt: g.expiresAt ?? null,
+                note: g.note ?? null,
+                conditions: [...(g.conditions ?? [])],
+              });
+            else
+              await give.mutateAsync({
+                idempotencyKey: idem,
+                subjectUserId: person.userId,
+                role: g.role,
+                scopeId: String(values.scope ?? ""),
+                conditions: [...(g.conditions ?? [])],
+                expiresAt: g.expiresAt ?? null,
+                note: g.note ?? null,
+              });
+          } catch (e) {
+            // The server's answer (no permission there, the plan's staff-login cap, …) — kept
+            // in the drawer so the form isn't lost. A plan cap gets the upgrade prompt.
+            setRefused(isApiError(e) ? e.message : "Couldn't save that. Try again.");
+            if (isPlanLimitFailure(e)) setPlanLimited(true);
+            return;
+          }
           toast.success(grant ? "Grant saved" : `Access given to ${person.name}`);
           onDone();
         }}
       >
         <div className="grid gap-4">
-          {fields.map((f) => (
+          {grant ? (
+            <p className="type-small text-muted">
+              {roleLabel(grant.role ?? "")} @ {scopeName(scopes, grant.scopePath)}. To change the
+              role or the place, revoke this grant and give a new one.
+            </p>
+          ) : null}
+          {shown.map((f) => (
             <Bound
               key={f.name}
               field={f}
@@ -331,6 +444,15 @@ function GrantDrawer({
                 <li key={e}>{e}</li>
               ))}
             </ul>
+          ) : null}
+          {refused ? (
+            planLimited ? (
+              <UpgradePrompt message={refused} />
+            ) : (
+              <p className="type-small text-danger" role="alert">
+                {refused}
+              </p>
+            )
           ) : null}
         </div>
       </OverlayForm>

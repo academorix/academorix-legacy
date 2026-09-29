@@ -1,12 +1,17 @@
+import { MODULE_FLAGS } from "@academorix/api";
 import { roleMayHave } from "@academorix/iam";
 import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
-import { areaWhat, useCanOpen } from "@/lib/access";
+import { areaWhat, useRoleCanOpen } from "@/lib/access";
+import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
+import { useLabel } from "@/lib/i18n";
+import { moduleForPath, pathEnabled } from "@/lib/modules";
 
+import { ComingSoon } from "./coming-soon";
 import { currentNavItem } from "./nav";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
 import { PageHeader } from "./ui";
@@ -15,13 +20,30 @@ import { PageHeader } from "./ui";
  * The route gate: a role that may not open an area (a coach on Finance, Settings or
  * safeguarding cases) gets a calm "no access" note — never a blank page and never a
  * permission error. The nav and ⌘K already hide these areas; this covers typed and shared
- * links. The server still refuses the reads (the UI is a mirror).
+ * links. The server still refuses the reads (the UI is a mirror). A module switched off for
+ * this environment (`lib/modules.ts`) gets the shared "Coming soon" page instead.
  */
 export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const canOpen = useCanOpen();
+  const canOpen = useRoleCanOpen();
+  // A module that is off in this environment is "Coming soon" for everyone, whatever the role.
+  if (!pathEnabled(pathname)) return <ComingSoonRoute pathname={pathname} />;
   if (canOpen(pathname)) return <>{children}</>;
   return <NoAccessPage pathname={pathname} />;
+}
+
+function ComingSoonRoute({ pathname }: { pathname: string }) {
+  const label = useLabel();
+  const nav = currentNavItem(pathname);
+  return (
+    <ComingSoon
+      name={
+        nav
+          ? label("nav.item", nav.id, nav.label)
+          : (MODULE_FLAGS[moduleForPath(pathname) ?? "structure"]?.label ?? "This page")
+      }
+    />
+  );
 }
 
 function NoAccessPage({ pathname }: { pathname: string }) {
@@ -31,7 +53,8 @@ function NoAccessPage({ pathname }: { pathname: string }) {
   const title = nav?.label ?? (pathname.startsWith("/settings") ? "Settings" : "No access");
   const what = nav ? nav.label.toLowerCase() : areaWhat(pathname);
   const safeguarding = pathname.startsWith("/health/safeguarding");
-  const canRaise = safeguarding && roleMayHave(role, "safeguarding.concern.raise");
+  const canRaise =
+    safeguarding && moduleOn("raiseConcern") && roleMayHave(role, "safeguarding.concern.raise");
   return (
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{`${title} · Academorix Console`}</title>

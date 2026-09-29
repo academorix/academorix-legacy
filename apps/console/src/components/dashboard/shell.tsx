@@ -53,7 +53,7 @@ import {
 import { NotificationBell } from "./notifications/bell";
 import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
-import { SETTINGS_ITEMS } from "./settings/registry";
+import { SETTINGS_ITEMS, settingsItemAllowed } from "./settings/registry";
 import { rememberRoute } from "./settings/settings-shell";
 import { InitialsAvatar } from "./ui";
 import { ShellLayoutProvider, useShellLayoutState } from "./layout/shell-layout";
@@ -327,7 +327,10 @@ function CommandPalette({
     }
     return [...m.values()].filter((g) => g.items.length);
   }, [t, label, canOpen]);
-  const settingsItems = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`));
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  const settingsItems = SETTINGS_ITEMS.filter(
+    (i) => canOpen(`/settings/${i.id}`) && settingsItemAllowed(i, role),
+  );
   return (
     <Command>
       <Command.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>

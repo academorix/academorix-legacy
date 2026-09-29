@@ -10,6 +10,7 @@ import {
 } from "lucide-react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { moduleOn } from "@/lib/config";
 import { Pill } from "@/components/ui/pill";
 import { useSignedIn } from "@/lib/session";
 
@@ -52,15 +53,18 @@ export function CareLinks() {
           href="/documents"
         />
       ) : null}
-      {children.map((c) => (
-        <Row
-          key={c.athlete.id}
-          icon={HeartPulse}
-          title={`${c.athlete.firstName}'s medical profile`}
-          description="Allergies, immunisations, clearances"
-          href={`/medical/${c.athlete.id}`}
-        />
-      ))}
+      {/* Full medical profiles are off in the pilot (medical status only): module flags. */}
+      {moduleOn("medicalRecords")
+        ? children.map((c) => (
+            <Row
+              key={c.athlete.id}
+              icon={HeartPulse}
+              title={`${c.athlete.firstName}'s medical profile`}
+              description="Allergies, immunisations, clearances"
+              href={`/medical/${c.athlete.id}`}
+            />
+          ))
+        : null}
       {coachTeams.length ? (
         <Row
           icon={HeartPulse}

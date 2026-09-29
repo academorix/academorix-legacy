@@ -18,6 +18,8 @@ type F = FormField<FormValues>;
 
 export interface SpecContext {
   structure: AdminStructure;
+  /** The active academy's workspace slug (from the session), when known. */
+  slug: string | null;
   scope: SettingsScope | null;
   values: SettingsValues;
 }
@@ -37,6 +39,8 @@ export interface CardSpec {
   id: string;
   title: string;
   helper?: string;
+  /** Not built yet: the card shows this line and "Coming soon" instead of any control. */
+  comingSoon?: string;
   fields?: (ctx: SpecContext) => readonly F[];
   rows?: (ctx: SpecContext) => readonly RowSpec[];
   render?: (ctx: SpecContext) => ReactNode;
@@ -47,6 +51,8 @@ export interface PageSpec {
   title: string;
   description?: string;
   defaults?: (ctx: Omit<SpecContext, "values">) => SettingsValues;
+  /** The whole page isn't built yet (its controls would save values nothing reads). */
+  comingSoon?: string;
   cards: readonly CardSpec[];
 }
 
@@ -151,121 +157,36 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
       },
     ],
   },
-  plan: {
-    id: "plan",
-    title: "Plan",
-    description: "Your Academorix plan and what it includes.",
-    cards: [
-      {
-        id: "current",
-        title: "Current plan",
-        rows: ({ structure }) => [
-          // Plan ids and limits follow the landing's pricing page (owner-approved, 2026-09-29).
-          { id: "plan", label: "Plan", value: () => "Business · monthly" },
-          {
-            id: "branches",
-            label: "Branches",
-            value: () =>
-              `${structure.organizations.reduce((n, o) => n + o.branches.length, 0)} of 5`,
-          },
-          {
-            id: "athletes",
-            label: "Active athletes",
-            value: () =>
-              `${structure.organizations.reduce((n, o) => n + o.athleteCount, 0)} of 750 included`,
-          },
-        ],
-      },
-      {
-        id: "change",
-        title: "Change plan",
-        helper: "Upgrades apply straight away and are prorated; downgrades apply at renewal.",
-        rows: () => [
-          {
-            id: "compare",
-            label: "Compare plans",
-            drawer: {
-              title: "Change plan",
-              fields: [
-                pick("targetPlan", "Plan", [
-                  ["free", "Free"],
-                  ["starter", "Starter"],
-                  ["pro", "Pro"],
-                  ["business", "Business"],
-                  ["enterprise", "Enterprise"],
-                ]),
-              ],
-            },
-          },
-        ],
-      },
-    ],
-  },
   billing: {
     id: "billing",
     title: "Billing",
     description: "How your academy pays Academorix. (Families' payments are under Payments.)",
-    defaults: () => ({ billingEmail: "accounts@elite.academy" }),
-    cards: [
-      {
-        id: "method",
-        title: "Payment method",
-        rows: () => [
-          {
-            id: "card",
-            label: "Card",
-            value: () => "Visa •••• 4242 · expires 08/28",
-            drawer: {
-              title: "Update card",
-              description: "Card details are collected by Stripe; they never touch Academorix.",
-              fields: [text("cardholder", "Name on card")],
-            },
-          },
-        ],
-      },
-      {
-        id: "contact",
-        title: "Billing contact",
-        helper: "Receipts and renewal notices go here.",
-        fields: () => [
-          { name: "billingEmail", label: "Billing email", kind: "email", required: true },
-        ],
-      },
-      {
-        id: "invoices",
-        title: "Invoices",
-        helper: "Your Academorix invoices will list here, downloadable as PDF.",
-      },
-    ],
+    comingSoon:
+      "Your Academorix payment method and invoices will be managed here once online billing is on. Until then billing is handled directly with our team.",
+    cards: [],
   },
   domains: {
     id: "domains",
     title: "Domains & workspace",
     description: "Where staff sign in to your academy.",
-    defaults: () => ({ customDomain: "" }),
     cards: [
       {
         id: "workspace",
         title: "Workspace address",
         helper:
           "Signing in here pre-selects your academy. It's a hint only — access always comes from the member's account.",
-        rows: ({ structure }) => [
+        rows: ({ slug }) => [
           {
             id: "slug",
             label: "Address",
-            value: () => (
-              <span className="font-mono">{`${structure.tenant.id === "ten_elite" ? "elite" : "academy"}.academorix.app`}</span>
-            ),
+            value: () => <span className="font-mono">{slug ? `${slug}.academorix.app` : "—"}</span>,
           },
         ],
       },
       {
         id: "custom",
         title: "Custom domain",
-        helper: "Point a CNAME at workspaces.academorix.app; we issue the certificate.",
-        fields: () => [
-          text("customDomain", "Domain", { placeholder: "console.elite.academy", wide: true }),
-        ],
+        comingSoon: "Pointing your own domain at the console isn't available yet.",
       },
     ],
   },
@@ -273,62 +194,9 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
     id: "security",
     title: "Security",
     description: "How staff sign in, and for how long.",
-    defaults: () => ({
-      passwords: true,
-      passkeys: true,
-      magicLinks: true,
-      twoFactor: "admins",
-      sessionHours: 12,
-    }),
-    cards: [
-      {
-        id: "methods",
-        title: "Sign-in methods",
-        fields: () => [
-          toggle("passwords", "Passwords"),
-          toggle("passkeys", "Passkeys"),
-          toggle("magicLinks", "Magic links"),
-        ],
-      },
-      {
-        id: "2fa",
-        title: "Two-factor authentication",
-        fields: () => [
-          pick("twoFactor", "Require two-factor for", [
-            ["off", "No one"],
-            ["admins", "Owners and admins"],
-            ["everyone", "All staff"],
-          ]),
-        ],
-      },
-      {
-        id: "sso",
-        title: "Single sign-on",
-        rows: () => [
-          {
-            id: "sso",
-            label: "SAML / OIDC",
-            value: () => "Not configured",
-            drawer: {
-              title: "Single sign-on",
-              fields: [
-                pick("ssoProtocol", "Protocol", [
-                  ["saml", "SAML 2.0"],
-                  ["oidc", "OpenID Connect"],
-                ]),
-                text("ssoIssuer", "Issuer / metadata URL", { wide: true }),
-                text("ssoDomain", "Email domain", { placeholder: "elite.academy" }),
-              ],
-            },
-          },
-        ],
-      },
-      {
-        id: "sessions",
-        title: "Sessions",
-        fields: () => [num("sessionHours", "Sign out after (hours idle)", 1)],
-      },
-    ],
+    comingSoon:
+      "Sign-in policy (passkeys, two-factor, single sign-on, idle timeout) isn't configurable yet. Staff sign in with their own account and Academorix's standard protections.",
+    cards: [],
   },
   audit: {
     id: "audit",
@@ -369,48 +237,9 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
     id: "privacy",
     title: "Data & privacy",
     description: "How long records are kept, exports, and the consent policy.",
-    defaults: () => ({
-      attendanceYears: 7,
-      medicalYears: 7,
-      inactiveMonths: 24,
-      consentReview: "yearly",
-    }),
-    cards: [
-      {
-        id: "retention",
-        title: "Retention",
-        helper:
-          "After this, records are anonymised; financial records follow the law of each region.",
-        fields: () => [
-          num("attendanceYears", "Attendance (years)", 1),
-          num("medicalYears", "Medical notes (years)", 1),
-          num("inactiveMonths", "Close inactive profiles after (months)", 6),
-        ],
-      },
-      {
-        id: "consents",
-        title: "Consents policy",
-        fields: () => [
-          pick("consentReview", "Guardians re-confirm consents", [
-            ["season", "Every season"],
-            ["yearly", "Every year"],
-            ["never", "Only when they change"],
-          ]),
-        ],
-      },
-      {
-        id: "exports",
-        title: "Exports",
-        rows: () => [
-          {
-            id: "export",
-            label: "Export all academy data",
-            value: () => "ZIP of CSVs",
-            description: "Owners only; the link is emailed.",
-          },
-        ],
-      },
-    ],
+    comingSoon:
+      "Retention windows, data exports and the consent policy aren't configurable yet. Records are kept under Academorix's standard retention until they are.",
+    cards: [],
   },
   integrations: {
     id: "integrations",
@@ -421,8 +250,6 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
         id: "apps",
         title: "Connected apps",
         rows: () => [
-          { id: "xero", label: "Xero", value: () => "Not connected" },
-          { id: "google", label: "Google Calendar", value: () => "Not connected" },
           { id: "stripe", label: "Stripe", value: () => "See Payments", to: "/settings/payments" },
           {
             id: "footbar",
@@ -434,33 +261,8 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
       },
       {
         id: "api",
-        title: "API",
-        rows: () => [
-          {
-            id: "keys",
-            label: "API keys",
-            value: () => "None",
-            drawer: {
-              title: "New API key",
-              fields: [
-                text("keyName", "Name", { required: true }),
-                pick("keyScope", "Access", [
-                  ["read", "Read only"],
-                  ["write", "Read and write"],
-                ]),
-              ],
-            },
-          },
-          {
-            id: "webhooks",
-            label: "Webhooks",
-            value: () => "None",
-            drawer: {
-              title: "New webhook",
-              fields: [text("webhookUrl", "Endpoint URL", { required: true, wide: true })],
-            },
-          },
-        ],
+        title: "API keys & webhooks",
+        comingSoon: "API keys and webhooks aren't available yet.",
       },
     ],
   },
@@ -506,18 +308,8 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
           {
             id: "connect",
             label: "Stripe account",
-            value: () => "Not connected",
-            drawer: {
-              title: "Connect Stripe",
-              description: "You'll finish onboarding on Stripe (identity and bank details).",
-              fields: [text("legalName", "Legal name", { required: true, wide: true })],
-            },
-          },
-          {
-            id: "payout",
-            label: "Payout account",
-            value: () => "—",
-            description: "Set during Stripe onboarding.",
+            value: () => "Coming soon",
+            description: "Online card payments switch on once your Stripe account is connected.",
           },
         ],
       },

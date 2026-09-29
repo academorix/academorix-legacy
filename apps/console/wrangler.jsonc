@@ -2,9 +2,11 @@
 // `pnpm --filter @academorix/console build` then `wrangler deploy` (a human runs it).
 //
 // Production build (the Vite env is baked in at build time; none of these are secrets):
-//   VITE_API_MODE=http VITE_API_URL=https://<api origin> \
+//   VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=https://<api origin> \
 //   VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com \
 //   pnpm --filter @academorix/console build
+// VITE_APP_ENV=production (or staging) makes the build strict: no demo data, pilot modules only,
+// and vite.config.ts refuses to build without VITE_API_MODE=http and VITE_API_URL.
 // VITE_COOKIE_DOMAIN lets the landing read the `amx_signed_in` hint cookie (see README.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",

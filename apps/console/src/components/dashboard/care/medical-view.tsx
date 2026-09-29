@@ -22,6 +22,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 
+import { moduleOn } from "@/lib/config";
+
 import { Bound, errorText, Facts, NoAccess } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn } from "../crud";
 import {
@@ -238,7 +240,29 @@ const CLEARANCE_STACK = "medical-clearance";
 const INJURY_STACK = "medical-injury";
 const EDIT_STACK = "medical-edit";
 
+/**
+ * The athlete's full medical profile, with its clearance / injury / profile writes. The pilot
+ * is medical STATUS only (the roster above): where `medicalRecords` is off this is a note, not
+ * a screen that would read (or write) records the backend doesn't serve yet.
+ */
 function ProfileDrawer({ athleteId }: { athleteId: Id<"athlete"> }) {
+  if (!moduleOn("medicalRecords"))
+    return (
+      <ResourceDrawer
+        cancelLabel="Close"
+        subtitle="Medical status only for now"
+        title="Medical profile"
+      >
+        <p className="type-small text-muted">
+          Full medical profiles, clearances and injury records arrive in a later release. The roster
+          shows each athlete&apos;s medical status.
+        </p>
+      </ResourceDrawer>
+    );
+  return <ProfileDrawerBody athleteId={athleteId} />;
+}
+
+function ProfileDrawerBody({ athleteId }: { athleteId: Id<"athlete"> }) {
   const q = useMedicalProfile(athleteId, { reason: "Console medical page" });
   const stack = useStackedOverlay();
   const p = q.data;

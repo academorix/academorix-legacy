@@ -62,6 +62,7 @@ describe("GET /identity/me", () => {
     expect(domainRole("guardian")).toBe("parent_guardian");
     expect(domainRole("dsl")).toBeNull();
     expect(consoleRoleOf(["coach", "finance", "owner"])).toBe("owner");
-    expect(consoleRoleOf(["coach", "guardian"])).toBeNull();
+    expect(consoleRoleOf(["coach", "guardian"])).toBe("coach");
+    expect(consoleRoleOf(["guardian"])).toBeNull();
   });
 });

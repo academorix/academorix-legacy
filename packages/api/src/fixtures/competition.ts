@@ -40,7 +40,7 @@ import {
   type Team,
   type User,
 } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { isTeamScopedConsoleRole, roleCan } from "@academorix/iam";
 
 import type { AcademorixClient, TeamRef } from "../client";
 import type {
@@ -124,7 +124,11 @@ export function competitionModule(deps: CompetitionModuleDeps) {
     );
 
   // --- access -------------------------------------------------------------------------------
-  const consoleRole = (u: User) => world.consoleRoles.get(u.id) ?? null;
+  // A team-scoped console role (coach) sees their own teams below, not "all".
+  const consoleRole = (u: User) => {
+    const r = world.consoleRoles.get(u.id) ?? null;
+    return isTeamScopedConsoleRole(r) ? null : r;
+  };
   const viewerTeams = (u: User): Set<string> | "all" => {
     if (consoleRole(u) !== null) return "all";
     const out = new Set<string>(deps.coachedTeamIds(u));

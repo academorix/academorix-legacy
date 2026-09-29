@@ -18,6 +18,7 @@ import {
   type FormField,
   type ResourceColumn,
 } from "./crud";
+import { SummariseChip, useAssistantContext } from "./assistant";
 import { useConsoleList, type TeamRecord } from "./refine";
 import { eventKindLabel, formatShortDate, formatTimeRange, percent } from "./format";
 import { LEVEL_LABEL } from "./labels";
@@ -103,6 +104,12 @@ const BULK: readonly BulkAction<AdminTeamRow>[] = [
     }),
   },
 ];
+
+/** The open team as assistant context, and its "✨ Summarise" chip. */
+function TeamSummarise({ id, name }: { id: string; name: string }) {
+  useAssistantContext({ kind: "team", recordId: id, label: name });
+  return <SummariseChip prompt={`Summarise ${name}'s month`} />;
+}
 
 export function TeamsView() {
   const list = useConsoleList<TeamRecord>("teams");
@@ -285,9 +292,12 @@ export function TeamsView() {
         <ResourceDetail
           isOpen
           actions={
-            <GatedButton module="M3" variant="secondary">
-              Edit
-            </GatedButton>
+            <>
+              <TeamSummarise id={selected.team.id} name={selected.team.name} />
+              <GatedButton module="M3" variant="secondary">
+                Edit
+              </GatedButton>
+            </>
           }
           sections={[
             {

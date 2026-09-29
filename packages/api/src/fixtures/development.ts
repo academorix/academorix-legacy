@@ -59,7 +59,7 @@ import {
   type User,
   type WatchList,
 } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
+import { isTeamScopedConsoleRole, roleCan } from "@academorix/iam";
 
 import type { AcademorixClient, TeamRef } from "../client";
 import type {
@@ -205,7 +205,11 @@ export function developmentModule(deps: DevelopmentModuleDeps) {
   const nextId = <P extends string>(prefix: P) => `${prefix}_${String(++seq).padStart(4, "0")}`;
 
   // --- who may do what --------------------------------------------------------------------
-  const consoleRole = (u: User) => world.consoleRoles.get(u.id) ?? null;
+  // A team-scoped console role (coach) sees their teams through `coaches`, not everything.
+  const consoleRole = (u: User) => {
+    const r = world.consoleRoles.get(u.id) ?? null;
+    return isTeamScopedConsoleRole(r) ? null : r;
+  };
   const staffOf = (u: User) => world.staff.find((s) => s.userId === u.id) ?? null;
   const isStaff = (u: User) => consoleRole(u) !== null || staffOf(u) !== null;
   const coaches = (u: User, teamId: string) => deps.coachedTeamIds(u).has(teamId);

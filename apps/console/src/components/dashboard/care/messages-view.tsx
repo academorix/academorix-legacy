@@ -14,6 +14,8 @@ import { Flag, Megaphone, Paperclip, ShieldCheck } from "@gravity-ui/icons";
 import { Button, Chip, TextArea, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useRef, useState } from "react";
+
+import { SummariseChip, useAssistantContext } from "../assistant";
 import { useSearchParams } from "react-router";
 
 import { Bound, errorText, NotePrompt } from "../commerce/kit";
@@ -169,6 +171,8 @@ function Conversation({ t }: { t: ThreadDetail }) {
   const [files, setFiles] = useState<FileDraft[]>([]);
   const [reporting, setReporting] = useState<MessageView | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
+  // The assistant may summarise the thread — never one read through safeguarding oversight.
+  useAssistantContext(t.oversight ? null : { kind: "thread", recordId: t.id, label: t.subject });
   const submit = async () => {
     try {
       await send.mutateAsync({ threadId: t.id, body, attachments: files });
@@ -181,7 +185,10 @@ function Conversation({ t }: { t: ThreadDetail }) {
   return (
     <>
       <header className="space-y-2 border-b border-border px-5 py-3">
-        <h2 className="type-h4 font-semibold">{t.subject}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="type-h4 font-semibold">{t.subject}</h2>
+          {t.oversight ? null : <SummariseChip prompt="Summarise this conversation" />}
+        </div>
         <div className="flex flex-wrap gap-1.5">
           {t.members.map((m) => (
             <Chip key={m.userId} size="sm" variant="soft">

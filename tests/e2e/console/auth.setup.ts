@@ -7,7 +7,11 @@ import { personas, storageStatePath, type ConsolePersona } from "../support/pers
  * Signs each console persona in once through the real UI and saves the storage state
  * (fixture session token + the "necessary only" consent choice) for the journeys.
  */
-for (const key of ["owner", "frontDesk"] as const satisfies readonly ConsolePersona[]) {
+for (const key of [
+  "owner",
+  "frontDesk",
+  "consoleCoach",
+] as const satisfies readonly ConsolePersona[]) {
   setup(`sign in as ${key}`, async ({ page }) => {
     await new ConsoleSignIn(page).signIn(personas[key].email);
     await page.context().storageState({ path: storageStatePath(key) });

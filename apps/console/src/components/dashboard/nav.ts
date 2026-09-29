@@ -9,8 +9,8 @@ import type { PictogramName } from "@academorix/brand/pictograms";
  *   live     — real data from `@academorix/api` (writes may still be gated)
  *   partial  — a read-only view derived from existing read models
  *   planned  — the module page scaffold (columns, records, states), no data yet
- *   soon     — a marketed "Coming soon" preview (Academorix AI): description + an
- *              illustrative mock, nothing live
+ *   soon     — a marketed "Coming soon" preview: description + an illustrative mock,
+ *              nothing live. (Academorix AI has no pages: it is the ✨ assistant panel.)
  */
 
 export type ModuleId = "M1" | "M2" | "M3" | "M4" | "M5" | "M6" | "M7" | "M8" | "M9" | "M10" | "M11";
@@ -855,69 +855,6 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["notifications", "bounced", "failed", "retry", "email", "push"],
-      },
-    ],
-  },
-  {
-    kind: "group",
-    id: "ai",
-    label: "AI",
-    pictogram: "next",
-    badge: "Coming soon",
-    items: [
-      {
-        id: "ai-overview",
-        label: "Academorix Intelligence",
-        href: `${D}/ai`,
-        pictogram: "report",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "insights", "analysis", "engine", "intelligence"],
-      },
-      {
-        id: "ai-coach",
-        label: "Coach assistant",
-        href: `${D}/ai/coach`,
-        pictogram: "coach",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "session plan", "drills", "voice notes"],
-      },
-      {
-        id: "ai-academy",
-        label: "Academy assistant",
-        href: `${D}/ai/academy`,
-        pictogram: "venue",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "ask", "churn", "forecast", "business report"],
-      },
-      {
-        id: "ai-athlete",
-        label: "Athlete assistant",
-        href: `${D}/ai/athlete`,
-        pictogram: "athlete",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "goals", "home drills"],
-      },
-      {
-        id: "ai-parent",
-        label: "Parent summarizer",
-        href: `${D}/ai/parent`,
-        pictogram: "guardian",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "digest", "weekly summary", "translation", "arabic"],
-      },
-      {
-        id: "ai-video",
-        label: "Video analysis",
-        href: `${D}/ai/video`,
-        pictogram: "session",
-        module: "M11",
-        status: "soon",
-        keywords: ["ai", "video", "highlights", "technique", "vision"],
       },
     ],
   },

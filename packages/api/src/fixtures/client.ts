@@ -1,3 +1,4 @@
+import { isTeamScopedConsoleRole } from "@academorix/iam";
 import {
   ageOn,
   canTransitionRsvp,
@@ -87,12 +88,14 @@ import { reportsModule } from "./reports";
 import { enrollmentModule } from "./enrollment";
 import { facilitiesModule } from "./facilities";
 import { personLinksModule } from "./person-links";
+import { assistantModule } from "./assistant";
 import { studioModule } from "./studio";
 import { developmentModule } from "./development";
 import { competitionModule } from "./competition";
 import { messagingModule } from "./messaging";
 import { documentsModule } from "./documents";
 import { medicalModule } from "./medical";
+import { playerCardModule } from "./player-card";
 import type { InjuryStatusView } from "@academorix/domain";
 import { settingsModule } from "./settings";
 import { levelTerminology, tenancyModule } from "./tenancy";
@@ -212,7 +215,8 @@ export function createFixtureClient(
     if (personas.includes("family"))
       grants.push({ role: "parent_guardian", scopePath: world.tenant.slug, expiresAt: null });
     const consoleRole = world.consoleRoles.get(u.id) ?? null;
-    if (consoleRole)
+    // A coach's console access is their team grants (above) — never tenant-wide.
+    if (consoleRole && !isTeamScopedConsoleRole(consoleRole))
       grants.push({ role: consoleRole, scopePath: world.tenant.slug, expiresAt: null });
     const self = selfAthleteId(u);
     if (self)
@@ -370,6 +374,15 @@ export function createFixtureClient(
     if (!role || !(CONSOLE_ROLES as readonly string[]).includes(role))
       throw new ApiError("permission_denied", "This account has no console access");
   };
+  /** A coach's console reads stop at their teams: the team ids, or null (whole workspace). */
+  const coachScope = (u: User): Set<string> | null =>
+    isTeamScopedConsoleRole(world.consoleRoles.get(u.id)) ? coachedTeamIds(u) : null;
+  /** Console reads a coach may make too — scoped to their teams by the caller. */
+  const requireConsoleOrCoach = (u: User) => {
+    if (!coachScope(u)) requireConsole(u);
+  };
+  /** Academy-wide reads (KPIs, invoices, staff, structure): not for a team-scoped coach. */
+  const requireWorkspace = (u: User) => requireConsole(u);
   const canManageStructure = (u: User) =>
     (STRUCTURE_ADMIN_ROLES as readonly string[]).includes(world.consoleRoles.get(u.id) ?? "");
   const requireStructureAdmin = (u: User) => {
@@ -806,10 +819,27 @@ export function createFixtureClient(
     safety,
   });
   medicalStatusOf = medical.statusOf;
+  const playerCard = playerCardModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    userName,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    activeEnrollments,
+  });
+
+  // --- the Academorix Assistant: interest capture only (no engine yet) ---------------
+  const assistant = assistantModule({ now, currentUser, run, idempotent });
 
   const client: AcademorixClient & { world: World } = {
     world,
+    ...assistant.methods,
     ...development.methods,
+    ...playerCard.methods,
     ...competition.methods,
     ...m2.methods,
     ...sched.methods,
@@ -1445,7 +1475,7 @@ export function createFixtureClient(
     // --- console --------------------------------------------------------------------
     adminOverview: () =>
       run((): AdminOverview => {
-        requireConsole(currentUser());
+        requireWorkspace(currentUser());
         const n = now();
         const DAYS = 86_400_000;
         const activeIds = new Set(
@@ -1552,16 +1582,23 @@ export function createFixtureClient(
 
     adminAthletes: (q) =>
       run((): AdminAthleteRow[] => {
-        requireConsole(currentUser());
-        return m2.athleteRows(q);
+        const u = currentUser();
+        requireConsoleOrCoach(u);
+        const mine = coachScope(u);
+        const rows = m2.athleteRows(q);
+        return mine
+          ? rows.filter((r) => activeEnrollments(r.athlete.id).some((e) => mine.has(e.teamId)))
+          : rows;
       }),
 
     adminTeams: () =>
       run((): AdminTeamRow[] => {
-        requireConsole(currentUser());
+        const u = currentUser();
+        requireConsoleOrCoach(u);
+        const mine = coachScope(u);
         const active = activeSeasonIds();
         return world.teams
-          .filter((t) => active.has(t.seasonId))
+          .filter((t) => active.has(t.seasonId) && (!mine || mine.has(t.id)))
           .map((t) => {
             const head = world.assignments.find(
               (a) => a.teamId === t.id && a.role === "head_coach" && a.endedOn === null,
@@ -1585,7 +1622,7 @@ export function createFixtureClient(
 
     adminInvoices: (q) =>
       run((): AdminInvoiceRow[] => {
-        requireConsole(currentUser());
+        requireWorkspace(currentUser());
         return world.invoices
           .filter((i) => !q?.status || i.status === q.status)
           .sort((a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.number.localeCompare(a.number))
@@ -1594,7 +1631,9 @@ export function createFixtureClient(
 
     adminEvents: (q) =>
       run((): EventSummary[] => {
-        requireConsole(currentUser());
+        const u = currentUser();
+        requireConsoleOrCoach(u);
+        const mine = coachScope(u);
         const from = new Date(q.from).getTime();
         const to = new Date(q.to).getTime();
         const none = new Set<string>();
@@ -1602,6 +1641,7 @@ export function createFixtureClient(
           .filter(
             (e) =>
               (!q.teamId || e.teamId === q.teamId) &&
+              (!mine || mine.has(e.teamId)) &&
               new Date(e.endsAt).getTime() >= from &&
               new Date(e.startsAt).getTime() <= to,
           )
@@ -1610,7 +1650,7 @@ export function createFixtureClient(
 
     adminStaff: () =>
       run((): AdminStaffRow[] => {
-        requireConsole(currentUser());
+        requireWorkspace(currentUser());
         return world.staff.map((s) => {
           const u = world.users.find((x) => x.id === s.userId)!;
           return {
@@ -1628,7 +1668,7 @@ export function createFixtureClient(
     adminStructure: () =>
       run((): AdminStructure => {
         const u = currentUser();
-        requireConsole(u);
+        requireWorkspace(u);
         const live = new Set(
           world.seasons
             .filter((s) => s.status === "active" || s.status === "upcoming")

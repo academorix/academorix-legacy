@@ -12,7 +12,9 @@ import {
   type NavigateOptions,
 } from "react-router";
 
+import { AssistantProvider } from "@/components/dashboard/assistant";
 import { ConsoleRefine } from "@/components/dashboard/refine";
+import { RouteGate } from "@/components/dashboard/route-gate";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
@@ -62,11 +64,16 @@ export function ConsoleGate() {
   return (
     <ConsoleRefine>
       <ConsoleTenancy>
-        <ConsoleShell>
-          <Suspense fallback={<PageSkeleton />}>
-            <Outlet />
-          </Suspense>
-        </ConsoleShell>
+        <AssistantProvider>
+          <ConsoleShell>
+            <Suspense fallback={<PageSkeleton />}>
+              {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+              <RouteGate>
+                <Outlet />
+              </RouteGate>
+            </Suspense>
+          </ConsoleShell>
+        </AssistantProvider>
       </ConsoleTenancy>
     </ConsoleRefine>
   );

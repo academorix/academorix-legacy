@@ -7,8 +7,8 @@ import { storageStatePath, type ConsolePersona } from "../support/personas";
 /*
  * Console page audit — opt-in (`E2E_AUDIT=1 pnpm --filter @academorix/e2e exec playwright
  * test console/page-audit --project=console`). Visits every route in nav.ts + router.tsx
- * (settings pages and nested drawer routes included) as the owner and as front desk, and
- * classifies each one:
+ * (settings pages and nested drawer routes included) as the owner, as front desk and as the
+ * coach (Daniel — his teams only), and classifies each one:
  *
  *   ok        a heading and content rendered
  *   blank     the main area rendered (almost) nothing
@@ -147,13 +147,11 @@ export const AUDIT_ROUTES: readonly string[] = [
   "/announcements/new",
   "/messages",
   "/notifications/log",
-  // AI
+  // Old AI pages — now redirects that open the assistant panel
   "/ai",
   "/ai/coach",
-  "/ai/academy",
-  "/ai/athlete",
-  "/ai/parent",
-  "/ai/video",
+  // Personal
+  "/me",
   // Reports
   "/reports",
   "/reports/schedules/new",
@@ -251,7 +249,7 @@ async function overflowAt(page: import("@playwright/test").Page) {
   });
 }
 
-const personasToRun: ConsolePersona[] = ["owner", "frontDesk"];
+const personasToRun: ConsolePersona[] = ["owner", "frontDesk", "consoleCoach"];
 
 for (const persona of personasToRun) {
   test.describe(`page audit (${persona})`, () => {
@@ -278,6 +276,8 @@ for (const persona of personasToRun) {
       page.on("pageerror", (e) => errors.push(`pageerror: ${e.message.slice(0, 200)}`));
 
       for (const path of AUDIT_ROUTES) {
+        // E2E_AUDIT_VERBOSE=1 prints each route as it is visited (find a route that hangs).
+        if (process.env.E2E_AUDIT_VERBOSE === "1") console.log(`[audit ${persona}] ${path}`);
         errors = [];
         await page.setViewportSize({ width: 1440, height: 900 });
         await page.goto(path);
@@ -296,6 +296,14 @@ for (const persona of personasToRun) {
       writeFileSync(`.cache/page-audit/${persona}.json`, JSON.stringify(rows, null, 2));
       await context.close();
       expect(rows.length).toBe(AUDIT_ROUTES.length);
+      // The coach: a gated route shows the calm no-access note — never a blank page or a
+      // crash. (The owner / front-desk tables are reviewed by hand in TASKS.md.)
+      if (persona === "consoleCoach")
+        expect(
+          rows
+            .filter((r) => r.status === "blank" || r.status === "error")
+            .map((r) => `${r.path} → ${r.status}`),
+        ).toEqual([]);
     });
   });
 }

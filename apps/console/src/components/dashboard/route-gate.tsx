@@ -1,0 +1,69 @@
+import { roleMayHave } from "@academorix/iam";
+import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router";
+
+import { areaWhat, useCanOpen } from "@/lib/access";
+import { useConsoleSession } from "@/lib/console-session";
+
+import { currentNavItem } from "./nav";
+import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
+import { PageHeader } from "./ui";
+
+/*
+ * The route gate: a role that may not open an area (a coach on Finance, Settings or
+ * safeguarding cases) gets a calm "no access" note — never a blank page and never a
+ * permission error. The nav and ⌘K already hide these areas; this covers typed and shared
+ * links. The server still refuses the reads (the UI is a mirror).
+ */
+export function RouteGate({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const canOpen = useCanOpen();
+  if (canOpen(pathname)) return <>{children}</>;
+  return <NoAccessPage pathname={pathname} />;
+}
+
+function NoAccessPage({ pathname }: { pathname: string }) {
+  const role = useConsoleSession().me?.consoleRole ?? null;
+  const [raising, setRaising] = useState(false);
+  const nav = currentNavItem(pathname);
+  const title = nav?.label ?? (pathname.startsWith("/settings") ? "Settings" : "No access");
+  const what = nav ? nav.label.toLowerCase() : areaWhat(pathname);
+  const safeguarding = pathname.startsWith("/health/safeguarding");
+  const canRaise = safeguarding && roleMayHave(role, "safeguarding.concern.raise");
+  return (
+    <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
+      <title>{`${title} · Academorix Console`}</title>
+      <PageHeader title={title} />
+      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+        <p className="flex items-start gap-2 text-sm">
+          <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
+          <span>
+            Your role can&apos;t see {what}.{" "}
+            <span className="text-muted">
+              {safeguarding
+                ? "Safeguarding cases are read only by the safeguarding lead."
+                : "Ask an owner or admin if you need it."}
+            </span>
+          </span>
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {canRaise ? (
+            <Button className="min-h-11 sm:min-h-9" size="sm" onPress={() => setRaising(true)}>
+              <ShieldExclamation aria-hidden className="size-4" />
+              Raise a concern
+            </Button>
+          ) : null}
+          <Link
+            className="inline-flex min-h-11 items-center px-1 text-sm font-semibold underline-offset-4 hover:underline sm:min-h-9"
+            to="/"
+          >
+            Back to your dashboard
+          </Link>
+        </div>
+      </div>
+      {canRaise ? <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} /> : null}
+    </div>
+  );
+}

@@ -1,0 +1,89 @@
+import { expect, openConsole, test } from "../support/fixtures";
+
+/*
+ * The coach console (Daniel): his teams' areas only. Gated routes show the calm "no
+ * access" note — never a blank page — and the nav lists only what he may open.
+ */
+
+test.use({ persona: "consoleCoach" });
+
+const ALLOWED: readonly [string, RegExp][] = [
+  ["/", /Hello, Daniel/],
+  ["/schedule", /Schedule/],
+  ["/teams", /Teams/],
+  ["/athletes", /Athletes/],
+  ["/development/performance", /Performance/],
+  ["/studio", /Studio|Boards/],
+  ["/messages", /Messages/],
+  ["/me", /My profile/],
+];
+
+const GATED = [
+  "/finance",
+  "/finance/payroll",
+  "/orders",
+  "/settings/billing",
+  "/settings/general",
+  "/health/safeguarding",
+  "/health/medical",
+  "/enrollment/leads",
+  "/front-desk",
+  "/structure",
+  "/reports",
+];
+
+test.describe("coach console (Daniel)", () => {
+  test("the dashboard is the coach's own", async ({ page }) => {
+    await openConsole(page, "/");
+    await expect(page.getByRole("heading", { name: "Hello, Daniel", level: 1 })).toBeVisible();
+    for (const panel of ["My sessions today", "Attendance to take", "Assessments due", "My teams"])
+      await expect(page.getByRole("heading", { name: panel })).toBeVisible();
+    // No academy-wide money on a coach's dashboard.
+    await expect(page.getByText(/Collected|Revenue|Arrears/)).toHaveCount(0);
+  });
+
+  test("the nav lists only the coach's areas", async ({ page }) => {
+    await openConsole(page, "/");
+    const nav = page.getByRole("complementary", { name: "Console navigation" });
+    for (const hidden of ["Finance", "Commerce", "Front desk", "Enrollment", "Settings"])
+      await expect(nav.getByText(hidden, { exact: true })).toHaveCount(0);
+    for (const shown of ["Schedule", "Teams", "Coach Studio"])
+      await expect(nav.getByText(shown, { exact: true }).first()).toBeVisible();
+  });
+
+  for (const [path, heading] of ALLOWED)
+    test(`opens ${path}`, async ({ page }) => {
+      await openConsole(page, path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(heading);
+      await expect(page.getByTestId("no-access")).toHaveCount(0);
+    });
+
+  for (const path of GATED)
+    test(`${path} shows the no-access note`, async ({ page }) => {
+      await openConsole(page, path);
+      const note = page.getByTestId("no-access");
+      await expect(note).toBeVisible();
+      await expect(note).toContainText("Your role can't see");
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    });
+
+  test("safeguarding: no cases, but a concern can be raised", async ({ page }) => {
+    await openConsole(page, "/health/safeguarding");
+    await expect(page.getByTestId("no-access")).toContainText("safeguarding lead");
+    await page.getByRole("button", { name: "Raise a concern" }).click();
+    await expect(page.getByRole("dialog", { name: "Raise a concern" })).toBeVisible();
+  });
+
+  test("an old /ai link opens the assistant, not a no-access page", async ({ page }) => {
+    await page.goto("/ai/coach");
+    await expect(page.getByRole("dialog", { name: "Academorix Assistant" })).toBeVisible();
+    await expect(page.getByTestId("no-access")).toHaveCount(0);
+  });
+
+  test("athletes are his teams' only", async ({ page }) => {
+    await openConsole(page, "/athletes");
+    await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+    // Zain swims in Lina's squad — not one of Daniel's teams.
+    await expect(page.getByText("Zain Rahman")).toHaveCount(0);
+  });
+});

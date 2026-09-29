@@ -49,7 +49,10 @@ describe("the Academorix catalog and roles", () => {
   // The role constants @academorix/api exported before iam — now derived from these answers.
   it.each([
     // + medical (agent-care, M11): medical staff use the console's Medical page.
-    ["console.access", ["owner", "admin", "branch_manager", "front_desk", "finance", "medical"]], // CONSOLE_ROLES
+    [
+      "console.access",
+      ["owner", "admin", "branch_manager", "front_desk", "finance", "coach", "medical"],
+    ], // CONSOLE_ROLES
     ["structure.edit", ["owner", "admin"]], // STRUCTURE_ADMIN_ROLES
     ["athletes.create", ["owner", "admin", "front_desk"]], // ATHLETE_WRITE_ROLES
     ["athletes.edit", ["owner", "admin", "front_desk"]],

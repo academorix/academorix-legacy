@@ -8,9 +8,15 @@ import {
   type AcademorixCondition,
   type AcademorixSubject,
 } from "./conditions";
+import { canOpenConsolePath } from "./console-areas";
 import { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
 import { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
-import { ACADEMORIX_ROLES, CONSOLE_ROLE_KEYS, type AcademorixRole } from "./roles";
+import {
+  ACADEMORIX_ROLES,
+  CONSOLE_ROLE_KEYS,
+  TEAM_SCOPED_CONSOLE_ROLES,
+  type AcademorixRole,
+} from "./roles";
 
 /*
  * Academorix's bound iam: the catalog, the roles and the conditions in one evaluator, plus
@@ -43,6 +49,34 @@ export function roleCan(
 /** Console roles holding a permission unconditionally, in console-role order. */
 export function consoleRolesWith(permission: AcademorixPermission): ConsoleRoleKey[] {
   return academorixIam.rolesWith(permission, { among: CONSOLE_ROLE_KEYS }) as ConsoleRoleKey[];
+}
+
+/** Whether a role holds a permission on some grant — conditions (own-teams, …) allowed. */
+export function roleMayHave(
+  role: DomainRole | string | null | undefined,
+  permission: AcademorixPermission,
+): boolean {
+  const key = role ? fromDomainRole(role) : null;
+  return key
+    ? academorixIam.rolesWith(permission, { includeConditional: true }).includes(key)
+    : false;
+}
+
+/** A console role whose access comes from its team grants only (the coach). */
+export function isTeamScopedConsoleRole(role: DomainRole | string | null | undefined): boolean {
+  const key = role ? fromDomainRole(role) : null;
+  return key !== null && (TEAM_SCOPED_CONSOLE_ROLES as readonly string[]).includes(key);
+}
+
+/**
+ * Whether a console role may open a path (nav, ⌘K and the route gate). A UI mirror of the
+ * server's checks: a coach reaches only their areas; every other console role, everything.
+ */
+export function consoleRoleCanOpen(
+  role: DomainRole | string | null | undefined,
+  pathname: string,
+): boolean {
+  return canOpenConsolePath((p) => roleMayHave(role, p), pathname);
 }
 
 /** `resolvePermissions(grants, scopePath)` for Academorix grants. */
@@ -98,7 +132,8 @@ export function grantsFromMe(me: MeLike | null): AcademorixGrant[] {
       });
   });
   const console = me.consoleRole ? fromDomainRole(me.consoleRole) : null;
-  if (console && !out.some((g) => g.role === console)) {
+  // A coach's console access is their team grants — never widened to the whole tenant.
+  if (console && !isTeamScopedConsoleRole(console) && !out.some((g) => g.role === console)) {
     const root = me.grants.map((g) => g.scopePath.split(".")[0]!).find(Boolean) ?? "root";
     out.push({ id: "me_console", subjectId: me.user.id, role: console, scopePath: root });
   }
@@ -173,6 +208,18 @@ export {
   type AcademorixObject,
   type AcademorixSubject,
 } from "./conditions";
+export {
+  CONSOLE_AREAS,
+  canOpenConsolePath,
+  consoleAreaFor,
+  type ConsoleArea,
+} from "./console-areas";
 export { CONSOLE_RESOURCE_POLICIES, consoleAccessMessages } from "./console-resources";
 export { ACADEMORIX_PERMISSIONS, type AcademorixPermission } from "./permissions";
-export { ACADEMORIX_ROLES, CONSOLE_ROLE_KEYS, STAFF_ROLE_KEYS, type AcademorixRole } from "./roles";
+export {
+  ACADEMORIX_ROLES,
+  CONSOLE_ROLE_KEYS,
+  STAFF_ROLE_KEYS,
+  TEAM_SCOPED_CONSOLE_ROLES,
+  type AcademorixRole,
+} from "./roles";

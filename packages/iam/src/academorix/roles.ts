@@ -31,6 +31,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "person_links.view",
       "person_links.request",
       "console.access",
+      "console.workspace",
       "structure.view",
       "athletes.view",
       "athletes.status",
@@ -81,6 +82,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
       "person_links.view",
       "person_links.request",
       "console.access",
+      "console.workspace",
       "athletes.view",
       "athletes.create",
       "athletes.edit",
@@ -116,6 +118,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     permissions: [
       "facilities.view",
       "console.access",
+      "console.workspace",
       "athletes.view",
       "orders.manage",
       "refunds.request",
@@ -147,6 +150,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Head coach",
     description: "A coach who also cancels and reschedules their teams' sessions.",
     permissions: [
+      "console.access",
       { permission: "athletes.view", when: "own-teams" },
       { permission: "teams.view", when: "own-teams" },
       { permission: "attendance.*", when: "own-teams" },
@@ -180,6 +184,9 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Coach",
     description: "Their teams: rosters, attendance, RSVPs, assessments and Studio.",
     permissions: [
+      // The console's coach workspace: dashboard, schedule, attendance, teams, athletes,
+      // development, Studio and messages — never finance, settings, CRM or cases.
+      "console.access",
       { permission: "athletes.view", when: "own-teams" },
       { permission: "teams.view", when: "own-teams" },
       { permission: "attendance.*", when: "own-teams" },
@@ -255,6 +262,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     permissions: [
       // agent-care: medical staff open the console's Medical page (M11).
       "console.access",
+      "console.workspace",
       "athletes.view",
       "medical.card.read",
       "medical.status.read",
@@ -288,13 +296,19 @@ export const CONSOLE_ROLE_KEYS = [
   "front_desk",
   "finance",
   "medical",
+  "coach",
 ] as const satisfies readonly AcademorixRole[];
+
+/**
+ * Console roles whose console access comes from their team grants, never from a tenant-wide
+ * grant: the scope switcher, the lists and the dashboard stay inside those teams.
+ */
+export const TEAM_SCOPED_CONSOLE_ROLES = ["coach"] as const satisfies readonly AcademorixRole[];
 
 /** Roles staff can be given in the console's "Users & access" (not family roles). */
 export const STAFF_ROLE_KEYS = [
   ...CONSOLE_ROLE_KEYS,
   "head_coach",
-  "coach",
   "dsl",
   "viewer",
 ] as const satisfies readonly AcademorixRole[];

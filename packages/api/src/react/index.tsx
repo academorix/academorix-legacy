@@ -343,7 +343,9 @@ export const useBulkUpdateAthletes = () => useWrite("bulkUpdateAthletes", PLACEM
 export const useImportAthletes = () => useWrite("importAthletes", PLACEMENT_ROOTS);
 export const useUpsertGuardianLink = () => useWrite("upsertGuardianLink", ATHLETE_ROOTS);
 export const useRemoveGuardianLink = () => useWrite("removeGuardianLink", ATHLETE_ROOTS);
-export const useSetConsents = () => useWrite("setConsents", ATHLETE_ROOTS);
+// The card portrait falls back to the silhouette when photo consent is withdrawn.
+export const useSetConsents = () =>
+  useWrite("setConsents", () => [...ATHLETE_ROOTS(), "playerCard"]);
 export const useSetGuardianPreferences = () => useWrite("setGuardianPreferences", ATHLETE_ROOTS);
 export const useAddDocument = () => useWrite("addDocument", ATHLETE_ROOTS);
 export const useUpdateDocument = () => useWrite("updateDocument", ATHLETE_ROOTS);
@@ -402,3 +404,4 @@ export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
 export * from "./medical";
+export * from "./player-card";

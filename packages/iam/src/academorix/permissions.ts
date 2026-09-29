@@ -10,6 +10,12 @@ import { definePermissions } from "../core/permissions";
 export const ACADEMORIX_PERMISSIONS = definePermissions({
   // --- console + tenant --------------------------------------------------------------------
   "console.access": { group: "Console", label: "Open the academy console" },
+  "console.workspace": {
+    group: "Console",
+    label: "Open every console area",
+    description:
+      "The whole academy workspace. Without it (coaches) the console shows only the areas the role's own permissions reach, limited to their teams.",
+  },
   "structure.view": { group: "Academy structure", label: "View organizations, branches and teams" },
   "structure.edit": {
     group: "Academy structure",

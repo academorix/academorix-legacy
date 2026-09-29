@@ -1142,6 +1142,8 @@ export function buildWorld(now: Date = new Date()): World {
     ["usr_reem", "owner"],
     ["usr_hessa", "front_desk"],
     ["usr_noor", "medical"],
+    // The coach console: Daniel's console access is his teams (U10, U12 Girls, tennis).
+    ["usr_daniel", "coach"],
   ]);
 
   const demoAccounts: DemoAccount[] = [
@@ -1165,6 +1167,14 @@ export function buildWorld(now: Date = new Date()): World {
       description: "Medical staff · medical profiles, clearances and injuries (console)",
       personas: [],
       consoleRole: "medical",
+    },
+    {
+      email: "daniel@elite.academy",
+      name: "Daniel Costa",
+      description:
+        "Coach · the console for his teams (U12 Girls, Junior Tennis; assistant U10 Boys)",
+      personas: ["coach"],
+      consoleRole: "coach",
     },
     {
       email: "sara@elite.academy",

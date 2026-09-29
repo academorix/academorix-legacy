@@ -1,0 +1,181 @@
+import type { EventSummary } from "@academorix/api";
+import { useAttendance, useSaveAttendance, useTeam } from "@academorix/api/react";
+import { fullName, type AttendanceMark, type AttendanceStatus } from "@academorix/domain";
+import { Button, toast } from "@heroui/react";
+import { clsx } from "clsx";
+import { useEffect, useState } from "react";
+
+import { SummariseChip, useAssistantContext } from "../assistant";
+import { errorText } from "../commerce/kit";
+import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { formatShortDate, formatTimeRange } from "../format";
+import { ErrorNote, RowsSkeleton } from "../ui";
+
+/*
+ * An attendance register for one session: the team's roster, one status per athlete,
+ * "Save draft" or "Submit". Coaches take attendance for their own teams only (the server
+ * checks `attendance.take` with the own-teams condition).
+ */
+
+const STATUSES: readonly { id: AttendanceStatus; label: string; short: string }[] = [
+  { id: "present", label: "Present", short: "P" },
+  { id: "late", label: "Late", short: "L" },
+  { id: "absent", label: "Absent", short: "A" },
+  { id: "excused", label: "Excused", short: "E" },
+];
+
+export function AttendanceRegisterDrawer({
+  session,
+  onClose,
+}: {
+  session: EventSummary | null;
+  onClose: () => void;
+}) {
+  return (
+    <OverlaySheet
+      ariaLabel="Attendance register"
+      isOpen={session !== null}
+      size="md"
+      onOpenChange={(o) => !o && onClose()}
+    >
+      {session ? <Register session={session} onDone={onClose} /> : null}
+    </OverlaySheet>
+  );
+}
+
+function Register({ session, onDone }: { session: EventSummary; onDone: () => void }) {
+  const sheet = useAttendance(session.event.id);
+  const team = useTeam(session.team.id);
+  const save = useSaveAttendance();
+  const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
+  useAssistantContext({
+    kind: "register",
+    recordId: session.event.id,
+    label: `${session.team.name} · ${formatShortDate(session.event.startsAt)}`,
+  });
+
+  useEffect(() => {
+    if (!sheet.data) return;
+    setMarks(Object.fromEntries(sheet.data.marks.map((m) => [m.athleteId, m.status])));
+  }, [sheet.data]);
+
+  const roster = team.data?.roster ?? [];
+  const submitted = sheet.data?.state === "submitted" || sheet.data?.state === "confirmed";
+  const done = roster.filter((r) => marks[r.athlete.id]).length;
+
+  const write = (submit: boolean) => {
+    if (!sheet.data) return;
+    const out: AttendanceMark[] = roster
+      .filter((r) => marks[r.athlete.id])
+      .map((r) => ({
+        athleteId: r.athlete.id,
+        status: marks[r.athlete.id]!,
+        method: "manual",
+        note: null,
+      }));
+    save.mutate(
+      {
+        idempotencyKey: crypto.randomUUID(),
+        eventId: session.event.id,
+        marks: out,
+        version: sheet.data.version,
+        submit,
+      },
+      {
+        onSuccess: () => {
+          toast.success(submit ? "Register submitted" : "Draft saved");
+          if (submit) onDone();
+        },
+        onError: (e) => toast.danger(errorText(e)),
+      },
+    );
+  };
+
+  const error = sheet.error ?? team.error;
+  return (
+    <ResourceDrawer
+      meta={<SummariseChip prompt="Summarise this session's attendance" />}
+      primary={{
+        label: "Submit register",
+        onPress: () => write(true),
+        isPending: save.isPending,
+        isDisabled: submitted || !roster.length || done < roster.length,
+      }}
+      secondary={[
+        {
+          label: "Save draft",
+          onPress: () => write(false),
+          isDisabled: submitted || save.isPending,
+        },
+      ]}
+      subtitle={`${formatShortDate(session.event.startsAt)} · ${formatTimeRange(session.event.startsAt, session.event.endsAt)} · ${done}/${roster.length} marked`}
+      title={`${session.team.name} — register`}
+    >
+      {error ? (
+        <ErrorNote error={error} />
+      ) : !sheet.data || !team.data ? (
+        <RowsSkeleton label="Loading the register" rows={6} />
+      ) : (
+        <div className="space-y-3">
+          {submitted ? (
+            <p className="type-small rounded-md bg-surface-secondary px-3 py-2">
+              This register was submitted. Ask an admin to reopen it for changes.
+            </p>
+          ) : (
+            <Button
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant="secondary"
+              onPress={() =>
+                setMarks((m) => ({
+                  ...Object.fromEntries(roster.map((r) => [r.athlete.id, "present" as const])),
+                  ...m,
+                }))
+              }
+            >
+              Mark the rest present
+            </Button>
+          )}
+          <ul className="divide-y divide-separator" aria-label="Athletes">
+            {roster.map((r) => {
+              const name = fullName(r.athlete);
+              return (
+                <li
+                  key={r.athlete.id}
+                  className="flex flex-wrap items-center justify-between gap-2 py-2"
+                >
+                  <span className="min-w-0 truncate font-medium">{name}</span>
+                  <div aria-label={`Attendance for ${name}`} className="flex gap-1" role="group">
+                    {STATUSES.map((s) => {
+                      const on = marks[r.athlete.id] === s.id;
+                      return (
+                        <button
+                          key={s.id}
+                          aria-label={`${s.label}: ${name}`}
+                          aria-pressed={on}
+                          className={clsx(
+                            "grid size-11 place-items-center rounded-md border text-sm font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:size-9",
+                            on
+                              ? "border-(--mark) bg-surface-secondary"
+                              : "border-separator text-muted hover:bg-surface-secondary",
+                            submitted && "opacity-60",
+                          )}
+                          disabled={submitted}
+                          title={s.label}
+                          type="button"
+                          onClick={() => setMarks((m) => ({ ...m, [r.athlete.id]: s.id }))}
+                        >
+                          {s.short}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+    </ResourceDrawer>
+  );
+}

@@ -1,3 +1,4 @@
+import { isTeamScopedConsoleRole } from "@academorix/iam";
 /**
  * The fixture adapter's Athletes module (M2): reads and writes for athlete
  * profiles, guardians + consents, documents, enrollments, transfers, bulk
@@ -168,6 +169,11 @@ export function athleteModule(ctx: AthleteModuleContext) {
   };
   const requireConsole = (u: User) => {
     if (!roleOf(u)) throw new ApiError("permission_denied", "This account has no console access");
+  };
+  /** A team-scoped console role (coach): console access, but only to their teams' athletes. */
+  const teamScoped = (u: User) => isTeamScopedConsoleRole(world.consoleRoles.get(u.id));
+  const requireConsoleOrCoach = (u: User) => {
+    if (!teamScoped(u)) requireConsole(u);
   };
   const requireRoles = (u: User, roles: readonly Role[], what: string) => {
     requireConsole(u);
@@ -893,10 +899,13 @@ export function athleteModule(ctx: AthleteModuleContext) {
   const methods: M2Methods = {
     adminAthletePage: (q) =>
       run(() => {
-        requireConsole(currentUser());
+        const u = currentUser();
+        requireConsoleOrCoach(u);
         const limit = q?.limit ?? 50;
         if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw invalid("limit is 1–100");
-        const rows = athleteRows(q);
+        const rows = athleteRows(q).filter(
+          (r) => !teamScoped(u) || coachesAthlete(u, r.athlete.id),
+        );
         let start = 0;
         if (q?.cursor) {
           const i = rows.findIndex((r) => r.athlete.id === q.cursor);
@@ -915,8 +924,8 @@ export function athleteModule(ctx: AthleteModuleContext) {
     adminAthlete: (id) =>
       run((): AdminAthleteDetail => {
         const u = currentUser();
-        requireConsole(u);
-        const a = ctx.athleteOr404(id);
+        requireConsoleOrCoach(u);
+        const a = visibleAthlete(u, id);
         const last = world.statusChanges.filter((s) => s.athleteId === a.id).at(-1);
         const mem = liveMembership(a.id);
         const n = now().getTime();

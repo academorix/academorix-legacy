@@ -53,8 +53,12 @@ describe("intents → inbox + delivery log", () => {
     expect(inbox.counts.unread).toBeGreaterThanOrEqual(1);
     const d = await deliveries(W.family.userID);
     expect(d.find((x) => x.channel === "in_app")?.status).toBe("delivered");
-    // Quiet hours may defer the email; either way it is never "sent" without a key.
-    expect(["skipped", "queued"]).toContain(d.find((x) => x.channel === "email")?.status);
+    // Never "sent" without a key. Inside quiet hours the email is deferred ("queued"); outside
+    // them it is attempted now, and this test world has no identity contact for the guardian,
+    // so it ends "bounced" before the provider is reached. Which one depends on the clock.
+    expect(["skipped", "queued", "bounced"]).toContain(
+      d.find((x) => x.channel === "email")?.status,
+    );
   });
 
   it("mark read / archive moves it between folders", async () => {

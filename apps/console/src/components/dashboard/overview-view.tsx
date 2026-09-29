@@ -3,7 +3,11 @@ import { formatMoney } from "@academorix/domain";
 import { Table } from "@heroui/react";
 import { Link } from "react-router";
 
+import { useIsTeamScoped } from "@/lib/access";
+
+import { SummariseChip, useAssistantContext } from "./assistant";
 import { AttendanceTrend, RevenueChart, SportBreakdown } from "./charts";
+import { CoachDashboard } from "./coach-dashboard";
 import { EventRow } from "./event-row";
 import { formatDate, formatWeekday, percent } from "./format";
 import { useReportsCan } from "./reports/kit";
@@ -19,8 +23,14 @@ import {
   StatTileSkeleton,
 } from "./ui";
 
+/** The dashboard home: the coach's own dashboard for a coach, else the academy overview. */
 export function OverviewView() {
+  return useIsTeamScoped() ? <CoachDashboard /> : <AcademyOverview />;
+}
+
+function AcademyOverview() {
   const q = useOverview();
+  useAssistantContext({ kind: "dashboard", recordId: null, label: "Academy overview" });
   // With reports access the linked KPI row above carries attendance, collections and
   // arrears (from the ledger) — don't show a second, differently-derived copy here.
   const linked = useReportsCan().view;
@@ -30,9 +40,12 @@ export function OverviewView() {
     <div className="space-y-6">
       <PageHeader
         actions={
-          <Link className="type-small text-link underline-offset-4 hover:underline" to="/reports">
-            Reports &amp; exports
-          </Link>
+          <>
+            <SummariseChip prompt="Summarise this week at the academy" />
+            <Link className="type-small text-link underline-offset-4 hover:underline" to="/reports">
+              Reports &amp; exports
+            </Link>
+          </>
         }
         description={today}
         title="Overview"

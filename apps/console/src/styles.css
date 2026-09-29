@@ -8,6 +8,9 @@
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
 @source "../../../packages/tenancy/src/web";
+/* @academorix/analytics/web — the consent banner (without this its `bottom-3` / `inset-x-3`
+   aren't generated and the "fixed" banner falls below a tall page, e.g. sign-in). */
+@source "../../../packages/analytics/src/web";
 
 @custom-variant dark (&:is(.dark *));
 

@@ -100,10 +100,12 @@ import type { ArchiveApi } from "./archive";
 import type { SettingsApi } from "./settings";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
+import type { AssistantApi } from "./assistant";
 import type { PersonLinksApi } from "./person-links";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
 import type { MedicalApi } from "./medical";
+import type { PlayerCardApi } from "./player-card";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 
@@ -275,7 +277,9 @@ export interface AcademorixClient
     ReportsApi,
     MessagingApi,
     DocumentsApi,
-    MedicalApi {
+    MedicalApi,
+    PlayerCardApi,
+    AssistantApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;
@@ -565,8 +569,12 @@ export interface AcademorixClient
 
 // --- console read models --------------------------------------------------------
 
-/** Roles that may open the academy console (web dashboard). */
-export const CONSOLE_ROLES = consoleRolesWith("console.access"); // @academorix/iam
+/**
+ * Roles with the whole academy console (web dashboard). The coach also opens the console,
+ * but only for their teams (`console.access` without `console.workspace`): fixture reads
+ * that serve coaches check `isTeamScopedConsoleRole` explicitly and scope to their teams.
+ */
+export const CONSOLE_ROLES = consoleRolesWith("console.workspace"); // @academorix/iam
 
 export interface AdminOverview {
   kpis: {

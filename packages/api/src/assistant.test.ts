@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ASSISTANT_DENIED_KINDS,
+  createAssistantContextRegistry,
+  isDeniedAssistantKind,
+  sanitizeAssistantContext,
+} from "./assistant";
+
+describe("assistant context guardrails", () => {
+  it("never passes safeguarding or medical records", () => {
+    for (const kind of [
+      ...ASSISTANT_DENIED_KINDS,
+      "Safeguarding",
+      "medical-card",
+      "safeguarding_note",
+    ])
+      expect(
+        sanitizeAssistantContext({
+          route: "/athletes/ath_adam",
+          kind,
+          recordId: "x",
+          label: "Adam",
+        }),
+      ).toEqual({
+        route: "/athletes/ath_adam",
+        kind: null,
+        recordId: null,
+        label: null,
+      });
+  });
+
+  it("drops the record on a safeguarding or medical route, whatever the kind", () => {
+    for (const route of [
+      "/health/safeguarding/sgc_1",
+      "/health/medical",
+      "/health/incidents/inc_adam_ankle",
+      "/settings/safeguarding",
+    ])
+      expect(sanitizeAssistantContext({ route, kind: "athlete", recordId: "ath_adam" })).toEqual({
+        route: "/",
+        kind: null,
+        recordId: null,
+        label: null,
+      });
+  });
+
+  it("keeps ordinary context", () => {
+    expect(isDeniedAssistantKind("athlete")).toBe(false);
+    expect(
+      sanitizeAssistantContext({
+        route: "/teams?x=1",
+        kind: "team",
+        recordId: "tea_u10",
+        label: "U10",
+      }),
+    ).toEqual({ route: "/teams", kind: "team", recordId: "tea_u10", label: "U10" });
+  });
+
+  it("registry: innermost context wins, unregistering restores, denied kinds are dropped", () => {
+    const r = createAssistantContextRegistry();
+    const seen: string[] = [];
+    r.subscribe(() => seen.push(r.current().kind ?? "route"));
+    r.setRoute("/athletes");
+    const page = r.set({ kind: "athlete-list" });
+    const drawer = r.set({ kind: "athlete", recordId: "ath_adam", label: "Adam" });
+    expect(r.current()).toMatchObject({
+      route: "/athletes",
+      kind: "athlete",
+      recordId: "ath_adam",
+    });
+    const bad = r.set({ kind: "medical", recordId: "med_1" });
+    expect(r.current()).toMatchObject({ kind: null, recordId: null, label: null });
+    bad();
+    drawer();
+    expect(r.current().kind).toBe("athlete-list");
+    page();
+    expect(r.current()).toEqual({ route: "/athletes", kind: null, recordId: null, label: null });
+    expect(seen.length).toBeGreaterThan(3);
+  });
+});

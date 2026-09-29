@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
 
 import { AppRoot, ConsoleGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
@@ -72,7 +72,7 @@ const Announcements = named(
   () => import("@/components/dashboard/announcements-view"),
   "AnnouncementsView",
 );
-const Ai = named(() => import("@/components/dashboard/ai/ai-preview"), "AiPage");
+const MyProfile = named(() => import("@/components/dashboard/my-profile-view"), "MyProfileView");
 const Planned = named(() => import("@/routes/planned"), "PlannedRoute");
 const Facilities = named(
   () => import("@/components/dashboard/facilities/facilities-view"),
@@ -252,6 +252,26 @@ const Documents = named(
 const Medical = named(() => import("@/components/dashboard/care/medical-view"), "MedicalView");
 
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
+
+/**
+ * Old AI pages (/ai, /ai/:assistant) are gone — the assistant is a panel. Send the link back
+ * to the console page it came from (same-origin referrer), else the dashboard, with the
+ * assistant opened (`?assistant=` is read, then dropped, by the shell).
+ */
+function AiRedirect() {
+  const { assistant } = useParams();
+  let from = "/";
+  try {
+    const ref = document.referrer ? new URL(document.referrer) : null;
+    if (ref && ref.origin === window.location.origin && !/^\/ai(\/|$)/.test(ref.pathname))
+      from = ref.pathname;
+  } catch {
+    /* no referrer */
+  }
+  const kind =
+    assistant && ["coach", "academy", "athlete", "parent"].includes(assistant) ? assistant : "open";
+  return <Navigate replace to={`${from}?assistant=${kind}`} />;
+}
 
 const routes: RouteObject[] = [
   {
@@ -550,14 +570,9 @@ const routes: RouteObject[] = [
               { path: ":broadcastId", element: <EmergencyRollCall /> },
             ],
           },
-          {
-            path: "ai/:assistant?",
-            element: (
-              <RoutePage>
-                <Ai />
-              </RoutePage>
-            ),
-          },
+          // AI has no pages: old links open the assistant panel instead.
+          { path: "ai/:assistant?", element: <AiRedirect /> },
+          { path: "me", element: page("My profile", <MyProfile />) },
           {
             path: "studio",
             element: (

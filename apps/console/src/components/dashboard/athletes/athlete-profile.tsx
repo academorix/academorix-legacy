@@ -33,6 +33,10 @@ import { Button, Dropdown, Label, Description, Tabs, toast } from "@heroui/react
 import { useState } from "react";
 import { Outlet, useParams } from "react-router";
 
+import { useIsTeamScoped } from "@/lib/access";
+
+import { SummariseChip, useAssistantContext } from "../assistant";
+
 import type { FieldValue } from "../crud/types";
 import {
   DrawerFacts,
@@ -95,6 +99,13 @@ export function AthleteProfileRoute() {
 
 function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
+  const coach = useIsTeamScoped();
+  // The assistant may summarise this athlete (never their medical or safeguarding records).
+  useAssistantContext(
+    q.data
+      ? { kind: "athlete", recordId: q.data.athlete.id, label: fullName(q.data.athlete) }
+      : null,
+  );
   // Record sections → Tabs, URL-synced (?tab=card) like PageTabs, so a link opens a section.
   const [tab, setTab] = useUrlView<TabId>("tab", TAB_IDS, "overview");
   const [statusAction, setStatusAction] = useState<AthleteStatusAction | null>(null);
@@ -131,7 +142,8 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
       ? [{ id: "footbar" as const, label: "Footbar" }]
       : []),
     { id: "timeline", label: "Timeline" },
-    { id: "billing", label: "Billing" },
+    // Coaches never see billing (their console is their teams, not the academy's money).
+    ...(coach ? [] : [{ id: "billing" as const, label: "Billing" }]),
     { id: "history", label: "History" },
   ];
 
@@ -182,7 +194,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
           <>
             <AthleteStatusChip status={d.athlete.status} />
             <EligibilityBadge status={d.eligibility.status} />
-            <MembershipChip status={d.membership?.status ?? null} />
+            {coach ? null : <MembershipChip status={d.membership?.status ?? null} />}
+            <SummariseChip
+              className="ms-auto"
+              prompt={`Summarise ${d.athlete.firstName}'s last 4 weeks`}
+            />
           </>
         }
         subtitle={
@@ -238,9 +254,11 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         <Tabs.Panel id="timeline">
           <TimelineTab detail={d} />
         </Tabs.Panel>
-        <Tabs.Panel id="billing">
-          <BillingTab detail={d} />
-        </Tabs.Panel>
+        {coach ? null : (
+          <Tabs.Panel id="billing">
+            <BillingTab detail={d} />
+          </Tabs.Panel>
+        )}
         <Tabs.Panel id="history">
           <HistoryTab detail={d} />
         </Tabs.Panel>

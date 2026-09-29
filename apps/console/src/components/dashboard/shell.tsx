@@ -6,16 +6,21 @@ import {
   ChevronsExpandVertical,
   Magnifier,
   Moon,
+  Person,
+  Sparkles,
   Sun,
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Header, Kbd, Label, SearchField, Skeleton } from "@heroui/react";
 import { Command } from "@heroui-pro/react/command";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { Sidebar } from "@heroui-pro/react/sidebar";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { useTrack } from "@academorix/analytics/react";
+import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
+import type { AssistantKind } from "@academorix/api";
+import { useCanOpen } from "@/lib/access";
 import { useConsoleSession } from "@/lib/console-session";
 import {
   SHOW_QA_LOCALES,
@@ -33,6 +38,7 @@ import { useTheme } from "@/lib/theme";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
+import { AssistantPanel, useAssistant } from "./assistant";
 import { useMediaQuery } from "./crud/use-media-query";
 import {
   MODULES,
@@ -70,6 +76,7 @@ function NavTree({ filter }: { filter: string }) {
   const q = filter.trim().toLowerCase();
   const t = useT();
   const label = useLabel();
+  const canOpen = useCanOpen();
 
   const [expanded, setExpanded] = useState<Set<string>>(() => {
     const g = current ? groupOf(current.id) : null;
@@ -85,16 +92,19 @@ function NavTree({ filter }: { filter: string }) {
   const entries = useMemo<NavEntry[]>(
     () =>
       NAV.flatMap<NavEntry>((e) => {
-        if (e.kind === "link") return matches(e, q, label("nav.item", e.id, e.label)) ? [e] : [];
+        // A role sees only the areas it may open (a coach: their teams' areas).
+        if (e.kind === "link")
+          return canOpen(e.href) && matches(e, q, label("nav.item", e.id, e.label)) ? [e] : [];
+        const allowed = e.items.filter((i) => canOpen(i.href));
         const groupHit =
           q &&
           [label("nav.group", e.id, e.label), e.label].some((s) => s.toLowerCase().includes(q));
         const items = groupHit
-          ? e.items
-          : e.items.filter((i) => matches(i, q, label("nav.item", i.id, i.label)));
+          ? allowed
+          : allowed.filter((i) => matches(i, q, label("nav.item", i.id, i.label)));
         return items.length ? [{ ...e, items }] : [];
       }),
-    [q, label],
+    [q, label, canOpen],
   );
 
   // While searching, every group with a hit is open.
@@ -299,6 +309,8 @@ function CommandPalette({
   const track = useTrack();
   const t = useT();
   const label = useLabel();
+  const canOpen = useCanOpen();
+  const assistant = useAssistant();
   // One palette group per nav group (top-level links share "Console"), headings translated.
   const groups = useMemo(() => {
     const m = new Map<string, { heading: string; items: NavItem[] }>();
@@ -307,11 +319,12 @@ function CommandPalette({
       const heading =
         e.kind === "link" ? t("console.palette.console") : label("nav.group", e.id, e.label);
       const g = m.get(key) ?? { heading, items: [] };
-      g.items.push(...(e.kind === "link" ? [e] : e.items));
+      g.items.push(...(e.kind === "link" ? [e] : e.items).filter((i) => canOpen(i.href)));
       m.set(key, g);
     }
-    return [...m.values()];
-  }, [t, label]);
+    return [...m.values()].filter((g) => g.items.length);
+  }, [t, label, canOpen]);
+  const settingsItems = SETTINGS_ITEMS.filter((i) => canOpen(`/settings/${i.id}`));
   return (
     <Command>
       <Command.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -329,6 +342,11 @@ function CommandPalette({
               renderEmptyState={() => t("console.palette.empty")}
               onAction={(key) => {
                 const k = String(key);
+                if (k === "assistant") {
+                  onOpenChange(false);
+                  assistant.open();
+                  return;
+                }
                 const href = k.startsWith("settings:")
                   ? `/settings/${k.slice("settings:".length)}`
                   : NAV_ITEMS.find((i) => i.id === k)?.href;
@@ -367,27 +385,38 @@ function CommandPalette({
                   ))}
                 </Command.Group>
               ))}
-              <Command.Group heading={t("console.palette.settings")}>
-                {SETTINGS_ITEMS.map((i) => (
-                  <Command.Item
-                    key={i.id}
-                    id={`settings:${i.id}`}
-                    textValue={[
-                      t("console.palette.settings"),
-                      label("settings.item", i.id, i.label),
-                      i.label,
-                      i.description,
-                      ...(i.keywords ?? []),
-                    ].join(" ")}
-                  >
-                    <i.icon aria-hidden className="size-4 shrink-0 text-muted" />
-                    <span className="flex-1 truncate">{label("settings.item", i.id, i.label)}</span>
-                    <span className="type-small text-muted">
-                      {i.level === "tenant" ? t("scope.academy.one") : t("scope.branch.one")}
-                    </span>
-                  </Command.Item>
-                ))}
+              <Command.Group heading="Academorix Assistant">
+                <Command.Item id="assistant" textValue="Academorix Assistant ai ask summarise">
+                  <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />
+                  <span className="flex-1 truncate">Ask the Academorix Assistant</span>
+                  <span className="type-small text-muted">⌘J</span>
+                </Command.Item>
               </Command.Group>
+              {settingsItems.length ? (
+                <Command.Group heading={t("console.palette.settings")}>
+                  {settingsItems.map((i) => (
+                    <Command.Item
+                      key={i.id}
+                      id={`settings:${i.id}`}
+                      textValue={[
+                        t("console.palette.settings"),
+                        label("settings.item", i.id, i.label),
+                        i.label,
+                        i.description,
+                        ...(i.keywords ?? []),
+                      ].join(" ")}
+                    >
+                      <i.icon aria-hidden className="size-4 shrink-0 text-muted" />
+                      <span className="flex-1 truncate">
+                        {label("settings.item", i.id, i.label)}
+                      </span>
+                      <span className="type-small text-muted">
+                        {i.level === "tenant" ? t("scope.academy.one") : t("scope.branch.one")}
+                      </span>
+                    </Command.Item>
+                  ))}
+                </Command.Group>
+              ) : null}
             </Command.List>
           </Command.Dialog>
         </Command.Container>
@@ -397,6 +426,34 @@ function CommandPalette({
 }
 
 // --- top bar pieces ------------------------------------------------------------------------
+
+/** "Coach" for `coach` — the iam role label (the catalog may not name every role). */
+const roleLabel = (role: string) => {
+  const key = fromDomainRole(role);
+  return key ? ACADEMORIX_ROLES[key].label : role;
+};
+
+const ASSISTANT_KINDS: readonly AssistantKind[] = ["coach", "academy", "athlete", "parent"];
+
+/** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
+function AssistantButton({ wide }: { wide: boolean }) {
+  const { open, isOpen } = useAssistant();
+  return (
+    <Button
+      isIconOnly
+      aria-expanded={isOpen}
+      aria-keyshortcuts="Meta+J Control+J"
+      aria-label="Academorix Assistant (Command J)"
+      className={wide ? "size-9 shrink-0" : "size-11 shrink-0 sm:size-9"}
+      data-testid="assistant-button"
+      size="sm"
+      variant="ghost"
+      onPress={() => open()}
+    >
+      <Sparkles aria-hidden className="size-4 text-(--mark)" />
+    </Button>
+  );
+}
 
 function UserMenu() {
   const { me, signOut } = useConsoleSession();
@@ -424,7 +481,7 @@ function UserMenu() {
           <span className="block text-sm leading-tight font-semibold">{name}</span>
           <span className="block text-xs leading-tight text-muted">
             {me.consoleRole
-              ? t.dynamic(`console.shell.role.${me.consoleRole}`, me.consoleRole)
+              ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
               : ""}
           </span>
         </span>
@@ -438,6 +495,7 @@ function UserMenu() {
           aria-label={t("console.shell.account")}
           onAction={(key) => {
             if (key === "theme") setTheme(dark ? "light" : "dark");
+            if (key === "profile") void navigate("/me");
             if (key === "sign-out")
               void signOut().then(() => navigate("/sign-in", { replace: true }));
           }}
@@ -473,6 +531,12 @@ function UserMenu() {
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section>
+            <Dropdown.Item id="profile" textValue="My profile">
+              <Person aria-hidden className="size-4" />
+              <Label>My profile</Label>
+            </Dropdown.Item>
+          </Dropdown.Section>
+          <Dropdown.Section>
             <Dropdown.Item
               id="theme"
               textValue={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
@@ -502,7 +566,9 @@ function UserMenu() {
 /**
  * Console app shell. ≥900px: a nested, searchable HeroUI Pro sidebar. Below 900px the
  * sidebar folds into the top bar; its menu button opens the same nav in a Sheet. ⌘K (or
- * Ctrl+K) opens the command palette to jump to any section from anywhere.
+ * Ctrl+K) opens the command palette to jump to any section from anywhere; ⌘J (Ctrl+J) or
+ * the ✨ header button opens the Academorix Assistant. The nav and the palette list only
+ * the areas the role may open (a coach: their teams' areas).
  */
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -531,16 +597,40 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (wide) setSheetOpen(false);
   }, [wide]);
 
+  const assistant = useAssistant();
+  const toggleAssistant = assistant.toggle;
+  // ?assistant=… (old /ai/* links redirect here): open the assistant, then drop the param.
+  const [params, setParams] = useSearchParams();
+  const wanted = params.get("assistant");
+  const openAssistant = assistant.open;
+  useEffect(() => {
+    if (wanted === null) return;
+    const kind = ASSISTANT_KINDS.find((k) => k === wanted);
+    openAssistant(kind ? { assistant: kind } : {});
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p);
+        n.delete("assistant");
+        return n;
+      },
+      { replace: true },
+    );
+  }, [wanted, openAssistant, setParams]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((o) => !o);
       }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        toggleAssistant();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [toggleAssistant]);
 
   return (
     <TenantLabels>
@@ -656,6 +746,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   </>
                 ) : null}
               </Button>
+              <AssistantButton wide={sm} />
               <NotificationBell />
               <UserMenu />
             </header>
@@ -678,6 +769,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           </Sidebar.Main>
 
           <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
+          <AssistantPanel />
         </Sidebar.Provider>
       </ShellLayoutProvider>
     </TenantLabels>

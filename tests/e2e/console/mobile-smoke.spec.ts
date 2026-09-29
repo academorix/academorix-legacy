@@ -65,7 +65,13 @@ test("375px: the header — mark, title, search, bell, avatar; ≥ 44px targets;
   await expect(header.getByTestId("header-title")).toHaveText("Athletes");
   // The scope switcher moved into the nav sheet; the theme toggle into the avatar menu.
   await expect(header.getByTestId("header-scope")).toHaveCount(0);
-  for (const name of [/open navigation|menu/i, /Jump to a section/, /^Notifications/, /^Account/]) {
+  for (const name of [
+    /open navigation|menu/i,
+    /Jump to a section/,
+    /Academorix Assistant/,
+    /^Notifications/,
+    /^Account/,
+  ]) {
     const b = header.getByRole("button", { name }).first();
     await expect(b).toBeVisible();
     const box = (await b.boundingBox())!;

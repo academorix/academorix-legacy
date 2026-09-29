@@ -15,7 +15,7 @@
  *
  * Ids are stable: `led_001…`, `rgn_001…`, `wle_001…`, `ofr_001…`, `tbk_001…`, `evt_trial_*`.
  */
-import { roleCan } from "@academorix/iam";
+import { isTeamScopedConsoleRole, roleCan } from "@academorix/iam";
 import {
   ageOn,
   checkJoinWaitlist,
@@ -162,7 +162,9 @@ export function enrollmentModule(ctx: EnrollmentModuleContext) {
   // --- who ----------------------------------------------------------------------------------
   const roleOf = (u: User) => world.consoleRoles.get(u.id) ?? null;
   const can = (u: User, p: Parameters<typeof roleCan>[1]) => roleCan(roleOf(u), p);
-  const isStaff = (u: User) => roleCan(roleOf(u), "console.access");
+  // The coach console is team-scoped and never reaches the CRM (leads, registrations, offers).
+  const isStaff = (u: User) =>
+    roleCan(roleOf(u), "console.access") && !isTeamScopedConsoleRole(roleOf(u));
   const isFamily = (u: User) => (world.personas.get(u.id) ?? []).includes("family");
   function requireStaff(u: User) {
     if (!isStaff(u)) throw new ApiError("permission_denied", "Academy staff only");

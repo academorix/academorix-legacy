@@ -1,5 +1,5 @@
 import { buildWorld } from "@academorix/api/fixtures";
-import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
+import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, APIError } from "encore.dev/api";
@@ -166,7 +166,10 @@ export const seed = api(
           const staff = world.staff.find((s) => s.userId === u.id);
           if (!personas.length && !consoleRole && !staff) continue;
           await identity.addMembership({ userId, tenantId, personas: [...personas] });
-          if (consoleRole) await give(userId, consoleRole, root.path);
+          // A coach's console access is their team grants (below) — never a tenant-wide grant,
+          // which would put every team inside their `own-teams` reach.
+          if (consoleRole && !isTeamScopedConsoleRole(consoleRole))
+            await give(userId, consoleRole, root.path);
           if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
           if (staff)
             for (const a of world.assignments.filter(

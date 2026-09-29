@@ -1,0 +1,120 @@
+import type { AcademorixClient } from "../client";
+
+/*
+ * Contract scenarios — the same calls, in the same order, against any `AcademorixClient`.
+ *
+ *   - `pnpm --filter @academorix/api smoke:http --record` runs them over http against a real
+ *     `encore run` (dev seed loaded) and records every wire exchange into `__recorded__/`;
+ *   - `contract.test.ts` runs them against the fixture adapter AND against the http adapter
+ *     replaying those recordings, and requires the two results to have the same shape
+ *     (every field the fixture returns exists over http, with the same kind of value).
+ *
+ * So a backend change that drops or retypes a field, or a contract change the backend doesn't
+ * follow, fails `pnpm test` in this package. Ids are never hard-coded: each scenario takes them
+ * from its own earlier reads, so the fixture world and the seeded backend can both answer.
+ * Reads only — the smoke test does its writes separately.
+ */
+
+export type Persona = "owner" | "coach";
+
+export interface Scenario {
+  name: string;
+  /** The demo account it signs in as (the dev seed creates the same people). */
+  persona: Persona;
+  /** Contract method → its result, in call order. */
+  run(api: AcademorixClient, clock: { now: number }): Promise<Record<string, unknown>>;
+}
+
+export const PERSONA_EMAIL: Record<Persona, string> = {
+  owner: "reem@elite.academy",
+  coach: "daniel@elite.academy",
+};
+
+const DAY = 86_400_000;
+const range = (now: number, back: number, ahead: number) => ({
+  from: new Date(now - back * DAY).toISOString(),
+  to: new Date(now + ahead * DAY).toISOString(),
+});
+
+export const SCENARIOS: readonly Scenario[] = [
+  {
+    name: "owner-session",
+    persona: "owner",
+    async run(api) {
+      const me = await api.me();
+      const tenancy = await api.tenancy();
+      const settings = await api.scopeSettings("tenant:general");
+      return { me, tenancy, scopeSettings: settings };
+    },
+  },
+  {
+    name: "owner-athletes",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const page = await api.adminAthletePage({ limit: 5 });
+      const all = await api.adminAthletes({});
+      const id = page.items[0]!.athlete.id;
+      const detail = await api.adminAthlete(id);
+      const timeline = await api.athleteTimeline(id);
+      const households = await api.adminHouseholds({ limit: 5 });
+      const transfers = await api.adminTransfers();
+      const plans = await api.adminPlans();
+      return {
+        adminAthletePage: page,
+        adminAthletes: all,
+        adminAthlete: detail,
+        athleteTimeline: timeline,
+        adminHouseholds: households,
+        adminTransfers: transfers,
+        adminPlans: plans,
+      };
+    },
+  },
+  {
+    name: "owner-crm",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      return {
+        adminLeads: await api.adminLeads(),
+        adminRegistrations: await api.adminRegistrations(),
+        adminWaitlist: await api.adminWaitlist(),
+        adminOffers: await api.adminOffers(),
+        trialSessions: await api.trialSessions(),
+      };
+    },
+  },
+  {
+    name: "owner-schedule",
+    persona: "owner",
+    async run(api, clock) {
+      await api.me();
+      const r = range(clock.now, 7, 14);
+      // Session detail and registers are the coach's (`coach-day`); the console reads these.
+      return { scheduleBoard: await api.scheduleBoard(r), adminEvents: await api.adminEvents(r) };
+    },
+  },
+  {
+    name: "coach-day",
+    persona: "coach",
+    async run(api, clock) {
+      const me = await api.me();
+      const today = await api.coachToday();
+      const events = await api.events({ view: "coach", ...range(clock.now, 7, 14) });
+      const detail = await api.event(events[0]!.event.id);
+      const register = await api.attendance(events[0]!.event.id);
+      const athletes = await api.adminAthletes({});
+      const athlete = await api.athlete(athletes[0]!.athlete.id);
+      return {
+        me,
+        coachToday: today,
+        events,
+        event: detail,
+        attendance: register,
+        adminAthletes: athletes,
+        athlete,
+      };
+    },
+  },
+];

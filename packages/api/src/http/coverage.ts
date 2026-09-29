@@ -31,7 +31,7 @@ export interface CoverageReport {
 }
 
 /** Session plumbing never has an endpoint of its own (Better Auth does sign-in). */
-const SESSION_ONLY = new Set(["signIn", "signOut", "setToken", "me", "demoAccounts"]);
+const SESSION_ONLY = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
 
 /**
  * @param client any `AcademorixClient` instance whose own keys are the contract's methods —

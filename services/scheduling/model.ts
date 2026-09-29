@@ -41,6 +41,7 @@ import type {
   ScheduledEventWire,
   SeasonCalendarWire,
   TeamRefWire,
+  CoachWire,
 } from "./wire";
 
 export const MINUTE = 60_000;
@@ -160,8 +161,22 @@ export const teamRef = (t: Team): TeamRefWire => ({
   id: t.id,
   name: t.name,
   sportKey: t.sportKey,
-  ageGroup: t.ageGroup ?? null,
+  ageGroup: t.ageGroup ?? "",
+  level: t.level ?? "",
 });
+
+/** A team's coaches as the apps' `Staff & { role }` (head coach first). */
+export const teamCoaches = (t: Team | undefined): CoachWire[] =>
+  (t?.coaches ?? []).map((c) => ({
+    id: c.staffId,
+    userId: c.userId ?? "",
+    displayName: c.name,
+    title:
+      c.role === "head_coach" ? "head_coach" : c.role === "assistant" ? "assistant_coach" : "coach",
+    avatarUrl: null,
+    sports: [t!.sportKey],
+    role: c.role === "head_coach" ? "head_coach" : "assistant",
+  }));
 
 export const conflictWire = (c: {
   kind: string;

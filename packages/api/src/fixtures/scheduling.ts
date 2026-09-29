@@ -65,6 +65,7 @@ import {
 } from "@academorix/domain";
 
 import { CONSOLE_ROLES, type AcademorixClient, type EventSummary } from "../client";
+import { isTeamScopedConsoleRole } from "@academorix/iam";
 import { ApiError } from "../errors";
 import { newIdempotencyKey } from "../idempotency";
 import {
@@ -1039,7 +1040,10 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
     scheduleBoard: (q) =>
       run((): ScheduleBoard => {
         const u = currentUser();
-        requireConsole(u);
+        // A coach reads the board for their own teams only (as the backend does); everyone
+        // else needs the whole-academy console.
+        const mine = isTeamScopedConsoleRole(consoleRole(u)) ? ctx.coachedTeamIds(u) : null;
+        if (!mine) requireConsole(u);
         const from = Date.parse(q.from);
         const to = Date.parse(q.to);
         if (Number.isNaN(from) || Number.isNaN(to) || to <= from)
@@ -1051,6 +1055,7 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
           .filter((e) => Date.parse(e.endsAt) > from && Date.parse(e.startsAt) < to)
           .filter((e) => !q.branchScopeId || e.branchScopeId === q.branchScopeId)
           .filter((e) => !q.teamId || e.teamId === q.teamId)
+          .filter((e) => !mine || (e.teamId !== null && mine.has(e.teamId)))
           .filter((e) => !q.coachStaffId || meta.get(e.id)?.coachStaffIds.includes(q.coachStaffId))
           .filter(
             (e) =>
@@ -1081,7 +1086,7 @@ export function schedulingModule(ctx: SchedulingModuleContext) {
             syncsFreeBusy: syncing.has(s.id),
           })),
           teams: world.teams
-            .filter((t) => t.status === "active")
+            .filter((t) => t.status === "active" && (!mine || mine.has(t.id)))
             .map((t) => ({
               id: t.id,
               name: t.name,

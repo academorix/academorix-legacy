@@ -230,7 +230,10 @@ describe("authorization per role", () => {
       expect(await code(c.createAthlete({ idempotencyKey: key(), ...draft() }))).toBe(
         "permission_denied",
       );
-      expect(await code(c.adminAthlete("ath_adam"))).toBe("permission_denied");
+      // Omar coaches Adam's team: the coach console reads him (team-scoped); the others don't.
+      expect(await code(c.adminAthlete("ath_adam"))).toBe(
+        email === "omar@elite.academy" ? "ok" : "permission_denied",
+      );
       expect(
         await code(
           c.enrollAthlete({ idempotencyKey: key(), athleteId: "ath_adam", teamId: "tea_tennis" }),

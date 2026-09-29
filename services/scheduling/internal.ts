@@ -49,6 +49,8 @@ interface SyncTeamRequest {
   branchScopeId?: string | null;
   branchName?: string;
   coachStaffIds?: string[];
+  /** Coach names for session detail / the board (tenancy.team-changed carries them in prod). */
+  coaches?: { staffId: string; userId: string | null; name: string; title: string; role: string }[];
   status?: "active" | "archived";
 }
 
@@ -77,6 +79,7 @@ export const syncTeam = api(
             branchScopeId: (req.branchScopeId ?? null) as never,
             branchName: req.branchName ?? "",
             coachStaffIds: req.coachStaffIds ?? [],
+            coaches: req.coaches ?? [],
             status: req.status ?? "active",
             updatedAt: now,
           });
@@ -88,6 +91,7 @@ export const syncTeam = api(
           t.branchScopeId = (req.branchScopeId ?? null) as never;
           t.branchName = req.branchName ?? t.branchName;
           if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
+          if (req.coaches) t.coaches = req.coaches;
           t.status = req.status ?? t.status;
           t.updatedAt = now;
         }

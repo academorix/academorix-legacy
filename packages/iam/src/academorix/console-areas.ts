@@ -52,6 +52,36 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: [W, "reports.view"],
   },
   { id: "teams", what: "teams and rosters", paths: ["/teams"], anyOf: [W, "teams.view"] },
+  // Decision (2026-09-29, console pages): a coach opens Rosters (/teams/rosters, via "teams")
+  // and Registers (/attendance/registers, via "attendance") for his own teams. He also opens
+  // Trials for his own teams — to mark attendance and record the outcome; the server hides
+  // guardian contact details from him and keeps inviting / converting with the workspace.
+  { id: "trials", what: "trials", paths: ["/teams/trials"], anyOf: [W, "teams.view"] },
+  {
+    id: "trials-admin",
+    what: "trial invitations",
+    paths: ["/teams/trials/invite", "/teams/trials/sessions/new"],
+    anyOf: [W],
+  },
+  { id: "rosters-admin", what: "roster changes", paths: ["/teams/rosters/add"], anyOf: [W] },
+  // …and Private sessions for his own bookings and availability — payment status is hidden
+  // from him and booking / cancelling stay with the front desk.
+  {
+    id: "private-sessions",
+    what: "private sessions",
+    paths: ["/schedule/private-sessions"],
+    anyOf: [W, "attendance.view"],
+  },
+  {
+    id: "private-sessions-admin",
+    what: "booking private sessions",
+    paths: ["/schedule/private-sessions/new"],
+    anyOf: [W],
+  },
+  // Regions (structure) and Memberships (billing) are workspace-only, written down here so
+  // the decision is explicit rather than a fall-through.
+  { id: "regions", what: "regions", paths: ["/regions"], anyOf: [W] },
+  { id: "memberships", what: "memberships", paths: ["/finance/memberships"], anyOf: [W] },
   // Athletes: coaches read their teams' athletes; registering, importing and transfers
   // are front-desk work.
   { id: "athletes", what: "athletes", paths: ["/athletes"], anyOf: [W, "athletes.view"] },

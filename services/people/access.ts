@@ -1,10 +1,12 @@
-import { fromPublicId, toPublicId } from "@academorix/db";
+import { isWithin } from "@academorix/domain";
+import { fromPublicId, scopeCondition, scopePredicate, toPublicId } from "@academorix/db";
 import { check, type AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 
 import type { AuthData } from "../lib/auth-data";
 import { can, toIamGrants } from "../lib/authz";
+import { staffReadScope, type StaffReadScope } from "../lib/coach-scope";
 import { AthleteRow, GuardianLinkRow, type Athlete } from "./entities";
 
 /*
@@ -93,14 +95,76 @@ export async function visibleAthlete(
   em: EntityManager,
   v: Viewer,
   id: string,
-): Promise<{ athlete: Athlete; kind: ViewerKind; activeTeamIds: string[] }> {
+): Promise<{
+  athlete: Athlete;
+  kind: ViewerKind;
+  placements: Placement[];
+  activeTeamIds: string[];
+}> {
   fromPublicId("athlete", id);
   const athlete = await em.findOne(AthleteRow, { id: id as never }, { filters: { scope: false } });
   if (!athlete) throw APIError.notFound("athlete not found");
   const placements = await placementsOf(em, athlete.id);
   const kind = relationTo(v, athlete, placements);
   if (!kind) throw APIError.notFound("athlete not found");
-  return { athlete, kind, activeTeamIds: placements.map((p) => p.teamId) };
+  return { athlete, kind, placements, activeTeamIds: placements.map((p) => p.teamId) };
+}
+
+// --- console lists: staff paths + coached teams ------------------------------------------------
+
+/**
+ * Where the caller's console athlete reads reach: athletes homed under a path where they hold
+ * `athletes.view` unconditionally, and athletes with an active placement on a team they hold a
+ * coach grant on. Nothing at all ⇒ `permission_denied`.
+ */
+export function athleteReach(a: Caller): StaffReadScope {
+  const reach = staffReadScope(a, "athletes.view");
+  if (!reach.staff.length && !reach.coach.length)
+    throw APIError.permissionDenied("missing permission athletes.view");
+  return reach;
+}
+
+/** Whether one of the placements is on a team inside the caller's coach reach. */
+export function coachesOneOf(reach: StaffReadScope, placements: readonly Placement[]): boolean {
+  const teamPaths = reach.paths.filter((p) => !reach.staff.some((s) => isWithin(p, s)));
+  return placements.some((pl) => teamPaths.some((p) => isWithin(pl.scopePath, p)));
+}
+
+/** The athletes a console list may show (inside withTenant), filtered by `where`. */
+export async function visibleAthletes(
+  em: EntityManager,
+  a: Caller,
+  reach: StaffReadScope,
+  where: Record<string, unknown>,
+): Promise<Athlete[]> {
+  const staffPaths = reach.paths.filter((p) => reach.staff.some((s) => isWithin(p, s)));
+  const teamPaths = reach.paths.filter((p) => !staffPaths.includes(p));
+  const byId = new Map<string, Athlete>();
+  if (staffPaths.length) {
+    const rows = await em.find(
+      AthleteRow,
+      { ...where, ...scopeCondition(staffPaths) },
+      { filters: { scope: false } },
+    );
+    for (const x of rows) if (can(a, "athletes.view", x.scopePath)) byId.set(x.id, x);
+  }
+  if (teamPaths.length) {
+    const pred = scopePredicate(teamPaths, { placeholders: "knex" });
+    const placed = await em.execute<{ athlete_id: string }[]>(
+      `SELECT DISTINCT athlete_id FROM enrollments WHERE ended_on IS NULL AND ${pred.sql}`,
+      pred.params,
+    );
+    const ids = placed.map((r) => toPublicId("athlete", r.athlete_id) as string);
+    if (ids.length) {
+      const rows = await em.find(
+        AthleteRow,
+        { ...where, id: { $in: ids as never[] } },
+        { filters: { scope: false } },
+      );
+      for (const x of rows) byId.set(x.id, x);
+    }
+  }
+  return [...byId.values()];
 }
 
 /** Staff with `permission` at the athlete's scope, or permission_denied. */

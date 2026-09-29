@@ -40,11 +40,13 @@ Both apps default to the fixture adapter. The HTTP adapter (`@academorix/api/htt
 `createHttpClient`) serves each contract method from its Encore endpoint where one is mapped
 (`packages/api/src/http/routes.ts`) and from the fixture otherwise, signed in as the same person
 (the dev seed loads the fixture world, so the demo accounts exist on both sides). A service's
-mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`;
-`pnpm api:coverage` prints what is http, ready (mapped, still on the fixture) and fixture-only.
+mapped methods go over http once it is switched on — by default `tenancy`, `identity`, `audit`,
+`people`, `scheduling`, `attendance`; `pnpm api:coverage` prints what is http, ready (mapped,
+still on the fixture) and fixture-only.
 
 ```bash
-# 1. backend + seed (the demo password comes from your shell; never write it down)
+# 1. backend + seed. The demo password comes from your shell (a human sets it; never write it
+#    down). Seeded without one, the demo accounts are passwordless.
 pnpm --filter @academorix/backend dev                                     # encore run → :4000
 ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev
 
@@ -55,17 +57,25 @@ VITE_API_MODE=http VITE_API_URL=http://localhost:4000 pnpm --filter @academorix/
 
 # 3. mobile (bearer session token in SecureStore → short-lived JWT, refreshed on 401)
 EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_URL=http://<your-LAN-ip>:4000 pnpm mobile
+#    (localhost works in the iOS simulator; EXPO_PUBLIC_API_SERVICES widens like the console's)
 
-# end-to-end check of the adapter on its own port (4300), signs in as the seeded owner
-ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/api smoke:http
+# end-to-end check of the adapter: its own `encore run` on a free port in the `smoke-http`
+# namespace, seed, sign-in as owner + coach, every migrated method, a write round trip
+pnpm --filter @academorix/api smoke:http              # add --record to refresh the contract recordings
 ```
 
-Sign in with a demo account's email and the password you seeded. Local CORS
-(`encore.app`) and Better Auth's trusted origins include the console dev server (`:3200`).
+Sign in with a demo account's email and the password you seeded (`reem@elite.academy` owner,
+`daniel@elite.academy` coach). A fresh session enters its first academy on the first `me()`.
+Local CORS (`encore.app`) and Better Auth's trusted origins include the console dev server
+(`:3200`).
 
 `seed:dev` loads Elite Sports Academy and Ace Tennis Club (scope trees, the fixture users,
-memberships, grants) through the services. The demo password comes from your shell and is
-never stored; without it the accounts are passwordless (magic link / passkey).
+memberships, grants, and — on the first run for Elite — the demo world: teams, staff, athletes,
+invoices, sessions) through the services. The world is loaded once, when Elite is created: a
+database seeded by an older seed has the academy but no athletes (use a fresh Encore namespace,
+as the smoke test does). Without a demo password, local tools get a session from
+`POST /dev/sign-in` (`identity/dev-sign-in.ts`: Encore's local cloud in a development / test
+environment only — `not_found` anywhere else); the apps' password field needs the password.
 
 ## Conventions (non-negotiable)
 
@@ -84,6 +94,12 @@ true)` from AuthData. `withScope` adds the scope predicate over `grantedPaths` (
 
 Tenant and scope come only from AuthData. The one client header read, `X-Scope-Path`, is kept
 only inside a granted path.
+
+**Coach scoping.** A console / staff read covers the paths where the caller holds its permission
+unconditionally plus the team nodes of their `coach` / `head_coach` grants (`lib/coach-scope.ts`,
+`staffReadScope`) — never every granted path, so a coach who is also a parent (a tenant-wide
+guardian grant) sees only their teams. Coach grants live on the team node; nothing grants a coach
+tenant-wide.
 
 **Scope tree.** `tenancy.scopes.path` is `ltree` with a GiST index; a node's primary key is its
 scope id. Tables that belong to a node carry `scope_id` + a denormalised `scope_path` (GiST)

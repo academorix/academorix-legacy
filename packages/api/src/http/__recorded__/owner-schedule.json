@@ -1,0 +1,653 @@
+{
+  "scenario": "owner-schedule",
+  "persona": "owner",
+  "now": 1790665322855,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {}
+        },
+        "grantedPaths": ["elite"],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": "owner",
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/schedule/board",
+      "status": 200,
+      "body": {
+        "coaches": [
+          {
+            "name": "Daniel Costa",
+            "resourceId": null,
+            "sports": ["football", "tennis"],
+            "staffId": "stf_01m3nzgps6enx9scqryk2mqejk",
+            "syncsFreeBusy": false
+          },
+          {
+            "name": "Lina Park",
+            "resourceId": null,
+            "sports": ["swimming"],
+            "staffId": "stf_01m3nzgpsaetq9jrpgtcm5sw6s",
+            "syncsFreeBusy": false
+          },
+          {
+            "name": "Omar Haddad",
+            "resourceId": null,
+            "sports": ["football"],
+            "staffId": "stf_01m3nzgprye2wa35hhmd736jgk",
+            "syncsFreeBusy": false
+          }
+        ],
+        "teams": [
+          {
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "coachStaffIds": ["stf_01m3nzgprye2wa35hhmd736jgk", "stf_01m3nzgps6enx9scqryk2mqejk"],
+            "id": "tea_01m3nzgpffe339apk111ydgkz4",
+            "name": "U10 Boys",
+            "rosterSize": 14,
+            "sportKey": "football"
+          },
+          {
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk", "stf_01m3nzgprye2wa35hhmd736jgk"],
+            "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+            "name": "U12 Girls",
+            "rosterSize": 12,
+            "sportKey": "football"
+          },
+          {
+            "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "coachStaffIds": ["stf_01m3nzgpsaetq9jrpgtcm5sw6s"],
+            "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "name": "Advanced Swim Squad",
+            "rosterSize": 9,
+            "sportKey": "swimming"
+          },
+          {
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
+            "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+            "name": "Junior Tennis Group",
+            "rosterSize": 6,
+            "sportKey": "tennis"
+          },
+          {
+            "branchScopeId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "coachStaffIds": [],
+            "id": "tea_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "rosterSize": 0,
+            "sportKey": "swimming"
+          }
+        ],
+        "branches": [
+          {
+            "location": null,
+            "name": "Downtown Sports Park",
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+          },
+          {
+            "location": null,
+            "name": "Marina Aquatics Centre",
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z"
+          },
+          {
+            "location": null,
+            "name": "Riyadh Aquatics Club",
+            "scopeId": "scp_01m3nzgpfeeq99arknhn2vaeyh"
+          }
+        ],
+        "busy": [],
+        "resources": [],
+        "from": "2026-09-22T07:02:02.855Z",
+        "timeZone": "Asia/Dubai",
+        "season": null,
+        "canManage": true,
+        "sessions": [
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "canEdit": true,
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk", "stf_01m3nzgprye2wa35hhmd736jgk"],
+            "conflicts": [],
+            "end": "2026-09-29T15:30:00.000Z",
+            "eventId": "evt_01m3nzgv4refkag6ra51gt5rvp",
+            "kind": "training",
+            "resourceIds": [],
+            "rosterSize": 12,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "series": null,
+            "sportKey": "football",
+            "start": "2026-09-29T14:00:00.000Z",
+            "status": "scheduled",
+            "teamId": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+            "teamName": "U12 Girls",
+            "title": "U12 Girls training",
+            "venue": "To be confirmed",
+            "version": 1
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "canEdit": true,
+            "coachStaffIds": ["stf_01m3nzgpsaetq9jrpgtcm5sw6s"],
+            "conflicts": [],
+            "end": "2026-09-29T15:00:00.000Z",
+            "eventId": "evt_01m3nzgv5ee6nt2c33cq7a8wxf",
+            "kind": "training",
+            "resourceIds": [],
+            "rosterSize": 9,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "series": null,
+            "sportKey": "swimming",
+            "start": "2026-09-29T14:00:00.000Z",
+            "status": "scheduled",
+            "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "teamName": "Advanced Swim Squad",
+            "title": "Extra swim session",
+            "venue": "To be confirmed",
+            "version": 1
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "canEdit": true,
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
+            "conflicts": [],
+            "end": "2026-09-30T14:00:00.000Z",
+            "eventId": "evt_01m3nzgv7neftbcdxyj0qcnqm3",
+            "kind": "training",
+            "resourceIds": [],
+            "rosterSize": 6,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 6,
+              "total": 6
+            },
+            "series": null,
+            "sportKey": "tennis",
+            "start": "2026-09-30T13:00:00.000Z",
+            "status": "scheduled",
+            "teamId": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+            "teamName": "Junior Tennis Group",
+            "title": "Junior Tennis Group practice",
+            "venue": "To be confirmed",
+            "version": 1
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "canEdit": true,
+            "coachStaffIds": ["stf_01m3nzgprye2wa35hhmd736jgk", "stf_01m3nzgps6enx9scqryk2mqejk"],
+            "conflicts": [],
+            "end": "2026-09-30T15:30:00.000Z",
+            "eventId": "evt_01m3nzgvc9e288z5zjztpwd11e",
+            "kind": "training",
+            "resourceIds": [],
+            "rosterSize": 14,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "series": null,
+            "sportKey": "football",
+            "start": "2026-09-30T14:00:00.000Z",
+            "status": "scheduled",
+            "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+            "teamName": "U10 Boys",
+            "title": "U10 Boys training",
+            "venue": "To be confirmed",
+            "version": 1
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "canEdit": true,
+            "coachStaffIds": ["stf_01m3nzgpsaetq9jrpgtcm5sw6s"],
+            "conflicts": [],
+            "end": "2026-10-01T04:30:00.000Z",
+            "eventId": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+            "kind": "training",
+            "resourceIds": [],
+            "rosterSize": 9,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "series": null,
+            "sportKey": "swimming",
+            "start": "2026-10-01T03:00:00.000Z",
+            "status": "scheduled",
+            "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "teamName": "Advanced Swim Squad",
+            "title": "Advanced Swim Squad swim session",
+            "venue": "To be confirmed",
+            "version": 1
+          }
+        ],
+        "to": "2026-10-13T07:02:02.855Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-09-29T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgv4refkag6ra51gt5rvp",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-29T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+              "title": "U12 Girls training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+              "level": "development",
+              "name": "U12 Girls",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-09-29T15:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgv5ee6nt2c33cq7a8wxf",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Focus session before the weekend.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-09-29T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Extra swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T14:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgv7neftbcdxyj0qcnqm3",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "tennis",
+              "startsAt": "2026-09-30T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 6,
+              "total": 6
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "sportKey": "tennis"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvc9e288z5zjztpwd11e",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-01T04:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-01T03:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1144,6 +1144,10 @@ export function buildWorld(now: Date = new Date()): World {
     ["usr_noor", "medical"],
     // The coach console: Daniel's console access is his teams (U10, U12 Girls, tennis).
     ["usr_daniel", "coach"],
+    // Every coach with a team gets the same team-scoped console — head coaches included
+    // (identity's `GET /identity/me` maps a head_coach grant to the coach console).
+    ["usr_omar", "coach"],
+    ["usr_lina", "coach"],
   ]);
 
   const demoAccounts: DemoAccount[] = [

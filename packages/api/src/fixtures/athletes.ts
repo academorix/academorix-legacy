@@ -88,6 +88,7 @@ import {
   type TransferView,
 } from "../client";
 import { ApiError } from "../errors";
+import { buildHouseholds, pageHouseholds, type HouseholdMember } from "../households";
 import type { World } from "./world";
 import { auditSnapshot, type RecordAudit } from "./audit";
 
@@ -115,6 +116,7 @@ export interface AthleteModuleContext {
 type M2Methods = Pick<
   AcademorixClient,
   | "adminAthletePage"
+  | "adminHouseholds"
   | "adminAthlete"
   | "athleteTimeline"
   | "adminTransfers"
@@ -919,6 +921,48 @@ export function athleteModule(ctx: AthleteModuleContext) {
           nextCursor: more ? items[items.length - 1]!.athlete.id : null,
           total: rows.length,
         };
+      }),
+
+    adminHouseholds: (q) =>
+      run(() => {
+        const u = currentUser();
+        requireConsoleOrCoach(u);
+        const members: HouseholdMember[] = athleteRows({ status: "all" })
+          .filter((r) => !teamScoped(u) || coachesAthlete(u, r.athlete.id))
+          .map((r) => {
+            const consents = consentSummary(r.athlete.id);
+            return {
+              athleteId: r.athlete.id,
+              firstName: r.athlete.firstName,
+              lastName: r.athlete.lastName,
+              age: r.age,
+              teams: r.teams.map((t) => t.name),
+              status: r.athlete.status,
+              branches: r.branches,
+              balance: r.balance,
+              consents: {
+                photo: consents.photo.granted,
+                medical: consents.medical.granted,
+                transport: consents.transport.granted,
+              },
+              guardians: guardianViews(r.athlete.id).map((g) => ({
+                userId: g.userId,
+                name: `${g.user.firstName} ${g.user.lastName}`,
+                email: g.user.email,
+                phone: g.user.phone,
+                relationship: g.relationship,
+                isPrimary: g.isPrimary,
+                isPayer: g.isPayer,
+                communication: g.communication,
+              })),
+            };
+          });
+        try {
+          return pageHouseholds(buildHouseholds(members), q);
+        } catch (e) {
+          if (e instanceof RangeError) throw invalid(e.message);
+          throw e;
+        }
       }),
 
     adminAthlete: (id) =>

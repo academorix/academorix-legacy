@@ -682,3 +682,46 @@ export interface FamilyEnrollmentWire {
   }[];
   offers: OfferViewWire[];
 }
+
+// --- households (GET /people/households) ---------------------------------------------------
+
+export interface AdminHouseholdGuardianWire {
+  userId: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  relationships: { athleteId: string; relationship: string }[];
+  isPrimary: boolean;
+  isPayer: boolean;
+  communication: CommunicationWire;
+}
+
+export interface AdminHouseholdChildWire {
+  athleteId: string;
+  name: string;
+  firstName: string;
+  age: number;
+  teams: string;
+  status: string;
+  balance: MoneyWire | null;
+  consents: { photo: boolean; medical: boolean; transport: boolean };
+}
+
+export interface AdminHouseholdRowWire {
+  id: string;
+  name: string;
+  guardians: AdminHouseholdGuardianWire[];
+  children: AdminHouseholdChildWire[];
+  payerUserIds: string[];
+  balance: MoneyWire | null;
+  branches: string[];
+  branchScopeIds: string[];
+  contactPreference: CommunicationWire | null;
+  consents: { status: string; granted: number; total: number };
+}
+
+export interface AdminHouseholdPageWire {
+  items: AdminHouseholdRowWire[];
+  nextCursor: string | null;
+  total: number;
+}

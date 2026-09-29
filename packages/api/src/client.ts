@@ -97,6 +97,7 @@ import type { SafetyApi } from "./safety";
 import type { StudioApi } from "./studio";
 import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
+import type { HouseholdsApi } from "./households";
 import type { SettingsApi } from "./settings";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
@@ -108,6 +109,7 @@ import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
+import type { ConsolePagesApi } from "./console-pages";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -262,6 +264,7 @@ export interface AcademorixClient
     TenancyApi,
     SettingsApi,
     ArchiveApi,
+    HouseholdsApi,
     SafetyApi,
     CommerceApi,
     WearablesClient,
@@ -279,6 +282,7 @@ export interface AcademorixClient
     DocumentsApi,
     MedicalApi,
     PlayerCardApi,
+    ConsolePagesApi,
     AssistantApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;

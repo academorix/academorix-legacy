@@ -122,6 +122,13 @@ export async function opsWorld(label = "ops", opts: { u10Size?: number } = {}): 
         branchScopeId: branchNode.id,
         branchName: "Downtown",
         coachStaffIds: [...coaches],
+        coaches: coaches.map((staffId, i) => ({
+          staffId,
+          userId: null,
+          name: `Coach ${name} ${i + 1}`,
+          title: i === 0 ? "Head coach" : "Assistant",
+          role: i === 0 ? "head_coach" : "assistant",
+        })),
       },
       { authData: owner },
     );

@@ -259,12 +259,63 @@ describe("createHttpClient — fixture fallback", () => {
     expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1);
     await api.adminStaff();
     expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1); // cached
+  });
 
-    // me() comes from the fixture, with the real tenant overlaid once one is known.
-    await api.tenancy();
+  it("me() is GET /identity/me, entering the first academy when the session has none", async () => {
+    const meWire = (active: string | null) => ({
+      user: {
+        id: "usr_1",
+        firstName: "Reem",
+        lastName: "Aziz",
+        email: "reem@elite.academy",
+        phone: null,
+        avatarUrl: null,
+        locale: "en",
+      },
+      memberships: [
+        {
+          tenant: {
+            id: "ten_real",
+            name: "Elite",
+            slug: "elite",
+            logoUrl: null,
+            brandColor: "#000",
+          },
+          personas: [],
+        },
+      ],
+      activeTenantId: active,
+      personas: [],
+      grants: active ? [{ role: "owner", scopePath: "elite", expiresAt: null }] : [],
+      athleteId: null,
+      staffId: null,
+      consoleRole: active ? "owner" : null,
+    });
+    let entered = false;
+    const { api, calls } = client((c) => {
+      if (c.url.endsWith("/identity/switch-tenant")) {
+        entered = true;
+        return json(snapshot("ten_real", "elite"));
+      }
+      if (c.url.endsWith("/identity/me")) return json(meWire(entered ? "ten_real" : null));
+      return json({});
+    });
     const me = await api.me();
-    expect(me.consoleRole).toBe("owner");
-    expect(me.activeTenantId).toBe("ten_real");
+    expect(me).toMatchObject({ activeTenantId: "ten_real", consoleRole: "owner" });
+    expect(calls.map((c) => c.url.replace(BASE, ""))).toEqual([
+      "/identity/me",
+      "/identity/switch-tenant",
+      "/identity/me",
+    ]);
+    expect(calls[1]!.body).toEqual({ tenantId: "ten_real" });
+    expect(calls[1]!.headers["idempotency-key"]).toBeTruthy();
+    expect(api.backing["me"]).toBe("http");
+
+    // An account with no academy at all is refused (the apps sign it out).
+    const lonely = client((c) =>
+      c.url.endsWith("/identity/me") ? json({ ...meWire(null), memberships: [] }) : json({}),
+    );
+    await expect(lonely.api.me()).rejects.toSatisfy((e) => isApiError(e, "permission_denied"));
   });
 
   it("is unauthenticated when there is no session", async () => {
@@ -292,7 +343,8 @@ describe("createHttpClient — fixture fallback", () => {
     const { api } = client(() => json({}));
     expect(api.backing["tenancy"]).toBe("http");
     expect(api.backing["adminTeams"]).toBe("fixture");
-    expect(api.backing["me"]).toBe("fixture");
+    expect(api.backing["me"]).toBe("http");
+    expect(api.backing["signIn"]).toBe("fixture");
   });
 });
 
@@ -313,22 +365,25 @@ describe("apiCoverage", () => {
 
   it("keeps a mapped service on the fixture until it is switched on", async () => {
     const fx = createFixtureClient({ latencyMs: 0 });
-    expect(apiCoverage(fx).rows.find((x) => x.method === "enrollAthlete")?.backing).toBe("ready");
+    // commerce is mapped but not switched on by default.
+    expect(apiCoverage(fx).rows.find((x) => x.method === "issueRefund")?.backing).toBe("ready");
+    expect(apiCoverage(fx).rows.find((x) => x.method === "enrollAthlete")?.backing).toBe("http");
     const all = apiCoverage(fx, { services: "all" });
     expect(all.ready).toBe(0);
-    expect(all.rows.find((x) => x.method === "enrollAthlete")?.backing).toBe("http");
+    expect(all.rows.find((x) => x.method === "issueRefund")?.backing).toBe("http");
 
     const { api } = client(() => json({}));
-    expect(api.backing["enrollAthlete"]).toBe("fixture");
+    expect(api.backing["issueRefund"]).toBe("fixture");
+    expect(api.backing["adminAthletePage"]).toBe("http");
     const f = mockFetch(() => json({ entries: [] }));
     const wide = createHttpClient({
       baseURL: BASE,
       auth: { kind: "cookie" },
       fetch: f.fetch,
       fixture: fx,
-      services: ["people"],
+      services: ["commerce"],
     });
-    expect(wide.backing["enrollAthlete"]).toBe("http");
+    expect(wide.backing["issueRefund"]).toBe("http");
     expect(wide.backing["tenancy"]).toBe("fixture");
   });
 });

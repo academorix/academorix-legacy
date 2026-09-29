@@ -73,6 +73,16 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
         ].map((c) => c.staffId),
         status: t.status,
         level: t.level,
+        coaches: [
+          ...t.coaches.filter((c) => c.role === "head_coach"),
+          ...t.coaches.filter((c) => c.role !== "head_coach"),
+        ].map((c) => ({
+          staffId: c.staffId,
+          userId: c.userId,
+          name: c.name,
+          title: c.title,
+          role: c.role,
+        })),
         structureRevision: msg.revision,
         updatedAt: new Date(),
       };

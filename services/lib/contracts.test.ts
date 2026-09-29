@@ -145,6 +145,7 @@ interface LookupResultWire {
 import type {
   AdminAthleteDetail,
   AdminAthleteRow,
+  AdminHouseholdRow,
   BulkResult,
   DocumentView,
   EligibilityPreview,
@@ -198,7 +199,8 @@ describe("people wire types cover the client contract", () => {
       fits<Fits<WaitlistBoard, P.WaitlistBoardWire>>(true),
       fits<Fits<WaitlistRunResult, P.WaitlistRunResultWire>>(true),
       fits<Fits<FamilyEnrollment, P.FamilyEnrollmentWire>>(true),
-    ]).toHaveLength(25);
+      fits<Fits<AdminHouseholdRow, P.AdminHouseholdRowWire>>(true),
+    ]).toHaveLength(26);
   });
 });
 

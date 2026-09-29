@@ -51,9 +51,20 @@ export function domainRole(role: string | null): DomainRole | null {
   return DOMAIN_ROLES.has(r) ? (r as DomainRole) : null;
 }
 
+/**
+ * Roles that open the console under another console role's name. A head coach is a coach with
+ * cancel / reschedule rights on their teams: the console's coach workspace (team-scoped) is
+ * theirs too — without this, staff who are only head coaches got no console at all.
+ */
+const CONSOLE_ROLE_ALIASES: Readonly<Record<string, (typeof CONSOLE_ROLE_KEYS)[number]>> = {
+  head_coach: "coach",
+};
+
 /** The console role: the first console role (in console order) the caller holds anywhere. */
 export function consoleRoleOf(roles: readonly (string | null)[]): DomainRole | null {
-  const held = new Set(roles.filter((r): r is string => !!r));
+  const held = new Set(
+    roles.filter((r): r is string => !!r).map((r) => CONSOLE_ROLE_ALIASES[r] ?? r),
+  );
   const key = CONSOLE_ROLE_KEYS.find((k) => held.has(k));
   return key ? domainRole(key) : null;
 }

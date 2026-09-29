@@ -112,7 +112,9 @@ export interface ScheduleBoardWire {
   timeZone: string;
   sessions: BoardSessionWire[];
   resources: ResourceWire[];
+  coaches: BoardCoachWire[];
   teams: BoardTeamWire[];
+  branches: BoardBranchWire[];
   busy: FreeBusyBlockWire[];
   season: SeasonCalendarWire | null;
   canManage: boolean;
@@ -228,7 +230,34 @@ export interface TeamRefWire {
   id: string;
   name: string;
   sportKey: string;
-  ageGroup: string | null;
+  ageGroup: string;
+  level: string;
+}
+
+/** A coach on a session / team — the apps' `Staff & { role }`. */
+export interface CoachWire {
+  id: string;
+  userId: string;
+  displayName: string;
+  title: string;
+  avatarUrl: string | null;
+  sports: string[];
+  /** head_coach | assistant */
+  role: string;
+}
+
+export interface BoardCoachWire {
+  staffId: string;
+  name: string;
+  sports: string[];
+  resourceId: string | null;
+  syncsFreeBusy: boolean;
+}
+
+export interface BoardBranchWire {
+  scopeId: string;
+  name: string;
+  location?: GeoPointWire | null;
 }
 
 export interface EventSummaryWire {
@@ -237,14 +266,20 @@ export interface EventSummaryWire {
   branchName: string;
   rsvp: RsvpSummaryWire;
   /** The caller's own children's (or own) RSVPs. */
-  mine: (RsvpWire & { athlete: { id: string; firstName: string } })[];
+  mine: (RsvpWire & {
+    athlete: { id: string; firstName: string; lastName: string; photoUrl: string | null };
+  })[];
   recurrence: { seriesId: string; label: string } | null;
   /** Staff only (families never see conflicts). */
   conflicts?: ConflictWire[];
 }
 
 export interface EventDetailWire extends EventSummaryWire {
-  rsvps: (RsvpWire & { athlete: { id: string; firstName: string; lastName: string } })[];
+  /** The team's coaches, head coach first. */
+  coaches: CoachWire[];
+  rsvps: (RsvpWire & {
+    athlete: { id: string; firstName: string; lastName: string; photoUrl: string | null };
+  })[];
   canManage: boolean;
   lastChasedAt: string | null;
   resourceIds: string[];

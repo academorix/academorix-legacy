@@ -24,6 +24,15 @@ import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 const ts = () => p.datetime().columnType("timestamptz");
 const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
 
+export interface TeamCoachJson {
+  staffId: string;
+  userId: string | null;
+  name: string;
+  title: string;
+  /** head_coach | coach | assistant */
+  role: string;
+}
+
 /** Read model: a team IS a scope node — its id and scope_id are the same UUID (tea_ / scp_). */
 export const TeamRow = defineEntity({
   name: "TeamRow",
@@ -42,6 +51,8 @@ export const TeamRow = defineEntity({
     status: p.text(),
     /** Team level (Grassroots / Development / Elite …) from `tenancy.team-changed`. */
     level: p.text().default(""),
+    /** The team's coaches from `tenancy.team-changed`, head coach first (names for detail + board). */
+    coaches: p.json<TeamCoachJson[]>().defaultRaw("'[]'"),
     structureRevision: p.integer().default(0),
     updatedAt: ts(),
   },

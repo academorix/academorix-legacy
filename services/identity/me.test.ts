@@ -65,4 +65,11 @@ describe("GET /identity/me", () => {
     expect(consoleRoleOf(["coach", "guardian"])).toBe("coach");
     expect(consoleRoleOf(["guardian"])).toBeNull();
   });
+
+  it("gives staff who are only head coaches the coach console", () => {
+    expect(consoleRoleOf(["head_coach"])).toBe("coach");
+    expect(consoleRoleOf(["head_coach", "guardian"])).toBe("coach");
+    // A workspace role still wins over the team-scoped one.
+    expect(consoleRoleOf(["head_coach", "branch_manager"])).toBe("branch_manager");
+  });
 });

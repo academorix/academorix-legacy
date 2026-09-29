@@ -6996,6 +6996,19 @@ export namespace identity {
         scopePath?: string
     }
 
+    export interface DevSignInRequest {
+        email: string
+    }
+
+    export interface DevSignInResult {
+        /**
+         * The Better Auth session token — use it as `Authorization: Bearer <token>`.
+         */
+        token: string
+
+        userId: string
+    }
+
     export interface LookupRequest {
         email: string
     }
@@ -7068,6 +7081,7 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.betterAuth = this.betterAuth.bind(this)
+            this.devSignIn = this.devSignIn.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -7078,6 +7092,12 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        public async devSignIn(params: DevSignInRequest): Promise<DevSignInResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/sign-in`, JSON.stringify(params))
+            return await resp.json() as DevSignInResult
         }
 
         /**
@@ -8508,6 +8528,58 @@ export namespace people {
         lastAttendedOn: string | null
     }
 
+    export interface AdminHouseholdChildWire {
+        athleteId: string
+        name: string
+        firstName: string
+        age: number
+        teams: string
+        status: string
+        balance: MoneyWire | null
+        consents: {
+            photo: boolean
+            medical: boolean
+            transport: boolean
+        }
+    }
+
+    export interface AdminHouseholdGuardianWire {
+        userId: string
+        name: string
+        email: string
+        phone: string | null
+        relationships: {
+            athleteId: string
+            relationship: string
+        }[]
+        isPrimary: boolean
+        isPayer: boolean
+        communication: CommunicationWire
+    }
+
+    export interface AdminHouseholdPageWire {
+        items: AdminHouseholdRowWire[]
+        nextCursor: string | null
+        total: number
+    }
+
+    export interface AdminHouseholdRowWire {
+        id: string
+        name: string
+        guardians: AdminHouseholdGuardianWire[]
+        children: AdminHouseholdChildWire[]
+        payerUserIds: string[]
+        balance: MoneyWire | null
+        branches: string[]
+        branchScopeIds: string[]
+        contactPreference: CommunicationWire | null
+        consents: {
+            status: string
+            granted: number
+            total: number
+        }
+    }
+
     export interface ArchiveRequest {
         idempotencyKey: string
         ids: string[]
@@ -8920,6 +8992,15 @@ export namespace people {
             isPayer: boolean
             canPickUp: boolean
         }[]
+    }
+
+    export interface HouseholdsRequest {
+        q?: string
+        branchScopeId?: string
+        owing?: boolean
+        missingConsents?: boolean
+        cursor?: string
+        limit?: number
     }
 
     export interface ImportRequest {
@@ -9539,6 +9620,7 @@ export namespace people {
             this.getAthlete = this.getAthlete.bind(this)
             this.getLead = this.getLead.bind(this)
             this.getRegistration = this.getRegistration.bind(this)
+            this.households = this.households.bind(this)
             this.importAthletes = this.importAthletes.bind(this)
             this.joinWaitlist = this.joinWaitlist.bind(this)
             this.leadBoard = this.leadBoard.bind(this)
@@ -9912,6 +9994,22 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/people/registrations/${encodeURIComponent(id)}`)
             return await resp.json() as RegistrationDetailWire
+        }
+
+        public async households(params: HouseholdsRequest): Promise<AdminHouseholdPageWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId:   params.branchScopeId,
+                cursor:          params.cursor,
+                limit:           params.limit === undefined ? undefined : String(params.limit),
+                missingConsents: params.missingConsents === undefined ? undefined : String(params.missingConsents),
+                owing:           params.owing === undefined ? undefined : String(params.owing),
+                q:               params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/households`, undefined, {query})
+            return await resp.json() as AdminHouseholdPageWire
         }
 
         /**
@@ -12736,6 +12834,20 @@ export namespace safety {
  * safety's ratio guard, RSVPs, ICS feeds, free/busy, and the `session-changed` event.
  */
 export namespace scheduling {
+    export interface BoardBranchWire {
+        scopeId: string
+        name: string
+        location?: GeoPointWire | null
+    }
+
+    export interface BoardCoachWire {
+        staffId: string
+        name: string
+        sports: string[]
+        resourceId: string | null
+        syncsFreeBusy: boolean
+    }
+
     export interface BoardRequest {
         from: string
         to: string
@@ -12858,6 +12970,22 @@ export namespace scheduling {
         reason: string
     }
 
+    /**
+     * A coach on a session / team — the apps' `Staff & { role }`.
+     */
+    export interface CoachWire {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        sports: string[]
+        /**
+         * head_coach | assistant
+         */
+        role: string
+    }
+
     export interface ConflictWire {
         kind: string
         severity: string
@@ -12894,6 +13022,11 @@ export namespace scheduling {
     }
 
     export interface EventDetailWire {
+        /**
+         * The team's coaches, head coach first.
+         */
+        coaches: CoachWire[]
+
         rsvps: {
             eventId: string
             athleteId: string
@@ -12910,6 +13043,7 @@ export namespace scheduling {
                 id: string
                 firstName: string
                 lastName: string
+                photoUrl: string | null
             }
         }[]
         canManage: boolean
@@ -12939,6 +13073,8 @@ export namespace scheduling {
             athlete: {
                 id: string
                 firstName: string
+                lastName: string
+                photoUrl: string | null
             }
         }[]
 
@@ -12975,6 +13111,8 @@ export namespace scheduling {
             athlete: {
                 id: string
                 firstName: string
+                lastName: string
+                photoUrl: string | null
             }
         }[]
 
@@ -12993,6 +13131,12 @@ export namespace scheduling {
         to: string
         teamId?: string
         athleteId?: string
+        /**
+         * The app persona asking (`coach` | `family` | `athlete`). A person who is staff and a parent
+         * sees their children's sessions in the family view and their teams' in the coach view.
+         * Omitted: staff reach when the caller has one, else the family view. Never widens access.
+         */
+        view?: string
     }
 
     export interface FreeBusyBlockWire {
@@ -13126,7 +13270,9 @@ export namespace scheduling {
         timeZone: string
         sessions: BoardSessionWire[]
         resources: ResourceWire[]
+        coaches: BoardCoachWire[]
         teams: BoardTeamWire[]
+        branches: BoardBranchWire[]
         busy: FreeBusyBlockWire[]
         season: SeasonCalendarWire | null
         canManage: boolean
@@ -13228,7 +13374,8 @@ export namespace scheduling {
         id: string
         name: string
         sportKey: string
-        ageGroup: string | null
+        ageGroup: string
+        level: string
     }
 
     export class ServiceClient {
@@ -13390,6 +13537,7 @@ export namespace scheduling {
                 from:      params.from,
                 teamId:    params.teamId,
                 to:        params.to,
+                view:      params.view,
             })
 
             // Now make the actual call to the API

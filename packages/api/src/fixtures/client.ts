@@ -88,6 +88,7 @@ import { reportsModule } from "./reports";
 import { enrollmentModule } from "./enrollment";
 import { facilitiesModule } from "./facilities";
 import { personLinksModule } from "./person-links";
+import { consolePagesModule } from "./console-pages";
 import { assistantModule } from "./assistant";
 import { studioModule } from "./studio";
 import { developmentModule } from "./development";
@@ -738,6 +739,22 @@ export function createFixtureClient(
     userName,
   });
 
+  // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
+  const consolePages = consolePagesModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    client: () => client,
+    commerce: {
+      placeOrder: commerce.placeOrder,
+      cancelUnpaidOrder: commerce.cancelUnpaidOrder,
+      orderOf: (id) => commerce.orders().find((o) => o.id === id),
+    },
+  });
+
   // --- development (tests, pathways, scouting, awards) + competition (fixtures, standings) ---
   // Late-bound client: promotions open a real transfer; trial invites create a CRM lead.
   const development = developmentModule({
@@ -856,6 +873,7 @@ export function createFixtureClient(
     ...enrollment.methods,
     ...facilities.methods,
     ...personLinks.methods,
+    ...consolePages.methods,
     ...reports.methods,
     ...messaging.methods,
     ...documents.methods,

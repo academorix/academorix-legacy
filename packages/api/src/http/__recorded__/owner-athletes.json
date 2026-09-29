@@ -1,0 +1,1397 @@
+{
+  "scenario": "owner-athletes",
+  "persona": "owner",
+  "now": 1790665322855,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {}
+        },
+        "grantedPaths": ["elite"],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": "owner",
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/athletes",
+      "status": 200,
+      "body": {
+        "total": 41,
+        "nextCursor": "eyJrIjoiQWwgTWFuc29vcmkiLCJpZCI6ImF0aF8wMW0zbnpncTdwZWtuc3ZuMm16cWtkbjMwcyJ9",
+        "items": [
+          {
+            "age": 14,
+            "athlete": {
+              "dateOfBirth": "2012-07-24",
+              "firstName": "Faris",
+              "gender": "male",
+              "id": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Marina Aquatics Centre",
+                "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.swim_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Rania Al Hashimi",
+                "phone": "+971 51 495 2739",
+                "relationship": "mother",
+                "userId": "usr_01m3nzgpbpesvteyhmr5350vhg"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["swimming"],
+            "teams": [
+              {
+                "ageGroup": "U16",
+                "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+                "level": "advanced",
+                "name": "Advanced Swim Squad",
+                "sportKey": "swimming"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-08-08",
+              "firstName": "Karim",
+              "gender": "male",
+              "id": "ath_01m3nzgtpge5xtewdt5k161ctv",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.tennis_1@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 55 463 5385",
+                "relationship": "father",
+                "userId": "usr_01m3nzgpbze7c8nsqv5x45fme2"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["tennis"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+                "level": "foundation",
+                "name": "Junior Tennis Group",
+                "sportKey": "tennis"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-02-02",
+              "firstName": "Maya",
+              "gender": "female",
+              "id": "ath_01m3nzgsr0e5yrsbs8vq37pqpg",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u12g_9@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sami Al Hashimi",
+                "phone": "+971 53 851 6461",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp88ec384pewh87a6yv9"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+                "level": "development",
+                "name": "U12 Girls",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-07-25",
+              "firstName": "Reem",
+              "gender": "female",
+              "id": "ath_01m3nzgsf8e77scb6q0czt7xv4",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u12g_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 52 536 8343",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp7rejdswbyt160ytm8k"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+                "level": "development",
+                "name": "U12 Girls",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-04-14",
+              "firstName": "Adam",
+              "gender": "male",
+              "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "lastName": "Al Mansoori",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "sara@elite.academy",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sara Al Mansoori",
+                "phone": "+971 50 123 4567",
+                "relationship": "mother",
+                "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+              },
+              {
+                "email": "khalid@elite.academy",
+                "isPayer": false,
+                "isPrimary": false,
+                "name": "Khalid Al Mansoori",
+                "phone": "+971 50 765 4321",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m3nzgpffe339apk111ydgkz4",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/athletes",
+      "status": 200,
+      "body": {
+        "total": 41,
+        "nextCursor": null,
+        "items": [
+          {
+            "age": 14,
+            "athlete": {
+              "dateOfBirth": "2012-07-24",
+              "firstName": "Faris",
+              "gender": "male",
+              "id": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Marina Aquatics Centre",
+                "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.swim_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Rania Al Hashimi",
+                "phone": "+971 51 495 2739",
+                "relationship": "mother",
+                "userId": "usr_01m3nzgpbpesvteyhmr5350vhg"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["swimming"],
+            "teams": [
+              {
+                "ageGroup": "U16",
+                "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+                "level": "advanced",
+                "name": "Advanced Swim Squad",
+                "sportKey": "swimming"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-08-08",
+              "firstName": "Karim",
+              "gender": "male",
+              "id": "ath_01m3nzgtpge5xtewdt5k161ctv",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.tennis_1@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 55 463 5385",
+                "relationship": "father",
+                "userId": "usr_01m3nzgpbze7c8nsqv5x45fme2"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["tennis"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+                "level": "foundation",
+                "name": "Junior Tennis Group",
+                "sportKey": "tennis"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-02-02",
+              "firstName": "Maya",
+              "gender": "female",
+              "id": "ath_01m3nzgsr0e5yrsbs8vq37pqpg",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u12g_9@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sami Al Hashimi",
+                "phone": "+971 53 851 6461",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp88ec384pewh87a6yv9"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+                "level": "development",
+                "name": "U12 Girls",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-07-25",
+              "firstName": "Reem",
+              "gender": "female",
+              "id": "ath_01m3nzgsf8e77scb6q0czt7xv4",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u12g_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 52 536 8343",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp7rejdswbyt160ytm8k"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+                "level": "development",
+                "name": "U12 Girls",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-04-14",
+              "firstName": "Adam",
+              "gender": "male",
+              "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "lastName": "Al Mansoori",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "sara@elite.academy",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sara Al Mansoori",
+                "phone": "+971 50 123 4567",
+                "relationship": "mother",
+                "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+              },
+              {
+                "email": "khalid@elite.academy",
+                "isPayer": false,
+                "isPrimary": false,
+                "name": "Khalid Al Mansoori",
+                "phone": "+971 50 765 4321",
+                "relationship": "father",
+                "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": ["football"],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m3nzgpffe339apk111ydgkz4",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/athletes/ath_01m3nzgtn8ee8v90c49e1hbt68",
+      "status": 200,
+      "body": {
+        "statusActions": [
+          {
+            "action": "suspend",
+            "blockedReason": null,
+            "reasonRequired": true
+          },
+          {
+            "action": "archive",
+            "blockedReason": null,
+            "reasonRequired": true
+          }
+        ],
+        "eligibility": {
+          "medicalClearance": "unknown",
+          "placements": [
+            {
+              "enrollmentId": "enr_01m3nzgtnaeb1rr5pmhv19bc47",
+              "result": {
+                "checks": [
+                  {
+                    "detail": "14 on 2026-12-31 — U16 is 12–15",
+                    "key": "age",
+                    "label": "Age",
+                    "state": "pass"
+                  },
+                  {
+                    "detail": "Proof of identity missing · Medical form missing",
+                    "key": "documents",
+                    "label": "Documents",
+                    "state": "fail"
+                  },
+                  {
+                    "detail": "Not recorded yet",
+                    "key": "medical",
+                    "label": "Medical clearance",
+                    "state": "warn"
+                  }
+                ],
+                "requirements": [
+                  {
+                    "documentId": null,
+                    "id": "identity",
+                    "label": "Proof of identity",
+                    "state": "missing"
+                  },
+                  {
+                    "documentId": null,
+                    "id": "medical",
+                    "label": "Medical form",
+                    "state": "missing"
+                  }
+                ],
+                "status": "ineligible"
+              },
+              "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
+              "seasonName": "2026/27",
+              "team": {
+                "ageGroup": "U16",
+                "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+                "level": "advanced",
+                "name": "Advanced Swim Squad",
+                "sportKey": "swimming"
+              }
+            }
+          ],
+          "status": "ineligible"
+        },
+        "attendance": {
+          "rate": null,
+          "recent": []
+        },
+        "guardians": [
+          {
+            "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+            "canPickUp": true,
+            "communication": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "consentLog": {
+              "medical": {
+                "at": "2026-09-29T07:02:01.130Z",
+                "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9"
+              },
+              "photo": {
+                "at": "2026-09-29T07:02:01.130Z",
+                "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9"
+              },
+              "transport": {
+                "at": "2026-09-29T07:02:01.130Z",
+                "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9"
+              }
+            },
+            "consents": {
+              "medical": true,
+              "photo": false,
+              "transport": false
+            },
+            "custodyNote": null,
+            "isPayer": true,
+            "isPrimary": true,
+            "order": 1,
+            "relationship": "mother",
+            "user": {
+              "email": "parent.swim_7@example.com",
+              "firstName": "Rania",
+              "id": "usr_01m3nzgpbpesvteyhmr5350vhg",
+              "lastName": "Al Hashimi",
+              "phone": "+971 51 495 2739"
+            },
+            "userId": "usr_01m3nzgpbpesvteyhmr5350vhg"
+          }
+        ],
+        "athlete": {
+          "dateOfBirth": "2012-07-24",
+          "firstName": "Faris",
+          "gender": "male",
+          "id": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+          "lastName": "Al Hashimi",
+          "medicalNotes": null,
+          "personId": null,
+          "photoUrl": null,
+          "status": "active"
+        },
+        "enrollments": [
+          {
+            "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+            "attributeSetVersion": 1,
+            "attributes": {},
+            "branchName": "Marina Aquatics Centre",
+            "endReason": null,
+            "endedOn": null,
+            "id": "enr_01m3nzgtnaeb1rr5pmhv19bc47",
+            "jerseyNumber": null,
+            "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
+            "seasonName": "2026/27",
+            "sportKey": "swimming",
+            "squadRole": "trialist",
+            "startedOn": "2026-09-29",
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            },
+            "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "transferId": null
+          }
+        ],
+        "lastStatusChange": null,
+        "transfers": [],
+        "age": 14,
+        "membership": null,
+        "consents": {
+          "medical": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": true
+          },
+          "photo": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": false
+          },
+          "transport": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": false
+          }
+        },
+        "can": {
+          "assess": true,
+          "changeStatus": true,
+          "decideTransfers": true,
+          "edit": true,
+          "enroll": true,
+          "manageDocuments": true,
+          "manageGuardians": true,
+          "overrideAge": true,
+          "requestTransfer": true,
+          "verifyDocuments": true
+        },
+        "documents": [],
+        "timeline": [
+          {
+            "detail": "2026/27 · Marina Aquatics Centre",
+            "id": "join:enr_01m3nzgtnaeb1rr5pmhv19bc47",
+            "kind": "joined",
+            "on": "2026-09-29",
+            "title": "Joined Advanced Swim Squad"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/athletes/ath_01m3nzgtn8ee8v90c49e1hbt68/timeline",
+      "status": 200,
+      "body": {
+        "entries": [
+          {
+            "detail": "2026/27 · Marina Aquatics Centre",
+            "id": "join:enr_01m3nzgtnaeb1rr5pmhv19bc47",
+            "kind": "joined",
+            "on": "2026-09-29",
+            "title": "Joined Advanced Swim Squad"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/households",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
+            "children": [
+              {
+                "age": 11,
+                "athleteId": "ath_01m3nzgsf8e77scb6q0czt7xv4",
+                "balance": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": false,
+                  "transport": true
+                },
+                "firstName": "Reem",
+                "name": "Reem Al Hashimi",
+                "status": "active",
+                "teams": "U12 Girls"
+              }
+            ],
+            "consents": {
+              "granted": 2,
+              "status": "partial",
+              "total": 3
+            },
+            "contactPreference": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "guardians": [
+              {
+                "communication": {
+                  "channels": ["push", "email"],
+                  "language": "en"
+                },
+                "email": "parent.u12g_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 52 536 8343",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgsf8e77scb6q0czt7xv4",
+                    "relationship": "father"
+                  }
+                ],
+                "userId": "usr_01m3nzgp7rejdswbyt160ytm8k"
+              }
+            ],
+            "id": "usr_01m3nzgp7rejdswbyt160ytm8k",
+            "name": "Al Hashimi household",
+            "payerUserIds": ["usr_01m3nzgp7rejdswbyt160ytm8k"]
+          },
+          {
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
+            "children": [
+              {
+                "age": 11,
+                "athleteId": "ath_01m3nzgsr0e5yrsbs8vq37pqpg",
+                "balance": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": true,
+                  "transport": true
+                },
+                "firstName": "Maya",
+                "name": "Maya Al Hashimi",
+                "status": "active",
+                "teams": "U12 Girls"
+              }
+            ],
+            "consents": {
+              "granted": 3,
+              "status": "complete",
+              "total": 3
+            },
+            "contactPreference": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "guardians": [
+              {
+                "communication": {
+                  "channels": ["push", "email"],
+                  "language": "en"
+                },
+                "email": "parent.u12g_9@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sami Al Hashimi",
+                "phone": "+971 53 851 6461",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgsr0e5yrsbs8vq37pqpg",
+                    "relationship": "father"
+                  }
+                ],
+                "userId": "usr_01m3nzgp88ec384pewh87a6yv9"
+              }
+            ],
+            "id": "usr_01m3nzgp88ec384pewh87a6yv9",
+            "name": "Al Hashimi household",
+            "payerUserIds": ["usr_01m3nzgp88ec384pewh87a6yv9"]
+          },
+          {
+            "balance": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "branchScopeIds": ["scp_01m3nzgpfde2c95qfwc4amd79z"],
+            "branches": ["Marina Aquatics Centre"],
+            "children": [
+              {
+                "age": 14,
+                "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+                "balance": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": false,
+                  "transport": false
+                },
+                "firstName": "Faris",
+                "name": "Faris Al Hashimi",
+                "status": "active",
+                "teams": "Advanced Swim Squad"
+              }
+            ],
+            "consents": {
+              "granted": 1,
+              "status": "partial",
+              "total": 3
+            },
+            "contactPreference": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "guardians": [
+              {
+                "communication": {
+                  "channels": ["push", "email"],
+                  "language": "en"
+                },
+                "email": "parent.swim_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Rania Al Hashimi",
+                "phone": "+971 51 495 2739",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+                    "relationship": "mother"
+                  }
+                ],
+                "userId": "usr_01m3nzgpbpesvteyhmr5350vhg"
+              }
+            ],
+            "id": "usr_01m3nzgpbpesvteyhmr5350vhg",
+            "name": "Al Hashimi household",
+            "payerUserIds": ["usr_01m3nzgpbpesvteyhmr5350vhg"]
+          },
+          {
+            "balance": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
+            "children": [
+              {
+                "age": 11,
+                "athleteId": "ath_01m3nzgtpge5xtewdt5k161ctv",
+                "balance": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": true,
+                  "transport": false
+                },
+                "firstName": "Karim",
+                "name": "Karim Al Hashimi",
+                "status": "active",
+                "teams": "Junior Tennis Group"
+              }
+            ],
+            "consents": {
+              "granted": 2,
+              "status": "partial",
+              "total": 3
+            },
+            "contactPreference": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "guardians": [
+              {
+                "communication": {
+                  "channels": ["push", "email"],
+                  "language": "en"
+                },
+                "email": "parent.tennis_1@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Mona Al Hashimi",
+                "phone": "+971 55 463 5385",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgtpge5xtewdt5k161ctv",
+                    "relationship": "father"
+                  }
+                ],
+                "userId": "usr_01m3nzgpbze7c8nsqv5x45fme2"
+              }
+            ],
+            "id": "usr_01m3nzgpbze7c8nsqv5x45fme2",
+            "name": "Al Hashimi household",
+            "payerUserIds": ["usr_01m3nzgpbze7c8nsqv5x45fme2"]
+          },
+          {
+            "balance": {
+              "amountMinor": 225000,
+              "currency": "AED"
+            },
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9", "scp_01m3nzgpfde2c95qfwc4amd79z"],
+            "branches": ["Downtown Sports Park", "Marina Aquatics Centre"],
+            "children": [
+              {
+                "age": 12,
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "balance": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": false,
+                  "transport": false
+                },
+                "firstName": "Layla",
+                "name": "Layla Al Mansoori",
+                "status": "active",
+                "teams": "Advanced Swim Squad"
+              },
+              {
+                "age": 9,
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "balance": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                },
+                "consents": {
+                  "medical": true,
+                  "photo": true,
+                  "transport": true
+                },
+                "firstName": "Adam",
+                "name": "Adam Al Mansoori",
+                "status": "active",
+                "teams": "U10 Boys"
+              }
+            ],
+            "consents": {
+              "granted": 4,
+              "status": "partial",
+              "total": 6
+            },
+            "contactPreference": {
+              "channels": ["push", "email"],
+              "language": "en"
+            },
+            "guardians": [
+              {
+                "communication": {
+                  "channels": ["push", "email"],
+                  "language": "en"
+                },
+                "email": "sara@elite.academy",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sara Al Mansoori",
+                "phone": "+971 50 123 4567",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                    "relationship": "mother"
+                  },
+                  {
+                    "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                    "relationship": "mother"
+                  }
+                ],
+                "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+              },
+              {
+                "communication": {
+                  "channels": ["whatsapp", "email"],
+                  "language": "ar"
+                },
+                "email": "khalid@elite.academy",
+                "isPayer": true,
+                "isPrimary": false,
+                "name": "Khalid Al Mansoori",
+                "phone": "+971 50 765 4321",
+                "relationships": [
+                  {
+                    "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                    "relationship": "father"
+                  },
+                  {
+                    "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                    "relationship": "father"
+                  }
+                ],
+                "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+              }
+            ],
+            "id": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "name": "Al Mansoori household",
+            "payerUserIds": ["usr_01m3nzgnz6etpvvs8s7facnvae", "usr_01m3nzgp0herks2mwchmwr56my"]
+          }
+        ],
+        "nextCursor": "usr_01m3nzgnz6etpvvs8s7facnvae",
+        "total": 40
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/transfers",
+      "status": 200,
+      "body": {
+        "transfers": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/plans",
+      "status": 200,
+      "body": {
+        "plans": [
+          {
+            "active": true,
+            "cadence": "monthly",
+            "description": "2 sessions a week + weekend fixtures",
+            "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+            "name": "Football · Monthly",
+            "price": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "teamId": null
+          },
+          {
+            "active": true,
+            "cadence": "termly",
+            "description": "3 pool sessions a week, galas included",
+            "id": "pln_01m3nzgpv6ee4sgwh822nqs6gh",
+            "name": "Swim Squad · Termly",
+            "price": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "teamId": null
+          },
+          {
+            "active": true,
+            "cadence": "monthly",
+            "description": "2 group sessions a week",
+            "id": "pln_01m3nzgpwee0abpjhh56x45hge",
+            "name": "Tennis · Monthly",
+            "price": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "teamId": null
+          }
+        ]
+      }
+    }
+  ]
+}

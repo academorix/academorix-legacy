@@ -1,0 +1,66 @@
+import type { Id, Region, ScopeNode } from "@academorix/domain";
+
+/*
+ * Regions — the scope tree's optional "region" level (`platform/tenancy` scope types):
+ * academy / organization → region → branch. A region is a scope node, so grants, filters and
+ * reports can target it; its branches keep their own commercial region (currency, tax,
+ * locale, time zone), which the board shows read-only.
+ *
+ * Writes go through the tenancy scope-node contract (`saveScopeNode`: create, rename, move a
+ * branch under a region) plus `archiveRegion` here. Owners and admins only (`structure.edit`);
+ * everyone else with the workspace reads. Coaches never open /regions.
+ */
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export interface RegionBranch {
+  scopeId: Id<"scope">;
+  name: string;
+  city: string | null;
+  /** The branch's commercial region (currency / tax) — null when none is set. */
+  billing: Pick<Region, "id" | "name" | "currency" | "taxBps" | "timezone"> | null;
+  teamCount: number;
+}
+
+export interface RegionRow {
+  node: ScopeNode;
+  /** The parent's name ("Elite Sports Academy" / "Elite Sport"). */
+  parentName: string;
+  branchCount: number;
+  branches: readonly RegionBranch[];
+  /** Distinct currencies across its branches ("AED"), for the list. */
+  currencies: readonly string[];
+}
+
+export interface RegionsBoard {
+  /** The tenant's label for the level ("Region" / "Territory"). */
+  label: string;
+  pluralLabel: string;
+  /** False until the tenant turns the level on (Settings › Structure, or here). */
+  levelEnabled: boolean;
+  /** Where a new region may sit (academy / organizations), for the create flow. */
+  parents: readonly { id: Id<"scope">; name: string; type: string }[];
+  /** Active and archived region nodes; archived ones keep their history. */
+  regions: readonly RegionRow[];
+  /** Branches not under any region. */
+  unassigned: readonly RegionBranch[];
+  /** `structure.edit` (owners / admins). */
+  canManage: boolean;
+}
+
+export interface RegionsApi {
+  /** `GET /tenancy/regions` — the region level with branch counts (workspace roles). */
+  adminRegions(): Promise<RegionsBoard>;
+  /** Create (no `id`) or rename a region node. */
+  saveRegion(
+    input: Idempotent & { id?: Id<"scope">; name: string; parentId: Id<"scope"> },
+  ): Promise<ScopeNode>;
+  /** Move a branch under a region, or back out of it (`regionId: null` → the region's parent). */
+  moveBranchToRegion(
+    input: Idempotent & { branchId: Id<"scope">; regionId: Id<"scope"> | null },
+  ): Promise<RegionsBoard>;
+  /** `failed_precondition` while it still holds active branches. History is kept. */
+  archiveRegion(input: Idempotent & { regionId: Id<"scope"> }): Promise<ScopeNode>;
+}

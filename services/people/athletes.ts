@@ -16,7 +16,6 @@ import {
   fromPublicId,
   newPublicId,
   pageLimit,
-  withScope,
   withTenant,
 } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -25,7 +24,14 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { loadViewer, visibleAthlete, type Caller } from "./access";
+import {
+  athleteReach,
+  coachesOneOf,
+  loadViewer,
+  visibleAthlete,
+  visibleAthletes,
+  type Caller,
+} from "./access";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -120,7 +126,7 @@ export const listAthletes = api(
   async (req: AthleteListRequest): Promise<AdminAthletePageWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "athletes.view", null);
+      const reach = athleteReach(a);
       if (
         req.limit !== undefined &&
         (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > 100)
@@ -129,19 +135,18 @@ export const listAthletes = api(
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
       const orm = await getOrm();
-      return withScope(orm, a, async (em) => {
+      return withTenant(orm, a, async (em) => {
         const status = req.status ?? "not_archived";
         const where: Record<string, unknown> = {};
         if (status === "not_archived") where.status = { $ne: "archived" };
         else if (status !== "all") where.status = status;
-        const athletes = await em.find(AthleteRow, where);
+        const athletes = await visibleAthletes(em, a, reach, where);
         const b = await loadBundle(
           em,
           athletes.map((x) => x.id),
         );
         const needle = req.q?.trim().toLowerCase();
         const rows = athletes
-          .filter((x) => can(a, "athletes.view", x.scopePath))
           .map((x) => adminRow(b, x.id))
           .filter((r) => !req.teamId || r.teams.some((t) => t.id === req.teamId))
           .filter((r) => !req.membership || r.membershipStatus === req.membership)
@@ -195,12 +200,14 @@ export const getAthlete = api(
   async ({ id }: { id: string }): Promise<AdminAthleteDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requirePermission(a, "athletes.view", null);
+      const reach = athleteReach(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
-        const { athlete, kind } = await visibleAthlete(em, v, id);
-        if (kind !== "staff") throw APIError.notFound("athlete not found");
+        const { athlete, kind, placements } = await visibleAthlete(em, v, id);
+        // The console page: staff at the athlete's node, or a coach of one of its teams.
+        if (kind !== "staff" && !coachesOneOf(reach, placements))
+          throw APIError.notFound("athlete not found");
         const b = await loadBundle(em, [athlete.id], { history: true });
         const last = b.statusChanges.at(-1);
         const openTransfer = b.transfers.some((t) =>

@@ -1,6 +1,11 @@
-import type { AcademorixClient } from "../client";
-import type { TenancySnapshot } from "../tenancy";
+import type { Me } from "@academorix/domain";
+
+import type { AcademorixClient, AdminAthleteQuery, AthleteDetail, EventDetail } from "../client";
+import { ApiError } from "../errors";
 import type Client from "../generated/encore-client";
+import { newIdempotencyKey } from "../idempotency";
+import type { TenancySnapshot } from "../tenancy";
+import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -52,11 +57,23 @@ type Writable<T> = T extends string | number | boolean | null | undefined
 const orUndefined = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
 
 /**
- * Services whose contract reads AND writes are all mapped, so they are coherent over http.
+ * Services whose contract reads AND writes are mapped, so they are coherent over http.
  * The rest are mapped (`ready` in the coverage report) but stay on the fixture until their
  * read models land: pass `services: "all"` (or a list) to try them.
+ *
+ * people / scheduling / attendance joined on 2026-09-29 (the most-used flows: athletes,
+ * households, CRM reads, sessions, RSVPs, registers). Still on the fixture inside them:
+ * `family` (needs commerce memberships with plans), `myTeams` / `team` (need a team read with
+ * the full `Team`), `submitPublicRegistration` (tenant in the path) — see TASKS.md.
  */
-export const DEFAULT_HTTP_SERVICES: readonly string[] = ["tenancy", "identity", "audit"];
+export const DEFAULT_HTTP_SERVICES: readonly string[] = [
+  "tenancy",
+  "identity",
+  "audit",
+  "people",
+  "scheduling",
+  "attendance",
+];
 
 export const HTTP_ROUTES: HttpRoutes = {
   // --- tenancy (services/tenancy) + identity.switchTenant --------------------------------
@@ -449,11 +466,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/offers/:offerId/extend",
     impl: (c) => (i) => wire(c.enc.people.extendOffer(i.offerId, w(i))),
   },
-  family: {
-    service: "people",
-    endpoint: "GET /people/family",
-    impl: (c) => () => wire(c.enc.people.family()),
-  },
   familyEnrollment: {
     service: "people",
     endpoint: "GET /people/family/enrollment",
@@ -624,4 +636,363 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/offers/:offerId/withdraw",
     impl: (c) => (i) => wire(c.enc.people.withdrawOffer(i.offerId, w(i))),
   },
+
+  // --- the most-used flows: session, athletes, households, schedule, attendance -------------
+  // (agent-be-http, 2026-09-29). `contract.test.ts` runs each against the fixture and pins the
+  // response shape; `routes.fit.ts` → `ROUTE_SERVES` pins the wire at typecheck.
+
+  me: {
+    service: "identity",
+    endpoint: "GET /identity/me",
+    impl: (c) => async () => {
+      let m = await c.enc.identity.me();
+      // A fresh session has no academy yet: enter the first membership, as the fixture's
+      // sign-in does (the console / mobile switchers change it later).
+      if (!m.activeTenantId && m.memberships.length) {
+        const s = await wire<TenancySnapshot>(
+          c.enc.identity.switchTenant({
+            idempotencyKey: newIdempotencyKey(),
+            tenantId: m.memberships[0]!.tenant.id,
+          }),
+        );
+        c.tenancyChanged(s);
+        m = await c.enc.identity.me();
+      }
+      if (!m.activeTenantId)
+        throw new ApiError("permission_denied", "This account isn't a member of any academy");
+      return wire<Me>(m);
+    },
+  },
+
+  adminAthletePage: {
+    service: "people",
+    endpoint: "GET /people/athletes",
+    impl:
+      (c) =>
+      (q = {}) =>
+        wire(c.enc.people.listAthletes({ ...athleteQuery(q), limit: clampLimit(q.limit) })),
+  },
+  adminAthletes: {
+    service: "people",
+    endpoint: "GET /people/athletes (every page)",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire(
+          await collectAll((cursor) =>
+            c.enc.people.listAthletes({ ...athleteQuery(q), cursor, limit: MAX_PAGE_SIZE }),
+          ),
+        ),
+  },
+  adminAthlete: {
+    service: "people",
+    endpoint: "GET /people/athletes/:id",
+    impl: (c) => (id) => wire(c.enc.people.getAthlete(id)),
+  },
+  athleteTimeline: {
+    service: "people",
+    endpoint: "GET /people/athletes/:id/timeline",
+    impl: (c) => async (id) => wire((await c.enc.people.athleteTimeline(id)).entries),
+  },
+  athlete: {
+    service: "people",
+    endpoint: "GET /people/athletes/:id/profile (+ attendance)",
+    impl: (c) => async (id) => {
+      const { viewer, ...profile } = await c.enc.people.athleteProfile(id);
+      const staffish = viewer === "coach" || viewer === "staff";
+      const [rate, recent] = await Promise.all([
+        c.enc.attendance
+          .athleteAttendance(id, {})
+          .then((r) => r.rate)
+          .catch(() => null),
+        recentSessions(
+          c,
+          id,
+          profile.enrollments.map((e) => e.teamId),
+          staffish,
+        ).catch(() => []),
+      ]);
+      return wire<AthleteDetail>({
+        ...profile,
+        attendanceRate: rate,
+        recent,
+        canEditAttributes: viewer === "coach",
+      });
+    },
+  },
+  createAthlete: {
+    service: "people",
+    endpoint: "POST /people/athletes",
+    impl: (c) => (i) => wire(c.enc.people.createAthlete(w(i) as never)),
+  },
+  adminTransfers: {
+    service: "people",
+    endpoint: "GET /people/transfers",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire((await c.enc.people.listTransfers({ ...q })).transfers),
+  },
+  adminEligibilityPreview: {
+    service: "people",
+    endpoint: "POST /people/eligibility-preview",
+    impl: (c) => (q) => wire(c.enc.people.eligibilityPreview(w(q))),
+  },
+  adminTransferPreview: {
+    service: "people",
+    endpoint: "GET /people/transfer-preview",
+    impl: (c) => (q) => wire(c.enc.people.transferPreview({ ...q })),
+  },
+  // Commerce's price list, switched with people: the athlete create flow offers these plans
+  // and sends the chosen id back through `createAthlete` (fixture plan ids would not resolve).
+  adminPlans: {
+    service: "people",
+    endpoint: "GET /commerce/plans",
+    impl: (c) => async () => wire((await c.enc.commerce.membershipPlans()).plans),
+  },
+  adminLeads: {
+    service: "people",
+    endpoint: "GET /people/leads",
+    impl:
+      (c) =>
+      (q = {}) =>
+        wire(c.enc.people.leadBoard({ ...q })),
+  },
+  adminLead: {
+    service: "people",
+    endpoint: "GET /people/leads/:id",
+    impl: (c) => (id) => wire(c.enc.people.getLead(id)),
+  },
+  adminRegistrations: {
+    service: "people",
+    endpoint: "GET /people/registrations",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire((await c.enc.people.listRegistrations({ ...q })).registrations),
+  },
+  adminRegistration: {
+    service: "people",
+    endpoint: "GET /people/registrations/:id",
+    impl: (c) => (id) => wire(c.enc.people.getRegistration(id)),
+  },
+  adminWaitlist: {
+    service: "people",
+    endpoint: "GET /people/waitlist",
+    impl:
+      (c) =>
+      (q = {}) =>
+        wire(c.enc.people.waitlistBoard({ ...q })),
+  },
+  adminOffers: {
+    service: "people",
+    endpoint: "GET /people/offers",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire((await c.enc.people.listOffers({ ...q })).offers),
+  },
+  trialSessions: {
+    service: "people",
+    endpoint: "GET /people/trial-sessions",
+    impl: (c) => async () => wire((await c.enc.people.trialSessions()).sessions),
+  },
+  adminHouseholds: {
+    service: "people",
+    endpoint: "GET /people/households",
+    impl:
+      (c) =>
+      (q = {}) =>
+        wire(
+          c.enc.people.households({
+            ...q,
+            owing: q.owing || undefined,
+            missingConsents: q.missingConsents || undefined,
+            limit: clampLimit(q.limit),
+          }),
+        ),
+  },
+  events: {
+    service: "scheduling",
+    endpoint: "GET /events",
+    impl: (c) => async (q) =>
+      wire(
+        (
+          await c.enc.scheduling.events({
+            from: q.from,
+            to: q.to,
+            view: q.view,
+            ...(q.teamId ? { teamId: q.teamId } : {}),
+            ...(q.athleteId ? { athleteId: q.athleteId } : {}),
+          })
+        ).items,
+      ),
+  },
+  adminEvents: {
+    service: "scheduling",
+    endpoint: "GET /events?view=coach",
+    impl: (c) => async (q) =>
+      wire(
+        (
+          await c.enc.scheduling.events({
+            from: q.from,
+            to: q.to,
+            view: "coach",
+            ...(q.teamId ? { teamId: q.teamId } : {}),
+          })
+        ).items,
+      ),
+  },
+  coachToday: {
+    service: "scheduling",
+    endpoint: "GET /events?view=coach (+ registers)",
+    impl: (c) => async () => {
+      const now = new Date();
+      const start = new Date(now);
+      start.setHours(0, 0, 0, 0);
+      const end = new Date(start.getTime() + DAY_MS);
+      const { items } = await c.enc.scheduling.events({
+        from: new Date(now.getTime() - 7 * DAY_MS).toISOString(),
+        to: new Date(end.getTime() + 7 * DAY_MS).toISOString(),
+        view: "coach",
+      });
+      const at = (s: (typeof items)[number]) => Date.parse(s.event.startsAt);
+      const today = items.filter((s) => at(s) >= start.getTime() && at(s) < end.getTime());
+      const upcoming = items.filter(
+        (s) => at(s) >= end.getTime() && s.event.status === "scheduled",
+      );
+      // Started in the last 7 days and the register isn't submitted yet (attendance owns it).
+      const started = items.filter((s) => s.event.status !== "cancelled" && at(s) <= now.getTime());
+      const due = await Promise.all(
+        started.map(async (s) => {
+          const sheet = await c.enc.attendance.attendance(s.event.id).catch(() => null);
+          return sheet && (sheet.state === "draft" || sheet.state === "rejected") ? s : null;
+        }),
+      );
+      const pendingRsvps = [...today, ...upcoming]
+        .filter((s) => s.event.status === "scheduled")
+        .reduce((n, s) => n + s.rsvp.pending, 0);
+      return wire({
+        today,
+        upcoming,
+        attendanceDue: due.filter((s) => s !== null),
+        pendingRsvps,
+      });
+    },
+  },
+  event: {
+    service: "scheduling",
+    endpoint: "GET /events/:id (+ attendance)",
+    impl: (c) => async (id) => {
+      const d = await c.enc.scheduling.event(id);
+      // The register belongs to attendance; the detail shows it to those who manage the team,
+      // and only once someone has saved it (the fixture's "no sheet yet" is null too).
+      const sheet = d.canManage ? await c.enc.attendance.attendance(id).catch(() => null) : null;
+      return wire<EventDetail>({ ...d, attendance: sheet && sheet.version > 0 ? sheet : null });
+    },
+  },
+  respondRsvp: {
+    service: "scheduling",
+    endpoint: "POST /events/:id/rsvp",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.scheduling.respondRsvp(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          athleteId: i.athleteId,
+          status: i.status,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+  cancelEvent: {
+    service: "scheduling",
+    endpoint: "POST /schedule/cancel (+ GET /events/:id)",
+    impl: (c) => async (i) => {
+      await c.enc.scheduling.cancelSession({
+        idempotencyKey: i.idempotencyKey,
+        eventId: i.eventId,
+        scope: "this",
+        reason: i.reason,
+      });
+      return wire((await c.enc.scheduling.event(i.eventId)).event);
+    },
+  },
+  scheduleBoard: {
+    service: "scheduling",
+    endpoint: "GET /schedule/board",
+    impl: (c) => (q) => wire(c.enc.scheduling.scheduleBoard({ ...q })),
+  },
+
+  attendance: {
+    service: "attendance",
+    endpoint: "GET /attendance/:eventId",
+    impl: (c) => (eventId) => wire(c.enc.attendance.attendance(eventId)),
+  },
+  saveAttendance: {
+    service: "attendance",
+    endpoint: "POST /attendance/:eventId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.attendance.saveAttendance(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          marks: w(i.marks),
+          version: i.version,
+          submit: i.submit,
+        }),
+      ),
+  },
 };
+
+const DAY_MS = 86_400_000;
+
+/** The console list filters, as the endpoint's query (the cursor / limit are the caller's). */
+function athleteQuery(q: AdminAthleteQuery) {
+  return {
+    ...(q.q ? { q: q.q } : {}),
+    ...(q.teamId ? { teamId: q.teamId } : {}),
+    ...(q.membership ? { membership: q.membership } : {}),
+    ...(q.status ? { status: q.status } : {}),
+    ...(q.sportKey ? { sportKey: q.sportKey } : {}),
+    ...(q.branchScopeId ? { branchScopeId: q.branchScopeId } : {}),
+    ...(q.eligibility ? { eligibility: q.eligibility } : {}),
+    ...(q.documentAlert ? { documentAlert: q.documentAlert } : {}),
+    ...(q.cursor ? { cursor: q.cursor } : {}),
+  };
+}
+
+/**
+ * The athlete screen's "recent" list: the last 8 finished sessions of the athlete's teams
+ * (60 days), each with the athlete's mark when the caller may read the register.
+ */
+async function recentSessions(
+  c: RouteContext,
+  athleteId: string,
+  teamIds: readonly string[],
+  staff: boolean,
+): Promise<AthleteDetail["recent"]> {
+  const now = Date.now();
+  const range = {
+    from: new Date(now - 60 * DAY_MS).toISOString(),
+    to: new Date(now).toISOString(),
+  };
+  const lists = staff
+    ? await Promise.all(
+        [...new Set(teamIds)].map((teamId) =>
+          c.enc.scheduling.events({ ...range, teamId, view: "coach" }).then((r) => r.items),
+        ),
+      )
+    : [(await c.enc.scheduling.events({ ...range, athleteId, view: "family" })).items];
+  const past = lists
+    .flat()
+    .filter((s) => s.event.status !== "cancelled" && Date.parse(s.event.endsAt) < now)
+    .sort((a, b) => b.event.startsAt.localeCompare(a.event.startsAt))
+    .slice(0, 8);
+  return Promise.all(
+    past.map(async (s) => {
+      const sheet = staff ? await c.enc.attendance.attendance(s.event.id).catch(() => null) : null;
+      const mark =
+        sheet && sheet.version > 0 ? sheet.marks.find((m) => m.athleteId === athleteId) : undefined;
+      return wire<AthleteDetail["recent"][number]>({ ...s, attendance: mark?.status ?? null });
+    }),
+  );
+}

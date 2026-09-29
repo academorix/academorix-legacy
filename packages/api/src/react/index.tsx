@@ -13,6 +13,7 @@ import type {
   EligibilityPreviewQuery,
   EventQuery,
 } from "../client";
+import type { AdminHouseholdQuery } from "../households";
 import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
 
@@ -49,6 +50,8 @@ export const queryKeys = {
   // M2 — every athlete read sits under "admin" or "athlete" so athlete writes refresh them all.
   adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
   adminAthlete: (id: string) => ["admin", "athlete", id] as const,
+  /** Under "admin": every athlete / guardian write that invalidates "admin" refreshes it. */
+  adminHouseholds: (q?: AdminHouseholdQuery) => ["admin", "households", q ?? {}] as const,
   athleteTimeline: (id: string) => ["athlete", id, "timeline"] as const,
   adminTransfers: (q?: { status?: string; athleteId?: string }) =>
     ["admin", "transfers", q ?? {}] as const,
@@ -272,6 +275,15 @@ export const useAdminAthletePage = (q?: AdminAthleteQuery) => {
     placeholderData: keepPreviousData,
   });
 };
+/** Families: households with guardians, children, payers, balance, contact and consents. */
+export const useAdminHouseholds = (q?: AdminHouseholdQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: queryKeys.adminHouseholds(q),
+    queryFn: () => api.adminHouseholds(q),
+    placeholderData: keepPreviousData,
+  });
+};
 export const useAdminAthlete = (id: Id<"athlete"> | null) => {
   const api = useApi();
   return useQuery({
@@ -405,3 +417,10 @@ export * from "./messaging";
 export * from "./documents";
 export * from "./medical";
 export * from "./player-card";
+// --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
+export * from "./regions";
+export * from "./rosters";
+export * from "./trials";
+export * from "./private-sessions";
+export * from "./registers";
+export * from "./memberships";

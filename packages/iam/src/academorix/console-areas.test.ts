@@ -16,6 +16,10 @@ const COACH_ALLOWED = [
   "/attendance/registers",
   "/teams",
   "/teams/rosters",
+  "/teams/rosters/tea_u12g",
+  "/teams/trials",
+  "/teams/trials/tcd_001",
+  "/schedule/private-sessions",
   "/athletes",
   "/athletes/ath_adam",
   "/development/performance",
@@ -32,6 +36,15 @@ const COACH_ALLOWED = [
 ];
 
 const COACH_DENIED = [
+  // workspace-only console pages
+  "/regions",
+  "/regions/new",
+  "/finance/memberships",
+  "/finance/memberships/mem_1",
+  "/schedule/private-sessions/new",
+  "/teams/trials/invite",
+  "/teams/trials/sessions/new",
+  "/teams/rosters/add",
   // finance, billing, payroll
   "/finance",
   "/finance/overview",

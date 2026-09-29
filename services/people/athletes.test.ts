@@ -219,8 +219,10 @@ describe("authorization per role", () => {
     const guardian = W.guardianAuth(r.guardians[0]!.userId);
     for (const who of [W.coach, guardian]) {
       expect(await code(create({}, who))).toBe("permission_denied");
+      // The coach console opens the athletes on the coach's own teams (U10 here); a guardian
+      // has no console at all (coach-scope.test.ts covers the other teams: not_found).
       expect(await code(people.getAthlete({ id: r.athlete.id }, { authData: who }))).toBe(
-        "permission_denied",
+        who === W.coach ? "ok" : "permission_denied",
       );
       expect(
         await code(

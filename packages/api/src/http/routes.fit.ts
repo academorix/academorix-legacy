@@ -119,7 +119,6 @@ export const ROUTE_FITS = {
   decideTransfer: fits<Fits<Out<"decideTransfer">, Wire<"people", "decideTransfer">>>(true),
   endEnrollment: fits<Fits<Out<"endEnrollment">, Wire<"people", "endEnrollment">>>(true),
   extendOffer: fits<Fits<Out<"extendOffer">, Wire<"people", "extendOffer">>>(true),
-  family: fits<Fits<Out<"family">, Wire<"people", "family">>>(true),
   familyEnrollment: fits<Fits<Out<"familyEnrollment">, Wire<"people", "familyEnrollment">>>(true),
   logLeadActivity: fits<Fits<Out<"logLeadActivity">, Wire<"people", "logLeadActivity">>>(true),
   messageLeads: fits<Fits<Out<"messageLeads">, Wire<"people", "messageLeads">>>(true),
@@ -165,4 +164,104 @@ export const ROUTE_FITS = {
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
   withdrawOffer: fits<Fits<Out<"withdrawOffer">, Wire<"people", "withdrawOffer">>>(true),
+} as const;
+
+/*
+ * The other direction, for the core-flow routes (session, athletes, households, schedule,
+ * attendance): the route casts the WIRE to the contract, so what must hold is "the wire has
+ * every contract field, with a value the contract (branded ids / literal unions widened to
+ * string) accepts". Extra wire fields (`version`, `canTake`, …) are fine. `Fits` above only
+ * proves the reverse (a wire missing a field still passes it). Composed routes check the
+ * composition they build (e.g. `event` = scheduling's detail + attendance's register).
+ */
+type ConsentKey = "photo" | "medical" | "transport";
+/** Records keyed by every consent kind travel as `Record<string, …>` (all kinds always present). */
+type Widen<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : T extends null | undefined
+        ? T
+        : T extends readonly (infer U)[]
+          ? readonly Widen<U>[]
+          : T extends object
+            ? [keyof T] extends [ConsentKey]
+              ? Record<string, Widen<T[keyof T]>>
+              : { [K in keyof T]: Widen<T[K]> }
+            : T;
+type Serves<W, C> = [W] extends [Widen<C>] ? true : false;
+type EventSummaryWire = Wire<"scheduling", "events">["items"][number];
+type SheetWire = Wire<"attendance", "attendance">;
+
+export const ROUTE_SERVES = {
+  // `activeTenantId` is null on a fresh session — the route enters the first academy first.
+  me: fits<
+    Serves<Omit<Wire<"identity", "me">, "activeTenantId"> & { activeTenantId: string }, Out<"me">>
+  >(true),
+  adminAthletePage: fits<Serves<Wire<"people", "listAthletes">, Out<"adminAthletePage">>>(true),
+  adminAthletes: fits<Serves<Wire<"people", "listAthletes">["items"], Out<"adminAthletes">>>(true),
+  adminAthlete: fits<Serves<Wire<"people", "getAthlete">, Out<"adminAthlete">>>(true),
+  athleteTimeline:
+    fits<Serves<Wire<"people", "athleteTimeline">["entries"], Out<"athleteTimeline">>>(true),
+  athlete: fits<
+    Serves<
+      Omit<Wire<"people", "athleteProfile">, "viewer"> & {
+        attendanceRate: number | null;
+        recent: (EventSummaryWire & { attendance: SheetWire["marks"][number]["status"] | null })[];
+        canEditAttributes: boolean;
+      },
+      Out<"athlete">
+    >
+  >(true),
+  adminHouseholds: fits<Serves<Wire<"people", "households">, Out<"adminHouseholds">>>(true),
+  createAthlete: fits<Serves<Wire<"people", "createAthlete">, Out<"createAthlete">>>(true),
+  adminTransfers:
+    fits<Serves<Wire<"people", "listTransfers">["transfers"], Out<"adminTransfers">>>(true),
+  adminEligibilityPreview:
+    fits<Serves<Wire<"people", "eligibilityPreview">, Out<"adminEligibilityPreview">>>(true),
+  adminTransferPreview:
+    fits<Serves<Wire<"people", "transferPreview">, Out<"adminTransferPreview">>>(true),
+  adminPlans: fits<Serves<Wire<"commerce", "membershipPlans">["plans"], Out<"adminPlans">>>(true),
+  adminLeads: fits<Serves<Wire<"people", "leadBoard">, Out<"adminLeads">>>(true),
+  adminLead: fits<Serves<Wire<"people", "getLead">, Out<"adminLead">>>(true),
+  adminRegistrations:
+    fits<Serves<Wire<"people", "listRegistrations">["registrations"], Out<"adminRegistrations">>>(
+      true,
+    ),
+  adminRegistration:
+    fits<Serves<Wire<"people", "getRegistration">, Out<"adminRegistration">>>(true),
+  adminWaitlist: fits<Serves<Wire<"people", "waitlistBoard">, Out<"adminWaitlist">>>(true),
+  adminOffers: fits<Serves<Wire<"people", "listOffers">["offers"], Out<"adminOffers">>>(true),
+  trialSessions:
+    fits<Serves<Wire<"people", "trialSessions">["sessions"], Out<"trialSessions">>>(true),
+  events: fits<Serves<EventSummaryWire[], Out<"events">>>(true),
+  coachToday: fits<
+    Serves<
+      {
+        today: EventSummaryWire[];
+        upcoming: EventSummaryWire[];
+        attendanceDue: EventSummaryWire[];
+        pendingRsvps: number;
+      },
+      Out<"coachToday">
+    >
+  >(true),
+  adminEvents: fits<Serves<EventSummaryWire[], Out<"adminEvents">>>(true),
+  event:
+    fits<Serves<Wire<"scheduling", "event"> & { attendance: SheetWire | null }, Out<"event">>>(
+      true,
+    ),
+  respondRsvp: fits<Serves<Wire<"scheduling", "respondRsvp">, Out<"respondRsvp">>>(true),
+  cancelEvent: fits<Serves<Wire<"scheduling", "event">["event"], Out<"cancelEvent">>>(true),
+  scheduleBoard: fits<Serves<Wire<"scheduling", "scheduleBoard">, Out<"scheduleBoard">>>(true),
+  attendance: fits<Serves<SheetWire, Out<"attendance">>>(true),
+  saveAttendance: fits<Serves<Wire<"attendance", "saveAttendance">, Out<"saveAttendance">>>(true),
+  scopeSettings:
+    fits<Serves<Wire<"tenancy", "scopeSettings">["values"], Out<"scopeSettings">>>(true),
+  saveScopeSettings:
+    fits<Serves<Wire<"tenancy", "saveScopeSettings">["values"], Out<"saveScopeSettings">>>(true),
+  renameAccount: fits<Serves<Wire<"tenancy", "renameAccount">, Out<"renameAccount">>>(true),
+  switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
 } as const;

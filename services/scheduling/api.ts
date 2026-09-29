@@ -2,6 +2,7 @@ import {
   canTransitionRsvp,
   detectConflicts,
   freeWindows,
+  isWithin,
   mergeBusy,
   resourcesOverlap,
   validateBreak,
@@ -11,15 +12,15 @@ import {
   type RsvpStatus,
 } from "@academorix/domain";
 import { newPublicId, withScope, withTenant } from "@academorix/db";
-import { resolvePermissions } from "@academorix/iam";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
-import { can, requirePermission, tenantCaller, toIamGrants } from "../lib/authz";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { allowedOn, coversPath } from "../lib/relations";
+import { staffReadScope, type StaffReadScope } from "../lib/coach-scope";
+import { allowedOn } from "../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -32,6 +33,7 @@ import {
   SeriesRow,
   TeamRow,
   type Event,
+  type Team,
 } from "./entities";
 import type { SessionChangedV1 } from "./events";
 import { publishSessionChanges } from "./publish";
@@ -50,6 +52,7 @@ import {
   seriesOf,
   seriesRef,
   slotOf,
+  teamCoaches,
   teamRef,
   venueLabel,
   type CallerLinks,
@@ -93,8 +96,73 @@ function parseScope(s: string | undefined): EditScope {
 }
 
 /** Console staff see sessions under their grants; families / athletes see their own teams'. */
-function isStaffView(a: AuthData): boolean {
-  return resolvePermissions(toIamGrants(a), null).mayHave("teams.view");
+/**
+ * Where the caller's staff session reads reach: teams under a grant with `teams.view`
+ * (unconditional) plus the team nodes they hold a coach grant on — never every granted path
+ * (a coach who is also a parent holds a tenant-wide guardian grant). Narrowed by X-Scope-Path.
+ */
+function sessionReach(a: AuthData): StaffReadScope {
+  return staffReadScope(a, "teams.view");
+}
+
+/** Staff on this session's team: under the (un-narrowed) staff reach. */
+function staffOn(a: AuthData, scopePath: string): boolean {
+  const r = staffReadScope({ ...a, activeScopePath: null }, "teams.view");
+  return r.paths.some((p) => isWithin(scopePath, p));
+}
+
+/** Staff with calendar free/busy in the loaded window. */
+function busyStaff(busy: readonly { staffId: string }[] | undefined): Set<string> {
+  return new Set((busy ?? []).map((b) => b.staffId));
+}
+
+/** The board's coach lanes: every coach of a visible team (names from the team read model). */
+function boardCoaches(
+  teams: readonly Team[],
+  resources: readonly { id: string; kind: string; staffId: string | null }[],
+  syncing: ReadonlySet<string>,
+) {
+  const out = new Map<string, { staffId: string; name: string; sports: Set<string> }>();
+  for (const t of teams)
+    for (const c of t.coaches ?? []) {
+      const prev = out.get(c.staffId);
+      if (prev) prev.sports.add(t.sportKey);
+      else out.set(c.staffId, { staffId: c.staffId, name: c.name, sports: new Set([t.sportKey]) });
+    }
+  return [...out.values()]
+    .sort((x, y) => x.name.localeCompare(y.name))
+    .map((c) => ({
+      staffId: c.staffId,
+      name: c.name,
+      sports: [...c.sports].sort(),
+      resourceId: resources.find((r) => r.staffId === c.staffId)?.id ?? null,
+      syncsFreeBusy: syncing.has(c.staffId),
+    }));
+}
+
+/** Branches of the visible teams, with a location when one of their spaces has one. */
+function boardBranches(
+  teams: readonly Team[],
+  resources: readonly { branchScopeId: string; location?: { lat: number; lng: number } | null }[],
+  only: string | undefined,
+) {
+  const out = new Map<string, { scopeId: string; name: string }>();
+  for (const t of teams)
+    if (t.branchScopeId && !out.has(t.branchScopeId))
+      out.set(t.branchScopeId, { scopeId: t.branchScopeId, name: t.branchName });
+  return [...out.values()]
+    .filter((b) => !only || b.scopeId === only)
+    .sort((x, y) => x.name.localeCompare(y.name))
+    .map((b) => ({
+      ...b,
+      location:
+        resources.find((r) => r.branchScopeId === b.scopeId && r.location)?.location ?? null,
+    }));
+}
+
+/** A ScopeContext whose paths are the staff reach (for withScope). */
+function reachContext(a: AuthData & { tenantID: string }, reach: StaffReadScope) {
+  return { tenantID: a.tenantID, grantedPaths: reach.paths, activeScopePath: null };
 }
 
 const canManageAt = (a: AuthData, path: string) => can(a, "events.manage", path);
@@ -118,7 +186,7 @@ async function eventVisible(
   e: Event,
   childTeams: Set<string>,
 ): Promise<boolean> {
-  if (isStaffView(a)) return coversPath(a, e.scopePath);
+  if (staffOn(a, e.scopePath)) return true;
   return childTeams.has(e.teamId);
 }
 
@@ -161,7 +229,9 @@ export const scheduleBoard = api(
       const eng = await withTenant(orm, a, (em) =>
         loadEngine(em, a.tenantID, new Date(from), new Date(to)),
       );
-      return withScope(orm, a, async (em) => {
+      const reach = sessionReach(a);
+      const inReach = (path: string) => reach.paths.some((p) => isWithin(path, p));
+      return withScope(orm, reachContext(a, reach), async (em) => {
         const where: Record<string, unknown> = {
           startsAt: { $lt: new Date(to) },
           endsAt: { $gt: new Date(from) },
@@ -186,7 +256,12 @@ export const scheduleBoard = api(
         );
         const now = Date.now();
         const teams = [...eng.teams.values()].filter(
-          (t) => t.status === "active" && coversPath(a, t.scopePath),
+          (t) => t.status === "active" && inReach(t.scopePath),
+        );
+        const teamRows = await em.find(
+          TeamRow,
+          { id: { $in: teams.map((t) => t.id) as never[] } },
+          { filters: { scope: false } },
         );
         const busy: FreeBusyBlockWire[] = q.includeBusy
           ? mergeBusy((eng.ctx.busy ?? []) as FreeBusyBlock[])
@@ -239,6 +314,7 @@ export const scheduleBoard = api(
           resources: eng.resources
             .filter((r) => !q.branchScopeId || r.branchScopeId === q.branchScopeId)
             .map(resourceWire),
+          coaches: boardCoaches(teamRows, eng.resources, busyStaff(eng.ctx.busy)),
           teams: teams.map((t) => ({
             id: t.id,
             name: t.name,
@@ -247,6 +323,7 @@ export const scheduleBoard = api(
             rosterSize: eng.rosters[t.id]?.length ?? 0,
             coachStaffIds: [...t.coachStaffIds],
           })),
+          branches: boardBranches(teamRows, eng.resources, q.branchScopeId),
           busy,
           season: eng.calendar.season,
           canManage: can(a, "events.manage", null),
@@ -271,7 +348,7 @@ async function loadForEdit(
   eventId: string,
 ) {
   const e = await em.findOne(EventRow, { id: eventId as never });
-  if (!e || !coversPath(a, e.scopePath)) throw APIError.notFound("session not found");
+  if (!e || !staffOn(a, e.scopePath)) throw APIError.notFound("session not found");
   const team = await em.findOne(TeamRow, { id: e.teamId as never });
   if (!team) throw APIError.notFound("team not found");
   const s = e.seriesId ? await em.findOne(SeriesRow, { id: e.seriesId as never }) : null;
@@ -475,7 +552,7 @@ export const previewSessionDraft = api(
         const team = eng.teams.get(draft.teamId);
         const p = draftPreview(
           draft,
-          team && coversPath(a, team.scopePath) ? team : undefined,
+          team && staffOn(a, team.scopePath) ? team : undefined,
           eng,
           now,
         );
@@ -516,7 +593,7 @@ export const createSessions = api(
             const now = new Date();
             const eng = await draftEngine(em, a.tenantID, now);
             const team = eng.teams.get(req.teamId);
-            if (!team || !coversPath(a, team.scopePath)) throw APIError.notFound("team not found");
+            if (!team || !staffOn(a, team.scopePath)) throw APIError.notFound("team not found");
             requirePermission(a, "events.manage", team.scopePath);
             const p = draftPreview(req, team, eng, now);
             if (p.invalid) throw APIError.invalidArgument(p.invalid);
@@ -605,6 +682,12 @@ interface EventsRequest {
   to: Query<"to">;
   teamId?: Query<"teamId">;
   athleteId?: Query<"athleteId">;
+  /**
+   * The app persona asking (`coach` | `family` | `athlete`). A person who is staff and a parent
+   * sees their children's sessions in the family view and their teams' in the coach view.
+   * Omitted: staff reach when the caller has one, else the family view. Never widens access.
+   */
+  view?: Query<"view">;
 }
 
 /**
@@ -622,9 +705,12 @@ export const events = api(
         throw APIError.invalidArgument("a valid date range is required");
       if (to - from > 93 * DAY) throw APIError.invalidArgument("ask for at most 93 days at a time");
       const orm = await getOrm();
-      const staff = isStaffView(a);
-      const run = staff ? withScope : withTenant;
-      return run(orm, a, async (em) => {
+      const reach = sessionReach(a);
+      const familyView = q.view === "family" || q.view === "athlete";
+      const staff = !familyView && reach.staff.length + reach.coach.length > 0;
+      const read = <T>(fn: (em: Parameters<Parameters<typeof withTenant>[2]>[0]) => Promise<T>) =>
+        staff ? withScope(orm, reachContext(a, reach), fn) : withTenant(orm, a, fn);
+      return read(async (em) => {
         const links = await callerLinks(em, a);
         const mineIds = [...links.childIds, ...(links.athleteId ? [links.athleteId] : [])];
         const byTeam = await teamsOfAthletes(
@@ -678,10 +764,10 @@ async function summarize(
     ? new Map(
         (await em.find(RosterRow, { athleteId: { $in: mineIds as never[] } })).map((r) => [
           r.athleteId as string,
-          r.firstName,
+          { firstName: r.firstName, lastName: r.lastName },
         ]),
       )
-    : new Map<string, string>();
+    : new Map<string, { firstName: string; lastName: string }>();
   const eng = staff
     ? await loadEngine(em, a.tenantID, rows[0]!.startsAt, rows.at(-1)!.endsAt)
     : null;
@@ -691,14 +777,21 @@ async function summarize(
     const ref = seriesRef(s, e.occurrenceKey);
     return {
       event: eventWire(e),
-      team: t ? teamRef(t) : { id: e.teamId, name: "", sportKey: e.sportKey, ageGroup: null },
+      team: t
+        ? teamRef(t)
+        : { id: e.teamId, name: "", sportKey: e.sportKey, ageGroup: "", level: "" },
       branchName: t?.branchName ?? "",
       rsvp: summaries.get(e.id) ?? { confirmed: 0, declined: 0, pending: 0, total: 0 },
       mine: mine
         .filter((r) => r.eventId === e.id)
         .map((r) => ({
           ...rsvpWire(r),
-          athlete: { id: r.athleteId, firstName: names.get(r.athleteId) ?? "" },
+          athlete: {
+            id: r.athleteId,
+            firstName: names.get(r.athleteId)?.firstName ?? "",
+            lastName: names.get(r.athleteId)?.lastName ?? "",
+            photoUrl: null,
+          },
         })),
       recurrence: ref ? { seriesId: ref.id, label: ref.label } : null,
       ...(eng
@@ -725,7 +818,7 @@ export const event = api(
         const byTeam = await teamsOfAthletes(em, mineIds);
         if (!e || !(await eventVisible(a, links, e, new Set(byTeam.keys()))))
           throw APIError.notFound("session not found");
-        const staff = isStaffView(a);
+        const staff = staffOn(a, e.scopePath);
         const [summary] = await summarize(em, a, [e], links, staff);
         const rsvps = await em.find(RsvpRow, {
           eventId: e.id as never,
@@ -754,8 +847,13 @@ export const event = api(
               id: r.athleteId,
               firstName: roster.get(r.athleteId)?.firstName ?? "",
               lastName: staff ? (roster.get(r.athleteId)?.lastName ?? "") : "",
+              photoUrl: null,
             },
           })),
+          coaches: teamCoaches(
+            (await em.findOne(TeamRow, { id: e.teamId as never }, { filters: { scope: false } })) ??
+              undefined,
+          ),
           canManage: manage,
           lastChasedAt: manage ? (e.lastChasedAt?.toISOString() ?? null) : null,
           resourceIds: [...e.resourceIds],
@@ -882,7 +980,7 @@ export const chaseRsvps = api(
           const orm = await getOrm();
           const { e, pending } = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(EventRow, { id: req.id as never });
-            if (!e || !coversPath(a, e.scopePath)) throw APIError.notFound("session not found");
+            if (!e || !staffOn(a, e.scopePath)) throw APIError.notFound("session not found");
             const obj = { type: "event", id: e.id, scopePath: e.scopePath, ownerIds: [e.teamId] };
             if (!allowedOn(a, "rsvp.chase", obj))
               throw APIError.permissionDenied("only this team's coaches can send reminders");

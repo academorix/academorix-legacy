@@ -1,0 +1,112 @@
+import type { Id, Iso, InvoiceStatus, Money, SportKey } from "@academorix/domain";
+
+/*
+ * Private sessions (Schedule › Private sessions) — 1:1 and small-group (≤ 4) bookings with a
+ * coach inside his weekly availability.
+ *
+ * Money: a booking with a price places a commerce order for the payer (the first athlete's
+ * paying guardian), which issues an invoice — the console links to it. Nothing here charges a
+ * card; payment happens in commerce (family app / front desk). Cancelling an unpaid booking
+ * cancels its order (and voids the invoice); a paid one keeps its order for a refund in
+ * commerce.
+ *
+ * Who (decision recorded in `@academorix/iam` console-areas): owners, admins, branch managers
+ * and front desk book and cancel (`facilities.book`). A coach opens the page for his own
+ * bookings and availability only — payment status is hidden from him.
+ */
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export type PrivateBookingId = `pvb_${string}`;
+export type PrivateBookingStatus = "booked" | "completed" | "cancelled";
+/** `free` — nothing to pay; `unpaid` — invoiced, open; `overdue`; `paid`; `void` — cancelled. */
+export type PrivatePaymentStatus = "free" | "unpaid" | "overdue" | "paid" | "void";
+
+/** One weekly availability window, in the branch's local time ("16:00"–"19:00"). */
+export interface AvailabilityWindow {
+  /** 1 = Monday … 7 = Sunday (ISO). */
+  weekday: number;
+  from: string;
+  to: string;
+  branchName: string;
+}
+
+export interface PrivateCoachView {
+  staffId: Id<"staff">;
+  name: string;
+  sports: readonly SportKey[];
+  availability: readonly AvailabilityWindow[];
+  /** Price for a 60-minute 1:1 (small groups add 50% per extra athlete). */
+  hourlyRate: Money;
+  /** Upcoming booked minutes this week. */
+  bookedMinutesThisWeek: number;
+}
+
+export interface PrivateBookingView {
+  id: PrivateBookingId;
+  coach: { staffId: Id<"staff">; name: string };
+  athletes: readonly { id: Id<"athlete">; name: string }[];
+  kind: "one_to_one" | "small_group";
+  startsAt: Iso;
+  endsAt: Iso;
+  venue: string;
+  status: PrivateBookingStatus;
+  price: Money | null;
+  /**
+   * Null for a coach (payment is not his to see). One commerce order + invoice per paying
+   * family (a small group splits the price per athlete); `status` is the worst of them.
+   */
+  payment: {
+    status: PrivatePaymentStatus;
+    invoices: readonly {
+      orderId: string;
+      invoiceId: Id<"invoice"> | null;
+      invoiceNumber: string | null;
+      status: InvoiceStatus | "pending";
+      payerName: string;
+      amount: Money;
+    }[];
+  } | null;
+  note: string | null;
+  cancelReason: string | null;
+  can: { cancel: boolean };
+}
+
+export interface PrivateSessionsBoard {
+  coaches: readonly PrivateCoachView[];
+  bookings: readonly PrivateBookingView[];
+  can: { book: boolean; seePayments: boolean };
+}
+
+export interface PrivateSessionsApi {
+  /** `GET /private-sessions` — coaches with availability and every booking (a coach: his own). */
+  privateSessions(): Promise<PrivateSessionsBoard>;
+  /**
+   * Books 1–4 athletes with a coach, inside his availability and clear of his other bookings.
+   * Places an order + invoice for the payer when priced; never charges.
+   */
+  createPrivateBooking(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      athleteIds: readonly Id<"athlete">[];
+      startsAt: Iso;
+      durationMinutes: number;
+      venue?: string | null;
+      note?: string | null;
+      /** Default: priced from the coach's rate. `false` books a free session. */
+      charge?: boolean;
+    },
+  ): Promise<PrivateBookingView>;
+  cancelPrivateBooking(
+    input: Idempotent & { bookingId: PrivateBookingId; reason: string },
+  ): Promise<PrivateBookingView>;
+}
+
+/** Price for a booking: the hourly rate × hours, +50% per extra athlete. */
+export function privateSessionPrice(rate: Money, minutes: number, athletes: number): Money {
+  const base = Math.round((rate.amountMinor * minutes) / 60);
+  const factor = 1 + 0.5 * Math.max(0, athletes - 1);
+  return { amountMinor: Math.round(base * factor), currency: rate.currency };
+}

@@ -63,8 +63,12 @@ export type HttpAcademorixClient = AcademorixClient & {
   readonly backing: Readonly<Record<string, "http" | "fixture">>;
 };
 
-/** Contract methods every instance handles itself (session plumbing), whatever the map says. */
-const SESSION_METHODS = new Set(["signIn", "signOut", "setToken", "me", "demoAccounts"]);
+/**
+ * Contract methods every instance handles itself (session plumbing), whatever the map says.
+ * `me` is a route (`GET /identity/me`) when identity is switched on; otherwise the fixture
+ * shadow's, with the real tenancy snapshot's tenant and memberships.
+ */
+const SESSION_METHODS = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
 
 export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient {
   const routes = opts.routes ?? HTTP_ROUTES;
@@ -218,16 +222,17 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     await fixture.signOut();
   };
   out["demoAccounts"] = async () => [];
-  out["me"] = async (): Promise<Me> => {
-    await ensureShadow();
-    const me = await fixture.me();
-    if (!snapshot) return me;
-    return {
-      ...me,
-      activeTenantId: snapshot.tenant.id,
-      memberships: snapshot.memberships,
+  if (backing["me"] !== "http")
+    out["me"] = async (): Promise<Me> => {
+      await ensureShadow();
+      const me = await fixture.me();
+      if (!snapshot) return me;
+      return {
+        ...me,
+        activeTenantId: snapshot.tenant.id,
+        memberships: snapshot.memberships,
+      };
     };
-  };
   for (const n of SESSION_METHODS) backing[n] = "fixture";
 
   return Object.assign(out as unknown as AcademorixClient, { backing });

@@ -66,7 +66,10 @@ export const channelLabel = (c: CommunicationChannel) => CHANNELS.find((x) => x.
 export const RELATIONSHIP: Record<Relationship, string> = {
   mother: "Mother",
   father: "Father",
-  guardian: "Guardian",
+  grandparent: "Grandparent",
+  guardian: "Legal guardian",
+  other_relative: "Other relative",
+  carer: "Carer",
   other: "Contact",
 };
 

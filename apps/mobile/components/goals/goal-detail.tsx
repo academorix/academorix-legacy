@@ -1,0 +1,356 @@
+import type { GoalDetail, GoalEventView } from "@academorix/api";
+import { useConfirmMilestone, useDecideGoal } from "@academorix/api/react";
+import { isolate } from "@academorix/i18n";
+import { Button, useToast } from "heroui-native";
+import {
+  CalendarClock,
+  Check,
+  CircleSlash,
+  Flag,
+  Heart,
+  MessageSquareText,
+  PencilLine,
+  Trophy,
+  X,
+  type LucideIcon,
+} from "lucide-react-native";
+import { useState } from "react";
+import { Alert, Text, View } from "react-native";
+
+import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { Card, Section } from "@/components/ui/section";
+import { Title } from "@/components/ui/typography";
+import { Sparkline } from "@/components/viz/sparkline";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+
+import { GoalRing } from "./goal-ring";
+import { GoalChip } from "./goal-row";
+import { CheckInSheet, CheerSheet, ExtendSheet, ReasonSheet } from "./goal-sheets";
+import { isoDay, TYPE_KEY, typeLine } from "./labels";
+
+const EVENT: Record<GoalEventView["kind"], { key: AcademorixMessageKey; icon: LucideIcon }> = {
+  proposed: { key: "mobile.goals.event.proposed", icon: PencilLine },
+  created: { key: "mobile.goals.event.created", icon: Flag },
+  approved: { key: "mobile.goals.event.approved", icon: Check },
+  declined: { key: "mobile.goals.event.declined", icon: X },
+  extended: { key: "mobile.goals.event.extended", icon: CalendarClock },
+  dropped: { key: "mobile.goals.event.dropped", icon: CircleSlash },
+  achieved: { key: "mobile.goals.event.achieved", icon: Trophy },
+  missed: { key: "mobile.goals.event.missed", icon: X },
+};
+
+type Sheet = "checkIn" | "cheer" | "decline" | "drop" | "extend" | null;
+
+/**
+ * One goal, for every persona — the actions come from the server's `can` (athlete: check in;
+ * guardian: cheer; coach: approve / decline, confirm a milestone, extend, drop). Rendered by
+ * the athlete Goals stack (`/athlete/goal/[id]`) and the shared `/goals/[id]` route.
+ * `numbersHidden`: the chart keeps its shape (the bar fraction over time) but no axis, value
+ * or percentage is printed anywhere on the page.
+ */
+export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
+  const { t, format } = useI18n();
+  const [sheet, setSheet] = useState<Sheet>(null);
+  const close = (open: boolean) => (open ? undefined : setSheet(null));
+  const date = (iso: string) => format.date(iso.length === 10 ? isoDay(iso) : iso, "medium");
+  const pending = goal.status === "proposed";
+
+  return (
+    <>
+      <Card className="gap-4">
+        <View className="flex-row items-center gap-4">
+          <GoalRing goal={goal} size={84} />
+          <View className="flex-1 gap-1.5">
+            <Title className="text-2xl leading-7 normal-case">{goal.title}</Title>
+            <Text className="font-body text-sm text-muted">
+              {typeLine(t(TYPE_KEY[goal.type]), goal.targetLabel)}
+            </Text>
+            <GoalChip goal={goal} />
+          </View>
+        </View>
+        {goal.targetSummary ? (
+          <Row label={t("mobile.goals.detail.target")} value={isolate(goal.targetSummary)} />
+        ) : null}
+        <Row label={t("mobile.goals.detail.due")} value={date(goal.dueDate)} />
+        {goal.status === "achieved" && goal.achievedAt ? (
+          <Row label={t("mobile.goals.detail.achieved")} value={date(goal.achievedAt)} />
+        ) : null}
+        <Row
+          label={t(pending ? "mobile.goals.detail.proposedBy" : "mobile.goals.detail.setBy")}
+          value={goal.createdByName}
+        />
+        {goal.description ? (
+          <Text className="font-body text-sm text-foreground">{goal.description}</Text>
+        ) : null}
+        {goal.reason ? (
+          <View className="rounded-sm bg-surface-secondary p-3">
+            <Text className="font-body-semibold text-xs text-muted">
+              {t("mobile.goals.detail.reason")}
+            </Text>
+            <Text className="font-body text-sm text-foreground">{goal.reason}</Text>
+          </View>
+        ) : null}
+        {/* For the athlete / family; the coach deciding sees the Approve button instead. */}
+        {pending && !goal.can.approve ? (
+          <Text className="font-body text-sm text-muted">{t("mobile.goals.detail.waiting")}</Text>
+        ) : null}
+        {goal.numbersHidden ? (
+          <Text className="font-body text-xs text-muted">{t("mobile.goals.detail.hidden")}</Text>
+        ) : null}
+      </Card>
+
+      <Actions goal={goal} onSheet={setSheet} />
+
+      {goal.history.length > 1 ? (
+        <Section title={t("mobile.goals.detail.history")} pictogram="report">
+          <Card className="gap-2">
+            <Sparkline
+              values={goal.history.map((p) => Math.round(p.pct * 100))}
+              height={72}
+              accessibilityLabel={t("mobile.goals.detail.chartA11y", {
+                count: goal.history.length,
+              })}
+            />
+            {/* rtl-physical: a time series — oldest on the left, newest on the right. */}
+            <View className="flex-row justify-between" style={{ direction: "ltr" }}>
+              <Text className="font-body text-xs text-muted">{date(goal.history[0]!.at)}</Text>
+              <Text className="font-body text-xs text-muted">
+                {date(goal.history[goal.history.length - 1]!.at)}
+              </Text>
+            </View>
+          </Card>
+        </Section>
+      ) : null}
+
+      <Section title={t("mobile.goals.detail.checkIns")}>
+        {goal.checkInList.length ? (
+          <View className="overflow-hidden rounded-md border border-border bg-surface">
+            {goal.checkInList.map((c, i) => (
+              <View
+                key={c.id}
+                accessible
+                className={`gap-0.5 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
+              >
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="font-body-semibold text-sm text-foreground">{date(c.date)}</Text>
+                  {c.value !== null && !goal.numbersHidden ? (
+                    <Text className="font-body-semibold text-sm text-foreground">
+                      {isolate(
+                        `${format.number(c.value)}${goal.target.unit ? ` ${goal.target.unit}` : ""}`,
+                      )}
+                    </Text>
+                  ) : null}
+                </View>
+                {c.note ? (
+                  <Text className="font-body text-sm text-foreground">{c.note}</Text>
+                ) : null}
+                <Text className="font-body text-xs text-muted">
+                  {t(
+                    c.byRole === "coach" ? "mobile.goals.detail.byCoach" : "mobile.goals.detail.by",
+                    {
+                      name: c.byName,
+                    },
+                  )}
+                </Text>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text className="px-1 font-body text-sm text-muted">
+            {t("mobile.goals.detail.noCheckIns")}
+          </Text>
+        )}
+      </Section>
+
+      <Section title={t("mobile.goals.detail.cheers")}>
+        {goal.cheerList.length ? (
+          <View className="gap-2">
+            {goal.cheerList.map((c) => (
+              <View
+                key={c.id}
+                accessible
+                className="flex-row gap-3 rounded-md border border-border bg-surface p-3"
+              >
+                <Icon as={Heart} size={18} color="muted" />
+                <View className="flex-1 gap-0.5">
+                  <Text className="font-body text-sm text-foreground">{c.message}</Text>
+                  <Text className="font-body text-xs text-muted">
+                    {c.byName} · {format.relative(c.createdAt)}
+                  </Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Text className="px-1 font-body text-sm text-muted">
+            {t("mobile.goals.detail.noCheers")}
+          </Text>
+        )}
+      </Section>
+
+      {goal.timeline.length ? (
+        <Section title={t("mobile.goals.detail.timeline")}>
+          <View accessibilityRole="list">
+            {goal.timeline.map((e, i) => {
+              const last = i === goal.timeline.length - 1;
+              const spec = EVENT[e.kind];
+              return (
+                <View key={`${e.kind}-${e.at}`} accessible className="flex-row gap-3">
+                  <View className="items-center">
+                    <View className="size-7 items-center justify-center rounded-full border border-border bg-surface">
+                      <Icon as={spec.icon} size={14} color="muted" />
+                    </View>
+                    {!last ? (
+                      <View className="w-px flex-1 bg-border" style={{ minHeight: 16 }} />
+                    ) : null}
+                  </View>
+                  <View className={`flex-1 gap-0.5 ${last ? "" : "pb-4"}`}>
+                    <Text className="font-body-semibold text-sm text-foreground">
+                      {t(spec.key, { name: e.byName })}
+                    </Text>
+                    <Text className="font-body text-xs text-muted">{date(e.at)}</Text>
+                    {e.note ? (
+                      <Text className="font-body text-sm text-foreground">{e.note}</Text>
+                    ) : null}
+                  </View>
+                </View>
+              );
+            })}
+          </View>
+        </Section>
+      ) : null}
+
+      <CheckInSheet goal={goal} isOpen={sheet === "checkIn"} onOpenChange={close} />
+      <CheerSheet goal={goal} isOpen={sheet === "cheer"} onOpenChange={close} />
+      <ReasonSheet goal={goal} action="decline" isOpen={sheet === "decline"} onOpenChange={close} />
+      <ReasonSheet goal={goal} action="drop" isOpen={sheet === "drop"} onOpenChange={close} />
+      <ExtendSheet goal={goal} isOpen={sheet === "extend"} onOpenChange={close} />
+    </>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View className="flex-row items-baseline justify-between gap-3">
+      <Text className="font-body text-sm text-muted">{label}</Text>
+      <Text className="flex-shrink text-end font-body-semibold text-sm text-foreground">
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/** The persona's actions, straight from `goal.can`. One primary (volt) action at most. */
+function Actions({ goal, onSheet }: { goal: GoalDetail; onSheet: (s: Sheet) => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const decide = useDecideGoal();
+  const confirm = useConfirmMilestone();
+  const { can } = goal;
+  if (!Object.values(can).some(Boolean)) return null;
+
+  const approve = () =>
+    decide.mutate(
+      { goalId: goal.id, decision: "approve" },
+      {
+        onSuccess: () => toastSuccess(toast, t("mobile.goals.approve.done")),
+        onError: (e) => toastFailure(toast, t("mobile.goals.approve.failed"), e),
+      },
+    );
+  const confirmMilestone = () =>
+    Alert.alert(t("mobile.goals.milestone.title"), goal.title, [
+      { text: t("mobile.goals.cancel"), style: "cancel" },
+      {
+        text: t("mobile.goals.milestone.confirm"),
+        onPress: () =>
+          confirm.mutate(
+            { goalId: goal.id },
+            {
+              onSuccess: () => toastSuccess(toast, t("mobile.goals.milestone.done")),
+              onError: (e) => toastFailure(toast, t("mobile.goals.milestone.failed"), e),
+            },
+          ),
+      },
+    ]);
+
+  return (
+    <View className="gap-2.5">
+      {can.approve ? (
+        <Button onPress={approve} isDisabled={decide.isPending}>
+          {decide.isPending ? (
+            <ButtonSpinner />
+          ) : (
+            <Icon as={Check} size={16} color="accent-foreground" />
+          )}
+          <Button.Label className="font-body-semibold">
+            {t("mobile.goals.approve.action")}
+          </Button.Label>
+        </Button>
+      ) : null}
+      {can.confirmMilestone ? (
+        <Button onPress={confirmMilestone} isDisabled={confirm.isPending}>
+          {confirm.isPending ? (
+            <ButtonSpinner />
+          ) : (
+            <Icon as={Trophy} size={16} color="accent-foreground" />
+          )}
+          <Button.Label className="font-body-semibold">
+            {t("mobile.goals.milestone.action")}
+          </Button.Label>
+        </Button>
+      ) : null}
+      {can.checkIn ? (
+        <Button
+          variant={can.approve || can.confirmMilestone ? "secondary" : "primary"}
+          onPress={() => onSheet("checkIn")}
+        >
+          <Icon
+            as={MessageSquareText}
+            size={16}
+            color={can.approve || can.confirmMilestone ? "foreground" : "accent-foreground"}
+          />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.goals.checkIn.action")}
+          </Button.Label>
+        </Button>
+      ) : null}
+      {can.cheer ? (
+        <Button onPress={() => onSheet("cheer")}>
+          <Icon as={Heart} size={16} color="accent-foreground" />
+          <Button.Label className="font-body-semibold">
+            {t("mobile.goals.cheer.action")}
+          </Button.Label>
+        </Button>
+      ) : null}
+      {can.decline || can.extend || can.drop ? (
+        <View className="flex-row flex-wrap gap-2">
+          {can.decline ? (
+            <Button variant="secondary" size="sm" onPress={() => onSheet("decline")}>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.goals.decline.action")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          {can.extend ? (
+            <Button variant="secondary" size="sm" onPress={() => onSheet("extend")}>
+              <Icon as={CalendarClock} size={14} />
+              <Button.Label className="font-body-semibold">
+                {t("mobile.goals.extend.action")}
+              </Button.Label>
+            </Button>
+          ) : null}
+          {can.drop ? (
+            <Button variant="danger-soft" size="sm" onPress={() => onSheet("drop")}>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.goals.drop.action")}
+              </Button.Label>
+            </Button>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}

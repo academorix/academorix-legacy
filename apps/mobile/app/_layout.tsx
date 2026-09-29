@@ -31,7 +31,7 @@ import { api } from "@/lib/api";
 import { applyStoredAppearance } from "@/lib/appearance";
 import { queryClient } from "@/lib/query";
 import { SessionProvider, useSession } from "@/lib/session";
-import { AppI18n, applyStoredDirection, TenantLabels, useT } from "@/lib/i18n";
+import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
 
 void SplashScreen.preventAutoHideAsync();
@@ -105,6 +105,8 @@ function RootStack() {
           <Stack.Screen name="events/[id]" options={{ title: "" }} />
           <Stack.Screen name="teams/[id]" options={{ title: "" }} />
           <Stack.Screen name="players/[id]" options={{ title: "" }} />
+          <Stack.Screen name="goals/[id]" options={{ title: "" }} />
+          <Stack.Screen name="goals/team" options={{ title: t("mobile.goals.team.title") }} />
           <Stack.Screen
             name="attendance/[eventId]"
             options={{ title: t("mobile.header.attendance"), presentation: "modal" }}
@@ -473,7 +475,11 @@ function RootStack() {
     </>
   );
   // Face ID unlock (opt-in in Settings) covers the signed-in app after time away.
-  return <BiometricLock enabled={signedIn}>{stack}</BiometricLock>;
+  return (
+    <BiometricLock enabled={signedIn}>
+      <NavigationDirection>{stack}</NavigationDirection>
+    </BiometricLock>
+  );
 }
 
 export default function RootLayout() {

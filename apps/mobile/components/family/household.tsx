@@ -19,7 +19,10 @@ import { FamilyServices } from "./family-services";
 const RELATIONSHIP: Record<Relationship, string> = {
   mother: "Mother",
   father: "Father",
-  guardian: "Guardian",
+  grandparent: "Grandparent",
+  guardian: "Legal guardian",
+  other_relative: "Other relative",
+  carer: "Carer",
   other: "Guardian",
 };
 

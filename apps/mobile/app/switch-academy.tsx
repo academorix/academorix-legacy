@@ -10,7 +10,7 @@ import { useSignedIn } from "@/lib/session";
 
 /**
  * The academy switcher sheet, opened from the header lockup when the person belongs to more
- * than one academy (a parent with children at two, a coach who works at both). The server
+ * than one academy (a guardian with children at two, a coach who works at both). The server
  * checks the choice against memberships; the app never picks a tenant on its own.
  */
 export default function SwitchAcademy() {

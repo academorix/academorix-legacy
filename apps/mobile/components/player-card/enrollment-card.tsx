@@ -1,5 +1,5 @@
 import type { AthleteDetail, PlayerCardExtras } from "@academorix/api";
-import { usePlayerCardExtras, useSetCardPhoto } from "@academorix/api/react";
+import { useAthleteGoals, usePlayerCardExtras, useSetCardPhoto } from "@academorix/api/react";
 import {
   buildPlayerCard,
   cardHistory,
@@ -13,7 +13,7 @@ import {
   type SpecialCardKind,
 } from "@academorix/domain";
 import { Button, useToast } from "heroui-native";
-import { Award, Camera, ImageIcon } from "lucide-react-native";
+import { Award, Camera, ImageIcon, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 
@@ -22,12 +22,13 @@ import { Icon } from "@/components/ui/icon";
 import { useIsWide } from "@/components/ui/adaptive";
 import { pickCardPhoto } from "@/lib/card-photo";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
+import { useT } from "@/lib/i18n";
 import { sportTheme } from "@/lib/sport-theme";
 
 import { AwardSpecialSheet } from "./award-special-sheet";
 import { CardHistory } from "./card-history";
 import { EvolvedMoment } from "./evolved-moment";
-import { PlayerCard } from "./player-card";
+import { PlayerCard, type ExtraBadge } from "./player-card";
 import { ShareCardButton } from "./share-card-button";
 
 type EnrollmentOf<D extends AthleteDetail> = D["enrollments"][number];
@@ -103,6 +104,23 @@ function Loaded({
     [x.specials, enrollment.sportKey],
   );
   const badges = useMemo(() => specials.map(specialBadge), [specials]);
+  // Achieved goals grant the "Goal achieved" award: one badge with the count.
+  const t = useT();
+  const goals = useAthleteGoals(a.id);
+  const achieved = goals.data?.past.filter((g) => g.status === "achieved").length ?? 0;
+  const extraBadges = useMemo<ExtraBadge[]>(
+    () =>
+      achieved
+        ? [
+            {
+              key: "goal-achieved",
+              label: t("mobile.goals.badge", { count: achieved }),
+              icon: Trophy,
+            },
+          ]
+        : [],
+    [achieved, t],
+  );
   const [showing, setShowing] = useState<SpecialCardKind | null>(null);
   const shown = specials.find((s) => s.kind === showing);
   const card = shown ? withSpecial(base, specialBadge(shown)) : base;
@@ -148,6 +166,7 @@ function Loaded({
             card={card}
             portrait={x.portrait}
             badges={badges}
+            extraBadges={extraBadges}
             size={wide ? "large" : "regular"}
           />
         </EvolvedMoment>

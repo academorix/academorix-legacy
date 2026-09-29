@@ -16,6 +16,7 @@ import { GuardiansSection } from "@/components/athlete-profile/guardians-section
 import { AiCard } from "@/components/ai/ai-card";
 import { AssessSheet } from "@/components/coach/assess-sheet";
 import { SQUAD_ROLE } from "@/components/coach/labels";
+import { ProfileGoalsSection } from "@/components/goals/goals-list";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
 import { ATTENDANCE } from "@/components/status";
 import { Avatar } from "@/components/ui/avatar";
@@ -85,6 +86,9 @@ export default function PlayerDetail() {
                   ) : null}
                 </View>
               </Section>
+
+              {/* Goals: a guardian cheers (and proposes for under-12s); a coach decides. */}
+              <ProfileGoalsSection athleteId={d.athlete.id} />
 
               {/* Footbar link status + sessions; connecting stays on the Progress tab. */}
               <FootbarCard athleteId={d.athlete.id} primary={false} hideUnlessLinked />

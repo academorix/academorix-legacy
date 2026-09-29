@@ -15,7 +15,16 @@ import {
 import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import * as Updates from "expo-updates";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { LocaleProvider } from "expo-router";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { DevSettings, I18nManager } from "react-native";
 
 /*
@@ -38,6 +47,8 @@ async function reloadApp(): Promise<void> {
 
 const LOCALE_KEY = "academorix.locale";
 const DIGITS_KEY = "academorix.digits";
+/** Set when the language moves RTL → LTR; read (and cleared) by `NavigationDirection`. */
+const NAV_RESET_KEY = "academorix.navDirectionReset";
 
 function read(key: string): string | null {
   try {
@@ -83,6 +94,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
     setLocaleState(next);
     const def = ACADEMORIX_LOCALES.get(next);
     if (applyNativeDirection(def.dir)) {
+      if (def.dir === "ltr") write(NAV_RESET_KEY, "1");
       // Strings switch now; mirroring needs a restart. The prompt speaks the *new* language.
       const t = createI18n<AcademorixLocale, AcademorixMessageKey>({
         locales: ACADEMORIX_LOCALES,
@@ -182,3 +194,28 @@ export const LTR_INPUT = { direction: "ltr", writingDirection: "ltr" } as const;
 export const NATIVE_TABS_DIRECTION = {
   direction: I18nManager.isRTL ? "rtl" : "ltr",
 } as const;
+
+/*
+ * Native header direction after an Arabic → English switch. react-native-screens only ever
+ * *applies* a header direction when the prop changes from its native default, which is "ltr" —
+ * so "ltr" is never applied, while an "rtl" pass sets process-wide `UIAppearance` proxies on
+ * every view inside a `UINavigationBar`. Switching language reloads JS inside the same process
+ * (`DevSettings.reload` / `Updates.reloadAsync`), so after Arabic → English those proxies stay
+ * RTL: large tab titles sit on the right and back chevrons point the wrong way until the app is
+ * killed. On the first launch after that switch, the root navigator is mounted with "rtl" for
+ * one frame and then "ltr" — a real prop change, so the native header applies LTR and resets
+ * the proxies before any tab stack mounts. Every other launch passes the direction straight on.
+ */
+export function NavigationDirection({ children }: { children: ReactNode }) {
+  const target = I18nManager.isRTL ? "rtl" : "ltr";
+  const [reset] = useState(() => target === "ltr" && read(NAV_RESET_KEY) === "1");
+  const [direction, setDirection] = useState<"rtl" | "ltr">(reset ? "rtl" : target);
+  useEffect(() => {
+    if (!reset) return;
+    // A frame later, so the "rtl" props reach the native view before the "ltr" ones.
+    const frame = requestAnimationFrame(() => setDirection("ltr"));
+    void SecureStore.deleteItemAsync(NAV_RESET_KEY).catch(() => undefined);
+    return () => cancelAnimationFrame(frame);
+  }, [reset]);
+  return <LocaleProvider direction={direction}>{children}</LocaleProvider>;
+}

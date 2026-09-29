@@ -1,0 +1,154 @@
+import type { AthleteGoals, GoalView } from "@academorix/api";
+import { useAthleteGoals } from "@academorix/api/react";
+import type { Id } from "@academorix/domain";
+import { router } from "expo-router";
+import { Button, Skeleton } from "heroui-native";
+import { Plus } from "lucide-react-native";
+import { useState } from "react";
+import { Text, View } from "react-native";
+
+import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
+import { Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
+
+import { GoalFormSheet } from "./goal-form-sheet";
+import { GoalRow } from "./goal-row";
+
+/** Where a goal opens: inside the athlete's Goals tab, or the shared root route. */
+export type GoalHref = (id: GoalView["id"]) => void;
+
+export const openSharedGoal: GoalHref = (id) =>
+  router.push({ pathname: "/goals/[id]", params: { id } });
+
+/** Active goals first (most urgent pace first), then proposals waiting for the coach. */
+const PACE_ORDER = { overdue: 0, behind: 1, due_soon: 2, on_track: 3 } as const;
+function ordered(current: readonly GoalView[]): GoalView[] {
+  return [...current].sort((a, b) => {
+    if (a.status !== b.status) return a.status === "active" ? -1 : 1;
+    const p = PACE_ORDER[a.progress.pace] - PACE_ORDER[b.progress.pace];
+    return p !== 0 ? p : a.dueDate.localeCompare(b.dueDate);
+  });
+}
+
+/**
+ * The athlete's goals: current (active + waiting for the coach) and, folded, the past ones.
+ * Used by the athlete Goals tab and by the Goals section of the player profile (family and
+ * coach). `emptyCta` shows the brand empty state with the propose / create action.
+ */
+export function GoalsList({
+  data,
+  onOpen,
+  onNew,
+  pastOpenByDefault = false,
+}: {
+  data: AthleteGoals;
+  onOpen: GoalHref;
+  /** Null when the viewer can neither propose nor create. */
+  onNew: (() => void) | null;
+  pastOpenByDefault?: boolean;
+}) {
+  const { t } = useI18n();
+  const [pastOpen, setPastOpen] = useState(pastOpenByDefault);
+  const current = ordered(data.current);
+  const newLabel = data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose");
+
+  if (!data.current.length && !data.past.length)
+    return (
+      <Empty
+        illustration="team-pennant"
+        title={t("mobile.goals.empty.title")}
+        description={t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
+          name: data.athleteName.split(" ")[0] ?? data.athleteName,
+        })}
+        actionLabel={onNew ? newLabel : undefined}
+        onAction={onNew ?? undefined}
+      />
+    );
+
+  return (
+    <View className="gap-6">
+      <Section
+        title={t("mobile.goals.section.current")}
+        action={onNew ? newLabel : undefined}
+        onAction={onNew ?? undefined}
+      >
+        <Text className="px-1 font-body text-xs text-muted">
+          {t("mobile.goals.limit", { active: data.activeCount, limit: data.limit })}
+        </Text>
+        {current.length ? (
+          <View className="gap-2.5">
+            {current.map((g) => (
+              <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
+            ))}
+          </View>
+        ) : (
+          <Text className="px-1 font-body text-sm text-muted">{t("mobile.goals.noCurrent")}</Text>
+        )}
+      </Section>
+
+      {data.past.length ? (
+        <Section
+          title={t("mobile.goals.section.past")}
+          action={
+            pastOpen ? t("mobile.goals.hide") : t("mobile.goals.show", { count: data.past.length })
+          }
+          onAction={() => setPastOpen((o) => !o)}
+        >
+          {pastOpen ? (
+            <View className="gap-2.5">
+              {data.past.map((g) => (
+                <GoalRow key={g.id} goal={g} onPress={() => onOpen(g.id)} />
+              ))}
+            </View>
+          ) : null}
+        </Section>
+      ) : null}
+    </View>
+  );
+}
+
+/**
+ * Goals on the player profile (family: a child; coach: a player). Proposing / creating opens
+ * the stepped sheet; a goal opens `/goals/[id]`, where a guardian cheers and a coach decides.
+ */
+export function ProfileGoalsSection({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { t } = useI18n();
+  const q = useAthleteGoals(athleteId);
+  const [composing, setComposing] = useState(false);
+  if (q.isError) return null;
+  const data = q.data;
+  const onNew = data && (data.can.create || data.can.propose) ? () => setComposing(true) : null;
+  return (
+    <>
+      {!data ? (
+        <Section title={t("mobile.goals.section.goals")}>
+          <Skeleton className="h-20 w-full rounded-md" />
+        </Section>
+      ) : !data.current.length && !data.past.length ? (
+        <Section title={t("mobile.goals.section.goals")}>
+          <View className="gap-3 rounded-md border border-border bg-surface p-4">
+            <Text className="font-body text-sm text-muted">
+              {t(data.can.create ? "mobile.goals.empty.coach" : "mobile.goals.empty.body", {
+                name: data.athleteName.split(" ")[0] ?? data.athleteName,
+              })}
+            </Text>
+            {onNew ? (
+              <Button variant="secondary" size="sm" onPress={onNew} className="self-start">
+                <Icon as={Plus} size={14} />
+                <Button.Label className="font-body-semibold">
+                  {data.can.create ? t("mobile.goals.create") : t("mobile.goals.propose")}
+                </Button.Label>
+              </Button>
+            ) : null}
+          </View>
+        </Section>
+      ) : (
+        <GoalsList data={data} onOpen={openSharedGoal} onNew={onNew} />
+      )}
+      {composing ? (
+        <GoalFormSheet athleteId={athleteId} open onClose={() => setComposing(false)} />
+      ) : null}
+    </>
+  );
+}

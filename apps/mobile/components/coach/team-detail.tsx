@@ -10,6 +10,7 @@ import { CapacityBar } from "@/components/coach/capacity-bar";
 import { COACH_ROLE, LEVEL, SQUAD_ROLE, percent, rateTone } from "@/components/coach/labels";
 import { SportIcon } from "@/components/coach/sport-icon";
 import { EventCard } from "@/components/event-card";
+import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -32,6 +33,7 @@ export function TeamDetailBody({ d }: { d: TeamDetail }) {
       <Coaches d={d} />
       {d.canManage ? <SquadAttendance d={d} /> : null}
       {d.canManage ? <Roster d={d} /> : null}
+      {d.canManage ? <TeamGoalsLink teamId={d.team.id} /> : null}
       {d.canManage ? <TeamLoadPanel teamId={d.team.id} /> : null}
       <Section title="Upcoming" pictogram="session">
         {d.upcoming.length ? (

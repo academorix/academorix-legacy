@@ -17,7 +17,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { useSignedIn } from "@/lib/session";
 
-/** F1 — the screen a parent lives on: children, what's next, what's due, what's new. */
+/** F1 — the screen a family lives on: children, what's next, what's due, what's new. */
 export default function FamilyHome() {
   const { me } = useSignedIn();
   const q = useFamily();

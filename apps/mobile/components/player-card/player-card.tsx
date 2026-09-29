@@ -6,6 +6,7 @@ import {
   type PlayerCardView,
   type SpecialCardBadge,
 } from "@academorix/domain";
+import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
@@ -40,6 +41,7 @@ export function PlayerCard({
   footer,
   portrait,
   badges,
+  extraBadges,
   size = "regular",
 }: {
   card: PlayerCardView;
@@ -50,6 +52,8 @@ export function PlayerCard({
   portrait?: Portrait;
   /** Special cards the athlete holds, as badges under the name. */
   badges?: readonly SpecialCardBadge[];
+  /** Other earned badges beside the special cards (e.g. "Goal achieved ×2"). */
+  extraBadges?: readonly ExtraBadge[];
   /** `large` on wide screens (tablets). */
   size?: "regular" | "large";
 }) {
@@ -134,7 +138,9 @@ export function PlayerCard({
               </Text>
             ) : null}
           </View>
-          {badges?.length && !compact ? <Badges badges={badges} c={c} /> : null}
+          {(badges?.length || extraBadges?.length) && !compact ? (
+            <Badges badges={badges ?? []} extra={extraBadges ?? []} c={c} />
+          ) : null}
         </View>
         {footer}
       </View>
@@ -171,10 +177,39 @@ function SpecialRibbon({
   );
 }
 
+/** A badge that isn't a special card: its own icon and label. */
+export interface ExtraBadge {
+  key: string;
+  label: string;
+  icon: LucideIcon;
+}
+
 /** Special cards held, as small outlined badges (kind only — they're the card's "badges"). */
-function Badges({ badges, c }: { badges: readonly SpecialCardBadge[]; c: TierFrameColors }) {
+function Badges({
+  badges,
+  extra,
+  c,
+}: {
+  badges: readonly SpecialCardBadge[];
+  extra: readonly ExtraBadge[];
+  c: TierFrameColors;
+}) {
   return (
     <View className="flex-row flex-wrap gap-1.5">
+      {extra.map((b) => (
+        <View
+          key={b.key}
+          accessible
+          accessibilityLabel={`Badge: ${b.label}`}
+          className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
+          style={{ borderWidth: 1, borderColor: c.edge }}
+        >
+          <Icon as={b.icon} size={11} rawColor={c.ink} />
+          <Text className="font-body-semibold text-[11px]" style={{ color: c.ink }}>
+            {b.label}
+          </Text>
+        </View>
+      ))}
       {badges.map((b) => (
         <View
           key={b.kind}

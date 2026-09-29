@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { COACH_ROLE, LEVEL } from "@/components/coach/labels";
+import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { TeamDetailPane } from "@/components/coach/team-detail";
 import { Pictogram } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
@@ -127,6 +128,8 @@ export default function CoachRoster() {
           <SplitView
             master={
               <Screen onRefresh={q.refetch}>
+                {/* Goals across every team: proposals to decide, goals falling behind. */}
+                <TeamGoalsLink />
                 <View className="gap-3">
                   {teams.map((s) => (
                     <TeamCard

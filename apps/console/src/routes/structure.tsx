@@ -195,7 +195,7 @@ function BranchDetail({ id }: { id: string | undefined }) {
                   onPress={() => stack.setIsOpen("teams", true)}
                 >
                   View {t.teams.toLowerCase()}
-                  <ArrowRight aria-hidden className="size-4" />
+                  <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
                 </Button>
               ) : null
             }

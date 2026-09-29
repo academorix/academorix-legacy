@@ -14,7 +14,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node ../../ci/scripts/check-rtl.mjs src",
+    "check:rtl": "node ../../ci/scripts/check-rtl.mjs src",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "coverage": "node --no-warnings --experimental-transform-types --import ./scripts/ts-resolve.mjs scripts/api-coverage.ts",

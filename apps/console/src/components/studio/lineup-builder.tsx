@@ -99,6 +99,7 @@ function SlotTarget({
     <div
       ref={drop.setNodeRef}
       className="absolute flex w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+      // rtl-physical: pitch coordinates — the formation does not mirror in Arabic
       style={{ left: `${left}%`, top: `${top}%` }}
     >
       <div
@@ -310,7 +311,7 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
             className="rounded-md p-1 text-muted hover:bg-surface-secondary"
             to="/studio"
           >
-            <ArrowLeft aria-hidden className="size-5" />
+            <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           </Link>
           <TextInput
             hideLabel

@@ -1,3 +1,4 @@
+import { isolate } from "@academorix/i18n";
 import type { MedicalCard } from "@academorix/domain";
 import { Phone } from "lucide-react-native";
 import { Linking, Pressable, Text, View } from "react-native";
@@ -87,7 +88,7 @@ export function MedicalCardView({ card }: { card: MedicalCard }) {
               <View className="flex-1">
                 <Text className="font-body-semibold text-base text-foreground">{c.name}</Text>
                 <Text className="font-body text-sm text-muted">
-                  {c.relationship} · {c.phone}
+                  {c.relationship} · {isolate(c.phone)}
                 </Text>
               </View>
               <Icon as={Phone} size={18} color="link" />

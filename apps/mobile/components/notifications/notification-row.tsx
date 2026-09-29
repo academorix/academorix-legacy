@@ -125,7 +125,7 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
         n.actedWith ? (
           <Pill label={ACTED_LABEL[n.actedWith]} tone="success" />
         ) : (
-          <View className="flex-row gap-2 pl-13">
+          <View className="flex-row gap-2 ps-13">
             {n.actions.map((a, i) => (
               <Button
                 key={a.kind}

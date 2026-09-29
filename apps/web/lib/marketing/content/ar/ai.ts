@@ -122,8 +122,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. An academy can turn the engine off entirely, and every other part of Academorix keeps working as before.":
     "نعم. يمكن للأكاديمية إيقاف المحرّك بالكامل، ويستمر كل جزء آخر من Academorix في العمل كما كان.",
   "How much will it cost?": "كم ستكون التكلفة؟",
-  "We haven't set pricing yet. Waitlist members will hear first, before anything changes on your plan.":
-    "لم نحدّد الأسعار بعد. سيعلم أعضاء قائمة الانتظار أولاً، قبل أي تغيير في خطتك.",
+  "AI assistants will be included in the Pro, Business and Enterprise plans when they launch. Waitlist members hear first.":
+    "ستكون المساعدات الذكية مشمولة في خطط الاحترافية والأعمال والمؤسسات عند إطلاقها. وأعضاء قائمة الانتظار يعلمون أولاً.",
 
   // Data out
   "What comes out the other end": "ما يخرج من الطرف الآخر",

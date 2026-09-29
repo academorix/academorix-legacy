@@ -1,7 +1,7 @@
 import type { FootbarIntegrationOverview } from "@academorix/api";
 import { useFootbarIntegration } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
-import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
+import { ArrowLeft, CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
 import { Link } from "react-router";
@@ -32,8 +32,11 @@ export function FootbarSettingsPage() {
       title="Footbar"
     >
       <p className="type-small -mt-3">
-        <Link className="text-link underline-offset-4 hover:underline" to="/settings/integrations">
-          ← Integrations &amp; API
+        <Link
+          className="inline-flex items-center gap-1 text-link underline-offset-4 hover:underline"
+          to="/settings/integrations"
+        >
+          <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" /> Integrations &amp; API
         </Link>
       </p>
       {q.isError ? (
@@ -228,7 +231,7 @@ function BudgetCard({
             <div
               aria-hidden
               className="absolute inset-y-0 w-px bg-foreground/40"
-              style={{ left: `${Math.round(b.alertAt * 100)}%` }}
+              style={{ insetInlineStart: `${Math.round(b.alertAt * 100)}%` }}
               title={`Alert at ${Math.round(b.alertAt * 100)}%`}
             />
           </div>

@@ -18,6 +18,8 @@ export async function getPlanSummaries(locale: Locale): Promise<PlanSummary[]> {
     name: p.name,
     forWho: p.forWho,
     monthly: p.monthly ?? null,
+    freeForever: p.freeForever,
+    fromPrice: p.fromPrice ?? null,
     limits: p.limits,
     featured: p.featured,
   }));

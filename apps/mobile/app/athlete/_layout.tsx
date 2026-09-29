@@ -2,7 +2,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
-import { useT } from "@/lib/i18n";
+import { NATIVE_TABS_DIRECTION, useT } from "@/lib/i18n";
 
 /** Athlete tab set (Brand System mock e): Home · Schedule · Progress · Goals · Me. */
 export default function AthleteTabs() {
@@ -11,6 +11,8 @@ export default function AthleteTabs() {
   const t = useT();
   return (
     <NativeTabs
+      // Tab order follows the app language (Arabic: first tab on the right), not the device.
+      unstable_nativeProps={NATIVE_TABS_DIRECTION}
       minimizeBehavior="never"
       // iPadOS 18+: tab bar that adapts into a sidebar (no effect on iPhone or Android).
       sidebarAdaptable

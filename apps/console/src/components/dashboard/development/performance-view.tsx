@@ -30,6 +30,7 @@ import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { PageTabs } from "../layout";
+import { FromTo } from "../from-to";
 
 /*
  * Development → Performance tests
@@ -521,8 +522,11 @@ function SuggestionRow({ s }: { s: PbSuggestionView }) {
               <span className="type-small ms-2 font-normal text-muted">{s.team.name}</span>
             </p>
             <p className="text-sm">
-              {s.attributeLabel}: <span className="tabular-nums">{fmt(s.from)}</span> →{" "}
-              <span className="font-semibold tabular-nums">{fmt(s.to)}</span>
+              {s.attributeLabel}:{" "}
+              <FromTo
+                from={<span className="tabular-nums">{fmt(s.from)}</span>}
+                to={<span className="font-semibold tabular-nums">{fmt(s.to)}</span>}
+              />
             </p>
             <p className="type-small text-muted">
               {s.source === "gala" ? "Gala · " : ""}

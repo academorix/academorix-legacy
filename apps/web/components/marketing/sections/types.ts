@@ -10,6 +10,10 @@ export interface PlanSummary {
   forWho: string;
   /** Per month, billed monthly, per currency (minor units). `null` = priced with the academy. */
   monthly: PriceTable | null;
+  /** A free-forever plan (says "Free forever" rather than an amount). */
+  freeForever?: boolean;
+  /** "From" price per month for a plan priced with the academy. */
+  fromPrice?: PriceTable | null;
   limits: string;
   featured?: boolean;
 }

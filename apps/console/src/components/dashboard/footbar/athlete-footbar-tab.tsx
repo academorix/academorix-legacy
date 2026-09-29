@@ -196,7 +196,10 @@ export function AthleteFootbarTab({ athleteId }: { athleteId: Id<"athlete"> }) {
                           {r.sprintCount} sprints · {formatSpeed(r.maxSprintSpeedMps)}
                         </span>
                       </span>
-                      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" />
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 shrink-0 text-muted rtl:-scale-x-100"
+                      />
                     </button>
                   </li>
                 ))}

@@ -153,7 +153,10 @@ function BroadcastCard({ b }: { b: EmergencyBroadcastView }) {
                 {b.sessions.length === 1 ? "session" : "sessions"}
               </p>
             </div>
-            <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-muted" />
+            <ChevronRight
+              aria-hidden
+              className="mt-1 size-4 shrink-0 text-muted rtl:-scale-x-100"
+            />
           </div>
           <RollCallSummary b={b} />
         </Card>

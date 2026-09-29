@@ -20,7 +20,7 @@ import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
 /*
  * The one overlay primitive every drawer in the console is built from — a HeroUI Pro
  * Sheet (not forked, not the base Drawer). It owns:
- *   - size + responsive placement (right ≥ 900px; bottom sheet with snap points below),
+ *   - size + responsive placement (the inline end ≥ 900px; bottom sheet with snap points below),
  *   - nesting: inside another layer it mounts as `Sheet.NestedRoot`, so the parent
  *     recedes (scaled back by the Sheet, greyed here),
  *   - the animated close (through `Sheet.Close`, which also releases the parent),

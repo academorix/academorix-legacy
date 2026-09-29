@@ -1,3 +1,4 @@
+import { isolate } from "@academorix/i18n";
 import type { PickupCodeView, PickupEventView, PickupPersonView } from "@academorix/api";
 import {
   useCancelPickupCode,
@@ -273,7 +274,7 @@ function PersonCard({
           <Text className="font-body-semibold text-base text-foreground">{p.name}</Text>
           <Text className="font-body text-sm text-muted">
             {p.isGuardian ? "Guardian" : RELATIONSHIP_LABELS[p.relationship]}
-            {p.phone ? ` · ${p.phone}` : ""}
+            {p.phone ? ` · ${isolate(p.phone)}` : ""}
           </Text>
           <View className="flex-row flex-wrap gap-1.5 pt-1">
             <Pill label={st.label} tone={st.tone} />

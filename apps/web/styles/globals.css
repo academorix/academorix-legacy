@@ -162,3 +162,67 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Bidi (TASKS.md → RTL rules). Content that is inherently left-to-right keeps its own order
+ * inside Arabic: keyboard shortcuts (⌘K, not K⌘), phone numbers (digit groups would otherwise
+ * run right-to-left), emails and URLs — in inputs and in links. `unicode-bidi: isolate` keeps
+ * each one from reordering the Arabic sentence around it. Labels, placeholders' fields and
+ * everything else stay in the page direction.
+ */
+@layer base {
+  kbd,
+  .kbd,
+  [data-slot="kbd"],
+  a[href^="tel:"],
+  a[href^="mailto:"],
+  .bidi-ltr {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  input:is([type="email"], [type="tel"], [type="url"]) {
+    direction: ltr;
+  }
+  :root[dir="rtl"] input:is([type="email"], [type="tel"], [type="url"]) {
+    /* rtl-physical: an LTR value in an RTL form lines up with the form's start edge (right) */
+    text-align: right;
+  }
+  bdi,
+  .bidi-isolate {
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * A user-entered name (academy, workspace, scope) that may be Latin inside Arabic or the
+ * reverse carries dir="auto" + .bidi-name: it truncates at its own end ("Elite Sports Ac…",
+ * not "…ports Academy") while still lining up with the page's start edge.
+ */
+:root[dir="rtl"] .bidi-name {
+  /* rtl-physical: dir="auto" resolves a Latin name to LTR; keep it on the RTL start edge */
+  text-align: right;
+}
+
+/*
+ * An inline suffix/prefix span with a logical margin ("Reem Aziz <span class=ms-2>Owner</span>",
+ * "Active <span class=ms-1>3</span>"): without isolation a Latin name and a Latin suffix merge
+ * into one LTR run inside the Arabic line, and the margin lands on the far side ("Reem
+ * AzizOwner "). Isolated, the suffix follows the page direction and the gap stays between.
+ */
+@layer base {
+  :root[dir="rtl"]
+    span:is([class^="ms-"], [class*=" ms-"], [class^="me-"], [class*=" me-"]):not([dir]) {
+    unicode-bidi: isolate;
+  }
+}
+
+/*
+ * Product mockups (`role="img"` drawings of the console and the app) carry English demo data.
+ * In Arabic their layout mirrors with the page, and each line of text takes its own direction,
+ * so "6 sessions running" doesn't render as "sessions running 6".
+ */
+@layer base {
+  :root[dir="rtl"] [role="img"] :is(p, span, li, dt, dd, h3, h4, h5, strong, small) {
+    unicode-bidi: plaintext;
+  }
+}

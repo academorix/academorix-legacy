@@ -687,7 +687,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
         to={board.drillId ? "/studio/drills" : "/studio"}
       >
-        <ArrowLeft aria-hidden className="size-5" />
+        <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
       <TextInput
         hideLabel
@@ -829,7 +829,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
             variant="ghost"
             onPress={() => setHistory(undo)}
           >
-            <ArrowUturnCcwLeft aria-hidden className="size-4" /> Undo
+            <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" /> Undo
           </Button>
           <Button
             isDisabled={!canRedo(history)}
@@ -837,7 +837,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
             variant="ghost"
             onPress={() => setHistory(redo)}
           >
-            <ArrowUturnCwRight aria-hidden className="size-4" /> Redo
+            <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" /> Redo
           </Button>
         </div>
         {content.mode === "sets" ? (
@@ -942,7 +942,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
               variant="ghost"
               onPress={() => setHistory(undo)}
             >
-              <ArrowUturnCcwLeft aria-hidden className="size-4" />
+              <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
             <Button
               isDisabled={!canRedo(history) || readOnly}
@@ -952,7 +952,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
               variant="ghost"
               onPress={() => setHistory(redo)}
             >
-              <ArrowUturnCwRight aria-hidden className="size-4" />
+              <ArrowUturnCwRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
             <span aria-hidden className="mx-1 h-5 w-px bg-border" />
             <Button
@@ -1132,7 +1132,7 @@ function BoardEditor({ board }: { board: StudioBoardView }) {
           />
           {active > 0 && !preview ? (
             <p className="type-small flex items-center gap-1 text-muted">
-              <ChevronLeft aria-hidden className="size-3" />
+              <ChevronLeft aria-hidden className="size-3 rtl:-scale-x-100" />
               Editing step {active}: moves are recorded for this step only. Select “Start” to edit
               the base layout.
             </p>

@@ -122,6 +122,7 @@ function PainOutcome({ section }: SectionProps<PainOutcomeSection>) {
               aria-hidden
               className="flex items-center justify-center text-mark max-md:h-4 max-md:rotate-90 rtl:md:-scale-x-100"
             >
+              {/* rtl-mirrored: the span flips it (and turns it down on mobile) */}
               <ArrowRight className="size-5" />
             </span>
             <div className={cn(cardCls, "flex items-start gap-3 p-4")}>

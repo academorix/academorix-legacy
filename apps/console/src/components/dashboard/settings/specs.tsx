@@ -160,7 +160,8 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
         id: "current",
         title: "Current plan",
         rows: ({ structure }) => [
-          { id: "plan", label: "Plan", value: () => "Growth · monthly" },
+          // Plan ids and limits follow the landing's pricing page (owner-approved, 2026-09-29).
+          { id: "plan", label: "Plan", value: () => "Business · monthly" },
           {
             id: "branches",
             label: "Branches",
@@ -171,7 +172,7 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
             id: "athletes",
             label: "Active athletes",
             value: () =>
-              `${structure.organizations.reduce((n, o) => n + o.athleteCount, 0)} of 500`,
+              `${structure.organizations.reduce((n, o) => n + o.athleteCount, 0)} of 750 included`,
           },
         ],
       },
@@ -187,9 +188,11 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
               title: "Change plan",
               fields: [
                 pick("targetPlan", "Plan", [
+                  ["free", "Free"],
                   ["starter", "Starter"],
-                  ["growth", "Growth"],
                   ["pro", "Pro"],
+                  ["business", "Business"],
+                  ["enterprise", "Enterprise"],
                 ]),
               ],
             },

@@ -798,7 +798,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         {
           icon: "shield",
           title: "Safeguarding built in",
-          body: "Guardian-approved pickup, scoped medical notes and an audit trail are part of every plan.",
+          body: "Guardian-approved pickup and safe collection are part of every plan. Business and Enterprise add safeguarding case management and an access log.",
         },
       ],
       checklist: {

@@ -111,7 +111,7 @@ function OrderDetail({ id }: { id: OrderId | undefined }) {
             : o.can.issueRefund
               ? {
                   label: "Issue refund",
-                  icon: <ArrowUturnCcwLeft aria-hidden className="size-4" />,
+                  icon: <ArrowUturnCcwLeft aria-hidden className="size-4 rtl:-scale-x-100" />,
                   onPress: () => stack.setIsOpen(REFUND_STACK, true),
                 }
               : undefined

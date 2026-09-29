@@ -43,7 +43,7 @@ export function LinkRow({
         ) : null}
       </View>
       {trailing}
-      <Icon as={ChevronRight} size={16} color="muted" />
+      <Icon as={ChevronRight} mirror size={16} color="muted" />
     </PressableFeedback>
   );
 }

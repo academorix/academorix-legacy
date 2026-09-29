@@ -74,6 +74,16 @@ const compare = (a: Cell, b: Cell) => {
  * (row + all), pagination, sticky header, empty / loading / error states, a row
  * actions menu, CSV export of the current view (client-side), and the bulk bar.
  */
+
+/**
+ * A plain text/number cell is isolated with its own direction (`<bdi>`): "2 planned",
+ * "06:00–22:00" or a Latin name keep their order inside the Arabic table, while the cell's
+ * alignment still follows the page. Rich cells (chips, stacks) manage their own content.
+ */
+function bidi(node: ReactNode): ReactNode {
+  return typeof node === "string" || typeof node === "number" ? <bdi>{node}</bdi> : node;
+}
+
 export function ResourceTable<T extends object>({
   resource,
   columns,
@@ -216,7 +226,7 @@ export function ResourceTable<T extends object>({
       width: c.width,
       minWidth: c.minWidth,
       cellClassName: c.align === "end" ? "type-data" : undefined,
-      cell: (row) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
+      cell: (row) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—")),
     }));
     if (hasRowMenu)
       grid.push({
@@ -663,7 +673,7 @@ function CardRow<T>({
   onView?: (row: T) => void;
   onRun: (spec: ConfirmSpec | undefined, run: () => unknown) => void;
 }) {
-  const render = (c: ResourceColumn<T>) => (c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
+  const render = (c: ResourceColumn<T>) => bidi(c.cell ? c.cell(row) : (c.value?.(row) ?? "—"));
   const subtitle = columns.filter((c) => c.card === "subtitle");
   const status = columns.find((c) => c.card === "status");
   const fields = columns.filter((c) => c.card === "field").slice(0, 3);

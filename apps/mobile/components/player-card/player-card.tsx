@@ -455,7 +455,7 @@ function Hero({
       return (
         <View className="flex-row items-center gap-3">
           <View
-            className="h-8 flex-1 flex-row items-center justify-end gap-1 overflow-hidden rounded-sm pr-3"
+            className="h-8 flex-1 flex-row items-center justify-end gap-1 overflow-hidden rounded-sm pe-3"
             style={{
               backgroundColor: swatch ?? "transparent",
               borderWidth: 1,

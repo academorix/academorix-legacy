@@ -295,10 +295,16 @@ export const STRINGS: Record<string, string> = {
     "المدارس ومدارس السباحة والأندية تعمل بطرق مختلفة. تغطي هذه الصفحات الشروط والفوترة والمشتريات والتكاملات لكل منها.",
   "Live uptime and incident history for the app and the console.":
     "التوافر المباشر وسجل الأعطال للتطبيق ولوحة التحكم.",
+  // Home pricing teaser (owner-approved pricing, 2026-09-29).
+  "Start free, grow into it": "ابدأ مجاناً، وانمُ معه",
+  "Five plans, sized by athletes, branches and staff. Guardian safety and the coach, family and athlete apps are in every one.":
+    "خمس خطط بحسب الرياضيين والفروع والموظفين. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل واحدة منها.",
+  "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
 export const MARKS: Record<string, string> = {
+  "Start free, grow into it": "وانمُ معه",
   "Every sport. One academy.": "واحدة",
   "From sign-up to receipt, one thread": "خيط واحد",
   "Parents know the moment training ends": "لحظة",

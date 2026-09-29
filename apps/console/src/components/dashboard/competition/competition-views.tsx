@@ -792,7 +792,8 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                   className="inline-flex items-center gap-1 text-accent hover:underline"
                   to="/schedule?view=list"
                 >
-                  On the schedule <ArrowUpRightFromSquare aria-hidden className="size-3" />
+                  On the schedule{" "}
+                  <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
                 </Link>
               ) : (
                 "Not ours — not on the schedule"
@@ -805,7 +806,8 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
                   className="inline-flex items-center gap-1 text-accent hover:underline"
                   to={`/studio/lineups/${f.lineupId}`}
                 >
-                  Open in Coach Studio <ArrowUpRightFromSquare aria-hidden className="size-3" />
+                  Open in Coach Studio{" "}
+                  <ArrowUpRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
                 </Link>
               ) : studio.data?.attachable.lineups.length ? (
                 <span className="type-small">

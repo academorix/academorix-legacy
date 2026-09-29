@@ -20,7 +20,8 @@ export function Wordmark({ height = 32 }: { height?: number }) {
       accessibilityRole="image"
       accessibilityLabel="Academorix"
       className="flex-row items-center self-start"
-      style={{ height }}
+      // rtl-physical: a Latin brand lockup (mark, then "Academorix") keeps its drawn order.
+      style={{ height, direction: "ltr" }}
     >
       <Svg width={110 * unit} height={height} viewBox="0 0 110 64">
         <G fill={fill}>
@@ -34,6 +35,7 @@ export function Wordmark({ height = 32 }: { height?: number }) {
       <Text
         className="font-display uppercase text-foreground"
         style={{
+          // rtl-physical: the lockup's gap after the mark (the lockup is pinned LTR).
           marginLeft: 11 * unit,
           fontSize: 56 * unit,
           lineHeight: 64 * unit,

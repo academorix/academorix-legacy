@@ -93,7 +93,7 @@ function GuardianRow({
           />
         ) : null}
       </View>
-      <View className="flex-row flex-wrap gap-1.5 pl-[52px]">
+      <View className="flex-row flex-wrap gap-1.5 ps-[52px]">
         {g.isPayer ? <Pill label="Pays membership" tone="accent" /> : null}
         {g.canPickUp ? (
           <Pill label="Can collect" tone="success" />
@@ -102,10 +102,10 @@ function GuardianRow({
         )}
       </View>
       {g.custodyNote ? (
-        <Text className="pl-[52px] font-body text-sm text-foreground">{g.custodyNote}</Text>
+        <Text className="ps-[52px] font-body text-sm text-foreground">{g.custodyNote}</Text>
       ) : null}
       {isMe ? (
-        <View className="flex-row items-center justify-between gap-3 pl-[52px]">
+        <View className="flex-row items-center justify-between gap-3 ps-[52px]">
           <Text className="flex-1 font-body text-xs text-muted">Reach me by: {prefs}</Text>
           {canEditPreferences ? (
             <Pressable

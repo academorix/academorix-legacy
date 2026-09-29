@@ -249,7 +249,7 @@ function AdvanceRtp({ incident: i }: { incident: IncidentView }) {
           : `Can't advance: ${s.blockedReason ?? ""}`
       }
     >
-      <Icon as={ChevronsRight} size={16} />
+      <Icon as={ChevronsRight} mirror size={16} />
       <Button.Label className="font-body-semibold">Advance stage</Button.Label>
     </Button>
   );

@@ -55,7 +55,7 @@ export function TeamCard({
         </Text>
       </View>
       {role ? <Pill label={role} tone="accent" /> : null}
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

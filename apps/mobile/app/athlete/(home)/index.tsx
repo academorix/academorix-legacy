@@ -74,10 +74,10 @@ function AthleteHomeBody({
         >
           <AcademyHeader title={`Hi, ${firstName}`} />
 
-          {/* Tablets (width ≥ 600): next up + teams on the left, role, attendance and news on
-              the right. Phones: the two groups stack in this exact order, as before. */}
+          {/* Tablets (width ≥ 600): next up + teams at the start, role, attendance and news at
+              the end (mirrored in Arabic). Phones: the two groups stack in this exact order, as before. */}
           <TwoColumn
-            left={
+            start={
               <>
                 <Section
                   title="Next up"
@@ -125,7 +125,7 @@ function AthleteHomeBody({
                 ) : null}
               </>
             }
-            right={
+            end={
               <>
                 <MyRoleSection />
 

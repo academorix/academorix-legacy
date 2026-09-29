@@ -12,6 +12,8 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { transition } from "@/lib/i18n";
+
 /**
  * The "evolved" moment: when a new assessment raises the card's tier, the card lifts and
  * settles with a spring, a banner names the change ("Silver → Gold") and a success haptic
@@ -79,7 +81,7 @@ export function EvolvedMoment({
             Evolved
           </Text>
           <Text className="font-body-semibold text-sm text-foreground">
-            {evolution.fromLabel} → {evolution.toLabel}
+            {transition(evolution.fromLabel, evolution.toLabel)}
           </Text>
         </Animated.View>
       ) : null}

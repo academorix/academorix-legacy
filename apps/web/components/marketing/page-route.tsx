@@ -44,7 +44,10 @@ export function pageRoute(
   locale: Locale = DEFAULT_LOCALE,
   opts: {
     absoluteTitle?: boolean;
-    jsonLd?: (settings: SiteSettingsDoc) => Record<string, unknown>;
+    jsonLd?: (
+      settings: SiteSettingsDoc,
+      locale: Locale,
+    ) => Record<string, unknown> | Promise<Record<string, unknown>>;
   } = {},
 ) {
   return {
@@ -56,10 +59,11 @@ export function pageRoute(
       const doc = await getPage("page", slug, locale);
       if (!doc) notFound();
       const settings = opts.jsonLd ? await getSiteSettings(locale) : null;
+      const jsonLd = opts.jsonLd && settings ? await opts.jsonLd(settings, locale) : null;
       return (
         <>
           <LocalizedDocPage doc={doc} locale={locale} />
-          {opts.jsonLd && settings ? <JsonLd data={opts.jsonLd(settings)} /> : null}
+          {jsonLd ? <JsonLd data={jsonLd} /> : null}
         </>
       );
     },

@@ -247,7 +247,7 @@ function IncidentDetail({ id }: { id: string | undefined }) {
         rtp && !rtp.status.cleared
           ? {
               label: "Advance stage",
-              icon: <ArrowRight aria-hidden className="size-4" />,
+              icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
               onPress: () => void doAdvance(),
               isPending: advance.isPending,
               isDisabled: !rtp.status.canAdvance,

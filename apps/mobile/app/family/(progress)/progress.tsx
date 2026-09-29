@@ -112,7 +112,7 @@ function ProfileLink({ detail }: { detail: AthleteDetail }) {
       {status && status.tone !== "success" ? (
         <Pill label={status.label} tone={status.tone} />
       ) : null}
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

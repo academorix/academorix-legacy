@@ -1,3 +1,6 @@
+import { physicalSide } from "@academorix/i18n";
+
+import { useI18n } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
 
 /**
@@ -11,8 +14,9 @@ import { useMediaQuery } from "../crud/use-media-query";
  * | `xl`   | 1040px | a drawer holding a sub-table (a branch's teams)            |
  * | `full` | screen | focus flows: multi-step creates (RouteFocusSheet)          |
  *
- * At ≥ 900px drawers slide in from the right; below that they rise from the bottom
- * with snap points (60% / full) and a drag handle.
+ * At ≥ 900px drawers slide in from the inline END (the right in English, the left in
+ * Arabic — the Sheet's placement is physical, so it is resolved from the direction here);
+ * below that they rise from the bottom with snap points (60% / full) and a drag handle.
  */
 export type OverlaySize = "sm" | "md" | "lg" | "xl" | "full";
 
@@ -28,11 +32,15 @@ export const BOTTOM_SNAP_POINTS: readonly number[] = [0.6, 1];
 
 export const SIDE_PLACEMENT_QUERY = "(min-width: 900px)";
 
-export type OverlayPlacement = "right" | "bottom";
+export type OverlayPlacement = "right" | "left" | "bottom";
 
-/** Right at ≥ 900px, bottom below. `false` during SSR → bottom until hydrated. */
+/**
+ * The inline end at ≥ 900px (right in LTR, left in RTL), bottom below. `false` during SSR →
+ * bottom until hydrated.
+ */
 export function useOverlayPlacement(): OverlayPlacement {
-  return useMediaQuery(SIDE_PLACEMENT_QUERY) ? "right" : "bottom";
+  const { dir } = useI18n();
+  return useMediaQuery(SIDE_PLACEMENT_QUERY) ? physicalSide("end", dir) : "bottom";
 }
 
 /** Maximum stacked depth (route layer + two stacked layers). */

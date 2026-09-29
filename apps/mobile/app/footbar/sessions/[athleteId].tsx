@@ -75,7 +75,7 @@ function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
             {dayLabel(r.startsAt)} · {time(r.startsAt)} · {ACTIVITY[r.activity]}
           </Text>
         </View>
-        <Icon as={ChevronRight} size={16} color="muted" />
+        <Icon as={ChevronRight} mirror size={16} color="muted" />
       </View>
       <View className="flex-row flex-wrap items-center gap-2">
         {matched ? (

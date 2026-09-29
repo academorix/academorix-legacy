@@ -2,11 +2,11 @@
  * Pricing-page sections. Owned by the pricing work stream.
  *
  * Money is integer minor units per currency, authored per region in the content — never
- * FX-converted at runtime. Prices and claims are content, marked `// TODO confirm with owner`
- * where they are authored (`docs/pricing.ts`).
+ * FX-converted at runtime. Prices are content, authored in `docs/pricing.ts` (owner-approved
+ * 2026-09-29).
  *
- * The plans section is the page's source of truth for regions and plans; the estimator,
- * comparison and add-on sections reference plans and add-ons by id (Sanity references later).
+ * The plans section is the page's source of truth for regions and plans (prices, limits,
+ * overage, payment fee, storage); the estimator and comparison sections reference plans by id.
  */
 import type { PictogramName } from "@academorix/brand/pictograms";
 
@@ -15,7 +15,7 @@ import type { LinkRef, SectionBase } from "./core";
 /** Currencies the pricing page is authored in. */
 export type PricingCurrency = "AED" | "SAR" | "USD";
 
-/** A monthly amount per currency, in integer minor units (fils, halalas, cents). */
+/** An amount per currency, in integer minor units (fils, halalas, cents): 50 = USD 0.50. */
 export type PriceTable = Record<PricingCurrency, number>;
 
 export interface PricingRegion {
@@ -33,20 +33,40 @@ export interface PricingPlan {
   id: string;
   name: string;
   forWho: string;
-  /** Per month, billed monthly. `null` = priced with the academy. */
+  /** Per month, billed monthly. `null` = priced with the academy (see `fromPrice`). */
   monthly: PriceTable | null;
-  /** One-line limits summary, e.g. "1 branch · up to 150 athletes". */
+  /**
+   * Per month, billed yearly (the year is twelve of these). `null` = no self-serve yearly price
+   * (a contract). Authored, not derived: yearly prices are rounded by the owner.
+   */
+  yearly: PriceTable | null;
+  /** A free-forever plan: the card says "Free" instead of an amount. */
+  freeForever?: boolean;
+  /** "From" price per month for a plan priced with the academy (Enterprise). */
+  fromPrice?: PriceTable | null;
+  /** One-line limits summary, e.g. "50 athletes · 1 branch · 3 staff logins". */
   limits: string;
-  /** Upper athlete bound used by the estimator; `null` = no limit. */
-  maxAthletes: number | null;
-  /** Branches included in the price; more are billed as the extra-branch add-on. `null` = unlimited. */
-  includedBranches: number | null;
+  /** Athletes included in the price; more are billed at `overage`. `null` = unlimited. */
+  includedAthletes: number | null;
+  /** Most branches the plan allows; more needs a bigger plan. `null` = unlimited. */
+  maxBranches: number | null;
+  /** Staff logins included. `null` = unlimited. */
+  staffLogins: number | null;
+  /**
+   * Price per extra athlete per month above `includedAthletes`. `null` = no extras: the
+   * academy upgrades instead (ignored when athletes are unlimited).
+   */
+  overage: PriceTable | null;
+  /** Online payment fee in basis points (150 = 1.5%). `null` = custom. */
+  paymentFeeBps: number | null;
+  /** File storage in GB. `null` = custom. */
+  storageGb: number | null;
   /** What's included, short phrases. */
   features: string[];
   cta: LinkRef;
-  /** The one "Most popular" plan: its CTA is the page's one volt action. */
+  /** The one recommended plan: its CTA is the page's one volt action. */
   featured?: boolean;
-  /** Badge on the featured plan, e.g. "Most popular". */
+  /** Badge on the featured plan, e.g. "Recommended". */
   badge?: string;
 }
 
@@ -54,7 +74,10 @@ export interface PricingPlansSection extends SectionBase {
   _type: "pricingPlans";
   /** Render the title as the page `h1` (the plans section opens the page). */
   isPageHeading?: boolean;
-  /** Annual billing charges this many months for twelve (10 → "Save 2 months"). */
+  /**
+   * Yearly billing's saving in months, for the toggle's label (10 → "2 months free"). Prices
+   * themselves come from each plan's `yearly`.
+   */
   annualMonthsCharged: number;
   regions: PricingRegion[];
   plans: PricingPlan[];
@@ -67,11 +90,9 @@ export interface PricingEstimatorSection extends SectionBase {
   _type: "pricingEstimator";
   athletes: { label: string; min: number; max: number; step: number; initial: number };
   branches: { label: string; min: number; max: number; step: number; initial: number };
-  /** Add-on id (in the page's `pricingAddOns`) that prices branches beyond a plan's allowance. */
-  extraBranchAddOn: string;
   /** Honesty note, always shown with the result. */
   note: string;
-  /** Shown when the size is beyond every priced plan. */
+  /** Shown when the size is beyond every self-serve plan (more branches than any allows). */
   overLimit: { title: string; body: string; cta: LinkRef };
   cta?: LinkRef;
 }
@@ -83,6 +104,13 @@ export interface PricingComparisonSection extends SectionBase {
   _type: "pricingComparison";
   /** Plan ids, in column order (from the page's `pricingPlans`). */
   planIds: string[];
+  /**
+   * Title of the first group, generated from the plans' numbers (athletes, branches, staff
+   * logins, extra athlete, payment fee, storage) so it follows the display currency. Omit to
+   * leave it out.
+   */
+  limitsTitle?: string;
+  limitsPictogram?: PictogramName;
   groups: {
     module: string;
     pictogram?: PictogramName;

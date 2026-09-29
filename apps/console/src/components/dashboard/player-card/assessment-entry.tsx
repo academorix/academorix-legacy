@@ -15,6 +15,7 @@ import { useMemo, useState } from "react";
 import { describeError } from "../refine/http-error";
 import { PlayerCardPreview } from "./player-card-preview";
 import { EnumCombobox } from "../pickers";
+import { FromTo } from "../from-to";
 
 type Value = number | string | boolean;
 type Draft = Record<string, Value | undefined>;
@@ -181,7 +182,7 @@ export function AssessmentEntry({
           )}
           {evolution ? (
             <p aria-live="polite" className="text-sm font-semibold">
-              Evolves the card: {evolution.fromLabel} → {evolution.toLabel}
+              Evolves the card: <FromTo from={evolution.fromLabel} to={evolution.toLabel} />
             </p>
           ) : null}
           {badTimes.length ? (

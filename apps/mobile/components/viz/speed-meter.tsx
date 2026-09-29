@@ -1,10 +1,13 @@
 import { useThemeColor } from "heroui-native";
 import { useState } from "react";
-import { View } from "react-native";
+import { I18nManager, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
 import { useCSSVariable } from "uniwind";
 
 const LEAN = Math.tan((12 * Math.PI) / 180);
+
+/** The bar is drawn in SVG (physical x); in RTL it is flipped so it fills from the start. */
+const FILL_FROM_START = I18nManager.isRTL ? { transform: [{ scaleX: -1 }] } : null;
 
 /** A parallelogram from x0 to x1 at the 12° lean, `h` tall. */
 function lean(x0: number, x1: number, h: number): string {
@@ -44,7 +47,7 @@ export function SpeedMeter({
         accessibilityLabel ? { min: 0, max: 100, now: Math.round(v * 100) } : undefined
       }
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ height }}
+      style={[{ height }, FILL_FROM_START]}
     >
       {width > 0 ? (
         <Svg width={width} height={height}>

@@ -18,6 +18,7 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate, time } from "@/lib/format";
+import { transition } from "@/lib/i18n";
 
 /*
  * Medical profile (M11). Guardians see their child's whole profile; an on-duty coach sees
@@ -127,8 +128,9 @@ function Profile({ p }: { p: MedicalProfileView }) {
                   {CLEARANCE_KINDS[c.kind].label} · {CLEARANCE_OUTCOMES[c.outcome]}
                 </Text>
                 <Text className="font-body text-sm text-muted">
-                  {shortDate(c.issuedOn)}
-                  {c.expiresOn ? ` → ${shortDate(c.expiresOn)}` : ""}
+                  {c.expiresOn
+                    ? transition(shortDate(c.issuedOn), shortDate(c.expiresOn))
+                    : shortDate(c.issuedOn)}
                   {c.injuryLabel ? ` · ${c.injuryLabel}` : ""}
                   {c.restrictions ? ` · ${c.restrictions}` : ""}
                 </Text>

@@ -63,10 +63,10 @@ export default function FamilyHome() {
               </ScrollView>
             )}
 
-            {/* Tablets (width ≥ 600): AI + actions on the left, next up + news on the right.
+            {/* Tablets (width ≥ 600): AI + actions at the start, next up + news at the end.
                 Phones: the two groups stack in this exact order, as before. */}
             <TwoColumn
-              left={
+              start={
                 <>
                   {/* Academorix AI (coming soon) — describes the weekly summary; no answer. */}
                   {d.children.length ? (
@@ -97,7 +97,7 @@ export default function FamilyHome() {
                   <FamilySafetyEntry />
                 </>
               }
-              right={
+              end={
                 <>
                   {d.children.map((c) =>
                     c.nextEvent ? (

@@ -93,7 +93,9 @@ export function WorkspacePicker({
             >
               <WorkspaceLogo workspace={w} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold">{w.name}</span>
+                <span className="bidi-name block truncate font-semibold" dir="auto">
+                  {w.name}
+                </span>
                 <span className="type-small block truncate text-muted" id={`ws-${w.slug}-meta`}>
                   {ROLE_LABEL[w.role] ?? w.role} ·{" "}
                   {w.available ? lastActiveLabel(w.lastActiveAt) : "Not in this demo"}
@@ -105,7 +107,7 @@ export function WorkspacePicker({
                   <CircleCheck aria-hidden className="size-4" /> Current
                 </span>
               ) : (
-                <ArrowRight aria-hidden className="size-4 shrink-0 text-muted" />
+                <ArrowRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
               )}
             </button>
           </li>

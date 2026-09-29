@@ -149,7 +149,7 @@ function SuggestionRow({
             <span aria-hidden className="text-muted">
               {s.from}
             </span>
-            <ArrowRight aria-hidden className="size-3.5 text-muted" />
+            <ArrowRight aria-hidden className="size-3.5 text-muted rtl:-scale-x-100" />
             <span aria-hidden className="font-semibold">
               {s.to}
             </span>

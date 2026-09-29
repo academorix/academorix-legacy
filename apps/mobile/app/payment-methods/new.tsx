@@ -28,6 +28,7 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
+import { LTR_INPUT } from "@/lib/i18n";
 
 /** A demo provider reference — stands in for the `pm_…` Stripe's SetupIntent returns. */
 function demoProviderRef(): string {
@@ -158,6 +159,7 @@ export default function AddCard() {
                   onChangeText={(t) => setLast4(t.replace(/\D/g, "").slice(0, 4))}
                   placeholder="4242"
                   keyboardType="number-pad"
+                  style={LTR_INPUT}
                   maxLength={4}
                   accessibilityLabel="Last 4 digits of the card"
                 />

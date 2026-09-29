@@ -295,7 +295,7 @@ function BeltCard({ values, name, teamName, attributes }: CardProps) {
             className={`h-7 flex-1 flex-row justify-end overflow-hidden rounded-md border ${colour ? "border-border" : "border-dashed border-border"}`}
             style={{ backgroundColor: colour ?? "transparent", borderCurve: "continuous" }}
           >
-            {colour ? <View className="mr-4 h-full w-5 bg-black/60" /> : null}
+            {colour ? <View className="me-4 h-full w-5 bg-black/60" /> : null}
           </View>
           <View className="min-w-16 items-end">
             <Text className="font-body-bold text-base text-foreground">{currentLabel ?? DASH}</Text>

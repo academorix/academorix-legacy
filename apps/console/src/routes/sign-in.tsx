@@ -172,7 +172,7 @@ export default function SignInPage() {
         setStep(to);
       }}
     >
-      <ArrowLeft aria-hidden className="size-4" />
+      <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
       Back
     </Button>
   );
@@ -417,7 +417,7 @@ export default function SignInPage() {
                       {a.email}
                     </span>
                   </span>
-                  <ArrowRight aria-hidden className="size-4 shrink-0" />
+                  <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
                 </Button>
               </li>
             ))}
@@ -437,7 +437,7 @@ function FindYourAcademy({ onBack }: { onBack: () => void }) {
       <div className="flex items-center justify-between gap-2">
         <h2 className="type-h3">Find your academy</h2>
         <Button size="sm" variant="ghost" onPress={onBack}>
-          <ArrowLeft aria-hidden className="size-4" />
+          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
           Back
         </Button>
       </div>

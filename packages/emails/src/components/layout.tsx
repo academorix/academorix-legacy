@@ -202,6 +202,8 @@ export function Layout({
                 display: "block",
                 border: 0,
                 height: "auto",
+                // Email clients ignore margin-inline-*; this runs only in RTL (wordmark to the end).
+                // rtl-physical: Outlook/Gmail have no logical margins
                 ...(rtl ? { marginLeft: "auto" } : {}),
               }}
             />

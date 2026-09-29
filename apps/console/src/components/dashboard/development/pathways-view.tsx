@@ -49,6 +49,7 @@ import { NAV } from "../nav";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
 import { PageTabs } from "../layout";
+import { FromTo } from "../from-to";
 
 /*
  * Development → Pathways & scouting
@@ -233,7 +234,7 @@ function CandidateRow({
             <p className="font-semibold">
               {c.athleteName}
               <span className="type-small ms-2 font-normal text-muted">
-                {c.age} · {c.team.name} → {c.toStage.label}
+                {c.age} · <FromTo from={c.team.name} to={c.toStage.label} />
               </span>
             </p>
             <ul aria-label="Criteria" className="mt-2 flex flex-wrap gap-1.5">
@@ -478,7 +479,10 @@ function ScoutingBody({ o }: { o: ScoutingOverview }) {
                               to={p.invite.leadHref}
                             >
                               CRM lead
-                              <ArrowUpRightFromSquare aria-hidden className="size-3" />
+                              <ArrowUpRightFromSquare
+                                aria-hidden
+                                className="size-3 rtl:-scale-x-100"
+                              />
                             </Link>
                           ) : null}
                         </span>

@@ -292,6 +292,7 @@ export interface UiLabels {
     yourMonthlyPrice: string;
     estimateSr: string;
     perMonthBilledMonthly: string;
+    perMonthBilledYearly: string;
     inputs: string;
     /** `{athletes}`, `{branches}` (= `branchOne` / `branchMany`). */
     athletesBranches: string;
@@ -300,10 +301,10 @@ export interface UiLabels {
     branchMany: string;
     /** `{plan}`. */
     planLine: string;
-    /** `{branches}` (= `branchOne` / `branchMany`). */
-    branchesIncluded: string;
-    /** `{count}`, `{price}`. */
-    extraBranches: string;
+    /** `{count}` — athletes included in the plan (estimator). */
+    athletesIncluded: string;
+    /** `{count}`, `{price}` — extra athletes above the plan's allowance (estimator). */
+    extraAthletes: string;
     estimatedTotal: string;
     perAthlete: string;
     /** `{price}`. */
@@ -313,6 +314,41 @@ export interface UiLabels {
     comparisonCaption: string;
     feature: string;
     notPricedYet: string;
+    /** Free-forever plan: the amount, and the line under it. */
+    free: string;
+    freeForever: string;
+    /** Plan priced with the academy: the amount, and its billing line. */
+    custom: string;
+    annualContract: string;
+    /** Plan limits (cards and the comparison's limits group). `{count}`. */
+    athletesCount: string;
+    unlimitedAthletes: string;
+    unlimitedBranches: string;
+    staffOne: string;
+    /** `{count}`. */
+    staffMany: string;
+    unlimitedStaff: string;
+    /** `{price}`. */
+    extraAthlete: string;
+    noOverage: string;
+    overageIncluded: string;
+    /** `{fee}`, e.g. "1.5%". */
+    paymentFee: string;
+    customPaymentFee: string;
+    /** `{size}` in GB. */
+    storage: string;
+    customStorage: string;
+    /** Row labels of the comparison's limits group. */
+    rowAthletes: string;
+    rowBranches: string;
+    rowStaff: string;
+    rowOverage: string;
+    rowPaymentFee: string;
+    rowStorage: string;
+    /** Limits-group cell values. `{size}` in GB. */
+    storageCell: string;
+    unlimited: string;
+    upgradeInstead: string;
     included: string;
     notIncluded: string;
   };

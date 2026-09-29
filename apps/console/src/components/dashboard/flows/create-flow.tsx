@@ -293,7 +293,7 @@ function FlowBody<V extends FlowValues, D>({
           <>
             {index > 0 ? (
               <Button variant="ghost" onPress={() => goTo(index - 1)}>
-                <ArrowLeft aria-hidden className="size-4" />
+                <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
                 Back
               </Button>
             ) : null}

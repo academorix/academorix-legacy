@@ -22,7 +22,7 @@ export function SubscribeRow() {
           Sessions show up in your phone's calendar and stay up to date
         </Text>
       </View>
-      <Icon as={ChevronRight} size={16} color="muted" />
+      <Icon as={ChevronRight} mirror size={16} color="muted" />
     </PressableFeedback>
   );
 }

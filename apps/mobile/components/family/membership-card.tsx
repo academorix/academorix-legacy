@@ -45,7 +45,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
             <Text className="font-body text-sm text-muted">/ {CADENCE[m.plan.cadence]}</Text>
             {m.siblingDiscountBps > 0 ? (
               <Pill
-                className="ml-2 self-center"
+                className="ms-2 self-center"
                 tone="success"
                 label={`Sibling −${m.siblingDiscountBps / 100}%`}
               />

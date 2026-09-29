@@ -65,7 +65,7 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
           <Cell label="Distance" value={formatDistance(s.distanceM)} />
           <Cell label="Sprints" value={String(s.sprintCount)} />
           <Cell label="Top km/h" value={formatSpeed(s.maxSprintSpeedMps).replace(" km/h", "")} />
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </>
       ) : null}
     </>

@@ -118,8 +118,8 @@ export const demoSchema = z.object({
   sports: z.array(z.string()).min(1, "Choose at least one sport."),
   message: z.string().trim().max(2000, "Keep it under 2,000 characters."),
   consent: z.literal(true, { error: "We need your permission to contact you about the demo." }),
-  /** Pricing plan the visitor came from (`/demo?plan=academy`). */
-  plan: z.enum(["starter", "academy", "enterprise"]).optional(),
+  /** Pricing plan the visitor came from (`/demo?plan=pro`); ids of the pricing page's plans. */
+  plan: z.enum(["free", "starter", "pro", "business", "enterprise"]).optional(),
 });
 export type DemoInput = z.input<typeof demoSchema>;
 export type DemoRequest = z.output<typeof demoSchema>;

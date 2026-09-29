@@ -64,10 +64,12 @@ function EventBody({ session, timeZone }: { session: BoardSession; timeZone: str
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
-        <span className="truncate text-xs font-semibold">{session.teamName}</span>
+        <span className="bidi-name truncate text-xs font-semibold" dir="auto">
+          {session.teamName}
+        </span>
         <SessionMarks session={session} />
       </span>
-      <span className="truncate text-[11px] opacity-80">
+      <span className="bidi-name truncate text-[11px] opacity-80" dir="auto">
         {formatClock(session.start, timeZone)} · {session.venue}
       </span>
     </span>
@@ -159,7 +161,7 @@ export function AcademyNowLine({
           data-slot="agenda-current-time-label"
           title={`Academy time (${timeZone})`}
         >
-          {label}
+          <bdi>{label}</bdi>
         </span>
       </div>
       {today >= 0 ? (
@@ -167,7 +169,7 @@ export function AcademyNowLine({
           <div className="agenda__current-time-line--faded" />
           <div
             className="agenda__current-time-line--active"
-            style={{ left: `${(today / cols) * 100}%`, width: `${100 / cols}%` }}
+            style={{ insetInlineStart: `${(today / cols) * 100}%`, width: `${100 / cols}%` }}
           />
         </div>
       ) : null}
@@ -209,7 +211,9 @@ export function AgendaBoard({
                               <span className="type-data shrink-0 opacity-70">
                                 {formatClock(s.start, board.timeZone)}
                               </span>
-                              <span className="truncate">{s.teamName}</span>
+                              <span className="bidi-name truncate" dir="auto">
+                                {s.teamName}
+                              </span>
                               <SessionMarks session={s} />
                             </span>
                           ) : (

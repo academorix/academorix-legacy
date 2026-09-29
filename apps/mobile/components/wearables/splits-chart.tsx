@@ -46,6 +46,7 @@ export function SplitsChart({
     splits.length > 0 ? Math.max(2, (width - gap * (splits.length - 1)) / splits.length) : 0;
   const y = (m: number) => (m / max) * (height - 4);
 
+  // rtl-physical: splits run in time order along a left-to-right chart axis.
   return (
     <View className="gap-3">
       <View

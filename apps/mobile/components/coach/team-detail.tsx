@@ -243,7 +243,7 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
         </View>
         {rateTone(r.attendanceRate) === "danger" ? <Pill label="Low" tone="danger" /> : null}
       </View>
-      <Icon as={ChevronRight} size={16} color="muted" />
+      <Icon as={ChevronRight} mirror size={16} color="muted" />
     </PressableFeedback>
   );
 }

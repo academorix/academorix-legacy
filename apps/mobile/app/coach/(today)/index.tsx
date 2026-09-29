@@ -107,7 +107,7 @@ function NextUpHero({
                 </Text>
               </View>
             </View>
-            <Icon as={ChevronRight} size={18} color="muted" />
+            <Icon as={ChevronRight} mirror size={18} color="muted" />
           </View>
           <ProgrammeTag sportKey={event.sportKey} />
           <RsvpBar rsvp={rsvp} />
@@ -214,7 +214,7 @@ function WeekLink({ count }: { count: number }) {
           {count === 1 ? "1 session" : `${count} sessions`} in the next 7 days · two-week agenda
         </Text>
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }
@@ -352,7 +352,7 @@ export default function CoachToday() {
                   <Empty
                     illustration="empty-week"
                     title="Select a session"
-                    description="Pick a session on the left to see its details here."
+                    description="Pick a session from the list to see its details here."
                   />
                 </DetailPlaceholder>
               )

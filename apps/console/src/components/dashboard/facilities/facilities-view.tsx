@@ -337,7 +337,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
                 {hoursRow.map((h, i) => (
                   <span
                     key={h}
-                    className="type-small absolute top-1 -translate-x-1/2 text-muted tabular-nums"
+                    className="type-small absolute top-1 -translate-x-1/2 text-muted tabular-nums rtl:translate-x-1/2"
                     style={{ insetInlineStart: `${(i / (TO_H - FROM_H)) * 100}%` }}
                   >
                     {String(h).padStart(2, "0")}

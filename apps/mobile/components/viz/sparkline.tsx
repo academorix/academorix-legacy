@@ -29,6 +29,7 @@ export function Sparkline({
     values.length <= 1 ? width / 2 : pad + (i * (width - pad * 2)) / (values.length - 1);
   const y = (v: number) => pad + ((100 - v) * (height - pad * 2)) / 100;
   const last = pts[pts.length - 1];
+  // rtl-physical: a time series — oldest on the left, newest on the right, as in any chart.
   return (
     <View
       accessible

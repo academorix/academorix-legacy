@@ -180,7 +180,7 @@ export const AI_PAGES: PageDoc[] = [
           },
           {
             q: "How much will it cost?",
-            a: "We haven't set pricing yet. Waitlist members will hear first, before anything changes on your plan.",
+            a: "AI assistants will be included in the Pro, Business and Enterprise plans when they launch. Waitlist members hear first.",
           },
         ],
         outputsAnchor: "data-out",

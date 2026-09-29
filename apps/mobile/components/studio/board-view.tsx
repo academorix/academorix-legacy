@@ -148,6 +148,7 @@ function TokenView({
         style={[
           {
             position: "absolute",
+            // rtl-physical: origin for the physical translateX (the pitch is pinned LTR).
             left: 0,
             top: 0,
             width: size,
@@ -306,7 +307,10 @@ export function BoardView({
     <View
       accessibilityLabel={accessibilityLabel}
       accessible={!editable}
-      style={{ width, height, borderRadius: 12, overflow: "hidden" }}
+      // rtl-physical: a tactics pitch is a map — the two goals, the tokens' x coordinates and
+      // the arrows are physical positions and never mirror. `direction: "ltr"` pins this
+      // subtree so `left: 0` + translateX on the tokens is not swapped to `right` in Arabic.
+      style={{ width, height, borderRadius: 12, overflow: "hidden", direction: "ltr" }}
     >
       {renderer === "skia" ? (
         <FieldSkia

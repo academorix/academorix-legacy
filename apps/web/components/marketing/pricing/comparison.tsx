@@ -18,6 +18,7 @@ import { useSiteCopy } from "../../site/site-copy";
 import { Pictogram } from "../pictogram";
 import { cardCls } from "../sections/shell";
 import { usePricingState } from "./controls";
+import { LIMIT_KEYS, limitCell, limitRowLabel } from "./plan-limits";
 import { billed, priceIn } from "./pricing-math";
 
 /** Included / not included are always icon + word; status is teal (success), never green. */
@@ -45,16 +46,23 @@ function PlanPrice({
   plan,
   currency,
   billing,
-  annualMonthsCharged,
 }: {
   plan: PricingPlan;
   currency: PricingRegion["currency"];
   billing: "monthly" | "annual";
-  annualMonthsCharged: number;
 }) {
   const t = useSiteCopy().settings.labels.pricing;
-  if (!plan.monthly) return <span className="text-sm text-muted">{t.pricedWithYou}</span>;
-  const p = billed(priceIn(plan.monthly, currency), billing, annualMonthsCharged);
+  if (plan.freeForever) return <span className="text-sm text-muted">{t.freeForever}</span>;
+  const p = billed(plan, billing, currency);
+  if (!p) {
+    return (
+      <span className="text-sm text-muted tabular-nums">
+        {plan.fromPrice
+          ? fill(t.fromPerMonth, { price: formatMoney(priceIn(plan.fromPrice, currency)) })
+          : t.pricedWithYou}
+      </span>
+    );
+  }
   return (
     <span className="text-sm text-muted tabular-nums">
       <span className="font-semibold text-foreground">{formatMoney(p.perMonth)}</span> {t.perMonth}
@@ -66,12 +74,10 @@ export function PricingComparison({
   section,
   plans,
   regions,
-  annualMonthsCharged,
 }: {
   section: PricingComparisonSection;
   plans: readonly PricingPlan[];
   regions: readonly PricingRegion[];
-  annualMonthsCharged: number;
 }) {
   const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
@@ -79,6 +85,22 @@ export function PricingComparison({
     .map((id) => plans.find((p) => p.id === id))
     .filter((p): p is PricingPlan => Boolean(p));
   const featuredCol = (i: number) => cols[i]?.featured === true;
+  // The limits group is generated from the plans' numbers, so it follows the display currency.
+  const groups = [
+    ...(section.limitsTitle
+      ? [
+          {
+            module: section.limitsTitle,
+            pictogram: section.limitsPictogram,
+            rows: LIMIT_KEYS.map((k) => ({
+              feature: limitRowLabel(k, t),
+              values: cols.map((p): PricingCell => ({ text: limitCell(p, k, s.currency, t) })),
+            })),
+          },
+        ]
+      : []),
+    ...section.groups,
+  ];
 
   return (
     <>
@@ -100,7 +122,7 @@ export function PricingComparison({
                 <th
                   key={p.id}
                   className={cn(
-                    "sticky top-16 z-10 w-[22%] border-b border-separator bg-surface px-5 py-4 text-start align-bottom",
+                    "sticky top-16 z-10 w-[14%] border-b border-separator bg-surface px-5 py-4 text-start align-bottom",
                     i === cols.length - 1 && "rounded-se-[6px]",
                   )}
                   scope="col"
@@ -115,18 +137,13 @@ export function PricingComparison({
                         />
                       ) : null}
                     </span>
-                    <PlanPrice
-                      annualMonthsCharged={annualMonthsCharged}
-                      billing={s.billing}
-                      currency={s.currency}
-                      plan={p}
-                    />
+                    <PlanPrice billing={s.billing} currency={s.currency} plan={p} />
                   </span>
                 </th>
               ))}
             </tr>
           </thead>
-          {section.groups.map((g) => (
+          {groups.map((g) => (
             <tbody key={g.module}>
               <tr>
                 <th
@@ -172,9 +189,9 @@ export function PricingComparison({
       <Accordion
         allowsMultipleExpanded
         className={cn(cardCls, "px-4 lg:hidden")}
-        defaultExpandedKeys={[section.groups[0]?.module ?? ""]}
+        defaultExpandedKeys={[groups[0]?.module ?? ""]}
       >
-        {section.groups.map((g) => (
+        {groups.map((g) => (
           <Accordion.Item key={g.module} id={g.module}>
             <Accordion.Heading>
               <Accordion.Trigger className="flex w-full items-center gap-3 py-4 text-start">
@@ -191,7 +208,7 @@ export function PricingComparison({
                   {g.rows.map((r) => (
                     <li key={r.feature} className="flex flex-col gap-2 py-3">
                       <p className="font-medium">{r.feature}</p>
-                      <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+                      <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-5">
                         {cols.map((p, i) => (
                           <div
                             key={p.id}

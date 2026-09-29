@@ -89,7 +89,7 @@ function Header({ d }: { d: WearableSessionDetail }) {
           <Text numberOfLines={1} className="flex-1 font-body text-sm text-foreground">
             {ev.teamName} · {ev.title}
           </Text>
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </PressableFeedback>
       ) : null}
     </Card>

@@ -360,7 +360,10 @@ export function EnrollmentsTab({ detail }: { detail: AdminAthleteDetail }) {
                   <div className="min-w-0 flex-1 space-y-1">
                     <p className="flex flex-wrap items-center gap-1.5 font-medium">
                       {t.fromTeam.name}
-                      <ArrowRight aria-label="to" className="size-3.5 text-muted" />
+                      <ArrowRight
+                        aria-label="to"
+                        className="size-3.5 text-muted rtl:-scale-x-100"
+                      />
                       {t.toTeam.name}
                     </p>
                     <p className="type-small text-muted">

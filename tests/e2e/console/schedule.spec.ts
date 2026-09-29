@@ -103,7 +103,9 @@ test.describe("schedule (owner)", () => {
     await page.mouse.up();
 
     const dialog = page.getByRole("alertdialog", { name: "Move session" });
-    await expect(dialog).toContainText(/→ Thu 1 Oct 0?8:00/);
+    // The old → new pair is <FromTo>: an isolated pair with a mirroring arrow icon ("to").
+    await expect(dialog.getByRole("img", { name: "to" })).toBeVisible();
+    await expect(dialog).toContainText(/Thu 1 Oct 0?8:00/);
     await expect(dialog.getByRole("radio", { name: /This session/ })).toBeChecked();
     const commit = dialog.getByRole("button", { name: /^Move( anyway)?$/ });
     await expect(commit).toBeEnabled();

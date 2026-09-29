@@ -55,7 +55,7 @@ export function SeasonDetailView({ id }: { id: string }) {
 
   const back = (
     <Link className="type-small inline-flex items-center gap-1 text-muted" href="/seasons">
-      <ArrowLeft aria-hidden className="size-3.5" />
+      <ArrowLeft aria-hidden className="size-3.5 rtl:-scale-x-100" />
       Seasons
     </Link>
   );
@@ -424,7 +424,7 @@ function TransitionConfirm({
                 <span className="space-y-3">
                   <span className="flex items-center gap-2">
                     <SeasonChip status={detail.season.status} />
-                    <ArrowRight aria-hidden className="size-4 text-muted" />
+                    <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
                     <SeasonChip status={to} />
                   </span>
                   <span className="block">{TRANSITION_NOTE[to]}</span>
@@ -585,7 +585,8 @@ function RolloverPanel({ detail }: { detail: AdminSeasonDetail }) {
               <span className="type-small block space-y-0.5">
                 {creating.map((i) => (
                   <span key={i.sourceTeamId} className="block">
-                    {i.sourceName} <ArrowRight aria-hidden className="inline size-3" /> {i.name}
+                    {i.sourceName}{" "}
+                    <ArrowRight aria-hidden className="inline size-3 rtl:-scale-x-100" /> {i.name}
                   </span>
                 ))}
               </span>

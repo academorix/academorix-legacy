@@ -165,7 +165,7 @@ export function FootbarCard({
           className="flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
         >
           <Text className="font-body-semibold text-sm text-link">View sessions</Text>
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </PressableFeedback>
       ) : null}
 

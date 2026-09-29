@@ -68,8 +68,14 @@ function normalizeSection(s: RawSection): Section {
         plans: s.plans.map((p) => ({
           ...p,
           monthly: priceTable(p.monthly),
-          maxAthletes: p.maxAthletes ?? null,
-          includedBranches: p.includedBranches ?? null,
+          yearly: priceTable(p.yearly),
+          fromPrice: priceTable(p.fromPrice),
+          overage: priceTable(p.overage),
+          includedAthletes: p.includedAthletes ?? null,
+          maxBranches: p.maxBranches ?? null,
+          staffLogins: p.staffLogins ?? null,
+          paymentFeeBps: p.paymentFeeBps ?? null,
+          storageGb: p.storageGb ?? null,
         })),
       } as unknown as Section;
     case "pricingAddOns":

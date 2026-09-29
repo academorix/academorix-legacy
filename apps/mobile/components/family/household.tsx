@@ -81,7 +81,7 @@ function ChildRow({ child }: { child: ChildSummary }) {
           </View>
         ) : null}
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

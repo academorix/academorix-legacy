@@ -1,16 +1,11 @@
 "use client";
 
-import { formatMoney, money, type Money } from "@academorix/domain";
+import { formatMoney, money } from "@academorix/domain";
 import { Label, Slider } from "@heroui/react";
 import { cn } from "@heroui/styles";
 import { useState } from "react";
 
-import type {
-  PricingAddOn,
-  PricingEstimatorSection,
-  PricingPlan,
-  PricingRegion,
-} from "@/lib/marketing/content";
+import type { PricingEstimatorSection, PricingPlan, PricingRegion } from "@/lib/marketing/content";
 
 import { fill } from "@/lib/marketing/copy";
 
@@ -20,46 +15,7 @@ import { CtaLink } from "../cta-link";
 import { cardCls } from "../sections/shell";
 import { CurrencyHint } from "../preferences/currency-hint";
 import { usePricingState } from "./controls";
-import { priceIn } from "./pricing-math";
-
-interface Quote {
-  plan: PricingPlan;
-  planPrice: Money;
-  extraBranches: number;
-  extraBranchPrice: Money | null;
-  total: Money;
-}
-
-/**
- * The lowest-cost self-serve plan that fits: plan price + extra branches beyond its allowance
- * at the extra-branch add-on price. All integer minor units.
- */
-function quote(
-  plans: readonly PricingPlan[],
-  addOn: PricingAddOn | undefined,
-  athletes: number,
-  branches: number,
-  currency: PricingRegion["currency"],
-): Quote | null {
-  let best: Quote | null = null;
-  for (const plan of plans) {
-    if (!plan.monthly) continue;
-    if (plan.maxAthletes !== null && athletes > plan.maxAthletes) continue;
-    const extraBranches =
-      plan.includedBranches === null ? 0 : Math.max(0, branches - plan.includedBranches);
-    const extraBranchPrice = addOn?.price ? priceIn(addOn.price, currency) : null;
-    if (extraBranches > 0 && !extraBranchPrice) continue;
-    const planPrice = priceIn(plan.monthly, currency);
-    const total = money(
-      planPrice.amountMinor + extraBranches * (extraBranchPrice?.amountMinor ?? 0),
-      currency,
-    );
-    if (!best || total.amountMinor < best.total.amountMinor) {
-      best = { plan, planPrice, extraBranches, extraBranchPrice, total };
-    }
-  }
-  return best;
-}
+import { priceIn, quote } from "./pricing-math";
 
 function Range({
   config,
@@ -99,12 +55,10 @@ export function PricingEstimator({
   section,
   plans,
   regions,
-  extraBranch,
 }: {
   section: PricingEstimatorSection;
   plans: readonly PricingPlan[];
   regions: readonly PricingRegion[];
-  extraBranch: PricingAddOn | undefined;
 }) {
   const s = usePricingState(regions);
   const { labels } = useSiteCopy().settings;
@@ -113,7 +67,9 @@ export function PricingEstimator({
   const { region } = s;
   const [athletes, setAthletes] = useState(section.athletes.initial);
   const [branches, setBranches] = useState(section.branches.initial);
-  const q = quote(plans, extraBranch, athletes, branches, s.currency);
+  const q = quote(plans, athletes, branches, s.billing, s.currency);
+  // The plan priced with the academy (Enterprise), for the over-limit "From …" line.
+  const custom = plans.find((p) => !p.monthly && p.fromPrice);
   // Per athlete, rounded to the nearest minor unit (integer division, not a float amount).
   const perAthlete = q ? money(Math.round(q.total.amountMinor / athletes), s.currency) : null;
 
@@ -144,7 +100,9 @@ export function PricingEstimator({
               <span className="font-display text-[56px] leading-[0.9] font-black tabular-nums">
                 {formatMoney(q.total)}
               </span>
-              <span className="text-sm text-muted">{t.perMonthBilledMonthly}</span>
+              <span className="text-sm text-muted">
+                {s.billing === "annual" ? t.perMonthBilledYearly : t.perMonthBilledMonthly}
+              </span>
             </p>
             <dl className="flex flex-col gap-2 border-t border-separator pt-4 text-sm tabular-nums">
               <div className="flex justify-between gap-4">
@@ -154,23 +112,23 @@ export function PricingEstimator({
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">
                   {fill(t.planLine, { plan: q.plan.name })}
-                  {q.plan.includedBranches !== null
-                    ? ` ${fill(t.branchesIncluded, { branches: branchWord(q.plan.includedBranches) })}`
+                  {q.plan.includedAthletes !== null
+                    ? ` ${fill(t.athletesIncluded, { count: q.plan.includedAthletes })}`
                     : ""}
                 </dt>
                 <dd>{formatMoney(q.planPrice)}</dd>
               </div>
-              {q.extraBranches > 0 && q.extraBranchPrice ? (
+              {q.extraAthletes > 0 && q.extraAthletePrice ? (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">
-                    {fill(t.extraBranches, {
-                      count: q.extraBranches,
-                      price: formatMoney(q.extraBranchPrice),
+                    {fill(t.extraAthletes, {
+                      count: q.extraAthletes,
+                      price: formatMoney(q.extraAthletePrice),
                     })}
                   </dt>
                   <dd>
                     {formatMoney(
-                      money(q.extraBranches * q.extraBranchPrice.amountMinor, s.currency),
+                      money(q.extraAthletes * q.extraAthletePrice.amountMinor, s.currency),
                     )}
                   </dd>
                 </div>
@@ -198,6 +156,14 @@ export function PricingEstimator({
           <div aria-live="polite" className="flex flex-col gap-3">
             <p className="type-title italic">{section.overLimit.title}</p>
             <p className="type-body text-muted">{section.overLimit.body}</p>
+            {custom?.fromPrice ? (
+              <p className="type-data text-lg tabular-nums">
+                {custom.name}:{" "}
+                {fill(t.fromPerMonth, {
+                  price: formatMoney(priceIn(custom.fromPrice, s.currency)),
+                })}
+              </p>
+            ) : null}
             <CtaLink className="self-start" href={section.overLimit.cta.href} variant="outline">
               {section.overLimit.cta.label}
             </CtaLink>

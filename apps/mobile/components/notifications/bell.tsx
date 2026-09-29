@@ -22,7 +22,7 @@ export function NotificationBell() {
       {unread > 0 ? (
         <View
           pointerEvents="none"
-          className="absolute -right-0.5 -top-0.5 min-w-5 items-center rounded-full border-2 border-background bg-danger px-1"
+          className="absolute -end-0.5 -top-0.5 min-w-5 items-center rounded-full border-2 border-background bg-danger px-1"
         >
           <Text className="font-body-semibold text-[11px] leading-4 text-danger-foreground">
             {badge}

@@ -48,7 +48,7 @@ export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
           {due}
         </Text>
       </View>
-      <Icon as={ChevronRight} size={20} color="muted" />
+      <Icon as={ChevronRight} mirror size={20} color="muted" />
     </PressableFeedback>
   );
 }

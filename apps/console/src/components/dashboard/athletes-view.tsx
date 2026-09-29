@@ -697,12 +697,12 @@ export function AthletesView() {
               variant="ghost"
               onPress={() => setPageIndex((i) => Math.max(0, i - 1))}
             >
-              <ChevronLeft aria-hidden className="size-4" />
+              <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
               Previous
             </Button>
             <Button isDisabled={!page.data?.nextCursor} size="sm" variant="ghost" onPress={next}>
               Next
-              <ChevronRight aria-hidden className="size-4" />
+              <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
           </div>
         </nav>

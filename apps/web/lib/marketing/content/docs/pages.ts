@@ -256,6 +256,15 @@ const HOME: PageDoc = {
       ],
     },
     {
+      _type: "pricingTeaser",
+      _key: "pricing",
+      eyebrow: "Pricing",
+      title: "Start free, grow into it",
+      titleMark: "grow into it",
+      lede: "Five plans, sized by athletes, branches and staff. Guardian safety and the coach, family and athlete apps are in every one.",
+      link: { label: "See pricing and compare plans", href: "/pricing" },
+    },
+    {
       _type: "faq",
       _key: "faq",
       eyebrow: "Questions",

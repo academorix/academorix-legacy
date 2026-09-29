@@ -123,7 +123,7 @@ function RequestRow({ r, first }: { r: FamilyLinkRequest; first: boolean }) {
           tone={TONE[r.status]}
         />
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </Pressable>
   );
 }

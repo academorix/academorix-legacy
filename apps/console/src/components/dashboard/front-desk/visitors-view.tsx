@@ -174,7 +174,7 @@ export function VisitorsView() {
         {
           id: "out",
           label: "Sign out",
-          icon: <ArrowRightFromSquare aria-hidden className="size-4" />,
+          icon: <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />,
           onAction: (v) => (v.outAt ? undefined : signOut(v)),
         },
       ]

@@ -5,6 +5,8 @@ import { Pressable, Text, View } from "react-native";
 
 import type { FieldDef } from "../core/fields";
 
+const LTR_VALUE = { writingDirection: "ltr" } as const;
+
 /** A value a native control edits. Money is integer minor units; a file is a storage ref. */
 export type NativeFieldValue = string | number | boolean | readonly string[] | null;
 
@@ -116,6 +118,9 @@ export function NativeFieldControl({
             keyboardType={f.kind === "text" ? "default" : KEYBOARD[f.kind]}
             maxLength={f.maxLength ?? (f.kind === "date" ? 10 : undefined)}
             accessibilityLabel={f.hideLabel ? f.label : undefined}
+            // Emails, phone numbers and ISO dates are left-to-right content: in Arabic the value
+            // is typed and read LTR (digit groups in order) while the label stays RTL.
+            style={f.kind === "text" ? undefined : LTR_VALUE}
           />
           {help}
           {err}

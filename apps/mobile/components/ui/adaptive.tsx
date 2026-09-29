@@ -30,7 +30,7 @@ export function SplitView({ master, detail }: { master: ReactNode; detail: React
   if (!isWideBreakpoint(breakpointFor(width))) return master;
   return (
     <View className="flex-1 flex-row bg-background">
-      <View style={{ width: masterPaneWidth(width) }} className="border-r border-border">
+      <View style={{ width: masterPaneWidth(width) }} className="border-e border-border">
         {master}
       </View>
       <View className="flex-1">{detail}</View>
@@ -39,23 +39,23 @@ export function SplitView({ master, detail }: { master: ReactNode; detail: React
 }
 
 /**
- * Two content columns inside a scrolling Screen. Compact: renders `left` then `right` as
+ * Two content columns inside a scrolling Screen. Compact: renders `start` then `end` as
  * siblings — identical to writing them inline, so the phone layout does not change. Wide:
- * two equal columns, each keeping the Screen's 24px vertical rhythm.
+ * two equal columns (`start` on the reading side), each keeping the Screen's 24px vertical rhythm.
  */
-export function TwoColumn({ left, right }: { left: ReactNode; right: ReactNode }) {
+export function TwoColumn({ start, end }: { start: ReactNode; end: ReactNode }) {
   const wide = useIsWide();
   if (!wide)
     return (
       <>
-        {left}
-        {right}
+        {start}
+        {end}
       </>
     );
   return (
     <View className="flex-row items-start gap-6">
-      <View className="flex-1 gap-6">{left}</View>
-      <View className="flex-1 gap-6">{right}</View>
+      <View className="flex-1 gap-6">{start}</View>
+      <View className="flex-1 gap-6">{end}</View>
     </View>
   );
 }

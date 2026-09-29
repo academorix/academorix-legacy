@@ -40,7 +40,7 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                 ) : s.state === "done" ? (
                   <Icon as={Check} size={14} color="success-soft-foreground" strokeWidth={2.5} />
                 ) : s.state === "skipped" ? (
-                  <Icon as={CornerDownRight} size={13} color="muted" />
+                  <Icon as={CornerDownRight} mirror size={13} color="muted" />
                 ) : (
                   <Icon as={CircleDashed} size={13} color="muted" />
                 )}

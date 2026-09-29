@@ -43,7 +43,8 @@ export function Crest({
       accessible
       accessibilityRole="image"
       accessibilityLabel={`${name} crest`}
-      style={{ width, height }}
+      // rtl-physical: a drawn emblem — pinned LTR so the initial's `left` is not swapped.
+      style={{ width, height, direction: "ltr" }}
     >
       <Svg width={width} height={height} viewBox="0 0 64 72">
         <Polygon points="0,17 7,17 6.2,21 0,21" fill={frame} />
@@ -60,6 +61,7 @@ export function Crest({
       <View
         pointerEvents="none"
         className="absolute items-center justify-center"
+        // rtl-physical: sits over the drawn shield, whose field is off-centre in the viewBox.
         style={{ left: 18 * u, top: 14 * u, width: 32 * u, height: 36 * u }}
       >
         {logoUrl ? (

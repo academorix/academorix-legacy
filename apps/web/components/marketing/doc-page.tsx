@@ -7,7 +7,10 @@ import type { SiteContext } from "./sections/types";
 
 /** Loads what sections share (site copy, plan summaries, sport names) for one page, on the server. */
 export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteContext> {
-  const needsPlans = doc.sections.some((s) => s._type === "pricingTeaser");
+  // The pricing teaser shows the plans; the demo form names the plan a visitor came from.
+  const needsPlans = doc.sections.some(
+    (s) => s._type === "pricingTeaser" || s._type === "demoBooking",
+  );
   const [settings, plans, sports] = await Promise.all([
     getSiteSettings(locale),
     needsPlans ? getPlanSummaries(locale) : Promise.resolve([]),

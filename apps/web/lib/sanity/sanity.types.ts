@@ -105,7 +105,14 @@ export type LibraryList = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  collection: "blog" | "guides" | "caseStudies" | "templates" | "webinars" | "help" | "changelog";
+  collection:
+    | "blog"
+    | "guides"
+    | "caseStudies"
+    | "templates"
+    | "webinars"
+    | "help"
+    | "changelog";
   emptyTitle: string;
   emptyBody: string;
   emptyLink?: LinkRef;
@@ -218,6 +225,39 @@ export type PricingComparison = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   planIds: Array<string>;
+  limitsTitle?: string;
+  limitsPictogram?:
+    | "symbol"
+    | "programme-aquatic"
+    | "programme-academic"
+    | "programme-elite"
+    | "programme-team"
+    | "programme-individual"
+    | "programme-combat"
+    | "programme-youth"
+    | "programme-community"
+    | "session"
+    | "attendance"
+    | "athlete"
+    | "coach"
+    | "guardian"
+    | "invoice"
+    | "schedule"
+    | "venue"
+    | "report"
+    | "message"
+    | "payment"
+    | "next"
+    | "sport-football"
+    | "sport-swimming"
+    | "sport-basketball"
+    | "sport-martial-arts"
+    | "sport-tennis"
+    | "sport-gymnastics"
+    | "sport-athletics"
+    | "sport-other"
+    | "class"
+    | "exam";
   groups: Array<{
     module: string;
     pictogram?:
@@ -278,7 +318,6 @@ export type PricingEstimator = {
   tone?: "default" | "muted" | "night";
   athletes: Athletes;
   branches: Branches;
-  extraBranchAddOn: string;
   note: string;
   overLimit: OverLimit;
   cta?: LinkRef;
@@ -307,9 +346,16 @@ export type PricingPlans = {
     name: string;
     forWho: string;
     monthly?: PriceTable;
+    yearly?: PriceTable;
+    freeForever?: boolean;
+    fromPrice?: PriceTable;
     limits: string;
-    maxAthletes?: number;
-    includedBranches?: number;
+    includedAthletes?: number;
+    maxBranches?: number;
+    staffLogins?: number;
+    overage?: PriceTable;
+    paymentFeeBps?: number;
+    storageGb?: number;
     features: Array<string>;
     cta: LinkRef;
     featured?: boolean;
@@ -2218,9 +2264,32 @@ export type SportTheme = {
     | "matGrid"
     | "apparatus"
     | "trackCurve";
-  motif: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
-  tint: "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
-  motion: "ballArc" | "ripple" | "rally" | "bounce" | "beltStripe" | "levelFill" | "sprint";
+  motif:
+    | "pitch"
+    | "lanes"
+    | "tennisCourt"
+    | "basketballCourt"
+    | "mat"
+    | "track"
+    | "floor"
+    | "grid";
+  tint:
+    | "team"
+    | "aquatic"
+    | "individual"
+    | "combat"
+    | "community"
+    | "youth"
+    | "academic"
+    | "elite";
+  motion:
+    | "ballArc"
+    | "ripple"
+    | "rally"
+    | "bounce"
+    | "beltStripe"
+    | "levelFill"
+    | "sprint";
 };
 
 export type TableRow = {
@@ -2408,7 +2477,8 @@ export type NavMenu = {
   groups?: Array<{
     key: string;
     title?: string;
-    layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
+    layout:
+      "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
     columns?: 1 | 2;
     items: Array<
       {
@@ -2459,7 +2529,14 @@ export type SiteSettings = {
     address?: string;
   };
   social?: Array<{
-    platform: "instagram" | "linkedin" | "x" | "youtube" | "tiktok" | "facebook" | "whatsapp";
+    platform:
+      | "instagram"
+      | "linkedin"
+      | "x"
+      | "youtube"
+      | "tiktok"
+      | "facebook"
+      | "whatsapp";
     url: string;
     label: string;
     _type: "socialLink";
@@ -2689,13 +2766,14 @@ export type SiteSettings = {
       yourMonthlyPrice: string;
       estimateSr: string;
       perMonthBilledMonthly: string;
+      perMonthBilledYearly: string;
       inputs: string;
       athletesBranches: string;
       branchOne: string;
       branchMany: string;
       planLine: string;
-      branchesIncluded: string;
-      extraBranches: string;
+      athletesIncluded: string;
+      extraAthletes: string;
       estimatedTotal: string;
       perAthlete: string;
       perAthleteValue: string;
@@ -2705,6 +2783,32 @@ export type SiteSettings = {
       notPricedYet: string;
       included: string;
       notIncluded: string;
+      free: string;
+      freeForever: string;
+      custom: string;
+      annualContract: string;
+      athletesCount: string;
+      unlimitedAthletes: string;
+      unlimitedBranches: string;
+      staffOne: string;
+      staffMany: string;
+      unlimitedStaff: string;
+      extraAthlete: string;
+      noOverage: string;
+      overageIncluded: string;
+      paymentFee: string;
+      customPaymentFee: string;
+      storage: string;
+      customStorage: string;
+      rowAthletes: string;
+      rowBranches: string;
+      rowStaff: string;
+      rowOverage: string;
+      rowPaymentFee: string;
+      rowStorage: string;
+      storageCell: string;
+      unlimited: string;
+      upgradeInstead: string;
     };
     sportsGrid: {
       yourSport: string;
@@ -6712,7 +6816,8 @@ export type NAVIGATION_QUERY_RESULT = {
     groups?: Array<{
       key: string;
       title?: string;
-      layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
+      layout:
+        "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
       columns?: 1 | 2;
       items: Array<
         {
@@ -6827,7 +6932,14 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   social?: Array<{
-    platform: "facebook" | "instagram" | "linkedin" | "tiktok" | "whatsapp" | "x" | "youtube";
+    platform:
+      | "facebook"
+      | "instagram"
+      | "linkedin"
+      | "tiktok"
+      | "whatsapp"
+      | "x"
+      | "youtube";
     url: string;
     label: string;
     _type: "socialLink";
@@ -7057,13 +7169,14 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       yourMonthlyPrice: string;
       estimateSr: string;
       perMonthBilledMonthly: string;
+      perMonthBilledYearly: string;
       inputs: string;
       athletesBranches: string;
       branchOne: string;
       branchMany: string;
       planLine: string;
-      branchesIncluded: string;
-      extraBranches: string;
+      athletesIncluded: string;
+      extraAthletes: string;
       estimatedTotal: string;
       perAthlete: string;
       perAthleteValue: string;
@@ -7073,6 +7186,32 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       notPricedYet: string;
       included: string;
       notIncluded: string;
+      free: string;
+      freeForever: string;
+      custom: string;
+      annualContract: string;
+      athletesCount: string;
+      unlimitedAthletes: string;
+      unlimitedBranches: string;
+      staffOne: string;
+      staffMany: string;
+      unlimitedStaff: string;
+      extraAthlete: string;
+      noOverage: string;
+      overageIncluded: string;
+      paymentFee: string;
+      customPaymentFee: string;
+      storage: string;
+      customStorage: string;
+      rowAthletes: string;
+      rowBranches: string;
+      rowStaff: string;
+      rowOverage: string;
+      rowPaymentFee: string;
+      rowStorage: string;
+      storageCell: string;
+      unlimited: string;
+      upgradeInstead: string;
     };
     sportsGrid: {
       yourSport: string;
@@ -7328,7 +7467,8 @@ export type LIBRARY_BY_TYPE_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category:
+          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;
@@ -7456,7 +7596,8 @@ export type LIBRARY_BY_SLUG_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category:
+          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;

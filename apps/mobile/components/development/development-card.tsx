@@ -43,7 +43,7 @@ export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
           {pbs ? (
             <Pill label={`${pbs} PB${pbs === 1 ? "" : "s"}`} tone="success" icon={null} />
           ) : null}
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
         {tested.map((t) => (
           <View key={t.test.key} className="flex-row items-center gap-2">
@@ -100,7 +100,7 @@ export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
           <Text className="flex-1 font-body-semibold text-base text-foreground">
             Fixtures & results
           </Text>
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
         {next ? (
           <View className="gap-0.5">

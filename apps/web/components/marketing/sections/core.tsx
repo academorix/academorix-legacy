@@ -579,7 +579,7 @@ function Testimonials({ section }: SectionProps<TestimonialsSection>) {
 function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
   return (
     <SectionShell section={section}>
-      <ul className="grid gap-4 md:grid-cols-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {site.plans.map((p) => (
           <li
             key={p.id}
@@ -591,7 +591,11 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
             <h3 className="type-title italic">{p.name}</h3>
             <p className="text-sm text-muted">{p.limits}</p>
             <p className="type-data mt-2 text-lg">
-              <PlanFromPrice monthly={p.monthly} />
+              <PlanFromPrice
+                freeForever={p.freeForever}
+                fromPrice={p.fromPrice}
+                monthly={p.monthly}
+              />
             </p>
           </li>
         ))}

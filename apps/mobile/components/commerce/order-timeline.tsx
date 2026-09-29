@@ -50,6 +50,7 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
                   off ? (
                     <Icon
                       as={s.status === "cancelled" ? X : Undo2}
+                      mirror={s.status !== "cancelled"}
                       size={13}
                       color="background"
                       strokeWidth={2.5}
@@ -60,7 +61,7 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
                 ) : s.state === "done" ? (
                   <Icon as={Check} size={14} color="success-soft-foreground" strokeWidth={2.5} />
                 ) : s.state === "skipped" ? (
-                  <Icon as={CornerDownRight} size={13} color="muted" />
+                  <Icon as={CornerDownRight} mirror size={13} color="muted" />
                 ) : (
                   <Icon as={CircleDashed} size={13} color="muted" />
                 )}

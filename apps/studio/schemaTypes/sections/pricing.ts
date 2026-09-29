@@ -1,7 +1,7 @@
 /**
  * Pricing sections — mirrors `content/schema/pricing.ts`. Money is integer minor units per
- * currency (`priceTable`), authored per region, never FX-converted. An empty price means
- * "priced with the academy" (`null` in the TS model).
+ * currency (`priceTable`: 50 = USD 0.50), authored per region, never FX-converted. An empty
+ * price or limit means `null` in the TS model; each field says what that stands for.
  */
 import { defineField } from "sanity";
 
@@ -39,7 +39,8 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
     integer: true,
     min: 1,
     max: 12,
-    description: 'Annual billing charges this many months for twelve (10 → "Save 2 months").',
+    description:
+      'Yearly billing\'s saving, for the toggle label only (10 → "2 months free"). Prices come from each plan\'s "yearly".',
   }),
   objList(
     "regions",
@@ -63,15 +64,40 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
       str("name", { required: true }),
       str("forWho", { required: true }),
       typed("monthly", "priceTable", {
-        description: "Per month, billed monthly. Empty = priced with the academy.",
+        description: "Per month, billed monthly. Empty = priced with the academy (set From price).",
+      }),
+      typed("yearly", "priceTable", {
+        description: "Per month, billed yearly (the year is 12 of these). Empty = a contract.",
+      }),
+      bool("freeForever", { description: 'Free plan: the card says "Free" instead of 0.' }),
+      typed("fromPrice", "priceTable", {
+        description: 'Per month, "From …" for a plan priced with the academy (Enterprise).',
       }),
       str("limits", { required: true }),
-      num("maxAthletes", { integer: true, min: 1, description: "Empty = no limit." }),
-      num("includedBranches", { integer: true, min: 1, description: "Empty = unlimited." }),
+      num("includedAthletes", {
+        integer: true,
+        min: 1,
+        description: "Athletes in the price; more cost the extra-athlete price. Empty = unlimited.",
+      }),
+      num("maxBranches", {
+        integer: true,
+        min: 1,
+        description: "Most branches allowed. Empty = unlimited.",
+      }),
+      num("staffLogins", { integer: true, min: 1, description: "Empty = unlimited." }),
+      typed("overage", "priceTable", {
+        description: "Per extra athlete per month. Empty = no extras (upgrade instead).",
+      }),
+      num("paymentFeeBps", {
+        integer: true,
+        min: 0,
+        description: "Online payment fee in basis points: 150 = 1.5%. Empty = custom.",
+      }),
+      num("storageGb", { integer: true, min: 1, description: "Storage in GB. Empty = custom." }),
       strList("features", { required: true }),
       typed("cta", "linkRef", { required: true }),
       bool("featured", {
-        description: 'The one "Most popular" plan: its CTA is the page\'s one volt action.',
+        description: "The one recommended plan: its CTA is the page's one volt action.",
       }),
       str("badge"),
     ],
@@ -84,10 +110,6 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
 export const pricingEstimator = defineSection("pricingEstimator", "Pricing estimator", [
   range("athletes"),
   range("branches"),
-  str("extraBranchAddOn", {
-    required: true,
-    description: "Add-on id (in pricingAddOns) that prices extra branches.",
-  }),
   text("note", { required: true }),
   obj(
     "overLimit",
@@ -106,6 +128,11 @@ export const pricingComparison = defineSection("pricingComparison", "Pricing com
     required: true,
     description: "Plan ids in column order (from pricingPlans).",
   }),
+  str("limitsTitle", {
+    description:
+      "Title of a first group generated from the plans' numbers (athletes, branches, staff, extra athlete, payment fee, storage). Empty = no such group.",
+  }),
+  pictogramField("limitsPictogram"),
   objList(
     "groups",
     "pricingComparisonGroup",

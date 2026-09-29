@@ -369,7 +369,7 @@ function RosterRow({
             seed={r.athleteId}
           />
           {!r.mediaConsent ? (
-            <View className="absolute -bottom-1 -right-1 size-4 items-center justify-center rounded-full border border-border bg-surface">
+            <View className="absolute -bottom-1 -end-1 size-4 items-center justify-center rounded-full border border-border bg-surface">
               <Icon as={EyeOff} size={10} color="muted" />
             </View>
           ) : null}

@@ -430,8 +430,8 @@ export const STRINGS: Record<string, string> = {
   "We import families, athletes and groups from your spreadsheets and set up your first branch with you.":
     "نستورد العائلات والرياضيين والمجموعات من جداول بياناتك ونجهّز فرعك الأول معك.",
   "Safeguarding built in": "الحماية مدمجة",
-  "Guardian-approved pickup, scoped medical notes and an audit trail are part of every plan.":
-    "الاستلام المعتمد من وليّ الأمر، والملاحظات الطبية المحصورة، وسجل التدقيق جزء من كل خطة.",
+  "Guardian-approved pickup and safe collection are part of every plan. Business and Enterprise add safeguarding case management and an access log.":
+    "الاستلام المعتمد من وليّ الأمر والتسليم الآمن جزء من كل خطة. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية وسجل الوصول.",
   "Have these ready": "جهّز هذه الأمور",
   "A list of branches and venues": "قائمة بالفروع والأماكن",
   "Your groups, age bands and prices": "مجموعاتك وفئاتها العمرية وأسعارها",

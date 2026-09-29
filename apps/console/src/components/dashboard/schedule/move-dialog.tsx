@@ -18,6 +18,7 @@ import { useState } from "react";
 import { describeError } from "../refine/http-error";
 import { useMovePreview, useScheduleCommand } from "./data";
 import { formatClockRange, formatDay } from "./time";
+import { FromTo } from "../from-to";
 
 /*
  * The commit step after a drag, a resize or "Cancel session": the server re-checks the
@@ -185,16 +186,21 @@ function ChangeBody({
             {s.teamName} · {s.title}
           </p>
           <p className="type-data text-muted">
-            {formatDay(s.start, timeZone)} {formatClockRange(s.start, s.end, timeZone)}
             {pending.kind === "move" ? (
-              <>
-                {" → "}
-                <span className="text-foreground">
-                  {formatDay(pending.start, timeZone)}{" "}
-                  {formatClockRange(pending.start, pending.end, timeZone)}
-                </span>
-              </>
-            ) : null}
+              <FromTo
+                from={`${formatDay(s.start, timeZone)} ${formatClockRange(s.start, s.end, timeZone)}`}
+                to={
+                  <span className="text-foreground">
+                    {formatDay(pending.start, timeZone)}{" "}
+                    {formatClockRange(pending.start, pending.end, timeZone)}
+                  </span>
+                }
+              />
+            ) : (
+              <bdi>
+                {formatDay(s.start, timeZone)} {formatClockRange(s.start, s.end, timeZone)}
+              </bdi>
+            )}
           </p>
         </div>
 

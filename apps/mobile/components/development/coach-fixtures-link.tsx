@@ -34,7 +34,7 @@ export function CoachFixturesLink() {
           <Pill label={`${due} result${due === 1 ? "" : "s"} to enter`} tone="warning" />
         ) : null}
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

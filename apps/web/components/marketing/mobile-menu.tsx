@@ -1,6 +1,6 @@
 "use client";
 
-import { Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
+import { ArrowRight, Bars, ChevronDown, Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 import Link from "next/link";
@@ -131,11 +131,14 @@ function MobileGroup({
       )}
       {group.link ? (
         <Link
-          className={cn("mt-2 inline-flex text-sm font-semibold text-link", linkFocus)}
+          className={cn(
+            "mt-2 inline-flex items-center gap-1 text-sm font-semibold text-link",
+            linkFocus,
+          )}
           href={group.link.href}
           onClick={onNavigate}
         >
-          {group.link.label} →
+          {group.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
         </Link>
       ) : null}
     </div>

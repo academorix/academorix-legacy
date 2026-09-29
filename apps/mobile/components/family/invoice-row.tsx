@@ -43,7 +43,7 @@ export function InvoiceRow({ invoice, childName }: { invoice: Invoice; childName
         <Text className="font-heading-semibold text-base text-foreground">{amount}</Text>
         <Pill label={s.label} tone={s.tone} />
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

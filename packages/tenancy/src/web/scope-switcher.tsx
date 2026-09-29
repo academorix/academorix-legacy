@@ -113,7 +113,9 @@ export function ScopeSwitcher({
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span className="truncate">{current.label}</span>
+        <span className="bidi-name truncate" dir="auto">
+          {current.label}
+        </span>
         <ChevronIcon className="size-3.5 shrink-0 text-muted" />
       </button>
       {open ? (
@@ -163,7 +165,9 @@ export function ScopeSwitcher({
                       onClick={() => pick(o)}
                     >
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate">{o.label}</span>
+                        <span className="bidi-name block truncate" dir="auto">
+                          {o.label}
+                        </span>
                         {o.context ? (
                           <span className="block truncate text-xs text-muted">{o.context}</span>
                         ) : null}

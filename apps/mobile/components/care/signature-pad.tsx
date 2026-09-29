@@ -61,7 +61,7 @@ export function SignaturePad({ onChange }: { onChange: (path: string) => void })
         {!path ? (
           <Text
             pointerEvents="none"
-            className="absolute bottom-3 left-4 font-body text-sm text-muted"
+            className="absolute bottom-3 start-4 font-body text-sm text-muted"
           >
             Sign here
           </Text>

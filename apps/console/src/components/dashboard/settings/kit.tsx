@@ -103,7 +103,9 @@ export function SettingsRow({
         <span className="min-w-0 truncate text-end text-sm text-muted">{value}</span>
       ) : null}
       {trailing}
-      {to ? <ChevronRight aria-hidden className="size-4 shrink-0 text-muted" /> : null}
+      {to ? (
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-muted rtl:-scale-x-100" />
+      ) : null}
     </>
   );
   const cls = "flex items-center gap-3 px-4 py-3 sm:px-5";

@@ -302,6 +302,7 @@ export function PhasesTimeline({
           <span
             key={`${p.phase}-${p.at}`}
             className="absolute top-3 -translate-x-1/2 flex flex-col items-center"
+            // rtl-physical: a session timeline is a time axis — it runs left→right in Arabic too
             style={{ left: pos(p.at) }}
           >
             <span className="size-4 rounded-full border-2 border-background bg-foreground" />
@@ -311,6 +312,7 @@ export function PhasesTimeline({
           <span
             key={`${s.at}-${i}`}
             className="absolute top-[18px] size-2 -translate-x-1/2 rounded-full bg-success"
+            // rtl-physical: same time axis as the phases above
             style={{ left: pos(s.at) }}
           />
         ))}

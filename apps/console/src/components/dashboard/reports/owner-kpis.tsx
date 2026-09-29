@@ -54,8 +54,11 @@ export function OwnerKpis() {
           )}
           {a.delta !== null ? (
             <KPI.Trend trend={a.delta > 0 ? "up" : a.delta < 0 ? "down" : "neutral"}>
-              {a.delta > 0 ? "+" : ""}
-              {a.delta} pts
+              {/* A signed number keeps its sign on the left in Arabic too ("+2", not "2+"). */}
+              <bdi>
+                {a.delta > 0 ? "+" : ""}
+                {a.delta} pts
+              </bdi>
             </KPI.Trend>
           ) : null}
         </KPI.Content>

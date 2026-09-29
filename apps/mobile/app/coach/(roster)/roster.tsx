@@ -59,7 +59,7 @@ function TeamCard({
             {cfg.name} · {team.ageGroup} · {LEVEL[team.level]}
           </Text>
         </View>
-        <Icon as={ChevronRight} size={18} color="muted" />
+        <Icon as={ChevronRight} mirror size={18} color="muted" />
       </View>
 
       <View className="flex-row flex-wrap items-center gap-1.5">

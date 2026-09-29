@@ -186,7 +186,7 @@ function Row({
         ) : null}
       </ListGroup.ItemContent>
       <ListGroup.ItemSuffix>
-        <Icon as={ChevronRight} size={18} color="muted" />
+        <Icon as={ChevronRight} mirror size={18} color="muted" />
       </ListGroup.ItemSuffix>
     </ListGroup.Item>
   );

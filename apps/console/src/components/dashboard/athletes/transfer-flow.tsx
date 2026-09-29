@@ -17,6 +17,7 @@ import { formatDate } from "../format";
 import { describeError } from "../refine/http-error";
 import { CheckLine } from "./chips";
 import { StepNote, today } from "./register-flow";
+import { FromTo } from "../from-to";
 
 /*
  * M2 "Transfer" — focus tier, nested over the profile (/athletes/:id/transfer?enrollment=…):
@@ -123,10 +124,11 @@ function TargetPreview({ values, set }: StepRenderProps<TransferValues, Transfer
   return (
     <section aria-label="The move" className="space-y-2 rounded-lg border border-separator p-4">
       <p className="font-semibold">
-        {p.kind === "branch" ? "Branch move" : "Team move"}: {p.from.team.name} → {p.to.team.name}
+        {p.kind === "branch" ? "Branch move" : "Team move"}:{" "}
+        <FromTo from={p.from.team.name} to={p.to.team.name} />
       </p>
       <p className="type-small text-muted">
-        {p.from.branchName} → {p.to.branchName} · {p.to.seasonName}
+        <FromTo from={p.from.branchName} to={p.to.branchName} /> · <bdi>{p.to.seasonName}</bdi>
       </p>
       <ul className="divide-y divide-separator">
         {p.eligibility.checks.map((c) => (

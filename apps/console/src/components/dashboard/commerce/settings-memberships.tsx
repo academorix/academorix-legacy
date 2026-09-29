@@ -187,7 +187,7 @@ export function MembershipsSettingsPage() {
             className="type-small inline-flex items-center gap-1 font-medium underline-offset-2 hover:underline"
             to="/discounts"
           >
-            Promo codes <ArrowRight aria-hidden className="size-3.5" />
+            Promo codes <ArrowRight aria-hidden className="size-3.5 rtl:-scale-x-100" />
           </Link>
         }
         helper="Applied to memberships and session packs, by child order in the household (the first child pays full)."

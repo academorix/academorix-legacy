@@ -1,4 +1,4 @@
-import { createI18n, tenantLabelOverrides, type Digits } from "@academorix/i18n";
+import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
 import {
   ACADEMORIX_CATALOGS,
   ACADEMORIX_LOCALES,
@@ -16,7 +16,7 @@ import { useScopeLevels } from "@academorix/tenancy";
 import * as SecureStore from "expo-secure-store";
 import * as Updates from "expo-updates";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import { DevSettings } from "react-native";
+import { DevSettings, I18nManager } from "react-native";
 
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
@@ -150,3 +150,35 @@ export function useTabTitle() {
     [t, locale],
   );
 }
+
+/*
+ * Direction helpers for running text. Layout mirrors on its own (logical classes, flex rows,
+ * `I18nManager.swapLeftAndRightInRTL` in `@academorix/i18n/native`); a glyph inside a string
+ * does not — "→" is not a bidi-mirrored character, so in Arabic it would point backwards.
+ */
+
+/** "→" in LTR, "←" in RTL: the arrow in a "from → to" phrase points the way the line reads. */
+export function forwardArrow(): string {
+  return I18nManager.isRTL ? "←" : "→";
+}
+
+/** `from → to` with each side isolated, so a Latin label or a date cannot reorder the phrase. */
+export function transition(from: string, to: string): string {
+  return `${isolate(from)} ${forwardArrow()} ${isolate(to)}`;
+}
+
+/**
+ * For inputs whose content is always left-to-right — an email address, a phone number, card
+ * digits. Pinning the field LTR keeps "+973 3312 3456" from reordering its groups and puts the
+ * caret where the person types from; the field's label stays in the reading direction.
+ */
+export const LTR_INPUT = { direction: "ltr", writingDirection: "ltr" } as const;
+
+/**
+ * For `<NativeTabs unstable_nativeProps={NATIVE_TABS_DIRECTION}>`. The native tab bar follows the
+ * *device* language, not `I18nManager`, so with the phone in English and the app in Arabic
+ * "Today" would stay on the left. Read at module load: the direction only changes on a reload.
+ */
+export const NATIVE_TABS_DIRECTION = {
+  direction: I18nManager.isRTL ? "rtl" : "ltr",
+} as const;

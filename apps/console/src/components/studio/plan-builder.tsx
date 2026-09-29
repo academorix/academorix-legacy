@@ -371,7 +371,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             className="rounded-md p-1 text-muted hover:bg-surface-secondary"
             to="/studio"
           >
-            <ArrowLeft aria-hidden className="size-5" />
+            <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           </Link>
           <TextInput
             hideLabel

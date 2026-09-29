@@ -2,6 +2,7 @@ import type { CardHistoryEntry } from "@academorix/domain";
 import { ScrollView, Text, View } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";
+import { transition } from "@/lib/i18n";
 
 import { PlayerCard } from "./player-card";
 
@@ -18,7 +19,7 @@ export function CardHistory({ entries }: { entries: readonly CardHistoryEntry[] 
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 12, paddingRight: 16 }}
+        contentContainerStyle={{ gap: 12, paddingEnd: 16 }}
         accessibilityLabel={`Card history, ${entries.length} seasons`}
       >
         {entries.map((e) => (
@@ -29,7 +30,7 @@ export function CardHistory({ entries }: { entries: readonly CardHistoryEntry[] 
             </Text>
             {e.evolved ? (
               <Text className="font-body-semibold text-xs text-muted">
-                Evolved · {e.evolved.fromLabel} → {e.evolved.toLabel}
+                Evolved · {transition(e.evolved.fromLabel, e.evolved.toLabel)}
               </Text>
             ) : null}
           </View>

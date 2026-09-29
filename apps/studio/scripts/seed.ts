@@ -98,6 +98,13 @@ const REPLACE_EN = new Set([
   "resource-webinars",
   "resource-help",
   "resource-changelog",
+  // 2026-09-29: owner-approved pricing — five plans (Free, Starter, Pro, Business, Enterprise)
+  // with yearly prices, athlete overage, payment fee, storage and staff limits, and the grouped
+  // comparison matrix. siteSettings-en (above) gained the pricing labels; page-home (above)
+  // gained the pricing teaser; page-ai's FAQ says which plans get AI assistants; the
+  // sports-academies solution's safeguarding line now matches the plan matrix.
+  "page-pricing",
+  "solution-sports-academies",
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

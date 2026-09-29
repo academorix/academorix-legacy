@@ -98,7 +98,11 @@ function isStale(doc: AnyDoc): boolean {
     (s) =>
       (s._type as string) === "assistantShowcase" ||
       (s._type as string) === "aiPrinciples" ||
-      (s._type === "aiEngine" && !Array.isArray((s as { phases?: unknown }).phases)),
+      (s._type === "aiEngine" && !Array.isArray((s as { phases?: unknown }).phases)) ||
+      // Pricing before the owner-approved plans (2026-09-29): no plan has the per-plan limits
+      // (`includedAthletes`) or a yearly price, so every card would read as unlimited.
+      (s._type === "pricingPlans" &&
+        s.plans.every((p) => p.includedAthletes == null && p.yearly == null)),
   );
 }
 

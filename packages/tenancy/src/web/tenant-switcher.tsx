@@ -66,7 +66,10 @@ export function TenantSwitcher({ className, onSwitched, describe }: TenantSwitch
                   name={m.tenant.name}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-foreground">
+                  <span
+                    className="bidi-name block truncate text-sm font-semibold text-foreground"
+                    dir="auto"
+                  >
                     {m.tenant.name}
                   </span>
                   <span className="block truncate text-xs text-muted">

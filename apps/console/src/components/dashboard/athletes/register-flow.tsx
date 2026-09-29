@@ -37,6 +37,7 @@ import { defineCreateFlow, type StepRenderProps } from "../flows/types";
 import { isBranch } from "../tenancy/scope-picker";
 import { formatDate } from "../format";
 import { CheckLine, DocumentStatusChip } from "./chips";
+import { FromTo } from "../from-to";
 
 /*
  * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
@@ -885,7 +886,7 @@ function EligibilityPanel({
       </div>
       <p className="type-small text-muted">
         {p.team.branchName} · team age group {p.team.ageGroup} · born{" "}
-        {formatDate(values.dateOfBirth)} → {p.ageGroupForDob}
+        <FromTo from={formatDate(values.dateOfBirth)} to={p.ageGroupForDob} />
       </p>
       <ul className="divide-y divide-separator">
         {p.result.checks.map((c) => (

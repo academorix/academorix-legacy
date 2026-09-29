@@ -48,7 +48,7 @@ export function EnrollmentEntry() {
         <Text className="font-body-semibold text-base text-foreground">{title}</Text>
         <Text className="font-body text-sm text-muted">{detail}</Text>
       </View>
-      <Icon as={ChevronRight} size={20} color="muted" />
+      <Icon as={ChevronRight} mirror size={20} color="muted" />
     </PressableFeedback>
   );
 }

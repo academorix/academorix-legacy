@@ -249,7 +249,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
               isDisabled={pending || (!body.trim() && !files.length)}
               onPress={() => void submit()}
             >
-              {pending ? <ButtonSpinner /> : <Icon as={Send} size={18} color="accent-foreground" />}
+              {pending ? (
+                <ButtonSpinner />
+              ) : (
+                <Icon as={Send} mirror size={18} color="accent-foreground" />
+              )}
             </Button>
           </View>
         </View>

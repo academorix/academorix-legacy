@@ -80,7 +80,7 @@ export default function CompetitionHome() {
                       {c.ourPosition ? (
                         <DataNum className="text-lg">#{c.ourPosition}</DataNum>
                       ) : null}
-                      <Icon as={ChevronRight} size={16} color="muted" />
+                      <Icon as={ChevronRight} mirror size={16} color="muted" />
                     </Card>
                   </PressableFeedback>
                 ))}
@@ -125,7 +125,7 @@ function FixtureRow({ f, first }: { f: FixtureView; first: boolean }) {
           icon={null}
         />
       ) : null}
-      <Icon as={ChevronRight} size={16} color="muted" />
+      <Icon as={ChevronRight} mirror size={16} color="muted" />
     </PressableFeedback>
   );
 }

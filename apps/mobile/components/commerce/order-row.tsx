@@ -50,7 +50,7 @@ export function OrderRow({ order }: { order: OrderRowData }) {
         </Text>
         <Pill label={s.label} tone={s.tone} />
       </View>
-      <Icon as={ChevronRight} size={18} color="muted" />
+      <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>
   );
 }

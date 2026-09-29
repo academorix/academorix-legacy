@@ -16,6 +16,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { identityIsLive } from "@/lib/identity";
 import { useSession } from "@/lib/session";
+import { LTR_INPUT } from "@/lib/i18n";
 
 /**
  * Sign-in, through `@academorix/identity`. The fixture adapter signs in by email only
@@ -73,6 +74,7 @@ export default function SignIn() {
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
+                style={LTR_INPUT}
                 returnKeyType="go"
                 onSubmitEditing={() => email.trim() && void go(email)}
                 className="font-body"
@@ -137,7 +139,7 @@ export default function SignIn() {
                         {pending === a.email ? (
                           <Spinner size="sm" />
                         ) : (
-                          <Icon as={ChevronRight} size={18} color="muted" />
+                          <Icon as={ChevronRight} mirror size={18} color="muted" />
                         )}
                       </ListGroup.ItemSuffix>
                     </ListGroup.Item>

@@ -278,7 +278,7 @@ function Bucket({
         <Pill label={String(rsvps.length)} tone={tone} />
         <Text className="flex-1 font-body-semibold text-base text-foreground">{title}</Text>
         {rsvps.length ? (
-          <Icon as={open ? ChevronDown : ChevronRight} size={16} color="muted" />
+          <Icon as={open ? ChevronDown : ChevronRight} mirror={!open} size={16} color="muted" />
         ) : null}
       </Pressable>
       {open && rsvps.length ? (

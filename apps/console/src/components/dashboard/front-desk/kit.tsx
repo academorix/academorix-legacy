@@ -92,7 +92,7 @@ export function VisitorStatusPill({ v }: { v: Pick<VisitorView, "outAt" | "redac
     );
   return v.outAt ? (
     <Chip size="sm" variant="soft">
-      <ArrowRightFromSquare aria-hidden className="size-3" />
+      <ArrowRightFromSquare aria-hidden className="size-3 rtl:-scale-x-100" />
       <Chip.Label>Signed out</Chip.Label>
     </Chip>
   ) : (

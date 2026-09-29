@@ -100,7 +100,7 @@ export default function NotificationsInbox() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 pr-4"
+          contentContainerClassName="gap-2 pe-4"
         >
           <FilterChip
             label="Everything"

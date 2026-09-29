@@ -96,7 +96,7 @@ function Header({ detail }: { detail: EventDetail }) {
           className="flex-row items-center gap-1 rounded-full px-1 py-1"
         >
           <Text className="font-body-semibold text-sm text-muted">{team.name}</Text>
-          <Icon as={ChevronRight} size={14} color="muted" />
+          <Icon as={ChevronRight} mirror size={14} color="muted" />
         </PressableFeedback>
       </View>
       <View className="flex-row items-start gap-3">
@@ -187,7 +187,7 @@ function Row({
       </View>
       {onPress ? (
         <View className="self-center">
-          <Icon as={ChevronRight} size={16} color="muted" />
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
       ) : null}
     </View>

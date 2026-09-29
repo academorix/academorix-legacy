@@ -4,8 +4,15 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type { AnyDoc, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
-import { getSiteSettings, pathOf } from "./content";
+import type {
+  AnyDoc,
+  PricingCurrency,
+  PricingPlansSection,
+  SanityImageRef,
+  Seo,
+  SiteSettingsDoc,
+} from "./content";
+import { getPage, getSiteSettings, pathOf } from "./content";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
 import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
@@ -110,8 +117,67 @@ export function organizationLd(settings: SiteSettingsDoc) {
   };
 }
 
-/** SoftwareApplication JSON-LD for the home page; the description is `siteSettings.seoDefaults`. */
-export function softwareLd(settings: SiteSettingsDoc) {
+/**
+ * Currency of the JSON-LD offers: the locale's default display currency (the footer picker's
+ * default in `components/marketing/preferences/currency.ts` — USD on English pages, AED on /ar).
+ */
+const LD_CURRENCY: Record<Locale, PricingCurrency> = { en: "USD", ar: "AED" };
+
+/** Minor units → a schema.org decimal price: 2900 → "29", 50 → "0.50". */
+const ldPrice = (minor: number) => (minor / 100).toFixed(minor % 100 === 0 ? 0 : 2);
+
+/**
+ * One schema.org `Offer` per plan on the pricing page, in the locale's default currency, priced
+ * per month. A plan priced with the academy carries its "from" price as `minPrice`.
+ */
+export async function pricingOffers(locale: Locale) {
+  const pricing = await getPage("page", "pricing", locale);
+  const section = pricing?.sections.find(
+    (s): s is PricingPlansSection => s._type === "pricingPlans",
+  );
+  const currency = LD_CURRENCY[locale];
+  const url = absoluteUrl(localePath("/pricing", locale));
+  const plans = section?.plans ?? [];
+  const offers = plans.flatMap((plan) => {
+    const monthly = plan.monthly?.[currency];
+    const from = plan.fromPrice?.[currency];
+    if (monthly === undefined && from === undefined) return [];
+    return [
+      {
+        "@type": "Offer",
+        name: stegaClean(plan.name),
+        url,
+        priceCurrency: currency,
+        ...(monthly !== undefined ? { price: ldPrice(monthly) } : {}),
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          priceCurrency: currency,
+          unitCode: "MON",
+          ...(monthly !== undefined ? { price: ldPrice(monthly) } : { minPrice: ldPrice(from!) }),
+        },
+      },
+    ];
+  });
+  const prices = plans.flatMap((p) => (p.monthly ? [p.monthly[currency]] : []));
+  if (!offers.length || !prices.length) {
+    return { "@type": "Offer", url, priceCurrency: currency };
+  }
+  return {
+    "@type": "AggregateOffer",
+    url,
+    priceCurrency: currency,
+    lowPrice: ldPrice(Math.min(...prices)),
+    highPrice: ldPrice(Math.max(...prices)),
+    offerCount: offers.length,
+    offers,
+  };
+}
+
+/**
+ * SoftwareApplication JSON-LD (home and pricing pages); the description is
+ * `siteSettings.seoDefaults`, the offers are the pricing page's plans.
+ */
+export async function softwareLd(settings: SiteSettingsDoc, locale: Locale) {
   return {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -120,6 +186,6 @@ export function softwareLd(settings: SiteSettingsDoc) {
     operatingSystem: "iOS, Android, Web",
     url: SITE_URL,
     description: stegaClean(settings.seoDefaults.softwareDescription),
-    offers: { "@type": "Offer", url: absoluteUrl("/pricing"), priceCurrency: "AED" },
+    offers: await pricingOffers(locale),
   };
 }

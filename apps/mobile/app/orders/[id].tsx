@@ -301,7 +301,7 @@ function OrderBody({
               }
               accessibilityLabel={`Request a refund, up to ${formatMoney(o.refundable)}`}
             >
-              <Icon as={Undo2} size={18} />
+              <Icon as={Undo2} mirror size={18} />
               <Button.Label className="font-body-semibold">Request a refund</Button.Label>
             </Button>
           ) : null}

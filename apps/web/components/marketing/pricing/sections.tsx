@@ -25,7 +25,7 @@ import { SpeedBar } from "../speed-bar";
 import { PricingAddOns } from "./add-ons";
 import { PricingComparison } from "./comparison";
 import { PricingEstimator } from "./estimator";
-import { addOnOf, plansSectionOf } from "./pricing-math";
+import { plansSectionOf } from "./pricing-math";
 
 /** The page head: title (h1 when `isPageHeading`), billing + currency switches, plan cards. */
 function Plans({ section }: SectionProps<PricingPlansSection>) {
@@ -70,7 +70,6 @@ function Plans({ section }: SectionProps<PricingPlansSection>) {
           />
         </div>
         <PricingCards
-          annualMonthsCharged={section.annualMonthsCharged}
           assurances={section.assurances}
           note={section.note}
           plans={section.plans}
@@ -86,12 +85,7 @@ function Estimator({ section, doc }: SectionProps<PricingEstimatorSection>) {
   if (!plans) return null;
   return (
     <SectionShell section={section}>
-      <PricingEstimator
-        extraBranch={addOnOf(doc, section.extraBranchAddOn)}
-        plans={plans.plans}
-        regions={plans.regions}
-        section={section}
-      />
+      <PricingEstimator plans={plans.plans} regions={plans.regions} section={section} />
     </SectionShell>
   );
 }
@@ -102,12 +96,7 @@ function Comparison({ section, doc }: SectionProps<PricingComparisonSection>) {
   return (
     // `overflow-visible` so the table's plan header can stick while the page scrolls.
     <SectionShell className="overflow-visible" section={section}>
-      <PricingComparison
-        annualMonthsCharged={plans.annualMonthsCharged}
-        plans={plans.plans}
-        regions={plans.regions}
-        section={section}
-      />
+      <PricingComparison plans={plans.plans} regions={plans.regions} section={section} />
       {section.note ? <p className="type-caption mt-3 text-muted">{section.note}</p> : null}
     </SectionShell>
   );

@@ -1,13 +1,22 @@
 /**
  * Pricing page document. Owned by the pricing work stream.
  *
+ * Owner-approved pricing, 2026-09-29: five plans (Free, Starter, Pro, Business, Enterprise),
+ * yearly billing at "2 months free" shown per month, per-athlete overage above each plan's
+ * allowance, and an online payment fee per plan.
+ *
  * Every amount is integer minor units, authored per currency (not FX-converted at runtime).
- * Every price and commercial claim is marked `// TODO confirm with owner` — none is final.
  */
-import type { PageDoc, PriceTable } from "../schema";
+import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
-/** Minor units per currency, e.g. `p(750_00, 750_00, 205_00)` = AED 750 / SAR 750 / USD 205. */
+/** Minor units per currency, e.g. `p(99_00, 99_00, 29_00)` = AED 99 / SAR 99 / USD 29. */
 const p = (AED: number, SAR: number, USD: number): PriceTable => ({ AED, SAR, USD });
+
+/** A comparison row: ✓ = "yes", — = "no", anything else is text. */
+const row = (feature: string, ...cells: (boolean | string)[]) => ({
+  feature,
+  values: cells.map((c): PricingCell => (c === true ? "yes" : c === false ? "no" : { text: c })),
+});
 
 export const PRICING_PAGES: PageDoc[] = [
   {
@@ -19,7 +28,7 @@ export const PRICING_PAGES: PageDoc[] = [
     seo: {
       title: "Pricing",
       description:
-        "Plans for sports academies of every size, priced in AED, SAR or USD. The coach, family and athlete app is included in every plan.",
+        "Five plans for sports academies, from Free to Enterprise, in AED, SAR or USD. The coach, family and athlete apps and guardian safety are in every plan.",
     },
     sections: [
       {
@@ -31,90 +40,158 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Pricing",
         title: "Pay for the academy you run",
         titleMark: "you run",
-        lede: "Three plans, sized by branches and athletes. Every plan includes the app for coaches, families and athletes.",
-        annualMonthsCharged: 10, // TODO confirm with owner — annual = 10 months charged ("save 2 months")
+        lede: "Start free, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.",
+        annualMonthsCharged: 10,
         regions: [
           {
             currency: "AED",
             label: "AED",
             region: "United Arab Emirates",
-            taxNote: "Prices in UAE dirhams, excluding VAT at 5%.", // TODO confirm with owner
+            taxNote: "Prices in UAE dirhams, excluding VAT at 5%.",
           },
           {
             currency: "SAR",
             label: "SAR",
             region: "Saudi Arabia",
-            taxNote: "Prices in Saudi riyals, excluding VAT at 15%.", // TODO confirm with owner
+            taxNote: "Prices in Saudi riyals, excluding VAT at 15%.",
           },
           {
             currency: "USD",
             label: "USD",
             region: "Other regions",
-            taxNote: "Prices in US dollars. Taxes as applicable in your country.", // TODO confirm with owner
+            taxNote: "Prices in US dollars. Taxes as applicable in your country.",
           },
         ],
         plans: [
           {
+            id: "free",
+            name: "Free",
+            forWho: "Try it with a tiny squad.",
+            monthly: p(0, 0, 0),
+            yearly: p(0, 0, 0),
+            freeForever: true,
+            limits: "5 athletes · 1 branch · 1 staff login",
+            includedAthletes: 5,
+            maxBranches: 1,
+            staffLogins: 1,
+            overage: null,
+            paymentFeeBps: 200,
+            storageGb: 1,
+            features: [
+              "Schedule & attendance",
+              "Parent, coach & athlete apps",
+              "Guardian safety & safe pickup",
+              "Online payments & invoices",
+              "Basic player cards and reports",
+              "In-app notifications",
+            ],
+            cta: { label: "Start free", href: "/demo?plan=free" },
+          },
+          {
             id: "starter",
             name: "Starter",
-            forWho: "A single-branch academy getting off spreadsheets.",
-            monthly: p(750_00, 750_00, 205_00), // TODO confirm with owner
-            limits: "1 branch included · up to 150 athletes", // TODO confirm with owner
-            maxAthletes: 150, // TODO confirm with owner
-            includedBranches: 1, // TODO confirm with owner
+            forWho: "Small academies getting off spreadsheets.",
+            monthly: p(99_00, 99_00, 29_00),
+            yearly: p(79_00, 79_00, 22_00),
+            limits: "50 athletes · 1 branch · 3 staff logins",
+            includedAthletes: 50,
+            maxBranches: 1,
+            staffLogins: 3,
+            overage: p(3_00, 3_00, 1_00),
+            paymentFeeBps: 150,
+            storageGb: 10,
             features: [
-              "Coach, family and athlete app",
-              "Scheduling, RSVP and reminders",
-              "Attendance, including offline",
-              "Progress cards for every sport",
-              "Invoices and card payments",
+              "Everything in Free",
+              "Full player cards and notifications",
+              "Memberships & payment plans",
+              "Coach Studio (tactics)",
+              "Your crest & colours in the apps",
+              "Email support",
             ],
             cta: { label: "Book a demo", href: "/demo?plan=starter" },
           },
           {
-            id: "academy",
-            name: "Academy",
-            forWho: "Growing academies with several branches and programmes.",
-            monthly: p(1_950_00, 1_950_00, 530_00), // TODO confirm with owner
-            limits: "5 branches included · up to 750 athletes", // TODO confirm with owner
-            maxAthletes: 750, // TODO confirm with owner
-            includedBranches: 5, // TODO confirm with owner
+            id: "pro",
+            name: "Pro",
+            forWho: "Growing academies with more squads and programmes.",
+            monthly: p(299_00, 299_00, 79_00),
+            yearly: p(249_00, 249_00, 69_00),
+            limits: "200 athletes · 2 branches · 10 staff logins",
+            includedAthletes: 200,
+            maxBranches: 2,
+            staffLogins: 10,
+            overage: p(2_00, 2_00, 50),
+            paymentFeeBps: 100,
+            storageGb: 50,
             features: [
               "Everything in Starter",
-              "Branches, divisions and scoped staff roles",
-              "Recurring memberships and arrears",
-              "NFC wristbands and QR check-in",
-              "Safeguarding and medical records",
-              "Reports by branch and programme",
+              "Trials, leads & waitlist",
+              "Private sessions",
+              "AI assistants (coming soon)",
+              "Full reports",
+              "Footbar & wearables add-on",
+              "Email & chat support",
             ],
-            cta: { label: "Book a demo", href: "/demo?plan=academy" },
+            cta: { label: "Book a demo", href: "/demo?plan=pro" },
             featured: true,
-            badge: "Most popular", // TODO confirm with owner — popularity claim
+            badge: "Recommended",
+          },
+          {
+            id: "business",
+            name: "Business",
+            forWho: "Multi-branch academies.",
+            monthly: p(799_00, 799_00, 219_00),
+            yearly: p(649_00, 649_00, 179_00),
+            limits: "750 athletes · 5 branches · unlimited staff logins",
+            includedAthletes: 750,
+            maxBranches: 5,
+            staffLogins: null,
+            overage: p(1_50, 1_50, 40),
+            paymentFeeBps: 75,
+            storageGb: 200,
+            features: [
+              "Everything in Pro",
+              "Multi-branch & regions",
+              "Finance, expenses & payroll",
+              "Safeguarding case management & access log",
+              "API & integrations",
+              "Custom domain for sign-up",
+              "Reports with export",
+              "Priority support",
+            ],
+            cta: { label: "Book a demo", href: "/demo?plan=business" },
           },
           {
             id: "enterprise",
             name: "Enterprise",
-            forWho: "Multi-brand groups, federations and school partnerships.",
+            forWho: "Groups, federations and schools.",
             monthly: null,
-            limits: "Unlimited branches and athletes", // TODO confirm with owner
-            maxAthletes: null,
-            includedBranches: null,
+            yearly: null,
+            fromPrice: p(2_500_00, 2_500_00, 699_00),
+            limits: "Unlimited athletes, branches and staff logins",
+            includedAthletes: null,
+            maxBranches: null,
+            staffLogins: null,
+            overage: null,
+            paymentFeeBps: null,
+            storageGb: null,
             features: [
-              "Everything in Academy",
-              "Several divisions and regions",
-              "Venue booking and utilisation",
-              "Single sign-on and API access",
-              "Named success manager and onboarding",
+              "Everything in Business",
+              "SSO & choice of data location",
+              "SLA & dedicated manager",
+              "Footbar & wearables included",
+              "Custom reports",
+              "Dedicated support",
             ],
             cta: { label: "Talk to us", href: "/demo?plan=enterprise" },
           },
         ],
         assurances: [
-          "No setup fee", // TODO confirm with owner
-          "Monthly plans cancel any time", // TODO confirm with owner
-          "Free for families to use", // TODO confirm with owner
+          "Free plan, free forever",
+          "No setup fee",
+          "Monthly plans cancel any time",
+          "Free for families to use",
         ],
-        note: "Illustrative while we onboard our first academies — we confirm pricing for your academy on the demo call.", // TODO confirm with owner
       },
       {
         _type: "pricingEstimator",
@@ -123,14 +200,13 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Estimator",
         title: "Estimate your monthly price",
         titleMark: "monthly price",
-        lede: "Move the sliders to your size. We pick the lowest-cost plan that fits and add extra branches where you need them.",
-        athletes: { label: "Athletes", min: 10, max: 1000, step: 10, initial: 220 },
-        branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 2 },
-        extraBranchAddOn: "extra-branch",
-        note: "Estimate only, before tax. Your quote is confirmed on the demo call.", // TODO confirm with owner
+        lede: "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
+        athletes: { label: "Athletes", min: 5, max: 1000, step: 5, initial: 180 },
+        branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 1 },
+        note: "Estimate only, before tax and online payment fees. Your quote is confirmed on the demo call.",
         overLimit: {
           title: "You're Enterprise-sized",
-          body: "Above the largest self-serve plan we price with you, based on your branches, programmes and rollout.",
+          body: "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.",
           cta: { label: "Talk to sales", href: "/contact" },
         },
         cta: { label: "Get an exact quote", href: "/demo" },
@@ -143,158 +219,58 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Compare plans",
         title: "Everything in each plan",
         titleMark: "each plan",
-        lede: "Grouped by module. Limits are per academy account.",
-        planIds: ["starter", "academy", "enterprise"],
+        lede: "Limits are per academy account. Extra athletes are billed monthly at each plan's rate.",
+        planIds: ["free", "starter", "pro", "business", "enterprise"],
+        limitsTitle: "Plan limits",
+        limitsPictogram: "venue",
         groups: [
           {
-            module: "Scheduling & attendance",
-            pictogram: "schedule",
-            rows: [
-              {
-                feature: "Sessions, classes and recurring schedules",
-                values: ["yes", "yes", "yes"],
-              },
-              { feature: "RSVP and reminders", values: ["yes", "yes", "yes"] },
-              { feature: "Attendance, including offline", values: ["yes", "yes", "yes"] },
-              { feature: "NFC wristband and QR check-in", values: ["no", "yes", "yes"] },
-              { feature: "Venue booking and utilisation", values: ["no", "no", "yes"] },
-            ],
-          },
-          {
-            module: "Player development",
-            pictogram: "athlete",
-            rows: [
-              { feature: "Progress cards for every sport", values: ["yes", "yes", "yes"] },
-              { feature: "Coach notes and goals", values: ["yes", "yes", "yes"] },
-              { feature: "Assessments and exams", values: ["no", "yes", "yes"] },
-            ],
-          },
-          {
-            module: "Payments & wallet",
-            pictogram: "payment",
-            rows: [
-              { feature: "Invoices and card payments", values: ["yes", "yes", "yes"] },
-              { feature: "Recurring memberships and arrears", values: ["no", "yes", "yes"] },
-              { feature: "Family wallet and sibling billing", values: ["no", "yes", "yes"] },
-              {
-                feature: "Card processing",
-                values: [
-                  { text: "Stripe fees apply" },
-                  { text: "Stripe fees apply" },
-                  { text: "Stripe fees apply" },
-                ],
-              },
-            ],
-          },
-          {
-            module: "Communication",
-            pictogram: "message",
-            rows: [
-              { feature: "In-app messages and announcements", values: ["yes", "yes", "yes"] },
-              { feature: "Push notifications", values: ["yes", "yes", "yes"] },
-              {
-                feature: "SMS and WhatsApp",
-                values: [{ text: "Add-on" }, { text: "Add-on" }, { text: "Add-on" }],
-              }, // TODO confirm with owner
-            ],
-          },
-          {
-            module: "Safeguarding",
+            module: "Every plan",
             pictogram: "guardian",
             rows: [
-              {
-                feature: "Guardian consent and pickup authorisation",
-                values: ["yes", "yes", "yes"],
-              },
-              { feature: "Safeguarding and medical records", values: ["no", "yes", "yes"] },
-              { feature: "Incident log with restricted access", values: ["no", "yes", "yes"] },
+              row("Schedule & attendance", true, true, true, true, true),
+              row("Parent, coach & athlete apps", true, true, true, true, true),
+              row("Guardian safety & safe pickup", true, true, true, true, true),
+              row("Online payments & invoices", true, true, true, true, true),
+              row("Player cards", "Basic", true, true, true, true),
+              row("Notifications", "In-app only", true, true, true, true),
             ],
           },
           {
-            module: "Reports",
+            module: "Grow",
+            pictogram: "athlete",
+            rows: [
+              row("Memberships & payment plans", false, true, true, true, true),
+              row("Coach Studio (tactics)", false, true, true, true, true),
+              row("Academy crest & colours in the apps", false, true, true, true, true),
+              row("Trials, leads & waitlist", false, false, true, true, true),
+              row("Private sessions", false, false, true, true, true),
+              row("AI assistants (coming soon)", false, false, true, true, true),
+              row("Reports", "Basic", "Basic", "Full", "Full + export", "Custom"),
+              row("Footbar & wearables", false, false, "Add-on", "Add-on", true),
+            ],
+          },
+          {
+            module: "Run",
             pictogram: "report",
             rows: [
-              { feature: "Attendance and revenue reports", values: ["yes", "yes", "yes"] },
-              { feature: "Reports by branch and programme", values: ["no", "yes", "yes"] },
-              {
-                feature: "Data export",
-                values: [{ text: "CSV" }, { text: "CSV" }, { text: "CSV and API" }],
-              },
+              row("Multi-branch & regions", false, false, false, true, true),
+              row("Finance, expenses & payroll", false, false, false, true, true),
+              row("Safeguarding case management & access log", false, false, false, true, true),
+              row("API & integrations", false, false, false, true, true),
+              row("Custom domain for sign-up", false, false, false, true, true),
             ],
           },
           {
-            module: "Branches & access",
-            pictogram: "venue",
+            module: "Enterprise",
+            pictogram: "class",
             rows: [
-              {
-                feature: "Branches included",
-                values: [{ text: "1" }, { text: "5" }, { text: "Unlimited" }],
-              }, // TODO confirm with owner
-              {
-                feature: "Athletes",
-                values: [{ text: "Up to 150" }, { text: "Up to 750" }, { text: "Unlimited" }],
-              }, // TODO confirm with owner
-              { feature: "Divisions and scoped staff roles", values: ["no", "yes", "yes"] },
-              { feature: "Single sign-on", values: ["no", "no", "yes"] },
-              { feature: "API access", values: ["no", "no", "yes"] },
-            ],
-          },
-          {
-            module: "Support",
-            pictogram: "coach",
-            rows: [
-              {
-                feature: "Onboarding help to import athletes and squads",
-                values: ["yes", "yes", "yes"],
-              }, // TODO confirm with owner
-              {
-                feature: "Support channel",
-                values: [
-                  { text: "Email" },
-                  { text: "Email and chat" },
-                  { text: "Named success manager" },
-                ],
-              }, // TODO confirm with owner
+              row("SSO & choice of data location", false, false, false, false, true),
+              row("SLA & dedicated manager", false, false, false, false, true),
+              row("Support", "Help center", "Email", "Email & chat", "Priority", "Dedicated"),
             ],
           },
         ],
-        note: "Plan contents may change before launch; the demo call confirms what's in your plan.", // TODO confirm with owner
-      },
-      {
-        _type: "pricingAddOns",
-        _key: "add-ons",
-        anchor: "add-ons",
-        eyebrow: "Add-ons",
-        title: "Add what you need",
-        titleMark: "what you need",
-        lede: "Priced per month, on any plan.",
-        items: [
-          {
-            id: "extra-branch",
-            name: "Extra branch",
-            body: "One more branch beyond your plan's allowance, with its own schedule, staff roles and reports.",
-            price: p(250_00, 250_00, 69_00), // TODO confirm with owner
-            unit: "per branch / month",
-            pictogram: "venue",
-          },
-          {
-            id: "messaging",
-            name: "SMS & WhatsApp bundle",
-            body: "1,000 SMS or WhatsApp messages a month for reminders and announcements to families without the app.",
-            price: p(150_00, 150_00, 41_00), // TODO confirm with owner
-            unit: "per 1,000 messages / month",
-            pictogram: "message",
-          },
-          {
-            id: "ai",
-            name: "AI assistant",
-            body: "Drafts session plans, progress notes and family updates for coaches to review.",
-            price: null,
-            badge: "Coming soon",
-            pictogram: "next",
-          },
-        ],
-        note: "Carrier and WhatsApp pricing may vary by country.", // TODO confirm with owner
       },
       {
         _type: "pricingEnterprise",
@@ -303,12 +279,12 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Schools & enterprise",
         title: "Running schools, federations or several brands?",
         titleMark: "several brands",
-        body: "We price larger rollouts with you: regions, divisions, single sign-on and a named success manager.",
+        body: "Enterprise has no limits on athletes, branches or staff, and we price it with you: single sign-on, your choice of data location, an SLA and a dedicated manager.",
         points: [
           "School partnerships and after-school programmes",
           "Federations and multi-brand groups",
           "Data migration and staff training",
-          "Invoiced billing",
+          "Invoiced billing on an annual contract",
         ],
         cta: { label: "Talk to sales", href: "/contact" },
         pictogram: "class",
@@ -322,36 +298,44 @@ export const PRICING_PAGES: PageDoc[] = [
         structuredData: true,
         items: [
           {
+            q: "Can I start free?",
+            a: "Yes. The Free plan is free forever for up to 5 athletes, 1 branch and 1 staff login, with schedules, attendance, guardian safety, online payments and the coach, family and athlete apps. Upgrade whenever you outgrow it.",
+          },
+          {
+            q: "What happens when I pass my athlete limit?",
+            a: "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The Free plan stops at 5 athletes, so you upgrade to add more. Enterprise has no athlete limit.",
+          },
+          {
+            q: "What is the payment fee?",
+            a: "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees from Stripe are separate and shown before you switch payments on.",
+          },
+          {
+            q: "Can I switch plans?",
+            a: "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.",
+          },
+          {
+            q: "Is safeguarding included on every plan?",
+            a: "Yes. Guardian safety and safe pickup are part of every plan, including Free. Business and Enterprise add safeguarding case management and an access log.",
+          },
+          {
+            q: "How does yearly billing work?",
+            a: "Pay yearly and get about two months free: each plan shows its lower per-month price, billed once a year. Monthly plans can be cancelled at the end of any billing month.",
+          },
+          {
             q: "Do families pay to use the app?",
-            a: "No. The coach, family and athlete app is included in every plan. Families only pay the fees your academy sets.", // TODO confirm with owner
+            a: "No. The coach, family and athlete app is included in every plan. Families only pay the fees your academy sets.",
           },
           {
             q: "What counts as an athlete?",
-            a: "An athlete with an active membership in the month. Archived athletes and their history don't count towards your limit.", // TODO confirm with owner
-          },
-          {
-            q: "How does annual billing work?",
-            a: "You pay for ten months and get twelve. Monthly plans can be cancelled at the end of any billing month.", // TODO confirm with owner
+            a: "An athlete with an active membership in the month. Archived athletes and their history don't count towards your limit.",
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: "Academies in the UAE are billed in AED plus 5% VAT, in Saudi Arabia in SAR plus 15% VAT, and elsewhere in USD with taxes as applicable.", // TODO confirm with owner
-          },
-          {
-            q: "How do card payments from families work?",
-            a: "Payments are processed by Stripe and settle to your academy's own account. Stripe's processing fees apply and are shown before you switch payments on.", // TODO confirm with owner
+            a: "Academies in the UAE are billed in AED plus 5% VAT, in Saudi Arabia in SAR plus 15% VAT, and elsewhere in USD with taxes as applicable.",
           },
           {
             q: "Is there a setup fee?",
-            a: "No. Onboarding help to import your athletes and squads is included in every plan.", // TODO confirm with owner
-          },
-          {
-            q: "Can we change plan later?",
-            a: "Yes. Move up or down at the end of any billing period; your data, history and settings come with you.", // TODO confirm with owner
-          },
-          {
-            q: "Are these prices final?",
-            a: "They're illustrative while we onboard our first academies. We confirm pricing for your academy on the demo call.",
+            a: "No. Onboarding help to import your athletes and squads is included in every plan.",
           },
         ],
       },
@@ -359,7 +343,7 @@ export const PRICING_PAGES: PageDoc[] = [
         _type: "cta",
         _key: "cta",
         title: "Get a price for your academy",
-        body: "We'll size the plan to your branches and athletes, and show you the app with your own sports.",
+        body: "Start free, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.",
         primary: { label: "Book a demo", href: "/demo" },
         secondary: { label: "Compare plans", href: "#compare" },
       },

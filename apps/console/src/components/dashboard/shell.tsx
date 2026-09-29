@@ -242,7 +242,9 @@ function AcademyHeader() {
           {!academy ? (
             <Skeleton className="h-4 w-32 rounded-sm" />
           ) : (
-            <span className="block truncate font-semibold">{academy.name}</span>
+            <span className="bidi-name block truncate font-semibold" dir="auto">
+              {academy.name}
+            </span>
           )}
           <span className="type-small block truncate text-muted">
             {season ? season.name : ctx.isPending ? " " : t("console.shell.noActiveSeason")}
@@ -390,7 +392,7 @@ function CommandPalette({
                 <Command.Item id="assistant" textValue={t("console.palette.assistantKeywords")}>
                   <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />
                   <span className="flex-1 truncate">{t("console.palette.askAssistant")}</span>
-                  <span className="type-small text-muted">⌘J</span>
+                  <span className="type-small bidi-ltr text-muted">⌘J</span>
                 </Command.Item>
               </Command.Group>
               {settingsItems.length ? (
@@ -561,7 +563,7 @@ function UserMenu() {
           </Dropdown.Section>
           <Dropdown.Section>
             <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-              <ArrowRightFromSquare aria-hidden className="size-4" />
+              <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
               <Label>{t("console.shell.signOut")}</Label>
             </Dropdown.Item>
           </Dropdown.Section>

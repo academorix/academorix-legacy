@@ -19,6 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { LTR_INPUT } from "@/lib/i18n";
 
 /** Guardian edit of the medical card. A native formSheet route. */
 export default function MedicalEditSheet() {
@@ -240,6 +241,7 @@ export default function MedicalEditSheet() {
                     value={c.phone}
                     onChangeText={(v) => patch(contacts, setContacts, i, { phone: v })}
                     keyboardType="phone-pad"
+                    style={LTR_INPUT}
                   />
                 </TextField>
               </View>

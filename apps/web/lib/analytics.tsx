@@ -90,7 +90,7 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
         offerReplay={false}
         policyLink={
           <Link
-            className="underline underline-offset-4"
+            className="rounded-(--radius) font-medium whitespace-nowrap text-foreground underline underline-offset-4 hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             href={localePath("/legal/privacy", locale)}
           >
             {policyLabel}

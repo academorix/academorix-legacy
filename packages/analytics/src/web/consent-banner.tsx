@@ -1,33 +1,69 @@
-import { Button, Label, Switch } from "@heroui/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { Button, Description, Label, Switch } from "@heroui/react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 
 import { useConsent } from "../react/context";
 
 /** Every visible string of the banner. Apps with a CMS pass their own (e.g. the landing's `siteSettings.consent`). */
 export interface ConsentBannerCopy {
+  /** Accessible name of the category list in the preferences view. */
   regionLabel: string;
+  /** Card heading ("Your privacy, your call"). */
   title: string;
+  /** One- or two-line summary; the privacy-notice link follows it. */
   body: string;
+  /** Heading of the preferences view. */
+  preferencesTitle: string;
+  /** One line under the preferences heading. */
+  preferencesBody: string;
   necessary: string;
+  necessaryDescription: string;
+  /** The locked label beside the Necessary switch. */
+  alwaysOn: string;
   analytics: string;
+  analyticsDescription: string;
   replay: string;
+  replayDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
+  /** The text button that opens the preferences view. */
   choose: string;
+  /** Accessible label of the back button in the preferences view. */
+  back: string;
+  /** Accessible label of the close button (shown once a choice exists). */
+  close: string;
 }
 
 export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
-  regionLabel: "Cookie and analytics choices",
-  title: "Your privacy choices",
-  body: "We use necessary storage to run the site. With your permission we also measure how pages are used to improve them — never children's details.",
-  necessary: "Necessary (always on)",
-  analytics: "Product analytics",
-  replay: "Session replay (masked; never on medical or safeguarding screens)",
+  regionLabel: "Cookie and analytics categories",
+  title: "Your privacy, your call",
+  body: "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.",
+  preferencesTitle: "Privacy preferences",
+  preferencesBody: "Choose what we may use. You can change this at any time.",
+  necessary: "Necessary",
+  necessaryDescription: "Keeps the site working: security, sign-in and remembering these choices.",
+  alwaysOn: "Always on",
+  analytics: "Analytics",
+  analyticsDescription: "Anonymous usage measurement (PostHog, GA4) that shows us what to improve.",
+  replay: "Session replay",
+  replayDescription:
+    "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.",
   save: "Save choices",
   acceptAll: "Accept all",
   rejectAll: "Necessary only",
-  choose: "Choose",
+  choose: "Customise",
+  back: "Back",
+  close: "Close",
 };
 
 export interface ConsentBannerProps {
@@ -37,13 +73,17 @@ export interface ConsentBannerProps {
   copy?: ConsentBannerCopy;
   /** Offer the replay toggle (off on the landing, which never records replay). */
   offerReplay?: boolean;
+  /** Extra classes on the card (placement is built in: bottom-start card, bottom sheet on phones). */
   className?: string;
 }
 
 /**
- * The PDPL / GDPR consent banner (web). Non-modal, bottom of the viewport, equal-weight
- * "Accept all" and "Necessary only", and "Choose" for per-category switches. Shown until a
- * choice is made, and again when the person opens the settings (`useConsent().openSettings`).
+ * The PDPL / GDPR consent card (web). A compact, non-modal dialog at the bottom-start corner
+ * (a bottom sheet with side insets on phones), so it never covers the bottom-end controls.
+ * "Accept all" and "Necessary only" have equal size; "Customise" opens per-category switches in
+ * place. Shown until a choice is made, and again when the person opens the settings
+ * (`useConsent().openSettings`, e.g. a "Privacy choices" link) — then straight into the
+ * preferences, with a close button.
  */
 export function ConsentBanner({
   policyLink,
@@ -52,89 +92,359 @@ export function ConsentBanner({
   copy = DEFAULT_CONSENT_COPY,
 }: ConsentBannerProps) {
   const consent = useConsent();
+  const { settingsOpen, closeSettings } = consent;
+  const decided = consent.state.status === "set";
   const [choosing, setChoosing] = useState(false);
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
   const [replay, setReplay] = useState(consent.state.choices.replay);
   // Only render after mount: the stored choice lives in localStorage (no SSR flash).
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  useEffect(() => {
+  const mounted = useSyncExternalStore(subscribeNothing, onClient, onServer);
+  // Enter transition: rendered hidden, shown on the next frame (instant under reduced motion).
+  const [entered, setEntered] = useState(false);
+  const titleId = useId();
+  const bodyId = useId();
+  const prefsTitleId = useId();
+  const chooseRef = useRef<HTMLButtonElement>(null);
+  const prefsHeadingRef = useRef<HTMLHeadingElement>(null);
+  // Set when the preferences are left with Back / Esc: focus returns to "Customise".
+  const focusChoose = useRef(false);
+  // Where focus was when the settings were reopened, to hand it back on close.
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  // Follow the stored choice and the "settings open" flag (adjusted during render, not in effects).
+  const [seenState, setSeenState] = useState(consent.state);
+  if (seenState !== consent.state) {
+    setSeenState(consent.state);
     setAnalytics(consent.state.choices.analytics);
     setReplay(consent.state.choices.replay);
-    if (consent.settingsOpen) setChoosing(true);
-  }, [consent.state, consent.settingsOpen]);
+  }
+  const [seenOpen, setSeenOpen] = useState(settingsOpen);
+  if (seenOpen !== settingsOpen) {
+    setSeenOpen(settingsOpen);
+    setChoosing(settingsOpen);
+  }
+  // Remember where focus was when the settings were reopened; hand it back when they close.
+  useEffect(() => {
+    if (settingsOpen) {
+      returnFocus.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return;
+    }
+    const el = returnFocus.current;
+    returnFocus.current = null;
+    if (el?.isConnected) el.focus();
+  }, [settingsOpen]);
 
-  if (!mounted || !consent.shouldAsk) return null;
+  const visible = mounted && consent.shouldAsk;
+  if (!visible && entered) setEntered(false);
+  useEffect(() => {
+    if (!visible) return;
+    const id = requestAnimationFrame(() => setEntered(true));
+    return () => cancelAnimationFrame(id);
+  }, [visible]);
+
+  // Opening the preferences moves focus to their heading; leaving them returns it to "Customise".
+  const openPreferences = useCallback(() => setChoosing(true), []);
+  const leavePreferences = useCallback(() => {
+    if (decided) {
+      closeSettings();
+      return;
+    }
+    focusChoose.current = true;
+    setChoosing(false);
+  }, [decided, closeSettings]);
+  useEffect(() => {
+    if (!visible) return;
+    if (choosing) prefsHeadingRef.current?.focus();
+    else if (focusChoose.current) chooseRef.current?.focus();
+    focusChoose.current = false;
+  }, [choosing, visible]);
+
+  if (!visible) return null;
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    if (choosing) {
+      e.stopPropagation();
+      leavePreferences();
+    } else if (decided) {
+      e.stopPropagation();
+      closeSettings();
+    }
+  };
 
   return (
     <section
-      aria-label={copy.regionLabel}
-      className={
-        className ??
-        "fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-col gap-4 rounded-lg bg-overlay p-5 text-foreground shadow-overlay sm:inset-x-6"
-      }
+      aria-describedby={choosing ? undefined : bodyId}
+      aria-labelledby={choosing ? prefsTitleId : titleId}
+      aria-modal="false"
+      className={[
+        // Phones: a bottom sheet with 12px side insets. sm+: a floating card at the bottom-start
+        // corner (right in RTL), 16px from the edges, clear of the bottom-end footer controls.
+        "fixed inset-x-3 bottom-3 z-50 flex max-h-[calc(100dvh-1.5rem)] flex-col overflow-y-auto",
+        "sm:inset-x-auto sm:start-4 sm:bottom-4 sm:w-[min(24rem,calc(100vw-2rem))] lg:w-100",
+        "rounded-(--radius-lg) bg-overlay p-5 text-overlay-foreground shadow-overlay",
+        "transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none",
+        entered ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+        className ?? "",
+      ].join(" ")}
+      data-consent-banner=""
+      role="dialog"
+      onKeyDown={onKeyDown}
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 className="text-base font-semibold">{copy.title}</h2>
-        <p className="text-sm text-muted">
-          {copy.body} {policyLink}
-        </p>
-      </div>
-
       {choosing ? (
-        <div className="flex flex-col gap-3">
-          <Switch isDisabled isSelected>
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Switch.Content>
-              <Label>{copy.necessary}</Label>
-            </Switch.Content>
-          </Switch>
-          <Switch
-            isSelected={analytics}
-            onChange={(on) => {
-              setAnalytics(on);
-              if (!on) setReplay(false);
-            }}
+        <Preferences
+          analytics={analytics}
+          copy={copy}
+          decided={decided}
+          headingRef={prefsHeadingRef}
+          offerReplay={offerReplay}
+          replay={replay}
+          titleId={prefsTitleId}
+          onAcceptAll={consent.acceptAll}
+          onAnalytics={(on) => {
+            setAnalytics(on);
+            if (!on) setReplay(false);
+          }}
+          onBack={leavePreferences}
+          onReplay={setReplay}
+          onSave={() => consent.save(analytics, offerReplay && replay)}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3">
+            <span
+              aria-hidden
+              className="flex size-9 shrink-0 items-center justify-center rounded-(--radius) bg-accent text-accent-foreground"
+            >
+              <ShieldIcon />
+            </span>
+            <h2 className="min-w-0 flex-1 pt-1.5 text-base leading-snug font-semibold" id={titleId}>
+              {copy.title}
+            </h2>
+          </div>
+          <p className="text-sm leading-relaxed text-muted" id={bodyId}>
+            {copy.body} {policyLink}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-11 w-full" variant="secondary" onPress={consent.rejectAll}>
+              {copy.rejectAll}
+            </Button>
+            <Button className="h-11 w-full" variant="primary" onPress={consent.acceptAll}>
+              {copy.acceptAll}
+            </Button>
+          </div>
+          <Button
+            ref={chooseRef}
+            className="-mx-2 -mb-2 h-11 self-start px-2"
+            variant="ghost"
+            onPress={openPreferences}
           >
-            <Switch.Control>
-              <Switch.Thumb />
-            </Switch.Control>
-            <Switch.Content>
-              <Label>{copy.analytics}</Label>
-            </Switch.Content>
-          </Switch>
-          {offerReplay ? (
-            <Switch isDisabled={!analytics} isSelected={analytics && replay} onChange={setReplay}>
+            {copy.choose}
+            <ChevronIcon />
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+const subscribeNothing = () => () => undefined;
+const onClient = () => true;
+const onServer = () => false;
+
+function Preferences({
+  copy,
+  titleId,
+  headingRef,
+  analytics,
+  replay,
+  offerReplay,
+  onAnalytics,
+  onReplay,
+  onSave,
+  onAcceptAll,
+  onBack,
+  decided,
+}: {
+  copy: ConsentBannerCopy;
+  titleId: string;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  /** A choice already exists (reopened from a "Privacy choices" link): close instead of back. */
+  decided: boolean;
+  analytics: boolean;
+  replay: boolean;
+  offerReplay: boolean;
+  onAnalytics: (on: boolean) => void;
+  onReplay: (on: boolean) => void;
+  onSave: () => void;
+  onAcceptAll: () => void;
+  onBack: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-2">
+        {decided ? null : (
+          <Button
+            isIconOnly
+            aria-label={copy.back}
+            className="-ms-2 size-11 shrink-0"
+            variant="ghost"
+            onPress={onBack}
+          >
+            <ChevronIcon back />
+          </Button>
+        )}
+        <h2
+          ref={headingRef}
+          className="min-w-0 flex-1 text-base leading-snug font-semibold outline-none"
+          id={titleId}
+          tabIndex={-1}
+        >
+          {copy.preferencesTitle}
+        </h2>
+        {decided ? <CloseButton label={copy.close} onPress={onBack} /> : null}
+      </div>
+      <p className="-mt-2 text-sm text-muted">{copy.preferencesBody}</p>
+      <ul
+        aria-label={copy.regionLabel}
+        className="flex flex-col divide-y divide-separator rounded-(--radius) bg-surface-secondary"
+      >
+        <li className="flex min-h-11 items-start justify-between gap-4 px-4 py-3">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="text-sm font-semibold">{copy.necessary}</span>
+            <span className="text-xs leading-relaxed text-muted">{copy.necessaryDescription}</span>
+          </div>
+          <span className="flex shrink-0 items-center gap-2 pt-0.5">
+            <span className="text-xs font-medium text-muted">{copy.alwaysOn}</span>
+            <Switch isDisabled isSelected aria-label={`${copy.necessary} — ${copy.alwaysOn}`}>
               <Switch.Control>
                 <Switch.Thumb />
               </Switch.Control>
-              <Switch.Content>
-                <Label>{copy.replay}</Label>
-              </Switch.Content>
             </Switch>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap gap-2">
-        {choosing ? (
-          <Button onPress={() => consent.save(analytics, offerReplay && replay)}>
-            {copy.save}
-          </Button>
-        ) : (
-          <Button onPress={consent.acceptAll}>{copy.acceptAll}</Button>
-        )}
-        <Button variant="secondary" onPress={consent.rejectAll}>
-          {copy.rejectAll}
+          </span>
+        </li>
+        <li>
+          <CategorySwitch
+            description={copy.analyticsDescription}
+            isSelected={analytics}
+            label={copy.analytics}
+            onChange={onAnalytics}
+          />
+        </li>
+        {offerReplay ? (
+          <li>
+            <CategorySwitch
+              description={copy.replayDescription}
+              isDisabled={!analytics}
+              isSelected={analytics && replay}
+              label={copy.replay}
+              onChange={onReplay}
+            />
+          </li>
+        ) : null}
+      </ul>
+      <div className="grid grid-cols-2 gap-2">
+        <Button className="h-11 w-full" variant="secondary" onPress={onAcceptAll}>
+          {copy.acceptAll}
         </Button>
-        {choosing ? null : (
-          <Button variant="ghost" onPress={() => setChoosing(true)}>
-            {copy.choose}
-          </Button>
-        )}
+        <Button className="h-11 w-full" variant="primary" onPress={onSave}>
+          {copy.save}
+        </Button>
       </div>
-    </section>
+    </div>
+  );
+}
+
+/** One category row: the whole row is the switch's label, so the tap target is the row. */
+function CategorySwitch({
+  label,
+  description,
+  isSelected,
+  isDisabled,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  isSelected: boolean;
+  isDisabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <Switch
+      className="flex min-h-11 w-full cursor-pointer flex-row items-start justify-between gap-4 px-4 py-3"
+      isDisabled={isDisabled}
+      isSelected={isSelected}
+      onChange={onChange}
+    >
+      <Switch.Content className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+        <Label className="text-sm font-semibold">{label}</Label>
+        <Description className="text-xs leading-relaxed text-muted">{description}</Description>
+      </Switch.Content>
+      <Switch.Control className="mt-0.5 shrink-0">
+        <Switch.Thumb />
+      </Switch.Control>
+    </Switch>
+  );
+}
+
+function CloseButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Button
+      isIconOnly
+      aria-label={label}
+      className="-me-2 -mt-1 size-11 shrink-0"
+      variant="ghost"
+      onPress={onPress}
+    >
+      <svg aria-hidden className="size-4" fill="none" viewBox="0 0 16 16">
+        <path
+          d="M4 4l8 8M12 4l-8 8"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="1.5"
+        />
+      </svg>
+    </Button>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg aria-hidden className="size-5" fill="none" viewBox="0 0 20 20">
+      <path
+        d="M10 2.5l6 2.25v4.5c0 3.9-2.55 7.05-6 8.25-3.45-1.2-6-4.35-6-8.25v-4.5L10 2.5z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M7.25 10.1l1.9 1.9 3.6-3.75"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+      />
+    </svg>
+  );
+}
+
+/** Points "forward" (end) or "back" (start); mirrored in RTL. */
+function ChevronIcon({ back = false }: { back?: boolean }) {
+  return (
+    <svg
+      aria-hidden
+      className={`size-4 ${back ? "-scale-x-100 rtl:scale-x-100" : "rtl:-scale-x-100"}`}
+      fill="none"
+      viewBox="0 0 16 16"
+    >
+      <path
+        d="M6 3.5L10.5 8 6 12.5"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+      />
+    </svg>
   );
 }

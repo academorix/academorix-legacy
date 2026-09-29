@@ -7,6 +7,7 @@ import type { NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 import { FooterColumn } from "./footer-column";
 import { LanguageSwitch } from "./language-switch";
 import { CURRENCY_PICKER_ID, CurrencyPicker } from "./preferences/currency-picker";
+import { PrivacyChoicesButton } from "./privacy-choices";
 import { SpeedBar } from "./speed-bar";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
@@ -96,7 +97,10 @@ export function MarketingFooter({
         </nav>
       </div>
       <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-3 border-t border-separator pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-        <p>{fill(footer.copyright, { year: new Date().getFullYear() })}</p>
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+          <p>{fill(footer.copyright, { year: new Date().getFullYear() })}</p>
+          <PrivacyChoicesButton />
+        </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <LanguageSwitch />
           <CurrencyPicker id={CURRENCY_PICKER_ID} />

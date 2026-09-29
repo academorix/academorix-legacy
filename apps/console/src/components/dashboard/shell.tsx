@@ -7,6 +7,7 @@ import {
   Magnifier,
   Moon,
   Person,
+  Shield,
   Sparkles,
   Sun,
 } from "@gravity-ui/icons";
@@ -17,7 +18,7 @@ import { Sidebar } from "@heroui-pro/react/sidebar";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { useTrack } from "@academorix/analytics/react";
+import { useConsent, useTrack } from "@academorix/analytics/react";
 import { ACADEMORIX_ROLES, fromDomainRole } from "@academorix/iam";
 import type { AssistantKind } from "@academorix/api";
 import { useCanOpen } from "@/lib/access";
@@ -461,6 +462,7 @@ function UserMenu() {
   const navigate = useNavigate();
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
+  const { openSettings: openPrivacyChoices } = useConsent();
   // The theme toggle lives here (not as a header icon) so the phone header stays uncrowded.
   const { resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
@@ -497,6 +499,7 @@ function UserMenu() {
           onAction={(key) => {
             if (key === "theme") setTheme(dark ? "light" : "dark");
             if (key === "profile") void navigate("/me");
+            if (key === "privacy") openPrivacyChoices();
             if (key === "sign-out")
               void signOut().then(() => navigate("/sign-in", { replace: true }));
           }}
@@ -535,6 +538,10 @@ function UserMenu() {
             <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
               <Person aria-hidden className="size-4" />
               <Label>{t("console.shell.myProfile")}</Label>
+            </Dropdown.Item>
+            <Dropdown.Item id="privacy" textValue={t("console.shell.privacyChoices")}>
+              <Shield aria-hidden className="size-4" />
+              <Label>{t("console.shell.privacyChoices")}</Label>
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section>

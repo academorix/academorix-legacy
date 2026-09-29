@@ -16,7 +16,9 @@ export class ConsoleSignIn {
 
   /** Decline optional analytics so the banner never covers the page under test. */
   async dismissConsent() {
-    const necessary = this.page.getByRole("button", { name: "Necessary only" });
+    const necessary = this.page
+      .locator("[data-consent-banner]")
+      .getByRole("button", { name: /^(Necessary only|الضروري فقط)$/ });
     if (await necessary.isVisible().catch(() => false)) await necessary.click();
   }
 

@@ -77,7 +77,9 @@ const OUT_DRAFTS = resolve(SEED_DIR, "case-studies-drafts.ndjson");
  * Clear this list once they are imported.
  */
 const REPLACE_EN = new Set([
-  // 2026-09-29: also gained `preferences` (footer language + currency pickers).
+  // 2026-09-29: also gained `preferences` (footer language + currency pickers), and the
+  // redesigned consent card's copy (`consent.*`: preferences view, category descriptions,
+  // "Privacy choices" footer link). `siteSettings-ar` is replaced by `landing-ar-full.ndjson`.
   "siteSettings-en",
   "page-home",
   // 2026-09-29: SEO descriptions shortened to ≤160 characters.

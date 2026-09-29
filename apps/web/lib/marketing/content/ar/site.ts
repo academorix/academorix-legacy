@@ -36,19 +36,32 @@ export const STRINGS: Record<string, string> = {
   "Draft translation": "ترجمة أولية",
   "The English version of this document prevails.":
     "النسخة الإنجليزية من هذه الوثيقة هي المعتمدة عند أي اختلاف.",
-  "Cookie and analytics choices": "خيارات ملفات تعريف الارتباط والتحليلات",
-  "Your privacy choices": "خياراتك للخصوصية",
-  "We use necessary storage to run the site. With your permission we also measure how pages are used to improve them — never children's details.":
-    "نستخدم التخزين الضروري لتشغيل الموقع. وبإذنك نقيس أيضاً طريقة استخدام الصفحات لنحسّنها — دون أي بيانات عن الأطفال.",
+  "Cookie and analytics categories": "فئات ملفات تعريف الارتباط والتحليلات",
+  "Your privacy, your call": "خصوصيتك، قرارك",
+  "We use essential storage to run the site. With your permission, we also measure how pages are used so we can improve them — never children's details.":
+    "نستخدم التخزين الأساسي لتشغيل الموقع. وبإذنك نقيس أيضاً طريقة استخدام الصفحات لنحسّنها — دون أي بيانات عن الأطفال.",
   "Privacy notice": "إشعار الخصوصية",
-  "Necessary (always on)": "ضروري (مفعّل دائماً)",
+  "Privacy choices": "خيارات الخصوصية",
+  "Privacy preferences": "تفضيلات الخصوصية",
+  "Choose what we may use. You can change this at any time.":
+    "اختر ما نستخدمه. ويمكنك تغيير ذلك في أي وقت.",
+  Necessary: "ضروري",
+  "Keeps the site working: security, your language and remembering these choices.":
+    "يُبقي الموقع يعمل: الأمان ولغتك وتذكّر هذه الخيارات.",
+  "Always on": "مفعّل دائماً",
+  Analytics: "التحليلات",
   "Product analytics": "تحليلات المنتج",
-  "Session replay (masked; never on medical or safeguarding screens)":
-    "إعادة عرض الجلسات (مع إخفاء البيانات؛ ولا تعمل أبداً على الشاشات الطبية أو شاشات الحماية)",
+  "Anonymous page measurement (Google Analytics, PostHog) that shows us what to improve.":
+    "قياس مجهول الهوية للصفحات (Google Analytics وPostHog) يوضح لنا ما يجب تحسينه.",
+  "Session replay": "إعادة عرض الجلسات",
+  "Masked recordings of screens to fix confusing flows. Never on medical or safeguarding screens.":
+    "تسجيلات للشاشات مع إخفاء البيانات لإصلاح الخطوات المربكة. ولا تعمل أبداً على الشاشات الطبية أو شاشات الحماية.",
   "Save choices": "احفظ الخيارات",
   "Accept all": "اقبل الكل",
   "Necessary only": "الضروري فقط",
-  Choose: "اختر بنفسك",
+  Customise: "تخصيص",
+  Back: "رجوع",
+  Close: "إغلاق",
   "This page is off the pitch": "هذه الصفحة خارج الملعب",
   "The link may be old, or the page may have moved. Start again from the home page, or tell us what you were looking for.":
     "ربما يكون الرابط قديماً، أو أن الصفحة انتقلت إلى مكان آخر. ابدأ من الصفحة الرئيسية، أو أخبرنا عمّا كنت تبحث عنه.",

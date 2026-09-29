@@ -99,17 +99,28 @@ export interface NoticesCopy {
 }
 
 export interface ConsentCopy {
+  /** Accessible name of the category list in the preferences view. */
   regionLabel: string;
   title: string;
   body: string;
   policyLabel: string;
+  /** The footer link that reopens the preferences. */
+  manageLabel: string;
+  preferencesTitle: string;
+  preferencesBody: string;
   necessary: string;
+  necessaryDescription: string;
+  alwaysOn: string;
   analytics: string;
+  analyticsDescription: string;
   replay: string;
+  replayDescription: string;
   save: string;
   acceptAll: string;
   rejectAll: string;
   choose: string;
+  back: string;
+  close: string;
 }
 
 export interface NotFoundCopy {

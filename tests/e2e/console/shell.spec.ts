@@ -1,6 +1,19 @@
 import { expect, openConsole, test } from "../support/fixtures";
 
 test.describe("console shell (owner)", () => {
+  test("Privacy choices in the account menu reopens the consent preferences", async ({ page }) => {
+    await openConsole(page, "/");
+    // auth.setup answered "Necessary only", so the card is closed until reopened.
+    const card = page.locator("[data-consent-banner]");
+    await expect(card).toHaveCount(0);
+    await page.getByRole("button", { name: /^Account: / }).click();
+    await page.getByRole("menuitem", { name: "Privacy choices" }).click();
+    await expect(page.getByRole("dialog", { name: "Privacy preferences" })).toBeVisible();
+    await expect(card.getByRole("switch", { name: /^Analytics/ })).not.toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+  });
+
   test("the notification bell opens its inbox", async ({ page }) => {
     await openConsole(page, "/");
     const bell = page.getByRole("button", { name: /^Notifications/ });

@@ -46,7 +46,7 @@ test.describe("landing navigation", () => {
 
   test("/ar renders right-to-left in Arabic", async ({ page }) => {
     await openLanding(page, "/");
-    // The consent banner sits over the footer pickers until it is answered.
+    // Answer the consent card first (it sits bottom-start, clear of the footer pickers).
     await declineConsent(page);
     await page
       .locator("footer")
@@ -71,5 +71,21 @@ test.describe("landing navigation", () => {
     await openLanding(page, "/ar/pricing");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/[؀-ۿ]/);
+  });
+
+  test("the footer's Privacy choices reopens the consent preferences", async ({ page }) => {
+    await openLanding(page, "/");
+    const card = page.locator("[data-consent-banner]");
+    await expect(card.getByRole("button", { name: "Accept all" })).toBeVisible();
+    await declineConsent(page);
+    await expect(card).toHaveCount(0);
+    const reopen = page.locator("footer").getByRole("button", { name: "Privacy choices" });
+    await reopen.click();
+    const prefs = page.getByRole("dialog", { name: "Privacy preferences" });
+    await expect(prefs).toBeVisible();
+    await expect(prefs.getByRole("switch", { name: /^Analytics/ })).not.toBeChecked();
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect(reopen).toBeFocused();
   });
 });

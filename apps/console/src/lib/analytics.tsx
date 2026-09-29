@@ -8,12 +8,15 @@ import {
 import {
   AnalyticsProvider,
   ConsentBanner,
+  type ConsentBannerCopy,
   localStorageConsent,
   posthogWebAdapter,
   useTrackPage,
 } from "@academorix/analytics/web";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useLocation } from "react-router";
+
+import { useI18n } from "@/lib/i18n";
 
 /*
  * Console analytics. The PostHog key is read from the env NAME `VITE_POSTHOG_KEY` (set per
@@ -43,13 +46,42 @@ function PageViews() {
   return null;
 }
 
-/** Inside the router: page views (+ the replay gate per route) and the consent banner. */
+/** The consent card's strings from the i18n catalog (`consent.*`), in the active locale. */
+function useConsentCopy(): ConsentBannerCopy {
+  const { t } = useI18n();
+  return useMemo(
+    () => ({
+      regionLabel: t("consent.regionLabel"),
+      title: t("consent.title"),
+      body: t("consent.body"),
+      preferencesTitle: t("consent.preferencesTitle"),
+      preferencesBody: t("consent.preferencesBody"),
+      necessary: t("consent.necessary"),
+      necessaryDescription: t("consent.necessaryDescription"),
+      alwaysOn: t("consent.alwaysOn"),
+      analytics: t("consent.analytics"),
+      analyticsDescription: t("consent.analyticsDescription"),
+      replay: t("consent.replay"),
+      replayDescription: t("consent.replayDescription"),
+      save: t("consent.save"),
+      acceptAll: t("consent.acceptAll"),
+      rejectAll: t("consent.rejectAll"),
+      choose: t("consent.choose"),
+      back: t("consent.back"),
+      close: t("consent.close"),
+    }),
+    [t],
+  );
+}
+
+/** Inside the router: page views (+ the replay gate per route) and the consent card. */
 export function ConsoleAnalytics({ children }: { children: ReactNode }) {
+  const copy = useConsentCopy();
   return (
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       {children}
-      <ConsentBanner />
+      <ConsentBanner copy={copy} />
     </AnalyticsProvider>
   );
 }

@@ -2509,13 +2509,22 @@ export type SiteSettings = {
     title: string;
     body: string;
     policyLabel: string;
+    manageLabel: string;
+    preferencesTitle: string;
+    preferencesBody: string;
     necessary: string;
+    necessaryDescription: string;
+    alwaysOn: string;
     analytics: string;
+    analyticsDescription: string;
     replay: string;
+    replayDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
     choose: string;
+    back: string;
+    close: string;
   };
   notFound: {
     eyebrow: string;
@@ -6868,13 +6877,22 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     title: string;
     body: string;
     policyLabel: string;
+    manageLabel: string;
+    preferencesTitle: string;
+    preferencesBody: string;
     necessary: string;
+    necessaryDescription: string;
+    alwaysOn: string;
     analytics: string;
+    analyticsDescription: string;
     replay: string;
+    replayDescription: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
     choose: string;
+    back: string;
+    close: string;
   };
   notFound: {
     eyebrow: string;

@@ -1,8 +1,9 @@
-
-import { Label, ListBox, SearchField, Select } from "@heroui/react";
+import { Label, SearchField } from "@heroui/react";
 import { useEffect, useState } from "react";
 
-export const ALL = "all";
+import { ALL, EnumCombobox } from "./pickers";
+
+export { ALL };
 
 /** A labelled single-choice filter; the first option ("All …") has the key `all`. */
 export function FilterSelect({
@@ -12,36 +13,26 @@ export function FilterSelect({
   options,
   allLabel,
   className,
+  hideLabel,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  options: readonly { id: string; label: string }[];
+  options: readonly { id: string; label: string; description?: string; group?: string }[];
   allLabel: string;
   className?: string;
+  hideLabel?: boolean;
 }) {
   return (
-    <Select
+    <EnumCombobox
+      allLabel={allLabel}
       className={className ?? "w-full sm:w-52"}
+      hideLabel={hideLabel}
+      label={label}
+      options={options}
       value={value}
-      onChange={(k) => onChange(k === null ? ALL : String(k))}
-    >
-      <Label>{label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {[{ id: ALL, label: allLabel }, ...options].map((o) => (
-            <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-              {o.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      onChange={(k) => onChange(k ?? ALL)}
+    />
   );
 }
 

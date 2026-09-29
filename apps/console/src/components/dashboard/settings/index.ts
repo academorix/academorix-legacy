@@ -1,5 +1,12 @@
 export { GeneralSettingsPage, idPreview } from "./general-page";
-export { ContextualSaveBar, SettingsCard, SettingsPage, SettingsRow, SettingsRows, useSettingsDraft } from "./kit";
+export {
+  ContextualSaveBar,
+  SettingsCard,
+  SettingsPage,
+  SettingsRow,
+  SettingsRows,
+  useSettingsDraft,
+} from "./kit";
 export {
   AcademyCreateRoute,
   EntityCreateRoute,

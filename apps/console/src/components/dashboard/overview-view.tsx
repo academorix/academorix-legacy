@@ -1,4 +1,3 @@
-
 import { useOverview } from "./refine";
 import { formatMoney } from "@academorix/domain";
 import { Table } from "@heroui/react";
@@ -46,7 +45,14 @@ export function OverviewView() {
         </Panel>
       ) : (
         <>
-          <section aria-label="Key figures" className={linked ? "grid grid-cols-2 gap-3 md:grid-cols-5" : "grid grid-cols-2 gap-3 md:grid-cols-4"}>
+          <section
+            aria-label="Key figures"
+            className={
+              linked
+                ? "grid grid-cols-2 gap-3 md:grid-cols-5"
+                : "grid grid-cols-2 gap-3 md:grid-cols-4"
+            }
+          >
             {!q.data ? (
               Array.from({ length: linked ? 5 : 8 }, (_, i) => <StatTileSkeleton key={i} />)
             ) : (
@@ -127,11 +133,7 @@ export function OverviewView() {
               description="Last 6 months"
               title="Revenue · collected vs invoiced"
             >
-              {!q.data ? (
-                <RowsSkeleton rows={4} />
-              ) : (
-                <RevenueChart data={q.data.revenueByMonth} />
-              )}
+              {!q.data ? <RowsSkeleton rows={4} /> : <RevenueChart data={q.data.revenueByMonth} />}
             </Panel>
             <Panel
               action={
@@ -194,7 +196,9 @@ export function OverviewView() {
                     <Table.Body>
                       {q.data.recentPayments.map((p) => (
                         <Table.Row key={p.id} id={p.id}>
-                          <Table.Cell className="type-data whitespace-nowrap">{p.number}</Table.Cell>
+                          <Table.Cell className="type-data whitespace-nowrap">
+                            {p.number}
+                          </Table.Cell>
                           <Table.Cell>{p.athleteName}</Table.Cell>
                           <Table.Cell>{p.payerName}</Table.Cell>
                           <Table.Cell className="type-data">

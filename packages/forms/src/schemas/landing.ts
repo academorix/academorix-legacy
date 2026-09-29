@@ -64,16 +64,37 @@ export const WAITLIST_EMPTY = { name: "", email: "", role: null, assistants: [],
 /** Waitlist fields; role and assistant options come from the CMS section. */
 export const waitlistForm = defineForm<
   typeof waitlistSchema,
-  { roles: readonly { id: string; label: string }[]; assistants: readonly { id: string; label: string }[] }
+  {
+    roles: readonly { id: string; label: string }[];
+    assistants: readonly { id: string; label: string }[];
+  }
 >({
   id: "landing.waitlist",
   schema: waitlistSchema,
   fields: (c) => [
     { name: "name", label: "Name", kind: "text", required: true, autoComplete: "name" },
-    { name: "email", label: "Work email", kind: "email", required: true, autoComplete: "email", placeholder: "name@academy.com" },
+    {
+      name: "email",
+      label: "Work email",
+      kind: "email",
+      required: true,
+      autoComplete: "email",
+      placeholder: "name@academy.com",
+    },
     { name: "role", label: "Your role", kind: "select", required: true, options: c.roles },
-    { name: "assistants", label: "Assistants", kind: "multiselect", required: true, options: c.assistants },
-    { name: "consent", label: "Academorix may email me about the waitlist.", kind: "switch", required: true },
+    {
+      name: "assistants",
+      label: "Assistants",
+      kind: "multiselect",
+      required: true,
+      options: c.assistants,
+    },
+    {
+      name: "consent",
+      label: "Academorix may email me about the waitlist.",
+      kind: "switch",
+      required: true,
+    },
   ],
 });
 
@@ -85,7 +106,10 @@ export const demoSchema = z.object({
   phone: z
     .string()
     .trim()
-    .refine((v) => v === "" || PHONE.test(v), "Enter a phone number with digits only, or leave it empty."),
+    .refine(
+      (v) => v === "" || PHONE.test(v),
+      "Enter a phone number with digits only, or leave it empty.",
+    ),
   academy: z.string().trim().min(2, "Enter your academy's name."),
   role: z.enum(ids(DEMO_ROLES), { error: "Choose your role." }),
   size: z.enum(ids(DEMO_SIZES), { error: "Choose the closest size." }),
@@ -113,14 +137,44 @@ export const DEMO_EMPTY = {
   consent: false,
 };
 
-export const demoForm = defineForm<typeof demoSchema, { sports: readonly { id: string; label: string }[] }>({
+export const demoForm = defineForm<
+  typeof demoSchema,
+  { sports: readonly { id: string; label: string }[] }
+>({
   id: "landing.demo",
   schema: demoSchema,
   fields: (c) => [
-    { name: "name", label: "Full name", kind: "text", required: true, autoComplete: "name", placeholder: "Your name" },
-    { name: "email", label: "Work email", kind: "email", required: true, autoComplete: "email", placeholder: "name@academy.com" },
-    { name: "phone", label: "Phone (optional)", kind: "phone", autoComplete: "tel", placeholder: "+971 50 000 0000" },
-    { name: "academy", label: "Academy name", kind: "text", required: true, autoComplete: "organization", placeholder: "Your academy" },
+    {
+      name: "name",
+      label: "Full name",
+      kind: "text",
+      required: true,
+      autoComplete: "name",
+      placeholder: "Your name",
+    },
+    {
+      name: "email",
+      label: "Work email",
+      kind: "email",
+      required: true,
+      autoComplete: "email",
+      placeholder: "name@academy.com",
+    },
+    {
+      name: "phone",
+      label: "Phone (optional)",
+      kind: "phone",
+      autoComplete: "tel",
+      placeholder: "+971 50 000 0000",
+    },
+    {
+      name: "academy",
+      label: "Academy name",
+      kind: "text",
+      required: true,
+      autoComplete: "organization",
+      placeholder: "Your academy",
+    },
     { name: "role", label: "Your role", kind: "select", required: true, options: DEMO_ROLES },
     { name: "size", label: "Academy size", kind: "select", required: true, options: DEMO_SIZES },
     {
@@ -131,7 +185,13 @@ export const demoForm = defineForm<typeof demoSchema, { sports: readonly { id: s
       wide: true,
       options: LANDING_COUNTRIES.map((c) => ({ id: c, label: c })),
     },
-    { name: "sports", label: "Sports you run", kind: "multiselect", required: true, options: c.sports },
+    {
+      name: "sports",
+      label: "Sports you run",
+      kind: "multiselect",
+      required: true,
+      options: c.sports,
+    },
     {
       name: "message",
       label: "Anything we should know? (optional)",
@@ -139,7 +199,12 @@ export const demoForm = defineForm<typeof demoSchema, { sports: readonly { id: s
       placeholder: "Branches, programmes, what you use today…",
       description: "For example: three branches, football and swimming, invoices in a spreadsheet.",
     },
-    { name: "consent", label: "Academorix may contact me about this demo. No newsletters unless I ask.", kind: "switch", required: true },
+    {
+      name: "consent",
+      label: "Academorix may contact me about this demo. No newsletters unless I ask.",
+      kind: "switch",
+      required: true,
+    },
   ],
 });
 
@@ -163,7 +228,13 @@ export const dpaForm = defineForm({
   fields: [
     { name: "name", label: "Full name", kind: "text", required: true, autoComplete: "name" },
     { name: "email", label: "Work email", kind: "email", required: true, autoComplete: "email" },
-    { name: "organisation", label: "Organisation", kind: "text", required: true, autoComplete: "organization" },
+    {
+      name: "organisation",
+      label: "Organisation",
+      kind: "text",
+      required: true,
+      autoComplete: "organization",
+    },
     {
       name: "country",
       label: "Country",

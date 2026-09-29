@@ -57,6 +57,7 @@ import {
   toastError,
 } from "../commerce/kit";
 import { ExpenseStatusPill, EXPENSE_STATUS, percentBps, useFinanceCan } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk
@@ -620,38 +621,26 @@ export function ExpensesView() {
       ) : !view.can ? (
         <ExpensesTab setup={s} />
       ) : (
-        <Tabs
-          selectedKey={tab}
-          onSelectionChange={(k) =>
-            setParams(k === "expenses" ? {} : { tab: String(k) }, { replace: true })
-          }
+        <PageTabs
+          ariaLabel="Expense views"
+          value={tab}
+          onChange={(k) => setParams(k === "expenses" ? {} : { tab: String(k) }, { replace: true })}
+          tabs={[
+            { id: "expenses", label: "Expenses" },
+            { id: "recurring", label: "Recurring" },
+            { id: "vendors", label: "Vendors & categories" },
+          ]}
         >
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Expense views">
-              <Tabs.Tab id="expenses">
-                Expenses
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="recurring">
-                Recurring
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="vendors">
-                Vendors & categories
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-          <Tabs.Panel className="pt-4" id="expenses">
+          <PageTabs.Panel className="pt-4" id="expenses">
             <ExpensesTab setup={s} />
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="recurring">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="recurring">
             <RecurringTab />
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="vendors">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="vendors">
             <VendorsTab setup={s} />
-          </Tabs.Panel>
-        </Tabs>
+          </PageTabs.Panel>
+        </PageTabs>
       )}
     </PageShell>
   );

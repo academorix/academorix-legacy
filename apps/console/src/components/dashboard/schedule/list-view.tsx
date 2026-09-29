@@ -24,7 +24,8 @@ export function ListView({
     const k = localDateOf(s.start, tz);
     days.set(k, [...(days.get(k) ?? []), s]);
   }
-  const coachName = (id: string) => board.coaches.find((c) => c.staffId === id)?.name.split(" ")[0] ?? "";
+  const coachName = (id: string) =>
+    board.coaches.find((c) => c.staffId === id)?.name.split(" ")[0] ?? "";
   if (days.size === 0)
     return (
       <Card className="p-6 text-center">
@@ -50,12 +51,18 @@ export function ListView({
                     type="button"
                     onClick={() => onSelect(s.eventId)}
                   >
-                    <span aria-hidden className="mt-1 h-9 w-1 shrink-0 rounded-full" style={{ background: colorOf(s.sportKey) }} />
+                    <span
+                      aria-hidden
+                      className="mt-1 h-9 w-1 shrink-0 rounded-full"
+                      style={{ background: colorOf(s.sportKey) }}
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{s.teamName}</span>
                         <SessionMarks session={s} />
-                        {s.status === "cancelled" ? <span className="text-xs text-danger">Cancelled</span> : null}
+                        {s.status === "cancelled" ? (
+                          <span className="text-xs text-danger">Cancelled</span>
+                        ) : null}
                       </span>
                       <span className="type-data block text-sm text-muted">
                         {formatClockRange(s.start, s.end, tz)} · {s.venue}
@@ -63,15 +70,25 @@ export function ListView({
                       <span className="block truncate text-xs text-muted">
                         {s.title}
                         {s.series ? ` · ${s.series.label}` : ""}
-                        {s.coachStaffIds.length ? ` · ${s.coachStaffIds.map(coachName).join(", ")}` : ""}
+                        {s.coachStaffIds.length
+                          ? ` · ${s.coachStaffIds.map(coachName).join(", ")}`
+                          : ""}
                       </span>
                       {s.conflicts[0] ? (
-                        <span className={clsx("mt-0.5 block text-xs", s.conflicts[0].severity === "block" ? "text-danger" : "text-warning")}>
+                        <span
+                          className={clsx(
+                            "mt-0.5 block text-xs",
+                            s.conflicts[0].severity === "block" ? "text-danger" : "text-warning",
+                          )}
+                        >
                           {s.conflicts[0].message}
                         </span>
                       ) : null}
                     </span>
-                    <span className="type-data shrink-0 text-xs text-muted" aria-label={`${s.rsvp.confirmed} confirmed of ${s.rsvp.total}`}>
+                    <span
+                      className="type-data shrink-0 text-xs text-muted"
+                      aria-label={`${s.rsvp.confirmed} confirmed of ${s.rsvp.total}`}
+                    >
                       {s.rsvp.confirmed}/{s.rsvp.total}
                     </span>
                   </button>

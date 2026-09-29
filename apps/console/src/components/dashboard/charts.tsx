@@ -1,4 +1,3 @@
-
 import type { AdminOverview } from "@academorix/api";
 import { currencyExponent, formatMoney, sport, type Money } from "@academorix/domain";
 import { useEffect, useRef, useState, type ReactNode } from "react";

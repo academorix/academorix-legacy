@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useCallback,
@@ -40,7 +39,10 @@ export function StackedOverlayProvider({
 }) {
   const [state, setState] = useState<Record<string, boolean>>({});
 
-  const register = useCallback((id: string) => setState((s) => (id in s ? s : { ...s, [id]: false })), []);
+  const register = useCallback(
+    (id: string) => setState((s) => (id in s ? s : { ...s, [id]: false })),
+    [],
+  );
   const unregister = useCallback(
     (id: string) =>
       setState((s) => {
@@ -49,7 +51,10 @@ export function StackedOverlayProvider({
       }),
     [],
   );
-  const apply = useCallback((id: string, open: boolean) => setState((s) => ({ ...s, [id]: open })), []);
+  const apply = useCallback(
+    (id: string, open: boolean) => setState((s) => ({ ...s, [id]: open })),
+    [],
+  );
 
   const anyOpen = Object.values(state).some(Boolean);
   useEffect(() => onAnyOpenChange(anyOpen), [anyOpen, onAnyOpenChange]);

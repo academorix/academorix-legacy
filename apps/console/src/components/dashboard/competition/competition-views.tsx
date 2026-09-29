@@ -26,7 +26,7 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Table, Tabs, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, Table, TextField, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -38,6 +38,7 @@ import { formatDate, formatTime } from "../format";
 import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
 import { PickSelect } from "../development/kit";
+import { PageTabs, ViewSegment } from "../layout";
 
 /*
  * Competition
@@ -222,34 +223,25 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
       subtitle={`${c.organiser} · ${c.ageGroup} · from ${formatDate(c.startsOn)}`}
       title={c.name}
     >
-      <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k))}>
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Competition views">
-            {d.standings ? (
-              <Tabs.Tab id="table">
-                Table
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ) : null}
-            <Tabs.Tab id="rounds">
-              {c.format === "cup" ? "Bracket" : "Rounds"}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="entries">
-              Entries
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
+      <PageTabs
+        ariaLabel="Competition views"
+        value={tab}
+        onChange={(k) => setTab(String(k))}
+        tabs={[
+          { id: "table", label: "Table" },
+          { id: "rounds", label: <>{c.format === "cup" ? "Bracket" : "Rounds"}</> },
+          { id: "entries", label: "Entries" },
+        ]}
+      >
         {d.standings ? (
-          <Tabs.Panel className="pt-4" id="table">
+          <PageTabs.Panel className="pt-4" id="table">
             <StandingsTable d={d} />
-          </Tabs.Panel>
+          </PageTabs.Panel>
         ) : null}
-        <Tabs.Panel className="pt-4" id="rounds">
+        <PageTabs.Panel className="pt-4" id="rounds">
           {c.format === "cup" ? <Bracket d={d} /> : <Rounds d={d} />}
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="entries">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="entries">
           <ul className="divide-y divide-separator">
             {d.entries.map((e) => (
               <li key={e.id} className="flex items-center gap-2 py-2 text-sm">
@@ -263,8 +255,8 @@ function CompetitionDetailBody({ d }: { d: CompetitionDetail }) {
               </li>
             ))}
           </ul>
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </ResourceDrawer>
   );
 }
@@ -550,20 +542,15 @@ export function FixturesView() {
       variant="list"
     >
       <div className="space-y-4">
-        <Tabs selectedKey={when} onSelectionChange={(k) => setWhen(k as "upcoming" | "results")}>
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Fixtures">
-              <Tabs.Tab id="upcoming">
-                Upcoming
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="results">
-                Results
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-        </Tabs>
+        <ViewSegment
+          ariaLabel="Fixtures"
+          options={[
+            { id: "upcoming", label: "Upcoming" },
+            { id: "results", label: "Results" },
+          ]}
+          value={when}
+          onChange={setWhen}
+        />
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (

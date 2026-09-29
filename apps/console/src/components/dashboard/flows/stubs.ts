@@ -75,8 +75,8 @@ function stub(
               : f.kind === "scope" && f.multiple
                 ? []
                 : f.kind === "number" || f.kind === "money"
-                ? null
-                : "",
+                  ? null
+                  : "",
         ]),
       ),
     steps: steps.map(([sid, stitle, f]) => ({

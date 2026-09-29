@@ -11,7 +11,7 @@ import {
 } from "@academorix/domain";
 import { useCan, useScopeLevels, useTenant } from "@academorix/tenancy";
 import { Plus, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, ListBox, Select, Switch, TextField } from "@heroui/react";
+import { Button, Chip, Input, Label, Switch, TextField } from "@heroui/react";
 import { useNotification } from "@refinedev/core";
 import { useEffect, useMemo, useState } from "react";
 
@@ -19,6 +19,7 @@ import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { RowsSkeleton } from "../ui";
 import { ScopePicker } from "../tenancy/scope-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard } from "./kit";
+import { EnumCombobox } from "../pickers";
 
 /*
  * Settings → Structure: the levels the academy uses, what it calls them, and the tree.
@@ -523,29 +524,14 @@ function NodeDrawerBody({ drawer }: { drawer: NodeDrawer }) {
           onChange={setParentId}
         />
         {!editing ? (
-          <Select
-            className="w-full"
+          <EnumCombobox
             isDisabled={typeChoices.length < 2}
             isRequired
+            label="Level"
+            options={typeChoices.map((l) => ({ id: l.key, label: l.label }))}
             value={type}
-            onChange={(k) => setType(k === null ? null : String(k))}
-          >
-            <Label>Level</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {typeChoices.map((l) => (
-                  <ListBox.Item key={l.key} id={l.key} textValue={l.label}>
-                    {l.label}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
+            onChange={setType}
+          />
         ) : null}
         <TextField isRequired value={name} onChange={setName}>
           <Label>Name</Label>

@@ -19,7 +19,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { CircleCheck, CircleXmark, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Input, Table, Tabs, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Input, Table, TextField, toast } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -29,6 +29,7 @@ import { formatDate } from "../format";
 import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * Development → Performance tests
@@ -86,52 +87,46 @@ export function PerformanceView() {
             onChange={(v) => set({ team: v })}
           />
         </div>
-        <Tabs
-          selectedKey={tab}
-          onSelectionChange={(k) => set({ tab: k === "board" ? null : String(k) })}
+        <PageTabs
+          ariaLabel="Performance views"
+          value={tab}
+          onChange={(k) => set({ tab: k === "board" ? null : String(k) })}
+          tabs={[
+            { id: "board", label: "Team board" },
+            { id: "sessions", label: "Sessions" },
+            {
+              id: "approvals",
+              label: (
+                <>
+                  PB approvals
+                  {pending.data?.length ? (
+                    <Chip className="ms-1.5" color="accent" size="sm" variant="soft">
+                      <Chip.Label className="tabular-nums">{pending.data.length}</Chip.Label>
+                    </Chip>
+                  ) : null}
+                </>
+              ),
+            },
+            { id: "norms", label: "Norms" },
+          ]}
         >
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Performance views">
-              <Tabs.Tab id="board">
-                Team board
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="sessions">
-                Sessions
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="approvals">
-                PB approvals
-                {pending.data?.length ? (
-                  <Chip className="ms-1.5" color="accent" size="sm" variant="soft">
-                    <Chip.Label className="tabular-nums">{pending.data.length}</Chip.Label>
-                  </Chip>
-                ) : null}
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="norms">
-                Norms
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-          <Tabs.Panel className="pt-4" id="board">
+          <PageTabs.Panel className="pt-4" id="board">
             {teamId ? (
               <TeamBoard teamId={teamId} />
             ) : (
               <RowsSkeleton label="Loading teams" rows={4} />
             )}
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="sessions">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="sessions">
             <Sessions teamId={teamId} />
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="approvals">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="approvals">
             <Approvals />
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="norms">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="norms">
             <Norms />
-          </Tabs.Panel>
-        </Tabs>
+          </PageTabs.Panel>
+        </PageTabs>
       </div>
     </PageShell>
   );

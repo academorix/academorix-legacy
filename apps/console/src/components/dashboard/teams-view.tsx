@@ -1,4 +1,3 @@
-
 import type { AdminTeamRow } from "@academorix/api";
 import { useTenantContext } from "@academorix/api/react";
 import { sport } from "@academorix/domain";
@@ -207,10 +206,12 @@ export function TeamsView() {
       label: "Sport",
       kind: "select",
       required: true,
-      options: (overlay ?? []).filter((s) => s.enabled).map((s) => ({
-        id: s.sportKey,
-        label: sport(s.sportKey).name,
-      })),
+      options: (overlay ?? [])
+        .filter((s) => s.enabled)
+        .map((s) => ({
+          id: s.sportKey,
+          label: sport(s.sportKey).name,
+        })),
     },
     { name: "ageGroup", label: "Age group", kind: "text", required: true, placeholder: "U10" },
     {

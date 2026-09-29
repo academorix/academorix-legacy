@@ -55,10 +55,14 @@ export const useDigitsPreference = () => useContext(DigitsContext);
 export function ConsoleI18n({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<AcademorixLocale>(() => {
     const stored = ACADEMORIX_LOCALES.resolve(read(LOCALE_KEY) ?? navigator.language);
-    return ACADEMORIX_LOCALES.get(stored).qa && !SHOW_QA_LOCALES ? ACADEMORIX_LOCALES.defaultLocale : stored;
+    return ACADEMORIX_LOCALES.get(stored).qa && !SHOW_QA_LOCALES
+      ? ACADEMORIX_LOCALES.defaultLocale
+      : stored;
   });
   // Western digits by default; Arabic-Indic is opt-in (pending the owner's confirmation).
-  const [digits, setDigitsState] = useState<Digits>(() => (read(DIGITS_KEY) === "arab" ? "arab" : "latn"));
+  const [digits, setDigitsState] = useState<Digits>(() =>
+    read(DIGITS_KEY) === "arab" ? "arab" : "latn",
+  );
   const setLocale = useCallback((next: AcademorixLocale) => {
     write(LOCALE_KEY, next);
     setLocaleState(next);

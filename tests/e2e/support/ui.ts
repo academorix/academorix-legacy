@@ -13,16 +13,56 @@ export async function setChecked(control: Locator, checked = true) {
   await expect(control).toBeChecked({ checked });
 }
 
-/** Open a HeroUI Select (a button labelled "<value> <Label>") and pick an option. */
+/**
+ * Pick an option from a console picker (a HeroUI ComboBox — `components/dashboard/pickers`).
+ * `trigger` is the field's chevron button ("Show suggestions <Label>") or its combobox input.
+ * Retries while an opening drawer is still animating (the popover closes if focus moves).
+ */
 export async function choose(page: Page, trigger: Locator, option: string | RegExp) {
-  await trigger.click();
-  const listbox = page.getByRole("listbox").last();
-  await expect(listbox).toBeVisible();
-  await listbox
-    .getByRole("option", { name: option, exact: typeof option === "string" })
-    .first()
-    .click();
-  await expect(listbox).toBeHidden();
+  for (let attempt = 0; ; attempt++) {
+    const listbox = page.getByRole("listbox").last();
+    if (!(await listbox.isVisible().catch(() => false))) await trigger.click();
+    try {
+      await listbox
+        .getByRole("option", { name: option, exact: typeof option === "string" })
+        .first()
+        .click({ timeout: 3_000 });
+      break;
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await page.waitForTimeout(400);
+    }
+  }
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+}
+
+/** Add values to a multiple ComboBox (chips appear under it). */
+export async function pickMany(page: Page, field: Locator, options: readonly (string | RegExp)[]) {
+  for (const option of options) {
+    for (let attempt = 0; ; attempt++) {
+      const listbox = page.getByRole("listbox").last();
+      if (!(await listbox.isVisible().catch(() => false))) await field.click();
+      try {
+        await listbox
+          .getByRole("option", { name: option, exact: typeof option === "string" })
+          .first()
+          .click({ timeout: 3_000 });
+        break;
+      } catch (e) {
+        if (attempt >= 3) throw e;
+        await page.waitForTimeout(400);
+      }
+    }
+  }
+  // Close the list only (Esc on the combobox input); never Esc the drawer (it may be dirty).
+  if (
+    await page
+      .getByRole("listbox")
+      .last()
+      .isVisible()
+      .catch(() => false)
+  )
+    await field.press("Escape");
 }
 
 /** Keyboard variant of `choose`: open with ArrowDown, take the first option with Enter. */

@@ -86,12 +86,15 @@ export function SportsSettingsView() {
         <ul className="grid gap-4 lg:grid-cols-2">
           {data.sports.map((s) => (
             <li key={s.sportKey}>
-              <SportCard canManage={data.canManage} row={s} onEdit={() => void navigate(`/settings/sports/${s.sportKey}`)} />
+              <SportCard
+                canManage={data.canManage}
+                row={s}
+                onEdit={() => void navigate(`/settings/sports/${s.sportKey}`)}
+              />
             </li>
           ))}
         </ul>
       )}
-
     </div>
   );
 }

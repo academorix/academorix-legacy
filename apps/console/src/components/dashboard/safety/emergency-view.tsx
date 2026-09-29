@@ -457,4 +457,3 @@ function RollCall({ id }: { id: string | null }) {
     </>
   );
 }
-

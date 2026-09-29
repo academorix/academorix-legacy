@@ -3,16 +3,17 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
+  "description": "Academorix academy console \u2014 Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
-    "lint": "oxlint -c ../../.oxlintrc.json .",
+    "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs",
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
-    "preview:cf": "vite build && wrangler dev"
+    "preview:cf": "vite build && wrangler dev",
+    "check:pickers": "node scripts/check-pickers.mjs"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",

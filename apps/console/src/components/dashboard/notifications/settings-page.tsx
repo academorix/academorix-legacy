@@ -7,17 +7,7 @@ import {
   type NotificationChannel,
 } from "@academorix/domain";
 import { Envelope, Lock } from "@gravity-ui/icons";
-import {
-  Checkbox,
-  Chip,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  Switch,
-  TextField,
-  toast,
-} from "@heroui/react";
+import { Checkbox, Chip, Input, Label, Switch, TextField, toast } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -26,6 +16,7 @@ import { useT } from "@/lib/i18n";
 import { ContextualSaveBar, SettingsCard, SettingsPage } from "../settings/kit";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { channelLabel } from "./labels";
+import { EnumCombobox } from "../pickers";
 
 /*
  * /settings/notifications — the academy's defaults (category × channel, instant vs digest,
@@ -186,35 +177,24 @@ function Editor({ settings }: { settings: AdminNotificationSettings }) {
                     {cat.mandatory ? (
                       <span className="text-xs text-muted">Instant</span>
                     ) : (
-                      <Select
-                        aria-label={`${cat.label} delivery`}
-                        className="w-32"
+                      <EnumCombobox
+                        className="w-36"
+                        hideLabel
                         isDisabled={readOnly}
+                        label={`${cat.label} delivery`}
+                        options={[
+                          { id: "instant", label: "Instant" },
+                          { id: "digest", label: "Daily digest" },
+                        ]}
                         value={draft.modes[cat.category]}
                         onChange={(k) =>
+                          k &&
                           setDraft((d) => ({
                             ...d,
-                            modes: { ...d.modes, [cat.category]: String(k) as DeliveryMode },
+                            modes: { ...d.modes, [cat.category]: k as DeliveryMode },
                           }))
                         }
-                      >
-                        <Select.Trigger>
-                          <Select.Value />
-                          <Select.Indicator />
-                        </Select.Trigger>
-                        <Select.Popover>
-                          <ListBox>
-                            <ListBox.Item id="instant" textValue="Instant">
-                              Instant
-                              <ListBox.ItemIndicator />
-                            </ListBox.Item>
-                            <ListBox.Item id="digest" textValue="Daily digest">
-                              Daily digest
-                              <ListBox.ItemIndicator />
-                            </ListBox.Item>
-                          </ListBox>
-                        </Select.Popover>
-                      </Select>
+                      />
                     )}
                   </td>
                 </tr>

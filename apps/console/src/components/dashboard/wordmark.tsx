@@ -6,7 +6,14 @@ import { clsx } from "clsx";
  * Drawn inline rather than via /brand/wordmark.*.svg — those set the name as SVG
  * <text>, which can't load the web font inside an <img> and falls back to a wider face.
  */
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark({
+  className,
+  markOnly = false,
+}: {
+  className?: string;
+  /** Just the A mark (the phone header). */
+  markOnly?: boolean;
+}) {
   return (
     <span
       aria-label="Academorix"
@@ -19,13 +26,15 @@ export function Wordmark({ className }: { className?: string }) {
         <path d="M0 42 L3.21 35 H40 V42 Z" />
         <path d="M44 18 L46.75 12 H62 L59.25 18 Z" />
       </svg>
-      <span
-        aria-hidden
-        className="font-display leading-none font-black tracking-[-0.005em] uppercase italic"
-        style={{ fontSize: "0.95em" }}
-      >
-        Academorix
-      </span>
+      {markOnly ? null : (
+        <span
+          aria-hidden
+          className="font-display leading-none font-black tracking-[-0.005em] uppercase italic"
+          style={{ fontSize: "0.95em" }}
+        >
+          Academorix
+        </span>
+      )}
     </span>
   );
 }

@@ -27,8 +27,7 @@ function SwitcherBody() {
       secondary={[
         {
           label: "Sign in to another academy",
-          onPress: () =>
-            void signOut().then(() => navigate("/sign-in", { replace: true })),
+          onPress: () => void signOut().then(() => navigate("/sign-in", { replace: true })),
         },
       ]}
       subtitle={me?.user.email ?? ""}
@@ -38,7 +37,11 @@ function SwitcherBody() {
         <RowsSkeleton label="Loading your academies" rows={2} />
       ) : (
         <TenantSwitcher
-          describe={(m) => (m.personas.length ? m.personas.map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" · ") : "Console")}
+          describe={(m) =>
+            m.personas.length
+              ? m.personas.map((p) => p[0]!.toUpperCase() + p.slice(1)).join(" · ")
+              : "Console"
+          }
           onSwitched={(tenantId) => {
             const w = me?.memberships.find((x) => x.tenant.id === tenantId);
             if (w) markWorkspaceActive(w.tenant.slug);

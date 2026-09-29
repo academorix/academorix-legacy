@@ -36,6 +36,7 @@ import { ALL } from "../filters";
 import { PageShell } from "../layout";
 import { StatTile } from "../ui";
 import { formatWhen, ReviewPill, SignaturePill, useCareCan } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * /documents — Documents & forms. Tabs:
@@ -85,53 +86,34 @@ export function DocumentsView() {
           <StatTile label="Expired" tone={c.expired ? "danger" : undefined} value={c.expired} />
         </div>
       ) : null}
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(k) =>
-          setParams(k === "queue" ? {} : { tab: String(k) }, { replace: true })
-        }
+      <PageTabs
+        ariaLabel="Documents views"
+        value={tab}
+        onChange={(k) => setParams(k === "queue" ? {} : { tab: String(k) }, { replace: true })}
+        tabs={[
+          { id: "queue", label: "Verification queue" },
+          { id: "expiring", label: "Expiring" },
+          { id: "signatures", label: "Signatures" },
+          { id: "templates", label: "Templates" },
+        ]}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Documents views">
-            {canReview ? (
-              <Tabs.Tab id="queue">
-                Verification queue
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ) : null}
-            {canReview ? (
-              <Tabs.Tab id="expiring">
-                Expiring
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            ) : null}
-            <Tabs.Tab id="signatures">
-              Signatures
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="templates">
-              Templates
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
         {canReview ? (
-          <Tabs.Panel className="pt-4" id="queue">
+          <PageTabs.Panel className="pt-4" id="queue">
             <QueueTab />
-          </Tabs.Panel>
+          </PageTabs.Panel>
         ) : null}
         {canReview ? (
-          <Tabs.Panel className="pt-4" id="expiring">
+          <PageTabs.Panel className="pt-4" id="expiring">
             <QueueTab expiring />
-          </Tabs.Panel>
+          </PageTabs.Panel>
         ) : null}
-        <Tabs.Panel className="pt-4" id="signatures">
+        <PageTabs.Panel className="pt-4" id="signatures">
           <SignaturesTab canSend={canSend} />
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="templates">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="templates">
           <TemplatesTab canEdit={canTemplates} />
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </PageShell>
   );
 }

@@ -1,4 +1,3 @@
-
 import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Envelope, Handset } from "@gravity-ui/icons";

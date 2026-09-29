@@ -1,4 +1,3 @@
-
 import { Plus } from "@gravity-ui/icons";
 import { Button, Table } from "@heroui/react";
 import { useNavigate } from "react-router";
@@ -111,7 +110,6 @@ export function SeasonsView() {
           </Table>
         )}
       </Panel>
-
     </div>
   );
 }

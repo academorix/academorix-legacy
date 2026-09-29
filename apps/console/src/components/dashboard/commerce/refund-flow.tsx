@@ -169,7 +169,8 @@ export const refundFlow = defineCreateFlow<RefundFlowValues, RefundFlowData>({
         <RefundableNote
           current={values.refundableMinor}
           orderId={values.orderId}
-          set={(n, v) => set(n, v as never)} />
+          set={(n, v) => set(n, v as never)}
+        />
       ),
       validate: (v) => {
         const e: Record<string, string> = {};

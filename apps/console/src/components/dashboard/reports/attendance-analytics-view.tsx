@@ -37,6 +37,7 @@ import {
   pct,
   useReportsCan,
 } from "./kit";
+import { EntityCombobox } from "../pickers";
 
 /*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
@@ -90,21 +91,16 @@ export function AttendanceAnalyticsView() {
       filters={
         <div className="grid gap-3">
           <ReportFilterFields catalog={catalog.data} value={filters} onChange={setFilters} />
-          <label className="grid gap-1 text-sm">
-            <span className="type-label text-muted">Coach</span>
-            <select
-              className="rounded-md border border-border bg-field px-2 py-1.5"
-              value={coach ?? ""}
-              onChange={(e) => setCoach(e.target.value || null)}
-            >
-              <option value="">All coaches</option>
-              {catalog.data?.options.coaches.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <EntityCombobox
+            label="Coach"
+            options={[
+              { id: "all", label: "All coaches" },
+              ...(catalog.data?.options.coaches ?? []).map((c) => ({ id: c.id, label: c.label })),
+            ]}
+            placeholder="All coaches"
+            value={coach ?? "all"}
+            onChange={(k) => setCoach(k && k !== "all" ? k : null)}
+          />
         </div>
       }
       title="Attendance analytics"

@@ -107,7 +107,9 @@ export function RouteError() {
       <div className="max-w-sm space-y-3 text-center">
         <h1 className="type-h2">{notFound ? "Page not found" : "Something went wrong"}</h1>
         <p className="type-small text-muted">
-          {notFound ? "That page doesn't exist." : "This page hit an error. Reload, or go back to the overview."}
+          {notFound
+            ? "That page doesn't exist."
+            : "This page hit an error. Reload, or go back to the overview."}
         </p>
         <Link className="font-semibold underline underline-offset-4" to="/">
           Back to the overview

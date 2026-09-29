@@ -121,7 +121,13 @@ function BusyBlocks({
  * The current-time line in ACADEMY time (`timeZone`), on Pro's own indicator styles.
  * Hidden outside the grid's hours; the bright segment marks today's column (academy date).
  */
-export function AcademyNowLine({ agenda, timeZone }: { agenda: UseAgendaReturn; timeZone: string }) {
+export function AcademyNowLine({
+  agenda,
+  timeZone,
+}: {
+  agenda: UseAgendaReturn;
+  timeZone: string;
+}) {
   const [wall, setWall] = useState(() => nowIn(timeZone));
   useEffect(() => {
     const tick = () => setWall(nowIn(timeZone));
@@ -143,7 +149,9 @@ export function AcademyNowLine({ agenda, timeZone }: { agenda: UseAgendaReturn; 
       data-slot="agenda-current-time-indicator"
       data-testid="academy-now-line"
       data-time-zone={timeZone}
-      style={{ top: `calc(var(--agenda-slot-height) * ${(minutes - start) / agenda.slotDuration})` }}
+      style={{
+        top: `calc(var(--agenda-slot-height) * ${(minutes - start) / agenda.slotDuration})`,
+      }}
     >
       <div className="agenda__current-time-label-wrap">
         <span

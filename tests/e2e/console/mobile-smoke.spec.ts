@@ -49,8 +49,57 @@ for (const { path, heading } of pages) {
       overflow.scroll,
       `horizontal page scroll at 375px; widest: ${overflow.offenders.join(", ")}`,
     ).toBeLessThanOrEqual(overflow.viewport);
+    await test.info().attach(`375-${path.replaceAll("/", "_") || "home"}.png`, {
+      body: await page.screenshot({ fullPage: false }),
+      contentType: "image/png",
+    });
   });
 }
+
+test("375px: the header — mark, title, search, bell, avatar; ≥ 44px targets; no clipping", async ({
+  page,
+}) => {
+  await page.goto("/athletes");
+  await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
+  const header = page.locator("header").first();
+  await expect(header.getByTestId("header-title")).toHaveText("Athletes");
+  // The scope switcher moved into the nav sheet; the theme toggle into the avatar menu.
+  await expect(header.getByTestId("header-scope")).toHaveCount(0);
+  for (const name of [/open navigation|menu/i, /Jump to a section/, /^Notifications/, /^Account/]) {
+    const b = header.getByRole("button", { name }).first();
+    await expect(b).toBeVisible();
+    const box = (await b.boundingBox())!;
+    expect(box.width, `${name} tap target`).toBeGreaterThanOrEqual(43.5);
+    expect(box.height, `${name} tap target`).toBeGreaterThanOrEqual(43.5);
+  }
+  const clipped = await header.evaluate((h) =>
+    [...h.querySelectorAll<HTMLElement>("*")].some((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && (r.right > window.innerWidth + 0.5 || r.left < -0.5);
+    }),
+  );
+  expect(clipped, "nothing in the header is clipped").toBe(false);
+  // Search opens ⌘K full-screen.
+  await header.getByRole("button", { name: /Jump to a section/ }).click();
+  const palette = page.locator('[data-slot="command-dialog"]');
+  await expect(palette).toBeVisible();
+  // After the enter animation (it scales in from 0.95).
+  await expect
+    .poll(async () => (await palette.boundingBox())?.width ?? 0)
+    .toBeGreaterThanOrEqual(374);
+  await page.keyboard.press("Escape");
+});
+
+test("375px: the scope switcher sits at the top of the nav sheet", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+  await page
+    .getByRole("button", { name: /open navigation|menu/i })
+    .first()
+    .click();
+  const sheet = page.getByRole("dialog").last();
+  await expect(sheet.getByRole("combobox", { name: /Scope/ })).toBeVisible();
+});
 
 test("375px: the navigation opens from a menu button", async ({ page }) => {
   await page.goto("/");

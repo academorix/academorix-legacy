@@ -1,5 +1,11 @@
 import type { AdminSeasonRow, AdminStructure } from "@academorix/api";
-import { defaultAgeRule, REGISTRY_SPORTS, sport, type ScopeNode, type SportKey } from "@academorix/domain";
+import {
+  defaultAgeRule,
+  REGISTRY_SPORTS,
+  sport,
+  type ScopeNode,
+  type SportKey,
+} from "@academorix/domain";
 import { Plus, TrashBin } from "@gravity-ui/icons";
 import { branchForm } from "@academorix/forms/schemas";
 import { Button } from "@heroui/react";
@@ -392,7 +398,9 @@ export const seasonFlow = defineCreateFlow<SeasonFlowValues, SeasonFlowData>({
         },
       ],
       validate: (v): Record<string, string> =>
-        v.endsOn && v.startsOn && v.endsOn <= v.startsOn ? { endsOn: "Must be after the start date." } : {},
+        v.endsOn && v.startsOn && v.endsOn <= v.startsOn
+          ? { endsOn: "Must be after the start date." }
+          : {},
     },
     {
       id: "windows",

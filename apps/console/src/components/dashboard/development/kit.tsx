@@ -1,8 +1,9 @@
 import type { NormBand, TrendDirection } from "@academorix/domain";
 import { NORM_BAND_LABEL } from "@academorix/domain";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus } from "@gravity-ui/icons";
-import { Chip, Label, ListBox, Select } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { clsx } from "clsx";
+import { EnumCombobox } from "../pickers";
 
 /*
  * Shared bits for the Development pages: norm band chips, trend arrows, a sparkline and a
@@ -139,31 +140,17 @@ export function PickSelect({
   label: string;
   value: string | null;
   onChange: (value: string) => void;
-  options: readonly { id: string; label: string }[];
+  options: readonly { id: string; label: string; description?: string; group?: string }[];
   className?: string;
 }) {
   return (
-    <Select
+    <EnumCombobox
       className={className ?? "w-full sm:w-60"}
+      label={label}
+      options={options}
       value={value}
-      onChange={(k) => k !== null && onChange(String(k))}
-    >
-      <Label>{label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {options.map((o) => (
-            <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-              {o.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      onChange={(k) => k !== null && onChange(k)}
+    />
   );
 }
 

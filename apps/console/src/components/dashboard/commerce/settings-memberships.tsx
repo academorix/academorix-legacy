@@ -95,7 +95,7 @@ export function MembershipsSettingsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const baseline = useMemo(() => (q.data ? toValues(q.data) : null), [q.data]);
-  const values = useMemo(() => ({ ...(baseline ?? {}), ...draft }), [baseline, draft]);
+  const values = useMemo(() => ({ ...baseline, ...draft }), [baseline, draft]);
   const dirty = baseline
     ? Object.keys(draft).some((k) => JSON.stringify(draft[k]) !== JSON.stringify(baseline[k]))
     : false;

@@ -241,7 +241,8 @@ const importFlow = defineCreateFlow<ImportValues, null>({
       id: "upload",
       title: "Upload",
       render: (p) => <UploadStep {...p} />,
-      validate: (v): Record<string, string> => (v.csv.trim() ? {} : { csv: "Choose a CSV file or paste its contents" }),
+      validate: (v): Record<string, string> =>
+        v.csv.trim() ? {} : { csv: "Choose a CSV file or paste its contents" },
     },
     {
       id: "check",

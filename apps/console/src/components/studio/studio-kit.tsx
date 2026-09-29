@@ -9,6 +9,7 @@ import { NavLink } from "react-router";
 
 import { errorMessage } from "@/components/dashboard/crud/use-resource";
 import { formatShortDate, formatTimeRange } from "@/components/dashboard/format";
+import { EnumCombobox } from "@/components/dashboard/pickers";
 
 /** Toast an API failure the console way. */
 export function toastError(title: string, e: unknown) {
@@ -159,26 +160,16 @@ export function SelectInput<T extends string>({
   className?: string;
   hideLabel?: boolean;
 }) {
-  const id = useId();
   return (
-    <div className={clsx("flex min-w-0 flex-col gap-1", className)}>
-      <label className={clsx("type-label text-muted", hideLabel && "sr-only")} htmlFor={id}>
-        {label}
-      </label>
-      <select
-        className={fieldClass}
-        disabled={disabled}
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <EnumCombobox
+      className={clsx("min-w-0", className)}
+      hideLabel={hideLabel}
+      isDisabled={disabled}
+      label={label}
+      options={options}
+      value={value}
+      onChange={(k) => k !== null && onChange(k as T)}
+    />
   );
 }
 

@@ -100,8 +100,8 @@ function SessionDetail({ session: s }: { session: WearableSessionDetail }) {
               <p className="text-sm">
                 <span className="font-medium">{s.matchedEvent.title}</span>{" "}
                 <span className="text-muted">
-                  · {s.matchedEvent.teamName} ·{" "}
-                  {formatDate(s.matchedEvent.startsAt)} {formatTime(s.matchedEvent.startsAt)}
+                  · {s.matchedEvent.teamName} · {formatDate(s.matchedEvent.startsAt)}{" "}
+                  {formatTime(s.matchedEvent.startsAt)}
                 </span>
               </p>
             ) : (

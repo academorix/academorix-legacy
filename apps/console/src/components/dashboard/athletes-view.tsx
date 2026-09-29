@@ -29,13 +29,10 @@ import {
   Button,
   Card,
   Checkbox,
-  Description,
   Dropdown,
   Input,
   Label,
-  ListBox,
   Popover,
-  Select,
   Skeleton,
   TextField,
   toast,
@@ -77,6 +74,7 @@ import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
 import { describeError } from "./refine/http-error";
 import { ErrorNote, InitialsAvatar } from "./ui";
+import { EnumCombobox } from "./pickers";
 
 /*
  * /athletes — the M2 athletes list. Server-paged (cursor) through `useAdminAthletePage`;
@@ -857,7 +855,9 @@ function AthleteCard({
           <span className="type-small mt-1.5 flex flex-wrap gap-x-3 text-muted">
             <span>{g ? g.name : "No guardian"}</span>
             {row.balance ? <span className="type-data">{formatMoney(row.balance)} due</span> : null}
-            {row.lastAttendedOn ? <span>Last attended {formatDate(row.lastAttendedOn)}</span> : null}
+            {row.lastAttendedOn ? (
+              <span>Last attended {formatDate(row.lastAttendedOn)}</span>
+            ) : null}
           </span>
         </span>
       </button>
@@ -890,32 +890,22 @@ function ViewPicker({
   const unsaved = active === null && !sameFilters(filters, NO_FILTERS);
   return (
     <div className="flex w-full items-end gap-1 sm:w-auto">
-      <Select
+      <EnumCombobox
         className="w-full min-w-0 sm:w-52"
+        label="View"
+        options={views.map((v) => ({
+          id: v.id,
+          label: v.name,
+          description: v.builtIn ? undefined : "Your view",
+          group: v.builtIn ? "Built-in views" : "Your views",
+        }))}
         placeholder="Custom filters"
         value={active?.id ?? null}
         onChange={(k) => {
           const v = views.find((x) => x.id === k);
           if (v) onApply(v);
         }}
-      >
-        <Label>View</Label>
-        <Select.Trigger>
-          <Select.Value />
-          <Select.Indicator />
-        </Select.Trigger>
-        <Select.Popover>
-          <ListBox>
-            {views.map((v) => (
-              <ListBox.Item key={v.id} id={v.id} textValue={v.name}>
-                {v.name}
-                {!v.builtIn ? <Description>Your view</Description> : null}
-                <ListBox.ItemIndicator />
-              </ListBox.Item>
-            ))}
-          </ListBox>
-        </Select.Popover>
-      </Select>
+      />
       {custom ? (
         <Button
           isIconOnly

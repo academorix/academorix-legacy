@@ -1,10 +1,10 @@
-
 import type { FieldDef } from "@academorix/forms";
 import { FieldControl } from "@academorix/forms/web";
 import { useEffect, useMemo, useState } from "react";
 
 import { availableIn, type ModuleId } from "../nav";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
+import { EnumCombobox } from "../pickers";
 import { ScopeField } from "../tenancy/scope-picker";
 import type { FieldValue, FormField, FormValues } from "./types";
 
@@ -86,7 +86,9 @@ export function ResourceForm<V extends FormValues>({
     return e;
   }, [fields, values]);
 
-  const dirty = fields.some((f) => !sameValue(values[f.name] ?? null, initialValues[f.name] ?? null));
+  const dirty = fields.some(
+    (f) => !sameValue(values[f.name] ?? null, initialValues[f.name] ?? null),
+  );
 
   const set = (name: string, v: FieldValue) => setValues((s) => ({ ...s, [name]: v }));
   const blur = (name: string) => setTouched((t) => new Set(t).add(name));
@@ -115,10 +117,17 @@ export function ResourceForm<V extends FormValues>({
   const formId = `form-${title.replace(/\W+/g, "-").toLowerCase()}`;
 
   return (
-    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="md" onOpenChange={(o) => !o && onOpenChange(false)}>
+    <OverlaySheet
+      ariaLabel={title}
+      isOpen={isOpen}
+      size="md"
+      onOpenChange={(o) => !o && onOpenChange(false)}
+    >
       <ResourceDrawer
         primary={
-          onSubmit ? { label: submitLabel, form: formId, isPending: busy } : { label: submitLabel, module }
+          onSubmit
+            ? { label: submitLabel, form: formId, isPending: busy }
+            : { label: submitLabel, module }
         }
         subtitle={subtitle}
         title={title}
@@ -129,12 +138,20 @@ export function ResourceForm<V extends FormValues>({
           </p>
         ) : null}
         {/* The layer asks "Discard unsaved changes?" on close while this form is dirty. */}
-        <OverlayForm className="grid grid-cols-1 gap-4 sm:grid-cols-2" id={formId} isDirty={dirty} onSubmit={() => void submit()}>
+        <OverlayForm
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          id={formId}
+          isDirty={dirty}
+          onSubmit={() => void submit()}
+        >
           {fields.map((f) => (
             <div
               key={f.name}
               className={
-                f.wide || f.kind === "textarea" || f.kind === "multiselect" || (f.kind === "scope" && f.multiple)
+                f.wide ||
+                f.kind === "textarea" ||
+                f.kind === "multiselect" ||
+                (f.kind === "scope" && f.multiple)
                   ? "sm:col-span-2"
                   : undefined
               }
@@ -178,6 +195,36 @@ export function Field<V extends FormValues>({
       error={error}
       field={f as unknown as FieldDef<any>}
       slots={{
+        // Every select / multiselect is a ComboBox (pickers/): type to filter, sections, chips.
+        select: ({ options }) => (
+          <EnumCombobox
+            description={f.description}
+            errorMessage={error}
+            isRequired={f.required}
+            label={f.label}
+            name={f.name}
+            options={options}
+            placeholder={f.placeholder}
+            value={typeof value === "string" ? value : null}
+            onBlur={onBlur}
+            onChange={(v) => onChange(v as FieldValue)}
+          />
+        ),
+        multiselect: ({ options }) => (
+          <EnumCombobox
+            description={f.description}
+            errorMessage={error}
+            isRequired={f.required}
+            label={f.label}
+            multiple
+            name={f.name}
+            options={options}
+            placeholder={f.placeholder}
+            value={Array.isArray(value) ? (value as readonly string[]) : []}
+            onBlur={onBlur}
+            onChange={(v) => onChange(v as FieldValue)}
+          />
+        ),
         scope: () =>
           f.kind === "scope" ? (
             <ScopeField

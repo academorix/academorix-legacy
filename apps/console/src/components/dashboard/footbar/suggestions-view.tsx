@@ -143,10 +143,16 @@ function SuggestionRow({
             <span className="type-small ms-2 font-normal text-muted">{s.teamName}</span>
           </p>
           <p className="flex items-center gap-2 text-sm tabular-nums">
-            <span aria-hidden className="font-semibold">{s.attributeLabel}</span>
-            <span aria-hidden className="text-muted">{s.from}</span>
+            <span aria-hidden className="font-semibold">
+              {s.attributeLabel}
+            </span>
+            <span aria-hidden className="text-muted">
+              {s.from}
+            </span>
             <ArrowRight aria-hidden className="size-3.5 text-muted" />
-            <span aria-hidden className="font-semibold">{s.to}</span>
+            <span aria-hidden className="font-semibold">
+              {s.to}
+            </span>
             <span className="sr-only">
               {s.attributeLabel} from {s.from} to {s.to}
             </span>

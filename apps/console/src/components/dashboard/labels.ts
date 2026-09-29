@@ -16,7 +16,11 @@ export const STAFF_TITLE: Readonly<Record<StaffTitle, string>> = {
   admin: "Admin",
 };
 
-export const COACH_TITLES: ReadonlySet<StaffTitle> = new Set(["head_coach", "coach", "assistant_coach"]);
+export const COACH_TITLES: ReadonlySet<StaffTitle> = new Set([
+  "head_coach",
+  "coach",
+  "assistant_coach",
+]);
 
 export const initialsOf = (name: string) =>
   name
@@ -31,7 +35,9 @@ export function moneyTotals(list: readonly Money[]): string {
   const by = new Map<string, number>();
   for (const m of list) by.set(m.currency, (by.get(m.currency) ?? 0) + m.amountMinor);
   if (by.size === 0) return "—";
-  return [...by].map(([currency, amountMinor]) => formatMoney({ amountMinor, currency })).join(" + ");
+  return [...by]
+    .map(([currency, amountMinor]) => formatMoney({ amountMinor, currency }))
+    .join(" + ");
 }
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

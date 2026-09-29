@@ -6,17 +6,7 @@ import {
   type BusinessEntityType,
 } from "@academorix/domain";
 import { CircleCheck, Clock, Plus, TriangleExclamation } from "@gravity-ui/icons";
-import {
-  Button,
-  Chip,
-  Label,
-  ListBox,
-  SearchField,
-  Select,
-  Table,
-  Tabs,
-  Tooltip,
-} from "@heroui/react";
+import { Button, Chip, SearchField, Table, Tooltip } from "@heroui/react";
 import { useCan, useCreate, useOne, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
@@ -28,6 +18,8 @@ import { useConsoleList } from "../refine";
 import { EmptyNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
+import { EnumCombobox } from "../pickers";
+import { ViewSegment } from "../layout";
 
 /*
  * /settings/organization (≈ Shopify's Organization page): the account's name, the
@@ -225,20 +217,34 @@ export function OrganizationSettingsPage() {
         helper="Legal entities that issue invoices. Each organization or branch invoices through one; a branch without its own inherits its organization's."
         title="Business entities"
       >
-        <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(k as "active" | "archived")}>
+        <>
           <div className="flex flex-wrap items-end gap-2 px-4 pt-3 sm:px-5">
-            <Tabs.ListContainer>
-              <Tabs.List aria-label="Entity status">
-                <Tabs.Tab id="active">
-                  Active <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-                <Tabs.Tab id="archived">
-                  Archived <span className="ms-1 tabular-nums text-muted">{count("archived")}</span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              </Tabs.List>
-            </Tabs.ListContainer>
+            <ViewSegment
+              ariaLabel="Entity status"
+              options={[
+                {
+                  id: "active",
+                  label: (
+                    <>
+                      Active <span className="ms-1 tabular-nums text-muted">{count("active")}</span>
+                    </>
+                  ),
+                  textValue: `Active ${count("active")}`,
+                },
+                {
+                  id: "archived",
+                  label: (
+                    <>
+                      Archived{" "}
+                      <span className="ms-1 tabular-nums text-muted">{count("archived")}</span>
+                    </>
+                  ),
+                  textValue: `Archived ${count("archived")}`,
+                },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
             <div className="ms-auto flex flex-wrap gap-2">
               <SearchField aria-label="Search entities" className="w-44" value={q} onChange={setQ}>
                 <SearchField.Group>
@@ -247,48 +253,34 @@ export function OrganizationSettingsPage() {
                   <SearchField.ClearButton />
                 </SearchField.Group>
               </SearchField>
-              <Select
-                aria-label="Type"
-                className="w-36"
-                selectedKey={type}
-                onSelectionChange={(k) => setType(k as typeof type)}
-              >
-                <Label className="sr-only">Type</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    <ListBox.Item id="all">All types</ListBox.Item>
-                    <ListBox.Item id="company">Companies</ListBox.Item>
-                    <ListBox.Item id="individual">Individuals</ListBox.Item>
-                  </ListBox>
-                </Select.Popover>
-              </Select>
-              <Select
-                aria-label="Sort by"
-                className="w-36"
-                selectedKey={sort}
-                onSelectionChange={(k) => setSort(k as Sort)}
-              >
-                <Label className="sr-only">Sort by</Label>
-                <Select.Trigger>
-                  <Select.Value />
-                  <Select.Indicator />
-                </Select.Trigger>
-                <Select.Popover>
-                  <ListBox>
-                    <ListBox.Item id="name">Name</ListBox.Item>
-                    <ListBox.Item id="country">Country</ListBox.Item>
-                    <ListBox.Item id="scopes">Most scopes</ListBox.Item>
-                  </ListBox>
-                </Select.Popover>
-              </Select>
+              <EnumCombobox
+                allLabel="All types"
+                className="w-40"
+                hideLabel
+                label="Type"
+                options={[
+                  { id: "company", label: "Companies" },
+                  { id: "individual", label: "Individuals" },
+                ]}
+                value={type}
+                onChange={(k) => setType((k ?? "all") as typeof type)}
+              />
+              <EnumCombobox
+                className="w-40"
+                hideLabel
+                label="Sort by"
+                options={[
+                  { id: "name", label: "Name" },
+                  { id: "country", label: "Country" },
+                  { id: "scopes", label: "Most scopes" },
+                ]}
+                value={sort}
+                onChange={(k) => k && setSort(k as Sort)}
+              />
             </div>
           </div>
           {(["active", "archived"] as const).map((s) => (
-            <Tabs.Panel key={s} className="pt-2" id={s}>
+            <div key={s} className="pt-2" hidden={s !== tab}>
               {!entities.data ? (
                 <div className="px-4 pb-4">
                   <RowsSkeleton label="Loading entities" rows={3} />
@@ -296,9 +288,9 @@ export function OrganizationSettingsPage() {
               ) : (
                 <EntitiesTable rows={rows} onOpen={(id) => void navigate(`entities/${id}`)} />
               )}
-            </Tabs.Panel>
+            </div>
           ))}
-        </Tabs>
+        </>
       </SettingsCard>
 
       <SettingsCard

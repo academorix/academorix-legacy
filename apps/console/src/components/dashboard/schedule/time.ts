@@ -24,7 +24,11 @@ export function toWall(iso: string, timeZone: string): CalendarDateTime {
   return new CalendarDateTime(w.year, w.month, w.day, w.hour, w.minute);
 }
 
-export function wallToLocal(dt: CalendarDateTime | CalendarDate, hour = 0, minute = 0): LocalDateTime {
+export function wallToLocal(
+  dt: CalendarDateTime | CalendarDate,
+  hour = 0,
+  minute = 0,
+): LocalDateTime {
   const h = "hour" in dt ? dt.hour : hour;
   const m = "minute" in dt ? dt.minute : minute;
   const p = (n: number, w = 2) => String(n).padStart(w, "0");
@@ -35,7 +39,11 @@ export function fromWall(dt: CalendarDateTime, timeZone: string): string {
   return zonedWallToUtc(wallToLocal(dt), timeZone).toISOString();
 }
 
-export function dayBounds(d: CalendarDate, timeZone: string, days = 1): { from: string; to: string } {
+export function dayBounds(
+  d: CalendarDate,
+  timeZone: string,
+  days = 1,
+): { from: string; to: string } {
   const from = zonedWallToUtc(wallToLocal(d), timeZone);
   const to = zonedWallToUtc(wallToLocal(d.add({ days })), timeZone);
   return { from: from.toISOString(), to: to.toISOString() };
@@ -60,12 +68,17 @@ export const slotOf = (s: BoardSession): ScheduleSlot => ({
 export function localContext(board: ScheduleBoard, now = new Date()): ConflictContext {
   const rosters: Record<string, Id<"athlete">[]> = {};
   for (const t of board.teams)
-    rosters[t.id] = Array.from({ length: t.rosterSize }, (_, i) => `ath_${t.id}_${i}` as Id<"athlete">);
+    rosters[t.id] = Array.from(
+      { length: t.rosterSize },
+      (_, i) => `ath_${t.id}_${i}` as Id<"athlete">,
+    );
   return {
     slots: board.sessions.map(slotOf),
     resources: board.resources,
     rosters,
-    staffNames: Object.fromEntries(board.coaches.map((c) => [c.staffId, `Coach ${c.name.split(" ")[0]}`])),
+    staffNames: Object.fromEntries(
+      board.coaches.map((c) => [c.staffId, `Coach ${c.name.split(" ")[0]}`]),
+    ),
     timeZone: board.timeZone,
     season: board.season,
     breaks: board.season?.breaks ?? [],
@@ -86,7 +99,8 @@ export function localPreview(
 
 export { detectConflicts };
 
-export const minutesBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 60_000);
+export const minutesBetween = (a: string, b: string) =>
+  Math.round((Date.parse(b) - Date.parse(a)) / 60_000);
 
 const timeFmt = new Map<string, Intl.DateTimeFormat>();
 /** "17:00" in the academy zone, for the viewer's locale. */
@@ -98,13 +112,19 @@ export function formatClock(iso: string, timeZone: string): string {
   }
   return f.format(new Date(iso));
 }
-export const formatClockRange = (a: string, b: string, tz: string) => `${formatClock(a, tz)} – ${formatClock(b, tz)}`;
+export const formatClockRange = (a: string, b: string, tz: string) =>
+  `${formatClock(a, tz)} – ${formatClock(b, tz)}`;
 
 const dayFmt = new Map<string, Intl.DateTimeFormat>();
 export function formatDay(iso: string, timeZone: string): string {
   let f = dayFmt.get(timeZone);
   if (!f) {
-    f = new Intl.DateTimeFormat(undefined, { timeZone, weekday: "short", day: "numeric", month: "short" });
+    f = new Intl.DateTimeFormat(undefined, {
+      timeZone,
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    });
     dayFmt.set(timeZone, f);
   }
   return f.format(new Date(iso));

@@ -1,10 +1,11 @@
 import { ancestors, type ScopeNode } from "@academorix/domain";
 import { useScopeLabel, useScopeLevels } from "@academorix/tenancy";
-import { Checkbox, CheckboxGroup, Description, FieldError, Label, ListBox, Select } from "@heroui/react";
 import { useEffect, useMemo } from "react";
 
+import { ScopeCombobox } from "../pickers";
+
 /*
- * The scope picker every create flow uses to say where a record lives ("Under: Elite Sport ›
+ * The scope picker every create flow uses (a ScopeCombobox, grouped by the tenant's levels) to say where a record lives ("Under: Elite Sport ›
  * Downtown"). Options come from TenantProvider's tree — the part the caller can see —
  * narrowed by `allow` (e.g. only levels a branch may sit under). Indented by depth, labelled
  * with the tenant's level words. When exactly one option remains the picker renders nothing
@@ -75,51 +76,21 @@ export function ScopePicker({
   errorMessage,
   onBlur,
 }: ScopePickerProps) {
-  const { scopes } = useScopeLevels();
-  const levelName = useScopeLabel();
-  const options = useMemo(
-    () => scopePickerOptions(scopes, levelName, allow),
-    [scopes, levelName, allow],
-  );
-  if (options.length === 0) return null;
-  if (options.length === 1 && !showSingle) return null;
-
   return (
-    <Select
-      className={className ?? "w-full"}
+    <ScopeCombobox
+      allow={allow}
+      className={className}
+      description={description}
+      errorMessage={errorMessage}
       isDisabled={isDisabled}
-      isInvalid={Boolean(errorMessage)}
       isRequired={isRequired}
+      label={label}
       name={name}
-      placeholder="Choose where it sits"
+      showSingle={showSingle}
       value={value}
       onBlur={onBlur}
-      onChange={(k) => onChange(k === null ? null : String(k))}
-    >
-      <Label>{label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      {description ? <Description>{description}</Description> : null}
-      <FieldError>{errorMessage}</FieldError>
-      <Select.Popover>
-        <ListBox>
-          {options.map((o) => (
-            <ListBox.Item key={o.id} id={o.id} textValue={`${o.label} (${o.level})`}>
-              <span className="flex min-w-0 flex-col" style={{ paddingInlineStart: o.depth * 12 }}>
-                <span className="truncate">{o.label}</span>
-                <span className="type-small truncate text-muted">
-                  {o.level}
-                  {o.trail ? ` · ${o.trail}` : ""}
-                </span>
-              </span>
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      onChange={onChange}
+    />
   );
 }
 
@@ -154,7 +125,10 @@ export function ScopeField({
 }) {
   const { scopes } = useScopeLevels();
   const levelName = useScopeLabel();
-  const options = useMemo(() => scopePickerOptions(scopes, levelName, allow), [scopes, levelName, allow]);
+  const options = useMemo(
+    () => scopePickerOptions(scopes, levelName, allow),
+    [scopes, levelName, allow],
+  );
   const only = !multiple && options.length === 1 ? options[0]!.id : null;
   useEffect(() => {
     if (only && value !== only) onChange(only);
@@ -174,34 +148,19 @@ export function ScopeField({
         onChange={onChange}
       />
     );
-  if (options.length === 0) return null;
   return (
-    <CheckboxGroup
-      isInvalid={Boolean(errorMessage)}
+    <ScopeCombobox
+      allow={allow}
+      description={description}
+      errorMessage={errorMessage}
       isRequired={isRequired}
+      label={label}
+      multiple
       name={name}
-      value={Array.isArray(value) ? [...value] : []}
+      value={Array.isArray(value) ? value : []}
       onBlur={onBlur}
-      onChange={(v) => onChange(v)}
-    >
-      <Label>{label}</Label>
-      {description ? <Description>{description}</Description> : null}
-      <div className="mt-1 grid grid-cols-1 gap-2">
-        {options.map((o) => (
-          <Checkbox key={o.id} style={{ paddingInlineStart: o.depth * 16 }} value={o.id}>
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              <span className="min-w-0">
-                {o.label} <span className="type-small text-muted">· {o.level}</span>
-              </span>
-            </Checkbox.Content>
-          </Checkbox>
-        ))}
-      </div>
-      <FieldError>{errorMessage}</FieldError>
-    </CheckboxGroup>
+      onChange={(ids) => onChange(ids)}
+    />
   );
 }
 

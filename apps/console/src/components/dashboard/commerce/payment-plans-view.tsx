@@ -20,7 +20,7 @@ import {
   type PaymentPlanStatus,
 } from "@academorix/domain";
 import { CircleXmark } from "@gravity-ui/icons";
-import { ProgressBar, Tabs, toast } from "@heroui/react";
+import { ProgressBar, toast } from "@heroui/react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import {
@@ -45,6 +45,7 @@ import {
   runBulk,
   useCommerceCan,
 } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * /payment-plans — instalment plans (paid / total, next due, status) and a Dunning tab
@@ -249,28 +250,26 @@ export function PaymentPlansView() {
         status="live"
         title="Payment plans"
       />
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(k) =>
-          setParams(k === "dunning" ? { tab: "dunning" } : {}, { replace: true })
-        }
+      <PageTabs
+        ariaLabel="Payment plan views"
+        value={tab}
+        onChange={(k) => setParams(k === "dunning" ? { tab: "dunning" } : {}, { replace: true })}
+        tabs={[
+          { id: "plans", label: "Plans" },
+          {
+            id: "dunning",
+            label: (
+              <>
+                Dunning{" "}
+                {dunning.rows?.length ? (
+                  <span className="ms-1 tabular-nums text-muted">{dunning.rows.length}</span>
+                ) : null}
+              </>
+            ),
+          },
+        ]}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Payment plan views">
-            <Tabs.Tab id="plans">
-              Plans
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="dunning">
-              Dunning{" "}
-              {dunning.rows?.length ? (
-                <span className="ms-1 tabular-nums text-muted">{dunning.rows.length}</span>
-              ) : null}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel className="pt-4" id="plans">
+        <PageTabs.Panel className="pt-4" id="plans">
           <ResourceTable
             ariaLabel="Payment plans"
             bulkActions={bulkActions}
@@ -296,8 +295,8 @@ export function PaymentPlansView() {
             searchPlaceholder="Payer, invoice or description"
             selectable={manage.can}
           />
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="dunning">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="dunning">
           <ResourceTable
             ariaLabel="Dunning"
             columns={DUNNING_COLUMNS}
@@ -320,8 +319,8 @@ export function PaymentPlansView() {
             searchPlaceholder="Invoice, payer or athlete"
             selectable={false}
           />
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </div>
   );
 }

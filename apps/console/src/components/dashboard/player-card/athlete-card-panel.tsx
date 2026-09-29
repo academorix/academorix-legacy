@@ -61,7 +61,12 @@ export function AthleteCardPanel({
   return (
     <section aria-label={`${card.sportName} player card`} className="flex flex-col gap-6">
       {canAssess ? (
-        <AssessmentEntry athlete={athlete} canAssess enrollment={enrollment} suggested={suggested} />
+        <AssessmentEntry
+          athlete={athlete}
+          canAssess
+          enrollment={enrollment}
+          suggested={suggested}
+        />
       ) : (
         <div className="flex flex-wrap items-start gap-6">
           <PlayerCardPreview card={card} />

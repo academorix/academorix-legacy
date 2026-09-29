@@ -35,7 +35,7 @@ import {
   Plus,
   StarFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Switch, Table, Tabs, toast } from "@heroui/react";
+import { Button, Card, Chip, Switch, Table, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -48,6 +48,7 @@ import { PageShell } from "../layout";
 import { NAV } from "../nav";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * Development → Pathways & scouting
@@ -91,32 +92,30 @@ export function PathwaysView() {
       title="Pathways & scouting"
       variant="list"
     >
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(k) =>
-          setParams(k === "scouting" ? { tab: "scouting" } : {}, { replace: true })
-        }
+      <PageTabs
+        ariaLabel="Pathways views"
+        value={tab}
+        onChange={(k) => setParams(k === "scouting" ? { tab: "scouting" } : {}, { replace: true })}
+        tabs={[
+          { id: "pathways", label: "Pathways" },
+          {
+            id: "scouting",
+            label: (
+              <>
+                <Lock aria-hidden className="me-1 size-3.5" />
+                Scouting
+              </>
+            ),
+          },
+        ]}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Pathways views">
-            <Tabs.Tab id="pathways">
-              Pathways
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="scouting">
-              <Lock aria-hidden className="me-1 size-3.5" />
-              Scouting
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel className="pt-4" id="pathways">
+        <PageTabs.Panel className="pt-4" id="pathways">
           <Pathways />
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="scouting">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="scouting">
           <Scouting />
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </PageShell>
   );
 }

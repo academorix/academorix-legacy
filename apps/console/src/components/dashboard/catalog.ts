@@ -133,6 +133,69 @@ export const CATALOG: Readonly<Record<string, ModulePage>> = {
       col("Status"),
     ],
   },
+  rosters: {
+    section: "§11.3",
+    noun: "roster entry",
+    description:
+      "Every team's squad in one place: players, captains and trialists, shirt numbers, capacity against the team's cap, and who joined or left this season. Today each team's roster lives in its Teams drawer; this cross-team view (bulk moves, capacity alerts) is still to come.",
+    records: ["team_members", "squad_roles", "capacity_rules"],
+    states: [
+      { record: "team_member", flow: ["trialist", "player"], branches: ["captain", "left"] },
+    ],
+    columns: [
+      col("Athlete"),
+      col("Team"),
+      col("Role"),
+      end("Number"),
+      col("Joined"),
+      col("Status"),
+    ],
+  },
+  trials: {
+    section: "§11.5",
+    noun: "trial",
+    description:
+      "Trial sessions for prospective players: invite (from Pathways & scouting or a lead), attend, coach verdict, then an offer or a polite no. Invites already go out from Pathways; the trial board with verdicts and offers is still to come.",
+    records: ["trials", "trial_invites", "trial_verdicts"],
+    states: [
+      {
+        record: "trial",
+        flow: ["invited", "confirmed", "attended", "assessed"],
+        branches: ["no_show", "declined"],
+      },
+    ],
+    columns: [
+      col("Trialist"),
+      col("Team"),
+      col("Date"),
+      col("Coach"),
+      col("Verdict"),
+      col("Status"),
+    ],
+  },
+  "private-sessions": {
+    section: "§12.6",
+    noun: "private session",
+    description:
+      "1-on-1 and small-group coaching: session packs (credits), booking a coach's free slot, attendance debiting a credit, and pack expiry. Needs the booking API and pack products (Commerce) — not built yet.",
+    records: ["session_packs", "pack_credits", "private_bookings"],
+    states: [
+      {
+        record: "booking",
+        flow: ["requested", "confirmed", "attended"],
+        branches: ["cancelled", "no_show"],
+      },
+    ],
+    columns: [
+      col("Athlete"),
+      col("Coach"),
+      col("Date"),
+      col("Pack"),
+      end("Credits left"),
+      col("Status"),
+    ],
+    wave: "Wave 2",
+  },
   registrations: {
     section: "§12.4",
     noun: "registration",

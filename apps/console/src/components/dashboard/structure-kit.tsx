@@ -1,4 +1,3 @@
-
 import type { RegistrationState, SeasonStatus } from "@academorix/domain";
 import {
   Archive,
@@ -8,8 +7,9 @@ import {
   Lock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Chip, Label, ListBox, Select } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import type { ReactNode } from "react";
+import { EnumCombobox } from "./pickers";
 
 /*
  * Shared bits for the M1 console pages (structure, seasons, sport settings): soft status
@@ -106,28 +106,13 @@ export function PickOne({
   className?: string;
 }) {
   return (
-    <Select
+    <EnumCombobox
       className={className ?? "w-full"}
       isDisabled={isDisabled}
-      selectedKey={value}
-      onSelectionChange={(k) => k !== null && onChange(String(k))}
-    >
-      <Label>{label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
-      <Select.Popover>
-        <ListBox>
-          {options.map((o) => (
-            <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-              {o.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      label={label}
+      options={options}
+      value={value}
+      onChange={(k) => k !== null && onChange(k)}
+    />
   );
 }
-

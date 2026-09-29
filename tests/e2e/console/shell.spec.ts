@@ -6,7 +6,17 @@ test.describe("console shell (owner)", () => {
     const bell = page.getByRole("button", { name: /^Notifications/ });
     await expect(bell).toHaveCount(1); // one control, not a button inside a button
     await bell.click();
-    await expect(page.getByRole("dialog", { name: "Notifications" })).toBeVisible();
+    const inbox = page.getByRole("dialog", { name: "Notifications" });
+    await expect(inbox).toBeVisible();
+    // A floating drawer (the overlay system), not a popover: Unread / All is a segment.
+    await expect(inbox.getByRole("radio", { name: "Unread" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await inbox.getByRole("radio", { name: "All" }).click();
+    await expect(inbox.getByRole("radio", { name: "All" })).toHaveAttribute("aria-checked", "true");
+    await expect(inbox.getByRole("link", { name: "Delivery log" })).toBeVisible();
+    await expect(inbox.getByRole("link", { name: "Notification settings" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Notifications" })).toBeHidden();
   });
@@ -20,5 +30,33 @@ test.describe("console shell (owner)", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/wallets$/);
     await expect(page.getByRole("heading", { name: "Wallets", level: 1 })).toBeVisible();
+  });
+});
+
+test.describe("families & guardians (owner)", () => {
+  test("households list opens a household drawer", async ({ page }) => {
+    await openConsole(page, "/families");
+    await expect(
+      page.getByRole("heading", { name: "Families & guardians", level: 1 }),
+    ).toBeVisible();
+    const grid = page.getByRole("grid", { name: "Households" });
+    await expect(grid.getByRole("row").nth(1)).toBeVisible();
+    await grid.getByRole("rowheader").first().click();
+    const drawer = page.getByRole("dialog").last();
+    await expect(drawer.getByText("Guardians · contact order")).toBeVisible();
+    await expect(drawer.getByRole("link", { name: "Open Messages" })).toBeVisible();
+  });
+});
+
+test.describe("pickers are comboboxes", () => {
+  test("the header scope switcher is a searchable combobox", async ({ page }) => {
+    await openConsole(page, "/athletes");
+    const scope = page.getByRole("combobox", { name: /Scope/ }).first();
+    await expect(scope).toBeVisible();
+    await scope.click();
+    const list = page.getByRole("listbox").last();
+    await expect(list).toBeVisible();
+    await expect(list.getByRole("option").first()).toBeVisible();
+    await page.keyboard.press("Escape");
   });
 });

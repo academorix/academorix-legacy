@@ -30,7 +30,7 @@ import {
   type PayAdjustmentKind,
   type PayRunId,
 } from "@academorix/domain";
-import { Button, Chip, Tabs, toast } from "@heroui/react";
+import { Button, Chip, toast } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -58,6 +58,7 @@ import {
   recentMonths,
   useFinanceCan,
 } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * /finance/payroll — coaches and staff. Pay runs: a draft is computed from each pay
@@ -329,31 +330,22 @@ export function PayrollView() {
       title="Payroll"
       variant="list"
     >
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(k) =>
-          setParams(k === "runs" ? {} : { tab: String(k) }, { replace: true })
-        }
+      <PageTabs
+        ariaLabel="Payroll views"
+        value={tab}
+        onChange={(k) => setParams(k === "runs" ? {} : { tab: String(k) }, { replace: true })}
+        tabs={[
+          { id: "runs", label: "Pay runs" },
+          { id: "profiles", label: "Pay profiles" },
+        ]}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Payroll views">
-            <Tabs.Tab id="runs">
-              Pay runs
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="profiles">
-              Pay profiles
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel className="pt-4" id="runs">
+        <PageTabs.Panel className="pt-4" id="runs">
           <RunsTab />
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="profiles">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="profiles">
           <ProfilesTab />
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </PageShell>
   );
 }

@@ -28,7 +28,6 @@ import {
 import { physicalSide } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { useTenant } from "@academorix/tenancy";
-import { ScopeSwitcher } from "@academorix/tenancy/web";
 import { useTheme } from "@/lib/theme";
 
 import { WorkspaceLogo } from "./workspace/workspace-picker";
@@ -45,6 +44,7 @@ import {
   type NavItem,
 } from "./nav";
 import { NotificationBell } from "./notifications/bell";
+import { HeaderScopeCombobox } from "./pickers";
 import { Pictogram } from "./pictogram";
 import { SETTINGS_ITEMS } from "./settings/registry";
 import { rememberRoute } from "./settings/settings-shell";
@@ -398,30 +398,16 @@ function CommandPalette({
 
 // --- top bar pieces ------------------------------------------------------------------------
 
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const dark = mounted && resolvedTheme === "dark";
-  const t = useT();
-  return (
-    <Button
-      isIconOnly
-      aria-label={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
-      size="sm"
-      variant="ghost"
-      onPress={() => setTheme(dark ? "light" : "dark")}
-    >
-      {dark ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
-    </Button>
-  );
-}
-
 function UserMenu() {
   const { me, signOut } = useConsoleSession();
   const navigate = useNavigate();
   const { t, locale, setLocale } = useI18n();
   const { digits, setDigits } = useDigitsPreference();
+  // The theme toggle lives here (not as a header icon) so the phone header stays uncrowded.
+  const { resolvedTheme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const dark = mounted && resolvedTheme === "dark";
   if (!me) return null;
   const name = fullName(me.user);
   const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
@@ -429,7 +415,7 @@ function UserMenu() {
     <Dropdown>
       <Button
         aria-label={t("console.shell.accountOf", { name })}
-        className="gap-2 px-1.5"
+        className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
         size="sm"
         variant="ghost"
       >
@@ -451,6 +437,7 @@ function UserMenu() {
         <Dropdown.Menu
           aria-label={t("console.shell.account")}
           onAction={(key) => {
+            if (key === "theme") setTheme(dark ? "light" : "dark");
             if (key === "sign-out")
               void signOut().then(() => navigate("/sign-in", { replace: true }));
           }}
@@ -486,6 +473,21 @@ function UserMenu() {
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section>
+            <Dropdown.Item
+              id="theme"
+              textValue={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
+            >
+              {dark ? (
+                <Sun aria-hidden className="size-4" />
+              ) : (
+                <Moon aria-hidden className="size-4" />
+              )}
+              <Label>
+                {dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
+              </Label>
+            </Dropdown.Item>
+          </Dropdown.Section>
+          <Dropdown.Section>
             <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
               <ArrowRightFromSquare aria-hidden className="size-4" />
               <Label>{t("console.shell.signOut")}</Label>
@@ -506,6 +508,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const wide = useMediaQuery(WIDE);
+  // Header tiers: phone (< 640) · compact (640–1023) · full (≥ 1024).
+  const sm = useMediaQuery("(min-width: 640px)");
+  const lg = useMediaQuery("(min-width: 1024px)");
+  const label = useLabel();
+  const navItem = currentNavItem(pathname);
   // Settings collapses the primary sidebar to its icon rail (only while inside settings).
   const inSettings = pathname === "/settings" || pathname.startsWith("/settings/");
   // Pages declare their frame through PageShell (document / list / canvas); a canvas
@@ -572,6 +579,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     <Sheet.CloseTrigger />
                   </Sheet.Header>
                   <Sheet.Body className="flex min-h-0 flex-1 flex-col p-0">
+                    {!sm ? (
+                      // Phones: the scope switcher lives at the top of the nav sheet.
+                      <div className="border-b border-separator px-4 pb-3">
+                        <HeaderScopeCombobox hideLabel={false} label={t("console.shell.scope")} />
+                      </div>
+                    ) : null}
                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-[env(safe-area-inset-bottom)]">
                       <NavPanel filter={filter} onFilter={setFilter} />
                     </div>
@@ -582,38 +595,58 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           </Sheet>
 
           <Sidebar.Main className="min-w-0">
-            <header className="sticky top-0 z-20 flex min-h-14 items-center gap-1.5 border-b border-separator bg-background/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur sm:px-4">
+            <header className="sticky top-0 z-20 flex min-h-14 items-center gap-1 border-b border-separator bg-background/90 ps-1.5 pe-1.5 pt-[env(safe-area-inset-top)] backdrop-blur sm:gap-1.5 sm:px-4">
               {!wide ? (
                 <>
                   <Button
                     isIconOnly
                     aria-expanded={sheetOpen}
                     aria-label={t("console.shell.openNavigation")}
+                    className="size-11 shrink-0 sm:size-9"
                     size="sm"
                     variant="ghost"
                     onPress={() => setSheetOpen(true)}
                   >
                     <Bars aria-hidden className="size-5" />
                   </Button>
-                  <div className="min-w-0 flex-1">
-                    <Wordmark className="h-4 text-base" />
-                  </div>
+                  <span className="flex h-6 shrink-0 items-center">
+                    {/* Phone: the A mark only (never clipped); tablet: the full lockup. */}
+                    <Wordmark className="h-5 text-base" markOnly={!sm} />
+                  </span>
+                  <p
+                    className="min-w-0 flex-1 truncate ps-1.5 text-sm font-semibold sm:hidden"
+                    data-testid="header-title"
+                  >
+                    {inSettings
+                      ? label("nav.item", "settings", "Settings")
+                      : navItem
+                        ? label("nav.item", navItem.id, navItem.label)
+                        : ""}
+                  </p>
+                  <div className="hidden flex-1 sm:block" />
                 </>
               ) : (
                 <div className="flex-1" />
               )}
-              {/* Filters every list to a scope inside the caller's grants; hidden with one scope. */}
-              <ScopeSwitcher className="me-1" label={t("console.shell.scope")} />
+              {/* Filters every list to a scope inside the caller's grants; hidden with one
+                  scope. Phones: at the top of the nav sheet instead. */}
+              {sm ? (
+                <HeaderScopeCombobox
+                  className={lg ? "me-1 w-60" : "me-1 w-40"}
+                  compact={!lg}
+                  label={t("console.shell.scope")}
+                />
+              ) : null}
               <Button
                 aria-label={t("console.shell.jumpLabel")}
-                className={wide ? "min-w-56 justify-start text-muted" : undefined}
-                isIconOnly={!wide}
+                className={lg ? "min-w-56 justify-start text-muted" : "size-11 shrink-0 sm:size-9"}
+                isIconOnly={!lg}
                 size="sm"
-                variant={wide ? "secondary" : "ghost"}
+                variant={lg ? "secondary" : "ghost"}
                 onPress={() => setPaletteOpen(true)}
               >
                 <Magnifier aria-hidden className="size-4" />
-                {wide ? (
+                {lg ? (
                   <>
                     <span className="flex-1 text-start">{t("console.shell.jumpTo")}</span>
                     <Kbd className="ms-auto">
@@ -624,7 +657,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 ) : null}
               </Button>
               <NotificationBell />
-              <ThemeToggle />
               <UserMenu />
             </header>
             {inSettings ? (

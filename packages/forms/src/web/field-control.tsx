@@ -1,18 +1,19 @@
 import { currencyExponent } from "@academorix/domain";
 import {
   Calendar,
-  Checkbox,
-  CheckboxGroup,
   DateField,
   DatePicker,
   Description,
   FieldError,
   Input,
+  ComboBox,
+  Header,
   Label,
   ListBox,
   NumberField,
-  Select,
   Switch,
+  Tag,
+  TagGroup,
   TextArea,
   TextField,
 } from "@heroui/react";
@@ -36,6 +37,10 @@ export interface FieldSlotProps {
 export interface WebFieldSlots {
   scope?: (props: FieldSlotProps) => ReactNode;
   fileRef?: (props: FieldSlotProps) => ReactNode;
+  /** The app's own picker for `select` (the console's EnumCombobox). Default: a ComboBox. */
+  select?: (props: FieldSlotProps & { options: readonly FieldOption[] }) => ReactNode;
+  /** The app's own picker for `multiselect`. Default: a multiple ComboBox with chips. */
+  multiselect?: (props: FieldSlotProps & { options: readonly FieldOption[] }) => ReactNode;
 }
 
 export interface FieldControlProps {
@@ -47,10 +52,43 @@ export interface FieldControlProps {
   slots?: WebFieldSlots;
 }
 
-function SelectControl({
+function optionItems(options: readonly FieldOption[]) {
+  const groups: { title: string | null; items: FieldOption[] }[] = [];
+  for (const o of options) {
+    const title = o.group ?? null;
+    const g = groups.find((x) => x.title === title);
+    if (g) g.items.push(o);
+    else groups.push({ title, items: [o] });
+  }
+  const item = (o: FieldOption) => (
+    <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate">{o.label}</span>
+        {o.description ? (
+          <span className="truncate text-xs opacity-70">{o.description}</span>
+        ) : null}
+      </span>
+      <ListBox.ItemIndicator />
+    </ListBox.Item>
+  );
+  return groups.map((g) =>
+    g.title ? (
+      <ListBox.Section key={g.title}>
+        <Header>{g.title}</Header>
+        {g.items.map(item)}
+      </ListBox.Section>
+    ) : (
+      g.items.map(item)
+    ),
+  );
+}
+
+/** `select` / `multiselect`: a HeroUI ComboBox (type to filter), never a raw Select. */
+function ComboControl({
   f,
   options,
   value,
+  multiple,
   invalid,
   help,
   err,
@@ -60,41 +98,85 @@ function SelectControl({
   f: FieldDef<any>;
   options: readonly FieldOption[];
   value: WebFieldValue;
+  multiple: boolean;
   invalid: boolean;
   help: ReactNode;
   err: ReactNode;
   onChange: (v: WebFieldValue) => void;
   onBlur: () => void;
 }) {
+  const label = <Label className={f.hideLabel ? "sr-only" : undefined}>{f.label}</Label>;
+  const input = (
+    <ComboBox.InputGroup>
+      <Input className="w-full" placeholder={f.placeholder ?? "Choose…"} />
+      <ComboBox.Trigger />
+    </ComboBox.InputGroup>
+  );
+  const list = (
+    <ComboBox.Popover>
+      <ListBox renderEmptyState={() => <p className="px-3 py-2 text-sm opacity-70">No matches</p>}>
+        {optionItems(options)}
+      </ListBox>
+    </ComboBox.Popover>
+  );
+  if (multiple) {
+    const picked = Array.isArray(value) ? value : [];
+    return (
+      <div className="flex w-full flex-col gap-1.5">
+        <ComboBox<object, "multiple">
+          fullWidth
+          isInvalid={invalid}
+          isRequired={f.required}
+          name={f.name}
+          selectionMode="multiple"
+          value={[...picked]}
+          onBlur={onBlur}
+          onChange={(keys) => onChange((keys as readonly (string | number)[]).map(String))}
+        >
+          {label}
+          {input}
+          {help}
+          {err}
+          {list}
+        </ComboBox>
+        {picked.length ? (
+          <TagGroup
+            aria-label={`${f.label}: selected`}
+            size="sm"
+            onRemove={(keys) => onChange(picked.filter((id) => !keys.has(id)))}
+          >
+            <TagGroup.List>
+              {picked.map((id) => {
+                const o = options.find((x) => x.id === id);
+                return (
+                  <Tag key={id} id={id} textValue={o?.label ?? id}>
+                    {o?.label ?? id}
+                    <Tag.RemoveButton aria-label={`Remove ${o?.label ?? id}`} />
+                  </Tag>
+                );
+              })}
+            </TagGroup.List>
+          </TagGroup>
+        ) : null}
+      </div>
+    );
+  }
   return (
-    <Select
-      className="w-full"
+    <ComboBox
+      fullWidth
       isInvalid={invalid}
       isRequired={f.required}
       name={f.name}
-      placeholder={f.placeholder ?? "Choose…"}
       value={typeof value === "string" && value ? value : null}
       onBlur={onBlur}
-      onChange={(k) => onChange(k === null ? null : String(k))}
+      onChange={(k) => onChange(k === null || k === undefined ? null : String(k))}
     >
-      <Label className={f.hideLabel ? "sr-only" : undefined}>{f.label}</Label>
-      <Select.Trigger>
-        <Select.Value />
-        <Select.Indicator />
-      </Select.Trigger>
+      {label}
+      {input}
       {help}
       {err}
-      <Select.Popover>
-        <ListBox>
-          {options.map((o) => (
-            <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-              {o.label}
-              <ListBox.ItemIndicator />
-            </ListBox.Item>
-          ))}
-        </ListBox>
-      </Select.Popover>
-    </Select>
+      {list}
+    </ComboBox>
   );
 }
 
@@ -179,12 +261,17 @@ export function FieldControl({
         </TextField>
       );
     case "select":
+      if (slots?.select)
+        return (
+          <>{slots.select({ field: f, value, error, onChange, onBlur, options: f.options })}</>
+        );
       return (
-        <SelectControl
+        <ComboControl
           err={err}
           f={f}
           help={help}
           invalid={invalid}
+          multiple={false}
           options={f.options}
           value={value}
           onBlur={onBlur}
@@ -194,11 +281,12 @@ export function FieldControl({
     case "scope":
       if (slots?.scope) return <>{slots.scope({ field: f, value, error, onChange, onBlur })}</>;
       return (
-        <SelectControl
+        <ComboControl
           err={err}
           f={f}
           help={help}
           invalid={invalid}
+          multiple={false}
           options={f.options ?? []}
           value={value}
           onBlur={onBlur}
@@ -223,31 +311,22 @@ export function FieldControl({
         </TextField>
       );
     case "multiselect":
+      if (slots?.multiselect)
+        return (
+          <>{slots.multiselect({ field: f, value, error, onChange, onBlur, options: f.options })}</>
+        );
       return (
-        <CheckboxGroup
-          isInvalid={invalid}
-          isRequired={f.required}
-          name={f.name}
-          value={Array.isArray(value) ? [...value] : []}
+        <ComboControl
+          err={err}
+          f={f}
+          help={help}
+          invalid={invalid}
+          multiple
+          options={f.options}
+          value={value}
           onBlur={onBlur}
-          onChange={(v) => onChange(v)}
-        >
-          <Label className={labelCls}>{f.label}</Label>
-          {help}
-          <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {f.options.map((o) => (
-              <Checkbox key={o.id} value={o.id}>
-                <Checkbox.Content>
-                  <Checkbox.Control>
-                    <Checkbox.Indicator />
-                  </Checkbox.Control>
-                  {o.label}
-                </Checkbox.Content>
-              </Checkbox>
-            ))}
-          </div>
-          {err}
-        </CheckboxGroup>
+          onChange={onChange}
+        />
       );
     case "date": {
       let parsed = null;

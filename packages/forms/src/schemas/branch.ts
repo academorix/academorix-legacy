@@ -35,24 +35,41 @@ export const branchForm = defineForm<typeof branchSchema, BranchFormContext>({
     {
       id: "region",
       title: "Region & currency",
-      description: "The region decides the currency, VAT and time zone the branch bills and schedules in.",
+      description:
+        "The region decides the currency, VAT and time zone the branch bills and schedules in.",
       fields: ["regionId"],
     },
     { id: "sports", title: "Sports & facilities", fields: ["sports", "capacity", "facilities"] },
   ],
   fields: (s) => [
-    { name: "name", label: "Name", kind: "text", required: true, placeholder: "Riyadh Aquatics Club", wide: true },
+    {
+      name: "name",
+      label: "Name",
+      kind: "text",
+      required: true,
+      placeholder: "Riyadh Aquatics Club",
+      wide: true,
+    },
     {
       name: "organizationScopeId",
       label: "Organization",
       kind: "select",
       required: true,
-      options: s.organizations.map((o) => ({ id: o.organization.scopeId, label: o.organization.name })),
+      options: s.organizations.map((o) => ({
+        id: o.organization.scopeId,
+        label: o.organization.name,
+      })),
       // A level with one node is hidden (the default organization is preselected).
       hidden: () => s.organizations.length <= 1,
     },
     { name: "city", label: "City", kind: "text", required: true },
-    { name: "address", label: "Address", kind: "text", placeholder: "Street, building", wide: true },
+    {
+      name: "address",
+      label: "Address",
+      kind: "text",
+      placeholder: "Street, building",
+      wide: true,
+    },
     {
       name: "regionId",
       label: "Region",
@@ -68,7 +85,13 @@ export const branchForm = defineForm<typeof branchSchema, BranchFormContext>({
       required: true,
       options: REGISTRY_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
     },
-    { name: "capacity", label: "Capacity (athletes)", kind: "number", min: 1, description: "Empty = not tracked." },
+    {
+      name: "capacity",
+      label: "Capacity (athletes)",
+      kind: "number",
+      min: 1,
+      description: "Empty = not tracked.",
+    },
     {
       name: "facilities",
       label: "Facilities (one per line)",

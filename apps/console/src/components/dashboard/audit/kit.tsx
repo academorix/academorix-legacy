@@ -31,7 +31,8 @@ export const roleLabel = (role: string) =>
     : (ROLE_LABEL[role as keyof typeof ROLE_LABEL] ??
       role.charAt(0).toUpperCase() + role.slice(1).replace(/_/g, " "));
 
-export const formatWhen = (iso: string) => `${formatShortDate(iso.slice(0, 10))} · ${formatTime(iso)}`;
+export const formatWhen = (iso: string) =>
+  `${formatShortDate(iso.slice(0, 10))} · ${formatTime(iso)}`;
 
 /** "address.city" → "Address › city". */
 export const fieldLabel = (path: string) =>

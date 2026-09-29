@@ -9,21 +9,12 @@ import {
   type AttributeValues,
   type Id,
 } from "@academorix/domain";
-import {
-  Button,
-  Input,
-  Label,
-  ListBox,
-  NumberField,
-  Select,
-  Switch,
-  TextField,
-  toast,
-} from "@heroui/react";
+import { Button, Input, Label, NumberField, Switch, TextField, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { describeError } from "../refine/http-error";
 import { PlayerCardPreview } from "./player-card-preview";
+import { EnumCombobox } from "../pickers";
 
 type Value = number | string | boolean;
 type Draft = Record<string, Value | undefined>;
@@ -264,30 +255,14 @@ function Field({
       );
     case "select":
       return (
-        <Select
-          className="w-full"
+        <EnumCombobox
           isDisabled={disabled}
+          label={def.label}
           name={def.key}
-          placeholder="Choose…"
+          options={(def.options ?? []).map((o) => ({ id: o, label: o }))}
           value={typeof value === "string" && value ? value : null}
-          onChange={(k) => onChange(k === null ? undefined : String(k))}
-        >
-          <Label>{def.label}</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {(def.options ?? []).map((o) => (
-                <ListBox.Item key={o} id={o} textValue={o}>
-                  {o}
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+          onChange={(k) => onChange(k === null ? undefined : k)}
+        />
       );
     case "boolean":
       return (

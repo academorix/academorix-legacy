@@ -5,7 +5,7 @@ import {
   LayoutSideContentLeft,
   Sliders,
 } from "@gravity-ui/icons";
-import { Button, ButtonGroup, Popover, SearchField, Tabs, Tooltip } from "@heroui/react";
+import { Button, ButtonGroup, Popover, SearchField, Tooltip } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useLocation } from "react-router";
@@ -13,6 +13,7 @@ import { useLocation } from "react-router";
 import { useMediaQuery } from "../crud/use-media-query";
 import { currentNavItem } from "../nav";
 import { useShellChrome } from "./shell-layout";
+import { ViewSegment } from "./view-segment";
 
 /*
  * PageShell — the three console page layouts. Pick by what the page is FOR:
@@ -210,7 +211,10 @@ export interface ViewOption<T extends string> {
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
 }
 
-/** A compact segmented view switcher (Day / Week / … / Map). */
+/**
+ * A compact segmented view switcher (Day / Week / … / Map) — ViewSegment. Kept as the
+ * PageShell `views` slot's name; new code can use ViewSegment directly.
+ */
 export function ViewSwitcher<T extends string>({
   value,
   onChange,
@@ -222,21 +226,7 @@ export function ViewSwitcher<T extends string>({
   options: readonly ViewOption<T>[];
   ariaLabel?: string;
 }) {
-  return (
-    <Tabs selectedKey={value} onSelectionChange={(k) => onChange(k as T)}>
-      <Tabs.ListContainer>
-        <Tabs.List aria-label={ariaLabel} className="text-sm">
-          {options.map((o) => (
-            <Tabs.Tab key={o.id} id={o.id}>
-              {o.icon ? <o.icon aria-hidden className="size-3.5" /> : null}
-              {o.label}
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          ))}
-        </Tabs.List>
-      </Tabs.ListContainer>
-    </Tabs>
-  );
+  return <ViewSegment ariaLabel={ariaLabel} options={options} value={value} onChange={onChange} />;
 }
 
 function FocusToggle({ focus, onChange }: { focus: boolean; onChange: (v: boolean) => void }) {

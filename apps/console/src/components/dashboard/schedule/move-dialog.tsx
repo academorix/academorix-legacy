@@ -122,7 +122,7 @@ function ChangeBody({
           start: pending.start,
           end: pending.end,
           ...(pending.resourceIds ? { resourceIds: pending.resourceIds } : {}),
-                ...(pending.coachStaffIds ? { coachStaffIds: pending.coachStaffIds } : {}),
+          ...(pending.coachStaffIds ? { coachStaffIds: pending.coachStaffIds } : {}),
         }
       : null,
   );

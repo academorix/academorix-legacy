@@ -159,7 +159,11 @@ function FlowBody<V extends FlowValues, D>({
   const track = useTrack();
   const stepIds = { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index };
   useEffect(() => {
-    track("form_step_started", { form_id: flow.id, step_id: steps[index]?.id ?? "", step_index: index });
+    track("form_step_started", {
+      form_id: flow.id,
+      step_id: steps[index]?.id ?? "",
+      step_index: index,
+    });
   }, [track, flow.id, steps, index]);
   const [status, setStatus] = useState<ProgressStatus[]>(() =>
     steps.map((_, i) => (i === 0 ? "in-progress" : "not-started")),
@@ -193,7 +197,7 @@ function FlowBody<V extends FlowValues, D>({
       const msg = validateField(f, values as FormValues);
       if (msg) e[f.name] = msg;
     }
-    return { ...e, ...(s.validate?.(values, data) ?? {}) };
+    return { ...e, ...s.validate?.(values, data) };
   };
   const errors = errorsFor(index);
   const showErrors = submitted.has(index);
@@ -221,7 +225,9 @@ function FlowBody<V extends FlowValues, D>({
       if (route) route.handleSuccess(result?.to);
       else layer.forceClose();
     } catch (e) {
-      const code = (e as { code?: unknown; statusCode?: unknown } | null)?.code ?? (e as { statusCode?: unknown } | null)?.statusCode;
+      const code =
+        (e as { code?: unknown; statusCode?: unknown } | null)?.code ??
+        (e as { statusCode?: unknown } | null)?.statusCode;
       track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
       setServerError(describeError(e));
     } finally {

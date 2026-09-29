@@ -1,7 +1,16 @@
 import type { AudienceOptions } from "@academorix/api";
 import { newIdempotencyKey } from "@academorix/api";
-import { useAdminAudienceOptions, useAudiencePreview, useSendAnnouncement } from "@academorix/api/react";
-import { describeAudience, type AnnouncementAudience, type AnnouncementPersona, type NotificationChannel } from "@academorix/domain";
+import {
+  useAdminAudienceOptions,
+  useAudiencePreview,
+  useSendAnnouncement,
+} from "@academorix/api/react";
+import {
+  describeAudience,
+  type AnnouncementAudience,
+  type AnnouncementPersona,
+  type NotificationChannel,
+} from "@academorix/domain";
 import { Persons } from "@gravity-ui/icons";
 import { toast } from "@heroui/react";
 import { useMemo, useState } from "react";
@@ -35,17 +44,25 @@ const audienceOf = (v: AnnouncementFlowValues): AnnouncementAudience => ({
 });
 
 function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
-  const audience = useMemo(() => audienceOf(values), [values.personas, values.scopeIds, values.teamIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const audience = useMemo(
+    () => audienceOf(values),
+    [values.personas, values.scopeIds, values.teamIds],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
   const q = useAudiencePreview(audience);
   const p = q.data;
   return (
-    <div aria-live="polite" className="mt-4 flex items-start gap-3 rounded-[var(--radius)] border border-separator bg-surface-secondary p-3">
+    <div
+      aria-live="polite"
+      className="mt-4 flex items-start gap-3 rounded-[var(--radius)] border border-separator bg-surface-secondary p-3"
+    >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0 text-sm">
         {p ? (
           <>
             <p className="font-semibold">
-              {p.recipients === 0 ? "Nobody matches this audience" : `${p.recipients} ${p.recipients === 1 ? "person" : "people"}`}
+              {p.recipients === 0
+                ? "Nobody matches this audience"
+                : `${p.recipients} ${p.recipients === 1 ? "person" : "people"}`}
             </p>
             <p className="text-muted">{p.description}</p>
             {p.recipients > 0 ? (
@@ -125,12 +142,20 @@ export const announcementSendFlow = defineCreateFlow<AnnouncementFlowValues, Aud
     {
       id: "channels",
       title: "Channels",
-      description: "In-app is always included. Each person's preferences and quiet hours still apply.",
+      description:
+        "In-app is always included. Each person's preferences and quiet hours still apply.",
       fields: () => [
         { name: "push", label: "Push notification", kind: "switch" },
-        { name: "email", label: "Email", kind: "switch", description: "Uses the Announcement email template." },
+        {
+          name: "email",
+          label: "Email",
+          kind: "switch",
+          description: "Uses the Announcement email template.",
+        },
       ],
-      render: () => <p className="type-small mt-3 text-muted">SMS and WhatsApp are coming later.</p>,
+      render: () => (
+        <p className="type-small mt-3 text-muted">SMS and WhatsApp are coming later.</p>
+      ),
     },
     {
       id: "content",
@@ -142,14 +167,16 @@ export const announcementSendFlow = defineCreateFlow<AnnouncementFlowValues, Aud
           kind: "text",
           required: true,
           wide: true,
-          validate: (v) => (typeof v === "string" && v.trim().length > 120 ? "120 characters at most." : null),
+          validate: (v) =>
+            typeof v === "string" && v.trim().length > 120 ? "120 characters at most." : null,
         },
         {
           name: "body",
           label: "Message",
           kind: "textarea",
           required: true,
-          validate: (v) => (typeof v === "string" && v.trim().length > 4000 ? "4,000 characters at most." : null),
+          validate: (v) =>
+            typeof v === "string" && v.trim().length > 4000 ? "4,000 characters at most." : null,
         },
         { name: "pinned", label: "Pin to the top of Announcements", kind: "switch" },
       ],
@@ -192,7 +219,11 @@ export function SendAnnouncementRoute() {
       data={options.data}
       flow={announcementSendFlow}
       onSubmit={async (v) => {
-        const channels: NotificationChannel[] = ["in_app", ...(v.push ? (["push"] as const) : []), ...(v.email ? (["email"] as const) : [])];
+        const channels: NotificationChannel[] = [
+          "in_app",
+          ...(v.push ? (["push"] as const) : []),
+          ...(v.email ? (["email"] as const) : []),
+        ];
         const res = await send.mutateAsync({
           idempotencyKey: key,
           audience: audienceOf(v),

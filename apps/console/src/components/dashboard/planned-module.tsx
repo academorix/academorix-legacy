@@ -1,4 +1,3 @@
-
 import { Card } from "@heroui/react";
 import { Fragment, useMemo } from "react";
 
@@ -6,6 +5,7 @@ import { catalogFor } from "./catalog";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "./crud";
 import { MODULES, navItemById } from "./nav";
 import { Pictogram } from "./pictogram";
+import { EmptyNote } from "./ui";
 
 type Row = { id: string };
 
@@ -36,7 +36,22 @@ export function PlannedModulePage({ id }: { id: string }) {
       })),
     [page],
   );
-  if (!item || !page) return null;
+  // Never a blank page: a nav item without a catalogue entry still gets the scaffold.
+  if (!item) return null;
+  if (!page)
+    return (
+      <div className="space-y-6">
+        <ResourcePageHeader
+          description={`${item.label} isn't built yet. It arrives with ${MODULES[item.module].name}.`}
+          module={item.module}
+          status="planned"
+          title={item.label}
+        />
+        <EmptyNote title={`Arrives in ${MODULES[item.module].label}`}>
+          Nothing is stored yet. Use the sidebar or ⌘K to find a live section.
+        </EmptyNote>
+      </div>
+    );
   const mod = MODULES[item.module];
   const wave = page.wave ?? mod.wave;
 
@@ -71,7 +86,7 @@ export function PlannedModulePage({ id }: { id: string }) {
           </div>
         </dl>
         <div className="grid gap-6 border-t border-separator p-4 md:grid-cols-2">
-          <section aria-labelledby={`${id}-records`}>
+          <section aria-labelledby={`${id}-records`} className="min-w-0">
             <h2 className="type-label mb-2 text-muted" id={`${id}-records`}>
               Key records
             </h2>
@@ -86,14 +101,14 @@ export function PlannedModulePage({ id }: { id: string }) {
               ))}
             </ul>
           </section>
-          <section aria-labelledby={`${id}-states`}>
+          <section aria-labelledby={`${id}-states`} className="min-w-0">
             <h2 className="type-label mb-2 text-muted" id={`${id}-states`}>
               States
             </h2>
             {page.states?.length ? (
               <ul className="space-y-2">
                 {page.states.map((s) => (
-                  <li key={s.record} className="text-sm">
+                  <li key={s.record} className="text-sm [overflow-wrap:anywhere]">
                     <span className="font-semibold">{s.record}: </span>
                     {s.flow.map((f, i) => (
                       <Fragment key={f}>
@@ -114,7 +129,9 @@ export function PlannedModulePage({ id }: { id: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="type-small text-muted">No lifecycle — records are created and archived.</p>
+              <p className="type-small text-muted">
+                No lifecycle — records are created and archived.
+              </p>
             )}
           </section>
         </div>

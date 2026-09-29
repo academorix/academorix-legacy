@@ -20,7 +20,7 @@ import {
 } from "@academorix/domain";
 import { awardIssueForm, type AwardIssueValues } from "@academorix/forms/schemas";
 import { Lock, Medal, Plus } from "@gravity-ui/icons";
-import { Button, Card, Chip, Table, Tabs, TextArea, TextField, toast } from "@heroui/react";
+import { Button, Card, Chip, Table, TextArea, TextField, toast } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -31,6 +31,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { PageTabs } from "../layout";
 
 /*
  * Development → Awards & certificates
@@ -130,25 +131,18 @@ export function AwardsView() {
             }
           />
         </div>
-        <Tabs
-          selectedKey={tab}
-          onSelectionChange={(k) =>
+        <PageTabs
+          ariaLabel="Awards views"
+          value={tab}
+          onChange={(k) =>
             setParams(k === "templates" ? { tab: "templates" } : {}, { replace: true })
           }
+          tabs={[
+            { id: "issued", label: "Issued" },
+            { id: "templates", label: "Templates" },
+          ]}
         >
-          <Tabs.ListContainer>
-            <Tabs.List aria-label="Awards views">
-              <Tabs.Tab id="issued">
-                Issued
-                <Tabs.Indicator />
-              </Tabs.Tab>
-              <Tabs.Tab id="templates">
-                Templates
-                <Tabs.Indicator />
-              </Tabs.Tab>
-            </Tabs.List>
-          </Tabs.ListContainer>
-          <Tabs.Panel className="pt-4" id="issued">
+          <PageTabs.Panel className="pt-4" id="issued">
             {awards.isError ? (
               <ErrorNote error={awards.error} onRetry={() => void awards.refetch()} />
             ) : awards.isPending ? (
@@ -160,8 +154,8 @@ export function AwardsView() {
             ) : (
               <IssuedTable rows={rows} />
             )}
-          </Tabs.Panel>
-          <Tabs.Panel className="pt-4" id="templates">
+          </PageTabs.Panel>
+          <PageTabs.Panel className="pt-4" id="templates">
             {templates.isError ? (
               <ErrorNote error={templates.error} />
             ) : templates.isPending ? (
@@ -189,8 +183,8 @@ export function AwardsView() {
                 ))}
               </div>
             )}
-          </Tabs.Panel>
-        </Tabs>
+          </PageTabs.Panel>
+        </PageTabs>
       </div>
     </PageShell>
   );

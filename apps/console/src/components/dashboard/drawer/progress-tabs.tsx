@@ -1,5 +1,6 @@
 import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
+import { useMediaQuery } from "../crud/use-media-query";
 
 /*
  * Progress tabs for stepped creates (≈ Medusa's ProgressTabs), on HeroUI Pro's Stepper.
@@ -41,6 +42,34 @@ export function ProgressTabs({
   label?: string;
 }) {
   const reachable = (i: number) => steps.slice(0, i).every((s) => s.status === "completed");
+  const phone = !useMediaQuery("(min-width: 640px)");
+  if (phone) {
+    // Phones: "Step 2 of 6 · Windows" + a progress bar instead of the full stepper.
+    const done = steps.filter((s) => s.status === "completed").length;
+    return (
+      <div aria-label={label} className="w-full space-y-1.5" role="group">
+        <p className="flex items-baseline justify-between gap-2 text-sm">
+          <span className="font-semibold tabular-nums">
+            Step {current + 1} of {steps.length}
+          </span>
+          <span className="truncate text-muted">{steps[current]?.title}</span>
+        </p>
+        <div
+          aria-label={`${done} of ${steps.length} steps complete`}
+          aria-valuemax={steps.length}
+          aria-valuemin={0}
+          aria-valuenow={Math.max(done, current)}
+          className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
+          role="progressbar"
+        >
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-300"
+            style={{ width: `${((current + 1) / steps.length) * 100}%` }}
+          />
+        </div>
+      </div>
+    );
+  }
   return (
     <Stepper
       aria-label={label}
@@ -54,7 +83,11 @@ export function ProgressTabs({
       {steps.map((s, i) => (
         <Stepper.Step key={s.id} aria-disabled={!reachable(i) || undefined}>
           <Stepper.Indicator data-status={STEPPER_STATUS[s.status]}>
-            {s.status === "completed" ? <Check aria-hidden className="size-3.5" /> : <span className="tabular-nums">{i + 1}</span>}
+            {s.status === "completed" ? (
+              <Check aria-hidden className="size-3.5" />
+            ) : (
+              <span className="tabular-nums">{i + 1}</span>
+            )}
           </Stepper.Indicator>
           <Stepper.Content>
             <Stepper.Title>

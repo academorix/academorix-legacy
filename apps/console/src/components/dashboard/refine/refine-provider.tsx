@@ -1,4 +1,3 @@
-
 import { useApi } from "@academorix/api/react";
 import { Refine } from "@refinedev/core";
 import routerProvider from "@refinedev/react-router";

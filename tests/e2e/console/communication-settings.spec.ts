@@ -1,6 +1,6 @@
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/fixtures";
-import { commitFlow, setChecked, toast } from "../support/ui";
+import { commitFlow, pickMany, setChecked, toast } from "../support/ui";
 
 test.describe("communication & settings (owner)", () => {
   test.beforeEach(async ({ page }) => {
@@ -17,7 +17,9 @@ test.describe("communication & settings (owner)", () => {
 
     // Audience — narrowing to a team updates the live count.
     await expect(flow.getByText("41 guardians")).toBeVisible();
-    await setChecked(flow.getByRole("checkbox", { name: "U10 Boys · Downtown Sports Park" }));
+    await pickMany(page, flow.getByRole("combobox", { name: /^Teams/ }), [
+      "U10 Boys · Downtown Sports Park",
+    ]);
     await expect(flow.getByText("41 guardians")).toBeHidden();
     await flow.getByRole("button", { name: "Continue" }).click();
 

@@ -8,7 +8,13 @@ import {
   type BusinessEntityPatch,
   type SettingsValues,
 } from "@academorix/api";
-import type { BusinessEntityId, Id, InvoiceStatus, MembershipStatus, SportKey } from "@academorix/domain";
+import type {
+  BusinessEntityId,
+  Id,
+  InvoiceStatus,
+  MembershipStatus,
+  SportKey,
+} from "@academorix/domain";
 import type {
   BaseRecord,
   CrudFilter,
@@ -230,7 +236,8 @@ const HANDLERS: Readonly<Record<string, ResourceHandler>> = {
     async list(api) {
       return { rows: await api.businessEntities() };
     },
-    create: (api, vars: BusinessEntityInput, key) => api.createBusinessEntity({ idempotencyKey: key, ...vars }),
+    create: (api, vars: BusinessEntityInput, key) =>
+      api.createBusinessEntity({ idempotencyKey: key, ...vars }),
     update: (api, id, vars: BusinessEntityPatch, key) =>
       api.updateBusinessEntity({ idempotencyKey: key, id: id as BusinessEntityId, patch: vars }),
   },
@@ -377,7 +384,9 @@ export function createDataProvider(api: AcademorixClient): DataProvider {
       // `meta.scopePath: null` opts a list out (e.g. the structure tree itself).
       const scopePath =
         meta && "scopePath" in meta ? (meta.scopePath as string | null) : activeScope.path();
-      const scoped = scopePath ? filterRowsToScope(res.rows, scopePath, await scopeIndex(api)) : res.rows;
+      const scoped = scopePath
+        ? filterRowsToScope(res.rows, scopePath, await scopeIndex(api))
+        : res.rows;
       const filtered = scoped.filter((r) => rest.every((f) => matches(r, f)));
       const sorted = sortRows(filtered, sorters);
       return {

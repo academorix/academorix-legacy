@@ -1,4 +1,3 @@
-
 import { isApiError } from "@academorix/api";
 import { ArrowRotateLeft, TriangleExclamation, Tray } from "@gravity-ui/icons";
 import { Button, Card, Skeleton } from "@heroui/react";
@@ -51,7 +50,7 @@ export function Panel({
         </div>
         {action}
       </div>
-      <div className={clsx("px-4 pb-4", bodyClassName)}>{children}</div>
+      <div className={clsx("min-w-0 px-4 pb-4", bodyClassName)}>{children}</div>
     </Card>
   );
 }

@@ -1,4 +1,3 @@
-
 import { isApiError } from "@academorix/api";
 import { toast } from "@heroui/react";
 import { useCallback, useMemo, useRef } from "react";

@@ -16,3 +16,5 @@ export {
   useShellLayoutState,
   type ShellChrome,
 } from "./shell-layout";
+export { PageTabs, type PageTab, type PageTabsProps } from "./page-tabs";
+export { useUrlView, ViewSegment, type SegmentOption, type ViewSegmentProps } from "./view-segment";

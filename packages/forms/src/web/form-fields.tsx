@@ -28,7 +28,11 @@ export function FormFields<V extends FieldValues>({
         .map((f) => (
           <div
             key={f.name}
-            className={f.wide || f.kind === "textarea" || f.kind === "multiselect" ? "sm:col-span-2" : undefined}
+            className={
+              f.wide || f.kind === "textarea" || f.kind === "multiselect"
+                ? "sm:col-span-2"
+                : undefined
+            }
             data-field={f.name}
           >
             <Controller

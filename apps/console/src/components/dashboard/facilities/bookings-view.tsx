@@ -247,7 +247,8 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
   const payers = useAdminPayers();
   const create = useCreateFacilityBooking();
   const spaces = useMemo(
-    () => (facilities.data?.facilities ?? []).map((f) => ({
+    () =>
+      (facilities.data?.facilities ?? []).map((f) => ({
         id: f.resource.id,
         // "25m Pool · Lane 1" exists at two branches — name the branch below the venue level.
         label: f.depth >= 2 ? `${f.label} — ${f.branchName}` : f.label,

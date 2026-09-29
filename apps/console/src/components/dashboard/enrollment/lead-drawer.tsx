@@ -565,7 +565,10 @@ function LeadCreate() {
             const lead = await create.mutateAsync(d);
             if (sessionId) {
               try {
-                await book.mutateAsync({ leadId: lead.id as LeadId, sessionId: sessionId as Id<"event"> });
+                await book.mutateAsync({
+                  leadId: lead.id as LeadId,
+                  sessionId: sessionId as Id<"event">,
+                });
               } catch (err) {
                 // The lead exists; say why the booking failed and let them rebook from its drawer.
                 setErrors({ "": `Lead added, but the trial wasn't booked: ${errorMessage(err)}` });
@@ -677,7 +680,10 @@ function LeadCreate() {
               required: withTrial,
               options: (sessions.data ?? [])
                 .filter((x) => !x.blocker && (!v.sportKey || x.sportKey === v.sportKey))
-                .map((x) => ({ id: x.id, label: `${x.title} · ${formatDateTime(x.startsAt)} (${x.capacity - x.booked} left)` })),
+                .map((x) => ({
+                  id: x.id,
+                  label: `${x.title} · ${formatDateTime(x.startsAt)} (${x.capacity - x.booked} left)`,
+                })),
             }}
             value={sessionId || null}
             onChange={(x) => setSessionId(typeof x === "string" ? x : "")}

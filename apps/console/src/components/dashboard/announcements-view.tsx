@@ -1,4 +1,3 @@
-
 import { useAnnouncements } from "@academorix/api/react";
 import { Pin } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
@@ -16,7 +15,10 @@ export function AnnouncementsView() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHeader description="What families and coaches see in the app" title="Announcements" />
-        <Button isDisabled={canSend.data?.can === false} onPress={() => navigate("/announcements/new")}>
+        <Button
+          isDisabled={canSend.data?.can === false}
+          onPress={() => navigate("/announcements/new")}
+        >
           Send announcement
         </Button>
       </div>

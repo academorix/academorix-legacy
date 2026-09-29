@@ -13,7 +13,7 @@ import {
 } from "@academorix/api/react";
 import { formatMoney, type CreditSource, type Id } from "@academorix/domain";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { Chip, Tabs, toast, Tooltip } from "@heroui/react";
+import { Chip, toast, Tooltip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -30,6 +30,7 @@ import {
   NoAccess,
   useCommerceCan,
 } from "./kit";
+import { PageTabs } from "../layout";
 
 /*
  * /wallets — family wallet balances (derived from the double-entry ledger) and every
@@ -226,25 +227,16 @@ export function WalletsView() {
         status="live"
         title="Wallets"
       />
-      <Tabs
-        selectedKey={tab}
-        onSelectionChange={(k) =>
-          setParams(k === "activity" ? { tab: "activity" } : {}, { replace: true })
-        }
+      <PageTabs
+        ariaLabel="Wallet views"
+        value={tab}
+        onChange={(k) => setParams(k === "activity" ? { tab: "activity" } : {}, { replace: true })}
+        tabs={[
+          { id: "balances", label: "Balances" },
+          { id: "activity", label: "Activity" },
+        ]}
       >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Wallet views">
-            <Tabs.Tab id="balances">
-              Balances
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="activity">
-              Activity
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-        <Tabs.Panel className="pt-4" id="balances">
+        <PageTabs.Panel className="pt-4" id="balances">
           <ResourceTable
             ariaLabel="Wallet balances"
             columns={BALANCE_COLUMNS}
@@ -285,8 +277,8 @@ export function WalletsView() {
             searchPlaceholder="Payer name or email"
             selectable={false}
           />
-        </Tabs.Panel>
-        <Tabs.Panel className="pt-4" id="activity">
+        </PageTabs.Panel>
+        <PageTabs.Panel className="pt-4" id="activity">
           <ResourceTable
             ariaLabel="Wallet activity"
             columns={ACTIVITY_COLUMNS}
@@ -320,8 +312,8 @@ export function WalletsView() {
             searchPlaceholder="Payer, reason or movement"
             selectable={false}
           />
-        </Tabs.Panel>
-      </Tabs>
+        </PageTabs.Panel>
+      </PageTabs>
     </div>
   );
 }

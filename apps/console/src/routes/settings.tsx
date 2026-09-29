@@ -33,7 +33,10 @@ function RestoreWording({ row, idempotencyKey }: { row: AdminSportRow; idempoten
             id: row.sportKey,
             values: { terminology: {} },
             meta: { idempotencyKey: `${idempotencyKey}:restore` },
-            successNotification: () => ({ type: "success", message: `${row.name} uses the registry wording again` }),
+            successNotification: () => ({
+              type: "success",
+              message: `${row.name} uses the registry wording again`,
+            }),
           })
           .then(() => overlay.handleSuccess())
           .catch(() => undefined);
@@ -61,7 +64,8 @@ export function SportTermsRoute() {
         tier: "drawer",
         module: "M1",
         title: row ? `Relabel ${row.name}` : "Relabel sport",
-        description: "Leave a field empty to keep the registry wording. Labels change what people read, never how the sport behaves.",
+        description:
+          "Leave a field empty to keep the registry wording. Labels change what people read, never how the sport behaves.",
         submitLabel: "Save terminology",
         review: false,
         initialValues: (r) =>
@@ -76,7 +80,8 @@ export function SportTermsRoute() {
                 label: TERM_LABEL[k],
                 kind: "text" as const,
                 placeholder: r.defaults[k],
-                validate: (v) => (typeof v === "string" && v.trim().length > 32 ? "32 characters at most." : null),
+                validate: (v) =>
+                  typeof v === "string" && v.trim().length > 32 ? "32 characters at most." : null,
               })),
             render: ({ data }) => <RestoreWording idempotencyKey={idempotencyKey} row={data} />,
           },
@@ -100,7 +105,10 @@ export function SportTermsRoute() {
           id: row!.sportKey,
           values: { terminology },
           meta: { idempotencyKey },
-          successNotification: () => ({ type: "success", message: `${row!.name} terminology saved` }),
+          successNotification: () => ({
+            type: "success",
+            message: `${row!.name} terminology saved`,
+          }),
           errorNotification: false,
         });
       }}

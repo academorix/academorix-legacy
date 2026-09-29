@@ -11,8 +11,8 @@ test.describe("safeguarding — the DSL rota only", () => {
     await openConsole(page, "/health/safeguarding");
     await expect(page.getByRole("heading", { name: "Safeguarding", level: 1 })).toBeVisible();
     await expect(page.getByText(/Designated Safeguarding Lead rota: Reem Aziz/)).toBeVisible();
-    await expect(page.getByRole("tab", { name: /^Queue/ })).toHaveAttribute(
-      "aria-selected",
+    await expect(page.getByRole("radio", { name: /^Queue/ })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     const grid = page.getByRole("grid", { name: /Open cases/ });

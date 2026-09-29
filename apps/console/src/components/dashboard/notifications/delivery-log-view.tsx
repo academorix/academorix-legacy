@@ -12,9 +12,22 @@ import { ArrowRotateRight } from "@gravity-ui/icons";
 import { useCan } from "@refinedev/core";
 import { useMemo, useState } from "react";
 
-import { ResourcePageHeader, ResourceTable, runWithToast, useResource, type ResourceColumn } from "../crud";
+import {
+  ResourcePageHeader,
+  ResourceTable,
+  runWithToast,
+  useResource,
+  type ResourceColumn,
+} from "../crud";
 import { ALL } from "../filters";
-import { categoryLabel, channelLabel, DeliveryStatusChip, deliveryStatusLabel, formatStamp, relativeTime } from "./labels";
+import {
+  categoryLabel,
+  channelLabel,
+  DeliveryStatusChip,
+  deliveryStatusLabel,
+  formatStamp,
+  relativeTime,
+} from "./labels";
 
 /**
  * /notifications/log — every delivery per message and channel (queued / sent / delivered /
@@ -57,8 +70,20 @@ export function DeliveryLogView() {
         ),
         sortable: true,
       },
-      { id: "recipient", header: "Recipient", value: (r) => r.recipientName, sortable: true, card: "subtitle" },
-      { id: "channel", header: "Channel", value: (r) => channelLabel(r.channel), sortable: true, card: "field" },
+      {
+        id: "recipient",
+        header: "Recipient",
+        value: (r) => r.recipientName,
+        sortable: true,
+        card: "subtitle",
+      },
+      {
+        id: "channel",
+        header: "Channel",
+        value: (r) => channelLabel(r.channel),
+        sortable: true,
+        card: "field",
+      },
       {
         id: "status",
         header: "Status",
@@ -72,19 +97,22 @@ export function DeliveryLogView() {
         header: "Attempts",
         align: "end",
         // Each attempt starts from `queued`; one still waiting (deferred, digest, retry) isn't an attempt yet.
-        value: (r) => r.attempts.filter((a, i) => a.status === "queued" && i < r.attempts.length - 1).length,
+        value: (r) =>
+          r.attempts.filter((a, i) => a.status === "queued" && i < r.attempts.length - 1).length,
       },
       {
         id: "error",
         header: "Last error",
         value: (r) => r.lastError ?? "",
-        cell: (r) => (r.lastError ? <span className="text-sm text-muted">{r.lastError}</span> : "—"),
+        cell: (r) =>
+          r.lastError ? <span className="text-sm text-muted">{r.lastError}</span> : "—",
       },
       {
         id: "next",
         header: "Next attempt",
         value: (r) => r.nextRetryAt ?? "",
-        cell: (r) => (r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{formatStamp(r.nextRetryAt)}</time> : "—"),
+        cell: (r) =>
+          r.nextRetryAt ? <time dateTime={r.nextRetryAt}>{formatStamp(r.nextRetryAt)}</time> : "—",
         defaultHidden: true,
       },
       {
@@ -129,7 +157,10 @@ export function DeliveryLogView() {
         ariaLabel="Delivery log"
         columns={columns}
         csvFilename="delivery-log"
-        empty={{ title: "Nothing sent yet", description: "Deliveries appear here as notifications go out." }}
+        empty={{
+          title: "Nothing sent yet",
+          description: "Deliveries appear here as notifications go out.",
+        }}
         filters={[
           {
             id: "status",
@@ -166,7 +197,8 @@ export function DeliveryLogView() {
             icon: <ArrowRotateRight aria-hidden className="size-4" />,
             // The server refuses bounced / delivered / exhausted rows with the reason.
             onAction: canRetry.data?.can
-              ? (r) => runWithToast(() => retry.mutateAsync({ deliveryId: r.id }), "Delivery re-queued")
+              ? (r) =>
+                  runWithToast(() => retry.mutateAsync({ deliveryId: r.id }), "Delivery re-queued")
               : undefined,
             availableIn: "M10",
           },

@@ -59,9 +59,7 @@ export async function lookupWorkspaces(email: string): Promise<WorkspaceLookup> 
   return {
     ...result,
     workspaces: result.workspaces.flatMap((w) =>
-      w.role
-        ? [{ ...w, role: w.role as Role, lastActiveAt: seen[w.slug] ?? w.lastActiveAt }]
-        : [],
+      w.role ? [{ ...w, role: w.role as Role, lastActiveAt: seen[w.slug] ?? w.lastActiveAt }] : [],
     ),
   };
 }

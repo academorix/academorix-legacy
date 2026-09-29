@@ -1,13 +1,14 @@
 import { newIdempotencyKey, type CalendarFeedCreated } from "@academorix/api";
 import type { FeedOwner } from "@academorix/domain";
 import { Copy, CopyCheck, Link as LinkIcon } from "@gravity-ui/icons";
-import { Button, Description, Label, ListBox, Select, toast } from "@heroui/react";
+import { Button, Description, toast } from "@heroui/react";
 import { useState } from "react";
 
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { describeError } from "../refine/http-error";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { useFeeds, useScheduleCommand } from "./data";
+import { EntityCombobox } from "../pickers";
 
 /*
  * "Subscribe to calendar": a one-way ICS feed per team (and per coach for staff).
@@ -155,34 +156,17 @@ export function SubscribeDrawer({
           </div>
         ) : (
           <div className="space-y-4">
-            <Select
-              className="w-full"
+            <EntityCombobox
+              clearable={false}
+              label="Calendar"
+              options={options.map((o) => ({
+                id: ownerKey(o.owner),
+                label: o.label,
+                description: o.feedId ? "Subscribed" : undefined,
+              }))}
               value={selected ? ownerKey(selected.owner) : null}
-              onChange={(k) => setChoice(k === null ? null : String(k))}
-            >
-              <Label>Calendar</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {options.map((o) => (
-                    <ListBox.Item
-                      key={ownerKey(o.owner)}
-                      id={ownerKey(o.owner)}
-                      textValue={o.label}
-                    >
-                      {o.label}
-                      {o.feedId ? (
-                        <span className="ms-2 text-xs text-muted">subscribed</span>
-                      ) : null}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
+              onChange={setChoice}
+            />
             {selected?.feedId ? (
               <Description>
                 You already have a link for this calendar. A new link replaces it — the old one

@@ -9,6 +9,10 @@ export type FormValuesShape = Record<string, unknown>;
 export interface FieldOption {
   id: string;
   label: string;
+  /** A muted second line in the picker. */
+  description?: string;
+  /** Section header the option sits under (web ComboBox). */
+  group?: string;
 }
 
 export type FieldKind =

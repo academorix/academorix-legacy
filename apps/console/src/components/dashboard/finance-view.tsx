@@ -1,4 +1,3 @@
-
 import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";

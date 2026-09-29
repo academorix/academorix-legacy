@@ -282,9 +282,9 @@ export function buildNewSessionFlow() {
             options: board.teams
               .filter((t) => !v.branchScopeId || t.branchScopeId === v.branchScopeId)
               .map((t) => ({
-              id: t.id,
-              label: `${t.name} · ${board.branches.find((b) => b.scopeId === t.branchScopeId)?.name ?? ""} · ${t.rosterSize} athletes`,
-            })),
+                id: t.id,
+                label: `${t.name} · ${board.branches.find((b) => b.scopeId === t.branchScopeId)?.name ?? ""} · ${t.rosterSize} athletes`,
+              })),
           },
         ],
       },
@@ -541,4 +541,3 @@ export function NewSessionRoute() {
     />
   );
 }
-

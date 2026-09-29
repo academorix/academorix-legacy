@@ -169,6 +169,9 @@ export function OverlaySheet({
 
   const onKeyDown = (e: KeyboardEvent) => {
     // A dirty layer isn't keyboard-dismissable; Esc asks instead.
+    // Esc inside an open picker (combobox list, menu) closes that picker, not the layer.
+    const t = e.target as HTMLElement | null;
+    if (e.key === "Escape" && t?.closest('[aria-expanded="true"]')) return;
     if (e.key === "Escape" && layer.isDirty) {
       e.preventDefault();
       e.stopPropagation();

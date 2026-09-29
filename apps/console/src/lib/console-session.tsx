@@ -115,8 +115,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return {
           ok: false,
           reason: "error",
-          message:
-            isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
+          message: isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
         };
       }
     },
@@ -161,7 +160,9 @@ function start(input: ConsoleSignIn): Promise<SignInOutcome> {
     case "magic_link": {
       const token = magicLinkOutbox.take(input.email);
       if (!token)
-        return Promise.reject(new IdentityError("link_expired", "That link has expired. Send a new one."));
+        return Promise.reject(
+          new IdentityError("link_expired", "That link has expired. Send a new one."),
+        );
       return identity.verifyMagicLink({ token });
     }
   }

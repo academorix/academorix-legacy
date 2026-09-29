@@ -32,7 +32,12 @@ export function ResourceDetail({
   actions?: ReactNode;
 }) {
   return (
-    <OverlaySheet ariaLabel={title} isOpen={isOpen} size="lg" onOpenChange={(o) => !o && onOpenChange(false)}>
+    <OverlaySheet
+      ariaLabel={title}
+      isOpen={isOpen}
+      size="lg"
+      onOpenChange={(o) => !o && onOpenChange(false)}
+    >
       <ResourceDrawer
         cancelLabel="Close"
         footerEnd={actions}

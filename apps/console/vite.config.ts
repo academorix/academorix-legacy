@@ -99,9 +99,9 @@ export default defineConfig({
           // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
           if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg)) return "ui-kit";
           // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
-          if (/^react-aria-components\//.test(pkg)) return "aria-components";
+          if (pkg.startsWith("react-aria-components/")) return "aria-components";
           if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
-          if (/^@internationalized\//.test(pkg)) return "intl";
+          if (pkg.startsWith("@internationalized/")) return "intl";
           if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg)) return "refine";
           if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
           return undefined;

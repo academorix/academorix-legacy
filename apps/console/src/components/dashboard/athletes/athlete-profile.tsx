@@ -57,6 +57,7 @@ import { EnrollmentsTab } from "./profile-enrollments";
 import { TabHeader } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
 import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./status-dialog";
+import { useUrlView } from "../layout";
 
 /*
  * /athletes/:id — the athlete profile, a RouteDrawer (xl; a bottom sheet below 900px).
@@ -67,17 +68,19 @@ import { STATUS_ACTION_LABEL, STATUS_ACTION_PAST, StatusActionDialog } from "./s
  * Child route: `transfer` (the stepped transfer flow) nests over this drawer.
  */
 
-type TabId =
-  | "overview"
-  | "guardians"
-  | "documents"
-  | "consents"
-  | "enrollments"
-  | "card"
-  | "footbar"
-  | "timeline"
-  | "billing"
-  | "history";
+const TAB_IDS = [
+  "overview",
+  "guardians",
+  "documents",
+  "consents",
+  "enrollments",
+  "card",
+  "footbar",
+  "timeline",
+  "billing",
+  "history",
+] as const;
+type TabId = (typeof TAB_IDS)[number];
 
 export function AthleteProfileRoute() {
   const { id } = useParams();
@@ -92,7 +95,8 @@ export function AthleteProfileRoute() {
 
 function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
-  const [tab, setTab] = useState<TabId>("overview");
+  // Record sections → Tabs, URL-synced (?tab=card) like PageTabs, so a link opens a section.
+  const [tab, setTab] = useUrlView<TabId>("tab", TAB_IDS, "overview");
   const [statusAction, setStatusAction] = useState<AthleteStatusAction | null>(null);
   const setStatus = useSetAthleteStatus();
 
@@ -513,7 +517,11 @@ const TIMELINE_ICON: Readonly<Record<TimelineKind, typeof Star>> = {
 function CardTab({ detail: d }: { detail: AdminAthleteDetail }) {
   const active = d.enrollments.filter((e) => e.endedOn === null);
   if (!active.length)
-    return <p className="type-small py-6 text-center text-muted">No active enrollment — the card follows a team placement.</p>;
+    return (
+      <p className="type-small py-6 text-center text-muted">
+        No active enrollment — the card follows a team placement.
+      </p>
+    );
   return (
     <div className="space-y-6">
       {active.map((e) => (
@@ -532,7 +540,9 @@ function EnrollmentCard({
   enrollment: AdminAthleteDetail["enrollments"][number];
 }) {
   const suggested = useFootbarSuggestedValues(d.athlete.id, e);
-  return <AthleteCardPanel canAssess={d.can.assess} detail={d} enrollment={e} suggested={suggested} />;
+  return (
+    <AthleteCardPanel canAssess={d.can.assess} detail={d} enrollment={e} suggested={suggested} />
+  );
 }
 
 function TimelineTab({ detail: d }: { detail: AdminAthleteDetail }) {

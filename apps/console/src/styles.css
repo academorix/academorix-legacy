@@ -5,7 +5,6 @@
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
 
-
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
 @source "../../../packages/tenancy/src/web";
@@ -113,4 +112,42 @@ body {
 }
 @utility type-caption {
   font: var(--caption);
+}
+
+/* ⌘K on a phone: the palette is full-screen (the header's search icon opens it). */
+@media (max-width: 639px) {
+  [data-slot="command-container"] {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+  [data-slot="command-dialog"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    border-radius: 0 !important;
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+/* Charts (Recharts/HeroUI Pro) never force the page wider than the viewport. */
+.recharts-responsive-container,
+.recharts-wrapper {
+  max-width: 100%;
+}
+
+/* No page-level horizontal scroll: flex/grid children of cards and the page frame may shrink
+   below their content (wide tables scroll inside their own overflow-x-auto wrapper). */
+[data-slot="card"] > *,
+[data-slot="card-content"] > *,
+[data-shell-chrome] > *,
+[data-shell-chrome] > * > * {
+  min-width: 0;
+}
+
+/* Visually-hidden text (sr-only) and hidden inputs are absolutely positioned; without a
+   positioned scroll container they escape it and widen the page. */
+.overflow-x-auto,
+.overflow-auto {
+  position: relative;
 }

@@ -267,7 +267,7 @@ export function useSettingsDraft(key: string | null, defaults: SettingsValues) {
 
   const defaultsKey = JSON.stringify(defaults);
   const baseline = useMemo<SettingsValues>(
-    () => ({ ...(JSON.parse(defaultsKey) as SettingsValues), ...(result?.values ?? {}) }),
+    () => ({ ...(JSON.parse(defaultsKey) as SettingsValues), ...result?.values }),
     [defaultsKey, result],
   );
   const values = useMemo(() => ({ ...baseline, ...draft }), [baseline, draft]);

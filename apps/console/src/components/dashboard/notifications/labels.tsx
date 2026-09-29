@@ -1,12 +1,26 @@
 import type { DeliveryStatus, NotificationCategory, NotificationChannel } from "@academorix/domain";
 import { CATEGORY_INFO, CHANNEL_INFO } from "@academorix/domain";
-import { CircleCheck, CircleExclamation, CircleInfo, Clock, PaperPlane, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  CircleCheck,
+  CircleExclamation,
+  CircleInfo,
+  Clock,
+  PaperPlane,
+  TriangleExclamation,
+} from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 
 export const categoryLabel = (c: NotificationCategory) => CATEGORY_INFO[c].label;
 export const channelLabel = (c: NotificationChannel) => CHANNEL_INFO[c].label;
 
-const STATUS: Record<DeliveryStatus, { tone: "default" | "accent" | "success" | "warning" | "danger"; icon: typeof CircleInfo; label: string }> = {
+const STATUS: Record<
+  DeliveryStatus,
+  {
+    tone: "default" | "accent" | "success" | "warning" | "danger";
+    icon: typeof CircleInfo;
+    label: string;
+  }
+> = {
   queued: { tone: "default", icon: Clock, label: "Queued" },
   sent: { tone: "accent", icon: PaperPlane, label: "Sent" },
   delivered: { tone: "success", icon: CircleCheck, label: "Delivered" },

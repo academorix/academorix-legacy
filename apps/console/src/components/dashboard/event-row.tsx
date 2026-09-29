@@ -1,4 +1,3 @@
-
 import type { EventSummary } from "@academorix/api";
 import { useTenantContext } from "@academorix/api/react";
 import { MapPin } from "@gravity-ui/icons";
@@ -23,7 +22,9 @@ export function EventRow({ item, compact = false }: { item: EventSummary; compac
       )}
       <div className="min-w-0 flex-1">
         {compact ? (
-          <p className="type-data text-xs text-muted">{formatTimeRange(event.startsAt, event.endsAt)}</p>
+          <p className="type-data text-xs text-muted">
+            {formatTimeRange(event.startsAt, event.endsAt)}
+          </p>
         ) : null}
         <p className={cancelled ? "font-semibold text-muted line-through" : "font-semibold"}>
           {event.title}

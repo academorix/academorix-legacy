@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronRight } from "@gravity-ui/icons";
-import { Label, ListBox, SearchField, Select } from "@heroui/react";
+import { SearchField } from "@heroui/react";
 import { useCan } from "@refinedev/core";
 import { clsx } from "clsx";
 import { Suspense, useMemo, useState } from "react";
@@ -13,6 +13,7 @@ import { initialsOf } from "../labels";
 import { InitialsAvatar, RowsSkeleton } from "../ui";
 import { SETTINGS_ITEMS, type SettingsItem } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
+import { EnumCombobox } from "../pickers";
 
 /*
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
@@ -43,7 +44,11 @@ function lastRoute(): string {
 }
 
 /** Matches translated and English label/description + keywords. */
-const matches = (i: SettingsItem, q: string, label: (kind: "settings.item", id: string, fallback: string) => string) =>
+const matches = (
+  i: SettingsItem,
+  q: string,
+  label: (kind: "settings.item", id: string, fallback: string) => string,
+) =>
   !q ||
   [
     label("settings.item", i.id, i.label),
@@ -70,7 +75,9 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
         onClick={onNavigate}
       >
         <Icon aria-hidden className="size-4 shrink-0 text-muted" />
-        <span className="min-w-0 flex-1 truncate">{label("settings.item", item.id, item.label)}</span>
+        <span className="min-w-0 flex-1 truncate">
+          {label("settings.item", item.id, item.label)}
+        </span>
       </NavLink>
     </li>
   );
@@ -197,30 +204,17 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
             </div>
           ) : null}
           {scopes.length > 1 ? (
-            <Select
-              aria-label={t("console.settings.scopePicker")}
-              className="w-full"
-              selectedKey={scope?.id ?? null}
-              onSelectionChange={(k) => k !== null && setScope(String(k))}
-            >
-              <Label className="sr-only">{t("console.settings.scopePicker")}</Label>
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox>
-                  {scopes.map((s) => (
-                    <ListBox.Item key={s.id} id={s.id} textValue={s.name}>
-                      <span className={s.kind === "branch" ? "ps-4" : "font-semibold"}>
-                        {s.name}
-                      </span>
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
+            <EnumCombobox
+              hideLabel
+              label={t("console.settings.scopePicker")}
+              options={scopes.map((s) => ({
+                id: s.id,
+                label: s.name,
+                group: s.kind === "branch" ? "Branches" : "Academy",
+              }))}
+              value={scope?.id ?? null}
+              onChange={(k) => k !== null && setScope(k)}
+            />
           ) : null}
         </div>
         <List className={variant === "sidebar" ? "space-y-0.5" : undefined}>
@@ -288,7 +282,9 @@ export function SettingsLayout() {
             <SettingsNav variant="sidebar" />
           </aside>
           <div className="min-w-0 flex-1">
-            <Suspense fallback={<ContentSkeleton />}>{atIndex ? <FirstItemRedirect /> : <Outlet />}</Suspense>
+            <Suspense fallback={<ContentSkeleton />}>
+              {atIndex ? <FirstItemRedirect /> : <Outlet />}
+            </Suspense>
           </div>
         </div>
       ) : atIndex ? (
@@ -324,4 +320,3 @@ export function useScopeKey(page: string, level: "tenant" | "scope"): string | n
     [level, page, scope],
   );
 }
-

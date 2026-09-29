@@ -208,7 +208,8 @@ export function ResourceView({
   const slots = ((endHour - startHour) * 60) / slotMinutes;
   const midnight = toWall(from, tz);
   const topOf = (iso: string) =>
-    ((toWall(iso, tz).toDate("UTC").getTime() - midnight.toDate("UTC").getTime()) / 60_000 - startHour * 60) *
+    ((toWall(iso, tz).toDate("UTC").getTime() - midnight.toDate("UTC").getTime()) / 60_000 -
+      startHour * 60) *
     pxPerMin;
   const busyFor = (lane: Lane) =>
     showBusy && lane.kind === "coach"
@@ -250,9 +251,7 @@ export function ResourceView({
                 style={{ height: slotPx * (60 / slotMinutes) }}
               >
                 {i > 0 ? (
-                  <span>
-                    {formatClock(fromWall(midnight.set({ hour: h, minute: 0 }), tz), tz)}
-                  </span>
+                  <span>{formatClock(fromWall(midnight.set({ hour: h, minute: 0 }), tz), tz)}</span>
                 ) : null}
               </div>
             ))}

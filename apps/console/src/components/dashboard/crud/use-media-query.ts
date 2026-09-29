@@ -1,4 +1,3 @@
-
 import { useSyncExternalStore } from "react";
 
 /** Live `matchMedia` result; `false` during SSR. */

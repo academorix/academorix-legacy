@@ -1,7 +1,7 @@
 import type { TeamLoadReport } from "@academorix/api";
 import { useAdminTeams, useTeamLoad } from "@academorix/api/react";
 import { WEARABLE_PROVIDERS, type Id } from "@academorix/domain";
-import { Label, ListBox, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
+
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
@@ -10,6 +10,8 @@ import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
 import { WeeklyMiniBars } from "./charts";
 import { ConnectionChip } from "./chips";
 import { formatDistance, formatSpeed } from "./units";
+import { EntityCombobox } from "../pickers";
+import { ViewSegment } from "../layout";
 
 /*
  * /development/team-load — Footbar load per player for one team over 4 / 6 / 8 weeks.
@@ -45,51 +47,27 @@ export function TeamLoadView() {
         title="Team load"
       />
       <div className="flex flex-wrap items-end gap-4">
-        <Select
+        <EntityCombobox
           className="w-full sm:w-64"
+          clearable={false}
           isDisabled={!options.length}
+          isLoading={teams.isPending}
+          label="Team"
+          options={options.map((o) => ({ id: o.id, label: o.label, group: o.branch }))}
           placeholder={teams.isPending ? "Loading teams…" : "Pick a team"}
           value={teamId}
           onChange={(k) => setTeamId((k as Id<"team"> | null) ?? null)}
-        >
-          <Label>Team</Label>
-          <Select.Trigger>
-            <Select.Value />
-            <Select.Indicator />
-          </Select.Trigger>
-          <Select.Popover>
-            <ListBox>
-              {options.map((o) => (
-                <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-                  {o.label}
-                  <span className="type-small ms-1 text-muted">· {o.branch}</span>
-                  <ListBox.ItemIndicator />
-                </ListBox.Item>
-              ))}
-            </ListBox>
-          </Select.Popover>
-        </Select>
+        />
         <div className="flex flex-col gap-1">
           <span className="type-label text-muted" id="team-load-weeks">
             Weeks
           </span>
-          <ToggleButtonGroup
-            disallowEmptySelection
-            aria-labelledby="team-load-weeks"
-            selectedKeys={new Set([String(weeks)])}
-            selectionMode="single"
-            size="sm"
-            onSelectionChange={(keys) => {
-              const k = [...keys][0];
-              if (k !== undefined) setWeeks(Number(k));
-            }}
-          >
-            {WEEK_OPTIONS.map((w) => (
-              <ToggleButton key={w} className="tabular-nums" id={String(w)}>
-                {w}
-              </ToggleButton>
-            ))}
-          </ToggleButtonGroup>
+          <ViewSegment
+            ariaLabel="Weeks"
+            options={WEEK_OPTIONS.map((w) => ({ id: String(w), label: w }))}
+            value={String(weeks)}
+            onChange={(k) => setWeeks(Number(k))}
+          />
         </div>
       </div>
 

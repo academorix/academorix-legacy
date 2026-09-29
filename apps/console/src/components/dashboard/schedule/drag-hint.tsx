@@ -11,7 +11,12 @@ export interface Hint {
 
 export function DragHint({ hint }: { hint: Hint | null }) {
   if (!hint || typeof document === "undefined") return null;
-  const Icon = hint.severity === "block" ? CircleExclamation : hint.severity === "warn" ? TriangleExclamation : CircleCheck;
+  const Icon =
+    hint.severity === "block"
+      ? CircleExclamation
+      : hint.severity === "warn"
+        ? TriangleExclamation
+        : CircleCheck;
   return createPortal(
     <div
       aria-live="polite"
@@ -32,7 +37,13 @@ export function DragHint({ hint }: { hint: Hint | null }) {
     >
       <Icon aria-hidden className="mt-px size-3.5 shrink-0" />
       <span>
-        <span className="sr-only">{hint.severity === "block" ? "Can't drop here: " : hint.severity === "warn" ? "Warning: " : ""}</span>
+        <span className="sr-only">
+          {hint.severity === "block"
+            ? "Can't drop here: "
+            : hint.severity === "warn"
+              ? "Warning: "
+              : ""}
+        </span>
         {hint.text}
       </span>
     </div>,

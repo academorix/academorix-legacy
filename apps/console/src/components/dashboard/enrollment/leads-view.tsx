@@ -79,7 +79,10 @@ export function LeadsView() {
     const name = params.get("name")?.trim();
     if (name) next.set("name", name);
     if (wantsTrial) next.set("trial", "1");
-    void navigate({ pathname: "new", search: next.toString() ? `?${next}` : "" }, { replace: true });
+    void navigate(
+      { pathname: "new", search: next.toString() ? `?${next}` : "" },
+      { replace: true },
+    );
   }, [params, navigate, onBoard]);
   const move = useMoveLead();
   const [text, setText] = useState("");
@@ -488,10 +491,10 @@ function MessageLeads({
             <Bound
               field={{
                 name: "purpose",
-                description: purpose === "marketing"
-                  ? "Offers, camps and news — only leads who gave marketing consent receive it."
-                  : "A reply to what they asked about (trial times, how to register)."
-              ,
+                description:
+                  purpose === "marketing"
+                    ? "Offers, camps and news — only leads who gave marketing consent receive it."
+                    : "A reply to what they asked about (trial times, how to register).",
                 label: "Kind of message",
                 kind: "select",
                 options: [

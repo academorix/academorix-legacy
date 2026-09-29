@@ -112,10 +112,16 @@ const COLUMNS: readonly ResourceColumn<OfferView>[] = [
 ];
 
 /** Row actions apply to every row; the server's `can` decides per offer. */
-function onlyOpen(o: OfferView, allowed: boolean, run: () => void | Promise<unknown>): void | Promise<unknown> {
+function onlyOpen(
+  o: OfferView,
+  allowed: boolean,
+  run: () => void | Promise<unknown>,
+): void | Promise<unknown> {
   if (allowed) return run();
   toast.danger(
-    o.state === "sent" ? "Your role can't change offers." : `This offer is ${OFFER_STATUS_LABELS[o.state].toLowerCase()}.`,
+    o.state === "sent"
+      ? "Your role can't change offers."
+      : `This offer is ${OFFER_STATUS_LABELS[o.state].toLowerCase()}.`,
   );
 }
 
@@ -136,7 +142,12 @@ export function OffersView() {
       onAction: (o) =>
         onlyOpen(o, o.can.respondOnBehalf, () =>
           runWithToast(
-            () => respond.mutateAsync({ offerId: o.id as OfferId, accept: true, reason: "Accepted by phone" }),
+            () =>
+              respond.mutateAsync({
+                offerId: o.id as OfferId,
+                accept: true,
+                reason: "Accepted by phone",
+              }),
             `${o.childName} placed on ${o.teamName} — first invoice issued`,
           ),
         ),

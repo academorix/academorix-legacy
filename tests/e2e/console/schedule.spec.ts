@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/fixtures";
 import { pinClock } from "../support/clock";
-import { choose, setChecked, toast } from "../support/ui";
+import { choose, pickMany, setChecked, toast } from "../support/ui";
 
 /*
  * Schedule (HeroUI Pro Agenda). Session bodies carry `data-session-id` and the grid exposes
@@ -44,9 +44,11 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("textbox", { name: /Title/ }).fill("E2E extra session");
     await flow.getByRole("button", { name: "Continue" }).click();
-    await setChecked(flow.getByRole("checkbox", { name: "Sports hall · holds 40" }));
+    await pickMany(page, flow.getByRole("combobox", { name: /^Venue \/ resource/ }), [
+      "Sports hall · holds 40",
+    ]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await setChecked(flow.getByRole("checkbox", { name: "Daniel Costa" }));
+    await pickMany(page, flow.getByRole("combobox", { name: /^Coaches/ }), ["Daniel Costa"]);
     await flow.getByRole("button", { name: "Continue" }).click();
     await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
     await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");
@@ -114,8 +116,9 @@ test.describe("schedule (owner)", () => {
 
   test("map view lists sessions per venue", async ({ page }) => {
     await openConsole(page, "/schedule");
-    await page.getByRole("tab", { name: "Map" }).click();
-    await expect(page.getByRole("tab", { name: "Map" })).toHaveAttribute("aria-selected", "true");
+    // View switches are ViewSegment (a single-selection toggle group → radios).
+    await page.getByRole("radio", { name: "Map" }).click();
+    await expect(page.getByRole("radio", { name: "Map" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByRole("region", { name: "Map" })).toBeVisible();
     await expect(
       page.getByRole("img", { name: /Downtown Sports Park, \d+ sessions/ }),

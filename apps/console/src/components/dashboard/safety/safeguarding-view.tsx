@@ -14,7 +14,7 @@ import {
   type SafeguardingStatus,
 } from "@academorix/domain";
 import { Clock, PersonPlus, TriangleExclamation } from "@gravity-ui/icons";
-import { Button, Card, Tabs, toast } from "@heroui/react";
+import { Button, Card, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
@@ -39,6 +39,7 @@ import {
   formatWhen,
   isDenied,
 } from "./kit";
+import { ViewSegment } from "../layout";
 
 /*
  * Safeguarding (DSL workspace):
@@ -225,30 +226,44 @@ export function SafeguardingView() {
             />
             <StatTile label="High or immediate risk" value={q.data ? urgent : "—"} />
           </div>
-          <Tabs selectedKey={tab} onSelectionChange={(k) => setTab(String(k) as typeof tab)}>
-            <Tabs.ListContainer>
-              <Tabs.List aria-label="Safeguarding cases" className="w-max">
-                <Tabs.Tab id="queue">
-                  Queue
-                  <span className="ms-1 tabular-nums text-muted">{q.data?.queue.length ?? ""}</span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-                <Tabs.Tab id="closed">
-                  Closed
-                  <span className="ms-1 tabular-nums text-muted">
-                    {q.data?.closed.length ?? ""}
-                  </span>
-                  <Tabs.Indicator />
-                </Tabs.Tab>
-              </Tabs.List>
-            </Tabs.ListContainer>
-            <Tabs.Panel className="pt-4" id="queue">
+          <ViewSegment
+            ariaLabel="Safeguarding cases"
+            options={[
+              {
+                id: "queue",
+                label: (
+                  <>
+                    Queue{" "}
+                    <span className="ms-1 tabular-nums text-muted">
+                      {q.data?.queue.length ?? ""}
+                    </span>
+                  </>
+                ),
+                textValue: `Queue ${q.data?.queue.length ?? ""}`,
+              },
+              {
+                id: "closed",
+                label: (
+                  <>
+                    Closed{" "}
+                    <span className="ms-1 tabular-nums text-muted">
+                      {q.data?.closed.length ?? ""}
+                    </span>
+                  </>
+                ),
+                textValue: `Closed ${q.data?.closed.length ?? ""}`,
+              },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+          <div className="pt-4">
+            {tab === "queue" ? (
               <CasesTable label="Open cases" query={q} rows={queue} />
-            </Tabs.Panel>
-            <Tabs.Panel className="pt-4" id="closed">
+            ) : (
               <CasesTable label="Closed cases" query={q} rows={q.data?.closed ?? []} />
-            </Tabs.Panel>
-          </Tabs>
+            )}
+          </div>
         </>
       )}
     </div>

@@ -262,7 +262,10 @@ const credentialFlow = defineCreateFlow<CredentialValues, CredentialFlowData>({
           name: "staffId",
           label: "Staff member",
           required: true,
-          options: d.board.rows.map((r) => ({ id: r.staffId, label: `${r.name} · ${STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}` })),
+          options: d.board.rows.map((r) => ({
+            id: r.staffId,
+            label: `${r.name} · ${STAFF_TITLE[r.title as keyof typeof STAFF_TITLE] ?? r.title}`,
+          })),
         },
         {
           kind: "select",

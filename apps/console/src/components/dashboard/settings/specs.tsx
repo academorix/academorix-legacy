@@ -421,7 +421,12 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
           { id: "xero", label: "Xero", value: () => "Not connected" },
           { id: "google", label: "Google Calendar", value: () => "Not connected" },
           { id: "stripe", label: "Stripe", value: () => "See Payments", to: "/settings/payments" },
-          { id: "footbar", label: "Footbar", value: () => "Academy fleet", to: "/settings/integrations/footbar" },
+          {
+            id: "footbar",
+            label: "Footbar",
+            value: () => "Academy fleet",
+            to: "/settings/integrations/footbar",
+          },
         ],
       },
       {

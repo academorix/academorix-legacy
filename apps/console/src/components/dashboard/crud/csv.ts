@@ -6,9 +6,7 @@ const escape = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"`
 export function toCsv<T>(columns: readonly ResourceColumn<T>[], rows: readonly T[]): string {
   const cols = columns.filter((c) => c.csv !== false && c.value);
   const head = cols.map((c) => escape(c.header)).join(",");
-  const body = rows.map((r) =>
-    cols.map((c) => escape(String(c.value?.(r) ?? ""))).join(","),
-  );
+  const body = rows.map((r) => cols.map((c) => escape(String(c.value?.(r) ?? ""))).join(","));
   return [head, ...body].join("\r\n");
 }
 

@@ -1,116 +1,204 @@
 import {
+  useActOnNotification,
+  useApi,
   useMarkNotifications,
   useNotificationCounts,
-  useNotifications,
 } from "@academorix/api/react";
-import type { Notification } from "@academorix/domain";
+import type { InlineAction, Notification } from "@academorix/domain";
 import { Bell, Gear, Lock } from "@gravity-ui/icons";
-import { Button, Popover, Tabs } from "@heroui/react";
+import { Button, Spinner, toast } from "@heroui/react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
+import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { ViewSegment } from "../layout/view-segment";
 import { categoryLabel, relativeTime } from "./labels";
 
 /**
- * Top-bar bell: unread badge, and a popover inbox (Unread / All) for the signed-in staff
- * member. A row opens its deep link and marks it read.
+ * Top-bar bell: unread badge, and the inbox in a floating drawer (the console's overlay
+ * system: 8px inset, rounded, `md` width on the right ≥ 900px; a bottom sheet below).
+ * Unread / All (ViewSegment), mark all read, inline actions (Going / Can't go / Pay /
+ * Acknowledge — Pay navigates, never charges), infinite scroll, and links to the delivery
+ * log and notification settings. A row opens its deep link and marks it read.
  */
 export function NotificationBell() {
   const counts = useNotificationCounts();
   const [open, setOpen] = useState(false);
   const unread = counts.data?.unread ?? 0;
   return (
-    <Popover isOpen={open} onOpenChange={setOpen}>
-      {/* The Button is the trigger itself: Popover.Trigger would wrap it in a second
-          role="button" element (nested interactive controls, axe `nested-interactive`). */}
+    <>
+      {/* One control: the Button opens the sheet itself (no wrapping trigger element, so no
+          nested interactive controls — axe `nested-interactive`). */}
       <Button
         isIconOnly
+        aria-expanded={open}
+        aria-haspopup="dialog"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        className="relative"
+        className="relative size-11 sm:size-9"
         size="sm"
         variant="ghost"
+        onPress={() => setOpen(true)}
       >
         <Bell aria-hidden className="size-4" />
         {unread > 0 ? (
           <span
             aria-hidden
-            className="absolute -end-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-danger-foreground ring-2 ring-background"
+            className="absolute end-0.5 top-0.5 grid min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4 font-semibold text-danger-foreground ring-2 ring-background sm:-end-0.5 sm:-top-0.5"
           >
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}
       </Button>
-      <Popover.Content className="w-[min(92vw,380px)] p-0" placement="bottom end">
-        <Popover.Dialog aria-label="Notifications" className="p-0">
-          {open ? <Inbox onClose={() => setOpen(false)} /> : null}
-        </Popover.Dialog>
-      </Popover.Content>
-    </Popover>
+      <OverlaySheet ariaLabel="Notifications" isOpen={open} size="md" onOpenChange={setOpen}>
+        {open ? <Inbox onClose={() => setOpen(false)} /> : null}
+      </OverlaySheet>
+    </>
   );
 }
 
+type Folder = "unread" | "all";
+const PAGE = 15;
+
 function Inbox({ onClose }: { onClose: () => void }) {
-  const [tab, setTab] = useState<"unread" | "all">("unread");
-  const q = useNotifications({ folder: tab, limit: 12 });
+  const api = useApi();
+  const [folder, setFolder] = useState<Folder>("unread");
+  const q = useInfiniteQuery({
+    queryKey: ["notifications", "inbox", "infinite", folder],
+    queryFn: ({ pageParam }) =>
+      api.notifications({ folder, limit: PAGE, cursor: pageParam ?? undefined }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+  });
   const mark = useMarkNotifications();
+  const act = useActOnNotification();
   const navigate = useNavigate();
-  const items = q.data?.items ?? [];
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const counts = q.data?.pages[0]?.counts;
+
+  // Infinite scroll: load the next page when the sentinel scrolls into view.
+  const sentinel = useRef<HTMLLIElement>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = q;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasNextPage) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting) && !isFetchingNextPage) void fetchNextPage();
+      },
+      { rootMargin: "120px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, items.length]);
+
+  const go = (to: string) => {
+    onClose();
+    void navigate(to);
+  };
 
   const open = (n: Notification) => {
     if (!n.readAt) mark.mutate({ ids: [n.id], action: "read" });
-    if (n.deepLink?.console) {
-      onClose();
-      navigate(n.deepLink.console);
+    if (n.deepLink?.console) go(n.deepLink.console);
+  };
+
+  const runAction = (n: Notification, a: InlineAction) => {
+    if (a.navigates) {
+      // "Pay" opens the pay screen; the inbox never charges.
+      if (!n.readAt) mark.mutate({ ids: [n.id], action: "read" });
+      if (n.deepLink?.console) go(n.deepLink.console);
+      return;
     }
+    act.mutate(
+      { notificationId: n.id, action: a.kind },
+      {
+        onSuccess: () => toast.success(`${a.label} — done`),
+        onError: (e) => toast.danger(e.message || "That didn't work"),
+      },
+    );
   };
 
   return (
-    <div className="flex max-h-[70vh] flex-col">
-      <div className="flex items-center justify-between gap-2 px-4 pt-3">
-        <h2 className="font-semibold">Notifications</h2>
+    <ResourceDrawer
+      bodyClassName="px-0 py-0"
+      footerStart={
+        <div className="flex items-center gap-4">
+          <Link className="text-sm font-medium text-link" to="/notifications/log" onClick={onClose}>
+            Delivery log
+          </Link>
+          <Link
+            aria-label="Notification settings"
+            className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
+            to="/settings/notifications"
+            onClick={onClose}
+          >
+            <Gear aria-hidden className="size-4" />
+            Settings
+          </Link>
+        </div>
+      }
+      headerActions={
         <Button
-          isDisabled={!q.data?.counts.unread}
+          isDisabled={!counts?.unread || mark.isPending}
           size="sm"
           variant="ghost"
           onPress={() => mark.mutate({ ids: "all", action: "read" })}
         >
           Mark all read
         </Button>
-      </div>
-      <Tabs
-        className="px-4"
-        selectedKey={tab}
-        onSelectionChange={(k) => setTab(k as "unread" | "all")}
-      >
-        <Tabs.ListContainer>
-          <Tabs.List aria-label="Inbox folder">
-            <Tabs.Tab id="unread">
-              Unread{" "}
-              <span className="ms-1 tabular-nums text-muted">{q.data?.counts.unread ?? ""}</span>
-              <Tabs.Indicator />
-            </Tabs.Tab>
-            <Tabs.Tab id="all">
-              All
-              <Tabs.Indicator />
-            </Tabs.Tab>
-          </Tabs.List>
-        </Tabs.ListContainer>
-      </Tabs>
-      <ul aria-busy={q.isPending} className="min-h-24 flex-1 overflow-y-auto py-1">
+      }
+      hideCancel
+      title="Notifications"
+      toolbar={
+        <ViewSegment
+          ariaLabel="Inbox folder"
+          options={[
+            {
+              id: "unread",
+              label: (
+                <>
+                  Unread
+                  {counts ? (
+                    <span className="ms-1 text-muted tabular-nums">{counts.unread}</span>
+                  ) : null}
+                </>
+              ),
+              textValue: "Unread",
+            },
+            { id: "all", label: "All" },
+          ]}
+          value={folder}
+          onChange={setFolder}
+        />
+      }
+    >
+      <ul aria-busy={q.isPending} aria-label="Notifications" className="py-1">
         {q.isPending ? (
-          <li className="px-4 py-6 text-sm text-muted">Loading…</li>
+          <li className="flex items-center gap-2 px-5 py-6 text-sm text-muted">
+            <Spinner size="sm" /> Loading…
+          </li>
+        ) : q.isError ? (
+          <li className="px-5 py-8 text-center text-sm text-muted" role="alert">
+            Couldn&apos;t load notifications.{" "}
+            <button
+              className="font-medium text-link underline"
+              type="button"
+              onClick={() => void q.refetch()}
+            >
+              Try again
+            </button>
+          </li>
         ) : items.length === 0 ? (
-          <li className="px-4 py-8 text-center text-sm text-muted">
-            {tab === "unread" ? "You're all caught up." : "No notifications yet."}
+          <li className="px-5 py-10 text-center text-sm text-muted">
+            {folder === "unread" ? "You're all caught up." : "No notifications yet."}
           </li>
         ) : (
           items.map((n) => (
-            <li key={n.id}>
+            <li key={n.id} className="border-b border-separator/60 last:border-b-0">
+              {/* The row button and its inline actions are siblings, never nested. */}
               <button
-                className={clsx(
-                  "flex w-full gap-3 px-4 py-2.5 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
-                )}
+                className="flex w-full gap-3 px-5 pt-3 pb-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
                 type="button"
                 onClick={() => open(n)}
               >
@@ -124,7 +212,7 @@ function Inbox({ onClose }: { onClose: () => void }) {
                 <span className="min-w-0 flex-1">
                   <span
                     className={clsx(
-                      "block truncate text-sm",
+                      "block text-sm [overflow-wrap:anywhere]",
                       n.readAt ? "font-medium" : "font-semibold",
                     )}
                   >
@@ -138,24 +226,43 @@ function Inbox({ onClose }: { onClose: () => void }) {
                   </span>
                 </span>
               </button>
+              {n.actions.length ? (
+                <div className="flex flex-wrap items-center gap-2 ps-10 pe-5 pb-3">
+                  {n.actedWith ? (
+                    <span className="text-xs text-muted">
+                      {n.actions.find((a) => a.kind === n.actedWith)?.label ?? "Done"} ✓
+                    </span>
+                  ) : (
+                    n.actions.map((a) => (
+                      <Button
+                        key={a.kind}
+                        aria-label={`${a.label}: ${n.title}`}
+                        isDisabled={act.isPending}
+                        size="sm"
+                        variant={a.kind === "rsvp_not_going" ? "tertiary" : "secondary"}
+                        onPress={() => runAction(n, a)}
+                      >
+                        {a.label}
+                      </Button>
+                    ))
+                  )}
+                </div>
+              ) : null}
             </li>
           ))
         )}
+        {hasNextPage ? (
+          <li ref={sentinel} className="flex justify-center px-5 py-4">
+            {isFetchingNextPage ? (
+              <Spinner aria-label="Loading more" size="sm" />
+            ) : (
+              <Button size="sm" variant="ghost" onPress={() => void fetchNextPage()}>
+                Load more
+              </Button>
+            )}
+          </li>
+        ) : null}
       </ul>
-      <div className="flex items-center justify-between gap-2 border-t border-separator px-4 py-2">
-        <Link className="text-sm font-medium text-link" to="/notifications/log" onClick={onClose}>
-          Delivery log
-        </Link>
-        <Link
-          aria-label="Notification settings"
-          className="inline-flex items-center gap-1 text-sm text-muted hover:text-foreground"
-          to="/settings/notifications"
-          onClick={onClose}
-        >
-          <Gear aria-hidden className="size-4" />
-          Settings
-        </Link>
-      </div>
-    </div>
+    </ResourceDrawer>
   );
 }

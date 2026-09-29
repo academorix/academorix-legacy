@@ -23,6 +23,12 @@ export {
   type FieldErrors,
   type ServerErrorLike,
 } from "./core/errors";
-export { rootOf, type FieldDef, type FieldKind, type FieldOption, type FormValuesShape } from "./core/fields";
+export {
+  rootOf,
+  type FieldDef,
+  type FieldKind,
+  type FieldOption,
+  type FormValuesShape,
+} from "./core/fields";
 export { applyServerErrors, errorAt, formResolver, toRhfErrors } from "./core/resolver";
 export { fromMinorUnits, toMinorUnits } from "./core/money";

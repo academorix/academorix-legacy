@@ -18,7 +18,11 @@ import type { QueryView } from "../refine/hooks";
  * errors render in place, so Refine's error toast is off for reads.
  */
 
-function useRead<T>(url: string, query: object | null, opts: { keepPrevious?: boolean } = {}): QueryView<T> {
+function useRead<T>(
+  url: string,
+  query: object | null,
+  opts: { keepPrevious?: boolean } = {},
+): QueryView<T> {
   const { query: qy, result } = useCustom<T & BaseRecord, HttpError>({
     url,
     method: "get",

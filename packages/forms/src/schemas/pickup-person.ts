@@ -16,7 +16,9 @@ import { defineForm } from "../core/define-form";
 
 export const pickupPersonValues = z.object({
   name: z.string(),
-  relationship: z.enum(PICKUP_RELATIONSHIPS as unknown as [PickupRelationship, ...PickupRelationship[]]),
+  relationship: z.enum(
+    PICKUP_RELATIONSHIPS as unknown as [PickupRelationship, ...PickupRelationship[]],
+  ),
   phone: z.string(),
   validFrom: z.string(),
   validUntil: z.string(),
@@ -81,7 +83,12 @@ export const pickupPersonForm = defineForm<typeof pickupPersonSchema, PickupPers
     },
     { name: "validFrom", label: "From", kind: "date", required: true, placeholder: "YYYY-MM-DD" },
     { name: "validUntil", label: "Until", kind: "date", placeholder: "No end date" },
-    { name: "anyDay", label: "Any day", kind: "switch", description: "Switch off to allow only certain days." },
+    {
+      name: "anyDay",
+      label: "Any day",
+      kind: "switch",
+      description: "Switch off to allow only certain days.",
+    },
     {
       name: "days",
       label: "Days allowed",

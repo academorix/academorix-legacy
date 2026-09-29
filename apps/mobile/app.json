@@ -11,6 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.academorix.mobile",
+      "associatedDomains": ["applinks:academorix.com"],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
@@ -18,6 +19,25 @@
     },
     "android": {
       "package": "app.academorix.mobile",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/s/"
+            },
+            {
+              "scheme": "https",
+              "host": "academorix.com",
+              "pathPrefix": "/ar/s/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",

@@ -1,13 +1,14 @@
 import type { AwardView } from "@academorix/api";
-import { isApiError } from "@academorix/api";
-import { useAthletePerformance, useAwards, useShareAward } from "@academorix/api/react";
-import { NORM_BAND_LABEL, type Id } from "@academorix/domain";
+import { useAthlete, useAthletePerformance, useAwards } from "@academorix/api/react";
+import { NORM_BAND_LABEL, publicShareName, type Id } from "@academorix/domain";
+import { isolate } from "@academorix/i18n";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Button, useToast } from "heroui-native";
-import { Lock, Share2, Trophy } from "lucide-react-native";
-import { Share, Text, View } from "react-native";
+import { Trophy } from "lucide-react-native";
+import { Text, View } from "react-native";
 
 import { BAND_TONE, TREND_LABEL, TREND_TONE } from "@/components/development/labels";
+import { SharePicture } from "@/components/share/share-picture";
+import { ShareSheet } from "@/components/share/share-sheet";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -15,6 +16,9 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { useSignedIn } from "@/lib/session";
+import { shareGate, shortPublicName } from "@/lib/share";
 
 /**
  * One athlete's development (athlete, family, coach): performance-test results with norm
@@ -137,18 +141,17 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function AwardRow({ a }: { a: AwardView }) {
-  const share = useShareAward();
-  const { toast } = useToast();
-  const onShare = () =>
-    share.mutate(a.id, {
-      onSuccess: (s) => void Share.share({ message: s.text, title: s.certificate.title }),
-      onError: (e) =>
-        toast.show({
-          variant: "danger",
-          label: "Can't share",
-          description: isApiError(e) ? e.message : "Try again.",
-        }),
-    });
+  const t = useT();
+  const { me } = useSignedIn();
+  const athlete = useAthlete(a.athleteId);
+  // The server's answer (consent, revoked) decides; the viewer only hides a minor's own share.
+  const self = me.athleteId === a.athleteId;
+  const gate = shareGate({ decision: a.share, viewerIsSubject: self });
+  const short = shortPublicName({ minor: a.share.minor, viewerIsSubject: self });
+  const person = athlete.data?.athlete;
+  const name = person ? publicShareName(person.firstName, person.lastName, short) : null;
+  const detail = [a.level, a.period].filter(Boolean).join(" · ") || null;
+  const date = shortDate(a.issuedAt.slice(0, 10));
   return (
     <Card className="gap-2">
       <View className="flex-row items-center gap-2">
@@ -161,27 +164,30 @@ function AwardRow({ a }: { a: AwardView }) {
       <Text className="font-body text-sm text-foreground">{a.certificate.body}</Text>
       <Text className="font-body text-xs text-muted">
         {a.period ? `${a.period} · ` : ""}
-        {shortDate(a.issuedAt.slice(0, 10))} · {a.issuedByName}
+        {date} · {a.issuedByName}
       </Text>
-      {a.share.allowed ? (
-        <Button
-          size="sm"
-          variant="secondary"
-          onPress={onShare}
-          isDisabled={share.isPending}
-          className="self-start"
-        >
-          <Icon as={Share2} size={14} color="foreground" />
-          <Button.Label>
-            {a.share.minor ? "Share (first name only)" : "Share certificate"}
-          </Button.Label>
-        </Button>
-      ) : (
-        <View className="flex-row items-center gap-1.5">
-          <Icon as={Lock} size={12} color="muted" />
-          <Text className="flex-1 font-body text-xs text-muted">{a.share.reason}</Text>
-        </View>
-      )}
+      {/* The note (no consent, revoked, a minor's own) shows at once; the button needs the name. */}
+      {gate.kind !== "allowed" || name ? (
+        <ShareSheet
+          subject={{ kind: "award", awardId: a.id }}
+          gate={gate}
+          label={t("mobile.share.button.award")}
+          publicName={name}
+          text={t("mobile.share.text.award", { name: isolate(name ?? ""), award: a.templateName })}
+          title={a.templateName}
+          reason={a.share.reason}
+          picture={
+            <SharePicture
+              icon={Trophy}
+              eyebrow={t("mobile.share.eyebrow.award")}
+              headline={a.templateName}
+              detail={detail}
+              name={name}
+              date={date}
+            />
+          }
+        />
+      ) : null}
     </Card>
   );
 }

@@ -1,151 +1,77 @@
 import {
   cardShareDecision,
-  shareableCard,
+  publicShareName,
+  shareSportName,
   type CardPortrait,
+  type Id,
   type PlayerCardView,
+  type SportKey,
 } from "@academorix/domain";
-import * as Haptics from "expo-haptics";
-import { Button } from "heroui-native";
-import { Share } from "lucide-react-native";
-import { useRef, useState } from "react";
-import { Platform, Share as NativeShare, Text, View } from "react-native";
-import { captureRef } from "react-native-view-shot";
+import { isolate } from "@academorix/i18n";
 
-import { ButtonSpinner } from "@/components/ui/button-spinner";
-import { Icon } from "@/components/ui/icon";
+import { ShareSheet } from "@/components/share/share-sheet";
+import { useShareLocale } from "@/components/share/use-share-sheet";
+import { useT } from "@/lib/i18n";
+import { useSignedIn } from "@/lib/session";
+import { shareGate, shortPublicName } from "@/lib/share";
 
 import { PlayerCard } from "./player-card";
 
-/** One line describing the shareable card (first name only for minors — see `shareableCard`). */
-function shareText(card: PlayerCardView): string {
-  const headline =
-    card.layout === "rating" || card.layout === "ladder" || card.layout === "statLine"
-      ? card.overall !== null
-        ? ` — overall ${card.overall}`
-        : ""
-      : card.layout === "lane"
-        ? card.headline
-          ? ` — ${card.headline.label} ${card.headline.display}`
-          : ""
-        : card.layout === "belt"
-          ? card.progress.belt
-            ? ` — ${card.progress.belt} belt`
-            : ""
-          : card.layout === "level"
-            ? card.level !== null
-              ? ` — level ${card.level}`
-              : ""
-            : card.best
-              ? ` — ${card.best.label} ${card.best.display}`
-              : "";
-  const tier = card.tierLabel ? ` (${card.tierLabel})` : "";
-  return `${card.athleteName}'s ${card.sportName} card${tier}${headline}. Made with Academorix.`;
-}
-
 /**
- * Share a player card. The consent check runs first, from the server's own answer
- * (`consents.photo.granted`) and the athlete's age: a minor's card needs guardian consent and
- * leaves the app with the first name only and no group, school or location.
+ * Share a player card through the one `ShareSheet`. The consent check runs first, from the
+ * server's own answer (`consents.photo.granted`) and the athlete's age (`cardShareDecision`):
+ * a minor's card needs guardian consent, and a minor can't share their own card publicly — a
+ * guardian or staff shares it on their behalf.
  *
- * The image is a snapshot (react-native-view-shot) of the SAFE card — `shareableCard`'s output
- * rendered off-screen — never of the card on screen, so a minor's surname or group can't leak
- * into the picture. iOS shares the PNG with the caption; Android's RN share sheet takes text
- * only, so it shares the caption (the image needs `expo-sharing` — follow-up).
- *
- * The picture is taken only with photo consent (`decision.image`) — for adults too, since it
- * can carry the athlete's photo. Without it an adult shares the caption only. A card whose
- * numbers the academy hides is shared hidden: the view model has none to leak.
+ * The picture is the SAFE card — the public name (`publicShareName`: "Omar K." for a minor, as
+ * the server's snapshot has it), no group — rendered off-screen, never the card on screen, so
+ * a surname or group can't leak into the picture. A card whose numbers the academy hides is
+ * shared hidden: the view model has none to leak.
  */
 export function ShareCardButton({
   card,
   athlete,
+  sportKey,
   portrait,
 }: {
   card: PlayerCardView;
-  athlete: { firstName: string; age: number; photoConsent: boolean };
+  athlete: {
+    id: Id<"athlete">;
+    firstName: string;
+    lastName: string;
+    age: number;
+    photoConsent: boolean;
+  };
+  sportKey: SportKey;
   /** The consent-checked portrait (from `playerCardExtras`), drawn into the picture. */
   portrait?: CardPortrait;
 }) {
+  const t = useT();
+  const locale = useShareLocale();
+  const { me } = useSignedIn();
   const decision = cardShareDecision({ age: athlete.age, guardianConsent: athlete.photoConsent });
-
-  if (!decision.allowed)
-    return (
-      <View
-        accessible
-        accessibilityLabel={decision.reason}
-        className="rounded-md bg-surface-secondary px-3 py-2"
-      >
-        <Text className="font-body text-sm text-muted">{decision.reason}</Text>
-      </View>
-    );
-
-  return <ShareAllowed card={card} athlete={athlete} decision={decision} portrait={portrait} />;
-}
-
-function ShareAllowed({
-  card,
-  athlete,
-  decision,
-  portrait,
-}: {
-  card: PlayerCardView;
-  athlete: { firstName: string; age: number; photoConsent: boolean };
-  decision: Extract<ReturnType<typeof cardShareDecision>, { allowed: true }>;
-  portrait?: CardPortrait;
-}) {
-  const snapshot = useRef<View>(null);
-  const [busy, setBusy] = useState(false);
-  const safe = shareableCard(card, athlete, decision);
-
-  const onShare = async () => {
-    setBusy(true);
-    try {
-      const message = shareText(safe);
-      let url: string | undefined;
-      if (Platform.OS === "ios" && decision.image) {
-        url = await captureRef(snapshot, { format: "png", quality: 1, result: "tmpfile" }).catch(
-          () => undefined,
-        );
-      }
-      const res = await NativeShare.share(
-        url ? { url, message } : { message, title: `${safe.sportName} card` },
-      );
-      if (res.action === NativeShare.sharedAction)
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(
-          () => undefined,
-        );
-    } catch {
-      // The sheet was dismissed or unavailable — nothing to recover.
-    } finally {
-      setBusy(false);
-    }
-  };
+  const self = me.athleteId === athlete.id;
+  const gate = shareGate({ decision, viewerIsSubject: self });
+  const short = shortPublicName({ minor: decision.minor, viewerIsSubject: self });
+  const name = publicShareName(athlete.firstName, athlete.lastName, short);
+  const safe = decision.allowed ? safeCard(card, name) : card;
+  const sportName = shareSportName(sportKey, locale);
 
   return (
-    <>
-      {/* Off-screen, hidden from assistive tech: the exact picture that leaves the phone. */}
-      {decision.image ? (
-        <View
-          pointerEvents="none"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-          style={{ position: "absolute", left: -10_000, top: 0, width: 360 }}
-        >
-          <View ref={snapshot} collapsable={false} className="bg-background p-3">
-            <PlayerCard card={safe} portrait={portrait} />
-          </View>
-        </View>
-      ) : null}
-      <Button
-        variant="secondary"
-        size="sm"
-        isDisabled={busy}
-        onPress={() => void onShare()}
-        accessibilityLabel={`Share ${decision.minor ? `${athlete.firstName}'s` : "this"} card${decision.image ? " as an image" : " as text (no photo consent for a picture)"}${decision.minor ? ", first name only" : ""}`}
-      >
-        {busy ? <ButtonSpinner /> : <Icon as={Share} size={16} />}
-        <Button.Label className="font-body-semibold">Share card</Button.Label>
-      </Button>
-    </>
+    <ShareSheet
+      subject={{ kind: "card", athleteId: athlete.id, sportKey }}
+      gate={gate}
+      label={t("mobile.share.button.card")}
+      publicName={name}
+      text={t("mobile.share.text.card", { name: isolate(name), sport: sportName })}
+      title={t("mobile.share.title.card", { sport: sportName })}
+      picture={<PlayerCard card={safe} portrait={portrait} />}
+    />
   );
+}
+
+/** The card as it leaves the app: the public name everywhere it appears, and no group. */
+function safeCard<C extends PlayerCardView>(card: C, name: string): C {
+  const summary = card.summary.split(card.athleteName).join(name);
+  return { ...card, athleteName: name, group: null, summary };
 }

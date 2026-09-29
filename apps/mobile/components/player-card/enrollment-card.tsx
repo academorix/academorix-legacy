@@ -203,8 +203,11 @@ function Loaded({
         <ShareCardButton
           card={card}
           portrait={x.portrait}
+          sportKey={enrollment.sportKey}
           athlete={{
+            id: a.id,
             firstName: a.firstName,
+            lastName: a.lastName,
             age: detail.age,
             photoConsent: detail.consents.photo.granted,
           }}

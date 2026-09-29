@@ -89,6 +89,8 @@ function RootStack() {
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
+        {/* A public share link (universal link): the snapshot only, signed in or not. */}
+        <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
         </Stack.Protected>

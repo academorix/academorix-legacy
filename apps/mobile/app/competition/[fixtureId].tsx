@@ -9,6 +9,7 @@ import { Minus, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 
+import { MatchShare } from "@/components/competition/match-share";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -53,6 +54,7 @@ export default function FixtureScreen() {
               ) : null}
             </Card>
           ) : null}
+          <MatchShare f={f} />
           {f.scorers.length ? (
             <Section title={f.scorerLabel ?? "Scorers"} pictogram="athlete">
               <Card className="gap-2">

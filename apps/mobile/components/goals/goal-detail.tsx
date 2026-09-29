@@ -28,6 +28,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
 import { GoalRing } from "./goal-ring";
 import { GoalChip } from "./goal-row";
+import { GoalShare } from "./goal-share";
 import { CheckInSheet, CheerSheet, ExtendSheet, ReasonSheet } from "./goal-sheets";
 import { isoDay, TYPE_KEY, typeLine } from "./labels";
 
@@ -100,6 +101,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
         {goal.numbersHidden ? (
           <Text className="font-body text-xs text-muted">{t("mobile.goals.detail.hidden")}</Text>
         ) : null}
+        <GoalShare goal={goal} />
       </Card>
 
       <Actions goal={goal} onSheet={setSheet} />

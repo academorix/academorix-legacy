@@ -34,6 +34,7 @@ export const AUDIT_ROUTES: readonly string[] = [
   "/structure/branches/scp_downtown",
   "/structure/branches/scp_downtown/edit",
   "/regions",
+  "/regions/new",
   "/seasons",
   "/seasons/new",
   "/seasons/sea_current",
@@ -57,7 +58,12 @@ export const AUDIT_ROUTES: readonly string[] = [
   // Teams
   "/teams",
   "/teams/rosters",
+  "/teams/rosters/add",
   "/teams/trials",
+  "/teams/trials?view=sessions",
+  "/teams/trials/invite",
+  "/teams/trials/sessions/new",
+  "/teams/trials/tcd_001",
   // Enrollment
   "/enrollment/registrations",
   "/enrollment/waitlist",
@@ -72,6 +78,9 @@ export const AUDIT_ROUTES: readonly string[] = [
   "/schedule/training",
   "/schedule/matches",
   "/schedule/private-sessions",
+  "/schedule/private-sessions?view=availability",
+  "/schedule/private-sessions/new",
+  "/schedule/private-sessions/pvb_001",
   "/schedule/bookings",
   // Attendance
   "/attendance/registers",
@@ -112,6 +121,7 @@ export const AUDIT_ROUTES: readonly string[] = [
   "/finance",
   "/orders?tab=payments",
   "/finance/memberships",
+  "/finance/memberships/mem_adam",
   "/finance/expenses",
   "/finance/expenses/new",
   "/finance/expenses/recurring/new",

@@ -31,6 +31,32 @@ const Household = named(familiesPage, "HouseholdRoute");
 const LinkGuardian = named(familiesPage, "LinkGuardianRoute");
 const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffView");
 const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
+// Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
+// memberships) — one chunk per page.
+const regionsPage = () => import("@/components/dashboard/regions/regions-view");
+const Regions = named(regionsPage, "RegionsView");
+const RegionCreate = named(regionsPage, "RegionCreateRoute");
+const RegionDetail = named(regionsPage, "RegionRoute");
+const rostersPage = () => import("@/components/dashboard/rosters/rosters-view");
+const Rosters = named(rostersPage, "RostersView");
+const RosterAdd = named(rostersPage, "RosterAddRoute");
+const trialsPage = () => import("@/components/dashboard/trials/trials-view");
+const Trials = named(trialsPage, "TrialsView");
+const TrialInviteFlow = named(trialsPage, "TrialInviteRoute");
+const TrialSlotCreate = named(trialsPage, "TrialSlotCreateRoute");
+const TrialCandidate = named(trialsPage, "TrialCandidateRoute");
+const privateSessionsPage = () =>
+  import("@/components/dashboard/private-sessions/private-sessions-view");
+const PrivateSessions = named(privateSessionsPage, "PrivateSessionsView");
+const PrivateBookingCreate = named(privateSessionsPage, "PrivateBookingCreateRoute");
+const PrivateBooking = named(privateSessionsPage, "PrivateBookingRoute");
+const Registers = named(
+  () => import("@/components/dashboard/registers/registers-view"),
+  "RegistersView",
+);
+const membershipsPage = () => import("@/components/dashboard/memberships/memberships-view");
+const Memberships = named(membershipsPage, "MembershipsView");
+const MembershipDetail = named(membershipsPage, "MembershipRoute");
 const Schedule = named(() => import("@/components/dashboard/schedule-view"), "ScheduleView");
 const NewSession = named(
   () => import("@/components/dashboard/schedule/new-session-flow"),
@@ -428,6 +454,42 @@ const routes: RouteObject[] = [
           { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },
           { path: "people/links", element: page("Global ID links", <GlobalIdLinks />) },
           { path: "teams", element: page("Teams", <Teams />) },
+          {
+            path: "teams/rosters",
+            element: page("Rosters", <Rosters />),
+            children: [{ path: "add", element: <RosterAdd /> }],
+          },
+          {
+            path: "teams/trials",
+            element: page("Trials", <Trials />),
+            children: [
+              { path: "invite", element: <TrialInviteFlow /> },
+              { path: "sessions/new", element: <TrialSlotCreate /> },
+              { path: ":candidateId", element: <TrialCandidate /> },
+            ],
+          },
+          {
+            path: "schedule/private-sessions",
+            element: page("Private sessions", <PrivateSessions />),
+            children: [
+              { path: "new", element: <PrivateBookingCreate /> },
+              { path: ":bookingId", element: <PrivateBooking /> },
+            ],
+          },
+          { path: "attendance/registers", element: page("Registers", <Registers />) },
+          {
+            path: "finance/memberships",
+            element: page("Memberships", <Memberships />),
+            children: [{ path: ":membershipId", element: <MembershipDetail /> }],
+          },
+          {
+            path: "regions",
+            element: page("Regions", <Regions />),
+            children: [
+              { path: "new", element: <RegionCreate /> },
+              { path: ":regionId", element: <RegionDetail /> },
+            ],
+          },
           {
             path: "schedule",
             element: page("Schedule", <Schedule />),

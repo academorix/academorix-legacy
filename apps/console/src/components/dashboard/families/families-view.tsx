@@ -1,13 +1,14 @@
-import { newIdempotencyKey, type AdminAthleteDetail } from "@academorix/api";
+import { newIdempotencyKey, type AdminHouseholdQuery } from "@academorix/api";
 import {
-  useAdminAthletes,
+  queryKeys,
   useApi,
   useStartThread,
+  useTenantContext,
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
 import { Envelope, Link as LinkIcon } from "@gravity-ui/icons";
-import { Button, Chip, Input, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Chip, Input, Label, TextArea, TextField, toast } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -20,25 +21,20 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
+import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { plural } from "../labels";
 import { ErrorNote, InitialsAvatar, RowsSkeleton, StatTile } from "../ui";
-import {
-  CHANNEL_LABEL,
-  consentStatus,
-  contactPreference,
-  deriveHouseholds,
-  type Household,
-} from "./households";
+import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
 /*
- * /families — Families & guardians (M2). Households are derived from the athlete read model
- * (children who share a guardian share a household): guardians, children, payer, balance,
- * contact preference and consent status; search + filters; a household drawer
- * (/families/:householdId — guardians in contact order, children, invoices, a messages
- * link); "Link a guardian" (/families/link — an existing guardian or a new person, onto a
- * child); and a bulk message that starts one private thread per household (delivered through
- * the notification center — families never see each other).
+ * /families — Families & guardians (M2). One households read (`adminHouseholds`, people
+ * service): guardians, children, payer, balance, contact preference and consent status;
+ * search + filters (Branch, Balance "owes money" and Consents "missing" run server-side); a
+ * household drawer (/families/:householdId — guardians in contact order, children, invoices, a
+ * messages link); "Link a guardian" (/families/link — an existing guardian or a new person,
+ * onto a child); and a bulk message that starts one private thread per household (delivered
+ * through the notification center — families never see each other).
  */
 
 const RELATIONSHIPS: readonly { id: Relationship; label: string }[] = [
@@ -50,53 +46,58 @@ const RELATIONSHIPS: readonly { id: Relationship; label: string }[] = [
 
 const money = (m: Household["balance"]) => (m && m.amountMinor > 0 ? formatMoney(m) : "—");
 
-/** Every household + the athlete details its columns need (contact preference, consents). */
-function useHouseholds() {
-  const api = useApi();
-  const athletes = useAdminAthletes({ status: "all" });
-  const households = useMemo(() => deriveHouseholds(athletes.data ?? []), [athletes.data]);
-  const ids = useMemo(() => (athletes.data ?? []).map((r) => r.athlete.id), [athletes.data]);
-  const details = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: ["admin", "athlete", id],
-      queryFn: () => api.adminAthlete(id),
-      staleTime: 60_000,
-    })),
-  });
-  const byId = useMemo(() => {
-    const m = new Map<string, AdminAthleteDetail>();
-    details.forEach((d, i) => d.data && m.set(ids[i]!, d.data));
-    return m;
-  }, [details, ids]);
-  return {
-    athletes,
-    households,
-    detailsFor: (h: Household) => h.children.map((c) => byId.get(c.athleteId)),
-  };
+const payers = (h: Household) => h.guardians.filter((g) => g.isPayer);
+
+const searchText = (h: Household) =>
+  [
+    ...h.guardians.flatMap((g) => [g.name, g.email, g.phone ?? ""]),
+    ...h.children.map((c) => c.name),
+  ]
+    .join(" ")
+    .toLowerCase();
+
+interface Filters {
+  branch: string;
+  balance: string;
+  consents: string;
+}
+const NO_FILTERS: Filters = { branch: ALL, balance: ALL, consents: ALL };
+
+/** The filters the households read runs server-side; the rest narrow on the client. */
+function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
+  const q: Omit<AdminHouseholdQuery, "cursor" | "limit"> = {};
+  if (f.branch !== ALL) q.branchScopeId = f.branch as Id<"scope">;
+  if (f.balance === "owing") q.owing = true;
+  if (f.consents === "partial" || f.consents === "none") q.missingConsents = true;
+  return q;
 }
 
 export function FamiliesView() {
   const navigate = useNavigate();
-  const { athletes, households, detailsFor } = useHouseholds();
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const setFilter = (k: keyof Filters) => (v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  // Every household (stat tiles, branch options) and the filtered list — the same request
+  // (and cache entry) while no server-side filter is set.
+  const all = useAllHouseholds();
+  const list = useAllHouseholds(toQuery(filters));
+  const households = useMemo(() => all.data ?? [], [all.data]);
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
 
   const resource = useResource<Household>({
     noun: "household",
     plural: "households",
     module: "M2",
-    list: {
-      data: athletes.data ? households : undefined,
-      isPending: athletes.isPending,
-      isError: athletes.isError,
-      error: athletes.error,
-      refetch: () => void athletes.refetch(),
-    },
+    list,
   });
 
-  const branches = useMemo(
-    () => [...new Set(households.flatMap((h) => h.branches))].sort(),
-    [households],
-  );
+  const tenant = useTenantContext();
+  const branches = useMemo(() => {
+    const present = new Set(households.flatMap((h) => h.branchScopeIds as readonly string[]));
+    return (tenant.data?.branches ?? [])
+      .filter((b) => present.has(b.scopeId))
+      .map((b) => ({ id: b.scopeId as string, label: b.name }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }, [households, tenant.data]);
 
   const columns = useMemo<ResourceColumn<Household>[]>(
     () => [
@@ -134,7 +135,10 @@ export function FamiliesView() {
         id: "payer",
         header: "Payer",
         card: "field",
-        value: (h) => h.payers.map((p) => p.name).join(", ") || "—",
+        value: (h) =>
+          payers(h)
+            .map((p) => p.name)
+            .join(", ") || "—",
       },
       {
         id: "balance",
@@ -157,20 +161,15 @@ export function FamiliesView() {
         id: "contact",
         header: "Contact preference",
         card: "field",
-        value: (h) => contactPreference(detailsFor(h), h.guardians[0]?.userId) ?? "",
-        cell: (h) =>
-          contactPreference(detailsFor(h), h.guardians[0]?.userId) ?? (
-            <span className="text-muted">…</span>
-          ),
+        value: (h) => contactLabel(h.contactPreference) ?? "—",
       },
       {
         id: "consents",
         header: "Consents",
         card: "status",
-        value: (h) => consentStatus(detailsFor(h)).status,
+        value: (h) => h.consents.status,
         cell: (h) => {
-          const c = consentStatus(detailsFor(h));
-          if (c.status === "unknown") return <span className="text-muted">…</span>;
+          const c = h.consents;
           return (
             <Chip
               color={
@@ -187,29 +186,26 @@ export function FamiliesView() {
         },
       },
     ],
-    [detailsFor],
+    [],
   );
 
   const owing = households.filter((h) => (h.balance?.amountMinor ?? 0) > 0).length;
-  const missingConsents = households.filter((h) => {
-    const s = consentStatus(detailsFor(h)).status;
-    return s === "partial" || s === "none";
-  }).length;
+  const missingConsents = households.filter((h) => h.consents.status !== "complete").length;
   const guardianCount = new Set(households.flatMap((h) => h.guardians.map((g) => g.userId))).size;
 
   return (
     <div className="space-y-6">
       <ResourcePageHeader
-        count={athletes.data ? households.length : null}
+        count={all.data ? households.length : null}
         description="Every household: its guardians, children, who pays, what's owed, how they like to be contacted and whether consents are in. Message families privately — one thread per household."
         module="M2"
         primary={{ label: "Link a guardian", module: "M2", onPress: () => void navigate("link") }}
         status="live"
         title="Families & guardians"
       />
-      {athletes.isError ? (
-        <ErrorNote error={athletes.error} onRetry={() => void athletes.refetch()} />
-      ) : athletes.isPending ? (
+      {all.isError ? (
+        <ErrorNote error={all.error} onRetry={all.refetch} />
+      ) : all.isPending ? (
         <RowsSkeleton label="Loading households" />
       ) : (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -249,6 +245,9 @@ export function FamiliesView() {
               { id: "owing", label: "Owes money" },
               { id: "clear", label: "Nothing owed" },
             ],
+            // "Owes money" is the server's `owing`; "Nothing owed" narrows here.
+            value: filters.balance,
+            onChange: setFilter("balance"),
             match: (h, v) => (h.balance?.amountMinor ?? 0) > 0 === (v === "owing"),
           },
           {
@@ -260,7 +259,10 @@ export function FamiliesView() {
               { id: "partial", label: "Some missing" },
               { id: "none", label: "None given" },
             ],
-            match: (h, v) => consentStatus(detailsFor(h)).status === v,
+            // "Some missing" / "None given" ask the server for `missingConsents`.
+            value: filters.consents,
+            onChange: setFilter("consents"),
+            match: (h, v) => h.consents.status === v,
           },
           ...(branches.length > 1
             ? [
@@ -268,8 +270,9 @@ export function FamiliesView() {
                   id: "branch",
                   label: "Branch",
                   allLabel: "All branches",
-                  options: branches.map((b) => ({ id: b, label: b })),
-                  match: (h: Household, v: string) => h.branches.includes(v),
+                  options: branches,
+                  value: filters.branch,
+                  onChange: setFilter("branch"),
                 },
               ]
             : []),
@@ -283,7 +286,7 @@ export function FamiliesView() {
             onAction: (h) => setMessaging([h]),
           },
         ]}
-        search={(h) => h.searchText}
+        search={searchText}
         searchPlaceholder="Guardian, child, email or phone"
         onView={(h) => void navigate(h.id)}
       />
@@ -297,31 +300,38 @@ export function FamiliesView() {
 export function HouseholdRoute() {
   const { householdId } = useParams();
   const navigate = useNavigate();
-  const { athletes, households, detailsFor } = useHouseholds();
+  const api = useApi();
+  const households = useAllHouseholds();
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
-  const h = households.find((x) => x.id === householdId);
-  const details = h ? detailsFor(h) : [];
+  const h = households.data?.find((x) => x.id === householdId);
+
+  // Contact order, pick-up and custody notes live on each child's guardian links: this one
+  // household's children only (the list itself needs no per-athlete reads).
+  const details = useQueries({
+    queries: (h?.children ?? []).map((c) => ({
+      queryKey: queryKeys.adminAthlete(c.athleteId),
+      queryFn: () => api.adminAthlete(c.athleteId),
+    })),
+  });
+  const links = details.flatMap((d) => d.data?.guardians ?? []);
 
   // Guardians in contact order (the primary is always 1), from the M2 guardian links.
-  const ordered = useMemo(() => {
-    if (!h) return [];
-    return [...h.guardians]
-      .map((g) => {
-        const link = details.flatMap((d) => d?.guardians ?? []).find((x) => x.userId === g.userId);
-        return { g, link };
-      })
-      .sort((a, b) => (a.link?.order ?? 99) - (b.link?.order ?? 99));
-  }, [h, details]);
+  const ordered = (h?.guardians ?? [])
+    .map((g) => ({ g, link: links.find((x) => x.userId === g.userId) }))
+    .sort((a, b) => (a.link?.order ?? 99) - (b.link?.order ?? 99));
 
   return (
     <RouteDrawer ariaLabel={h?.name ?? "Household"} size="lg">
-      {athletes.isError ? (
+      {households.isError ? (
         <ResourceDrawer hideCancel title="Household">
-          <ErrorNote error={athletes.error} onRetry={() => void athletes.refetch()} />
+          <ErrorNote error={households.error} onRetry={households.refetch} />
         </ResourceDrawer>
       ) : !h ? (
-        <ResourceDrawer hideCancel title={athletes.isPending ? "Loading…" : "Household not found"}>
-          {athletes.isPending ? (
+        <ResourceDrawer
+          hideCancel
+          title={households.isPending ? "Loading…" : "Household not found"}
+        >
+          {households.isPending ? (
             <RowsSkeleton label="Loading household" rows={4} />
           ) : (
             <p className="type-small text-muted">
@@ -404,9 +414,7 @@ export function HouseholdRoute() {
                               `${RELATIONSHIPS.find((x) => x.id === r.relationship)?.label ?? r.relationship} of ${h.children.find((c) => c.athleteId === r.athleteId)?.firstName ?? "—"}`,
                           )
                           .join(" · ")}
-                        {link
-                          ? ` · prefers ${link.communication.channels.map((c) => CHANNEL_LABEL[c]).join(", ")}`
-                          : ""}
+                        {` · prefers ${(link?.communication ?? g.communication).channels.map((c) => CHANNEL_LABEL[c]).join(", ")}`}
                         {link && !link.canPickUp ? " · can't collect" : ""}
                       </span>
                       {link?.custodyNote ? (
@@ -422,8 +430,8 @@ export function HouseholdRoute() {
 
             <DrawerSection title="Children">
               <ul className="divide-y divide-separator rounded-md border border-separator">
-                {h.children.map((c, i) => {
-                  const cons = consentStatus([details[i]]);
+                {h.children.map((c) => {
+                  const missing = Object.values(c.consents).filter((given) => !given).length;
                   return (
                     <li key={c.athleteId} className="flex items-center gap-3 p-3">
                       <span className="min-w-0 flex-1">
@@ -434,19 +442,13 @@ export function HouseholdRoute() {
                           {c.age} · {c.teams || "No team"}
                         </span>
                       </span>
-                      {cons.status !== "unknown" ? (
-                        <Chip
-                          color={cons.status === "complete" ? "success" : "warning"}
-                          size="sm"
-                          variant="soft"
-                        >
-                          <Chip.Label>
-                            {cons.status === "complete"
-                              ? "Consents in"
-                              : `${cons.total - cons.granted} consent${cons.total - cons.granted === 1 ? "" : "s"} missing`}
-                          </Chip.Label>
-                        </Chip>
-                      ) : null}
+                      <Chip color={missing ? "warning" : "success"} size="sm" variant="soft">
+                        <Chip.Label>
+                          {missing
+                            ? `${missing} consent${missing === 1 ? "" : "s"} missing`
+                            : "Consents in"}
+                        </Chip.Label>
+                      </Chip>
                     </li>
                   );
                 })}
@@ -482,9 +484,12 @@ export function HouseholdRoute() {
                 <li className="flex items-center justify-between gap-3 bg-surface-secondary p-3 text-sm font-semibold">
                   <span>
                     Household
-                    {h.payers.length ? (
+                    {payers(h).length ? (
                       <span className="type-small ms-1 font-normal text-muted">
-                        · paid by {h.payers.map((p) => p.name).join(", ")}
+                        · paid by{" "}
+                        {payers(h)
+                          .map((p) => p.name)
+                          .join(", ")}
                       </span>
                     ) : null}
                   </span>
@@ -737,12 +742,15 @@ const linkFlow = defineCreateFlow<LinkValues, LinkData>({
 });
 
 export function LinkGuardianRoute() {
-  const { households, athletes } = useHouseholds();
+  const households = useAllHouseholds();
   const [params] = useSearchParams();
   const upsert = useUpsertGuardianLink();
   const householdId = params.get("household");
-  const data: LinkData | undefined = athletes.data
-    ? { households, household: households.find((h) => h.id === householdId) ?? null }
+  const data: LinkData | undefined = households.data
+    ? {
+        households: households.data,
+        household: households.data.find((h) => h.id === householdId) ?? null,
+      }
     : undefined;
   return (
     <CreateFlow

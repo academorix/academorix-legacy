@@ -99,7 +99,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/regions`,
         pictogram: "venue",
         module: "M1",
-        status: "partial",
+        status: "live",
         keywords: ["currency", "tax", "vat", "timezone"],
       },
       {
@@ -235,7 +235,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/teams/rosters`,
         pictogram: "athlete",
         module: "M3",
-        status: "planned",
+        status: "live",
         keywords: ["captain", "capacity"],
       },
       {
@@ -244,7 +244,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/teams/trials`,
         pictogram: "next",
         module: "M3",
-        status: "planned",
+        status: "live",
         keywords: ["trialist", "tryout"],
       },
     ],
@@ -334,7 +334,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/schedule/private-sessions`,
         pictogram: "coach",
         module: "M11",
-        status: "planned",
+        status: "live",
         keywords: ["1-on-1", "packs", "credits"],
       },
       {
@@ -360,7 +360,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/attendance/registers`,
         pictogram: "attendance",
         module: "M5",
-        status: "planned",
+        status: "live",
         keywords: ["review", "confirm", "submitted"],
       },
       {
@@ -648,7 +648,7 @@ export const NAV: readonly NavEntry[] = [
         href: `${D}/finance/memberships`,
         pictogram: "athlete",
         module: "M7",
-        status: "partial",
+        status: "live",
         keywords: ["subscriptions", "recurring", "pause"],
       },
       {

@@ -505,6 +505,8 @@ export function NewSessionRoute() {
   const board = useBoard(range);
   const command = useScheduleCommand<SessionCreateResult>();
   const flow = useMemo(buildNewSessionFlow, []);
+  // Without the board the flow has no lists to offer; say why instead of loading forever.
+  if (board.isError) return <ErrorNote error={board.error} onRetry={() => void board.refetch()} />;
   const data: FlowData | undefined = board.data
     ? {
         board: board.data,

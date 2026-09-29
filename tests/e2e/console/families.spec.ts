@@ -1,0 +1,46 @@
+import { expect, openConsole, test } from "../support/fixtures";
+import { choose } from "../support/ui";
+
+test.describe("families (owner)", () => {
+  test("one households read: list, search, open a household", async ({ page }) => {
+    const householdCalls: string[] = [];
+    const athleteCalls: string[] = [];
+    page.on("request", (r) => {
+      const url = r.url();
+      if (/\/people\/households\b/.test(url)) householdCalls.push(url);
+      if (/\/admin\/athletes\/[^/?]+/.test(url)) athleteCalls.push(url);
+    });
+
+    await openConsole(page, "/families");
+    await expect(
+      page.getByRole("heading", { name: "Families & guardians", level: 1 }),
+    ).toBeVisible();
+    const grid = page.getByRole("grid", { name: "Households" });
+    await expect(grid.getByRole("row").nth(1)).toBeVisible();
+    // The list needs no per-athlete reads (fixture mode makes no HTTP calls at all).
+    expect(athleteCalls).toEqual([]);
+    expect(householdCalls.length).toBeLessThanOrEqual(1);
+
+    await page.getByPlaceholder("Guardian, child, email or phone").fill("Al Mansoori");
+    await expect(grid.getByRole("rowheader", { name: /Al Mansoori household/ })).toBeVisible();
+    await expect(grid.getByRole("row")).toHaveCount(2);
+
+    // Server-side filter: Balance → "Owes money" keeps the (owing) Al Mansoori household.
+    await page.getByPlaceholder("Guardian, child, email or phone").fill("");
+    await choose(page, page.getByRole("combobox", { name: /^Balance/ }), "Owes money");
+    await expect(grid.getByRole("rowheader", { name: /Barakat household/ })).toHaveCount(0);
+    await page.getByPlaceholder("Guardian, child, email or phone").fill("Al Mansoori");
+
+    await grid.getByRole("rowheader", { name: /Al Mansoori household/ }).click();
+    await expect(page).toHaveURL(/\/families\/[^/]+$/);
+    const drawer = page.getByRole("dialog").last();
+    await expect(drawer.getByText("Guardians · contact order")).toBeVisible();
+    await expect(drawer.getByText("Sara Al Mansoori", { exact: true })).toBeVisible();
+    await expect(drawer.getByText("Children", { exact: true })).toBeVisible();
+    await expect(drawer.getByRole("link", { name: /Al Mansoori$/ }).first()).toBeVisible();
+
+    await drawer.getByRole("link", { name: "Link a guardian" }).click();
+    await expect(page).toHaveURL(/\/families\/link\?household=/);
+    await expect(page.getByRole("dialog", { name: "Link a guardian" })).toBeVisible();
+  });
+});

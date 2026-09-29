@@ -292,6 +292,16 @@ async function afterSubmit(
     counts,
     absentAthleteIds: w.marks.filter((m) => m.status === "absent").map((m) => m.athleteId),
     occurredAt: new Date().toISOString(),
+    marks: w.marks.map((m) => ({
+      athleteId: m.athleteId,
+      status: m.status as "present" | "late" | "absent" | "excused",
+      rsvp: s.confirmed.includes(m.athleteId)
+        ? "confirmed"
+        : s.declined.includes(m.athleteId)
+          ? "declined"
+          : "pending",
+      minutesLate: m.minutesLate,
+    })),
   });
   await recordAudit(a, a.tenantID, {
     action:

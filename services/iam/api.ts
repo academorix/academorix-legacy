@@ -30,6 +30,7 @@ import {
   type GrantWire,
   type Resolved,
 } from "./grants";
+import { publishGrant } from "./events";
 import { getOrm } from "./orm";
 
 interface ListGrantsRequest {
@@ -191,6 +192,7 @@ export const createGrant = api(
             reason: req.note ?? null,
             idempotencyKey: req.idempotencyKey,
           });
+          await publishGrant(a.tenantID, "given", g);
           return grantWire(g);
         },
       );
@@ -293,6 +295,7 @@ export const revokeGrant = api(
           changes: [{ field: "revokedAt", after: g.revokedAt!.toISOString(), class: "public" }],
           dedupeKey: `grant.revoked:${g.id}`,
         });
+      if (changed) await publishGrant(a.tenantID, "revoked", g);
       return grantWire(g);
     }),
 );

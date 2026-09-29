@@ -3,8 +3,10 @@ import type { ServerResponse } from "node:http";
 
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
+import { Subscription } from "encore.dev/pubsub";
 
 import { tenantCaller } from "../lib/authz";
+import { staffChanged, type StaffChangedV1 } from "../tenancy/events";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "../lib/token-crypto";
@@ -455,3 +457,27 @@ export const syncStaffLinks = api(
       });
     }),
 );
+
+/**
+ * `tenancy.staff-changed` → the user ↔ staff link (replaces callers of `syncStaffLinks`, kept
+ * for tests / the dev seed). A staff record belongs to one login; `left` drops its link.
+ */
+export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  const s = msg.staff;
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    await em.nativeDelete(StaffLinkRow, { staffId: s.staffId as never });
+    if (msg.kind === "saved" && s.userId)
+      em.create(StaffLinkRow, {
+        userId: s.userId as never,
+        staffId: s.staffId as never,
+        tenantId: msg.tenantId as never,
+        updatedAt: new Date(),
+      });
+    await em.flush();
+  });
+}
+
+export const _staffLinks = new Subscription(staffChanged, "calendar-sync-staff-links", {
+  handler: onStaffChanged,
+});

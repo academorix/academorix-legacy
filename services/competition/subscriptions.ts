@@ -2,10 +2,11 @@ import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
 import { athleteRegistered, enrollmentChanged, guardianLinked } from "../people/events";
-import { scopeChanged } from "../tenancy/events";
-import { applyAthlete, applyGuardian, applySquad } from "./internal";
+import { scopeChanged, teamChanged, type TeamChangedV1 } from "../tenancy/events";
+import { applyAthlete, applyGuardian, applySquad, applyTeam } from "./internal";
 import type { Em } from "./model";
 import { getOrm } from "./orm";
+import { retryOnConflict } from "../lib/retry";
 
 /* competition follows people's events into its squads read model (upserts: redelivery-safe). */
 
@@ -63,3 +64,23 @@ export const _scopeMoves = new Subscription(scopeChanged, "competition-follow-sc
     });
   },
 });
+
+/** tenancy.team-changed → the teams read model (replaces the interim `competition.syncTeam`). */
+export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  const t = msg.team;
+  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
+    applyTeam(em, msg.tenantId, {
+      id: t.teamId,
+      scopePath: t.scopePath,
+      name: t.name,
+      sportKey: t.sportKey,
+      ageGroup: t.ageGroup,
+      level: t.level,
+      seasonId: t.season?.id ?? null,
+      status: t.status,
+    }),
+  ));
+}
+
+export const _teams = new Subscription(teamChanged, "competition-teams", { handler: onTeamChanged });

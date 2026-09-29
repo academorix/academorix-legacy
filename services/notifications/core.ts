@@ -160,7 +160,7 @@ export async function deliverIntent(tenantId: string, intent: NotificationIntent
 
 const system = (tenantID: string) => authAs({ tenantID, name: "Notifications" });
 
-async function academyOf(tenantId: string) {
+export async function academyOf(tenantId: string) {
   try {
     const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
     return { name: t?.name ?? "Your academy", logoUrl: t?.logoUrl ?? null };

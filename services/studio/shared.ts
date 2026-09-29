@@ -73,7 +73,7 @@ export async function teamOr404(a: AuthData, teamId: string): Promise<TeamInfo> 
 }
 
 export function teamRef(t: TeamInfo): TeamRefWire {
-  return { id: t.id, name: t.name, sportKey: t.sportKey, ageGroup: t.ageGroup ?? "", level: "" };
+  return { id: t.id, name: t.name, sportKey: t.sportKey, ageGroup: t.ageGroup ?? "", level: t.level };
 }
 
 /** Team items: readable by the team's readers; personal ones by the owner and console staff. */
@@ -343,8 +343,8 @@ export async function squadPlayers(
         athleteId: r.athleteId,
         name: `${r.firstName} ${r.lastName}`,
         label: `${r.firstName} ${r.lastName.charAt(0)}.`,
-        number: null,
-        position: null,
+        number: r.jerseyNumber ?? null,
+        position: r.position ?? null,
         rsvp: eventId
           ? declined.has(r.athleteId)
             ? "declined"
@@ -355,7 +355,8 @@ export async function squadPlayers(
         availability,
         availabilityNote: note ?? (m?.status === "cleared" ? (m.statusNote ?? null) : null),
         medicalStatus: m?.status ?? null,
-        eligibility: null,
+        // From scheduling's roster (medical clearance); "ineligible" blocks a lineup slot.
+        eligibility: r.eligibility ?? null,
       };
     })
     .sort((x, y) => x.name.localeCompare(y.name));

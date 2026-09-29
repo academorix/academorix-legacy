@@ -56,50 +56,61 @@ export interface TeamSyncWire {
   } | null;
 }
 
-/** Upsert the read model of one team. */
+/** Upsert the read model of one team (the sync endpoint and `tenancy.team-changed`). */
+export async function applyTeamRef(
+  tenantId: string,
+  t: TeamSyncWire,
+  revision: number | null = null,
+): Promise<boolean> {
+  fromPublicId("team", t.id);
+  fromPublicId("scope", t.scopeId);
+  fromPublicId("scope", t.branchScopeId);
+  fromPublicId("season", t.seasonId);
+  if (!Number.isInteger(t.capacity) || t.capacity < 0)
+    throw APIError.invalidArgument("capacity must be a whole number");
+  const orm = await getOrm();
+  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const row = await em.findOne(TeamRefRow, { id: t.id as never }, { filters: { scope: false } });
+    // An older structure revision redelivered late never overwrites a newer one.
+    if (row && revision !== null && row.structureRevision > revision) return false;
+    const data = {
+      scopeId: t.scopeId as never,
+      scopePath: t.scopePath,
+      branchScopeId: t.branchScopeId as never,
+      branchPath: t.branchPath,
+      branchName: t.branchName,
+      seasonId: t.seasonId as never,
+      seasonName: t.seasonName,
+      seasonStatus: t.seasonStatus,
+      name: t.name,
+      sportKey: t.sportKey,
+      ageGroup: t.ageGroup,
+      level: t.level,
+      capacity: t.capacity,
+      status: t.status,
+      ageRule: t.ageRule,
+      coachUserIds: t.coachUserIds,
+      plan: t.plan,
+      registrationWindow: t.registrationWindow,
+      structureRevision: revision ?? row?.structureRevision ?? 0,
+      updatedAt: new Date(),
+    };
+    if (row) em.assign(row, data);
+    else em.create(TeamRefRow, { id: t.id as never, tenantId: tenantId as never, ...data });
+    await em.flush();
+    return true;
+  });
+}
+
+/**
+ * Upsert the read model of one team. Interim / dev-seed feed: production teams arrive from
+ * `tenancy.team-changed` (see subscriptions.ts).
+ */
 export const syncTeam = api(
   { expose: false, method: "POST", path: "/internal/people/teams" },
   async (req: { tenantId: string; team: TeamSyncWire }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      const t = req.team;
-      fromPublicId("team", t.id);
-      fromPublicId("scope", t.scopeId);
-      fromPublicId("scope", t.branchScopeId);
-      fromPublicId("season", t.seasonId);
-      if (!Number.isInteger(t.capacity) || t.capacity < 0)
-        throw APIError.invalidArgument("capacity must be a whole number");
-      const orm = await getOrm();
-      await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
-        const row = await em.findOne(
-          TeamRefRow,
-          { id: t.id as never },
-          { filters: { scope: false } },
-        );
-        const data = {
-          scopeId: t.scopeId as never,
-          scopePath: t.scopePath,
-          branchScopeId: t.branchScopeId as never,
-          branchPath: t.branchPath,
-          branchName: t.branchName,
-          seasonId: t.seasonId as never,
-          seasonName: t.seasonName,
-          seasonStatus: t.seasonStatus,
-          name: t.name,
-          sportKey: t.sportKey,
-          ageGroup: t.ageGroup,
-          level: t.level,
-          capacity: t.capacity,
-          status: t.status,
-          ageRule: t.ageRule,
-          coachUserIds: t.coachUserIds,
-          plan: t.plan,
-          registrationWindow: t.registrationWindow,
-          updatedAt: new Date(),
-        };
-        if (row) em.assign(row, data);
-        else em.create(TeamRefRow, { id: t.id as never, tenantId: req.tenantId as never, ...data });
-        await em.flush();
-      });
+      await applyTeamRef(req.tenantId, req.team);
       return { ok: true };
     }),
 );
@@ -120,43 +131,38 @@ export interface TrialSessionSyncWire {
   status: string;
 }
 
-/** Upsert the read model of one trial session. */
+/** Upsert the read model of one trial session (sync endpoint + `trial-session-changed`). */
+export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWire): Promise<void> {
+  fromPublicId("event", s.id);
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const row = await em.findOne(TrialSessionRow, { id: s.id as never }, { filters: { scope: false } });
+    const data = {
+      scopeId: s.scopeId as never,
+      scopePath: s.scopePath,
+      teamId: (s.teamId ?? null) as never,
+      title: s.title,
+      sportKey: s.sportKey,
+      branchName: s.branchName,
+      venue: s.venue,
+      startsAt: new Date(s.startsAt),
+      endsAt: new Date(s.endsAt),
+      capacity: s.capacity,
+      status: s.status,
+      updatedAt: new Date(),
+    };
+    if (row) em.assign(row, data);
+    else em.create(TrialSessionRow, { id: s.id as never, tenantId: tenantId as never, ...data });
+    await em.flush();
+  });
+}
+
+/** Upsert the read model of one trial session. Interim / dev-seed feed. */
 export const syncTrialSession = api(
   { expose: false, method: "POST", path: "/internal/people/trial-sessions" },
   async (req: { tenantId: string; session: TrialSessionSyncWire }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      const s = req.session;
-      fromPublicId("event", s.id);
-      const orm = await getOrm();
-      await withTenant(orm, { tenantID: req.tenantId }, async (em) => {
-        const row = await em.findOne(
-          TrialSessionRow,
-          { id: s.id as never },
-          { filters: { scope: false } },
-        );
-        const data = {
-          scopeId: s.scopeId as never,
-          scopePath: s.scopePath,
-          teamId: (s.teamId ?? null) as never,
-          title: s.title,
-          sportKey: s.sportKey,
-          branchName: s.branchName,
-          venue: s.venue,
-          startsAt: new Date(s.startsAt),
-          endsAt: new Date(s.endsAt),
-          capacity: s.capacity,
-          status: s.status,
-          updatedAt: new Date(),
-        };
-        if (row) em.assign(row, data);
-        else
-          em.create(TrialSessionRow, {
-            id: s.id as never,
-            tenantId: req.tenantId as never,
-            ...data,
-          });
-        await em.flush();
-      });
+      await applyTrialSession(req.tenantId, req.session);
       return { ok: true };
     }),
 );

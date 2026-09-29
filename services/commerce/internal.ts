@@ -12,6 +12,7 @@ import { resolveIssuer } from "./issuer";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
 import { getOrm } from "./orm";
+import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
 import { loadSettings } from "./settings";
 import { paymentProvider } from "./stripe";
@@ -240,7 +241,9 @@ export async function runDunningFor(tenantId: string, day: string): Promise<numb
     const s = await loadSettings(em);
     let n = 0;
     const open = await em.find(InvoiceRow, { status: { $in: ["issued", "partially_paid", "overdue"] } });
+    const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
     for (const inv of open) {
+      if (inv.payerUserId === walkIn) continue;
       const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
       if (due === 0) continue;
       if (inv.dueOn < day && inv.status !== "overdue") {

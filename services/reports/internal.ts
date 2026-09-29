@@ -133,11 +133,11 @@ export async function applySessionChanged(em: Em, m: SessionChangedV1) {
       status:
         m.kind === "cancelled"
           ? "cancelled"
-          : row?.status === "completed"
+          : m.status === "completed" || row?.status === "completed"
             ? "completed"
             : "scheduled",
-      venue: row?.venue ?? "",
-      homeAway: row?.homeAway ?? null,
+      venue: m.venue ?? row?.venue ?? "",
+      homeAway: m.homeAway !== undefined ? m.homeAway : (row?.homeAway ?? null),
       updatedAt: new Date(),
     },
   );
@@ -150,6 +150,18 @@ export async function applySessionChanged(em: Em, m: SessionChangedV1) {
  * RSVP) overwrites this when the owner sends it.
  */
 export async function applyAttendanceSubmitted(em: Em, m: AttendanceSubmittedV1) {
+  // The detailed register (late / excused / RSVP) travels on the event now.
+  if (m.marks?.length) {
+    await applyRegister(
+      em,
+      m.tenantId,
+      m.eventId,
+      m.state === "confirmed",
+      m.marks.map((x) => ({ athleteId: x.athleteId, status: x.status, rsvp: x.rsvp })),
+      new Date(m.occurredAt),
+    );
+    return;
+  }
   const roster = await em.find(RptEnrollmentRow, { teamId: m.teamId as never, endedOn: null });
   const absent = new Set(m.absentAthleteIds);
   const ids = new Set([...roster.map((e) => e.athleteId as string), ...absent]);
@@ -276,32 +288,69 @@ export interface RptTeamSync {
   status: string;
 }
 
+export async function applyTeam(em: Em, tenantId: string, t: RptTeamSync) {
+  await upsert(
+    em,
+    RptTeamRow,
+    { id: t.id },
+    {
+      tenantId,
+      scopeId: toPublicId("scope", fromPublicId("team", t.id)),
+      scopePath: t.scopePath,
+      name: t.name,
+      sportKey: t.sportKey,
+      branchScopeId: t.branchScopeId,
+      branchName: t.branchName,
+      capacity: t.capacity,
+      coaches: t.coaches,
+      status: t.status,
+      updatedAt: new Date(),
+    },
+  );
+  await em.flush();
+}
+
+export async function applyPerson(
+  em: Em,
+  tenantId: string,
+  p: { userId: string; name: string; email: string },
+) {
+  fromPublicId("user", p.userId);
+  await upsert(
+    em,
+    RptPersonRow,
+    { userId: p.userId },
+    { tenantId, name: p.name, email: p.email, updatedAt: new Date() },
+  );
+  await em.flush();
+}
+
+export async function applyLead(em: Em, tenantId: string, l: RptLeadSync) {
+  await upsert(
+    em,
+    RptLeadRow,
+    { leadId: l.leadId },
+    {
+      tenantId,
+      stage: l.stage,
+      source: l.source,
+      sportKey: l.sportKey,
+      branchScopeId: l.branchScopeId,
+      trialBooked: l.trialBooked,
+      registered: l.registered,
+      lostReason: l.lostReason,
+      createdAt: new Date(l.createdAt),
+    },
+  );
+  await em.flush();
+}
+
+/** Interim / dev-seed feed; production teams arrive from `tenancy.team-changed`. */
 export const syncTeam = api(
   { expose: false, method: "POST", path: "/internal/reports/teams" },
   async (req: { tenantId: string; team: RptTeamSync }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      const t = req.team;
-      await inTenant(req.tenantId, async (em) => {
-        await upsert(
-          em,
-          RptTeamRow,
-          { id: t.id },
-          {
-            tenantId: req.tenantId,
-            scopeId: toPublicId("scope", fromPublicId("team", t.id)),
-            scopePath: t.scopePath,
-            name: t.name,
-            sportKey: t.sportKey,
-            branchScopeId: t.branchScopeId,
-            branchName: t.branchName,
-            capacity: t.capacity,
-            coaches: t.coaches,
-            status: t.status,
-            updatedAt: new Date(),
-          },
-        );
-        await em.flush();
-      });
+      await inTenant(req.tenantId, (em) => applyTeam(em, req.tenantId, req.team));
       return { ok: true };
     }),
 );
@@ -388,41 +437,24 @@ export const syncRegister = api(
     }),
 );
 
-/** A CRM lead's funnel facts (no contact details). */
+export interface RptLeadSync {
+  leadId: string;
+  stage: string;
+  source: string;
+  sportKey: string | null;
+  branchScopeId: string | null;
+  trialBooked: boolean;
+  registered: boolean;
+  lostReason: string | null;
+  createdAt: string;
+}
+
+/** A CRM lead's funnel facts (no contact details). Interim; `people.lead-changed` feeds it. */
 export const syncLead = api(
   { expose: false, method: "POST", path: "/internal/reports/leads" },
-  async (req: {
-    tenantId: string;
-    leadId: string;
-    stage: string;
-    source: string;
-    sportKey: string | null;
-    branchScopeId: string | null;
-    trialBooked: boolean;
-    registered: boolean;
-    lostReason: string | null;
-    createdAt: string;
-  }): Promise<{ ok: boolean }> =>
+  async (req: RptLeadSync & { tenantId: string }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      await inTenant(req.tenantId, async (em) => {
-        await upsert(
-          em,
-          RptLeadRow,
-          { leadId: req.leadId },
-          {
-            tenantId: req.tenantId,
-            stage: req.stage,
-            source: req.source,
-            sportKey: req.sportKey,
-            branchScopeId: req.branchScopeId,
-            trialBooked: req.trialBooked,
-            registered: req.registered,
-            lostReason: req.lostReason,
-            createdAt: new Date(req.createdAt),
-          },
-        );
-        await em.flush();
-      });
+      await inTenant(req.tenantId, (em) => applyLead(em, req.tenantId, req));
       return { ok: true };
     }),
 );
@@ -437,21 +469,7 @@ export const syncPerson = api(
     email: string;
   }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      fromPublicId("user", req.userId);
-      await inTenant(req.tenantId, async (em) => {
-        await upsert(
-          em,
-          RptPersonRow,
-          { userId: req.userId },
-          {
-            tenantId: req.tenantId,
-            name: req.name,
-            email: req.email,
-            updatedAt: new Date(),
-          },
-        );
-        await em.flush();
-      });
+      await inTenant(req.tenantId, (em) => applyPerson(em, req.tenantId, req));
       return { ok: true };
     }),
 );

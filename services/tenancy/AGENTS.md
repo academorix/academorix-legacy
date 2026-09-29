@@ -16,3 +16,5 @@
 | Business legal name, address, VAT / CR numbers  | `business_entities`   | internal (company data; an individual sole trader's name is personal) | owners / admins only; mask tax numbers with `maskTaxNumber` in any list view |
 | Account and academy names, slugs, brand colours | `accounts`, `tenants` | public                                                                | shown in switchers                                                           |
 | Scope node names                                | `scopes`              | public                                                                |                                                                              |
+| Staff name, title, work e-mail, login id         | `structure_staff`     | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports) |
+| Team profiles, seasons, settings pages           | `structure_teams`, `structure_seasons`, `scope_settings` | public / internal                                   | coach names travel in `team-changed` snapshots |

@@ -44,6 +44,7 @@ import {
   type TeamRef,
 } from "../entities";
 import { getOrm } from "../orm";
+import { limitPublic } from "../rate-limit";
 import type {
   RegistrationDetailWire,
   RegistrationOptionsWire,
@@ -141,6 +142,7 @@ export const publicRegistrationOptions = api(
   async ({ tenantId }: { tenantId: string }): Promise<RegistrationOptionsWire> =>
     guard(async () => {
       fromPublicId("tenant", tenantId);
+      await limitPublic(tenantId, "options");
       const name = await academyName(tenantId);
       const orm = await getOrm();
       return withTenant(orm, { tenantID: tenantId }, (em) => options(em, name));
@@ -367,6 +369,7 @@ export const submitPublicRegistration = api(
   async (req: SubmitRequest & { tenantId: string }): Promise<{ id: string }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
+      await limitPublic(req.tenantId, "submit");
       await academyName(req.tenantId);
       return idempotent(
         idempotencyStore,

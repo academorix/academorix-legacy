@@ -43,6 +43,25 @@ export const resolveScope = api(
     }),
 );
 
+/**
+ * The caller's tenant root node (id + path). Event handlers that grant or post "on the
+ * academy" (iam's guardian role, commerce's walk-in payer) resolve the root through this —
+ * the tenant comes from AuthData, never from a body.
+ */
+export const rootScope = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/tenancy/root-scope" },
+  async (): Promise<ResolvedScope> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const n = await em.findOne(ScopeRow, { parentId: null });
+        if (!n) throw APIError.notFound("tenant root not found");
+        return { id: n.id, type: n.type, path: n.path, status: n.status };
+      });
+    }),
+);
+
 interface TenantSummariesRequest {
   ids: string[];
 }

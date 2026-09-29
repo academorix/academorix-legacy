@@ -192,17 +192,26 @@ export const dayPasses = api(
     }),
 );
 
-/** The desk's walk-in POS payer (created once per academy). */
+/**
+ * The desk's walk-in POS payer — commerce's synthetic payer for this academy ("Walk-in
+ * customer": no identity lookup, no dunning). An id stored here before commerce knew about it
+ * is adopted, so earlier sales keep the same payer.
+ */
 async function walkInPayer(em: EntityManager, tenantId: string): Promise<string> {
   const s = await em.findOne(SettingsRow, { tenantId: tenantId as never });
-  if (s) return s.walkInPayerUserId;
-  const created = em.create(SettingsRow, {
-    tenantId: tenantId as never,
-    walkInPayerUserId: newPublicId("user") as never,
-    updatedAt: new Date(),
-  });
+  const { userId } = await commerce.walkInPayer({ proposedUserId: s?.walkInPayerUserId ?? null });
+  if (!s)
+    em.create(SettingsRow, {
+      tenantId: tenantId as never,
+      walkInPayerUserId: userId as never,
+      updatedAt: new Date(),
+    });
+  else if (s.walkInPayerUserId !== userId) {
+    s.walkInPayerUserId = userId as never;
+    s.updatedAt = new Date();
+  }
   await em.flush();
-  return created.walkInPayerUserId;
+  return userId;
 }
 
 /** Sell passes as one commerce order under the venue's daily capacity. `visitors.manage`. */

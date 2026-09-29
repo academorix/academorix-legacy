@@ -27,6 +27,7 @@ import {
   TeamRow,
   type Event,
 } from "./entities";
+import { rosterChanged } from "./events";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
@@ -101,6 +102,9 @@ interface RosterMember {
   firstName: string;
   lastName: string;
   dateOfBirth?: string | null;
+  jerseyNumber?: number | null;
+  position?: string | null;
+  eligibility?: "eligible" | "ineligible" | null;
 }
 
 /**
@@ -129,6 +133,9 @@ export const syncRoster = api(
             r.firstName = m.firstName;
             r.lastName = m.lastName;
             r.dateOfBirth = m.dateOfBirth ?? null;
+            if (m.jerseyNumber !== undefined) r.jerseyNumber = m.jerseyNumber;
+            if (m.position !== undefined) r.position = m.position;
+            if (m.eligibility !== undefined) r.eligibility = m.eligibility;
             r.updatedAt = now;
           } else {
             joiners.push(m.athleteId);
@@ -139,6 +146,10 @@ export const syncRoster = api(
               firstName: m.firstName,
               lastName: m.lastName,
               dateOfBirth: m.dateOfBirth ?? null,
+              enrollmentId: null,
+              jerseyNumber: m.jerseyNumber ?? null,
+              position: m.position ?? null,
+              eligibility: m.eligibility ?? null,
               updatedAt: now,
             });
           }
@@ -170,6 +181,25 @@ export const syncRoster = api(
             });
         }
         await em.flush();
+        if (joiners.length || leavers.length)
+          await rosterChanged.publish({
+            version: 1,
+            dedupeKey: `roster:${req.teamId}:${Date.now()}`,
+            tenantId: a.tenantID,
+            teamId: req.teamId,
+            teamName: team.name,
+            teamPath: team.scopePath,
+            joined: req.members
+              .filter((m) => joiners.includes(m.athleteId))
+              .map((m) => ({
+                athleteId: m.athleteId,
+                firstName: m.firstName,
+                lastName: m.lastName,
+                dateOfBirth: m.dateOfBirth ?? null,
+              })),
+            left: leavers.map((l) => l.athleteId),
+            occurredAt: new Date().toISOString(),
+          });
         return { size: req.members.length };
       });
     }),
@@ -373,7 +403,15 @@ export interface TeamInfo {
   scopePath: string;
   branchName: string;
   coachStaffIds: string[];
-  roster: { athleteId: string; firstName: string; lastName: string }[];
+  level: string;
+  roster: {
+    athleteId: string;
+    firstName: string;
+    lastName: string;
+    jerseyNumber: number | null;
+    position: string | null;
+    eligibility: string | null;
+  }[];
 }
 
 /** Teams (optionally one) with rosters (studio). */
@@ -400,12 +438,16 @@ export const teamsInfo = api(
             scopePath: t.scopePath,
             branchName: t.branchName,
             coachStaffIds: [...t.coachStaffIds],
+            level: t.level,
             roster: roster
               .filter((r) => r.teamId === t.id)
               .map((r) => ({
                 athleteId: r.athleteId,
                 firstName: r.firstName,
                 lastName: r.lastName,
+                jerseyNumber: r.jerseyNumber ?? null,
+                position: r.position ?? null,
+                eligibility: r.eligibility ?? null,
               })),
           })),
         };

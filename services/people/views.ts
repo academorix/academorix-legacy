@@ -340,8 +340,11 @@ export function documentAlertsOf(b: Bundle, athleteId: string, now = new Date())
 
 // --- eligibility ------------------------------------------------------------------------------
 
+const clearanceOf = (c: string | null | undefined): "valid" | "expired" | "unknown" =>
+  c === "valid" || c === "expired" ? c : "unknown";
+
 export function eligibilityFor(
-  athlete: { dateOfBirth: string },
+  athlete: { dateOfBirth: string; medicalClearance?: string | null },
   team: TeamRef,
   docs: readonly { id: string; type: string; expiresOn: string | null }[],
   now = new Date(),
@@ -360,8 +363,8 @@ export function eligibilityFor(
       sportKey: team.sportKey as SportKey,
       seasonId: team.seasonId as never,
     }),
-    // Placeholder until the medical service owns clearance.
-    medicalClearance: "unknown",
+    // From `medical.medical-status-changed` (medical owns clearance).
+    medicalClearance: clearanceOf(athlete.medicalClearance),
     today: today(now),
   });
 }
@@ -399,7 +402,7 @@ export function athleteEligibility(
     });
   return {
     status: worstEligibility(placements.map((p) => p.result.status as EligibilityResult["status"])),
-    medicalClearance: "unknown",
+    medicalClearance: clearanceOf(a.medicalClearance),
     placements,
   };
 }

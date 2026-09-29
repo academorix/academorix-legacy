@@ -39,6 +39,7 @@ import {
   linkGuardian,
   lockTeam,
   newAthleteRow,
+  publishAthleteUpdated,
   publishEnrollment,
   publishRegistered,
   resolveGuardian,
@@ -652,6 +653,7 @@ export async function afterCreate(
   });
   if (enrollment) await publishEnrollment(tenantId, enrollment, "started");
   for (const g of guardians) await afterGuardianLinked(tenantId, athlete.id, g.userId, "linked");
+  await publishAthleteUpdated(tenantId, athlete.id);
   if (a && o.audit !== false)
     await recordAudit(a, tenantId, {
       action: "athlete.created",
@@ -753,6 +755,7 @@ export const updateAthlete = api(
               })),
             idempotencyKey: req.idempotencyKey,
           });
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           return after;
         },
       );
@@ -877,6 +880,7 @@ export const setAthleteStatus = api(
             return { athlete, ...r };
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
+          await publishAthleteUpdated(a.tenantID, r.athlete.id);
           return athleteWire(r.athlete);
         },
       );

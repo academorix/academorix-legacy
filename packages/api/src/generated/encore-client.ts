@@ -34,14 +34,28 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
 export default class Client {
     public readonly attendance: attendance.ServiceClient
     public readonly audit: audit.ServiceClient
+    public readonly calendar_sync: calendar_sync.ServiceClient
     public readonly commerce: commerce.ServiceClient
+    public readonly competition: competition.ServiceClient
+    public readonly development: development.ServiceClient
+    public readonly documents: documents.ServiceClient
     public readonly facilities: facilities.ServiceClient
+    public readonly files: files.ServiceClient
     public readonly finance: finance.ServiceClient
+    public readonly frontdesk: frontdesk.ServiceClient
     public readonly iam: iam.ServiceClient
     public readonly identity: identity.ServiceClient
+    public readonly medical: medical.ServiceClient
+    public readonly messaging: messaging.ServiceClient
+    public readonly notifications: notifications.ServiceClient
     public readonly people: people.ServiceClient
+    public readonly person_registry: person_registry.ServiceClient
+    public readonly reports: reports.ServiceClient
+    public readonly safety: safety.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
+    public readonly studio: studio.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
+    public readonly wearables: wearables.ServiceClient
     private readonly options: ClientOptions
     private readonly target: string
 
@@ -58,14 +72,28 @@ export default class Client {
         const base = new BaseClient(this.target, this.options)
         this.attendance = new attendance.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
+        this.calendar_sync = new calendar_sync.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
+        this.competition = new competition.ServiceClient(base)
+        this.development = new development.ServiceClient(base)
+        this.documents = new documents.ServiceClient(base)
         this.facilities = new facilities.ServiceClient(base)
+        this.files = new files.ServiceClient(base)
         this.finance = new finance.ServiceClient(base)
+        this.frontdesk = new frontdesk.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
+        this.medical = new medical.ServiceClient(base)
+        this.messaging = new messaging.ServiceClient(base)
+        this.notifications = new notifications.ServiceClient(base)
         this.people = new people.ServiceClient(base)
+        this.person_registry = new person_registry.ServiceClient(base)
+        this.reports = new reports.ServiceClient(base)
+        this.safety = new safety.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
+        this.studio = new studio.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
+        this.wearables = new wearables.ServiceClient(base)
     }
 
     /**
@@ -486,6 +514,176 @@ export namespace audit {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/audit/verify`)
             return await resp.json() as AuditChainStatusWire
+        }
+    }
+}
+
+/**
+ * calendar-sync — staff members' Google / Microsoft calendars: OAuth per user (PKCE, tokens
+ * sealed at rest), push channels / Graph subscriptions with incremental sync tokens (renewed by
+ * a cron), free/busy only (times, never titles) fed to scheduling, and our sessions written into
+ * the coach's calendar. ICS feeds stay in scheduling.
+ */
+export namespace calendar_sync {
+    export interface CalendarConnectionWire {
+        id: string
+        provider: string
+        status: string
+        pushEnabled: boolean
+        freeBusyEnabled: boolean
+        lastSyncAt: string | null
+        channelExpiresAt: string | null
+        statusReason: string | null
+    }
+
+    export interface ConnectRequest {
+        idempotencyKey?: string
+        provider: string
+    }
+
+    export interface DisconnectRequest {
+        idempotencyKey?: string
+        provider: string
+    }
+
+    export interface SettingsRequest {
+        idempotencyKey?: string
+        provider: string
+        pushEnabled?: boolean
+        freeBusyEnabled?: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.calendarSettings = this.calendarSettings.bind(this)
+            this.connectCalendar = this.connectCalendar.bind(this)
+            this.disconnectCalendar = this.disconnectCalendar.bind(this)
+            this.googleCallback = this.googleCallback.bind(this)
+            this.googleNotify = this.googleNotify.bind(this)
+            this.microsoftCallback = this.microsoftCallback.bind(this)
+            this.microsoftNotify = this.microsoftNotify.bind(this)
+            this.myCalendars = this.myCalendars.bind(this)
+            this.syncCalendarNow = this.syncCalendarNow.bind(this)
+        }
+
+        /**
+         * Switch pushing sessions / reading free-busy for the caller's calendar.
+         */
+        public async calendarSettings(params: SettingsRequest): Promise<CalendarConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                freeBusyEnabled: params.freeBusyEnabled,
+                provider:        params.provider,
+                pushEnabled:     params.pushEnabled,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar-sync/settings`, JSON.stringify(body), {headers})
+            return await resp.json() as CalendarConnectionWire
+        }
+
+        /**
+         * Start connecting the caller's own calendar: returns the provider's authorize URL.
+         */
+        public async connectCalendar(params: ConnectRequest): Promise<{
+    authorizeUrl: string
+    state: string
+    expiresAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                provider: params.provider,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar-sync/connect`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    authorizeUrl: string
+    state: string
+    expiresAt: string
+}
+        }
+
+        /**
+         * Stop the channel, purge the tokens and busy times, withdraw them from scheduling.
+         */
+        public async disconnectCalendar(params: DisconnectRequest): Promise<CalendarConnectionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                provider: params.provider,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar-sync/disconnect`, JSON.stringify(body), {headers})
+            return await resp.json() as CalendarConnectionWire
+        }
+
+        /**
+         * PUBLIC by necessity: Google redirects the browser here after consent.
+         */
+        public async googleCallback(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/calendar/google/callback`, body, options)
+        }
+
+        public async googleNotify(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/calendar/google/notify`, body, options)
+        }
+
+        /**
+         * PUBLIC by necessity: Microsoft redirects the browser here after consent.
+         */
+        public async microsoftCallback(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/calendar/microsoft/callback`, body, options)
+        }
+
+        public async microsoftNotify(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/calendar/microsoft/notify`, body, options)
+        }
+
+        /**
+         * The caller's calendar connections in the active tenant.
+         */
+        public async myCalendars(): Promise<{
+    connections: CalendarConnectionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/calendar-sync/connections`)
+            return await resp.json() as {
+    connections: CalendarConnectionWire[]
+}
+        }
+
+        /**
+         * Queue a sync of the caller's calendar now.
+         */
+        public async syncCalendarNow(params: {
+    provider: string
+}): Promise<{
+    queued: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/calendar-sync/sync`, JSON.stringify(params))
+            return await resp.json() as {
+    queued: boolean
+}
         }
     }
 }
@@ -2607,6 +2805,1993 @@ export namespace commerce {
 }
 
 /**
+ * competition — competitions (league, cup, gala, tournament), generated fixtures, results
+ * validated by the sport's rules, standings with the sport's points and tie-breakers, gala
+ * times → personal bests (through development). Our fixtures become schedule match events
+ * through the `fixture-changed` event (scheduling owns the event).
+ */
+export namespace competition {
+    export interface CompetitionDetailWire {
+        competition: CompetitionRowWire
+        entries: CompetitionEntryViewWire[]
+        rounds: {
+            round: number
+            label: string
+            fixtures: FixtureViewWire[]
+        }[]
+        standings: StandingRowViewWire[] | null
+        rules: {
+            points: string
+            tieBreakers: string[]
+            decider: string | null
+        }
+        galaEvents: GalaEventWire[]
+    }
+
+    export interface CompetitionEntryViewWire {
+        id: string
+        competitionId: string
+        name: string
+        teamId: string | null
+        seed: number | null
+        group: string | null
+        ours: boolean
+        team: TeamRefWire | null
+    }
+
+    export interface CompetitionRowWire {
+        id: string
+        name: string
+        format: string
+        sportKey: string
+        seasonId: string
+        ageGroup: string
+        organiser: string
+        status: string
+        startsOn: string
+        endsOn: string | null
+        doubleRoundRobin: boolean
+        galaEvents: string[]
+        updatedAt: string
+        entries: number
+        ourTeams: TeamRefWire[]
+        fixtures: number
+        played: number
+        nextFixture: FixtureViewWire | null
+        ourPosition: number | null
+        canManage: boolean
+    }
+
+    export interface CreateCompetitionRequest {
+        idempotencyKey: string
+        name: string
+        format: string
+        sportKey: string
+        ageGroup: string
+        organiser: string
+        startsOn: string
+        endsOn: string | null
+        doubleRoundRobin: boolean
+        entries: {
+            name: string
+            teamId: string | null
+        }[]
+        galaEvents?: string[]
+        firstFixtureAt: string
+        intervalDays: number
+        durationMin: number
+        venue: string
+    }
+
+    export interface EnterResultOutcomeWire {
+        fixture: FixtureDetailWire
+        personalBests: RecordedPersonalBestWire[]
+    }
+
+    export interface EnterResultRequest {
+        idempotencyKey: string
+        version: number
+        result?: FixtureResultWire | null
+        scorers?: ScorerWire[]
+        swims?: GalaSwimWire[]
+    }
+
+    export interface FixtureDetailWire {
+        scorers: {
+            athleteId: string
+            count: number
+            name: string
+        }[]
+        swims: {
+            eventKey: string
+            entryId: string
+            athleteId: string | null
+            swimmerName: string
+            timeS: number | null
+            place: number | null
+            points: number
+            formatted: string
+            pb: boolean
+        }[]
+        roster: {
+            athleteId: string
+            name: string
+            jersey: number | null
+        }[]
+        galaEvents: GalaEventWire[]
+        scorerLabel: string | null
+        decider: string | null
+        lineupId: string | null
+        id: string
+        competitionId: string
+        round: number
+        roundLabel: string
+        homeEntryId: string
+        awayEntryId: string | null
+        startsAt: string
+        endsAt: string
+        venue: string
+        eventId: string | null
+        status: string
+        result: FixtureResultWire | null
+        version: number
+        resultEnteredBy: string | null
+        resultEnteredAt: string | null
+        competitionName: string
+        format: string
+        sportKey: string
+        home: FixtureSideWire
+        away: FixtureSideWire | null
+        ourSide: string | null
+        team: TeamRefWire | null
+        scoreLabel: string | null
+        outcome: string | null
+        canEnterResult: boolean
+    }
+
+    /**
+     * `{ kind: "score", home, away, decider }` or `{ kind: "sets", sets }`.
+     */
+    export interface FixtureResultWire {
+        kind: string
+        home?: number
+        away?: number
+        decider?: ScorePairWire | null
+        sets?: SetScoreWire[]
+    }
+
+    export interface FixtureSideWire {
+        entryId: string
+        name: string
+        ours: boolean
+    }
+
+    export interface FixtureViewWire {
+        id: string
+        competitionId: string
+        round: number
+        roundLabel: string
+        homeEntryId: string
+        awayEntryId: string | null
+        startsAt: string
+        endsAt: string
+        venue: string
+        eventId: string | null
+        status: string
+        result: FixtureResultWire | null
+        version: number
+        resultEnteredBy: string | null
+        resultEnteredAt: string | null
+        competitionName: string
+        format: string
+        sportKey: string
+        home: FixtureSideWire
+        away: FixtureSideWire | null
+        ourSide: string | null
+        team: TeamRefWire | null
+        scoreLabel: string | null
+        outcome: string | null
+        canEnterResult: boolean
+    }
+
+    export interface GalaEventWire {
+        key: string
+        label: string
+    }
+
+    export interface GalaSwimWire {
+        eventKey: string
+        entryId: string
+        athleteId: string | null
+        swimmerName: string
+        timeS: number | null
+    }
+
+    export interface RecordedPersonalBestWire {
+        athleteId: string
+        athleteName: string
+        testKey: string
+        value: number
+        formatted: string
+        previous: number | null
+        improvement: number | null
+    }
+
+    export interface RescheduleRequest {
+        idempotencyKey: string
+        startsAt: string
+        venue?: string
+    }
+
+    export interface ScorePairWire {
+        home: number
+        away: number
+    }
+
+    export interface ScorerWire {
+        athleteId: string
+        count: number
+    }
+
+    export interface SetScoreWire {
+        home: number
+        away: number
+        tiebreak?: ScorePairWire | null
+    }
+
+    export interface StandingRowViewWire {
+        entryId: string
+        position: number
+        played: number
+        won: number
+        drawn: number
+        lost: number
+        for: number
+        against: number
+        diff: number
+        gamesFor: number
+        gamesAgainst: number
+        points: number
+        form: string[]
+        firstPlaces: number
+        tied: boolean
+        name: string
+        ours: boolean
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.competition = this.competition.bind(this)
+            this.competitions = this.competitions.bind(this)
+            this.createCompetition = this.createCompetition.bind(this)
+            this.enterFixtureResult = this.enterFixtureResult.bind(this)
+            this.fixture = this.fixture.bind(this)
+            this.fixtures = this.fixtures.bind(this)
+            this.rescheduleFixture = this.rescheduleFixture.bind(this)
+        }
+
+        public async competition(id: string): Promise<CompetitionDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/competitions/${encodeURIComponent(id)}`)
+            return await resp.json() as CompetitionDetailWire
+        }
+
+        public async competitions(params: {
+    status?: string
+    sportKey?: string
+}): Promise<{
+    competitions: CompetitionRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                sportKey: params.sportKey,
+                status:   params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/competitions`, undefined, {query})
+            return await resp.json() as {
+    competitions: CompetitionRowWire[]
+}
+        }
+
+        /**
+         * Creates the competition, its entries (seeded in the order given) and the generated fixtures:
+         * round robin for a league / tournament, a seeded bracket for a cup, one session for a gala.
+         * Ours are published as `fixture-changed` so scheduling adds them as match events.
+         */
+        public async createCompetition(params: CreateCompetitionRequest): Promise<CompetitionDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroup:         params.ageGroup,
+                doubleRoundRobin: params.doubleRoundRobin,
+                durationMin:      params.durationMin,
+                endsOn:           params.endsOn,
+                entries:          params.entries,
+                firstFixtureAt:   params.firstFixtureAt,
+                format:           params.format,
+                galaEvents:       params.galaEvents,
+                intervalDays:     params.intervalDays,
+                name:             params.name,
+                organiser:        params.organiser,
+                sportKey:         params.sportKey,
+                startsOn:         params.startsOn,
+                venue:            params.venue,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/competitions`, JSON.stringify(body), {headers})
+            return await resp.json() as CompetitionDetailWire
+        }
+
+        /**
+         * Score + scorers, tennis sets, or gala swims — validated by the sport's rules, optimistic
+         * lock on `version`. Gala times of our swimmers go to development (performance-test history →
+         * PBs → card suggestions); a decided knockout round draws the next one.
+         */
+        public async enterFixtureResult(fixtureId: string, params: EnterResultRequest): Promise<EnterResultOutcomeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                result:  params.result,
+                scorers: params.scorers,
+                swims:   params.swims,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/competition/fixtures/${encodeURIComponent(fixtureId)}/result`, JSON.stringify(body), {headers})
+            return await resp.json() as EnterResultOutcomeWire
+        }
+
+        public async fixture(id: string): Promise<FixtureDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/fixtures/${encodeURIComponent(id)}`)
+            return await resp.json() as FixtureDetailWire
+        }
+
+        /**
+         * Fixtures (byes left out). Families, athletes and coaches get only their teams' by default.
+         */
+        public async fixtures(params: {
+    competitionId?: string
+    teamId?: string
+    when?: string
+    oursOnly?: boolean
+}): Promise<{
+    fixtures: FixtureViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                competitionId: params.competitionId,
+                oursOnly:      params.oursOnly === undefined ? undefined : String(params.oursOnly),
+                teamId:        params.teamId,
+                when:          params.when,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/competition/fixtures`, undefined, {query})
+            return await resp.json() as {
+    fixtures: FixtureViewWire[]
+}
+        }
+
+        public async rescheduleFixture(fixtureId: string, params: RescheduleRequest): Promise<FixtureDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                startsAt: params.startsAt,
+                venue:    params.venue,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/schedule`, JSON.stringify(body), {headers})
+            return await resp.json() as FixtureDetailWire
+        }
+    }
+}
+
+/**
+ * development — the player card (current values + assessment history per season), performance
+ * tests (bulk atomic results, norms, PB detection), the card-suggestion queue (coach approval;
+ * applied only when an assessment is saved), pathways (promotion opens a transfer in people),
+ * scouting (restricted) and awards / certificates (the minors consent rule).
+ */
+export namespace development {
+    export interface AddNoteRequest {
+        idempotencyKey: string
+        subject: ScoutingSubjectWire
+        visibility: string
+        rating: number
+        tags: string[]
+        body: string
+        context?: string | null
+    }
+
+    export interface AssessmentWire {
+        id: string
+        enrollmentId: string
+        athleteId: string
+        teamId: string
+        sportKey: string
+        seasonId: string | null
+        seasonName: string | null
+        values: CardValuesWire
+        changed: string[]
+        /**
+         * Staff only (null for families).
+         */
+        note: string | null
+
+        assessedByName: string
+        assessedAt: string
+    }
+
+    export interface AthletePerformanceWire {
+        athleteId: string
+        athleteName: string
+        age: number
+        gender: string
+        sports: string[]
+        tests: AthleteTestSummaryWire[]
+        personalBests: TestResultViewWire[]
+    }
+
+    export interface AthleteTestSummaryWire {
+        test: PerformanceTestDefWire
+        latest: TestResultViewWire | null
+        best: number | null
+        bestFormatted: string
+        history: {
+            value: number
+            recordedAt: string
+            pb: boolean
+        }[]
+        trend: TrendWire
+        median: string | null
+    }
+
+    export interface AwardShareWire {
+        certificate: CertificateViewWire
+        text: string
+    }
+
+    export interface AwardTemplateViewWire {
+        id: string
+        kind: string
+        name: string
+        description: string
+        sportKey: string | null
+        levels: string[]
+        oncePerPeriod: boolean
+        certificate: CertificateWire
+        active: boolean
+        updatedAt: string
+        issuedCount: number
+    }
+
+    export interface AwardViewWire {
+        id: string
+        templateId: string
+        athleteId: string
+        teamId: string | null
+        level: string | null
+        period: string | null
+        reason: string | null
+        issuedAt: string
+        issuedBy: string
+        revokedAt: string | null
+        revokedReason: string | null
+        templateName: string
+        kind: string
+        athleteName: string
+        teamName: string | null
+        issuedByName: string
+        certificate: CertificateViewWire
+        share: {
+            allowed: boolean
+            minor: boolean
+            reason: string | null
+        }
+        can: {
+            revoke: boolean
+        }
+    }
+
+    export interface CardEvolutionWire {
+        from: string
+        to: string
+        fromLabel: string
+        toLabel: string
+    }
+
+    export interface CardHistoryEntryWire {
+        seasonId: string
+        seasonName: string
+        card: any
+        evolved: CardEvolutionWire | null
+    }
+
+    export type CardValuesWire = { [key: string]: number | string | boolean }
+
+    export interface CardViewWire {
+        enrollmentId: string
+        athleteId: string
+        athleteName: string
+        team: TeamRefWire
+        sportKey: string
+        seasonId: string | null
+        seasonName: string | null
+        values: CardValuesWire
+        /**
+         * Approved suggestions not yet saved — pre-fill for the assessment form.
+         */
+        suggested: CardValuesWire
+
+        overall: number | null
+        /**
+         * The domain's PlayerCardView (layout-specific).
+         */
+        card: any
+
+        version: number
+        canAssess: boolean
+    }
+
+    export interface CertificateViewWire {
+        awardId: string
+        title: string
+        body: string
+        recipientName: string
+        awardName: string
+        level: string | null
+        period: string | null
+        academyName: string
+        issuedOn: string
+        accent: string
+        code: string
+    }
+
+    export interface CertificateWire {
+        title: string
+        body: string
+        accent: string
+    }
+
+    export interface CriterionCheckWire {
+        key: string
+        label: string
+        met: boolean | null
+        detail: string
+    }
+
+    export interface DecideSuggestionRequest {
+        idempotencyKey: string
+        decision: "approve" | "reject"
+        note?: string
+    }
+
+    export interface InviteRequest {
+        idempotencyKey: string
+        trialOn: string | null
+    }
+
+    export interface IssueAwardRequest {
+        idempotencyKey: string
+        templateId: string
+        athleteId: string
+        teamId?: string | null
+        level?: string | null
+        period?: string | null
+        reason?: string | null
+    }
+
+    export interface NormRowWire {
+        testKey: string
+        gender: string
+        age: number
+        p10: number
+        p25: number
+        p50: number
+        p75: number
+        p90: number
+    }
+
+    export interface NormTableViewWire {
+        test: PerformanceTestDefWire
+        source: string
+        rows: NormRowWire[]
+    }
+
+    export interface PathwayBoardWire {
+        pathway: PathwayViewWire
+        candidates: PromotionCandidateWire[]
+        canPromote: boolean
+    }
+
+    export interface PathwayStageViewWire {
+        teams: TeamRefWire[]
+        athleteCount: number
+        key: string
+        label: string
+        teamIds: string[]
+        criteria: PromotionCriteriaWire
+    }
+
+    export interface PathwayStageWire {
+        key: string
+        label: string
+        teamIds: string[]
+        criteria: PromotionCriteriaWire
+    }
+
+    export interface PathwayViewWire {
+        id: string
+        name: string
+        sportKey: string
+        updatedAt: string
+        stages: PathwayStageViewWire[]
+        canManage: boolean
+    }
+
+    export interface PbSuggestionViewWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        team: TeamRefWire
+        enrollmentId: string
+        testKey: string
+        testLabel: string
+        value: number
+        formattedValue: string
+        attribute: string
+        attributeLabel: string
+        from: number | null
+        to: number
+        basis: string
+        source: string
+        status: string
+        createdAt: string
+        decidedByName: string | null
+        decidedAt: string | null
+        note: string | null
+        canDecide: boolean
+    }
+
+    export interface PerformanceTestDefWire {
+        key: string
+        label: string
+        short: string
+        unit: string
+        lowerIsBetter: boolean
+        decimals: number
+        min: number
+        max: number
+        format: string
+        description: string
+        cardAttribute?: { [key: string]: string }
+    }
+
+    export interface PromoteRequest {
+        idempotencyKey: string
+        athleteId: string
+        toTeamId: string
+        effectiveOn: string
+        overrideReason?: string
+    }
+
+    export interface PromotionCandidateWire {
+        athleteId: string
+        athleteName: string
+        age: number
+        team: TeamRefWire
+        enrollmentId: string
+        fromStage: {
+            key: string
+            label: string
+        }
+        toStage: {
+            key: string
+            label: string
+            teams: TeamRefWire[]
+        }
+        evaluation: {
+            eligible: boolean
+            checks: CriterionCheckWire[]
+            metCount: number
+        }
+        recommended: boolean
+        pendingTransfer: boolean
+    }
+
+    export interface PromotionCriteriaWire {
+        minAge?: number
+        minAttendancePct?: number
+        minMonthsInStage?: number
+        tests?: {
+            testKey: string
+            minPercentile: number
+        }[]
+        minOverall?: number
+        coachRecommendation?: boolean
+    }
+
+    export interface ProspectViewWire {
+        id: string
+        firstName: string
+        lastName: string
+        birthYear: number | null
+        sportKey: string
+        currentClub: string | null
+        position: string | null
+        contactName: string | null
+        contactEmail: string | null
+        createdAt: string
+        createdBy: string
+        age: number | null
+        notes: number
+        avgRating: number | null
+        watchLists: string[]
+        invite: TrialInviteViewWire | null
+    }
+
+    export interface RecommendRequest {
+        idempotencyKey: string
+        athleteId: string
+        recommended: boolean
+    }
+
+    export interface RecordTestResultsOutcomeWire {
+        session: TestSessionDetailWire
+        personalBests: RecordedPersonalBestWire[]
+        suggestions: number
+    }
+
+    export interface RecordTestResultsRequest {
+        idempotencyKey: string
+        sessionId?: string
+        teamId: string
+        testedOn: string
+        title?: string
+        results: {
+            athleteId: string
+            testKey: string
+            value: number
+        }[]
+    }
+
+    export interface RecordedPersonalBestWire {
+        athleteId: string
+        athleteName: string
+        testKey: string
+        value: number
+        formatted: string
+        previous: number | null
+        improvement: number | null
+    }
+
+    export interface RevokeAwardRequest {
+        idempotencyKey: string
+        reason: string
+    }
+
+    export interface SaveAssessmentOutcomeWire {
+        card: CardViewWire
+        assessment: AssessmentWire
+        evolved: CardEvolutionWire | null
+        /**
+         * Approved suggestions this save applied.
+         */
+        appliedSuggestions: number
+    }
+
+    export interface SaveAssessmentRequest {
+        idempotencyKey: string
+        values: CardValuesWire
+        note?: string | null
+        /**
+         * The card version the form was loaded at (optimistic lock); omit to skip the check.
+         */
+        version?: number
+    }
+
+    export interface SavePathwayRequest {
+        idempotencyKey: string
+        id?: string
+        name: string
+        sportKey: string
+        stages: PathwayStageWire[]
+    }
+
+    export interface SaveProspectRequest {
+        idempotencyKey: string
+        id?: string
+        firstName: string
+        lastName: string
+        birthYear: number | null
+        sportKey: string
+        currentClub: string | null
+        position: string | null
+        contactName: string | null
+        contactEmail: string | null
+    }
+
+    export interface SaveTemplateRequest {
+        idempotencyKey: string
+        id?: string
+        kind: string
+        name: string
+        description: string
+        sportKey: string | null
+        levels: string[]
+        oncePerPeriod: boolean
+        certificate: CertificateWire
+        active?: boolean
+    }
+
+    export interface SaveWatchListRequest {
+        idempotencyKey: string
+        id?: string
+        name: string
+        sportKey: string | null
+        visibility: string
+    }
+
+    export interface ScoutingNoteViewWire {
+        id: string
+        subject: ScoutingSubjectViewWire
+        authorName: string
+        isMine: boolean
+        visibility: string
+        rating: number
+        tags: string[]
+        body: string
+        context: string | null
+        createdAt: string
+    }
+
+    export interface ScoutingOverviewWire {
+        prospects: ProspectViewWire[]
+        watchLists: WatchListViewWire[]
+        recentNotes: ScoutingNoteViewWire[]
+        can: {
+            write: boolean
+            panel: boolean
+            invite: boolean
+        }
+        crm: boolean
+    }
+
+    export interface ScoutingSubjectViewWire {
+        subject: ScoutingSubjectWire
+        name: string
+        detail: string
+    }
+
+    export interface ScoutingSubjectWire {
+        kind: string
+        athleteId?: string
+        prospectId?: string
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export interface TeamTestBoardWire {
+        team: TeamRefWire
+        tests: PerformanceTestDefWire[]
+        rows: {
+            athleteId: string
+            name: string
+            gender: string
+            age: number
+            cells: { [key: string]: TeamTestCellWire }
+        }[]
+    }
+
+    export interface TeamTestCellWire {
+        latest: number | null
+        formatted: string
+        percentile: number | null
+        band: string | null
+        trend: string
+    }
+
+    export interface TestBatteryViewWire {
+        team: TeamRefWire
+        age: number | null
+        tests: PerformanceTestDefWire[]
+    }
+
+    export interface TestResultViewWire {
+        id: string
+        sessionId: string
+        athleteId: string
+        athleteName: string
+        testKey: string
+        value: number
+        formatted: string
+        recordedAt: string
+        percentile: number | null
+        band: string | null
+        pb: boolean
+        baseline: boolean
+        improvement: number | null
+    }
+
+    export interface TestRosterRowWire {
+        athleteId: string
+        name: string
+        gender: string
+        age: number
+    }
+
+    export interface TestSessionDetailWire {
+        tests: PerformanceTestDefWire[]
+        roster: TestRosterRowWire[]
+        results: TestResultViewWire[]
+        canRecord: boolean
+        id: string
+        team: TeamRefWire
+        title: string
+        testedOn: string
+        testKeys: string[]
+        athletes: number
+        resultCount: number
+        personalBests: number
+        recordedByName: string
+    }
+
+    export interface TestSessionRowWire {
+        id: string
+        team: TeamRefWire
+        title: string
+        testedOn: string
+        testKeys: string[]
+        athletes: number
+        resultCount: number
+        personalBests: number
+        recordedByName: string
+    }
+
+    export interface TrendWire {
+        direction: string
+        changePct: number | null
+        first: number | null
+        latest: number | null
+        points: number
+    }
+
+    export interface TrialInviteViewWire {
+        invitedAt: string
+        trialOn: string | null
+        leadId: string | null
+        leadHref: string | null
+    }
+
+    export interface WatchEntryRequest {
+        idempotencyKey: string
+        subject: ScoutingSubjectWire
+        on: boolean
+        note?: string | null
+    }
+
+    export interface WatchListViewWire {
+        id: string
+        name: string
+        sportKey: string | null
+        visibility: string
+        ownerName: string
+        isMine: boolean
+        entries: {
+            subject: ScoutingSubjectViewWire
+            addedAt: string
+            addedByName: string
+            note: string | null
+            avgRating: number | null
+        }[]
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.addScoutingNote = this.addScoutingNote.bind(this)
+            this.athleteAssessments = this.athleteAssessments.bind(this)
+            this.athletePerformance = this.athletePerformance.bind(this)
+            this.awardTemplates = this.awardTemplates.bind(this)
+            this.awards = this.awards.bind(this)
+            this.cardHistoryOf = this.cardHistoryOf.bind(this)
+            this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
+            this.inviteProspectToTrial = this.inviteProspectToTrial.bind(this)
+            this.issueAward = this.issueAward.bind(this)
+            this.normTable = this.normTable.bind(this)
+            this.pathwayBoard = this.pathwayBoard.bind(this)
+            this.pathways = this.pathways.bind(this)
+            this.pbSuggestions = this.pbSuggestions.bind(this)
+            this.playerCard = this.playerCard.bind(this)
+            this.promoteAthlete = this.promoteAthlete.bind(this)
+            this.recommendForPromotion = this.recommendForPromotion.bind(this)
+            this.recordTestResults = this.recordTestResults.bind(this)
+            this.revokeAward = this.revokeAward.bind(this)
+            this.saveAssessment = this.saveAssessment.bind(this)
+            this.saveAwardTemplate = this.saveAwardTemplate.bind(this)
+            this.savePathway = this.savePathway.bind(this)
+            this.saveProspect = this.saveProspect.bind(this)
+            this.saveWatchList = this.saveWatchList.bind(this)
+            this.scoutingNotes = this.scoutingNotes.bind(this)
+            this.scoutingOverview = this.scoutingOverview.bind(this)
+            this.setWatchListEntry = this.setWatchListEntry.bind(this)
+            this.shareAward = this.shareAward.bind(this)
+            this.teamTestBoard = this.teamTestBoard.bind(this)
+            this.testBattery = this.testBattery.bind(this)
+            this.testSession = this.testSession.bind(this)
+            this.testSessions = this.testSessions.bind(this)
+        }
+
+        public async addScoutingNote(params: AddNoteRequest): Promise<ScoutingNoteViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:       params.body,
+                context:    params.context,
+                rating:     params.rating,
+                subject:    params.subject,
+                tags:       params.tags,
+                visibility: params.visibility,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/scouting/notes`, JSON.stringify(body), {headers})
+            return await resp.json() as ScoutingNoteViewWire
+        }
+
+        /**
+         * Every saved assessment of an athlete, newest first (notes for staff only).
+         */
+        public async athleteAssessments(athleteId: string): Promise<{
+    assessments: AssessmentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/assessments`)
+            return await resp.json() as {
+    assessments: AssessmentWire[]
+}
+        }
+
+        /**
+         * One athlete's tests: coach / staff over a placement, a guardian, or the athlete.
+         */
+        public async athletePerformance(athleteId: string): Promise<AthletePerformanceWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/performance`)
+            return await resp.json() as AthletePerformanceWire
+        }
+
+        public async awardTemplates(): Promise<{
+    templates: AwardTemplateViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/award-templates`)
+            return await resp.json() as {
+    templates: AwardTemplateViewWire[]
+}
+        }
+
+        /**
+         * Awards the caller may see; families see live awards only (staff see revoked ones too).
+         */
+        public async awards(params: {
+    athleteId?: string
+    templateId?: string
+}): Promise<{
+    awards: AwardViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId:  params.athleteId,
+                templateId: params.templateId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/awards`, undefined, {query})
+            return await resp.json() as {
+    awards: AwardViewWire[]
+}
+        }
+
+        /**
+         * One card per season for one sport (the last assessment of each season), oldest first.
+         */
+        public async cardHistoryOf(athleteId: string, params: {
+    sportKey?: string
+}): Promise<{
+    sportKey: string
+    history: CardHistoryEntryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                sportKey: params.sportKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/card-history`, undefined, {query})
+            return await resp.json() as {
+    sportKey: string
+    history: CardHistoryEntryWire[]
+}
+        }
+
+        /**
+         * The coach's decision. Approval never writes the rating: it pre-fills the next assessment
+         * (`suggested` on the card), and saving that assessment applies it. `aborted` when the card
+         * moved since the suggestion was made; a rejection needs a note.
+         */
+        public async decidePbSuggestion(suggestionId: string, params: DecideSuggestionRequest): Promise<PbSuggestionViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                note:     params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/suggestions/${encodeURIComponent(suggestionId)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as PbSuggestionViewWire
+        }
+
+        /**
+         * Records the trial invite and, when the caller may use the CRM, creates a lead through
+         * people's API (coaches without `leads.*` still invite; the front desk picks it up).
+         */
+        public async inviteProspectToTrial(prospectId: string, params: InviteRequest): Promise<ProspectViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                trialOn: params.trialOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/scouting/prospects/${encodeURIComponent(prospectId)}/invite`, JSON.stringify(body), {headers})
+            return await resp.json() as ProspectViewWire
+        }
+
+        /**
+         * The athlete's coaches (`awards.issue` own-teams) or academy staff.
+         */
+        public async issueAward(params: IssueAwardRequest): Promise<AwardViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                level:      params.level,
+                period:     params.period,
+                reason:     params.reason,
+                teamId:     params.teamId,
+                templateId: params.templateId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/awards`, JSON.stringify(body), {headers})
+            return await resp.json() as AwardViewWire
+        }
+
+        /**
+         * The coded reference norms for one test (any signed-in member).
+         */
+        public async normTable(testKey: string): Promise<NormTableViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/norms/${encodeURIComponent(testKey)}`)
+            return await resp.json() as NormTableViewWire
+        }
+
+        public async pathwayBoard(id: string): Promise<PathwayBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/pathways/${encodeURIComponent(id)}/board`)
+            return await resp.json() as PathwayBoardWire
+        }
+
+        public async pathways(): Promise<{
+    pathways: PathwayViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/pathways`)
+            return await resp.json() as {
+    pathways: PathwayViewWire[]
+}
+        }
+
+        /**
+         * The card-suggestion queue (PBs, gala times, wearable data). Staff only — families never
+         * see drafts. Pending first, newest first.
+         */
+        public async pbSuggestions(params: {
+    status?: string
+    athleteId?: string
+}): Promise<{
+    suggestions: PbSuggestionViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                status:    params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/suggestions`, undefined, {query})
+            return await resp.json() as {
+    suggestions: PbSuggestionViewWire[]
+}
+        }
+
+        /**
+         * The player card of one placement: current values, suggested pre-fill, the rendered card.
+         */
+        public async playerCard(enrollmentId: string): Promise<CardViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/cards/${encodeURIComponent(enrollmentId)}`)
+            return await resp.json() as CardViewWire
+        }
+
+        /**
+         * Opens a team transfer into the next stage through people's API (approved in Athletes →
+         * Transfers). Unmet criteria need an override reason; one open promotion per placement.
+         */
+        public async promoteAthlete(pathwayId: string, params: PromoteRequest): Promise<PathwayBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:      params.athleteId,
+                effectiveOn:    params.effectiveOn,
+                overrideReason: params.overrideReason,
+                toTeamId:       params.toTeamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/pathways/${encodeURIComponent(pathwayId)}/promotions`, JSON.stringify(body), {headers})
+            return await resp.json() as PathwayBoardWire
+        }
+
+        /**
+         * A coach of the athlete's team (or a pathway manager) recommends a promotion.
+         */
+        public async recommendForPromotion(pathwayId: string, params: RecommendRequest): Promise<PathwayBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:   params.athleteId,
+                recommended: params.recommended,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/pathways/${encodeURIComponent(pathwayId)}/recommendations`, JSON.stringify(body), {headers})
+            return await resp.json() as PathwayBoardWire
+        }
+
+        /**
+         * Bulk entry: one call per session grid, atomic — a bad cell leaves nothing behind. The team's
+         * coaches, or academy staff with `development.tests.record`.
+         */
+        public async recordTestResults(params: RecordTestResultsRequest): Promise<RecordTestResultsOutcomeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                results:   params.results,
+                sessionId: params.sessionId,
+                teamId:    params.teamId,
+                testedOn:  params.testedOn,
+                title:     params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/test-results`, JSON.stringify(body), {headers})
+            return await resp.json() as RecordTestResultsOutcomeWire
+        }
+
+        public async revokeAward(awardId: string, params: RevokeAwardRequest): Promise<AwardViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/awards/${encodeURIComponent(awardId)}/revoke`, JSON.stringify(body), {headers})
+            return await resp.json() as AwardViewWire
+        }
+
+        /**
+         * Save an assessment (`updateAttributes`): owner, admin and the coaches of the athlete's team
+         * (`playercard.assess`). Merges `values` into the card, appends to the history, applies any
+         * approved suggestion whose value was saved, and publishes `card-updated`.
+         */
+        public async saveAssessment(enrollmentId: string, params: SaveAssessmentRequest): Promise<SaveAssessmentOutcomeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                values:  params.values,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/cards/${encodeURIComponent(enrollmentId)}/assessments`, JSON.stringify(body), {headers})
+            return await resp.json() as SaveAssessmentOutcomeWire
+        }
+
+        public async saveAwardTemplate(params: SaveTemplateRequest): Promise<AwardTemplateViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                active:        params.active,
+                certificate:   params.certificate,
+                description:   params.description,
+                id:            params.id,
+                kind:          params.kind,
+                levels:        params.levels,
+                name:          params.name,
+                oncePerPeriod: params.oncePerPeriod,
+                sportKey:      params.sportKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/award-templates`, JSON.stringify(body), {headers})
+            return await resp.json() as AwardTemplateViewWire
+        }
+
+        public async savePathway(params: SavePathwayRequest): Promise<PathwayViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                id:       params.id,
+                name:     params.name,
+                sportKey: params.sportKey,
+                stages:   params.stages,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/pathways`, JSON.stringify(body), {headers})
+            return await resp.json() as PathwayViewWire
+        }
+
+        public async saveProspect(params: SaveProspectRequest): Promise<ProspectViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                birthYear:    params.birthYear,
+                contactEmail: params.contactEmail,
+                contactName:  params.contactName,
+                currentClub:  params.currentClub,
+                firstName:    params.firstName,
+                id:           params.id,
+                lastName:     params.lastName,
+                position:     params.position,
+                sportKey:     params.sportKey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/scouting/prospects`, JSON.stringify(body), {headers})
+            return await resp.json() as ProspectViewWire
+        }
+
+        public async saveWatchList(params: SaveWatchListRequest): Promise<WatchListViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                id:         params.id,
+                name:       params.name,
+                sportKey:   params.sportKey,
+                visibility: params.visibility,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/scouting/watch-lists`, JSON.stringify(body), {headers})
+            return await resp.json() as WatchListViewWire
+        }
+
+        public async scoutingNotes(params: {
+    kind: string
+    id: string
+}): Promise<{
+    notes: ScoutingNoteViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                id:   params.id,
+                kind: params.kind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/scouting/notes`, undefined, {query})
+            return await resp.json() as {
+    notes: ScoutingNoteViewWire[]
+}
+        }
+
+        public async scoutingOverview(): Promise<ScoutingOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/scouting`)
+            return await resp.json() as ScoutingOverviewWire
+        }
+
+        public async setWatchListEntry(watchListId: string, params: WatchEntryRequest): Promise<WatchListViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:    params.note,
+                on:      params.on,
+                subject: params.subject,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/scouting/watch-lists/${encodeURIComponent(watchListId)}/entries`, JSON.stringify(body), {headers})
+            return await resp.json() as WatchListViewWire
+        }
+
+        /**
+         * The shareable certificate — `failed_precondition` for a minor without photo consent.
+         */
+        public async shareAward(awardId: string): Promise<AwardShareWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/awards/${encodeURIComponent(awardId)}/share`)
+            return await resp.json() as AwardShareWire
+        }
+
+        /**
+         * Latest result per battery test per athlete, with band, percentile and trend.
+         */
+        public async teamTestBoard(teamId: string): Promise<TeamTestBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/teams/${encodeURIComponent(teamId)}/test-board`)
+            return await resp.json() as TeamTestBoardWire
+        }
+
+        /**
+         * The tests a team's sport runs at its age group. Staff over the team only.
+         */
+        public async testBattery(teamId: string): Promise<TestBatteryViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/teams/${encodeURIComponent(teamId)}/battery`)
+            return await resp.json() as TestBatteryViewWire
+        }
+
+        public async testSession(id: string): Promise<TestSessionDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/test-sessions/${encodeURIComponent(id)}`)
+            return await resp.json() as TestSessionDetailWire
+        }
+
+        /**
+         * Test sessions of the teams the caller may read, newest first.
+         */
+        public async testSessions(params: {
+    teamId?: string
+}): Promise<{
+    sessions: TestSessionRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/test-sessions`, undefined, {query})
+            return await resp.json() as {
+    sessions: TestSessionRowWire[]
+}
+        }
+    }
+}
+
+/**
+ * documents — the document review queue (over people's records, which people owns), reject
+ * (through people), file slots (through the files service), the daily expiry-reminder cron, the
+ * versioned template library and e-signature requests with immutable signature records.
+ */
+export namespace documents {
+    export interface DocumentQueueWire {
+        rows: QueueDocumentWire[]
+        counts: {
+            pending: number
+            rejected: number
+            verified: number
+            expiring: number
+            expired: number
+        }
+        canReview: boolean
+    }
+
+    export interface QueueDocumentWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        type: string
+        typeLabel: string
+        label: string | null
+        expiresOn: string | null
+        daysToExpiry: number | null
+        status: string
+        state: string
+        uploadedByName: string
+        uploadedAt: string
+        rejection: {
+            rejectedBy: string
+            rejectedAt: string
+            reason: string
+        } | null
+        rejectedByName: string | null
+        file: {
+            id: string
+            name: string
+            mime: string
+            sizeBytes: number
+            sha256: string | null
+            storage: string
+            url: string | null
+            uploadedBy: string
+            uploadedAt: string
+        } | null
+        remindersSent: number[]
+    }
+
+    export interface SignableDocumentWire {
+        text: string
+        documentHash: string
+        signerName: {
+            firstName: string
+            lastName: string
+        } | null
+        id: string
+        templateId: string
+        templateVersion: number
+        athleteId: string
+        signerUserIds: string[]
+        status: string
+        requestedBy: string
+        requestedAt: string
+        dueOn: string | null
+        declineReason: string | null
+        validUntil: string | null
+        templateTitle: string
+        templateKind: string
+        athleteName: string
+        signerNames: string[]
+        requestedByName: string
+        effectiveStatus: string
+        signature: SignatureWire | null
+        signBlocked: string | null
+        canCancel: boolean
+    }
+
+    export interface SignatureRequestWire {
+        id: string
+        templateId: string
+        templateVersion: number
+        athleteId: string
+        signerUserIds: string[]
+        status: string
+        requestedBy: string
+        requestedAt: string
+        dueOn: string | null
+        declineReason: string | null
+        validUntil: string | null
+        templateTitle: string
+        templateKind: string
+        athleteName: string
+        signerNames: string[]
+        requestedByName: string
+        effectiveStatus: string
+        signature: SignatureWire | null
+        signBlocked: string | null
+        canCancel: boolean
+    }
+
+    export interface SignatureWire {
+        signerName: string
+        typedName: string
+        drawnSvgPath: string
+        signedAt: string
+        documentHash: string
+    }
+
+    export interface TemplateWire {
+        id: string
+        kind: string
+        title: string
+        body: string
+        version: number
+        validForMonths: number | null
+        requiredForRegistration: boolean
+        status: string
+        updatedBy: string
+        updatedAt: string
+        updatedByName: string
+        stats: {
+            sent: number
+            signed: number
+            pending: number
+        }
+        canEdit: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.attachDocumentFile = this.attachDocumentFile.bind(this)
+            this.cancelSignatureRequest = this.cancelSignatureRequest.bind(this)
+            this.declineSignature = this.declineSignature.bind(this)
+            this.documentQueue = this.documentQueue.bind(this)
+            this.documentTemplates = this.documentTemplates.bind(this)
+            this.myDocuments = this.myDocuments.bind(this)
+            this.rejectDocument = this.rejectDocument.bind(this)
+            this.runExpiryReminders = this.runExpiryReminders.bind(this)
+            this.saveDocumentTemplate = this.saveDocumentTemplate.bind(this)
+            this.sendForSignature = this.sendForSignature.bind(this)
+            this.signDocument = this.signDocument.bind(this)
+            this.signatureRequest = this.signatureRequest.bind(this)
+            this.signatureRequests = this.signatureRequests.bind(this)
+        }
+
+        public async attachDocumentFile(documentId: string, params: {
+    idempotencyKey: string
+    fileId: string
+}): Promise<QueueDocumentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                fileId: params.fileId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/documents/${encodeURIComponent(documentId)}/file`, JSON.stringify(body), {headers})
+            return await resp.json() as QueueDocumentWire
+        }
+
+        public async cancelSignatureRequest(requestId: string, params: {
+    idempotencyKey: string
+}): Promise<SignatureRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/documents/signature-requests/${encodeURIComponent(requestId)}/cancel`, undefined, {headers})
+            return await resp.json() as SignatureRequestWire
+        }
+
+        public async declineSignature(requestId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<SignatureRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/documents/signature-requests/${encodeURIComponent(requestId)}/decline`, JSON.stringify(body), {headers})
+            return await resp.json() as SignatureRequestWire
+        }
+
+        public async documentQueue(params: {
+    state?: string
+    expiring?: boolean
+    athleteId?: string
+}): Promise<DocumentQueueWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                expiring:  params.expiring === undefined ? undefined : String(params.expiring),
+                state:     params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/queue`, undefined, {query})
+            return await resp.json() as DocumentQueueWire
+        }
+
+        public async documentTemplates(params: {
+    includeArchived?: boolean
+}): Promise<{
+    templates: TemplateWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                includeArchived: params.includeArchived === undefined ? undefined : String(params.includeArchived),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/templates`, undefined, {query})
+            return await resp.json() as {
+    templates: TemplateWire[]
+}
+        }
+
+        public async myDocuments(): Promise<{
+    children: {
+        athleteId: string
+        name: string
+        documents: QueueDocumentWire[]
+    }[]
+    signatures: SignatureRequestWire[]
+    actionCount: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/mine`)
+            return await resp.json() as {
+    children: {
+        athleteId: string
+        name: string
+        documents: QueueDocumentWire[]
+    }[]
+    signatures: SignatureRequestWire[]
+    actionCount: number
+}
+        }
+
+        public async rejectDocument(documentId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<QueueDocumentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/documents/${encodeURIComponent(documentId)}/reject`, JSON.stringify(body), {headers})
+            return await resp.json() as QueueDocumentWire
+        }
+
+        /**
+         * The daily job, run now for the caller's academy (staff).
+         */
+        public async runExpiryReminders(params: {
+    idempotencyKey: string
+}): Promise<{
+    sent: number
+    documents: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/documents/reminders/run`, undefined, {headers})
+            return await resp.json() as {
+    sent: number
+    documents: number
+}
+        }
+
+        public async saveDocumentTemplate(params: {
+    idempotencyKey: string
+    templateId?: string
+    kind: string
+    title: string
+    body: string
+    validForMonths: number | null
+    requiredForRegistration: boolean
+    status?: string
+}): Promise<TemplateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:                    params.body,
+                kind:                    params.kind,
+                requiredForRegistration: params.requiredForRegistration,
+                status:                  params.status,
+                templateId:              params.templateId,
+                title:                   params.title,
+                validForMonths:          params.validForMonths,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/documents/templates`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateWire
+        }
+
+        public async sendForSignature(params: {
+    idempotencyKey: string
+    templateId: string
+    athleteIds: string[]
+    dueOn?: string | null
+}): Promise<{
+    sent: SignatureRequestWire[]
+    skipped: {
+        athleteId: string
+        reason: string
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+                dueOn:      params.dueOn,
+                templateId: params.templateId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/documents/signature-requests`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    sent: SignatureRequestWire[]
+    skipped: {
+        athleteId: string
+        reason: string
+    }[]
+}
+        }
+
+        public async signDocument(requestId: string, params: {
+    idempotencyKey: string
+    typedName: string
+    drawnSvgPath: string
+    agreed: boolean
+    deviceHint?: string | null
+}): Promise<SignatureRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                agreed:       params.agreed,
+                deviceHint:   params.deviceHint,
+                drawnSvgPath: params.drawnSvgPath,
+                typedName:    params.typedName,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/documents/signature-requests/${encodeURIComponent(requestId)}/sign`, JSON.stringify(body), {headers})
+            return await resp.json() as SignatureRequestWire
+        }
+
+        public async signatureRequest(id: string): Promise<SignableDocumentWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/signature-requests/${encodeURIComponent(id)}`)
+            return await resp.json() as SignableDocumentWire
+        }
+
+        /**
+         * Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them.
+         */
+        public async signatureRequests(params: {
+    status?: string
+    athleteId?: string
+    templateId?: string
+}): Promise<{
+    requests: SignatureRequestWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId:  params.athleteId,
+                status:     params.status,
+                templateId: params.templateId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/documents/signature-requests`, undefined, {query})
+            return await resp.json() as {
+    requests: SignatureRequestWire[]
+}
+        }
+    }
+}
+
+/**
  * facilities — spaces on top of scheduling's resources: opening hours, pricing, public
  * booking rules, sub-divisions, blackouts / maintenance, and bookings (holds + hires) checked
  * against scheduling's sessions by the same conflict engine.
@@ -3338,6 +5523,105 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/facilities/${encodeURIComponent(resourceId)}`, JSON.stringify(body), {headers})
             return await resp.json() as FacilityViewWire
+        }
+    }
+}
+
+/**
+ * files — uploads and downloads for the care services through a private Encore object-storage
+ * bucket: signed upload URLs after a type / size check, a completion step that verifies the
+ * object, a virus-scan hook (placeholder: marks clean) and signed download URLs for the uploader
+ * and the readers the owning service granted. Nothing is ever public.
+ */
+export namespace files {
+    export interface StoredFileWire {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+        sha256: string | null
+        storage: string
+        /**
+         * Always null here: a URL is minted per read by `downloadUrl`.
+         */
+        url: string | null
+
+        uploadedBy: string
+        uploadedAt: string
+        status: string
+        purpose: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.completeUpload = this.completeUpload.bind(this)
+            this.downloadUrl = this.downloadUrl.bind(this)
+            this.requestUpload = this.requestUpload.bind(this)
+        }
+
+        public async completeUpload(fileId: string, params: {
+    idempotencyKey: string
+}): Promise<StoredFileWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/files/${encodeURIComponent(fileId)}/complete`, undefined, {headers})
+            return await resp.json() as StoredFileWire
+        }
+
+        public async downloadUrl(fileId: string): Promise<{
+    url: string
+    expiresAt: string
+    file: StoredFileWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/files/${encodeURIComponent(fileId)}/download`)
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+    file: StoredFileWire
+}
+        }
+
+        public async requestUpload(params: {
+    idempotencyKey: string
+    purpose: string
+    name: string
+    mime: string
+    sizeBytes: number
+    sha256?: string | null
+}): Promise<{
+    file: StoredFileWire
+    uploadUrl: string
+    expiresAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                mime:      params.mime,
+                name:      params.name,
+                purpose:   params.purpose,
+                sha256:    params.sha256,
+                sizeBytes: params.sizeBytes,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/files/uploads`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    file: StoredFileWire
+    uploadUrl: string
+    expiresAt: string
+}
         }
     }
 }
@@ -4114,6 +6398,411 @@ export namespace finance {
 }
 
 /**
+ * frontdesk — the reception board (arrivals per session; the desk records Arrived / Checked
+ * in only), walk-in lookup, the visitor log (redacted 30 days after sign-out), day passes sold
+ * as commerce orders, and the approvals inbox (a read model; decisions call the owner).
+ */
+export namespace frontdesk {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.approvals = this.approvals.bind(this)
+            this.assignVisitorEscort = this.assignVisitorEscort.bind(this)
+            this.checkInVisitor = this.checkInVisitor.bind(this)
+            this.checkOutVisitor = this.checkOutVisitor.bind(this)
+            this.dayPassVenues = this.dayPassVenues.bind(this)
+            this.dayPasses = this.dayPasses.bind(this)
+            this.decideApprovals = this.decideApprovals.bind(this)
+            this.deskCheckIn = this.deskCheckIn.bind(this)
+            this.deskVerifyPickup = this.deskVerifyPickup.bind(this)
+            this.raiseApprovalRequest = this.raiseApprovalRequest.bind(this)
+            this.receptionBoard = this.receptionBoard.bind(this)
+            this.redeemDayPass = this.redeemDayPass.bind(this)
+            this.saveDayPassVenue = this.saveDayPassVenue.bind(this)
+            this.sellDayPass = this.sellDayPass.bind(this)
+            this.visitorLog = this.visitorLog.bind(this)
+            this.walkInLookupEndpoint = this.walkInLookupEndpoint.bind(this)
+        }
+
+        /**
+         * Everything waiting for a decision the caller can see. `approvals.view`.
+         */
+        public async approvals(params: {
+    kind?: string
+}): Promise<front_desk.ApprovalInboxWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                kind: params.kind,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/approvals`, undefined, {query})
+            return await resp.json() as front_desk.ApprovalInboxWire
+        }
+
+        /**
+         * Assign (or clear) the staff escort of a visitor on site. `visitors.manage`.
+         */
+        public async assignVisitorEscort(visitorId: string, params: {
+    idempotencyKey: string
+    escortUserId: string | null
+}): Promise<front_desk.VisitorViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                escortUserId: params.escortUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/visitors/${encodeURIComponent(visitorId)}/escort`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.VisitorViewWire
+        }
+
+        /**
+         * Sign a visitor in with the next free badge. `visitors.manage`.
+         */
+        public async checkInVisitor(params: front_desk.CheckInVisitorRequest): Promise<front_desk.VisitorViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                area:         params.area,
+                company:      params.company,
+                escortUserId: params.escortUserId,
+                hostName:     params.hostName,
+                hostUserId:   params.hostUserId,
+                name:         params.name,
+                nearMinors:   params.nearMinors,
+                purpose:      params.purpose,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/visitors`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.VisitorViewWire
+        }
+
+        /**
+         * Sign a visitor out (once). `visitors.manage`.
+         */
+        public async checkOutVisitor(visitorId: string, params: {
+    idempotencyKey: string
+}): Promise<front_desk.VisitorViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/visitors/${encodeURIComponent(visitorId)}/check-out`, undefined, {headers})
+            return await resp.json() as front_desk.VisitorViewWire
+        }
+
+        /**
+         * Venues with what's left for `date`.
+         */
+        public async dayPassVenues(params: {
+    date?: string
+}): Promise<{
+    venues: front_desk.DayPassVenueViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/day-pass-venues`, undefined, {query})
+            return await resp.json() as {
+    venues: front_desk.DayPassVenueViewWire[]
+}
+        }
+
+        /**
+         * Passes valid on `date`, newest sale first.
+         */
+        public async dayPasses(params: {
+    date?: string
+}): Promise<{
+    passes: front_desk.DayPassViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/day-passes`, undefined, {query})
+            return await resp.json() as {
+    passes: front_desk.DayPassViewWire[]
+}
+        }
+
+        /**
+         * Decide up to 50 requests; each through its owning module. `approvals.view`.
+         */
+        public async decideApprovals(params: {
+    idempotencyKey: string
+    approvalIds: string[]
+    approve: boolean
+    note?: string | null
+}): Promise<front_desk.DecideApprovalResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                approvalIds: params.approvalIds,
+                approve:     params.approve,
+                note:        params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/approvals/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.DecideApprovalResultWire
+        }
+
+        /**
+         * Arrived / Checked in at the door. Never starts or ends a session (the coach's call).
+         */
+        public async deskCheckIn(params: {
+    idempotencyKey: string
+    eventId: string
+    athleteIds: string[]
+    stage: string
+}): Promise<front_desk.ReceptionSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+                eventId:    params.eventId,
+                stage:      params.stage,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/check-in`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.ReceptionSessionWire
+        }
+
+        /**
+         * Pickup at the desk: safety's `verifyPickup` rules (unknown person ⇒ blocked + alert).
+         */
+        public async deskVerifyPickup(params: {
+    idempotencyKey: string
+    eventId: string
+    athleteId?: string
+    /**
+     * `{ kind: "code", code }` · `{ kind: "person", authorisationId }` · `{ kind: "unknown", description }`
+     */
+    presented: {
+        kind: string
+        code?: string
+        authorisationId?: string
+        description?: string
+    }
+}): Promise<front_desk.VerifyPickupResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                eventId:   params.eventId,
+                presented: params.presented,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/pickup`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.VerifyPickupResultWire
+        }
+
+        /**
+         * Raise a playing-up, discount or leave request (interim: those modules have no request API
+         * yet). Any console role may ask; the inbox shows it to whoever decides it.
+         */
+        public async raiseApprovalRequest(params: front_desk.RaiseRequest): Promise<front_desk.ApprovalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                athleteId:   params.athleteId,
+                athleteName: params.athleteName,
+                currency:    params.currency,
+                from:        params.from,
+                kind:        params.kind,
+                payerName:   params.payerName,
+                payerUserId: params.payerUserId,
+                reason:      params.reason,
+                scopePath:   params.scopePath,
+                staffName:   params.staffName,
+                teamId:      params.teamId,
+                teamName:    params.teamName,
+                until:       params.until,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/approvals/requests`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.ApprovalWire
+        }
+
+        /**
+         * Today's sessions (or `date`'s) with arrivals, visitors on site and approvals waiting.
+         */
+        public async receptionBoard(params: {
+    date?: string
+}): Promise<front_desk.ReceptionBoardWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/board`, undefined, {query})
+            return await resp.json() as front_desk.ReceptionBoardWire
+        }
+
+        /**
+         * Scan a pass in (once, on its day).
+         */
+        public async redeemDayPass(passId: string, params: {
+    idempotencyKey: string
+}): Promise<front_desk.DayPassViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/front-desk/day-passes/${encodeURIComponent(passId)}/redeem`, undefined, {headers})
+            return await resp.json() as front_desk.DayPassViewWire
+        }
+
+        /**
+         * Add or edit a day-pass venue on a branch. `visitors.manage` on the branch.
+         */
+        public async saveDayPassVenue(params: {
+    idempotencyKey: string
+    id?: string
+    branchScopeId: string
+    branchName: string
+    name: string
+    dailyCapacity: number
+    priceMinor: number
+    currency: string
+    minUnaccompaniedAge: number
+    active?: boolean
+}): Promise<front_desk.DayPassVenueViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                active:              params.active,
+                branchName:          params.branchName,
+                branchScopeId:       params.branchScopeId,
+                currency:            params.currency,
+                dailyCapacity:       params.dailyCapacity,
+                id:                  params.id,
+                minUnaccompaniedAge: params.minUnaccompaniedAge,
+                name:                params.name,
+                priceMinor:          params.priceMinor,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-pass-venues`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.DayPassVenueViewWire
+        }
+
+        /**
+         * Sell passes as one commerce order under the venue's daily capacity. `visitors.manage`.
+         */
+        public async sellDayPass(params: {
+    idempotencyKey: string
+    venueId: string
+    validOn: string
+    holderNames: string[]
+    payerUserId: string | null
+}): Promise<front_desk.DayPassSaleWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                holderNames: params.holderNames,
+                payerUserId: params.payerUserId,
+                validOn:     params.validOn,
+                venueId:     params.venueId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/front-desk/day-passes`, JSON.stringify(body), {headers})
+            return await resp.json() as front_desk.DayPassSaleWire
+        }
+
+        /**
+         * On site, today's and recent entries (within retention), escorts and the next badge.
+         */
+        public async visitorLog(params: {
+    date?: string
+}): Promise<front_desk.VisitorLogWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                date: params.date,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/visitors`, undefined, {query})
+            return await resp.json() as front_desk.VisitorLogWire
+        }
+
+        /**
+         * Find a walk-in by name, team, children or the last 4+ digits of a phone number.
+         */
+        public async walkInLookupEndpoint(params: {
+    q: string
+}): Promise<{
+    matches: front_desk.WalkInMatchWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                q: params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/front-desk/walk-in`, undefined, {query})
+            return await resp.json() as {
+    matches: front_desk.WalkInMatchWire[]
+}
+        }
+    }
+}
+
+/**
  * iam — grants (a role or one permission on a scope path), the grants cache behind the
  * authHandler, and `check()` via @academorix/iam.
  */
@@ -4329,6 +7018,42 @@ export namespace identity {
         firstName: string | null
     }
 
+    export interface MeWire {
+        user: {
+            id: string
+            firstName: string
+            lastName: string
+            email: string
+            phone: string | null
+            avatarUrl: string | null
+            locale: "en" | "ar"
+        }
+        memberships: {
+            tenant: {
+                id: string
+                name: string
+                slug: string
+                logoUrl: string | null
+                brandColor: string
+            }
+            personas: string[]
+        }[]
+        /**
+         * null until the session has an active academy (switch-tenant).
+         */
+        activeTenantId: string | null
+
+        personas: string[]
+        grants: {
+            role: string
+            scopePath: string
+            expiresAt: string | null
+        }[]
+        athleteId: string | null
+        staffId: string | null
+        consoleRole: string | null
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
@@ -4344,6 +7069,7 @@ export namespace identity {
             this.baseClient = baseClient
             this.betterAuth = this.betterAuth.bind(this)
             this.lookup = this.lookup.bind(this)
+            this.me = this.me.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
 
@@ -4364,6 +7090,12 @@ export namespace identity {
             return await resp.json() as LookupResult
         }
 
+        public async me(): Promise<MeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me`)
+            return await resp.json() as MeWire
+        }
+
         /**
          * Set the session's active tenant after a membership check, and return the new tenancy
          * snapshot. Any tenant the caller is not an active member of answers `not_found`.
@@ -4382,6 +7114,1274 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/switch-tenant`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+    }
+}
+
+/**
+ * medical — special-category data in its own database: the medical card, the profile extension
+ * (immunisations, emergency plan), clinical notes (medical staff only, behind a restrictive RLS
+ * policy), clearances and injuries. Guardians and medical staff read the full profile, an on-duty
+ * coach the emergency subset inside the session window, status holders only the status words.
+ * Every read is audited (`record.viewed`) and reaches the family's access log (via
+ * `medical-accessed`); status changes publish `medical-status-changed`.
+ */
+export namespace medical {
+    export interface AccessWindowWire {
+        opensAt: string
+        closesAt: string
+    }
+
+    export interface AllergyWire {
+        name: string
+        severity: string
+        action: string
+    }
+
+    export interface CardFieldsWire {
+        allergies: AllergyWire[]
+        conditions: ConditionWire[]
+        medications: string[]
+        emergencyContacts: ContactWire[]
+        bloodType: string | null
+    }
+
+    export interface CardInput {
+        allergies: {
+            name: string
+            severity: string
+            action: string
+        }[]
+        conditions: {
+            name: string
+            notes: string
+        }[]
+        medications: string[]
+        emergencyContacts: {
+            name: string
+            relationship: string
+            phone: string
+        }[]
+        bloodType: string | null
+    }
+
+    export interface ClearanceViewWire {
+        id: string
+        athleteId: string
+        kind: string
+        outcome: string
+        restrictions: string | null
+        issuedOn: string
+        expiresOn: string | null
+        issuedBy: string
+        reference: string | null
+        injuryId: string | null
+        recordedAt: string
+        issuedByName: string
+        injuryLabel: string | null
+    }
+
+    export interface ConditionWire {
+        name: string
+        notes: string
+    }
+
+    export interface ContactWire {
+        name: string
+        relationship: string
+        phone: string
+    }
+
+    export interface EmergencyPlanWire {
+        summary: string
+        steps: string[]
+        hospital: string | null
+    }
+
+    export interface ImmunisationWire {
+        name: string
+        givenOn: string | null
+        dueOn: string | null
+    }
+
+    export interface InjuryWire {
+        id: string
+        athleteId: string
+        label: string
+        occurredOn: string
+        incidentId: string | null
+        status: string
+        resolvedBy: string | null
+        resolvedOn: string | null
+        recordedBy: string
+    }
+
+    export interface MedicalAccessWire {
+        allowed: boolean
+        basis: string
+        reason: string
+        eventId: string | null
+        window: AccessWindowWire | null
+    }
+
+    export interface MedicalCardViewWire {
+        athleteId: string
+        athleteName: string
+        access: MedicalAccessWire
+        /**
+         * Null when access is denied — the card never leaves the server then.
+         */
+        card: MedicalCardWire | null
+
+        canEdit: boolean
+    }
+
+    export interface MedicalCardWire {
+        athleteId: string
+        updatedAt: string
+        updatedBy: string
+        allergies: AllergyWire[]
+        conditions: ConditionWire[]
+        medications: string[]
+        emergencyContacts: ContactWire[]
+        bloodType: string | null
+    }
+
+    export interface MedicalProfileAccessWire {
+        scope: string
+        clinical: boolean
+        allowed: boolean
+        basis: string
+        reason: string
+        eventId: string | null
+        window: AccessWindowWire | null
+    }
+
+    export interface MedicalProfileViewWire {
+        athleteId: string
+        athleteName: string
+        access: MedicalProfileAccessWire
+        profile: MedicalProfileWire | null
+        status: StatusWire
+        clearance: string
+        clearances: ClearanceViewWire[]
+        injuries: InjuryWire[]
+        canEditProfile: boolean
+        canManageClearances: boolean
+    }
+
+    export interface MedicalProfileWire {
+        card: CardFieldsWire
+        immunisations: ImmunisationWire[]
+        emergencyPlan: EmergencyPlanWire | null
+        clinicalNotes: string
+    }
+
+    export interface MedicalRosterRowWire {
+        athleteId: string
+        name: string
+        teamName: string | null
+        clearance: string
+        clearanceExpiresOn: string | null
+        status: StatusWire
+        openInjuries: number
+        immunisationsDue: number | null
+        severeAllergy: boolean | null
+    }
+
+    export interface MedicalRosterWire {
+        rows: MedicalRosterRowWire[]
+        counts: {
+            injured: number
+            cleared: number
+            clearanceExpired: number
+            noClearance: number
+        }
+        clinical: boolean
+    }
+
+    export interface StatusWire {
+        status: string
+        note: string | null
+    }
+
+    export interface TeamMedicalStatusWire {
+        athleteId: string
+        name: string
+        status: StatusWire
+        clearance: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.medicalCard = this.medicalCard.bind(this)
+            this.medicalProfile = this.medicalProfile.bind(this)
+            this.medicalRoster = this.medicalRoster.bind(this)
+            this.recordClearance = this.recordClearance.bind(this)
+            this.recordInjury = this.recordInjury.bind(this)
+            this.teamMedicalStatus = this.teamMedicalStatus.bind(this)
+            this.updateMedicalCard = this.updateMedicalCard.bind(this)
+            this.updateMedicalProfile = this.updateMedicalProfile.bind(this)
+        }
+
+        public async medicalCard(athleteId: string, params: {
+    eventId?: string
+    reason?: string
+}): Promise<MedicalCardViewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                eventId: params.eventId,
+                reason:  params.reason,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/cards/${encodeURIComponent(athleteId)}`, undefined, {query})
+            return await resp.json() as MedicalCardViewWire
+        }
+
+        /**
+         * Every call is audited as `record.viewed`; coaches pass the session for the window.
+         */
+        public async medicalProfile(athleteId: string, params: {
+    eventId?: string
+    reason?: string
+}): Promise<MedicalProfileViewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                eventId: params.eventId,
+                reason:  params.reason,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/profiles/${encodeURIComponent(athleteId)}`, undefined, {query})
+            return await resp.json() as MedicalProfileViewWire
+        }
+
+        public async medicalRoster(params: {
+    q?: string
+    teamId?: string
+}): Promise<MedicalRosterWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                q:      params.q,
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/roster`, undefined, {query})
+            return await resp.json() as MedicalRosterWire
+        }
+
+        public async recordClearance(params: {
+    idempotencyKey: string
+    athleteId: string
+    kind: string
+    outcome: string
+    restrictions?: string | null
+    issuedOn: string
+    expiresOn?: string | null
+    reference?: string | null
+    injuryId?: string | null
+}): Promise<MedicalProfileViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:    params.athleteId,
+                expiresOn:    params.expiresOn,
+                injuryId:     params.injuryId,
+                issuedOn:     params.issuedOn,
+                kind:         params.kind,
+                outcome:      params.outcome,
+                reference:    params.reference,
+                restrictions: params.restrictions,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/medical/clearances`, JSON.stringify(body), {headers})
+            return await resp.json() as MedicalProfileViewWire
+        }
+
+        public async recordInjury(params: {
+    idempotencyKey: string
+    athleteId: string
+    label: string
+    occurredOn: string
+    incidentId?: string | null
+}): Promise<MedicalProfileViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:  params.athleteId,
+                incidentId: params.incidentId,
+                label:      params.label,
+                occurredOn: params.occurredOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/medical/injuries`, JSON.stringify(body), {headers})
+            return await resp.json() as MedicalProfileViewWire
+        }
+
+        /**
+         * Coach roster / Studio: status words for a team the caller coaches (or console staff).
+         */
+        public async teamMedicalStatus(teamId: string): Promise<{
+    athletes: TeamMedicalStatusWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/medical/teams/${encodeURIComponent(teamId)}/status`)
+            return await resp.json() as {
+    athletes: TeamMedicalStatusWire[]
+}
+        }
+
+        /**
+         * Guardians keep their child's card current (validated + audited, special category).
+         */
+        public async updateMedicalCard(athleteId: string, params: {
+    allergies: {
+        name: string
+        severity: string
+        action: string
+    }[]
+    conditions: {
+        name: string
+        notes: string
+    }[]
+    medications: string[]
+    emergencyContacts: {
+        name: string
+        relationship: string
+        phone: string
+    }[]
+    bloodType: string | null
+    idempotencyKey: string
+}): Promise<MedicalCardViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                allergies:         params.allergies,
+                bloodType:         params.bloodType,
+                conditions:        params.conditions,
+                emergencyContacts: params.emergencyContacts,
+                medications:       params.medications,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/medical/cards/${encodeURIComponent(athleteId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MedicalCardViewWire
+        }
+
+        public async updateMedicalProfile(athleteId: string, params: {
+    idempotencyKey: string
+    card?: CardInput
+    immunisations: ImmunisationWire[]
+    emergencyPlan: EmergencyPlanWire | null
+    clinicalNotes: string
+}): Promise<MedicalProfileViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                card:          params.card,
+                clinicalNotes: params.clinicalNotes,
+                emergencyPlan: params.emergencyPlan,
+                immunisations: params.immunisations,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/medical/profiles/${encodeURIComponent(athleteId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MedicalProfileViewWire
+        }
+    }
+}
+
+/**
+ * messaging — threads between staff and families under the safeguarding rules (guardian copied
+ * on staff ↔ minor threads, no family ↔ family threads, staff can't delete, 7y / 2y retention
+ * with a daily purge), team broadcasts with private replies, read receipts, attachments through
+ * the files service, and "report message" → a safety concern for the DSL rota.
+ */
+export namespace messaging {
+    export interface AttachmentJson {
+        id: string
+        name: string
+        mime: string
+        sizeBytes: number
+        sha256: string | null
+        storage: string
+        url: string | null
+        uploadedBy: string
+        uploadedAt: string
+    }
+
+    export interface ContactWire {
+        userId: string
+        name: string
+        kind: string
+        detail: string
+        athleteIds: string[]
+        minor: boolean
+    }
+
+    export interface InboxWire {
+        threads: ThreadSummaryWire[]
+        unread: number
+        canCompose: boolean
+        canBroadcast: boolean
+        broadcastTargets: {
+            teamId: string
+            label: string
+            recipients: number
+        }[]
+        canOversee: boolean
+    }
+
+    export interface MemberWire {
+        userId: string
+        name: string
+        kind: string
+        copied: boolean
+        detail: string
+    }
+
+    export interface MessageWire {
+        id: string
+        threadId: string
+        sender: {
+            userId: string
+            name: string
+            kind: string
+        }
+        mine: boolean
+        body: string
+        attachments: AttachmentJson[]
+        sentAt: string
+        receipts: {
+            userId: string
+            name: string
+            readAt: string | null
+        }[]
+        receiptSummary: string | null
+        canHide: boolean
+        canReport: boolean
+        reportedByMe: boolean
+        reportCount: number
+    }
+
+    export interface ThreadDetailWire {
+        messages: MessageWire[]
+        notice: string | null
+        id: string
+        kind: string
+        subject: string
+        audience: {
+            kind: string
+            teamId?: string
+            label: string
+        } | null
+        members: MemberWire[]
+        athletes: {
+            id: string
+            name: string
+        }[]
+        lastMessage: {
+            preview: string
+            senderName: string
+            sentAt: string
+        } | null
+        unread: number
+        involvesMinor: boolean
+        postBlocked: string | null
+        canReplyPrivately: boolean
+        replyToThreadId: string | null
+        retainUntil: string
+        oversight: boolean
+    }
+
+    export interface ThreadSummaryWire {
+        id: string
+        kind: string
+        subject: string
+        audience: {
+            kind: string
+            teamId?: string
+            label: string
+        } | null
+        members: MemberWire[]
+        athletes: {
+            id: string
+            name: string
+        }[]
+        lastMessage: {
+            preview: string
+            senderName: string
+            sentAt: string
+        } | null
+        unread: number
+        involvesMinor: boolean
+        postBlocked: string | null
+        canReplyPrivately: boolean
+        replyToThreadId: string | null
+        retainUntil: string
+        oversight: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.hideMessage = this.hideMessage.bind(this)
+            this.markThreadRead = this.markThreadRead.bind(this)
+            this.messageContacts = this.messageContacts.bind(this)
+            this.messageInbox = this.messageInbox.bind(this)
+            this.messageThread = this.messageThread.bind(this)
+            this.previewThread = this.previewThread.bind(this)
+            this.replyPrivately = this.replyPrivately.bind(this)
+            this.reportMessage = this.reportMessage.bind(this)
+            this.sendBroadcast = this.sendBroadcast.bind(this)
+            this.sendMessage = this.sendMessage.bind(this)
+            this.startThread = this.startThread.bind(this)
+        }
+
+        /**
+         * Guardians / athletes only: removes it from their own view. Staff can't delete.
+         */
+        public async hideMessage(messageId: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    hidden: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/${encodeURIComponent(messageId)}/hide`, undefined, {headers})
+            return await resp.json() as {
+    hidden: boolean
+}
+        }
+
+        public async markThreadRead(threadId: string): Promise<{
+    unread: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/messages/threads/${encodeURIComponent(threadId)}/read`)
+            return await resp.json() as {
+    unread: number
+}
+        }
+
+        public async messageContacts(params: {
+    q?: string
+}): Promise<{
+    contacts: ContactWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                q: params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/contacts`, undefined, {query})
+            return await resp.json() as {
+    contacts: ContactWire[]
+}
+        }
+
+        public async messageInbox(params: {
+    folder?: string
+    scope?: string
+    q?: string
+}): Promise<InboxWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                folder: params.folder,
+                q:      params.q,
+                scope:  params.scope,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages`, undefined, {query})
+            return await resp.json() as InboxWire
+        }
+
+        /**
+         * Opening a thread marks it read for the caller.
+         */
+        public async messageThread(threadId: string): Promise<ThreadDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/messages/threads/${encodeURIComponent(threadId)}`)
+            return await resp.json() as ThreadDetailWire
+        }
+
+        public async previewThread(params: {
+    userIds: string[]
+}): Promise<{
+    ok: boolean
+    reason: string | null
+    notice: string | null
+    members: MemberWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/preview`, JSON.stringify(params))
+            return await resp.json() as {
+    ok: boolean
+    reason: string | null
+    notice: string | null
+    members: MemberWire[]
+}
+        }
+
+        /**
+         * A broadcast recipient answers the sender only (a new direct thread, guardian rules apply).
+         */
+        public async replyPrivately(threadId: string, params: {
+    idempotencyKey: string
+    body: string
+}): Promise<ThreadDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body: params.body,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/threads/${encodeURIComponent(threadId)}/reply-privately`, JSON.stringify(body), {headers})
+            return await resp.json() as ThreadDetailWire
+        }
+
+        /**
+         * Raises a safeguarding concern quoting the message; the reporter gets a receipt only.
+         */
+        public async reportMessage(messageId: string, params: {
+    idempotencyKey: string
+    note: string
+    athleteId?: string
+}): Promise<{
+    concernRef: string
+    message: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                note:      params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/${encodeURIComponent(messageId)}/report`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    concernRef: string
+    message: string
+}
+        }
+
+        public async sendBroadcast(params: {
+    idempotencyKey: string
+    subject: string
+    teamId: string
+    body: string
+    fileIds?: string[]
+}): Promise<ThreadDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:    params.body,
+                fileIds: params.fileIds,
+                subject: params.subject,
+                teamId:  params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/broadcasts`, JSON.stringify(body), {headers})
+            return await resp.json() as ThreadDetailWire
+        }
+
+        public async sendMessage(threadId: string, params: {
+    idempotencyKey: string
+    body: string
+    fileIds?: string[]
+}): Promise<MessageWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:    params.body,
+                fileIds: params.fileIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/threads/${encodeURIComponent(threadId)}/messages`, JSON.stringify(body), {headers})
+            return await resp.json() as MessageWire
+        }
+
+        public async startThread(params: {
+    idempotencyKey: string
+    subject: string
+    userIds: string[]
+    athleteId?: string | null
+    body: string
+    /**
+     * Files already uploaded to the files service.
+     */
+    fileIds?: string[]
+}): Promise<ThreadDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                body:      params.body,
+                fileIds:   params.fileIds,
+                subject:   params.subject,
+                userIds:   params.userIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/messages/threads`, JSON.stringify(body), {headers})
+            return await resp.json() as ThreadDetailWire
+        }
+    }
+}
+
+/**
+ * notifications — turns intents (from events and internal calls) into an inbox row and
+ * per-channel deliveries under `shouldDeliver` (preferences, quiet hours, digest, mandatory);
+ * the delivery log with retries; email (Resend), push (Expo), SMS / WhatsApp stubs;
+ * announcements with audiences; daily digests.
+ */
+export namespace notifications {
+    export interface AdminSettingsWire {
+        defaults: { [key: string]: { [key: string]: boolean } }
+        modes: { [key: string]: string }
+        quietHours: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        digestAt: string
+        timezone: string
+        categories: CategoryViewWire[]
+        channels: {
+            channel: string
+            label: string
+            available: boolean
+        }[]
+        canEdit: boolean
+    }
+
+    export interface AnnouncementInputWire {
+        audience: AudienceWire
+        channels: string[]
+        title: string
+        body: string
+        pinned?: boolean
+        sendAt: string | null
+        idempotencyKey: string
+    }
+
+    export interface AudienceWire {
+        scopeIds: string[]
+        teamIds: string[]
+        personas: string[]
+    }
+
+    export interface AudienceWire {
+        scopeIds: string[]
+        teamIds: string[]
+        personas: string[]
+    }
+
+    export interface CategoryViewWire {
+        category: string
+        label: string
+        description: string
+        mandatory: boolean
+        mandatoryReason: string | null
+        locked: string[]
+    }
+
+    export interface DeliveryLogRowWire {
+        id: string
+        notificationId: string
+        recipientUserId: string
+        channel: string
+        mode: string
+        status: string
+        attempts: {
+            at: string
+            status: string
+            error?: string
+        }[]
+        providerRef: string | null
+        nextRetryAt: string | null
+        lastError: string | null
+        createdAt: string
+        title: string
+        category: string
+        kind: string
+        canRetry: boolean
+    }
+
+    export interface NotificationCountsWire {
+        unread: number
+        read: number
+        archived: number
+        unreadByCategory: { [key: string]: number }
+    }
+
+    export interface NotificationWire {
+        id: string
+        recipientUserId: string
+        category: string
+        kind: string
+        title: string
+        body: string
+        athleteId: string | null
+        createdAt: string
+        readAt: string | null
+        archivedAt: string | null
+        mandatory: boolean
+        deepLink: {
+            mobile: string
+            console: string
+        } | null
+        actions: {
+            kind: string
+            label: string
+            navigates: boolean
+        }[]
+        actedWith: string | null
+        data: { [key: string]: string | number | boolean | null }
+    }
+
+    export interface PreferencePatchWire {
+        timezone?: string
+        quietHours?: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        digestAt?: string
+        mode?: { [key: string]: string }
+        matrix?: { [key: string]: { [key: string]: boolean } }
+        children?: { [key: string]: {
+            paused?: boolean
+            matrix?: { [key: string]: { [key: string]: boolean } }
+        } | null }
+    }
+
+    export interface PreferenceWire {
+        userId: string
+        timezone: string
+        matrix: { [key: string]: { [key: string]: boolean } }
+        quietHours: {
+            enabled: boolean
+            start: string
+            end: string
+        }
+        mode: { [key: string]: string }
+        digestAt: string
+        children: { [key: string]: {
+            paused?: boolean
+            matrix?: { [key: string]: { [key: string]: boolean } }
+        } }
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.actOnNotification = this.actOnNotification.bind(this)
+            this.adminDeliveryLog = this.adminDeliveryLog.bind(this)
+            this.adminNotificationSettings = this.adminNotificationSettings.bind(this)
+            this.markNotifications = this.markNotifications.bind(this)
+            this.notificationCounts = this.notificationCounts.bind(this)
+            this.notificationPreferences = this.notificationPreferences.bind(this)
+            this.notifications = this.notifications.bind(this)
+            this.previewAudience = this.previewAudience.bind(this)
+            this.registerPushDevice = this.registerPushDevice.bind(this)
+            this.retryDelivery = this.retryDelivery.bind(this)
+            this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.updateNotificationDefaults = this.updateNotificationDefaults.bind(this)
+            this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
+        }
+
+        /**
+         * `POST /notifications/:id/act` — record an inline action (Going / Can't go / Pay / Acknowledge).
+         * Pay only navigates (never charges); acknowledge marks read.
+         */
+        public async actOnNotification(id: string, params: {
+    idempotencyKey: string
+    action: string
+}): Promise<NotificationWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action: params.action,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/${encodeURIComponent(id)}/act`, JSON.stringify(body), {headers})
+            return await resp.json() as NotificationWire
+        }
+
+        /**
+         * `GET /notifications/admin/deliveries` — the delivery log with totals by status.
+         */
+        public async adminDeliveryLog(params: {
+    status?: string
+    channel?: string
+    category?: string
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: DeliveryLogRowWire[]
+    nextCursor: string | null
+    totals: { [key: string]: number }
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                category: params.category,
+                channel:  params.channel,
+                cursor:   params.cursor,
+                limit:    params.limit === undefined ? undefined : String(params.limit),
+                status:   params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/deliveries`, undefined, {query})
+            return await resp.json() as {
+    items: DeliveryLogRowWire[]
+    nextCursor: string | null
+    totals: { [key: string]: number }
+}
+        }
+
+        /**
+         * `GET /notifications/admin/settings`
+         */
+        public async adminNotificationSettings(): Promise<AdminSettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/settings`)
+            return await resp.json() as AdminSettingsWire
+        }
+
+        /**
+         * `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only.
+         */
+        public async markNotifications(params: {
+    idempotencyKey: string
+    ids: string[] | "all"
+    action: "read" | "unread" | "archive" | "unarchive"
+}): Promise<{
+    updated: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action: params.action,
+                ids:    params.ids,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/mark`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    updated: number
+}
+        }
+
+        /**
+         * `GET /notifications/counts` — for the bell.
+         */
+        public async notificationCounts(): Promise<NotificationCountsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/counts`)
+            return await resp.json() as NotificationCountsWire
+        }
+
+        /**
+         * `GET /notifications/preferences`
+         */
+        public async notificationPreferences(): Promise<{
+    preference: PreferenceWire
+    categories: CategoryViewWire[]
+    channels: {
+        channel: string
+        label: string
+        available: boolean
+    }[]
+    pushDevices: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/preferences`)
+            return await resp.json() as {
+    preference: PreferenceWire
+    categories: CategoryViewWire[]
+    channels: {
+        channel: string
+        label: string
+        available: boolean
+    }[]
+    pushDevices: number
+}
+        }
+
+        /**
+         * `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first.
+         */
+        public async notifications(params: {
+    folder?: string
+    category?: string
+    athleteId?: string
+    cursor?: string
+    limit?: number
+}): Promise<{
+    items: NotificationWire[]
+    nextCursor: string | null
+    counts: NotificationCountsWire
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                category:  params.category,
+                cursor:    params.cursor,
+                folder:    params.folder,
+                limit:     params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications`, undefined, {query})
+            return await resp.json() as {
+    items: NotificationWire[]
+    nextCursor: string | null
+    counts: NotificationCountsWire
+}
+        }
+
+        /**
+         * `POST /notifications/admin/audience/preview` — recipient count by persona.
+         */
+        public async previewAudience(params: AudienceWire): Promise<{
+    recipients: number
+    byPersona: { [key: string]: number }
+    description: string
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/audience/preview`, JSON.stringify(params))
+            return await resp.json() as {
+    recipients: number
+    byPersona: { [key: string]: number }
+    description: string
+}
+        }
+
+        /**
+         * `POST /notifications/push-devices` — register an Expo push token for the caller.
+         */
+        public async registerPushDevice(params: {
+    idempotencyKey: string
+    platform: "ios" | "android" | "web"
+    token: string
+}): Promise<{
+    devices: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                platform: params.platform,
+                token:    params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/push-devices`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    devices: number
+}
+        }
+
+        /**
+         * `POST /notifications/admin/deliveries/:id/retry` — retry a failed delivery now.
+         */
+        public async retryDelivery(id: string, params: {
+    idempotencyKey: string
+}): Promise<DeliveryLogRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/deliveries/${encodeURIComponent(id)}/retry`, undefined, {headers})
+            return await resp.json() as DeliveryLogRowWire
+        }
+
+        /**
+         * `POST /notifications/admin/announcements` — send now or schedule (announcements.send).
+         */
+        public async sendAnnouncement(params: AnnouncementInputWire): Promise<{
+    announcementId: string
+    status: string
+    recipients: number
+    deliveries: number
+    sendAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience: params.audience,
+                body:     params.body,
+                channels: params.channels,
+                pinned:   params.pinned,
+                sendAt:   params.sendAt,
+                title:    params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/announcements`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    announcementId: string
+    status: string
+    recipients: number
+    deliveries: number
+    sendAt: string
+}
+        }
+
+        /**
+         * `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit).
+         */
+        public async updateNotificationDefaults(params: {
+    idempotencyKey: string
+    timezone?: string
+    quietHours?: {
+        enabled: boolean
+        start: string
+        end: string
+    }
+    digestAt?: string
+    mode?: { [key: string]: string }
+    matrix?: { [key: string]: { [key: string]: boolean } }
+    children?: { [key: string]: {
+        paused?: boolean
+        matrix?: { [key: string]: { [key: string]: boolean } }
+    } | null }
+}): Promise<AdminSettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                children:   params.children,
+                digestAt:   params.digestAt,
+                matrix:     params.matrix,
+                mode:       params.mode,
+                quietHours: params.quietHours,
+                timezone:   params.timezone,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/admin/settings`, JSON.stringify(body), {headers})
+            return await resp.json() as AdminSettingsWire
+        }
+
+        /**
+         * `PATCH /notifications/preferences` — locked mandatory cells refuse to turn off (invalid_argument).
+         */
+        public async updateNotificationPreferences(params: {
+    idempotencyKey: string
+    patch: PreferencePatchWire
+}): Promise<{
+    preference: PreferenceWire
+    categories: CategoryViewWire[]
+    channels: {
+        channel: string
+        label: string
+        available: boolean
+    }[]
+    pushDevices: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                patch: params.patch,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/preferences`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    preference: PreferenceWire
+    categories: CategoryViewWire[]
+    channels: {
+        channel: string
+        label: string
+        available: boolean
+    }[]
+    pushDevices: number
+}
         }
     }
 }
@@ -6612,6 +10612,2126 @@ export namespace people {
 }
 
 /**
+ * person-registry — the Academorix ID (Global ID): a platform-level registry OUTSIDE every
+ * tenant, holding only the ID, a DOB hash and the home tenant pointer. Lookups answer `{found}`
+ * only; link requests need the family's consent (field allowlist; medical / safeguarding never).
+ * 
+ * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
+ * PERSON_REGISTRY_ENABLED=true (tests run with it enabled).
+ */
+export namespace person_registry {
+    export interface DecideRequest {
+        idempotencyKey?: string
+        approve: boolean
+        /**
+         * On approval: a subset of the requested fields.
+         */
+        fields?: string[]
+    }
+
+    /**
+     * What the requesting academy / the family see. The person id is shown as a hint only.
+     */
+    export interface LinkRequestWire {
+        id: string
+        personHint: string
+        requesterTenantName: string
+        requestedFields: string[]
+        purpose: string
+        status: string
+        grantedFields: string[]
+        createdAt: string
+        expiresAt: string
+        decidedAt: string | null
+        endedAt: string | null
+        /**
+         * Home side only: the home athlete record the family controls.
+         */
+        homeAthleteId: string | null
+
+        version: number
+    }
+
+    export interface RegisterRequest {
+        idempotencyKey?: string
+        athleteId: string
+        dateOfBirth: string
+    }
+
+    export interface RequestLinkRequest {
+        idempotencyKey?: string
+        academorixId: string
+        dateOfBirth: string
+        fields: string[]
+        purpose: string
+        requesterAthleteId?: string | null
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.decideLinkRequest = this.decideLinkRequest.bind(this)
+            this.endLinkRequest = this.endLinkRequest.bind(this)
+            this.lookupPerson = this.lookupPerson.bind(this)
+            this.receivedLinks = this.receivedLinks.bind(this)
+            this.registerPerson = this.registerPerson.bind(this)
+            this.requestLink = this.requestLink.bind(this)
+            this.sentLinks = this.sentLinks.bind(this)
+        }
+
+        /**
+         * The family approves (a subset) or declines. Only the home academy's deciders can.
+         */
+        public async decideLinkRequest(id: string, params: DecideRequest): Promise<LinkRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                approve: params.approve,
+                fields:  params.fields,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/person-registry/link-requests/${encodeURIComponent(id)}/decide`, JSON.stringify(body), {headers})
+            return await resp.json() as LinkRequestWire
+        }
+
+        /**
+         * The family revokes, or the requesting academy withdraws / ends.
+         */
+        public async endLinkRequest(id: string, params: {
+    idempotencyKey?: string
+}): Promise<LinkRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/person-registry/link-requests/${encodeURIComponent(id)}/end`, undefined, {headers})
+            return await resp.json() as LinkRequestWire
+        }
+
+        /**
+         * `{ found }` for an ID + date of birth — nothing else, ever.
+         */
+        public async lookupPerson(params: {
+    academorixId: string
+    dateOfBirth: string
+}): Promise<{
+    found: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/person-registry/lookup`, JSON.stringify(params))
+            return await resp.json() as {
+    found: boolean
+}
+        }
+
+        /**
+         * Requests about the caller's children / themselves (the family's inbox at the home academy).
+         */
+        public async receivedLinks(): Promise<{
+    links: LinkRequestWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/person-registry/link-requests/received`)
+            return await resp.json() as {
+    links: LinkRequestWire[]
+}
+        }
+
+        /**
+         * The home academy issues an ID for one of its athletes (idempotent per athlete).
+         */
+        public async registerPerson(params: RegisterRequest): Promise<{
+    academorixId: string
+    created: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:   params.athleteId,
+                dateOfBirth: params.dateOfBirth,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/person-registry/persons`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    academorixId: string
+    created: boolean
+}
+        }
+
+        /**
+         * Ask the family to share named fields. A miss is `not_found` exactly like a lookup miss.
+         */
+        public async requestLink(params: RequestLinkRequest): Promise<LinkRequestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academorixId:       params.academorixId,
+                dateOfBirth:        params.dateOfBirth,
+                fields:             params.fields,
+                purpose:            params.purpose,
+                requesterAthleteId: params.requesterAthleteId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/person-registry/link-requests`, JSON.stringify(body), {headers})
+            return await resp.json() as LinkRequestWire
+        }
+
+        /**
+         * The caller's academy's requests (requester side).
+         */
+        public async sentLinks(): Promise<{
+    links: LinkRequestWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/person-registry/link-requests/sent`)
+            return await resp.json() as {
+    links: LinkRequestWire[]
+}
+        }
+    }
+}
+
+/**
+ * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach
+ * utilisation, occupancy, enrollment funnel) over read models built from the owners' events,
+ * CSV export (audited), saved reports, and scheduled e-mail digests (a cron that emits
+ * `report-digest-requested` for the notifications service).
+ */
+export namespace reports {
+    export interface AnalyticsQuery {
+        period: string
+        from?: string
+        to?: string
+        branchScopeId?: string
+        sportKey?: string
+        teamId?: string
+        groupBy: string
+        coachStaffId?: string
+    }
+
+    export interface ArrearsAgeingWire {
+        currency: string
+        asOf: string
+        buckets: {
+            id: string
+            label: string
+            amountMinor: number
+            count: number
+        }[]
+        totalMinor: number
+        notYetDueMinor: number
+        lines: ArrearsLineWire[]
+    }
+
+    export interface ArrearsDataWire {
+        key: "arrears"
+        ageing: ArrearsAgeingWire
+        payers: ArrearsPayerRowWire[]
+    }
+
+    export interface ArrearsLineWire {
+        invoiceId: string
+        number: string
+        payerUserId: string
+        athleteId: string
+        dueOn: string
+        daysOverdue: number
+        bucket: string
+        amountDueMinor: number
+    }
+
+    export interface ArrearsPayerRowWire {
+        payerUserId: string
+        payerName: string
+        athleteNames: string[]
+        invoices: number
+        oldestDaysOverdue: number
+        bucket: string
+        amountDue: MoneyWire
+    }
+
+    export interface AthleteAttendanceQuery {
+        period: string
+        from?: string
+        to?: string
+        branchScopeId?: string
+        sportKey?: string
+        teamId?: string
+    }
+
+    export interface AthleteAttendanceWire {
+        athlete: {
+            id: string
+            name: string
+            photoUrl: string | null
+        }
+        teams: string[]
+        range: RangeWire
+        summary: AttendanceSummaryWire
+        streaks: {
+            current: number
+            longest: number
+            missedInARow: number
+        }
+        trend: TrendPointWire[]
+        risk: DropoutRiskWire | null
+        sessions: {
+            eventId: string
+            title: string
+            startsAt: string
+            teamName: string
+            status: string
+            rsvp: string | null
+        }[]
+    }
+
+    export interface AttendanceAnalyticsWire {
+        range: RangeWire
+        summary: AttendanceSummaryWire
+        previous: AttendanceSummaryWire
+        trend: TrendPointWire[]
+        groupBy: string
+        groups: {
+            key: string
+            label: string
+            summary: AttendanceSummaryWire
+        }[]
+        risk: DropoutRiskWire[]
+        table: ReportTableWire
+    }
+
+    export interface AttendanceDataWire {
+        key: "attendance"
+        attendance: AttendanceAnalyticsWire
+    }
+
+    export interface AttendanceSummaryWire {
+        sessions: number
+        marks: number
+        present: number
+        late: number
+        absent: number
+        excused: number
+        rate: number | null
+        lateRate: number | null
+        noShows: number
+        noShowRate: number | null
+        rsvpConfirmed: number
+        rsvpKept: number
+        rsvpAccuracy: number | null
+        walkIns: number
+    }
+
+    export interface CoachDataWire {
+        key: "coach_utilisation"
+        weeks: number
+        rows: {
+            coachId: string
+            name: string
+            title: string
+            delivered: number
+            cancelled: number
+            scheduled: number
+            deliveredMinutes: number
+            capacity: number
+            utilisation: number | null
+        }[]
+    }
+
+    export interface DropoutRiskWire {
+        athlete: RefWire
+        team: RefWire | null
+        level: string
+        score: number
+        reasons: {
+            signal: string
+            text: string
+            weight: number
+        }[]
+        recentRate: number | null
+        priorRate: number | null
+        lastAttendedAt: string | null
+    }
+
+    export interface FunnelDataWire {
+        key: "enrollment_funnel"
+        funnel: {
+            steps: {
+                id: string
+                label: string
+                reached: number
+                conversion: number | null
+            }[]
+            lost: number
+            open: number
+            overall: number | null
+        }
+        bySource: {
+            source: string
+            leads: number
+            won: number
+        }[]
+    }
+
+    export interface HighlightWire {
+        label: string
+        value: string
+        tone?: string
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface OccupancyDataWire {
+        key: "venue_occupancy"
+        rows: {
+            venue: string
+            sessions: number
+            attendees: number
+            capacity: number
+            occupancy: number | null
+            rosterFill: number | null
+            avgAttendees: number
+        }[]
+        facilitiesHref: string
+    }
+
+    export interface OptionWire {
+        id: string
+        label: string
+    }
+
+    export interface OwnerSnapshotWire {
+        asOf: string
+        attendance: {
+            rate30d: number | null
+            delta: number | null
+            atRisk: number
+            href: string
+        }
+        collections: {
+            collectedThisMonth: MoneyWire
+            invoicedThisMonth: MoneyWire
+            rate: number | null
+            href: string
+        } | null
+        arrears: {
+            total: MoneyWire
+            over60: MoneyWire
+            payers: number
+            href: string
+        } | null
+        capacity: {
+            occupancy: number | null
+            rosterFill: number | null
+            fullSquads: number
+            href: string
+        }
+    }
+
+    export interface RangeWire {
+        from: string
+        to: string
+    }
+
+    export interface RefWire {
+        id: string
+        name: string
+    }
+
+    export interface ReportCatalogWire {
+        reports: {
+            key: string
+            title: string
+            description: string
+            financeSensitive: boolean
+            available: boolean
+            reason: string | null
+        }[]
+        can: {
+            export: boolean
+            finance: boolean
+            schedule: boolean
+        }
+        options: {
+            branches: OptionWire[]
+            sports: OptionWire[]
+            teams: {
+                id: string
+                label: string
+                branchScopeId: string
+                sportKey: string
+            }[]
+            coaches: OptionWire[]
+        }
+        timeZone: string
+        currency: string
+    }
+
+    export interface ReportColumnWire {
+        key: string
+        label: string
+        kind: string
+    }
+
+    export type ReportDataWire = AttendanceDataWire | RevenueDataWire | ArrearsDataWire | RetentionDataWire | CoachDataWire | OccupancyDataWire | FunnelDataWire
+
+    export interface ReportDigestWire {
+        scheduleId: string
+        recipientUserId: string
+        reportTitle: string
+        scopeLabel: string
+        periodLabel: string
+        highlights: HighlightWire[]
+        preview: {
+            columns: string[]
+            rows: string[][]
+        }
+        totalRows: number
+        reportUrl: string
+        csv: ReportExportWire | null
+        delivery: string
+    }
+
+    export interface ReportExportWire {
+        filename: string
+        csv: string
+        rows: number
+    }
+
+    export interface ReportFiltersWire {
+        period: string
+        from?: string
+        to?: string
+        branchScopeId?: string | null
+        sportKey?: string | null
+        teamId?: string | null
+    }
+
+    export interface ReportRecipientWire {
+        userId: string
+        name: string
+        email: string
+        role: string
+    }
+
+    export interface ReportRunWire {
+        key: string
+        title: string
+        filters: ReportFiltersWire
+        range: RangeWire
+        generatedAt: string
+        scopeLabel: string
+        highlights: HighlightWire[]
+        table: ReportTableWire
+        data: ReportDataWire
+    }
+
+    export interface ReportScheduleViewWire {
+        id: string
+        savedReportId: string
+        cadence: string
+        weekday: number
+        dayOfMonth: number
+        hour: number
+        timeZone: string
+        recipientUserIds: string[]
+        attachCsv: boolean
+        active: boolean
+        createdBy: string
+        lastRunAt: string | null
+        lastOutcome: string | null
+        reportName: string
+        reportKey: string
+        recipients: {
+            userId: string
+            name: string
+            email: string
+        }[]
+        summary: string
+        nextRunAt: string | null
+    }
+
+    export interface ReportTableWire {
+        columns: ReportColumnWire[]
+        rows: (string | number | null)[][]
+        currency: string | null
+    }
+
+    export interface RetentionDataWire {
+        key: "retention"
+        months: string[]
+        cohorts: {
+            cohort: string
+            size: number
+            retained: (number | null)[]
+        }[]
+        churn: {
+            month: string
+            activeAtStart: number
+            joined: number
+            left: number
+            churnRate: number | null
+        }[]
+        retainedOverRange: number | null
+    }
+
+    export interface RevenueDataWire {
+        key: "revenue"
+        months: {
+            month: string
+            invoicedMinor: number
+            collectedMinor: number
+        }[]
+        invoiced: MoneyWire
+        collected: MoneyWire
+        collectionRate: number | null
+        pnlHref: string
+    }
+
+    export interface RunReportRequest {
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+    }
+
+    export interface SaveReportRequest {
+        idempotencyKey: string
+        id?: string
+        name: string
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+        shared: boolean
+    }
+
+    export interface SaveScheduleRequest {
+        idempotencyKey: string
+        id?: string
+        savedReportId: string
+        cadence: string
+        weekday: number
+        dayOfMonth: number
+        hour: number
+        recipientUserIds: string[]
+        attachCsv: boolean
+        active: boolean
+    }
+
+    export interface SavedReportViewWire {
+        id: string
+        name: string
+        key: string
+        filters: ReportFiltersWire
+        groupBy?: string
+        ownerUserId: string
+        shared: boolean
+        createdAt: string
+        ownerName: string
+        mine: boolean
+        schedules: number
+    }
+
+    export interface TrendPointWire {
+        weekStart: string
+        rate: number | null
+        marks: number
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.athleteAttendance = this.athleteAttendance.bind(this)
+            this.attendanceAnalytics = this.attendanceAnalytics.bind(this)
+            this.exportReport = this.exportReport.bind(this)
+            this.ownerSnapshot = this.ownerSnapshot.bind(this)
+            this.previewReportDigest = this.previewReportDigest.bind(this)
+            this.removeSavedReport = this.removeSavedReport.bind(this)
+            this.reportCatalog = this.reportCatalog.bind(this)
+            this.reportRecipients = this.reportRecipients.bind(this)
+            this.reportSchedules = this.reportSchedules.bind(this)
+            this.runReport = this.runReport.bind(this)
+            this.saveReport = this.saveReport.bind(this)
+            this.saveReportSchedule = this.saveReportSchedule.bind(this)
+            this.savedReports = this.savedReports.bind(this)
+        }
+
+        public async athleteAttendance(athleteId: string, params: AthleteAttendanceQuery): Promise<AthleteAttendanceWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                from:          params.from,
+                period:        params.period,
+                sportKey:      params.sportKey,
+                teamId:        params.teamId,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/athletes/${encodeURIComponent(athleteId)}/attendance`, undefined, {query})
+            return await resp.json() as AthleteAttendanceWire
+        }
+
+        public async attendanceAnalytics(params: AnalyticsQuery): Promise<AttendanceAnalyticsWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                branchScopeId: params.branchScopeId,
+                coachStaffId:  params.coachStaffId,
+                from:          params.from,
+                groupBy:       params.groupBy,
+                period:        params.period,
+                sportKey:      params.sportKey,
+                teamId:        params.teamId,
+                to:            params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/attendance`, undefined, {query})
+            return await resp.json() as AttendanceAnalyticsWire
+        }
+
+        /**
+         * CSV (RFC 4180, formulas neutralised). `reports.export`; audited as `report.exported`.
+         */
+        public async exportReport(params: {
+    key: string
+    filters: ReportFiltersWire
+    groupBy?: string
+    idempotencyKey: string
+}): Promise<ReportExportWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                key:     params.key,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/export`, JSON.stringify(body), {headers})
+            return await resp.json() as ReportExportWire
+        }
+
+        public async ownerSnapshot(): Promise<OwnerSnapshotWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/snapshot`)
+            return await resp.json() as OwnerSnapshotWire
+        }
+
+        public async previewReportDigest(scheduleId: string, params: {
+    recipientUserId?: string
+}): Promise<ReportDigestWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                recipientUserId: params.recipientUserId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules/${encodeURIComponent(scheduleId)}/digest`, undefined, {query})
+            return await resp.json() as ReportDigestWire
+        }
+
+        /**
+         * The owner (or an owner / admin) removes a saved report; its schedules go with it.
+         */
+        public async removeSavedReport(id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    removed: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/reports/saved/${encodeURIComponent(id)}`, undefined, {headers})
+            return await resp.json() as {
+    removed: boolean
+}
+        }
+
+        public async reportCatalog(): Promise<ReportCatalogWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/catalog`)
+            return await resp.json() as ReportCatalogWire
+        }
+
+        public async reportRecipients(): Promise<{
+    recipients: ReportRecipientWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/recipients`)
+            return await resp.json() as {
+    recipients: ReportRecipientWire[]
+}
+        }
+
+        public async reportSchedules(): Promise<{
+    schedules: ReportScheduleViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/schedules`)
+            return await resp.json() as {
+    schedules: ReportScheduleViewWire[]
+}
+        }
+
+        public async runReport(params: RunReportRequest): Promise<ReportRunWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/run`, JSON.stringify(params))
+            return await resp.json() as ReportRunWire
+        }
+
+        public async saveReport(params: SaveReportRequest): Promise<SavedReportViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                groupBy: params.groupBy,
+                id:      params.id,
+                key:     params.key,
+                name:    params.name,
+                shared:  params.shared,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/saved`, JSON.stringify(body), {headers})
+            return await resp.json() as SavedReportViewWire
+        }
+
+        /**
+         * Recipients must be able to open the report (and export, for a CSV) — checked in iam now.
+         */
+        public async saveReportSchedule(params: SaveScheduleRequest): Promise<ReportScheduleViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                active:           params.active,
+                attachCsv:        params.attachCsv,
+                cadence:          params.cadence,
+                dayOfMonth:       params.dayOfMonth,
+                hour:             params.hour,
+                id:               params.id,
+                recipientUserIds: params.recipientUserIds,
+                savedReportId:    params.savedReportId,
+                weekday:          params.weekday,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/reports/schedules`, JSON.stringify(body), {headers})
+            return await resp.json() as ReportScheduleViewWire
+        }
+
+        public async savedReports(): Promise<{
+    reports: SavedReportViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/reports/saved`)
+            return await resp.json() as {
+    reports: SavedReportViewWire[]
+}
+        }
+    }
+}
+
+/**
+ * safety — guardian safety & compliance: safe pickup (authorisations, one-time codes stored as
+ * hashes, the gate decision), the live session timeline, the consent center, the "who viewed my
+ * child's data" access log, restricted safeguarding cases (DSL rota only), staff credentials
+ * (daily expiry cron + assignment blocking), ratio rules (with an internal check for
+ * scheduling), graduated autonomy, incidents + return-to-play, and emergency broadcasts with a
+ * roll-call. It also keeps the care read model (athletes, guardians, teams, staff) that
+ * medical, messaging and documents read through its internal endpoints.
+ */
+export namespace safety {
+    export interface AccessLogEntryWire {
+        id: string
+        athleteId: string
+        actorUserId: string
+        actorName: string
+        actorRole: string
+        resource: string
+        action: string
+        at: string
+        reason: string
+        eventId: string | null
+    }
+
+    export interface AccessLogWire {
+        athleteId: string
+        athleteName: string
+        entries: AccessLogEntryWire[]
+        summary: AccessSummaryRowWire[]
+    }
+
+    export interface AccessSummaryRowWire {
+        actorUserId: string
+        actorName: string
+        actorRole: string
+        count: number
+        lastAt: string
+        resources: string[]
+    }
+
+    export interface AdminAccessLogRowWire {
+        athleteName: string
+        id: string
+        athleteId: string
+        actorUserId: string
+        actorName: string
+        actorRole: string
+        resource: string
+        action: string
+        at: string
+        reason: string
+        eventId: string | null
+    }
+
+    export interface AdminPickupEventWire {
+        athleteName: string
+        id: string
+        athleteId: string
+        eventId: string | null
+        outcome: string
+        method: string
+        collectorName: string
+        authorisationId: string | null
+        code: string | null
+        verifiedBy: string
+        at: string
+        reason: string
+        verifiedByName: string
+        eventTitle: string | null
+    }
+
+    export interface AutonomyCapabilitiesWire {
+        level: string
+        ownLogin: boolean
+        seeOwnProgress: boolean
+        selfRsvp: boolean
+    }
+
+    export interface AutonomyPolicyWire {
+        region: string
+        bands: {
+            fromAge: number
+            level: string
+        }[]
+    }
+
+    export interface ConcernReceiptWire {
+        reference: string
+        routedTo: string
+    }
+
+    export interface ConsentCenterWire {
+        athleteId: string
+        athleteName: string
+        current: ConsentSetWire
+        history: ConsentEntryWire[]
+    }
+
+    export interface ConsentEntryWire {
+        id: string
+        athleteId: string
+        kind: string
+        granted: boolean
+        by: string
+        byName: string
+        at: string
+        note: string | null
+    }
+
+    export interface ConsentReportRowWire {
+        athleteId: string
+        athleteName: string
+        teamName: string | null
+        current: ConsentSetWire
+    }
+
+    export interface ConsentReportWire {
+        rows: ConsentReportRowWire[]
+        totals: {
+            photo: {
+                granted: number
+                total: number
+            }
+            video: {
+                granted: number
+                total: number
+            }
+            "medical_sharing": {
+                granted: number
+                total: number
+            }
+            "data_sharing": {
+                granted: number
+                total: number
+            }
+            marketing: {
+                granted: number
+                total: number
+            }
+        }
+    }
+
+    export interface ConsentSetWire {
+        photo: ConsentStateWire
+        video: ConsentStateWire
+        "medical_sharing": ConsentStateWire
+        "data_sharing": ConsentStateWire
+        marketing: ConsentStateWire
+    }
+
+    export interface ConsentStateWire {
+        granted: boolean
+        at: string | null
+        byName: string | null
+    }
+
+    export interface CredentialBoardWire {
+        rows: CredentialRowWire[]
+        counts: {
+            verified: number
+            expiring: number
+            blocked: number
+        }
+        kinds: string[]
+    }
+
+    export interface CredentialCellWire {
+        kind: string
+        status: string
+        expiresOn: string | null
+        issuer: string | null
+        referenceLast4: string | null
+    }
+
+    export interface CredentialRowWire {
+        staffId: string
+        name: string
+        title: string
+        verified: boolean
+        assignmentBlocked: string | null
+        credentials: CredentialCellWire[]
+        teams: string[]
+    }
+
+    export interface EmergencyAlertWire {
+        id: string
+        kind: string
+        title: string
+        message: string
+        sentAt: string
+        sentByName: string
+        closedAt: string | null
+        athleteNames: string[]
+        myAck: {
+            at: string
+            status: string
+        } | null
+    }
+
+    export interface EmergencyBroadcastWire {
+        id: string
+        kind: string
+        title: string
+        message: string
+        eventIds: string[]
+        sentBy: string
+        sentByName: string
+        sentAt: string
+        recipients: EmergencyRecipientWire[]
+        closedAt: string | null
+        rollCall: RollCallWire
+        sessions: SessionRefWire[]
+    }
+
+    export interface EmergencyCandidateWire {
+        session: SessionRefWire
+        recipients: number
+    }
+
+    export interface EmergencyRecipientWire {
+        userId: string
+        name: string
+        role: string
+        athleteIds: string[]
+        ack: {
+            at: string
+            status: string
+            note: string | null
+        } | null
+    }
+
+    export interface FamilySafetyChildWire {
+        athleteId: string
+        name: string
+        photoUrl: string | null
+        age: number
+        autonomy: AutonomyCapabilitiesWire
+        tracker: SessionTrackerWire
+        liveCodes: number
+        incidentsAwaitingSignOff: number
+        inTeamPhotos: boolean
+    }
+
+    export interface FamilySafetyWire {
+        children: FamilySafetyChildWire[]
+        openAlerts: number
+    }
+
+    export interface IncidentWire {
+        id: string
+        athleteId: string
+        eventId: string | null
+        kind: string
+        occurredAt: string
+        location: string
+        bodyPart: string | null
+        description: string
+        firstAidGiven: string
+        suspectedConcussion: boolean
+        outcome: string
+        reportedBy: string
+        reportedByName: string
+        reportedAt: string
+        status: string
+        signOff: {
+            by: string
+            byName: string
+            at: string
+            agreed: boolean
+            comment: string | null
+        } | null
+        athleteName: string
+        eventTitle: string | null
+        rtp: RtpWire | null
+        canSignOff: boolean
+    }
+
+    export interface MedicalAccessWire {
+        allowed: boolean
+        basis: string
+        reason: string
+        eventId: string | null
+        window: {
+            opensAt: string
+            closesAt: string
+        } | null
+    }
+
+    export interface PickupCodeWire {
+        /**
+         * The 6 digits on the issuing response only; afterwards a mask ("••••42").
+         */
+        code: string
+
+        /**
+         * The code's id — used to cancel it (the digits are never stored).
+         */
+        codeId?: string
+
+        athleteId: string
+        authorisationId: string | null
+        issuedBy: string
+        issuedAt: string
+        expiresAt: string
+        usedAt: string | null
+        cancelledAt: string | null
+        state: string
+        forName: string | null
+    }
+
+    export interface PickupEventWire {
+        id: string
+        athleteId: string
+        eventId: string | null
+        outcome: string
+        method: string
+        collectorName: string
+        authorisationId: string | null
+        code: string | null
+        verifiedBy: string
+        at: string
+        reason: string
+        verifiedByName: string
+        eventTitle: string | null
+    }
+
+    export interface PickupOverviewWire {
+        athleteId: string
+        athleteName: string
+        people: PickupPersonWire[]
+        codes: PickupCodeWire[]
+        history: PickupEventWire[]
+        policy: PickupPolicyWire
+    }
+
+    export interface PickupPersonWire {
+        id: string
+        athleteId: string
+        name: string
+        relationship: string
+        phone: string | null
+        photoRef: string | null
+        isGuardian: boolean
+        validFrom: string
+        validUntil: string | null
+        days: number[] | null
+        addedBy: string
+        addedAt: string
+        revokedAt: string | null
+        state: string
+    }
+
+    export interface PickupPolicyWire {
+        requireCodeForNonGuardians: boolean
+        codeTtlMinutes: number
+        alertUserId: string | null
+    }
+
+    export interface RatioCheckWire {
+        ok: boolean
+        blocksStart: boolean
+        rule: RatioRuleWire | null
+        staffCount: number
+        athleteCount: number
+        requiredStaff: number
+        shortBy: number
+        ratioLabel: string
+        message: string
+    }
+
+    export interface RatioRuleWire {
+        id: string
+        label: string
+        underAge: number | null
+        athletesPerStaff: number
+        minStaff: number
+    }
+
+    export interface ReportIncidentRequest {
+        idempotencyKey: string
+        athleteId: string
+        eventId: string | null
+        kind: string
+        occurredAt: string
+        location: string
+        bodyPart: string | null
+        description: string
+        firstAidGiven: string
+        suspectedConcussion: boolean
+        outcome: string
+    }
+
+    export interface RollCallWire {
+        total: number
+        acknowledged: number
+        needHelp: number
+        pending: EmergencyRecipientWire[]
+        rate: number
+    }
+
+    export interface RtpStageDoneWire {
+        stage: string
+        at: string
+        by: string
+    }
+
+    export interface RtpWire {
+        incidentId: string
+        athleteId: string
+        startedAt: string
+        completed: RtpStageDoneWire[]
+        medicalClearance: {
+            by: string
+            at: string
+            reference: string
+        } | null
+        status: {
+            current: string
+            index: number
+            canAdvance: boolean
+            blockedReason: string | null
+            cleared: boolean
+            nextEligibleAt: string
+        }
+    }
+
+    export interface SafeguardingCaseDetailWire {
+        summary: string
+        notes: SafeguardingNoteWire[]
+        readers: {
+            userId: string
+            name: string
+        }[]
+        allowedTransitions: string[]
+        id: string
+        reference: string
+        athleteId: string
+        athleteName: string
+        category: string
+        severity: string
+        status: string
+        raisedByName: string
+        raisedAt: string
+        assignedToName: string | null
+        triageDueAt: string
+        overdue: boolean
+    }
+
+    export interface SafeguardingCaseRowWire {
+        id: string
+        reference: string
+        athleteId: string
+        athleteName: string
+        category: string
+        severity: string
+        status: string
+        raisedByName: string
+        raisedAt: string
+        assignedToName: string | null
+        triageDueAt: string
+        overdue: boolean
+    }
+
+    export interface SafeguardingNoteWire {
+        at: string
+        by: string
+        byName: string
+        text: string
+        status: string | null
+    }
+
+    export interface SafeguardingQueueWire {
+        queue: SafeguardingCaseRowWire[]
+        closed: SafeguardingCaseRowWire[]
+        dslNames: string[]
+    }
+
+    export interface SafetyPickupOptionWire {
+        authorisationId: string
+        name: string
+        relationship: string
+        isGuardian: boolean
+        photoRef: string | null
+        state: string
+    }
+
+    export interface SafetyRosterRowWire {
+        athleteId: string
+        name: string
+        photoUrl: string | null
+        stage: string | null
+        pickedUpBy: string | null
+        hasMedicalAlert: boolean
+        mediaConsent: boolean
+        declined: boolean
+        pickupList: SafetyPickupOptionWire[]
+    }
+
+    export interface SafetySettingsWire {
+        ratioRules: RatioRuleWire[]
+        pickupPolicy: PickupPolicyWire
+        autonomy: AutonomyPolicyWire[]
+        leadOptions: {
+            userId: string
+            name: string
+        }[]
+        dslNames: string[]
+        ratioPreview: {
+            session: SessionRefWire
+            ratio: RatioCheckWire
+        }[]
+    }
+
+    export interface SavePickupPersonRequest {
+        idempotencyKey: string
+        athleteId: string
+        /**
+         * Omit to add a new person.
+         */
+        id?: string
+
+        name: string
+        relationship: string
+        phone: string | null
+        photoRef: string | null
+        validFrom: string
+        validUntil: string | null
+        days: number[] | null
+    }
+
+    export interface SessionRefWire {
+        id: string
+        title: string
+        teamName: string
+        startsAt: string
+        endsAt: string
+        venue: string
+    }
+
+    export interface SessionSafetyWire {
+        session: SessionRefWire
+        ratio: RatioCheckWire
+        staff: SessionStaffRowWire[]
+        roster: SafetyRosterRowWire[]
+        medical: MedicalAccessWire
+        canStart: boolean
+        started: boolean
+        activeAlerts: EmergencyAlertWire[]
+    }
+
+    export interface SessionStaffRowWire {
+        staffId: string
+        name: string
+        verified: boolean
+        blockedReason: string | null
+    }
+
+    export interface SessionTrackerWire {
+        athleteId: string
+        athleteName: string
+        session: SessionRefWire | null
+        stage: string | null
+        steps: TimelineStepWire[]
+        pickedUpBy: string | null
+    }
+
+    export interface TimelineStepWire {
+        stage: string
+        label: string
+        state: string
+        at: string | null
+        note: string | null
+    }
+
+    export interface VerifyPickupRequest {
+        idempotencyKey: string
+        eventId: string
+        /**
+         * Required for `person` and `unknown`; found from the code otherwise.
+         */
+        athleteId?: string
+
+        /**
+         * `{ kind: "code", code }` · `{ kind: "person", authorisationId }` · `{ kind: "unknown", description }`
+         */
+        presented: {
+            kind: string
+            code?: string
+            authorisationId?: string
+            description?: string
+        }
+    }
+
+    export interface VerifyPickupResultWire {
+        outcome: string
+        reason: string
+        athleteId: string | null
+        athleteName: string | null
+        collector: {
+            name: string
+            relationship: string
+            photoRef: string | null
+        } | null
+        pickupEvent: PickupEventWire | null
+        alerted: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.accessLog = this.accessLog.bind(this)
+            this.acknowledgeEmergency = this.acknowledgeEmergency.bind(this)
+            this.adminAccessLog = this.adminAccessLog.bind(this)
+            this.adminIncidents = this.adminIncidents.bind(this)
+            this.adminPickupEvents = this.adminPickupEvents.bind(this)
+            this.advanceRtp = this.advanceRtp.bind(this)
+            this.advanceSession = this.advanceSession.bind(this)
+            this.cancelPickupCode = this.cancelPickupCode.bind(this)
+            this.closeEmergencyBroadcast = this.closeEmergencyBroadcast.bind(this)
+            this.consentCenter = this.consentCenter.bind(this)
+            this.consentReport = this.consentReport.bind(this)
+            this.credentialBoard = this.credentialBoard.bind(this)
+            this.emergencyBroadcast = this.emergencyBroadcast.bind(this)
+            this.emergencyBroadcasts = this.emergencyBroadcasts.bind(this)
+            this.emergencyCandidates = this.emergencyCandidates.bind(this)
+            this.familySafety = this.familySafety.bind(this)
+            this.incident = this.incident.bind(this)
+            this.incidents = this.incidents.bind(this)
+            this.issuePickupCode = this.issuePickupCode.bind(this)
+            this.myEmergencyAlerts = this.myEmergencyAlerts.bind(this)
+            this.pickupOverview = this.pickupOverview.bind(this)
+            this.raiseConcern = this.raiseConcern.bind(this)
+            this.recordRtpClearance = this.recordRtpClearance.bind(this)
+            this.reportIncident = this.reportIncident.bind(this)
+            this.revokePickupPerson = this.revokePickupPerson.bind(this)
+            this.safeguardingCase = this.safeguardingCase.bind(this)
+            this.safeguardingCases = this.safeguardingCases.bind(this)
+            this.safetySettings = this.safetySettings.bind(this)
+            this.saveAutonomyPolicy = this.saveAutonomyPolicy.bind(this)
+            this.saveCredential = this.saveCredential.bind(this)
+            this.savePickupPerson = this.savePickupPerson.bind(this)
+            this.savePickupPolicy = this.savePickupPolicy.bind(this)
+            this.saveRatioRules = this.saveRatioRules.bind(this)
+            this.sendEmergencyBroadcast = this.sendEmergencyBroadcast.bind(this)
+            this.sessionSafety = this.sessionSafety.bind(this)
+            this.sessionTracker = this.sessionTracker.bind(this)
+            this.setConsent = this.setConsent.bind(this)
+            this.signOffIncident = this.signOffIncident.bind(this)
+            this.updateSafeguardingCase = this.updateSafeguardingCase.bind(this)
+            this.verifyPickup = this.verifyPickup.bind(this)
+        }
+
+        /**
+         * "Who viewed my child's data" — safeguarding reads are withheld from the family view.
+         */
+        public async accessLog(athleteId: string): Promise<AccessLogWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/access-log/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as AccessLogWire
+        }
+
+        public async acknowledgeEmergency(broadcastId: string, params: {
+    idempotencyKey: string
+    status: string
+    note?: string | null
+}): Promise<EmergencyAlertWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:   params.note,
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/alerts/${encodeURIComponent(broadcastId)}/ack`, JSON.stringify(body), {headers})
+            return await resp.json() as EmergencyAlertWire
+        }
+
+        public async adminAccessLog(params: {
+    athleteId?: string
+    actorUserId?: string
+    resource?: string
+}): Promise<{
+    rows: AdminAccessLogRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                actorUserId: params.actorUserId,
+                athleteId:   params.athleteId,
+                resource:    params.resource,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/access-log`, undefined, {query})
+            return await resp.json() as {
+    rows: AdminAccessLogRowWire[]
+}
+        }
+
+        public async adminIncidents(): Promise<{
+    incidents: IncidentWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/incidents`)
+            return await resp.json() as {
+    incidents: IncidentWire[]
+}
+        }
+
+        public async adminPickupEvents(): Promise<{
+    events: AdminPickupEventWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/pickups`)
+            return await resp.json() as {
+    events: AdminPickupEventWire[]
+}
+        }
+
+        public async advanceRtp(incidentId: string, params: {
+    idempotencyKey: string
+}): Promise<IncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/rtp`, undefined, {headers})
+            return await resp.json() as IncidentWire
+        }
+
+        public async advanceSession(eventId: string, params: {
+    idempotencyKey: string
+    athleteIds: string[]
+    stage: string
+}): Promise<SessionSafetyWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteIds: params.athleteIds,
+                stage:      params.stage,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/sessions/${encodeURIComponent(eventId)}/stage`, JSON.stringify(body), {headers})
+            return await resp.json() as SessionSafetyWire
+        }
+
+        public async cancelPickupCode(params: {
+    idempotencyKey: string
+    /**
+     * The 6 digits (as issued) …
+     */
+    code?: string
+
+    /**
+     * … or the code's id from the overview.
+     */
+    codeId?: string
+}): Promise<PickupCodeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                code:   params.code,
+                codeId: params.codeId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/pickup-codes/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as PickupCodeWire
+        }
+
+        public async closeEmergencyBroadcast(id: string, params: {
+    idempotencyKey: string
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/close`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
+        public async consentCenter(athleteId: string): Promise<ConsentCenterWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/consents/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as ConsentCenterWire
+        }
+
+        public async consentReport(): Promise<ConsentReportWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/admin/consents`)
+            return await resp.json() as ConsentReportWire
+        }
+
+        public async credentialBoard(): Promise<CredentialBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/credentials`)
+            return await resp.json() as CredentialBoardWire
+        }
+
+        public async emergencyBroadcast(id: string): Promise<EmergencyBroadcastWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts/${encodeURIComponent(id)}`)
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
+        public async emergencyBroadcasts(): Promise<{
+    broadcasts: EmergencyBroadcastWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-broadcasts`)
+            return await resp.json() as {
+    broadcasts: EmergencyBroadcastWire[]
+}
+        }
+
+        public async emergencyCandidates(): Promise<{
+    candidates: EmergencyCandidateWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/emergency-candidates`)
+            return await resp.json() as {
+    candidates: EmergencyCandidateWire[]
+}
+        }
+
+        public async familySafety(): Promise<FamilySafetyWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/family`)
+            return await resp.json() as FamilySafetyWire
+        }
+
+        public async incident(id: string): Promise<IncidentWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents/${encodeURIComponent(id)}`)
+            return await resp.json() as IncidentWire
+        }
+
+        public async incidents(params: {
+    athleteId?: string
+}): Promise<{
+    incidents: IncidentWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/incidents`, undefined, {query})
+            return await resp.json() as {
+    incidents: IncidentWire[]
+}
+        }
+
+        /**
+         * A one-time code. The 6 digits are returned once, on this response; only a keyed hash is
+         * stored, so neither the database nor a later read can reveal a code.
+         */
+        public async issuePickupCode(params: {
+    idempotencyKey: string
+    athleteId: string
+    authorisationId: string | null
+}): Promise<PickupCodeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:       params.athleteId,
+                authorisationId: params.authorisationId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/pickup-codes`, JSON.stringify(body), {headers})
+            return await resp.json() as PickupCodeWire
+        }
+
+        public async myEmergencyAlerts(): Promise<{
+    alerts: EmergencyAlertWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/alerts/mine`)
+            return await resp.json() as {
+    alerts: EmergencyAlertWire[]
+}
+        }
+
+        public async pickupOverview(athleteId: string): Promise<PickupOverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/pickup-overview/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as PickupOverviewWire
+        }
+
+        /**
+         * Raise a safeguarding concern. Routed to the DSL rota; the raiser gets a receipt only and can
+         * never read the case back (unless they are on the rota). Coaches of the athlete, console staff,
+         * the athlete's guardians and the athlete themself may raise one.
+         */
+        public async raiseConcern(params: {
+    idempotencyKey: string
+    athleteId: string
+    category: string
+    severity: string
+    summary: string
+}): Promise<ConcernReceiptWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                category:  params.category,
+                severity:  params.severity,
+                summary:   params.summary,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/concerns`, JSON.stringify(body), {headers})
+            return await resp.json() as ConcernReceiptWire
+        }
+
+        public async recordRtpClearance(incidentId: string, params: {
+    idempotencyKey: string
+    clinician: string
+    reference: string
+}): Promise<IncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                clinician: params.clinician,
+                reference: params.reference,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/clearance`, JSON.stringify(body), {headers})
+            return await resp.json() as IncidentWire
+        }
+
+        public async reportIncident(params: ReportIncidentRequest): Promise<IncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:           params.athleteId,
+                bodyPart:            params.bodyPart,
+                description:         params.description,
+                eventId:             params.eventId,
+                firstAidGiven:       params.firstAidGiven,
+                kind:                params.kind,
+                location:            params.location,
+                occurredAt:          params.occurredAt,
+                outcome:             params.outcome,
+                suspectedConcussion: params.suspectedConcussion,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/incidents`, JSON.stringify(body), {headers})
+            return await resp.json() as IncidentWire
+        }
+
+        public async revokePickupPerson(id: string, params: {
+    idempotencyKey: string
+}): Promise<PickupPersonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/pickup-people/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as PickupPersonWire
+        }
+
+        public async safeguardingCase(id: string): Promise<SafeguardingCaseDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases/${encodeURIComponent(id)}`)
+            return await resp.json() as SafeguardingCaseDetailWire
+        }
+
+        public async safeguardingCases(): Promise<SafeguardingQueueWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/safeguarding/cases`)
+            return await resp.json() as SafeguardingQueueWire
+        }
+
+        public async safetySettings(): Promise<SafetySettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/settings`)
+            return await resp.json() as SafetySettingsWire
+        }
+
+        public async saveAutonomyPolicy(params: {
+    idempotencyKey: string
+    policy: AutonomyPolicyWire
+}): Promise<SafetySettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                policy: params.policy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/settings/autonomy`, JSON.stringify(body), {headers})
+            return await resp.json() as SafetySettingsWire
+        }
+
+        public async saveCredential(params: {
+    idempotencyKey: string
+    staffId: string
+    kind: string
+    issuer: string
+    referenceLast4: string | null
+    issuedOn: string
+    expiresOn: string
+}): Promise<CredentialRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                expiresOn:      params.expiresOn,
+                issuedOn:       params.issuedOn,
+                issuer:         params.issuer,
+                kind:           params.kind,
+                referenceLast4: params.referenceLast4,
+                staffId:        params.staffId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/credentials`, JSON.stringify(body), {headers})
+            return await resp.json() as CredentialRowWire
+        }
+
+        public async savePickupPerson(params: SavePickupPersonRequest): Promise<PickupPersonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:    params.athleteId,
+                days:         params.days,
+                id:           params.id,
+                name:         params.name,
+                phone:        params.phone,
+                photoRef:     params.photoRef,
+                relationship: params.relationship,
+                validFrom:    params.validFrom,
+                validUntil:   params.validUntil,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/pickup-people`, JSON.stringify(body), {headers})
+            return await resp.json() as PickupPersonWire
+        }
+
+        public async savePickupPolicy(params: {
+    idempotencyKey: string
+    policy: PickupPolicyWire
+}): Promise<SafetySettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                policy: params.policy,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/settings/pickup`, JSON.stringify(body), {headers})
+            return await resp.json() as SafetySettingsWire
+        }
+
+        public async saveRatioRules(params: {
+    idempotencyKey: string
+    rules: RatioRuleWire[]
+}): Promise<SafetySettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                rules: params.rules,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/settings/ratio`, JSON.stringify(body), {headers})
+            return await resp.json() as SafetySettingsWire
+        }
+
+        public async sendEmergencyBroadcast(params: {
+    idempotencyKey: string
+    kind: string
+    title: string
+    message: string
+    eventIds: string[]
+    /**
+     * Also cancel the sessions with the title as the reason.
+     */
+    cancelSessions: boolean
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                cancelSessions: params.cancelSessions,
+                eventIds:       params.eventIds,
+                kind:           params.kind,
+                message:        params.message,
+                title:          params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/emergency-broadcasts`, JSON.stringify(body), {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
+        public async sessionSafety(eventId: string): Promise<SessionSafetyWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/sessions/${encodeURIComponent(eventId)}`)
+            return await resp.json() as SessionSafetyWire
+        }
+
+        public async sessionTracker(athleteId: string): Promise<SessionTrackerWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/safety/tracker/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as SessionTrackerWire
+        }
+
+        public async setConsent(athleteId: string, params: {
+    idempotencyKey: string
+    kind: string
+    granted: boolean
+    note?: string | null
+}): Promise<ConsentCenterWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                granted: params.granted,
+                kind:    params.kind,
+                note:    params.note,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/consents/${encodeURIComponent(athleteId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as ConsentCenterWire
+        }
+
+        public async signOffIncident(incidentId: string, params: {
+    idempotencyKey: string
+    agreed: boolean
+    comment: string | null
+}): Promise<IncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                agreed:  params.agreed,
+                comment: params.comment,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/incidents/${encodeURIComponent(incidentId)}/sign-off`, JSON.stringify(body), {headers})
+            return await resp.json() as IncidentWire
+        }
+
+        public async updateSafeguardingCase(caseId: string, params: {
+    idempotencyKey: string
+    status?: string
+    note: string
+    assignTo?: string | null
+    addReader?: string
+}): Promise<SafeguardingCaseDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                addReader: params.addReader,
+                assignTo:  params.assignTo,
+                note:      params.note,
+                status:    params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/safety/safeguarding/cases/${encodeURIComponent(caseId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as SafeguardingCaseDetailWire
+        }
+
+        public async verifyPickup(params: VerifyPickupRequest): Promise<VerifyPickupResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                eventId:   params.eventId,
+                presented: params.presented,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/safety/pickup-verify`, JSON.stringify(body), {headers})
+            return await resp.json() as VerifyPickupResultWire
+        }
+    }
+}
+
+/**
  * scheduling — resources, recurring series and sessions (DST-safe), the conflict engine with
  * safety's ratio guard, RSVPs, ICS feeds, free/busy, and the `session-changed` event.
  */
@@ -7033,6 +13153,12 @@ export namespace scheduling {
             theirs: number
             outcome: string
         } | null
+        /**
+         * Coach Studio attachments (studio ids), when set.
+         */
+        sessionPlanId?: string | null
+
+        lineupId?: string | null
     }
 
     export interface SeasonCalendarWire {
@@ -7493,6 +13619,712 @@ export namespace scheduling {
 }
 
 /**
+ * studio — Coach Studio: tactics boards (versioned board schema), drills (own / academy /
+ * template), session plans and match-day lineups. The Agenda (scheduling) owns when / where /
+ * who; Studio owns what happens inside. The one link is attaching a plan / lineup to a session.
+ */
+export namespace studio {
+    export interface BoardContentWire {
+        schemaVersion: number
+        mode: string
+        surfaceId: string | null
+        formationId: string | null
+        layers: JsonObject[]
+        tokens: JsonObject[]
+        arrows: JsonObject[]
+        zones: JsonObject[]
+        equipment: JsonObject[]
+        notes: JsonObject[]
+        frames: JsonObject[]
+        swim: JsonObject | null
+        sequence: JsonObject | null
+    }
+
+    /**
+     * eslint-disable-next-line @typescript-eslint/no-explicit-any
+     */
+    export type JsonObject = { [key: string]: any }
+
+    export interface LineupSlotWire {
+        slotId: string
+        role: string
+        athleteId: string | null
+    }
+
+    export interface MyRoleCardWire {
+        kind: string
+        athleteId: string
+        athleteName: string
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        role: string | null
+        note: string | null
+        updatedAt: string
+    }
+
+    export interface MyRoleViewWire {
+        athleteId: string
+        kind: string
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        content: BoardContentWire
+        role: {
+            token: JsonObject
+            arrows: JsonObject[]
+            movesInFrames: number
+        } | null
+        lane: string | null
+        updatedAt: string
+    }
+
+    export interface PlanBlockWire {
+        id: string
+        phase: string
+        title: string
+        drillId: string | null
+        durationMin: number
+        intensity: number
+        notes: string | null
+    }
+
+    export interface SaveBoardRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        content: BoardContentWire
+        sharedWithAthletes: boolean
+        drillId?: string | null
+        version?: number
+    }
+
+    export interface SaveDrillRequest {
+        idempotencyKey: string
+        id?: string
+        sportKey: string
+        /**
+         * own (default) | academy (studio.academy.edit).
+         */
+        source?: string
+
+        boardId?: string | null
+        version?: number
+        title: string
+        category: string
+        objective: string
+        durationMin: number
+        intensity: number
+        minPlayers: number
+        maxPlayers: number | null
+        equipment: string[]
+        coachingPoints: string[]
+        tags: string[]
+        ageGroups: string[]
+    }
+
+    export interface SaveLineupRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        teamId: string
+        eventId: string | null
+        surfaceId: string | null
+        sharedWithAthletes: boolean
+        version?: number
+        formationId: string | null
+        slots: LineupSlotWire[]
+        bench: string[]
+        captainId: string | null
+        setPieces: SetPieceWire[]
+        notes: string | null
+    }
+
+    export interface SavePlanRequest {
+        idempotencyKey: string
+        id?: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        objectives: string
+        blocks: PlanBlockWire[]
+        version?: number
+    }
+
+    export interface SessionStudioWire {
+        eventId: string
+        plan: StudioPlanSummaryWire | null
+        lineup: StudioLineupSummaryWire | null
+        attachable: {
+            plans: StudioPlanSummaryWire[]
+            lineups: StudioLineupSummaryWire[]
+        }
+        canEdit: boolean
+    }
+
+    export interface SetPieceWire {
+        kind: string
+        takerId: string | null
+        boardId: string | null
+        note: string | null
+    }
+
+    export interface StudioBoardSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        mode: string
+        surfaceId: string | null
+        team: TeamRefWire | null
+        tokens: number
+        frames: number
+        sharedWithAthletes: boolean
+        drillId: string | null
+        updatedAt: string
+    }
+
+    export interface StudioBoardViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        ownerUserId: string
+        content: BoardContentWire
+        sharedWithAthletes: boolean
+        drillId: string | null
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire | null
+        canEdit: boolean
+    }
+
+    export interface StudioDrillViewWire {
+        id: string
+        sportKey: string
+        source: string
+        ownerUserId: string | null
+        boardId: string | null
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        canEdit: boolean
+        title: string
+        category: string
+        objective: string
+        durationMin: number
+        intensity: number
+        minPlayers: number
+        maxPlayers: number | null
+        equipment: string[]
+        coachingPoints: string[]
+        tags: string[]
+        ageGroups: string[]
+    }
+
+    export interface StudioLineupSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire
+        eventId: string | null
+        formationId: string | null
+        starters: number
+        bench: number
+        updatedAt: string
+    }
+
+    export interface StudioLineupViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string
+        eventId: string | null
+        surfaceId: string | null
+        ownerUserId: string
+        sharedWithAthletes: boolean
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire
+        canEdit: boolean
+        session: StudioSessionRefWire | null
+        formationId: string | null
+        slots: LineupSlotWire[]
+        bench: string[]
+        captainId: string | null
+        setPieces: SetPieceWire[]
+        notes: string | null
+    }
+
+    export interface StudioPlanSummaryWire {
+        id: string
+        title: string
+        sportKey: string
+        team: TeamRefWire | null
+        eventId: string | null
+        blocks: number
+        minutes: number
+        updatedAt: string
+    }
+
+    export interface StudioPlanViewWire {
+        id: string
+        title: string
+        sportKey: string
+        teamId: string | null
+        eventId: string | null
+        ownerUserId: string
+        objectives: string
+        blocks: PlanBlockWire[]
+        version: number
+        updatedAt: string
+        archivedAt: string | null
+        team: TeamRefWire | null
+        canEdit: boolean
+        session: StudioSessionRefWire | null
+    }
+
+    export interface StudioPlayerWire {
+        athleteId: string
+        name: string
+        label: string
+        number: number | null
+        position: string | null
+        rsvp: string | null
+        availability: string
+        availabilityNote: string | null
+        medicalStatus?: string | null
+        eligibility: string | null
+    }
+
+    export interface StudioSessionRefWire {
+        id: string
+        title: string
+        kind: string
+        startsAt: string
+        endsAt: string
+        minutes: number
+    }
+
+    export interface StudioSquadWire {
+        team: TeamRefWire
+        eventId: string | null
+        players: StudioPlayerWire[]
+    }
+
+    export interface StudioTeamWire {
+        canEdit: boolean
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export interface TeamRefWire {
+        id: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.archiveStudioItem = this.archiveStudioItem.bind(this)
+            this.attachToSession = this.attachToSession.bind(this)
+            this.forkStudioDrill = this.forkStudioDrill.bind(this)
+            this.myRole = this.myRole.bind(this)
+            this.myRoles = this.myRoles.bind(this)
+            this.saveStudioBoard = this.saveStudioBoard.bind(this)
+            this.saveStudioDrill = this.saveStudioDrill.bind(this)
+            this.saveStudioLineup = this.saveStudioLineup.bind(this)
+            this.saveStudioPlan = this.saveStudioPlan.bind(this)
+            this.sessionStudio = this.sessionStudio.bind(this)
+            this.studioBoard = this.studioBoard.bind(this)
+            this.studioBoards = this.studioBoards.bind(this)
+            this.studioDrills = this.studioDrills.bind(this)
+            this.studioLineup = this.studioLineup.bind(this)
+            this.studioLineups = this.studioLineups.bind(this)
+            this.studioPlan = this.studioPlan.bind(this)
+            this.studioPlans = this.studioPlans.bind(this)
+            this.studioSquad = this.studioSquad.bind(this)
+            this.studioTeams = this.studioTeams.bind(this)
+        }
+
+        /**
+         * Archive a board, drill, plan or lineup. A second call is not_found.
+         */
+        public async archiveStudioItem(kind: string, id: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    archived: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/studio/items/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/archive`, undefined, {headers})
+            return await resp.json() as {
+    archived: boolean
+}
+        }
+
+        /**
+         * Attach (or with `eventId: null` detach) a plan / lineup; sets the session's link in scheduling.
+         */
+        public async attachToSession(params: {
+    idempotencyKey: string
+    kind: string
+    id: string
+    eventId: string | null
+}): Promise<{
+    session: SessionStudioWire | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                eventId: params.eventId,
+                id:      params.id,
+                kind:    params.kind,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/attach`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    session: SessionStudioWire | null
+}
+        }
+
+        /**
+         * Copy a template / academy drill (and its diagram) into the caller's own drills.
+         */
+        public async forkStudioDrill(id: string, params: {
+    idempotencyKey: string
+}): Promise<StudioDrillViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/drills/${encodeURIComponent(id)}/fork`, undefined, {headers})
+            return await resp.json() as StudioDrillViewWire
+        }
+
+        /**
+         * One shared board / lineup, with the athlete's slice.
+         */
+        public async myRole(id: string, params: {
+    athleteId?: string
+}): Promise<MyRoleViewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/my-roles/${encodeURIComponent(id)}`, undefined, {query})
+            return await resp.json() as MyRoleViewWire
+        }
+
+        /**
+         * Shared boards and lineups the athlete (or the guardian's children) is on.
+         */
+        public async myRoles(): Promise<{
+    roles: MyRoleCardWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/my-roles`)
+            return await resp.json() as {
+    roles: MyRoleCardWire[]
+}
+        }
+
+        /**
+         * Create (no id) or update (id + version; `aborted` when someone saved first).
+         */
+        public async saveStudioBoard(params: SaveBoardRequest): Promise<StudioBoardViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                content:            params.content,
+                drillId:            params.drillId,
+                id:                 params.id,
+                sharedWithAthletes: params.sharedWithAthletes,
+                sportKey:           params.sportKey,
+                teamId:             params.teamId,
+                title:              params.title,
+                version:            params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/boards`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioBoardViewWire
+        }
+
+        /**
+         * Create or update an own / academy drill (templates are read-only; fork them).
+         */
+        public async saveStudioDrill(params: SaveDrillRequest): Promise<StudioDrillViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroups:      params.ageGroups,
+                boardId:        params.boardId,
+                category:       params.category,
+                coachingPoints: params.coachingPoints,
+                durationMin:    params.durationMin,
+                equipment:      params.equipment,
+                id:             params.id,
+                intensity:      params.intensity,
+                maxPlayers:     params.maxPlayers,
+                minPlayers:     params.minPlayers,
+                objective:      params.objective,
+                source:         params.source,
+                sportKey:       params.sportKey,
+                tags:           params.tags,
+                title:          params.title,
+                version:        params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/drills`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioDrillViewWire
+        }
+
+        /**
+         * Create or update a lineup: formation slots, bench, captain, set pieces (optimistic lock).
+         */
+        public async saveStudioLineup(params: SaveLineupRequest): Promise<StudioLineupViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                bench:              params.bench,
+                captainId:          params.captainId,
+                eventId:            params.eventId,
+                formationId:        params.formationId,
+                id:                 params.id,
+                notes:              params.notes,
+                setPieces:          params.setPieces,
+                sharedWithAthletes: params.sharedWithAthletes,
+                slots:              params.slots,
+                surfaceId:          params.surfaceId,
+                teamId:             params.teamId,
+                title:              params.title,
+                version:            params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/lineups`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioLineupViewWire
+        }
+
+        /**
+         * Create or update a plan (optimistic lock). Attaching to a session is `attachToSession`.
+         */
+        public async saveStudioPlan(params: SavePlanRequest): Promise<StudioPlanViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                blocks:     params.blocks,
+                id:         params.id,
+                objectives: params.objectives,
+                sportKey:   params.sportKey,
+                teamId:     params.teamId,
+                title:      params.title,
+                version:    params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/plans`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioPlanViewWire
+        }
+
+        /**
+         * What a session has attached from Studio, and what could be.
+         */
+        public async sessionStudio(eventId: string): Promise<SessionStudioWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/sessions/${encodeURIComponent(eventId)}`)
+            return await resp.json() as SessionStudioWire
+        }
+
+        /**
+         * One board.
+         */
+        public async studioBoard(id: string): Promise<StudioBoardViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/boards/${encodeURIComponent(id)}`)
+            return await resp.json() as StudioBoardViewWire
+        }
+
+        /**
+         * Live boards the caller can read (optionally one team's).
+         */
+        public async studioBoards(params: {
+    teamId?: string
+}): Promise<{
+    boards: StudioBoardSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/boards`, undefined, {query})
+            return await resp.json() as {
+    boards: StudioBoardSummaryWire[]
+}
+        }
+
+        /**
+         * Drills the caller can see: their own, the academy library, templates.
+         */
+        public async studioDrills(params: {
+    q?: string
+    sportKey?: string
+    category?: string
+    source?: string
+}): Promise<{
+    drills: StudioDrillViewWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                category: params.category,
+                q:        params.q,
+                source:   params.source,
+                sportKey: params.sportKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/drills`, undefined, {query})
+            return await resp.json() as {
+    drills: StudioDrillViewWire[]
+}
+        }
+
+        /**
+         * One lineup, with its match.
+         */
+        public async studioLineup(id: string): Promise<StudioLineupViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/lineups/${encodeURIComponent(id)}`)
+            return await resp.json() as StudioLineupViewWire
+        }
+
+        /**
+         * Lineups of the teams the caller can read.
+         */
+        public async studioLineups(params: {
+    teamId?: string
+}): Promise<{
+    lineups: StudioLineupSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/lineups`, undefined, {query})
+            return await resp.json() as {
+    lineups: StudioLineupSummaryWire[]
+}
+        }
+
+        /**
+         * One plan, with its attached session.
+         */
+        public async studioPlan(id: string): Promise<StudioPlanViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/plans/${encodeURIComponent(id)}`)
+            return await resp.json() as StudioPlanViewWire
+        }
+
+        /**
+         * Session plans the caller can read (optionally one team's).
+         */
+        public async studioPlans(params: {
+    teamId?: string
+}): Promise<{
+    plans: StudioPlanSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/plans`, undefined, {query})
+            return await resp.json() as {
+    plans: StudioPlanSummaryWire[]
+}
+        }
+
+        /**
+         * A team's squad with RSVP (for a session) and coach-safe medical availability.
+         */
+        public async studioSquad(teamId: string, params: {
+    eventId?: string
+}): Promise<StudioSquadWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                eventId: params.eventId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/teams/${encodeURIComponent(teamId)}/squad`, undefined, {query})
+            return await resp.json() as StudioSquadWire
+        }
+
+        /**
+         * Teams the caller can plan for (coach: their teams; console: every team).
+         */
+        public async studioTeams(): Promise<{
+    teams: StudioTeamWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/teams`)
+            return await resp.json() as {
+    teams: StudioTeamWire[]
+}
+        }
+    }
+}
+
+/**
  * tenancy — accounts, tenants (academies), business entities, each tenant's scope levels and
  * its scope tree (ltree). Creating a node goes provisioning → active; a sweeper reconciles
  * nodes left in provisioning.
@@ -7506,6 +14338,16 @@ export namespace tenancy {
         vatNumber: string | null
         crNumber: string | null
         address: string
+    }
+
+    export interface DemoWorldResult {
+        staff: number
+        seasons: number
+        plans: number
+        teams: number
+        athletes: number
+        sessions: number
+        skipped: string[]
     }
 
     export interface EntityStatusRequest {
@@ -7525,6 +14367,11 @@ export namespace tenancy {
         name: string
     }
 
+    export interface ScopeSettingsWire {
+        key: string
+        values: { [key: string]: SettingsValue }
+    }
+
     export interface SeedRequest {
         demoPassword?: string
     }
@@ -7541,6 +14388,10 @@ export namespace tenancy {
             userId: string
         }[]
         grants: number
+        /**
+         * The demo world loaded through the services (first run of Elite only).
+         */
+        world: DemoWorldResult | null
     }
 
     export interface SetScopeLevelsRequest {
@@ -7548,6 +14399,8 @@ export namespace tenancy {
         config: contracts.TenantScopeConfigWire
         dryRun: boolean
     }
+
+    export type SettingsValue = string | number | boolean | string[] | null
 
     export interface UpdateEntityRequest {
         idempotencyKey: string
@@ -7573,7 +14426,10 @@ export namespace tenancy {
             this.businessEntities = this.businessEntities.bind(this)
             this.context = this.context.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
+            this.renameAccount = this.renameAccount.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
+            this.saveScopeSettings = this.saveScopeSettings.bind(this)
+            this.scopeSettings = this.scopeSettings.bind(this)
             this.seed = this.seed.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
@@ -7649,6 +14505,28 @@ export namespace tenancy {
         }
 
         /**
+         * `PATCH /account` — rename the account above the active academy. `settings.tenant.edit`.
+         */
+        public async renameAccount(params: {
+    idempotencyKey: string
+    name: string
+}): Promise<contracts.AccountWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                name: params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/account`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.AccountWire
+        }
+
+        /**
          * Create, rename or move a scope node (owners / admins: `structure.edit` on the parent — or on
          * the node itself for a rename). A new node is created `provisioning`, then activated.
          */
@@ -7669,6 +14547,37 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/scopes`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.ScopeNodeWire
+        }
+
+        /**
+         * `PATCH /settings/:key` — merge `values` into the stored ones. `settings.tenant.edit`.
+         */
+        public async saveScopeSettings(key: string, params: {
+    idempotencyKey: string
+    values: { [key: string]: SettingsValue }
+}): Promise<ScopeSettingsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                values: params.values,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/settings/${encodeURIComponent(key)}`, JSON.stringify(body), {headers})
+            return await resp.json() as ScopeSettingsWire
+        }
+
+        /**
+         * `GET /settings/:key` — a settings page's stored values (`{}` until saved). `settings.tenant.view`.
+         */
+        public async scopeSettings(key: string): Promise<ScopeSettingsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/settings/${encodeURIComponent(key)}`)
+            return await resp.json() as ScopeSettingsWire
         }
 
         public async seed(params: SeedRequest): Promise<SeedResult> {
@@ -7733,6 +14642,510 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/account/entities/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+    }
+}
+
+/**
+ * wearables — the Footbar integration: OAuth (PKCE, server-side code exchange), encrypted
+ * tokens with single-flight refresh, the unsigned-webhook intake + re-fetch worker, session
+ * matching and load, suggestion inputs for development, paid EPTS timelines (aggregates only)
+ * and the weekly request-budget meter.
+ */
+export namespace wearables {
+    export interface ConfirmRequest {
+        athleteId: string
+        state: string
+    }
+
+    export interface ConnectRequest {
+        idempotencyKey?: string
+        athleteId: string
+        /**
+         * The "Share Footbar data with <academy>" consent; must be true.
+         */
+        consent: boolean
+    }
+
+    export interface ConnectStartWire {
+        authorizeUrl: string
+        state: string
+        expiresAt: string
+        sandbox: boolean
+    }
+
+    export interface DisconnectRequest {
+        idempotencyKey?: string
+        athleteId: string
+        /**
+         * false also deletes the imported sessions and EPTS aggregates.
+         */
+        keepImported: boolean
+    }
+
+    export interface EptsQuoteWire {
+        wearableSessionId: string
+        units: number
+        price: {
+            amountMinor: number
+            currency: string
+        }
+        tier: string
+        confirmationToken: string
+        expiresAt: string
+        alreadyFetched: boolean
+    }
+
+    export interface EptsSummary {
+        speedBands: {
+            key: string
+            label: string
+            seconds: number
+            meters: number
+        }[]
+        highAccCount: number
+        highDecCount: number
+        maxSpeedMps: number
+        distanceM: number
+        gestureSeconds: { [key: string]: number }
+        shots: {
+            at: string
+            speedMps: number
+        }[]
+        phases: {
+            at: string
+            phase: string
+        }[]
+    }
+
+    /**
+     * An EPTS timeline as screens see it: status, cost and the stored aggregates (never raw rows).
+     */
+    export interface EptsTimelineWire {
+        status: "preparing" | "ready" | "failed"
+        requestId: string
+        requestedBy: string
+        requestedAt: string
+        cost: {
+            amountMinor: number
+            currency: string
+        }
+        retryAfterS: number | null
+        summary: EptsSummary | null
+        error: string | null
+    }
+
+    export interface EventLoadWire {
+        eventId: string
+        rows: {
+            athleteId: string
+            athleteName: string
+            session: WearableSessionRowWire | null
+        }[]
+    }
+
+    export interface FetchEptsRequest {
+        idempotencyKey?: string
+        wearableSessionId: string
+        confirmationToken: string
+    }
+
+    export interface FootbarIntegrationWire {
+        provider: string
+        scope: string
+        tier: string
+        sandbox: boolean
+        counts: { [key: string]: number }
+        budget: {
+            used: number
+            cap: number | null
+            ratio: number | null
+            level: string
+            resetsAt: string
+            alertAt: number
+        }
+        webhook: {
+            status: "not_configured" | "healthy" | "failing"
+            lastDeliveryAt: string | null
+        }
+        eptsPricePerUnit: {
+            amountMinor: number
+            currency: string
+        }
+    }
+
+    export type SessionMatchWire = {
+        kind: "event"
+        eventId: string
+        eventKind: string
+        teamId: string
+        overlap: number
+    } | {
+        kind: "own_training"
+    }
+
+    export interface SessionsQuery {
+        athleteId?: string
+        teamId?: string
+        from?: string
+        to?: string
+    }
+
+    export interface TeamLoadWire {
+        teamId: string
+        weeks: number
+        weekStarts: string[]
+        rosterCount: number
+        connectedCount: number
+        rows: {
+            athleteId: string
+            athleteName: string
+            connection: string | null
+            sessions: number
+            distanceM: number
+            hsrPlusM: number
+            sprints: number
+            maxSprintSpeedMps: number | null
+            weekly: {
+                weekStart: string
+                sessions: number
+                distanceM: number
+                hsrPlusM: number
+                sprints: number
+                durationS: number
+                maxSprintSpeedMps: number | null
+            }[]
+        }[]
+    }
+
+    export interface WearableConnectionViewWire {
+        athleteId: string
+        provider: string
+        status: string | null
+        connection: {
+            id: string
+            scope: string
+            connectedAt: string | null
+            lastSyncAt: string | null
+            statusReason: string | null
+            connectedBy: string
+        } | null
+        canConnect: boolean
+        blockedReason: string | null
+        consent: {
+            granted: boolean
+            at: string | null
+        }
+        sessionCount: number
+    }
+
+    export interface WearableMetricsWire {
+        durationS: number
+        playingTimeS: number | null
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        avgSprintSpeedMps: number | null
+        accelerationS: number | null
+        runCount: number | null
+        stopAndGo: number | null
+        shotCount: number
+        maxShotSpeedMps: number | null
+        avgShotSpeedMps: number | null
+        passCount: number
+        activityPct: number | null
+        rating: number | null
+        splits: {
+            startsAt: string
+            walkM: number
+            runM: number
+            sprintM: number
+        }[]
+    }
+
+    export interface WearableSessionDetailWire {
+        provider: string
+        externalId: string
+        position: string | null
+        metrics: WearableMetricsWire
+        importedAt: string
+        epts: EptsTimelineWire | null
+        canFetchEpts: boolean
+        id: string
+        athleteId: string
+        athleteName: string
+        title: string
+        activity: string
+        startsAt: string
+        endsAt: string
+        durationS: number
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        shotCount: number
+        match: SessionMatchWire
+        eptsStatus: "none" | "preparing" | "ready"
+    }
+
+    export interface WearableSessionRowWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        title: string
+        activity: string
+        startsAt: string
+        endsAt: string
+        durationS: number
+        distanceM: number
+        hsrPlusM: number | null
+        sprintCount: number
+        maxSprintSpeedMps: number | null
+        shotCount: number
+        match: SessionMatchWire
+        eptsStatus: "none" | "preparing" | "ready"
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.confirmFootbarConnect = this.confirmFootbarConnect.bind(this)
+            this.connectFootbar = this.connectFootbar.bind(this)
+            this.disconnectFootbar = this.disconnectFootbar.bind(this)
+            this.eptsTimeline = this.eptsTimeline.bind(this)
+            this.eventLoad = this.eventLoad.bind(this)
+            this.fetchEpts = this.fetchEpts.bind(this)
+            this.footbarCallback = this.footbarCallback.bind(this)
+            this.footbarIntegration = this.footbarIntegration.bind(this)
+            this.footbarStatus = this.footbarStatus.bind(this)
+            this.footbarWebhook = this.footbarWebhook.bind(this)
+            this.quoteEpts = this.quoteEpts.bind(this)
+            this.teamLoad = this.teamLoad.bind(this)
+            this.wearableSession = this.wearableSession.bind(this)
+            this.wearableSessions = this.wearableSessions.bind(this)
+        }
+
+        /**
+         * Back from the browser: the connection's state for that attempt.
+         */
+        public async confirmFootbarConnect(params: ConfirmRequest): Promise<{
+    athleteId: string
+    provider: string
+    status: string | null
+    connection: {
+        id: string
+        scope: string
+        connectedAt: string | null
+        lastSyncAt: string | null
+        statusReason: string | null
+        connectedBy: string
+    } | null
+    canConnect: boolean
+    blockedReason: string | null
+    consent: {
+        granted: boolean
+        at: string | null
+    }
+    sessionCount: number
+    outcome: string | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wearables/footbar/confirm`, JSON.stringify(params))
+            return await resp.json() as {
+    athleteId: string
+    provider: string
+    status: string | null
+    connection: {
+        id: string
+        scope: string
+        connectedAt: string | null
+        lastSyncAt: string | null
+        statusReason: string | null
+        connectedBy: string
+    } | null
+    canConnect: boolean
+    blockedReason: string | null
+    consent: {
+        granted: boolean
+        at: string | null
+    }
+    sessionCount: number
+    outcome: string | null
+}
+        }
+
+        /**
+         * Record the consent and start the authorization: returns the Footbar authorize URL.
+         */
+        public async connectFootbar(params: ConnectRequest): Promise<ConnectStartWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                consent:   params.consent,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wearables/footbar/connect`, JSON.stringify(body), {headers})
+            return await resp.json() as ConnectStartWire
+        }
+
+        /**
+         * Purge the tokens, stop the sync, apply the retention choice.
+         */
+        public async disconnectFootbar(params: DisconnectRequest): Promise<WearableConnectionViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:    params.athleteId,
+                keepImported: params.keepImported,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wearables/footbar/disconnect`, JSON.stringify(body), {headers})
+            return await resp.json() as WearableConnectionViewWire
+        }
+
+        /**
+         * The latest timeline for a session (null before any confirmed fetch).
+         */
+        public async eptsTimeline(wearableSessionId: string): Promise<{
+    timeline: EptsTimelineWire | null
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/epts/timeline/${encodeURIComponent(wearableSessionId)}`)
+            return await resp.json() as {
+    timeline: EptsTimelineWire | null
+}
+        }
+
+        /**
+         * Every imported session matched to one scheduled session / match.
+         */
+        public async eventLoad(eventId: string): Promise<EventLoadWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/events/${encodeURIComponent(eventId)}/load`)
+            return await resp.json() as EventLoadWire
+        }
+
+        /**
+         * Confirm a quote (the cost was shown) and queue the paid fetch. Returns `preparing`.
+         */
+        public async fetchEpts(params: FetchEptsRequest): Promise<EptsTimelineWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                confirmationToken: params.confirmationToken,
+                wearableSessionId: params.wearableSessionId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wearables/epts/fetch`, JSON.stringify(body), {headers})
+            return await resp.json() as EptsTimelineWire
+        }
+
+        /**
+         * `GET /integrations/footbar/callback/` — PUBLIC by necessity (Footbar redirects the browser here).
+         */
+        public async footbarCallback(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/footbar/callback`, body, options)
+        }
+
+        /**
+         * Settings → Integrations → Footbar: connection counts, the weekly meter, webhook health.
+         */
+        public async footbarIntegration(): Promise<FootbarIntegrationWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/footbar-integration`)
+            return await resp.json() as FootbarIntegrationWire
+        }
+
+        /**
+         * One athlete's Footbar link as the family / athlete / coach sees it.
+         */
+        public async footbarStatus(athleteId: string): Promise<WearableConnectionViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/footbar/status/${encodeURIComponent(athleteId)}`)
+            return await resp.json() as WearableConnectionViewWire
+        }
+
+        /**
+         * `POST /integrations/footbar/webhook/:token` — PUBLIC by necessity (Footbar → us), unsigned.
+         */
+        public async footbarWebhook(method: "POST", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/integrations/footbar/webhook/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * Price a timeline fetch and hand out a short-lived confirmation token.
+         */
+        public async quoteEpts(params: {
+    wearableSessionId: string
+}): Promise<EptsQuoteWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/wearables/epts/quote`, JSON.stringify(params))
+            return await resp.json() as EptsQuoteWire
+        }
+
+        /**
+         * Weekly load per rostered athlete of a team (the coach's load report).
+         */
+        public async teamLoad(teamId: string, params: {
+    weeks?: number
+}): Promise<TeamLoadWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                weeks: params.weeks === undefined ? undefined : String(params.weeks),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/teams/${encodeURIComponent(teamId)}/load`, undefined, {query})
+            return await resp.json() as TeamLoadWire
+        }
+
+        /**
+         * One session with its metrics and EPTS timeline (if fetched).
+         */
+        public async wearableSession(id: string): Promise<WearableSessionDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/sessions/${encodeURIComponent(id)}`)
+            return await resp.json() as WearableSessionDetailWire
+        }
+
+        /**
+         * An athlete's or a team's imported sessions (newest first, at most 100).
+         */
+        public async wearableSessions(params: SessionsQuery): Promise<{
+    sessions: WearableSessionRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                athleteId: params.athleteId,
+                from:      params.from,
+                teamId:    params.teamId,
+                to:        params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/wearables/sessions`, undefined, {query})
+            return await resp.json() as {
+    sessions: WearableSessionRowWire[]
+}
         }
     }
 }
@@ -8058,6 +15471,277 @@ export namespace crm {
     export interface WithdrawOfferRequest {
         idempotencyKey: string
         reason: string
+    }
+}
+
+export namespace front_desk {
+    export interface ApprovalInboxWire {
+        rows: ApprovalWire[]
+        counts: {
+            total: number
+            overdue: number
+            decidable: number
+            byKind: {
+                refund: number
+                transfer: number
+                "playing_up": number
+                discount: number
+                document: number
+                leave: number
+            }
+        }
+        hiddenKinds: string[]
+    }
+
+    export interface ApprovalWire {
+        id: string
+        kind: string
+        sourceId: string
+        title: string
+        summary: string
+        requestedByName: string
+        requestedAt: string
+        amount: MoneyWire | null
+        athlete: {
+            id: string
+            name: string
+        } | null
+        href: string
+        overdue: boolean
+        priority: string
+        can: {
+            decide: boolean
+            blocker: string | null
+        }
+        noteRequiredToReject: boolean
+    }
+
+    export interface ArrivalCountsWire {
+        expected: number
+        here: number
+        notComing: number
+        pickedUp: number
+        total: number
+    }
+
+    export interface ArrivalRowWire {
+        athleteId: string
+        name: string
+        photoUrl: string | null
+        state: string
+        pickedUpBy: string | null
+        hasMedicalAlert: boolean
+        pickupList: {
+            authorisationId: string
+            name: string
+            relationship: string
+            isGuardian: boolean
+        }[]
+    }
+
+    export interface CheckInVisitorRequest {
+        idempotencyKey: string
+        name: string
+        company?: string | null
+        purpose: string
+        hostName: string
+        hostUserId?: string | null
+        area: string
+        nearMinors?: boolean
+        escortUserId?: string | null
+    }
+
+    export interface DayPassSaleWire {
+        passes: DayPassViewWire[]
+        orderId: string
+        orderNumber: string
+        total: MoneyWire
+    }
+
+    export interface DayPassVenueViewWire {
+        id: string
+        name: string
+        branchName: string
+        dailyCapacity: number
+        price: MoneyWire
+        minUnaccompaniedAge: number
+        date: string
+        sold: number
+        remaining: number
+    }
+
+    export interface DayPassViewWire {
+        id: string
+        venueId: string
+        validOn: string
+        holderName: string
+        orderId: string
+        status: string
+        soldAt: string
+        soldBy: string
+        usedAt: string | null
+        venueName: string
+        orderNumber: string | null
+        soldByName: string
+    }
+
+    export interface DecideApprovalResultWire {
+        ok: string[]
+        failed: {
+            id: string
+            message: string
+        }[]
+    }
+
+    export interface MoneyWire {
+        amountMinor: number
+        currency: string
+    }
+
+    export interface RaiseRequest {
+        idempotencyKey: string
+        kind: string
+        reason: string
+        /**
+         * playing_up
+         */
+        athleteId?: string
+
+        athleteName?: string
+        teamId?: string
+        teamName?: string
+        scopePath?: string
+        /**
+         * discount
+         */
+        payerUserId?: string
+
+        payerName?: string
+        amountMinor?: number
+        currency?: string
+        /**
+         * leave
+         */
+        staffName?: string
+
+        from?: string
+        until?: string
+    }
+
+    export interface ReceptionBoardWire {
+        date: string
+        sessions: ReceptionSessionWire[]
+        totals: ArrivalCountsWire
+        visitorsOnSite: number
+        visitorAlerts: number
+        approvalsWaiting: number
+        can: {
+            checkIn: boolean
+            visitors: boolean
+            approvals: boolean
+            takePayment: boolean
+        }
+    }
+
+    export interface ReceptionSessionWire {
+        eventId: string
+        title: string
+        teamName: string
+        sportKey: string
+        venue: string
+        branchName: string
+        startsAt: string
+        endsAt: string
+        meetAt: string | null
+        phase: string
+        cancelled: boolean
+        counts: ArrivalCountsWire
+        arrivals: ArrivalRowWire[]
+        canCheckIn: boolean
+    }
+
+    /**
+     * safety's pickup verdict, relayed as is.
+     */
+    export interface VerifyPickupResultWire {
+        outcome: string
+        reason: string
+        athleteId: string | null
+        athleteName: string | null
+        collector: {
+            name: string
+            relationship: string
+            photoRef: string | null
+        } | null
+        pickupEvent: {
+            id: string
+            athleteId: string
+            eventId: string | null
+            outcome: string
+            method: string
+            collectorName: string
+            authorisationId: string | null
+            code: string | null
+            verifiedBy: string
+            at: string
+            reason: string
+            verifiedByName: string
+            eventTitle: string | null
+        } | null
+        alerted: boolean
+    }
+
+    export interface VisitorLogWire {
+        date: string
+        onSite: VisitorViewWire[]
+        today: VisitorViewWire[]
+        recent: VisitorViewWire[]
+        escorts: {
+            userId: string
+            name: string
+        }[]
+        nextBadge: string
+        retentionDays: number
+    }
+
+    export interface VisitorViewWire {
+        id: string
+        name: string
+        company: string | null
+        purpose: string
+        hostName: string
+        hostUserId: string | null
+        badge: string
+        area: string
+        nearMinors: boolean
+        escortUserId: string | null
+        escortName: string | null
+        inAt: string
+        outAt: string | null
+        checkedInBy: string
+        redactedAt: string | null
+        flags: string[]
+        retainUntil: string | null
+        checkedInByName: string
+    }
+
+    export interface WalkInMatchWire {
+        kind: string
+        id: string
+        name: string
+        detail: string
+        payerUserId: string | null
+        todaySession: {
+            eventId: string
+            title: string
+            state: string
+        } | null
+        children: {
+            id: string
+            name: string
+        }[]
+        openInvoices: number
+        amountDue: MoneyWire | null
     }
 }
 

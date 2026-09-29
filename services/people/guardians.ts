@@ -22,6 +22,7 @@ import {
   afterGuardianLinked,
   consentsFrom,
   linkGuardian,
+  publishAthleteUpdated,
   renumber,
   resolveGuardian,
   toComm,
@@ -306,6 +307,7 @@ export const setConsents = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
+          await publishAthleteUpdated(a.tenantID, athlete.id);
           return viewOf(a.tenantID, athlete.id, target);
         },
       );

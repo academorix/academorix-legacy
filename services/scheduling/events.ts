@@ -27,8 +27,68 @@ export interface SessionChangedV1 {
   reason: string | null;
   athleteIds: string[];
   occurredAt: string;
+  // --- additive (2026-09-29, agent-wiring): reports / notifications / finance asked for these.
+  /** training | match | trial | private_session */
+  sessionKind?: string;
+  /** scheduled | cancelled | completed */
+  status?: string;
+  venue?: string | null;
+  homeAway?: "home" | "away" | null;
+  coachStaffIds?: string[];
 }
 
 export const sessionChanged = new Topic<SessionChangedV1>("session-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `scheduling.trial-session-changed` v1 — a `trial` session was scheduled, moved or cancelled.
+ * People (CRM trial bookings) keeps its trial-session read model from it (replaces the interim
+ * `people.syncTrialSession` feed).
+ */
+export interface TrialSessionChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  session: {
+    id: string;
+    scopeId: string;
+    scopePath: string;
+    teamId: string | null;
+    title: string;
+    sportKey: string;
+    branchName: string;
+    venue: string;
+    startsAt: string;
+    endsAt: string;
+    capacity: number;
+    /** scheduled | cancelled */
+    status: string;
+  };
+  occurredAt: string;
+}
+
+export const trialSessionChanged = new Topic<TrialSessionChangedV1>("trial-session-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `scheduling.roster-changed` v1 — a team's active roster changed (joiners with names, leavers).
+ * Safety learns athletes (and their team) from it, so desk pickup works for a scheduling-only
+ * roster too.
+ */
+export interface RosterChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  teamId: string;
+  teamName: string;
+  teamPath: string;
+  joined: { athleteId: string; firstName: string; lastName: string; dateOfBirth: string | null }[];
+  left: string[];
+  occurredAt: string;
+}
+
+export const rosterChanged = new Topic<RosterChangedV1>("roster-changed", {
   deliveryGuarantee: "at-least-once",
 });

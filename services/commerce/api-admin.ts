@@ -44,6 +44,7 @@ import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
 import { grantCredit, walletView } from "./wallet";
+import { walkInPayerOf } from "./walk-in";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import type {
   BulkResultWire,
@@ -1082,8 +1083,10 @@ export const adminDunning = api(
         const s = await loadSettings(em);
         const d = today();
         const open = await em.find(InvoiceRow, { status: { $in: ["issued", "partially_paid", "overdue"] } }, { orderBy: { dueOn: "asc" } });
+        const walkIn = await walkInPayerOf(em);
         const rows = [];
         for (const inv of open) {
+          if (inv.payerUserId === walkIn) continue; // walk-in sales are settled at the desk, never chased
           const w = await invoiceWire(em, inv);
           const autopay = (await em.execute<{ n: string }[]>(
             `SELECT COUNT(*)::text AS n FROM payment_methods WHERE user_id = ? AND autopay AND removed_at IS NULL`,

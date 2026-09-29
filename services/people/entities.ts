@@ -41,6 +41,8 @@ export const AthleteRow = defineEntity({
     status: p.text(),
     personId: publicIdRef("person").nullable(),
     medicalNotes: p.text().nullable(),
+    /** valid | expired | unknown — mirrored from `medical.medical-status-changed`. */
+    medicalClearance: p.text().default("unknown"),
     /** The athlete's own login (older athletes), for `self` access. */
     userId: publicIdRef("user").nullable(),
     /** The payer asked for when the first membership was requested (commerce owns the truth). */
@@ -197,7 +199,8 @@ export const TransferRow = defineEntity({
 
 /**
  * Local read model of a team (structure owns teams, seasons, age rules, windows; commerce owns
- * plans). Written by `people.syncTeam` until the structure service publishes team events.
+ * plans). Written from `tenancy.team-changed` / `season-changed` / `age-rule-changed` /
+ * `window-changed` (the dev seed may still call `people.syncTeam`).
  */
 export const TeamRefRow = defineEntity({
   name: "TeamRefRow",
@@ -230,6 +233,8 @@ export const TeamRefRow = defineEntity({
         closesAt: string;
       }>()
       .nullable(),
+    /** The `tenancy.team-changed` revision this row holds (0 = synced by the interim feed). */
+    structureRevision: p.integer().default(0),
     updatedAt: p.datetime().columnType("timestamptz"),
   },
 });
@@ -424,6 +429,16 @@ export const OfferRow = defineEntity({
     reason: p.text().nullable(),
     invoiceId: publicIdRef("invoice").nullable(),
     enrollmentId: publicIdRef("enrollment").nullable(),
+    /** The first invoice's pay link, from `commerce.invoice-issued-for-registration`. */
+    payLink: p
+      .json<{
+        invoiceId: string;
+        number: string;
+        amountDue: Money;
+        status: string;
+        path: string;
+      }>()
+      .nullable(),
   },
 });
 

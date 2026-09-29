@@ -40,6 +40,9 @@ export const TeamRow = defineEntity({
     /** Public staff ids (`stf_…`), head coach first. */
     coachStaffIds: textArray(),
     status: p.text(),
+    /** Team level (Grassroots / Development / Elite …) from `tenancy.team-changed`. */
+    level: p.text().default(""),
+    structureRevision: p.integer().default(0),
     updatedAt: ts(),
   },
 });
@@ -56,6 +59,11 @@ export const RosterRow = defineEntity({
     firstName: p.text(),
     lastName: p.text(),
     dateOfBirth: p.text().nullable(),
+    enrollmentId: p.text().nullable(),
+    jerseyNumber: p.integer().nullable(),
+    position: p.text().nullable(),
+    /** eligible | ineligible (medical clearance expired) | null = unknown. */
+    eligibility: p.text().nullable(),
     updatedAt: ts(),
   },
 });
@@ -188,6 +196,9 @@ export const EventRow = defineEntity({
     occurrenceKey: p.text().nullable(),
     resourceIds: textArray(),
     coachStaffIds: textArray(),
+    /** The competition fixture a match event mirrors (`fixture-changed`). */
+    fixtureId: p.text().nullable(),
+    homeAway: p.text().nullable(),
     version: p.integer(),
     lastChasedAt: ts().nullable(),
     createdAt: ts(),

@@ -1,5 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { frontdesk, people, tenancy } from "~encore/clients";
+import { frontdesk, people, safety, scheduling, tenancy } from "~encore/clients";
+
+import { onGuardianLinked as onSafetyGuardianLinked } from "../safety/internal";
+import { onRosterChanged } from "../safety/wiring";
 
 import { authAs, grant, idem } from "../lib/testing";
 import { buildWorld, draft, type TestWorld } from "../people/testing";
@@ -92,18 +95,84 @@ describe("reception board", () => {
     ).toBe("invalid_argument");
   });
 
-  it("relays pickup to safety after the desk's own permission check", async () => {
-    const body = {
-      idempotencyKey: idem(),
-      eventId: session,
-      athleteId: w.u10.athletes[0]!,
-      presented: { kind: "unknown", description: "Man in a red cap, not on the list" },
-    };
-    // This world's athletes live only in scheduling's roster, so safety (which learns athletes
-    // from people's events) answers with its own not_found — proof the call reached safety.
-    const err = await frontdesk.deskVerifyPickup(body, { authData: w.frontDesk }).catch((e) => e as Error);
-    expect((err as Error).message).toMatch(/athlete not found/);
-    expect(await code(frontdesk.deskVerifyPickup(body, { authData: w.guardian }))).toBe("not_found");
+  it("relays pickup to safety: an unknown collector is blocked, a coded one is released", async () => {
+    const [a1, a2] = w.u10.athletes;
+    // Safety learns this scheduling-only roster from `scheduling.roster-changed`, and the
+    // guardian from `people.guardian-linked` (encore test doesn't deliver Pub/Sub: handlers direct).
+    const team = (await scheduling.teamsInfo({ teamIds: [w.u10.id] }, { authData: w.owner })).teams[0]!;
+    await onRosterChanged({
+      version: 1,
+      dedupeKey: `roster:${w.u10.id}:test`,
+      tenantId: w.tenantId,
+      teamId: team.id,
+      teamName: team.name,
+      teamPath: team.scopePath,
+      joined: team.roster.map((r) => ({ athleteId: r.athleteId, firstName: r.firstName, lastName: r.lastName, dateOfBirth: "2016-03-01" })),
+      left: [],
+      occurredAt: new Date().toISOString(),
+    });
+    await onSafetyGuardianLinked({
+      version: 1,
+      dedupeKey: "gl-desk",
+      tenantId: w.tenantId,
+      athleteId: a2!,
+      userId: w.guardian.userID,
+      kind: "linked",
+      childCount: 1,
+      occurredAt: new Date().toISOString(),
+    });
+
+    // 1. Unknown person for a1 → blocked (and alerted).
+    const blocked = await frontdesk.deskVerifyPickup(
+      {
+        idempotencyKey: idem(),
+        eventId: session,
+        athleteId: a1!,
+        presented: { kind: "unknown", description: "Man in a red cap, not on the list" },
+      },
+      { authData: w.frontDesk },
+    );
+    expect(blocked).toMatchObject({ outcome: "blocked", athleteId: a1, alerted: true });
+
+    // 2. The guardian names grandpa and issues a one-time code; the desk releases a2 on it.
+    const grandpa = await safety.savePickupPerson(
+      {
+        idempotencyKey: idem(),
+        athleteId: a2!,
+        name: "Grandpa Yusuf",
+        relationship: "grandparent",
+        phone: null,
+        photoRef: null,
+        validFrom: "2020-01-01",
+        validUntil: null,
+        days: null,
+      },
+      { authData: w.guardian },
+    );
+    const issued = await safety.issuePickupCode(
+      { idempotencyKey: idem(), athleteId: a2!, authorisationId: grandpa.id },
+      { authData: w.guardian },
+    );
+    await frontdesk.deskCheckIn(
+      { idempotencyKey: idem(), eventId: session, athleteIds: [a2!], stage: "arrived" },
+      { authData: w.frontDesk },
+    );
+    const released = await frontdesk.deskVerifyPickup(
+      { idempotencyKey: idem(), eventId: session, presented: { kind: "code", code: issued.code } },
+      { authData: w.frontDesk },
+    );
+    expect(released).toMatchObject({ outcome: "released", athleteId: a2, alerted: false });
+    expect(released.collector?.name).toBe("Grandpa Yusuf");
+
+    // Families never reach the desk relay.
+    expect(
+      await code(
+        frontdesk.deskVerifyPickup(
+          { idempotencyKey: idem(), eventId: session, athleteId: a1!, presented: { kind: "unknown", description: "x" } },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("not_found");
   });
 
   it("shows safety's pickup list and medical flag on the board (names only)", async () => {

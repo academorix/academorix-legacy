@@ -36,6 +36,7 @@ import {
 } from "../entities";
 import { leadMessageRequested } from "../events";
 import { getOrm } from "../orm";
+import { publishLeadChanged } from "./lead-events";
 import type {
   LeadBoardWire,
   LeadDetailWire,
@@ -254,6 +255,7 @@ export const createLead = api(
             await em.flush();
             return { l, view: await oneView(em, l, a) };
           });
+          await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
             action: "lead.created",
             scopePath: l.scopePath,
@@ -372,6 +374,7 @@ export const updateLead = api(
             await em.flush();
             return { l, view: await oneView(em, l, a), changes };
           });
+          await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
             action: "lead.updated",
             scopePath: l.scopePath,
@@ -426,6 +429,7 @@ export const moveLead = api(
             await em.flush();
             return { l, from, view: await oneView(em, l, a) };
           });
+          await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
             action: "lead.moved",
             scopePath: l.scopePath,
@@ -724,6 +728,7 @@ export const bookTrial = api(
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });
+          await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",
             scopePath: l.scopePath,
@@ -806,6 +811,7 @@ export const recordTrial = api(
             await em.flush();
             return { l, b, view: await oneView(em, l, a) };
           });
+          await publishLeadChanged(a.tenantID, l.id);
           await recordAudit(a, a.tenantID, {
             action: "trial_booking.saved",
             scopePath: l.scopePath,

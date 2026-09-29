@@ -480,8 +480,8 @@ export function offerView(
     sportKey: team?.sportKey ?? "generic",
     guardianName: o.guardianName,
     childName: childName(o.child),
-    // The first invoice comes from commerce (athlete-registered); its pay link follows it.
-    payLink: null,
+    // The first invoice comes from commerce (athlete-registered → invoice-issued-for-registration).
+    payLink: o.payLink ? { ...o.payLink, amountDue: { ...o.payLink.amountDue } } : null,
     plan: planRef(team, o.planId as string | null),
     can: {
       withdraw: staff && state === "sent",
@@ -632,6 +632,7 @@ export function createOffer(
     reason: null,
     invoiceId: null,
     enrollmentId: null,
+    payLink: null,
   });
   e.status = "offered";
   e.offerId = o.id as never;

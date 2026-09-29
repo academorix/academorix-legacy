@@ -31,6 +31,7 @@ import {
 } from "./entities";
 import {
   athleteRegistered,
+  athleteUpdated,
   enrollmentChanged,
   guardianLinked,
   type AthleteRegisteredV1,
@@ -422,6 +423,9 @@ export async function publishEnrollment(
   e: EnrollmentEntity,
   kind: "started" | "ended",
 ): Promise<void> {
+  const athlete = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.findOne(AthleteRow, { id: e.athleteId as never }, { filters: { scope: false } }),
+  );
   await enrollmentChanged.publish({
     version: 1,
     dedupeKey: `enrollment.${kind}:${e.id}`,
@@ -436,6 +440,38 @@ export async function publishEnrollment(
     on: kind === "started" ? e.startedOn : (e.endedOn ?? today()),
     endReason: e.endReason ?? null,
     transferId: (e.transferId as string | null) ?? null,
+    occurredAt: new Date().toISOString(),
+    athlete: athlete
+      ? { firstName: athlete.firstName, lastName: athlete.lastName, dateOfBirth: athlete.dateOfBirth }
+      : null,
+    jerseyNumber: e.jerseyNumber ?? null,
+    squadRole: e.squadRole,
+  });
+}
+
+/** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
+export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
+  const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const x = await em.findOne(AthleteRow, { id: athleteId as never }, { filters: { scope: false } });
+    if (!x) return null;
+    const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
+    return { x, photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true) };
+  });
+  if (!facts) return;
+  const { x, photoConsent } = facts;
+  await athleteUpdated.publish({
+    version: 1,
+    dedupeKey: `athlete.updated:${x.id}:${x.updatedAt.getTime()}:${photoConsent}`,
+    tenantId,
+    athleteId: x.id,
+    scopePath: x.scopePath,
+    firstName: x.firstName,
+    lastName: x.lastName,
+    dateOfBirth: x.dateOfBirth,
+    gender: x.gender,
+    photoConsent,
+    selfUserId: (x.userId as string | null) ?? null,
+    status: x.status,
     occurredAt: new Date().toISOString(),
   });
 }

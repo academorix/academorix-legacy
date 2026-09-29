@@ -3,17 +3,32 @@ import { Subscription } from "encore.dev/pubsub";
 
 import { attendanceSubmitted } from "../attendance/events";
 import { invoiceChanged } from "../commerce/events";
-import { athleteRegistered, enrollmentChanged } from "../people/events";
+import {
+  athleteRegistered,
+  enrollmentChanged,
+  leadChanged,
+  type LeadChangedV1,
+} from "../people/events";
 import { sessionChanged } from "../scheduling/events";
-import { scopeChanged } from "../tenancy/events";
+import {
+  scopeChanged,
+  staffChanged,
+  teamChanged,
+  type StaffChangedV1,
+  type TeamChangedV1,
+} from "../tenancy/events";
 import {
   applyAthleteRegistered,
   applyAttendanceSubmitted,
   applyEnrollmentChanged,
   applyInvoiceChanged,
+  applyLead,
+  applyPerson,
   applySessionChanged,
+  applyTeam,
 } from "./internal";
 import { getOrm } from "./orm";
+import { retryOnConflict } from "../lib/retry";
 
 /*
  * reports builds its read models from the owners' events — never by reading their
@@ -55,3 +70,42 @@ export const _scopeMoves = new Subscription(scopeChanged, "reports-follow-scopes
     });
   },
 });
+
+// --- structure (tenancy) — replaces the interim `reports.syncTeam` / `syncPerson` feeds ---------
+
+export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  const t = msg.team;
+  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
+    applyTeam(em, msg.tenantId, {
+      id: t.teamId,
+      scopePath: t.scopePath,
+      name: t.name,
+      sportKey: t.sportKey,
+      branchScopeId: t.branch?.scopeId ?? t.scopeId,
+      branchName: t.branch?.name ?? "",
+      capacity: t.capacity,
+      coaches: t.coaches.map((c) => ({ id: c.staffId, name: c.name, title: c.title })),
+      status: t.status,
+    }),
+  ));
+}
+
+/** Staff names + work e-mail (schedule recipients); staff without a login or e-mail are skipped. */
+export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
+  if (msg.version !== 1 || !msg.staff.userId || !msg.staff.email) return;
+  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
+    applyPerson(em, msg.tenantId, { userId: msg.staff.userId!, name: msg.staff.name, email: msg.staff.email! }),
+  ));
+}
+
+export const _teams = new Subscription(teamChanged, "reports-teams", { handler: onTeamChanged });
+export const _staff = new Subscription(staffChanged, "reports-staff", { handler: onStaffChanged });
+
+/** people.lead-changed → the funnel read model (replaces the interim `reports.syncLead`). */
+export async function onLeadChanged(msg: LeadChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  await retryOnConflict(() => inTenant(msg.tenantId, (em) => applyLead(em, msg.tenantId, msg)));
+}
+
+export const _leads = new Subscription(leadChanged, "reports-leads", { handler: onLeadChanged });

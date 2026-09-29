@@ -145,6 +145,10 @@ export interface NotificationPayloads {
     assessment_published: { assessmentId: string; athleteId: string };
     goal_updated: { goalId: string; athleteId: string };
     report_ready: { reportId: string; athleteId: string };
+    /** Development: an award / certificate was issued to the athlete. */
+    award_issued: { awardId: string; athleteId: string; level: string };
+    /** Wearables: the Footbar link stopped working — the guardian who connected it reconnects. */
+    wearable_reconnect: { connectionId: string; athleteId: string; provider: string };
   };
   payments: {
     invoice_issued: { invoiceId: string; amountMinor: number; currency: string; dueOn: string };
@@ -670,6 +674,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     console: `/athletes/${s(d.athleteId)}`,
   }),
   "progress.report_ready": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.award_issued": (d) => ({
+    mobile: `/players/${s(d.athleteId)}`,
+    console: `/athletes/${s(d.athleteId)}`,
+  }),
+  "progress.wearable_reconnect": (d) => ({
     mobile: `/players/${s(d.athleteId)}`,
     console: `/athletes/${s(d.athleteId)}`,
   }),

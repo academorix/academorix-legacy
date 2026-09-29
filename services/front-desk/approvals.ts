@@ -19,7 +19,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { Subscription } from "encore.dev/pubsub";
 import { commerce, people } from "~encore/clients";
 
-import { invoiceChanged, refundChanged } from "../commerce/events";
+import { invoiceChanged, refundChanged, type RefundChangedV1 } from "../commerce/events";
 import type { AuthData } from "../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -404,25 +404,27 @@ async function upsert(
   });
 }
 
+export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
+  await upsert(m.tenantId, `refund:${m.refundId}`, m.kind === "requested", () => ({
+    kind: "refund",
+    sourceId: m.refundId,
+    origin: "event",
+    scopePath: null,
+    title: `Refund ${formatMoney({ amountMinor: m.amount.amountMinor, currency: m.amount.currency } as never)} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
+    summary: `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
+    requestedBy: null,
+    requestedByName: "Commerce",
+    requestedAt: new Date(m.occurredAt),
+    amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
+    athlete: null,
+    href: "/refunds",
+    priority: "normal",
+    payload: { payerUserId: m.payerUserId },
+  }));
+}
+
 export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
-  handler: async (m) => {
-    await upsert(m.tenantId, `refund:${m.refundId}`, m.kind === "requested", () => ({
-      kind: "refund",
-      sourceId: m.refundId,
-      origin: "event",
-      scopePath: null,
-      title: `Refund ${formatMoney({ amountMinor: m.amount.amountMinor, currency: m.amount.currency } as never)} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
-      summary: `To ${m.destination === "wallet" ? "the family's wallet" : "the card"}`,
-      requestedBy: null,
-      requestedByName: "Commerce",
-      requestedAt: new Date(m.occurredAt),
-      amount: { amountMinor: m.amount.amountMinor, currency: m.amount.currency },
-      athlete: null,
-      href: "/refunds",
-      priority: "normal",
-      payload: { payerUserId: m.payerUserId },
-    }));
-  },
+  handler: onRefundChanged,
 });
 
 export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {

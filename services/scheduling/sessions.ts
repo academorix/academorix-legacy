@@ -69,6 +69,8 @@ export interface NewEvent {
   key: string | null;
   notes?: string | null;
   venue: string;
+  fixtureId?: string | null;
+  homeAway?: "home" | "away" | null;
 }
 
 /** Inserts a session and a pending invitation for everyone on the team's roster. */
@@ -97,6 +99,8 @@ export async function addEvent(em: EntityManager, tenantId: string, n: NewEvent)
     occurrenceKey: n.key,
     resourceIds: [...n.resourceIds],
     coachStaffIds: [...n.coachStaffIds],
+    fixtureId: n.fixtureId ?? null,
+    homeAway: n.homeAway ?? null,
     version: 1,
     lastChasedAt: null,
     createdAt: now,

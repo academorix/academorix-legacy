@@ -67,3 +67,34 @@ export const refundChanged = new Topic<RefundChangedV1>("refund-changed", {
 export const walletCredited = new Topic<WalletCreditedV1>("wallet-credited", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `commerce.invoice-issued-for-registration` v1 — the first invoice of a membership that
+ * `people.athlete-registered` asked for. People subscribes and shows the pay link on the offer
+ * (`source: offer`) or the registration's result (`source: registration`). Ids + the pay path
+ * only; the family opens `/pay/:invoiceId` in the app.
+ */
+export interface InvoiceIssuedForRegistrationV1 {
+  version: 1;
+  /** `registration-invoice:<athlete-registered dedupeKey>`. */
+  dedupeKey: string;
+  tenantId: string;
+  athleteId: string;
+  source: "create" | "import" | "registration" | "offer";
+  /** The offer / registration id people sent on `athlete-registered`. */
+  sourceId: string | null;
+  membershipId: string;
+  invoiceId: string;
+  number: string;
+  status: string;
+  amountDue: MoneyV1;
+  dueOn: string;
+  /** The app route that pays it. */
+  payPath: string;
+  occurredAt: string;
+}
+
+export const invoiceIssuedForRegistration = new Topic<InvoiceIssuedForRegistrationV1>(
+  "invoice-issued-for-registration",
+  { deliveryGuarantee: "at-least-once" },
+);

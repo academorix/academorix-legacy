@@ -1,8 +1,17 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
+import {
+  invoiceIssuedForRegistration,
+  type InvoiceIssuedForRegistrationV1,
+} from "../commerce/events";
+import { cardUpdated, type CardUpdatedV1 } from "../development/events";
+import { medicalStatusChanged, type MedicalStatusChangedV1 } from "../medical/events";
+import { trialSessionChanged, type TrialSessionChangedV1 } from "../scheduling/events";
 import { scopeChanged } from "../tenancy/events";
 import { rememberRoot } from "./core";
+import { AthleteRow, EnrollmentRow, OfferRow, RegistrationRow } from "./entities";
+import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 
 /** Every table of this service that carries a denormalised scope_path. */
@@ -42,4 +51,89 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
       );
     });
   },
+});
+
+/**
+ * `commerce.invoice-issued-for-registration`: the first invoice of a placement. An offer keeps
+ * its id + pay link (the family's "Pay now"); a registration's result keeps the invoice id.
+ * Idempotent: redelivery writes the same values.
+ */
+export async function onRegistrationInvoiced(msg: InvoiceIssuedForRegistrationV1): Promise<void> {
+  if (msg.version !== 1 || !msg.sourceId) return;
+  if (msg.source !== "offer" && msg.source !== "registration") return;
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
+    if (msg.source === "offer") {
+      const o = await em.findOne(OfferRow, { id: msg.sourceId as never }, { filters: { scope: false } });
+      if (!o) return;
+      o.invoiceId = msg.invoiceId as never;
+      o.payLink = {
+        invoiceId: msg.invoiceId,
+        number: msg.number,
+        amountDue: { ...msg.amountDue },
+        status: msg.status,
+        path: msg.payPath,
+      };
+    } else {
+      const r = await em.findOne(
+        RegistrationRow,
+        { id: msg.sourceId as never },
+        { filters: { scope: false } },
+      );
+      if (!r) return;
+      r.result = {
+        athleteId: r.result?.athleteId ?? msg.athleteId,
+        teamId: r.result?.teamId ?? null,
+        enrollmentId: r.result?.enrollmentId ?? null,
+        waitlistEntryId: r.result?.waitlistEntryId ?? null,
+        invoiceId: msg.invoiceId,
+      };
+    }
+    await em.flush();
+  });
+}
+
+export const _registrationInvoices = new Subscription(
+  invoiceIssuedForRegistration,
+  "people-registration-invoices",
+  { handler: onRegistrationInvoiced },
+);
+
+/** `scheduling.trial-session-changed` → the CRM's trial-session read model. */
+export async function onTrialSessionChanged(msg: TrialSessionChangedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  await applyTrialSession(msg.tenantId, msg.session);
+}
+
+/**
+ * `development.card-updated` → the placement's `attributes` (development is the one writer of a
+ * rating; people only mirrors the whole card for the athlete page / squads).
+ */
+export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    const e = await em.findOne(EnrollmentRow, { id: msg.enrollmentId as never }, { filters: { scope: false } });
+    if (!e) return;
+    e.attributes = { ...msg.values };
+    e.updatedAt = new Date();
+    await em.flush();
+  });
+}
+
+/** `medical.medical-status-changed` → the athlete's clearance for eligibility. */
+export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void> {
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
+    const x = await em.findOne(AthleteRow, { id: msg.athleteId as never }, { filters: { scope: false } });
+    if (!x) return;
+    x.medicalClearance = msg.clearance;
+    await em.flush();
+  });
+}
+
+export const _trialSessions = new Subscription(trialSessionChanged, "people-trial-sessions", {
+  handler: onTrialSessionChanged,
+});
+export const _cards = new Subscription(cardUpdated, "people-card-mirror", { handler: onCardUpdated });
+export const _medical = new Subscription(medicalStatusChanged, "people-medical-clearance", {
+  handler: onMedicalStatus,
 });

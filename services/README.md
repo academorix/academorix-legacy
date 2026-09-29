@@ -106,8 +106,11 @@ in the cache (best effort; money keeps its own durable table).
 `~encore/clients` or publish typed, versioned events. The one allowed cross-service import is
 a `Topic` from another service's `events.ts`.
 
-**Events.** `audit-recorded` v1 (audit), `scope-changed` v1 (tenancy), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files). Each service publishes
-audit events from its own `audit-publish.ts`.
+**Events.** `audit-recorded` v1 (audit), `scope-changed` + structure `team-changed` / `season-changed` / `age-rule-changed` / `window-changed` / `staff-changed` v1 (tenancy — a team IS a scope node, `tenancy/structure.ts`), `grant-changed` v1 (iam), `invoice-issued-for-registration` v1 (commerce), `session-changed` / `trial-session-changed` / `roster-changed` v1 (scheduling), `athlete-updated` / `lead-changed` v1 (people), `athlete-registered` / `enrollment-changed` / `guardian-linked` / `offer-changed` / `lead-message-requested` v1 (people), `card-updated` / `award-issued` v1 (development), `fixture-changed` v1 (competition), `report-digest-requested` v1 (reports), `safety-alert` v1 (safety), `medical-status-changed` / `medical-accessed` v1 (medical), `file-uploaded` v1 (files). Each service publishes
+audit events from its own `audit-publish.ts`. Who subscribes to what: the events table in `TASKS.md`. Handlers are exported and
+called directly in `*/wiring.test.ts`; they are idempotent upserts (`lib/retry.ts` retries a
+concurrent-insert conflict once) and snapshot topics carry a `revision` so a late redelivery
+never wins. The interim `sync*` internal endpoints stay for the dev seed and tests.
 
 **Workspace packages are bundled.** `services/tsconfig.json` (and the tsconfigs of `db`, `iam`,
 `audit`, `api`) map `@academorix/*` imports to source, so Encore's bundler compiles them into

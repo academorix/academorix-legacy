@@ -33,7 +33,8 @@ import {
   TeamRow,
   type Event,
 } from "./entities";
-import { sessionChanged, type SessionChangedV1 } from "./events";
+import type { SessionChangedV1 } from "./events";
+import { publishSessionChanges } from "./publish";
 import {
   DAY,
   callerLinks,
@@ -108,27 +109,7 @@ async function publishChanges(
     athleteIds?: (e: Event) => string[];
   } = {},
 ) {
-  const occurredAt = new Date().toISOString();
-  for (const e of events) {
-    const prev = opts.previous?.get(e.id);
-    await sessionChanged.publish({
-      version: 1,
-      dedupeKey: `${kind}:${e.id}:${e.version}`,
-      tenantId: a.tenantID,
-      eventId: e.id,
-      teamId: e.teamId,
-      scopePath: e.scopePath,
-      kind,
-      title: e.title,
-      startsAt: e.startsAt.toISOString(),
-      endsAt: e.endsAt.toISOString(),
-      previousStartsAt: prev?.start ?? null,
-      previousEndsAt: prev?.end ?? null,
-      reason: opts.reason ?? null,
-      athleteIds: opts.athleteIds?.(e) ?? [],
-      occurredAt,
-    });
-  }
+  await publishSessionChanges(a.tenantID, kind, events, opts);
 }
 
 async function eventVisible(

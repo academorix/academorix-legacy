@@ -64,6 +64,11 @@ export interface EnrollmentChangedV1 {
   endReason: string | null;
   transferId: string | null;
   occurredAt: string;
+  // --- additive (2026-09-29, agent-wiring): roster names + squad facts for scheduling / safety.
+  athlete?: { firstName: string; lastName: string; dateOfBirth: string } | null;
+  jerseyNumber?: number | null;
+  /** player | captain | … (studio shows it as the position until positions exist). */
+  squadRole?: string;
 }
 
 export const enrollmentChanged = new Topic<EnrollmentChangedV1>("enrollment-changed", {
@@ -185,5 +190,55 @@ export interface DocumentChangedV1 {
 }
 
 export const documentChanged = new Topic<DocumentChangedV1>("document-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `people.athlete-updated` v1 — the athlete facts other services keep beside the id: name, date
+ * of birth, gender, the guardians' effective photo consent (every linked guardian said yes),
+ * the athlete's own login and status. Published on create, edit, consent change and status
+ * change. Development (awards' photo rule, cards) subscribes.
+ */
+export interface AthleteUpdatedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  athleteId: string;
+  scopePath: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  gender: string;
+  photoConsent: boolean;
+  selfUserId: string | null;
+  status: string;
+  occurredAt: string;
+}
+
+export const athleteUpdated = new Topic<AthleteUpdatedV1>("athlete-updated", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `people.lead-changed` v1 — a CRM lead's funnel facts (no contact details): reports builds
+ * the acquisition funnel from it (replaces the interim `reports.syncLead`).
+ */
+export interface LeadChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  leadId: string;
+  stage: string;
+  source: string;
+  sportKey: string | null;
+  branchScopeId: string | null;
+  trialBooked: boolean;
+  registered: boolean;
+  lostReason: string | null;
+  createdAt: string;
+  occurredAt: string;
+}
+
+export const leadChanged = new Topic<LeadChangedV1>("lead-changed", {
   deliveryGuarantee: "at-least-once",
 });

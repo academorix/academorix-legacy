@@ -9,6 +9,7 @@ import { authAs, grant } from "../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
+import { seedDemoWorld, type DemoWorldResult } from "./dev-seed-world";
 import { publishScope } from "./tree";
 
 /*
@@ -28,6 +29,8 @@ interface SeedResult {
   tenants: { slug: string; tenantId: string; created: boolean; nodes: number }[];
   users: { email: string; userId: string }[];
   grants: number;
+  /** The demo world loaded through the services (first run of Elite only). */
+  world: DemoWorldResult | null;
 }
 
 export const seed = api(
@@ -38,7 +41,8 @@ export const seed = api(
       throw APIError.invalidArgument("demoPassword must be at least 12 characters");
     const world = buildWorld();
     const orm = await getOrm();
-    const out: SeedResult = { tenants: [], users: [], grants: 0 };
+    const out: SeedResult = { tenants: [], users: [], grants: 0, world: null };
+    const emails = new Map<string, string>();
 
     // 1. Users (one per fixture user; demo accounts carry the sign-in emails).
     const userIds = new Map<string, string>();
@@ -53,6 +57,7 @@ export const seed = api(
         familyName: u.lastName,
       });
       userIds.set(u.id, r.userId);
+      emails.set(u.id, email);
       out.users.push({ email, userId: r.userId });
     }
 
@@ -176,6 +181,9 @@ export const seed = api(
                 );
             }
         }
+        // 3. The demo world (teams, staff, athletes + guardians, invoices, sessions, safety data)
+        //    through the owners' endpoints, so every read model is built by the real events.
+        out.world = await seedDemoWorld({ world, tenantId, seeder, scopeIds, userIds, emails });
       } else {
         for (const m of world.tenancy.memberships.filter((x) => x.tenantId === fixtureTenant.id)) {
           const userId = userIds.get(m.userId);

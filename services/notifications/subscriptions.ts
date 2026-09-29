@@ -32,7 +32,7 @@ import { getOrm } from "./orm";
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 
-async function guardiansOf(tenantId: string, athleteIds: string[]): Promise<Map<string, string[]>> {
+export async function guardiansOf(tenantId: string, athleteIds: string[]): Promise<Map<string, string[]>> {
   if (athleteIds.length === 0) return new Map();
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ athlete_id: string; user_id: string }[]>(

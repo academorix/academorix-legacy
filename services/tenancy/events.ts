@@ -19,3 +19,153 @@ export interface ScopeChangedV1 {
 export const scopeChanged = new Topic<ScopeChangedV1>("scope-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- structure (teams, seasons, age rules, registration windows, staff) -----------------------
+//
+// tenancy owns the scope tree, and a team IS a `team` scope node — so tenancy is the structure
+// owner too: the team's profile, its season, age rule, registration window and coaches, and the
+// staff directory. Every message is a full snapshot (subscribers upsert; no diffs to replay).
+
+export interface TeamCoachV1 {
+  staffId: string;
+  userId: string | null;
+  name: string;
+  title: string;
+  role: "head_coach" | "coach" | "assistant";
+}
+
+export interface SeasonRefV1 {
+  id: string;
+  name: string;
+  /** upcoming | active | closed | archived */
+  status: string;
+  startsOn: string;
+  endsOn: string;
+}
+
+export interface AgeRuleV1 {
+  /** Age is taken on this date (YYYY-MM-DD). */
+  cutoff: string;
+  minAge: number | null;
+  maxAge: number;
+}
+
+export interface RegistrationWindowV1 {
+  id: string;
+  name: string;
+  capacity: number | null;
+  registered: number;
+  closesAt: string;
+}
+
+export interface TeamSnapshotV1 {
+  teamId: string;
+  /** The team's scope node (same uuid as the team id). */
+  scopeId: string;
+  scopePath: string;
+  branch: { scopeId: string; path: string; name: string } | null;
+  name: string;
+  sportKey: string;
+  ageGroup: string;
+  level: string;
+  capacity: number;
+  /** active | archived */
+  status: string;
+  season: SeasonRefV1 | null;
+  ageRule: AgeRuleV1 | null;
+  registrationWindow: RegistrationWindowV1 | null;
+  plan: { id: string; name: string; price: { amountMinor: number; currency: string } } | null;
+  coaches: TeamCoachV1[];
+}
+
+/** `tenancy.team-changed` v1 — a team's profile was created, changed or archived. */
+export interface TeamChangedV1 {
+  version: 1;
+  /** `team:<teamId>:<revision>`. */
+  dedupeKey: string;
+  tenantId: string;
+  kind: "created" | "updated" | "archived";
+  /** Monotonic per team: a subscriber ignores a revision older than the one it holds. */
+  revision: number;
+  team: TeamSnapshotV1;
+  occurredAt: string;
+}
+
+export const teamChanged = new Topic<TeamChangedV1>("team-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/** `tenancy.season-changed` v1 — a season was created / renamed / moved to another status. */
+export interface SeasonChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  season: SeasonRefV1;
+  /** Teams in this season (subscribers patch their season name / status). */
+  teamIds: string[];
+  occurredAt: string;
+}
+
+export const seasonChanged = new Topic<SeasonChangedV1>("season-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/** `tenancy.age-rule-changed` v1 — a team's age rule was set or cleared. */
+export interface AgeRuleChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  teamId: string;
+  revision: number;
+  ageRule: AgeRuleV1 | null;
+  occurredAt: string;
+}
+
+export const ageRuleChanged = new Topic<AgeRuleChangedV1>("age-rule-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/** `tenancy.window-changed` v1 — a team's registration window opened, changed or closed. */
+export interface WindowChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  teamId: string;
+  revision: number;
+  registrationWindow: RegistrationWindowV1 | null;
+  occurredAt: string;
+}
+
+export const windowChanged = new Topic<WindowChangedV1>("window-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `tenancy.staff-changed` v1 — a staff member (and their login + teams) was saved or left.
+ * Safety (staff, office flag), calendar-sync (user ↔ staff links), scheduling (person links)
+ * and reports (names + e-mail for schedule recipients) subscribe.
+ */
+export interface StaffChangedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  kind: "saved" | "left";
+  revision: number;
+  staff: {
+    staffId: string;
+    userId: string | null;
+    name: string;
+    title: string;
+    /** PII: work e-mail (report schedule recipients). */
+    email: string | null;
+    office: boolean;
+    teamIds: string[];
+    /** active | left */
+    status: string;
+  };
+  occurredAt: string;
+}
+
+export const staffChanged = new Topic<StaffChangedV1>("staff-changed", {
+  deliveryGuarantee: "at-least-once",
+});

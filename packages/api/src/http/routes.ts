@@ -116,6 +116,22 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /account",
     impl: (c) => () => wire(c.enc.tenancy.account()),
   },
+  renameAccount: {
+    service: "tenancy",
+    endpoint: "PATCH /account",
+    impl: (c) => (input) => wire(c.enc.tenancy.renameAccount({ ...input })),
+  },
+  scopeSettings: {
+    service: "tenancy",
+    endpoint: "GET /settings/:key",
+    impl: (c) => async (key) => wire((await c.enc.tenancy.scopeSettings(key)).values),
+  },
+  saveScopeSettings: {
+    service: "tenancy",
+    endpoint: "PATCH /settings/:key",
+    impl: (c) => async (input) =>
+      wire((await c.enc.tenancy.saveScopeSettings(input.key, { idempotencyKey: input.idempotencyKey, values: w(input.values) as never })).values),
+  },
   accountAcademies: {
     service: "tenancy",
     endpoint: "GET /account/academies",

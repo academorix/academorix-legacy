@@ -87,7 +87,7 @@ export interface SyncAthleteRequest {
   teams?: { teamId: string; teamName: string; teamPath: string }[];
 }
 
-async function upsertAthlete(em: Em, tenantId: string, req: SyncAthleteRequest): Promise<Athlete> {
+export async function upsertAthlete(em: Em, tenantId: string, req: SyncAthleteRequest): Promise<Athlete> {
   fromPublicId("athlete", req.athleteId);
   const now = new Date();
   let x = await em.findOne(AthleteRow, { id: req.athleteId as never });
@@ -133,7 +133,7 @@ async function upsertAthlete(em: Em, tenantId: string, req: SyncAthleteRequest):
   return x;
 }
 
-async function upsertTeam(
+export async function upsertTeam(
   em: Em,
   tenantId: string,
   athleteId: string,
@@ -263,46 +263,53 @@ export const syncAthlete = api(
     }),
 );
 
-/** Upsert a staff member (name, title, teams, login). */
+export interface SyncStaffRequest {
+  staffId: string;
+  userId?: string | null;
+  name: string;
+  title: string;
+  teamIds?: string[];
+  office?: boolean;
+}
+
+/** Upsert a staff member (the sync endpoint and `tenancy.staff-changed`). */
+export async function applyStaff(em: Em, tenantId: string, req: SyncStaffRequest) {
+  fromPublicId("staff", req.staffId);
+  await rememberTenant(em, tenantId);
+  let s = await em.findOne(StaffRow, { id: req.staffId as never });
+  if (!s)
+    s = em.create(StaffRow, {
+      id: req.staffId as never,
+      tenantId: tenantId as never,
+      userId: (req.userId ?? null) as never,
+      name: req.name,
+      title: req.title,
+      teamIds: req.teamIds ?? [],
+      assignmentBlocked: null,
+      updatedAt: new Date(),
+    });
+  else
+    Object.assign(s, {
+      userId: req.userId === undefined ? s.userId : req.userId,
+      name: req.name,
+      title: req.title,
+      teamIds: req.teamIds ?? s.teamIds,
+      updatedAt: new Date(),
+    });
+  if (req.userId)
+    await upsertDirectory(em, tenantId, req.userId, req.name, "staff", req.office ?? false);
+  return s;
+}
+
+/** Upsert a staff member (name, title, teams, login). Interim / dev-seed feed. */
 export const syncStaff = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/staff" },
-  async (req: {
-    staffId: string;
-    userId?: string | null;
-    name: string;
-    title: string;
-    teamIds?: string[];
-    office?: boolean;
-  }): Promise<{ id: string }> =>
+  async (req: SyncStaffRequest): Promise<{ id: string }> =>
     guard(async () => {
       const a = tenantCaller();
-      fromPublicId("staff", req.staffId);
-      return withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
-        let s = await em.findOne(StaffRow, { id: req.staffId as never });
-        if (!s)
-          s = em.create(StaffRow, {
-            id: req.staffId as never,
-            tenantId: a.tenantID as never,
-            userId: (req.userId ?? null) as never,
-            name: req.name,
-            title: req.title,
-            teamIds: req.teamIds ?? [],
-            assignmentBlocked: null,
-            updatedAt: new Date(),
-          });
-        else
-          Object.assign(s, {
-            userId: req.userId === undefined ? s.userId : req.userId,
-            name: req.name,
-            title: req.title,
-            teamIds: req.teamIds ?? s.teamIds,
-            updatedAt: new Date(),
-          });
-        if (req.userId)
-          await upsertDirectory(em, a.tenantID, req.userId, req.name, "staff", req.office ?? false);
-        return { id: s.id };
-      });
+      return withTenant(await getOrm(), a, async (em) => ({
+        id: (await applyStaff(em, a.tenantID, req)).id,
+      }));
     }),
 );
 

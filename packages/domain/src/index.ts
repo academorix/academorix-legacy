@@ -33,3 +33,5 @@ export * from "./reports";
 export * from "./documents";
 export * from "./messaging";
 export * from "./medical";
+export * from "./academy-plans";
+export * from "./signup";

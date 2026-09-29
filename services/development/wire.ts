@@ -589,3 +589,34 @@ export interface GoalSettingsViewWire {
   goalLimit: number;
   canManage: boolean;
 }
+
+// --- share links -------------------------------------------------------------------------------
+
+/** The public snapshot behind a share token (`ShareSnapshot`). */
+export interface ShareSnapshotWire {
+  kind: string;
+  locale: string;
+  displayName: string | null;
+  sportKey: string | null;
+  sportName: string | null;
+  headline: string;
+  detail: string | null;
+  academyName: string | null;
+  achievedOn: string;
+  accent: string;
+  expiresAt: string;
+}
+
+/** A created link (`ShareLink`): the raw token is returned here once and never again. */
+export interface ShareLinkWire {
+  token: string;
+  url: string;
+  expiresAt: string;
+  text: string;
+  snapshot: ShareSnapshotWire;
+}
+
+/** `GET /public/shares/:token` — `null` for an unknown, expired or revoked token. */
+export interface PublicShareWire {
+  snapshot: ShareSnapshotWire | null;
+}

@@ -65,6 +65,7 @@ import {
   type TeamRef,
 } from "./entities";
 import { markSweepDue } from "./crm/shared";
+import { assertAthleteRoom } from "./plan-limits";
 import { getOrm } from "./orm";
 import {
   adminRow,
@@ -454,6 +455,7 @@ export async function placeChild(
   input: PlaceChildInput,
   by: Actor,
 ): Promise<{ athlete: Athlete; enrollment: EnrollmentEntity | null }> {
+  await assertAthleteRoom(em, a.tenantID);
   const dup = await duplicateOf(em, input.profile);
   if (dup)
     throw APIError.failedPrecondition(
@@ -782,6 +784,9 @@ export async function changeStatus(
 ): Promise<{ from: string; ended: EnrollmentEntity[] }> {
   const why = checkAthleteStatusChange(athlete.status as AthleteStatus, action, reason);
   if (why) throw APIError.failedPrecondition(why);
+  // Bringing an archived athlete back takes a place on the plan like a new one.
+  if (action === "reactivate" && athlete.status === "archived")
+    await assertAthleteRoom(em, athlete.tenantId as string);
   if (action === "archive") {
     const open = await em.count(
       TransferRow,
@@ -1015,6 +1020,10 @@ export const importAthletes = api(
           const report = await withTenant(orm, a, (em) => importReport(em, req.csv));
           if (req.dryRun) return { report: reportWire(report), dryRun: true, created: [] };
           if (report.fileErrors.length) throw APIError.failedPrecondition(report.fileErrors[0]!);
+          // All or nothing against the plan: refuse the file before its first row is created.
+          await withTenant(orm, a, (em) =>
+            assertAthleteRoom(em, a.tenantID, report.rows.filter((r) => r.row).length),
+          );
           const created: string[] = [];
           const scope = await homeScope(a);
           const by = actorOf(a);

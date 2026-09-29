@@ -1,0 +1,133 @@
+import {
+  PLAN_LIMIT_FIELD,
+  type AcademyPlanId,
+  type AcademyPlanLimits,
+  type Id,
+  type PlanLimitKind,
+  type SignupCountry,
+  type SignupLanguage,
+  type SportKey,
+} from "@academorix/domain";
+
+import { isApiError } from "./errors";
+
+/*
+ * Self-serve sign-up (`?plan=free`) and the academy's Academorix plan.
+ *
+ *   1. registerAccount   → identity: Better Auth account + a verification email (or a magic
+ *                          link when `password` is null). Same answer whether or not the
+ *                          address already has an account (no enumeration). Rate-limited per
+ *                          IP and per email.
+ *   2. the emailed link  → over http it lands on Better Auth, which verifies the address, signs
+ *                          the browser in and redirects to `callbackURL`; the fixture's link is
+ *                          `/sign-up?verify=<token>`, completed with `verifyAccount`.
+ *   3. createAcademy     → tenancy: tenant + academy → one branch, the caller as owner, the
+ *                          plan record (`free`), audit. Needs a verified, signed-in account.
+ *
+ * Tenant and scope are never inputs: `createAcademy` makes the session enter the new academy.
+ */
+
+export interface RegisterAccountInput {
+  email: string;
+  /** null → passwordless: the magic link verifies the address and signs in at once. */
+  password: string | null;
+  firstName: string;
+  lastName: string;
+  /** The language the emails are written in. */
+  locale: SignupLanguage;
+  /** Must be a self-serve plan (`free`); other plans are sold through "Book a demo". */
+  plan: AcademyPlanId;
+  /** Where the emailed link lands — a console URL (a trusted origin server-side). */
+  callbackURL: string;
+}
+
+export interface RegisterAccountResult {
+  status: "verification_sent";
+  email: string;
+  method: "password" | "magic_link";
+}
+
+/** A link "emailed" by the fixture or a local backend (never available in a live environment). */
+export interface SignupOutboxEntry {
+  kind: "verify_email" | "magic_link";
+  /** Open it in this browser: a Better Auth URL (http) or `/sign-up?verify=…` (fixture). */
+  url: string;
+}
+
+export interface WorkspaceSlugAvailability {
+  slug: string;
+  available: boolean;
+  reason: "taken" | "reserved" | "invalid" | null;
+  /** A free alternative when this one can't be used. */
+  suggestion: string | null;
+}
+
+export interface CreateAcademyInput {
+  idempotencyKey: string;
+  name: string;
+  sports: readonly SportKey[];
+  country: SignupCountry;
+  language: SignupLanguage;
+  slug: string;
+  plan: AcademyPlanId;
+}
+
+export interface AcademyPlanView {
+  /** null for an academy provisioned by us (sales / demo) with no plan record: no limits. */
+  plan: AcademyPlanId | null;
+  name: string;
+  limits: AcademyPlanLimits | null;
+  /** What the academy uses today, where the server can count it cheaply (null = not counted). */
+  usage: { branches: number; athletes: number | null; staffLogins: number | null };
+}
+
+export interface CreatedAcademy {
+  tenantId: Id<"tenant">;
+  slug: string;
+  name: string;
+  plan: AcademyPlanView;
+}
+
+export interface SignupApi {
+  /** `POST /signup/account` (public, rate-limited). */
+  registerAccount(input: RegisterAccountInput): Promise<RegisterAccountResult>;
+  /** `POST /signup/resend` (public, rate-limited). Same answer for every address. */
+  resendVerification(input: {
+    email: string;
+    callbackURL: string;
+  }): Promise<{ status: "verification_sent" }>;
+  /**
+   * The last link sent to `email` — fixture and a LOCAL backend only (`GET /dev/signup-outbox`);
+   * null when nothing was sent. Any deployed environment answers `not_found`.
+   */
+  signupOutbox(email: string): Promise<SignupOutboxEntry | null>;
+  /**
+   * Completes a fixture verification link and returns the session token. Over http the link is
+   * Better Auth's own (it signs the browser in and redirects), so this answers
+   * `failed_precondition` there.
+   */
+  verifyAccount(input: { token: string }): Promise<{ token: string }>;
+  /** `GET /signup/slug-availability` (public, rate-limited). */
+  workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
+  /** `POST /signup/academy` — a verified, signed-in account without an academy of this slug. */
+  createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
+  /** `GET /tenancy/plan` — the active academy's plan, limits and usage. */
+  academyPlan(): Promise<AcademyPlanView>;
+}
+
+/** A write refused by the academy's plan limit (show an upgrade prompt, not a plain error). */
+export function isPlanLimitError(e: unknown): boolean {
+  return (
+    isApiError(e, "failed_precondition") && e.details.some((d) => d.field === PLAN_LIMIT_FIELD)
+  );
+}
+
+/** Which limit refused it, when it was one. */
+export function planLimitKind(e: unknown): PlanLimitKind | null {
+  if (!isPlanLimitError(e)) return null;
+  const d = (e as { details: readonly { field: string; message: string }[] }).details.find(
+    (x) => x.field === PLAN_LIMIT_FIELD,
+  );
+  const k = d?.message;
+  return k === "athletes" || k === "branches" || k === "staffLogins" ? k : null;
+}

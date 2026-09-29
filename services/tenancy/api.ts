@@ -8,6 +8,8 @@ import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
+import { assertBranchRoom, liveBranchCount, planOf } from "./plans";
+import { assertPlanRoom } from "../lib/plan-limits";
 import { activateNode, buildSnapshot, nodeWire, planLevels, publishScope, saveNode } from "./tree";
 import type {
   ScopeLevelsResultWire,
@@ -68,6 +70,8 @@ export const saveScopeNode = api(
               if (!dest) throw APIError.notFound("parent scope not found");
               requirePermission(a, "structure.edit", dest.path);
             }
+            // The academy's plan caps its branches (Free: 1) — checked in the same transaction.
+            if (!req.id && req.type === "branch") await assertBranchRoom(em);
             return saveNode(em, a.tenantID, {
               id: req.id,
               type: req.type,
@@ -128,7 +132,12 @@ export const setScopeLevels = api(
         const applied = await withTenant(orm, a, async (em) => {
           const plan = await planLevels(em, a.tenantID, req.config);
           if (req.dryRun) return { preview: plan.preview, changes: null };
-          return { preview: plan.preview, changes: await plan.apply() };
+          const before = await liveBranchCount(em);
+          const changes = await plan.apply();
+          // A level change that adds branches past the plan rolls back with the upgrade prompt.
+          const added = (await liveBranchCount(em)) - before;
+          if (added > 0) assertPlanRoom(await planOf(em), "branches", before, added);
+          return { preview: plan.preview, changes };
         });
         if (applied.changes) {
           for (const c of applied.changes.created) await publishScope(a.tenantID, c, "created");

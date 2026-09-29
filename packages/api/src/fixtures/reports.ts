@@ -110,7 +110,7 @@ export function reportsModule(deps: ReportsModuleDeps): { methods: ReportsApi } 
   const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
 
   // Demo branch manager (idempotent across module re-creation on the same world).
-  if (!world.users.some((u) => u.id === BRANCH_MANAGER_DEMO_ID)) {
+  if (world.demo && !world.users.some((u) => u.id === BRANCH_MANAGER_DEMO_ID)) {
     world.users.push({
       id: BRANCH_MANAGER_DEMO_ID,
       firstName: "Yara",
@@ -685,42 +685,44 @@ export function reportsModule(deps: ReportsModuleDeps): { methods: ReportsApi } 
   const schedules: ReportSchedule[] = [];
   let seq = 0;
   const seed = world.now ?? new Date();
-  saved.push(
-    {
-      id: "srp_weekly_attendance",
-      name: "Weekly attendance by team",
-      key: "attendance",
-      filters: { period: "4w" },
-      groupBy: "team",
-      ownerUserId: "usr_reem",
-      shared: true,
-      createdAt: new Date(seed.getTime() - 20 * DAY).toISOString(),
-    },
-    {
-      id: "srp_arrears",
-      name: "Arrears for the finance meeting",
-      key: "arrears",
-      filters: { period: "month" },
-      ownerUserId: "usr_reem",
-      shared: true,
-      createdAt: new Date(seed.getTime() - 12 * DAY).toISOString(),
-    },
-  );
-  schedules.push({
-    id: "rsc_monday_attendance",
-    savedReportId: "srp_weekly_attendance",
-    cadence: "weekly",
-    weekday: 1,
-    dayOfMonth: 1,
-    hour: 7,
-    timeZone,
-    recipientUserIds: ["usr_reem"],
-    attachCsv: false,
-    active: true,
-    createdBy: "usr_reem",
-    lastRunAt: null,
-    lastOutcome: "Waiting on the email provider (Resend) — nothing has been sent yet",
-  });
+  if (world.demo) {
+    saved.push(
+      {
+        id: "srp_weekly_attendance",
+        name: "Weekly attendance by team",
+        key: "attendance",
+        filters: { period: "4w" },
+        groupBy: "team",
+        ownerUserId: "usr_reem",
+        shared: true,
+        createdAt: new Date(seed.getTime() - 20 * DAY).toISOString(),
+      },
+      {
+        id: "srp_arrears",
+        name: "Arrears for the finance meeting",
+        key: "arrears",
+        filters: { period: "month" },
+        ownerUserId: "usr_reem",
+        shared: true,
+        createdAt: new Date(seed.getTime() - 12 * DAY).toISOString(),
+      },
+    );
+    schedules.push({
+      id: "rsc_monday_attendance",
+      savedReportId: "srp_weekly_attendance",
+      cadence: "weekly",
+      weekday: 1,
+      dayOfMonth: 1,
+      hour: 7,
+      timeZone,
+      recipientUserIds: ["usr_reem"],
+      attachCsv: false,
+      active: true,
+      createdBy: "usr_reem",
+      lastRunAt: null,
+      lastOutcome: "Waiting on the email provider (Resend) — nothing has been sent yet",
+    });
+  }
 
   const canSeeSaved = (u: User, s: SavedReport) =>
     (s.ownerUserId === u.id || s.shared) &&

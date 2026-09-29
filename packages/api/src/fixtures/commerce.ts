@@ -1953,7 +1953,7 @@ export function commerceModule(ctx: CommerceModuleContext) {
       })),
     );
   syncInvoices();
-  seed();
+  if (world.demo) seed();
   expireCredit(world.now.toISOString().slice(0, 10));
 
   // --- helpers for methods ------------------------------------------------------------------------

@@ -19,6 +19,13 @@
     "apps/console/src/components/dashboard/analytics/charts.tsx",
     "apps/console/src/components/dashboard/analytics/front-desk-dashboard.tsx",
     "apps/console/src/components/dashboard/analytics/finance-dashboard.tsx",
-    "apps/console/src/components/dashboard/analytics/medical-dashboard.tsx"
+    "apps/console/src/components/dashboard/analytics/medical-dashboard.tsx",
+    "apps/console/src/routes/sign-up.tsx",
+    "apps/console/src/components/signup/signup-shell.tsx",
+    "apps/console/src/components/signup/account-step.tsx",
+    "apps/console/src/components/signup/verify-step.tsx",
+    "apps/console/src/components/signup/academy-step.tsx",
+    "apps/console/src/components/dashboard/onboarding/onboarding-checklist.tsx",
+    "apps/console/src/components/dashboard/plan/upgrade-prompt.tsx"
   ]
 }

@@ -89,6 +89,7 @@ import {
 } from "../client";
 import { ApiError } from "../errors";
 import { buildHouseholds, pageHouseholds, type HouseholdMember } from "../households";
+import { assertPlanRoom } from "./signup";
 import type { World } from "./world";
 import { auditSnapshot, type RecordAudit } from "./audit";
 
@@ -149,6 +150,9 @@ export function athleteModule(ctx: AthleteModuleContext) {
   const today = () => toIsoDate(now());
   const bad = (why: string) => new ApiError("failed_precondition", why);
   const invalid = (why: string) => new ApiError("invalid_argument", why);
+  /** The academy's plan (Free stops at 5 athletes): counted before anything is written. */
+  const liveAthletes = () => world.athletes.filter((a) => a.status !== "archived").length;
+  const athleteRoom = (adding = 1) => assertPlanRoom(world, "athletes", liveAthletes(), adding);
   // --- audit: every main write records who changed what (fixtures/audit.ts) -------
   const audit = (input: Parameters<RecordAudit>[0]) => void ctx.recordAudit?.(input);
   const athleteTarget = (a: Athlete) => ({
@@ -1188,6 +1192,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         requireRoles(u, ATHLETE_WRITE_ROLES, "add athletes");
         const errors = validateAthleteDraft("all", input, today());
         if (errors.length) throw new ApiError("invalid_argument", errors[0]!.message, errors);
+        athleteRoom();
         // Everything that can fail on the academy's data is checked before anything is written.
         const team = input.enrollment ? ctx.teamOr404(input.enrollment.teamId) : null;
         if (dupOf(input.athlete.firstName, input.athlete.lastName, input.athlete.dateOfBirth))
@@ -1302,6 +1307,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         const u = currentUser();
         requireRoles(u, ATHLETE_STATUS_ROLES, "change an athlete's status");
         const a = ctx.athleteOr404(input.athleteId);
+        if (input.action === "reactivate" && a.status === "archived") athleteRoom();
         const before = { status: a.status };
         const result = changeStatus(u, a, input.action, input.reason);
         audit({
@@ -1330,6 +1336,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
         for (const id of ids) {
           try {
             const a = ctx.athleteOr404(id);
+            if (
+              input.action.kind === "status" &&
+              input.action.action === "reactivate" &&
+              a.status === "archived"
+            )
+              athleteRoom();
             if (input.action.kind === "status")
               changeStatus(u, a, input.action.action, input.action.reason);
             else enroll(u, a, input.action.teamId, {});
@@ -1348,6 +1360,7 @@ export function athleteModule(ctx: AthleteModuleContext) {
         const report = importReport(input.csv);
         if (input.dryRun) return { report, dryRun: true, created: [] };
         if (report.fileErrors.length) throw bad(report.fileErrors[0]!);
+        athleteRoom(report.rows.filter((r) => r.row).length);
         const created: Id<"athlete">[] = [];
         for (const r of report.rows) {
           if (!r.row) continue;

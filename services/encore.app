@@ -10,9 +10,9 @@
       "http://localhost:5174",
       "http://localhost:3200",
       "http://localhost:3000",
+      "https://app.academorix.com",
       "https://academorix.app",
-      "https://*.academorix.app",
-      "https://academorix.com"
+      "https://*.academorix.app"
     ]
   }
 }

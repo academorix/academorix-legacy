@@ -9,6 +9,9 @@
 - Read models (`dev_*`) are written only by `internal.ts` (events + sync endpoints), never
   from request input.
 - `test-world.ts` is for tests only.
+- Share links: the snapshot is built only in `api-shares.ts` from the owning record, with the
+  domain's `development/shares` helpers and the card's consent rule — never from request text.
+  Never store or log the raw token; `publicShare` answers `null` for every miss, never a reason.
 - Goals: `settleGoals` (goals.ts) is the only automatic writer of `achieved` / `missed`. A
   suggestion engine may only pre-fill a goal (`source: "suggested"`, accepted by a coach) —
   never approve, decline or overwrite one. Junior privacy is applied in `goalView` (the data
@@ -16,17 +19,19 @@
 
 ## PII
 
-| Data                                 | Table            | Class    | Notes                                                                |
-| ------------------------------------ | ---------------- | -------- | -------------------------------------------------------------------- |
-| Athlete names, date of birth, gender | `dev_athletes`   | pii      | read model from people; norms + the minors share rule                |
-| Photo consent (effective)            | `dev_athletes`   | internal | read model; gates certificate / card sharing                         |
-| Guardian ↔ athlete links             | `dev_guardians`  | internal | own-children visibility                                              |
-| Assessments + coach notes            | `assessments`    | internal | notes are staff-only on the wire                                     |
-| Test results                         | `test_results`   | internal | families see their own children's                                    |
-| Prospects (names, birth year, club)  | `prospects`      | pii      | restricted (scouting); year of birth only                            |
-| Parent contact of a prospect         | `prospects`      | pii      | restricted; used once, for the CRM lead of a trial invite            |
-| Scouting notes                       | `scouting_notes` | special  | restricted; visibility per note; body never audited                  |
-| Awards + certificates                | `awards`         | internal | a minor's certificate leaves the app with consent, first name only   |
-| Goals (titles, targets, reasons)     | `goals`          | internal | athlete + guardians + the team's coaches; numbers hidden for juniors |
-| Goal check-ins (value / note)        | `goal_check_ins` | internal | never in an event or a notification                                  |
-| Guardian cheers (short message)      | `goal_cheers`    | internal | shown to the athlete, guardians and coaches; never in an event       |
+| Data                                 | Table            | Class    | Notes                                                                                                                                       |
+| ------------------------------------ | ---------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Athlete names, date of birth, gender | `dev_athletes`   | pii      | read model from people; norms + the minors share rule                                                                                       |
+| Photo consent (effective)            | `dev_athletes`   | internal | read model; gates certificate / card sharing                                                                                                |
+| Guardian ↔ athlete links             | `dev_guardians`  | internal | own-children visibility                                                                                                                     |
+| Assessments + coach notes            | `assessments`    | internal | notes are staff-only on the wire                                                                                                            |
+| Test results                         | `test_results`   | internal | families see their own children's                                                                                                           |
+| Prospects (names, birth year, club)  | `prospects`      | pii      | restricted (scouting); year of birth only                                                                                                   |
+| Parent contact of a prospect         | `prospects`      | pii      | restricted; used once, for the CRM lead of a trial invite                                                                                   |
+| Scouting notes                       | `scouting_notes` | special  | restricted; visibility per note; body never audited                                                                                         |
+| Awards + certificates                | `awards`         | internal | a minor's certificate leaves the app with consent, first name only                                                                          |
+| Goals (titles, targets, reasons)     | `goals`          | internal | athlete + guardians + the team's coaches; numbers hidden for juniors                                                                        |
+| Goal check-ins (value / note)        | `goal_check_ins` | internal | never in an event or a notification                                                                                                         |
+| Guardian cheers (short message)      | `goal_cheers`    | internal | shown to the athlete, guardians and coaches; never in an event                                                                              |
+| Share snapshots (public)             | `shares`         | pii      | PUBLIC by token: minor = first name + last initial; no location / photo; academy only on an adult's own share; token stored as SHA-256 only |
+| Share-token hashes                   | `share_tokens`   | internal | global by design (hash, share id, tenant, expiry) — no PII                                                                                  |

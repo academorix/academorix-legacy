@@ -1,0 +1,32 @@
+import { api } from "encore.dev/api";
+
+import { sendEmail } from "./channels";
+
+/*
+ * Transactional email for other services (identity's verification + magic-link emails).
+ * Internal only. No inbox row, no preferences: these are account-security messages the user
+ * asked for. The body is built by the caller; this endpoint only delivers it through Resend
+ * (`ResendApiKey`; missing ⇒ logged redacted and `skipped`, which is what local / test do).
+ * Never logs the address or the body (they carry a sign-in link).
+ */
+
+interface TransactionalEmailRequest {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** Dedupes provider-side retries of the same message. */
+  idempotencyKey: string;
+}
+
+interface TransactionalEmailResult {
+  status: "sent" | "failed" | "bounced" | "skipped";
+}
+
+export const sendTransactionalEmail = api(
+  { expose: false, method: "POST", path: "/internal/notifications/transactional-email" },
+  async (req: TransactionalEmailRequest): Promise<TransactionalEmailResult> => {
+    const r = await sendEmail(req);
+    return { status: r.status };
+  },
+);

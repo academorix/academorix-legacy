@@ -1,0 +1,159 @@
+import type { SportKey } from "./sports";
+
+/*
+ * Self-serve sign-up rules shared by the backend (tenancy's sign-up endpoints), the fixture
+ * adapter and the console's sign-up flow: the workspace slug, the countries we sell in and
+ * the languages an academy can start in.
+ */
+
+/** Countries offered at sign-up: UAE, KSA and the rest of the GCC (ISO 3166-1 alpha-2). */
+export const SIGNUP_COUNTRIES = ["AE", "SA", "BH", "KW", "OM", "QA"] as const;
+export type SignupCountry = (typeof SIGNUP_COUNTRIES)[number];
+
+/** Reporting currency an academy starts with, per country (changeable later in settings). */
+export const SIGNUP_COUNTRY_CURRENCY: Readonly<Record<SignupCountry, string>> = {
+  AE: "AED",
+  SA: "SAR",
+  BH: "BHD",
+  KW: "KWD",
+  OM: "OMR",
+  QA: "QAR",
+};
+
+export const SIGNUP_LANGUAGES = ["en", "ar"] as const;
+export type SignupLanguage = (typeof SIGNUP_LANGUAGES)[number];
+
+/** Sports an academy can pick at sign-up (the registry's real sports; not `generic`). */
+export const SIGNUP_SPORTS: readonly SportKey[] = [
+  "football",
+  "swimming",
+  "tennis",
+  "basketball",
+  "karate",
+];
+
+export const isSignupCountry = (v: unknown): v is SignupCountry =>
+  typeof v === "string" && (SIGNUP_COUNTRIES as readonly string[]).includes(v);
+export const isSignupLanguage = (v: unknown): v is SignupLanguage =>
+  typeof v === "string" && (SIGNUP_LANGUAGES as readonly string[]).includes(v);
+
+export const WORKSPACE_SLUG_MIN = 3;
+export const WORKSPACE_SLUG_MAX = 40;
+
+/**
+ * Slugs nobody can claim: our own hosts and products, auth and app paths, and words that
+ * would let a workspace impersonate Academorix (`<slug>.academorix.app`).
+ */
+export const RESERVED_WORKSPACE_SLUGS: ReadonlySet<string> = new Set([
+  "academorix",
+  "figentra",
+  "admin",
+  "administrator",
+  "api",
+  "app",
+  "apps",
+  "assets",
+  "auth",
+  "billing",
+  "blog",
+  "cdn",
+  "console",
+  "dashboard",
+  "demo",
+  "dev",
+  "docs",
+  "help",
+  "id",
+  "login",
+  "logout",
+  "mail",
+  "new",
+  "official",
+  "owner",
+  "pay",
+  "payments",
+  "pricing",
+  "root",
+  "security",
+  "settings",
+  "signin",
+  "sign-in",
+  "signup",
+  "sign-up",
+  "staff",
+  "staging",
+  "static",
+  "status",
+  "studio",
+  "support",
+  "system",
+  "test",
+  "www",
+]);
+
+export type WorkspaceSlugProblem = "invalid" | "reserved";
+
+/** Lowercase, trimmed; the one normalisation every surface applies before checking. */
+export function normalizeWorkspaceSlug(input: string): string {
+  return input.trim().toLowerCase();
+}
+
+/**
+ * Why a slug can't be used (format or reserved), or null when it can — uniqueness is the
+ * server's answer. URL-safe: lowercase letters, digits and single hyphens, 3–40 characters,
+ * starting with a letter and not ending with a hyphen.
+ */
+export function workspaceSlugProblem(slug: string): WorkspaceSlugProblem | null {
+  if (slug.length < WORKSPACE_SLUG_MIN || slug.length > WORKSPACE_SLUG_MAX) return "invalid";
+  if (!/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(slug)) return "invalid";
+  if (RESERVED_WORKSPACE_SLUGS.has(slug)) return "reserved";
+  return null;
+}
+
+/** A slug suggestion from an academy name ("Al Noor FC" → "al-noor-fc"); may still be taken. */
+export function suggestWorkspaceSlug(name: string): string {
+  const base = name
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, WORKSPACE_SLUG_MAX)
+    .replace(/-+$/g, "");
+  const slug = /^[a-z]/.test(base) ? base : base ? `academy-${base}` : "";
+  return slug.length >= WORKSPACE_SLUG_MIN ? slug.slice(0, WORKSPACE_SLUG_MAX) : "";
+}
+
+export interface AcademySignupDraft {
+  name: string;
+  sports: readonly string[];
+  country: string;
+  language: string;
+  slug: string;
+}
+
+export interface SignupFieldError {
+  field: "name" | "sports" | "country" | "language" | "slug";
+  message: string;
+}
+
+/** Field-level checks for the academy step (the server repeats them; uniqueness is its call). */
+export function validateAcademySignup(d: AcademySignupDraft): SignupFieldError[] {
+  const out: SignupFieldError[] = [];
+  const name = d.name.trim();
+  if (name.length < 2) out.push({ field: "name", message: "Enter your academy's name" });
+  else if (name.length > 80) out.push({ field: "name", message: "80 characters at most" });
+  if (d.sports.length === 0) out.push({ field: "sports", message: "Pick at least one sport" });
+  else if (d.sports.some((s) => !(SIGNUP_SPORTS as readonly string[]).includes(s)))
+    out.push({ field: "sports", message: "Unknown sport" });
+  if (!isSignupCountry(d.country)) out.push({ field: "country", message: "Pick a country" });
+  if (!isSignupLanguage(d.language)) out.push({ field: "language", message: "Pick a language" });
+  const problem = workspaceSlugProblem(normalizeWorkspaceSlug(d.slug));
+  if (problem === "invalid")
+    out.push({
+      field: "slug",
+      message: "3–40 lowercase letters, numbers and hyphens, starting with a letter",
+    });
+  if (problem === "reserved") out.push({ field: "slug", message: "That address is reserved" });
+  return out;
+}

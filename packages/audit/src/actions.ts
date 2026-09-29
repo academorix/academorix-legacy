@@ -75,6 +75,7 @@ export type AuditTargetType =
   | "award_template"
   | "award"
   | "goal"
+  | "share_link"
   | "competition"
   | "fixture"
   | "report"
@@ -163,6 +164,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   award_template: "Award template",
   award: "Award",
   goal: "Goal",
+  share_link: "Share link",
   competition: "Competition",
   fixture: "Fixture",
   report: "Report",
@@ -393,6 +395,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "emergency.sent": a("Emergency broadcast sent", "safety", "emergency", "create", "safeguarding"),
   // settings
   "settings.updated": a("Settings changed", "settings", "settings", "update"),
+  // self-serve sign-up: the founder creates the academy; its Academorix plan
+  "academy.created": a("Academy created", "settings", "settings", "create"),
+  "plan.changed": a("Plan changed", "settings", "settings", "update"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)
@@ -507,6 +512,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "goal.extended": a("Goal extended", "development", "goal", "update"),
   "goal.dropped": a("Goal dropped", "development", "goal", "transition"),
   "goal_settings.updated": a("Goal limit changed", "development", "settings", "update"),
+  "share_link.created": a("Share link created", "development", "share_link", "create"),
+  "share_link.revoked": a("Share link revoked", "development", "share_link", "transition"),
   "competition.saved": a("Competition saved", "development", "competition", "update"),
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),

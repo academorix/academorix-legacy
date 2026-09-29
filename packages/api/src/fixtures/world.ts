@@ -1,5 +1,6 @@
 import {
   money,
+  type AcademyPlanId,
   type AttendanceMark,
   type AttendanceSheet,
   type Athlete,
@@ -97,6 +98,16 @@ export interface World {
   documentRequirements: DocumentRequirement[];
   /** Account → tenants → scope trees (Elite's tree is `scopes`); see tenancy.ts. */
   tenancy: TenancyFixture;
+  /**
+   * The academy's Academorix plan. null = provisioned by us with no plan record (the demo
+   * academy): no plan limits apply. A self-served academy (signup.ts) is on `free`.
+   */
+  academyPlan: AcademyPlanId | null;
+  /**
+   * true for the demo world: modules seed their demo records (orders, threads, incidents…).
+   * false for a self-served academy, which starts with none (signup.ts `makeBlankAcademy`).
+   */
+  demo: boolean;
 }
 
 export const rsvpKey = (eventId: string, athleteId: string) => `${eventId}:${athleteId}`;
@@ -1732,5 +1743,7 @@ export function buildWorld(now: Date = new Date()): World {
     medicalClearance,
     documentRequirements: [...DEFAULT_DOCUMENT_REQUIREMENTS],
     tenancy: buildTenancy(tenant, scopes),
+    academyPlan: null,
+    demo: true,
   };
 }

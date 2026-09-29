@@ -93,6 +93,7 @@ import { assistantModule } from "./assistant";
 import { studioModule } from "./studio";
 import { developmentModule } from "./development";
 import { goalsModule } from "./goals";
+import { sharesModule } from "./shares";
 import { competitionModule } from "./competition";
 import { messagingModule } from "./messaging";
 import { documentsModule } from "./documents";
@@ -101,6 +102,7 @@ import { playerCardModule } from "./player-card";
 import type { InjuryStatusView } from "@academorix/domain";
 import { settingsModule } from "./settings";
 import { levelTerminology, tenancyModule } from "./tenancy";
+import { assertPlanRoom, makeBlankAcademy, signupModule, type FixtureAcademySpec } from "./signup";
 import { buildWorld, rsvpKey, type World } from "./world";
 
 export interface FixtureClientOptions {
@@ -108,6 +110,13 @@ export interface FixtureClientOptions {
   latencyMs?: number;
   /** Fixed "now" for deterministic tests. */
   now?: Date;
+  /**
+   * Start from a self-served academy (a blank world: the academy, its branch, the owner)
+   * instead of the demo academy — what `createAcademy` handed `onAcademyCreated`.
+   */
+  academy?: FixtureAcademySpec;
+  /** Called when sign-up creates an academy, so the app can persist it and rebuild on it. */
+  onAcademyCreated?: (spec: FixtureAcademySpec) => void;
 }
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
@@ -123,7 +132,9 @@ const DAY = 86_400_000;
 export function createFixtureClient(
   options: FixtureClientOptions = {},
 ): AcademorixClient & { world: World } {
-  const world = buildWorld(options.now);
+  const world = options.academy
+    ? makeBlankAcademy(buildWorld(options.now), options.academy)
+    : buildWorld(options.now);
   const latency = options.latencyMs ?? 280;
   const now = () => (options.now ? options.now : new Date());
   let token: string | null = null;
@@ -868,14 +879,44 @@ export function createFixtureClient(
     grantGoalAward: development.grantGoalAward,
   });
 
+  // --- share links: public snapshots of a card / award / goal (demo tokens for the landing) ---
+  const shares = sharesModule({
+    world,
+    now,
+    currentUser,
+    run,
+    recordAudit,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    activeEnrollments,
+    cardSettings: playerCard.cardSettings,
+    client: () => client,
+  });
+
   // --- the Academorix Assistant: interest capture only (no engine yet) ---------------
   const assistant = assistantModule({ now, currentUser, run, idempotent });
 
+  // --- self-serve sign-up + the academy's Academorix plan ------------------------------
+  const signup = signupModule({
+    world,
+    currentUser,
+    run,
+    idempotent,
+    signInAs: (u) => {
+      token = `${TOKEN_PREFIX}${u.id}`;
+      return token;
+    },
+    onAcademyCreated: options.onAcademyCreated,
+  });
+
   const client: AcademorixClient & { world: World } = {
     world,
+    ...signup.methods,
     ...assistant.methods,
     ...development.methods,
     ...goalsFx.methods,
+    ...shares.methods,
     ...playerCard.methods,
     ...competition.methods,
     ...m2.methods,
@@ -2206,6 +2247,7 @@ export function createFixtureClient(
           });
           return existing;
         }
+        assertPlanRoom(world, "branches", world.branches.length);
         const org = world.scopes.find((x) => x.id === draft.organizationScopeId)!;
         let label = scopeLabel(draft.name);
         while (world.scopes.some((x) => x.path === `${org.path}.${label}`)) label += "_2";

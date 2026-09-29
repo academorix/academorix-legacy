@@ -195,7 +195,7 @@ export function personLinksModule(ctx: PersonLinksModuleContext) {
   let seq = 0;
   const newLinkId = () => `plk_${(++seq).toString(36).padStart(4, "0")}` as Id<"personLink">;
 
-  {
+  if (world.demo) {
     const ago = (d: number) => new Date(world.now.getTime() - d * DAY);
     const seed = (
       input: Omit<Parameters<typeof createLinkRequest>[0], "requesterTenantName">,

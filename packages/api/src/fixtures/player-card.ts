@@ -120,44 +120,45 @@ export function playerCardModule(deps: PlayerCardModuleDeps) {
   };
 
   // --- seed: one special card of each kind on the demo athletes ---------------------------
-  (function seed() {
-    const day = (d: number) => new Date(now().getTime() + d * 86_400_000).toISOString();
-    const coach = (world.users.find((x) => x.id === "usr_reem")?.id ?? "usr_reem") as Id<"user">;
-    const add = (
-      athleteId: string,
-      kind: SpecialCard["kind"],
-      title: string | null,
-      daysAgo: number,
-    ) => {
-      const a = world.athletes.find((x) => x.id === athleteId);
-      const e = a ? deps.activeEnrollments(a.id)[0] : undefined;
-      if (!a || !e) return;
-      const sportKey = world.teams.find((t) => t.id === e.teamId)?.sportKey ?? "generic";
-      specials.push({
-        id: `spc_${String(++seq).padStart(4, "0")}`,
-        kind,
-        athleteId: a.id,
-        sportKey,
-        title,
-        awardedOn: day(-daysAgo).slice(0, 10),
-        awardedBy: coach,
-        createdAt: day(-daysAgo),
-      });
-    };
-    // Demo spread so every tier is on show (the generated squads sit in Bronze/Silver): one
-    // Gold and one Elite U12 Girls player, rated against their age group.
-    const rate = (athleteId: string, values: Record<string, number>) => {
-      const e = deps.activeEnrollments(athleteId)[0];
-      if (e) Object.assign(e.attributes, values);
-    };
-    rate("ath_u12g_6", { pac: 78, sho: 80, pas: 81, dri: 76, def: 79, phy: 80 });
-    rate("ath_u12g_7", { pac: 88, sho: 90, pas: 86, dri: 85, def: 84, phy: 87 });
+  if (world.demo)
+    (function seed() {
+      const day = (d: number) => new Date(now().getTime() + d * 86_400_000).toISOString();
+      const coach = (world.users.find((x) => x.id === "usr_reem")?.id ?? "usr_reem") as Id<"user">;
+      const add = (
+        athleteId: string,
+        kind: SpecialCard["kind"],
+        title: string | null,
+        daysAgo: number,
+      ) => {
+        const a = world.athletes.find((x) => x.id === athleteId);
+        const e = a ? deps.activeEnrollments(a.id)[0] : undefined;
+        if (!a || !e) return;
+        const sportKey = world.teams.find((t) => t.id === e.teamId)?.sportKey ?? "generic";
+        specials.push({
+          id: `spc_${String(++seq).padStart(4, "0")}`,
+          kind,
+          athleteId: a.id,
+          sportKey,
+          title,
+          awardedOn: day(-daysAgo).slice(0, 10),
+          awardedBy: coach,
+          createdAt: day(-daysAgo),
+        });
+      };
+      // Demo spread so every tier is on show (the generated squads sit in Bronze/Silver): one
+      // Gold and one Elite U12 Girls player, rated against their age group.
+      const rate = (athleteId: string, values: Record<string, number>) => {
+        const e = deps.activeEnrollments(athleteId)[0];
+        if (e) Object.assign(e.attributes, values);
+      };
+      rate("ath_u12g_6", { pac: 78, sho: 80, pas: 81, dri: 76, def: 79, phy: 80 });
+      rate("ath_u12g_7", { pac: 88, sho: 90, pas: 86, dri: 85, def: 84, phy: 87 });
 
-    add("ath_adam", "player_of_match", "vs Al Riffa U10", 3);
-    add("ath_yousef", "most_improved", "Summer term", 20);
-    add("ath_zain", "tournament", "Gulf Age Group Cup", 12);
-    add("ath_zain", "graduate", "Class of 2026", 40);
-  })();
+      add("ath_adam", "player_of_match", "vs Al Riffa U10", 3);
+      add("ath_yousef", "most_improved", "Summer term", 20);
+      add("ath_zain", "tournament", "Gulf Age Group Cup", 12);
+      add("ath_zain", "graduate", "Class of 2026", 40);
+    })();
 
   const methods: PlayerCardMethods = {
     playerCardSettings: () => run(() => settingsView(currentUser())),

@@ -30,7 +30,25 @@ export const TenantRow = defineEntity({
       .defaultRaw("'[]'"),
     flags: p.json<Record<string, boolean>>().defaultRaw("'{}'"),
     status: p.text(),
+    /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
+    country: p.text().nullable(),
+    /** The language a self-served academy started in (en | ar). */
+    defaultLocale: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** The academy's Academorix plan. No row = provisioned by us: no plan limits. */
+export const TenantPlanRow = defineEntity({
+  name: "TenantPlanRow",
+  tableName: "tenant_plans",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    plan: p.text(),
+    source: p.text(),
+    startedAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
   },
 });
 

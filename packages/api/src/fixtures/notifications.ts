@@ -596,7 +596,7 @@ export function notificationModule(deps: NotificationModuleDeps) {
         n.readAt = new Date(new Date(n.createdAt).getTime() + 600_000).toISOString();
     });
   };
-  seed();
+  if (world.demo) seed();
 
   // --- reads helpers ----------------------------------------------------------------
   const mine = (u: User) => inbox.filter((n) => n.recipientUserId === u.id);

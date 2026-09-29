@@ -485,6 +485,50 @@ export const DevTenantRow = defineEntity({
   },
 });
 
+// --- share links ------------------------------------------------------------------------------------
+
+/**
+ * A public share link (tenant-owned half). `snapshot` is the only thing the public page ever
+ * reads; the token is never stored — `tokenHash` is its SHA-256 (the global `share_tokens`
+ * row resolves a token to this tenant).
+ */
+export const ShareRow = defineEntity({
+  name: "ShareRow",
+  tableName: "shares",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("shareLink"),
+    ...tenantColumns(),
+    tokenHash: p.text(),
+    kind: p.text(),
+    subjectId: p.text(),
+    athleteId: publicIdRef("athlete").nullable(),
+    locale: p.text(),
+    snapshot: p.json<Record<string, unknown>>(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    expiresAt: ts(),
+    revokedAt: ts().nullable(),
+    revokedBy: publicIdRef("user").nullable(),
+  },
+});
+
+/**
+ * Global by design: resolves a public `/s/<token>` to its tenant before any tenant is set.
+ * Holds no PII — the token's SHA-256, the share id, its tenant, expiry and revocation time.
+ */
+export const ShareTokenRow = defineEntity({
+  name: "ShareTokenRow",
+  tableName: "share_tokens",
+  properties: {
+    tokenHash: p.text().primary(),
+    shareId: publicIdRef("shareLink"),
+    tenantId: publicIdRef("tenant"),
+    expiresAt: ts(),
+    revokedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   DevTeamRow,
   DevAthleteRow,
@@ -509,6 +553,8 @@ export const ENTITIES = [
   GoalCheckInRow,
   GoalCheerRow,
   DevSettingsRow,
+  ShareRow,
+  ShareTokenRow,
 ];
 
 export type DevTeam = InferEntity<typeof DevTeamRow>;
@@ -528,3 +574,4 @@ export type AwardRec = InferEntity<typeof AwardRow>;
 export type GoalRec = InferEntity<typeof GoalRow>;
 export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
 export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;
+export type ShareRec = InferEntity<typeof ShareRow>;

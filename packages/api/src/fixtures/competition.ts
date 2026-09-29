@@ -638,224 +638,228 @@ export function competitionModule(deps: CompetitionModuleDeps) {
   }
 
   // --- seed -------------------------------------------------------------------------------------
-  (function seed() {
-    const t0 = now().getTime();
-    const season =
-      world.seasons.find((s) => s.status === "active")?.id ?? ("sea_current" as Id<"season">);
-    const matchEvents = (teamId: string) =>
-      world.events
-        .filter((e) => e.teamId === teamId && e.kind === "match")
-        .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
-    const past = (iso: string) => Date.parse(iso) < t0;
+  if (world.demo)
+    (function seed() {
+      const t0 = now().getTime();
+      const season =
+        world.seasons.find((s) => s.status === "active")?.id ?? ("sea_current" as Id<"season">);
+      const matchEvents = (teamId: string) =>
+        world.events
+          .filter((e) => e.teamId === teamId && e.kind === "match")
+          .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+      const past = (iso: string) => Date.parse(iso) < t0;
 
-    // 1. League — our U10 boys and five clubs, home and away.
-    const u10 = world.teams.find((t) => t.id === "tea_u10");
-    const u10Events = matchEvents("tea_u10");
-    if (u10 && u10Events.length >= 4) {
-      const clubs = [
-        "Al Wasl Juniors",
-        "Dubai Stars FC",
-        "Marina Sharks",
-        "Jumeirah Academy",
-        "Sharjah Eagles",
-      ];
-      const rounds = 10;
-      const dates = u10Events.slice(0, rounds).map((e) => e.startsAt);
-      const c = createCompetitionCore(
-        {
-          name: "Dubai Junior League U10",
-          format: "league",
+      // 1. League — our U10 boys and five clubs, home and away.
+      const u10 = world.teams.find((t) => t.id === "tea_u10");
+      const u10Events = matchEvents("tea_u10");
+      if (u10 && u10Events.length >= 4) {
+        const clubs = [
+          "Al Wasl Juniors",
+          "Dubai Stars FC",
+          "Marina Sharks",
+          "Jumeirah Academy",
+          "Sharjah Eagles",
+        ];
+        const rounds = 10;
+        const dates = u10Events.slice(0, rounds).map((e) => e.startsAt);
+        const c = createCompetitionCore(
+          {
+            name: "Dubai Junior League U10",
+            format: "league",
+            sportKey: "football",
+            seasonId: season,
+            ageGroup: "U10",
+            organiser: "Dubai Junior Football League",
+            startsOn: dates[0]!.slice(0, 10),
+            endsOn: null,
+            doubleRoundRobin: true,
+            galaEvents: [],
+            entries: [
+              { name: u10.name, teamId: u10.id },
+              ...clubs.map((n) => ({ name: n, teamId: null })),
+            ],
+            firstFixtureAt: dates[0]!,
+            intervalDays: 7,
+            durationMin: 90,
+            venue: "Downtown Sports Park · Pitch 1",
+          },
+          dates,
+        );
+        const r = rng("league-u10");
+        for (const f of fixtures.filter((x) => x.competitionId === c.id)) {
+          if (!past(f.endsAt)) continue;
+          const event = f.eventId ? world.events.find((e) => e.id === f.eventId) : null;
+          if (event?.status === "cancelled") {
+            f.status = "postponed";
+            continue;
+          }
+          const oursHome = entryOf(f.homeEntryId)?.teamId !== null;
+          let home: number;
+          let away: number;
+          const oursInvolved = !!(entryOf(f.homeEntryId)?.teamId || entryOf(f.awayEntryId)?.teamId);
+          if (event?.result && oursInvolved) {
+            home = oursHome ? event.result.ours : event.result.theirs;
+            away = oursHome ? event.result.theirs : event.result.ours;
+          } else {
+            home = Math.floor(r() * 5);
+            away = Math.floor(r() * 4);
+          }
+          const result: FixtureResult = { kind: "score", home, away, decider: null };
+          let scorers: { athleteId: Id<"athlete">; count: number }[] = [];
+          const ourGoals = oursHome ? home : entryOf(f.awayEntryId)?.teamId ? away : 0;
+          if (ourGoals > 0) {
+            const roster = deps.rosterIds("tea_u10");
+            const tally = new Map<string, number>();
+            for (let g = 0; g < ourGoals; g++) {
+              const pick =
+                g === 0 && r() < 0.5 ? "ath_adam" : roster[Math.floor(r() * roster.length)]!;
+              tally.set(pick, (tally.get(pick) ?? 0) + 1);
+            }
+            scorers = [...tally].map(([athleteId, count]) => ({
+              athleteId: athleteId as Id<"athlete">,
+              count,
+            }));
+          }
+          applyResult(null, f, { result, scorers });
+          f.resultEnteredBy = "usr_omar";
+        }
+      }
+
+      // 2. Cup — U12 girls, eight clubs, quarter-finals played.
+      const u12 = world.teams.find((t) => t.id === "tea_u12g");
+      const u12Events = matchEvents("tea_u12g");
+      const lastPast = [...u12Events].reverse().find((e) => past(e.endsAt));
+      if (u12 && lastPast) {
+        const clubs = [
+          "Jumeirah Academy Girls",
+          "Al Wasl Juniors Girls",
+          "Dubai Stars FC Girls",
+          "Marina Sharks Girls",
+          "Sharjah Eagles Girls",
+          "Emirates Youth Girls",
+          "Abu Dhabi Falcons Girls",
+        ];
+        // Seed order: two clubs above us, then us (seed 3), then the rest.
+        const c = createCompetitionCore({
+          name: "Elite Cup U12 Girls",
+          format: "cup",
           sportKey: "football",
           seasonId: season,
-          ageGroup: "U10",
-          organiser: "Dubai Junior Football League",
-          startsOn: dates[0]!.slice(0, 10),
-          endsOn: null,
-          doubleRoundRobin: true,
-          galaEvents: [],
-          entries: [
-            { name: u10.name, teamId: u10.id },
-            ...clubs.map((n) => ({ name: n, teamId: null })),
-          ],
-          firstFixtureAt: dates[0]!,
-          intervalDays: 7,
-          durationMin: 90,
-          venue: "Downtown Sports Park · Pitch 1",
-        },
-        dates,
-      );
-      const r = rng("league-u10");
-      for (const f of fixtures.filter((x) => x.competitionId === c.id)) {
-        if (!past(f.endsAt)) continue;
-        const event = f.eventId ? world.events.find((e) => e.id === f.eventId) : null;
-        if (event?.status === "cancelled") {
-          f.status = "postponed";
-          continue;
-        }
-        const oursHome = entryOf(f.homeEntryId)?.teamId !== null;
-        let home: number;
-        let away: number;
-        const oursInvolved = !!(entryOf(f.homeEntryId)?.teamId || entryOf(f.awayEntryId)?.teamId);
-        if (event?.result && oursInvolved) {
-          home = oursHome ? event.result.ours : event.result.theirs;
-          away = oursHome ? event.result.theirs : event.result.ours;
-        } else {
-          home = Math.floor(r() * 5);
-          away = Math.floor(r() * 4);
-        }
-        const result: FixtureResult = { kind: "score", home, away, decider: null };
-        let scorers: { athleteId: Id<"athlete">; count: number }[] = [];
-        const ourGoals = oursHome ? home : entryOf(f.awayEntryId)?.teamId ? away : 0;
-        if (ourGoals > 0) {
-          const roster = deps.rosterIds("tea_u10");
-          const tally = new Map<string, number>();
-          for (let g = 0; g < ourGoals; g++) {
-            const pick =
-              g === 0 && r() < 0.5 ? "ath_adam" : roster[Math.floor(r() * roster.length)]!;
-            tally.set(pick, (tally.get(pick) ?? 0) + 1);
-          }
-          scorers = [...tally].map(([athleteId, count]) => ({
-            athleteId: athleteId as Id<"athlete">,
-            count,
-          }));
-        }
-        applyResult(null, f, { result, scorers });
-        f.resultEnteredBy = "usr_omar";
-      }
-    }
-
-    // 2. Cup — U12 girls, eight clubs, quarter-finals played.
-    const u12 = world.teams.find((t) => t.id === "tea_u12g");
-    const u12Events = matchEvents("tea_u12g");
-    const lastPast = [...u12Events].reverse().find((e) => past(e.endsAt));
-    if (u12 && lastPast) {
-      const clubs = [
-        "Jumeirah Academy Girls",
-        "Al Wasl Juniors Girls",
-        "Dubai Stars FC Girls",
-        "Marina Sharks Girls",
-        "Sharjah Eagles Girls",
-        "Emirates Youth Girls",
-        "Abu Dhabi Falcons Girls",
-      ];
-      // Seed order: two clubs above us, then us (seed 3), then the rest.
-      const c = createCompetitionCore({
-        name: "Elite Cup U12 Girls",
-        format: "cup",
-        sportKey: "football",
-        seasonId: season,
-        ageGroup: "U12",
-        organiser: "Elite Sports Academy",
-        startsOn: lastPast.startsAt.slice(0, 10),
-        endsOn: null,
-        doubleRoundRobin: false,
-        galaEvents: [],
-        entries: [
-          { name: clubs[0]!, teamId: null },
-          { name: clubs[1]!, teamId: null },
-          { name: u12.name, teamId: u12.id },
-          ...clubs.slice(2).map((n) => ({ name: n, teamId: null })),
-        ],
-        firstFixtureAt: lastPast.startsAt,
-        intervalDays: 7,
-        durationMin: 90,
-        venue: "Downtown Sports Park · Pitch 2",
-      });
-      const r = rng("cup-u12");
-      for (const f of fixtures.filter(
-        (x) => x.competitionId === c.id && x.round === 1 && x.awayEntryId,
-      )) {
-        const oursHome = entryOf(f.homeEntryId)?.teamId != null;
-        const ours = oursHome || entryOf(f.awayEntryId)?.teamId != null;
-        let home = Math.floor(r() * 4);
-        let away = Math.floor(r() * 4);
-        let decider: { home: number; away: number } | null = null;
-        if (ours) {
-          // We won our quarter-final; the schedule shows it too.
-          const [w, l] = [2, 1];
-          home = oursHome ? w : l;
-          away = oursHome ? l : w;
-        } else if (home === away) decider = r() < 0.5 ? { home: 4, away: 3 } : { home: 2, away: 4 };
-        applyResult(null, f, { result: { kind: "score", home, away, decider }, scorers: [] });
-        f.resultEnteredBy = "usr_daniel";
-      }
-    }
-
-    // 3. Gala series — our swim squad and three clubs, every meet on the schedule.
-    const swim = world.teams.find((t) => t.id === "tea_swim");
-    const swimEvents = matchEvents("tea_swim");
-    if (swim && swimEvents.length) {
-      const clubs = ["Dubai Dolphins", "Marina Sharks Aquatics", "Hamilton Aquatics"];
-      const c = createCompetitionCore(
-        {
-          name: "Dubai Junior Gala Series",
-          format: "gala",
-          sportKey: "swimming",
-          seasonId: season,
-          ageGroup: "U16",
-          organiser: "Dubai Swimming Association",
-          startsOn: swimEvents[0]!.startsAt.slice(0, 10),
+          ageGroup: "U12",
+          organiser: "Elite Sports Academy",
+          startsOn: lastPast.startsAt.slice(0, 10),
           endsOn: null,
           doubleRoundRobin: false,
-          galaEvents: ["50_free", "50_back", "50_breast", "50_fly"],
+          galaEvents: [],
           entries: [
-            { name: swim.name, teamId: swim.id },
-            ...clubs.map((n) => ({ name: n, teamId: null })),
+            { name: clubs[0]!, teamId: null },
+            { name: clubs[1]!, teamId: null },
+            { name: u12.name, teamId: u12.id },
+            ...clubs.slice(2).map((n) => ({ name: n, teamId: null })),
           ],
-          firstFixtureAt: swimEvents[0]!.startsAt,
-          intervalDays: 14,
-          durationMin: 180,
-          venue: "Marina Aquatics Centre · 25m Pool",
-        },
-        swimEvents.map((e) => e.startsAt),
-      );
-      const es = entriesOf(c.id);
-      const ourEntry = es.find((e) => e.teamId)!;
-      const attrOf: Record<string, string> = {
-        "50_free": "free50",
-        "50_back": "back50",
-        "50_breast": "breast50",
-        "50_fly": "fly50",
-      };
-      for (const f of fixtures.filter((x) => x.competitionId === c.id)) {
-        if (!past(f.endsAt)) continue;
-        const r = rng(`gala:${f.id}`);
-        const swims: GalaSwim[] = [];
-        for (const ev of c.galaEvents) {
-          const roster = deps.rosterIds(swim.id);
-          const ourTimes: number[] = [];
-          for (const athleteId of roster) {
-            if (r() < 0.45) continue;
-            const en = deps.activeEnrollments(athleteId).find((e) => e.teamId === swim.id);
-            const card = en?.attributes[attrOf[ev]!];
-            if (typeof card !== "number") continue;
-            const a = world.athletes.find((x) => x.id === athleteId)!;
-            const t = Math.round(card * (1.005 + r() * 0.04) * 100) / 100;
-            ourTimes.push(t);
-            swims.push({
-              eventKey: ev,
-              entryId: ourEntry.id,
-              athleteId: a.id,
-              swimmerName: `${a.firstName} ${a.lastName}`,
-              timeS: t,
-            });
-          }
-          const base = ourTimes.length ? ourTimes.reduce((x, y) => x + y, 0) / ourTimes.length : 36;
-          for (const club of es.filter((e) => !e.teamId))
-            for (let k = 0; k < 2; k++)
+          firstFixtureAt: lastPast.startsAt,
+          intervalDays: 7,
+          durationMin: 90,
+          venue: "Downtown Sports Park · Pitch 2",
+        });
+        const r = rng("cup-u12");
+        for (const f of fixtures.filter(
+          (x) => x.competitionId === c.id && x.round === 1 && x.awayEntryId,
+        )) {
+          const oursHome = entryOf(f.homeEntryId)?.teamId != null;
+          const ours = oursHome || entryOf(f.awayEntryId)?.teamId != null;
+          let home = Math.floor(r() * 4);
+          let away = Math.floor(r() * 4);
+          let decider: { home: number; away: number } | null = null;
+          if (ours) {
+            // We won our quarter-final; the schedule shows it too.
+            const [w, l] = [2, 1];
+            home = oursHome ? w : l;
+            away = oursHome ? l : w;
+          } else if (home === away)
+            decider = r() < 0.5 ? { home: 4, away: 3 } : { home: 2, away: 4 };
+          applyResult(null, f, { result: { kind: "score", home, away, decider }, scorers: [] });
+          f.resultEnteredBy = "usr_daniel";
+        }
+      }
+
+      // 3. Gala series — our swim squad and three clubs, every meet on the schedule.
+      const swim = world.teams.find((t) => t.id === "tea_swim");
+      const swimEvents = matchEvents("tea_swim");
+      if (swim && swimEvents.length) {
+        const clubs = ["Dubai Dolphins", "Marina Sharks Aquatics", "Hamilton Aquatics"];
+        const c = createCompetitionCore(
+          {
+            name: "Dubai Junior Gala Series",
+            format: "gala",
+            sportKey: "swimming",
+            seasonId: season,
+            ageGroup: "U16",
+            organiser: "Dubai Swimming Association",
+            startsOn: swimEvents[0]!.startsAt.slice(0, 10),
+            endsOn: null,
+            doubleRoundRobin: false,
+            galaEvents: ["50_free", "50_back", "50_breast", "50_fly"],
+            entries: [
+              { name: swim.name, teamId: swim.id },
+              ...clubs.map((n) => ({ name: n, teamId: null })),
+            ],
+            firstFixtureAt: swimEvents[0]!.startsAt,
+            intervalDays: 14,
+            durationMin: 180,
+            venue: "Marina Aquatics Centre · 25m Pool",
+          },
+          swimEvents.map((e) => e.startsAt),
+        );
+        const es = entriesOf(c.id);
+        const ourEntry = es.find((e) => e.teamId)!;
+        const attrOf: Record<string, string> = {
+          "50_free": "free50",
+          "50_back": "back50",
+          "50_breast": "breast50",
+          "50_fly": "fly50",
+        };
+        for (const f of fixtures.filter((x) => x.competitionId === c.id)) {
+          if (!past(f.endsAt)) continue;
+          const r = rng(`gala:${f.id}`);
+          const swims: GalaSwim[] = [];
+          for (const ev of c.galaEvents) {
+            const roster = deps.rosterIds(swim.id);
+            const ourTimes: number[] = [];
+            for (const athleteId of roster) {
+              if (r() < 0.45) continue;
+              const en = deps.activeEnrollments(athleteId).find((e) => e.teamId === swim.id);
+              const card = en?.attributes[attrOf[ev]!];
+              if (typeof card !== "number") continue;
+              const a = world.athletes.find((x) => x.id === athleteId)!;
+              const t = Math.round(card * (1.005 + r() * 0.04) * 100) / 100;
+              ourTimes.push(t);
               swims.push({
                 eventKey: ev,
-                entryId: club.id,
-                athleteId: null,
-                swimmerName: `${club.name.split(" ")[0]} swimmer ${k + 1}`,
-                timeS: r() < 0.04 ? null : Math.round(base * (0.95 + r() * 0.12) * 100) / 100,
+                entryId: ourEntry.id,
+                athleteId: a.id,
+                swimmerName: `${a.firstName} ${a.lastName}`,
+                timeS: t,
               });
+            }
+            const base = ourTimes.length
+              ? ourTimes.reduce((x, y) => x + y, 0) / ourTimes.length
+              : 36;
+            for (const club of es.filter((e) => !e.teamId))
+              for (let k = 0; k < 2; k++)
+                swims.push({
+                  eventKey: ev,
+                  entryId: club.id,
+                  athleteId: null,
+                  swimmerName: `${club.name.split(" ")[0]} swimmer ${k + 1}`,
+                  timeS: r() < 0.04 ? null : Math.round(base * (0.95 + r() * 0.12) * 100) / 100,
+                });
+          }
+          applyResult(null, f, { swims });
+          f.resultEnteredBy = "usr_lina";
         }
-        applyResult(null, f, { swims });
-        f.resultEnteredBy = "usr_lina";
       }
-    }
-  })();
+    })();
 
   // --- the API ----------------------------------------------------------------------------------
   const methods: CompetitionMethods = {

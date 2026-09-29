@@ -383,7 +383,7 @@ export function studioModule(ctx: StudioModuleContext) {
     return out;
   };
 
-  seed();
+  if (world.demo) seed();
 
   const methods: StudioMethods = {
     studioTeams: () =>

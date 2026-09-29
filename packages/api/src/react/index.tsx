@@ -418,6 +418,9 @@ export * from "./person-links";
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
 export * from "./goals";
+
+// --- share links (public, expiring snapshots of a card / award / goal) ------------------
+export * from "./shares";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";
@@ -430,3 +433,4 @@ export * from "./trials";
 export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
+export * from "./signup";

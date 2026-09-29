@@ -437,78 +437,80 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
   }
 
   // Seed: Adam (connected) + the first U12 Girls footballer (needs_reconnect).
-  (function seed() {
-    const t0 = Math.floor(now().getTime() / 60_000) * 60_000;
-    const guardianOf = (athleteId: string) =>
-      (
-        world.guardians.find((g) => g.athleteId === athleteId && g.isPrimary) ??
-        world.guardians.find((g) => g.athleteId === athleteId)
-      )?.userId;
-    const adam = world.athletes.find((a) => a.id === "ath_adam" && footballEnrollment(a.id));
-    const girl = world.enrollments
-      .filter((e) => e.teamId === "tea_u12g" && e.endedOn === null)
-      .map((e) => e.athleteId)
-      .sort()[0];
-    const seeds: { id: string; status: ConnectionStatus; stop: number }[] = [];
-    if (adam) seeds.push({ id: adam.id, status: "connected", stop: t0 });
-    if (girl) seeds.push({ id: girl, status: "needs_reconnect", stop: t0 - 9 * DAY });
-    for (const s of seeds) {
-      const by = (guardianOf(s.id) ?? "usr_reem") as Id<"user">;
-      const c = connect(
-        s.id,
-        by,
-        t0 - 44 * DAY,
-        s.status,
-        s.status === "needs_reconnect"
-          ? "Footbar rejected the saved access (it was revoked or expired). Reconnect to resume syncing."
-          : null,
-      );
-      backfill(c, t0 - 43 * DAY, s.stop, profileFor(s.id));
-      suggest(s.id);
-    }
-    // A historic, rejected suggestion for the queue's history.
-    if (adam) {
-      const en = footballEnrollment(adam.id)!;
-      const from = typeof en.attributes.sho === "number" ? en.attributes.sho : 60;
-      suggestions.push({
-        id: `sug_${short(adam.id)}_sho_old` as Id<"suggestion">,
-        athleteId: adam.id,
-        enrollmentId: en.id,
-        provider: "footbar",
-        attribute: "sho",
-        from,
-        to: Math.min(99, from + 4),
-        evidence: [
-          {
-            metric: "max_shot_speed",
-            value: 15.8,
-            sessions: 3,
-            basis: "Hardest shots average 15.8 m/s (56.9 km/h)",
-          },
-        ],
-        status: "rejected",
-        createdAt: new Date(t0 - 20 * DAY).toISOString(),
-        decidedBy: (world.staff.find((x) => x.id === "stf_omar")?.id ?? null) as Id<"staff"> | null,
-        decidedAt: new Date(t0 - 19 * DAY).toISOString(),
-        note: "Mostly penalties in that week — wait for match data.",
-      });
-      // One match timeline already fetched.
-      const lastMatch = [...sessions]
-        .reverse()
-        .find((x) => x.athleteId === adam.id && x.activity === "match");
-      if (lastMatch)
-        epts.set(lastMatch.id, {
-          requestId: "ept_0001" as Id<"eptsRequest">,
-          sessionId: lastMatch.id,
-          requestedBy: world.staff.find((x) => x.id === "stf_omar")?.displayName ?? "Coach",
-          requestedAt: new Date(Date.parse(lastMatch.endsAt) + DAY).toISOString(),
-          status: "ready",
-          readyAt: 0,
-          retryAfterS: 0,
-          polls: 1,
+  if (world.demo)
+    (function seed() {
+      const t0 = Math.floor(now().getTime() / 60_000) * 60_000;
+      const guardianOf = (athleteId: string) =>
+        (
+          world.guardians.find((g) => g.athleteId === athleteId && g.isPrimary) ??
+          world.guardians.find((g) => g.athleteId === athleteId)
+        )?.userId;
+      const adam = world.athletes.find((a) => a.id === "ath_adam" && footballEnrollment(a.id));
+      const girl = world.enrollments
+        .filter((e) => e.teamId === "tea_u12g" && e.endedOn === null)
+        .map((e) => e.athleteId)
+        .sort()[0];
+      const seeds: { id: string; status: ConnectionStatus; stop: number }[] = [];
+      if (adam) seeds.push({ id: adam.id, status: "connected", stop: t0 });
+      if (girl) seeds.push({ id: girl, status: "needs_reconnect", stop: t0 - 9 * DAY });
+      for (const s of seeds) {
+        const by = (guardianOf(s.id) ?? "usr_reem") as Id<"user">;
+        const c = connect(
+          s.id,
+          by,
+          t0 - 44 * DAY,
+          s.status,
+          s.status === "needs_reconnect"
+            ? "Footbar rejected the saved access (it was revoked or expired). Reconnect to resume syncing."
+            : null,
+        );
+        backfill(c, t0 - 43 * DAY, s.stop, profileFor(s.id));
+        suggest(s.id);
+      }
+      // A historic, rejected suggestion for the queue's history.
+      if (adam) {
+        const en = footballEnrollment(adam.id)!;
+        const from = typeof en.attributes.sho === "number" ? en.attributes.sho : 60;
+        suggestions.push({
+          id: `sug_${short(adam.id)}_sho_old` as Id<"suggestion">,
+          athleteId: adam.id,
+          enrollmentId: en.id,
+          provider: "footbar",
+          attribute: "sho",
+          from,
+          to: Math.min(99, from + 4),
+          evidence: [
+            {
+              metric: "max_shot_speed",
+              value: 15.8,
+              sessions: 3,
+              basis: "Hardest shots average 15.8 m/s (56.9 km/h)",
+            },
+          ],
+          status: "rejected",
+          createdAt: new Date(t0 - 20 * DAY).toISOString(),
+          decidedBy: (world.staff.find((x) => x.id === "stf_omar")?.id ??
+            null) as Id<"staff"> | null,
+          decidedAt: new Date(t0 - 19 * DAY).toISOString(),
+          note: "Mostly penalties in that week — wait for match data.",
         });
-    }
-  })();
+        // One match timeline already fetched.
+        const lastMatch = [...sessions]
+          .reverse()
+          .find((x) => x.athleteId === adam.id && x.activity === "match");
+        if (lastMatch)
+          epts.set(lastMatch.id, {
+            requestId: "ept_0001" as Id<"eptsRequest">,
+            sessionId: lastMatch.id,
+            requestedBy: world.staff.find((x) => x.id === "stf_omar")?.displayName ?? "Coach",
+            requestedAt: new Date(Date.parse(lastMatch.endsAt) + DAY).toISOString(),
+            status: "ready",
+            readyAt: 0,
+            retryAfterS: 0,
+            polls: 1,
+          });
+      }
+    })();
 
   // --- views -----------------------------------------------------------------------
   const matchLabel = (s: WearableSession) => {

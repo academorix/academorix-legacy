@@ -4,22 +4,27 @@ Accounts, academies (tenants), business entities, each academy's scope levels an
 tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 `previewScopeLevelChange`, `scopeLabelFromName`); this service maps them onto rows.
 
-| Endpoint                  | Method | Path                                       | Auth     | Notes                                                       |
-| ------------------------- | ------ | ------------------------------------------ | -------- | ----------------------------------------------------------- |
-| `context`                 | GET    | `/tenancy/context`                         | yes      | `TenancySnapshot` for `TenantProvider`                      |
-| `saveScopeNode`           | POST   | `/tenancy/scopes`                          | yes      | create / rename / move; `structure.edit`; `Idempotency-Key` |
-| `setScopeLevels`          | POST   | `/tenancy/scope-levels`                    | yes      | `dryRun` preview or commit; `Idempotency-Key`               |
-| `account`                 | GET    | `/account`                                 | yes      | `settings.tenant.view`                                      |
-| `accountAcademies`        | GET    | `/account/academies`                       | yes      |                                                             |
-| `businessEntities`        | GET    | `/account/entities`                        | yes      |                                                             |
-| `createBusinessEntity`    | POST   | `/account/entities`                        | yes      | `settings.tenant.edit`; `Idempotency-Key`                   |
-| `updateBusinessEntity`    | PATCH  | `/account/entities/:id`                    | yes      | `Idempotency-Key`                                           |
-| `setBusinessEntityStatus` | PUT    | `/account/entities/:id/status`             | yes      | idempotent transition                                       |
-| `resolveScope`            | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`        |
-| `tenantSummaries`         | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                             |
-| `provisionTenant`         | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                       |
-| `reconcileProvisioning`   | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                            |
-| `seed`                    | POST   | `/dev/seed`                                | none     | **local only** (not_found elsewhere)                        |
+| Endpoint                    | Method | Path                                       | Auth     | Notes                                                                                                |
+| --------------------------- | ------ | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------- |
+| `context`                   | GET    | `/tenancy/context`                         | yes      | `TenancySnapshot` for `TenantProvider`                                                               |
+| `saveScopeNode`             | POST   | `/tenancy/scopes`                          | yes      | create / rename / move; `structure.edit`; `Idempotency-Key`                                          |
+| `setScopeLevels`            | POST   | `/tenancy/scope-levels`                    | yes      | `dryRun` preview or commit; `Idempotency-Key`                                                        |
+| `account`                   | GET    | `/account`                                 | yes      | `settings.tenant.view`                                                                               |
+| `accountAcademies`          | GET    | `/account/academies`                       | yes      |                                                                                                      |
+| `businessEntities`          | GET    | `/account/entities`                        | yes      |                                                                                                      |
+| `createBusinessEntity`      | POST   | `/account/entities`                        | yes      | `settings.tenant.edit`; `Idempotency-Key`                                                            |
+| `updateBusinessEntity`      | PATCH  | `/account/entities/:id`                    | yes      | `Idempotency-Key`                                                                                    |
+| `setBusinessEntityStatus`   | PUT    | `/account/entities/:id/status`             | yes      | idempotent transition                                                                                |
+| `resolveScope`              | POST   | `/internal/tenancy/resolve-scope`          | internal | node path for services that denormalise `scope_path`                                                 |
+| `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
+| `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
+| `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
+| `seed`                      | POST   | `/dev/seed`                                | none     | **local only** (not_found elsewhere)                                                                 |
+| `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
+| `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → Free academy (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
+| `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, limits and branch usage                                                          |
+| `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id (people / iam enforce the limits)                                               |
+| `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | billing (later) and tests                                                                            |
 
 **Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
 it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
@@ -29,3 +34,16 @@ reconcile cron activates nodes stuck for more than 2 minutes.
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
 
 Events: `scope-changed` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
+
+**Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
+academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
+→ branch → team), one "Main branch", the `tenant_plans` row (`free`, `self_serve`), the founder's
+membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
+the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
+audit events. Steps 2+ run with AuthData the server builds for the new tenant.
+
+**Plans** (`plans.ts`, `tenant_plans`, RLS ENABLE + FORCE): one row per academy; no row = an academy
+we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS` and are enforced
+where things are created: branches here (`saveScopeNode`, `setScopeLevels`), athletes in people
+(`placeChild`, import, reactivate), staff logins in iam (`createGrant` of a staff role). A refusal
+is `failed_precondition` with field error `plan_limit` (`lib/plan-limits.ts`).

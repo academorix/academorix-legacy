@@ -85,6 +85,8 @@ export const ID_PREFIX = {
   goalCheckIn: "gck",
   /** Development: a guardian's cheer (short encouragement) on a goal. */
   goalCheer: "gch",
+  /** Development: a public share link to a snapshot (the token itself is never an id). */
+  shareLink: "shl",
   /** Competition: a league, cup, gala or tournament. */
   competition: "cmp",
   /** Competition: a team / club entered in a competition (ours or external). */

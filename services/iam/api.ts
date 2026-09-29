@@ -31,6 +31,7 @@ import {
   type Resolved,
 } from "./grants";
 import { publishGrant } from "./events";
+import { assertStaffLoginRoom } from "./founder";
 import { getOrm } from "./orm";
 
 interface ListGrantsRequest {
@@ -150,6 +151,8 @@ export const createGrant = api(
               throw APIError.permissionDenied(`you can't give ${p}`);
           const orm = await getOrm();
           const g = await withTenant(orm, a, async (em) => {
+            // The academy's plan caps who can sign in to the console (Free: 1 staff login).
+            await assertStaffLoginRoom(em, draft.role, req.subjectUserId);
             const row = em.create(GrantRow, {
               id: draft.id,
               tenantId: a.tenantID as never,

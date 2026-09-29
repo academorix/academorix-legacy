@@ -27,3 +27,5 @@ export * from "./documents";
 export * from "./medical";
 export * from "./player-card";
 export * from "./console-pages";
+export * from "./signup";
+export * from "./shares";

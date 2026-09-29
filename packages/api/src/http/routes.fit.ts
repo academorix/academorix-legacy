@@ -180,6 +180,9 @@ export const ROUTE_FITS = {
   goalSettings: fits<Fits<Out<"goalSettings">, Wire<"development", "goalSettings">>>(true),
   saveGoalSettings:
     fits<Fits<Out<"saveGoalSettings">, Wire<"development", "saveGoalSettings">>>(true),
+  createShareLink: fits<Fits<Out<"createShareLink">, Wire<"development", "createShareLink">>>(true),
+  revokeShareLink: fits<Fits<Out<"revokeShareLink">, Wire<"development", "revokeShareLink">>>(true),
+  publicShare: fits<Fits<Out<"publicShare">, Wire<"development", "publicShare">["snapshot"]>>(true),
 } as const;
 
 /*
@@ -296,4 +299,8 @@ export const ROUTE_SERVES = {
   goalSettings: fits<Serves<Wire<"development", "goalSettings">, Out<"goalSettings">>>(true),
   saveGoalSettings:
     fits<Serves<Wire<"development", "saveGoalSettings">, Out<"saveGoalSettings">>>(true),
+  createShareLink:
+    fits<Serves<Wire<"development", "createShareLink">, Out<"createShareLink">>>(true),
+  publicShare:
+    fits<Serves<Wire<"development", "publicShare">["snapshot"], Out<"publicShare">>>(true),
 } as const;

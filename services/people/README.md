@@ -27,6 +27,9 @@ Athletes (`/people/athletes…`): `GET /people/athletes` (adminAthletePage), `GE
 (adminAthlete), `GET /:id/profile` (mobile athlete: staff, guardian, coach, self), `GET /:id/timeline`,
 `POST /people/athletes` (createAthlete), `PATCH /:id`, `PUT /:id/status`, `POST /people/athletes/bulk`,
 `POST /people/athletes/import` (dry run or commit), `POST /people/archive/athletes`.
+**Plan limit**: creating, importing (all or nothing) or reactivating an athlete checks the
+academy's plan (`tenancy.planLimits`; Free stops at 5 non-archived athletes; paid plans bill
+extra athletes and never block) under a per-tenant advisory lock — `plan-limits.ts`.
 Guardians: `PUT /people/athletes/:athleteId/guardians`, `DELETE …/guardians/:userId`,
 `PUT …/consents`, `PUT …/preferences`. Documents: `POST /people/athletes/:athleteId/documents`,
 `PATCH /people/documents/:documentId`, `PUT …/verify`, `PUT …/reject`.

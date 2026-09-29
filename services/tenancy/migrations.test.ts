@@ -14,6 +14,7 @@ describe("tenancy migrations", () => {
       "structure_teams",
       "structure_staff",
       "scope_settings",
+      "tenant_plans",
     ])
       expect(s.get(t)).toMatchObject({
         enabled: true,

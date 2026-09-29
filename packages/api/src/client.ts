@@ -109,9 +109,11 @@ import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
 import type { MedicalApi } from "./medical";
 import type { PlayerCardApi } from "./player-card";
+import type { SharesApi } from "./shares";
 import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
+import type { SignupApi } from "./signup";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -285,8 +287,10 @@ export interface AcademorixClient
     DocumentsApi,
     MedicalApi,
     PlayerCardApi,
+    SharesApi,
     ConsolePagesApi,
-    AssistantApi {
+    AssistantApi,
+    SignupApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

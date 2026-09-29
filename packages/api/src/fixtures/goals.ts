@@ -475,344 +475,348 @@ export function goalsModule(deps: GoalsModuleDeps) {
   };
 
   // --- seed: the demo world's goals (6–10 athletes, every type and state) ---------------------
-  (function seed() {
-    const coachOf = (teamId: string): Id<"user"> => {
-      const a = world.assignments.find((x) => x.teamId === teamId && x.endedOn === null);
-      const s = a ? world.staff.find((x) => x.id === a.staffId) : null;
-      return (s?.userId ?? "usr_reem") as Id<"user">;
-    };
-    const guardianOf = (athleteId: string) =>
-      (world.guardians.find((x) => x.athleteId === athleteId)?.userId ?? "usr_sara") as Id<"user">;
-    const selfUser = (athleteId: string) =>
-      ([...world.athleteLogins.entries()].find(([, a]) => a === athleteId)?.[0] ??
-        null) as Id<"user"> | null;
-    const add = (
-      athleteId: string,
-      g: {
-        type: GoalType;
-        title: string;
-        description?: string;
-        status: GoalStatus;
-        target?: Partial<GoalTarget>;
-        started: number;
-        due: number;
-        by?: "coach" | "athlete" | "guardian";
-        reason?: string;
-        achieved?: number;
-      },
-    ): GoalRec | null => {
-      const en = deps.activeEnrollments(athleteId)[0];
-      if (!en) return null;
-      const coach = coachOf(en.teamId);
-      const role: GoalRole = g.by ?? "coach";
-      const createdBy =
-        role === "coach"
-          ? coach
-          : role === "guardian"
-            ? guardianOf(athleteId)
-            : (selfUser(athleteId) ?? coach);
-      const rec: GoalRec = {
-        id: nextId("gol") as Id<"goal">,
-        athleteId: athleteId as Id<"athlete">,
-        teamId: en.teamId,
-        sport: en.sportKey,
-        type: g.type,
-        title: g.title,
-        description: g.description ?? null,
-        status: g.status,
-        source: role === "coach" ? "coach" : role,
-        target: normalizeTarget(g.type, { ...EMPTY_TARGET, ...g.target }),
-        createdBy,
-        role,
-        approvedBy:
-          role === "coach" || g.status === "proposed" || g.status === "declined" ? null : coach,
-        startedOn: dayIso(g.started),
-        dueDate: dayIso(g.due),
-        createdAt: atIso(g.started - (role === "coach" ? 0 : 2)),
-        achievedAt: g.achieved !== undefined ? atIso(g.achieved) : null,
-        reason: g.reason ?? null,
-        milestoneDone: g.type === "milestone" && g.status === "achieved",
-        events: [],
+  if (world.demo)
+    (function seed() {
+      const coachOf = (teamId: string): Id<"user"> => {
+        const a = world.assignments.find((x) => x.teamId === teamId && x.endedOn === null);
+        const s = a ? world.staff.find((x) => x.id === a.staffId) : null;
+        return (s?.userId ?? "usr_reem") as Id<"user">;
       };
-      rec.events.push({
-        at: rec.createdAt,
-        kind: role === "coach" ? "created" : "proposed",
-        by: createdBy,
-        note: null,
-      });
-      if (rec.approvedBy)
-        rec.events.push({ at: atIso(g.started), kind: "approved", by: coach, note: null });
-      if (g.status === "declined")
+      const guardianOf = (athleteId: string) =>
+        (world.guardians.find((x) => x.athleteId === athleteId)?.userId ??
+          "usr_sara") as Id<"user">;
+      const selfUser = (athleteId: string) =>
+        ([...world.athleteLogins.entries()].find(([, a]) => a === athleteId)?.[0] ??
+          null) as Id<"user"> | null;
+      const add = (
+        athleteId: string,
+        g: {
+          type: GoalType;
+          title: string;
+          description?: string;
+          status: GoalStatus;
+          target?: Partial<GoalTarget>;
+          started: number;
+          due: number;
+          by?: "coach" | "athlete" | "guardian";
+          reason?: string;
+          achieved?: number;
+        },
+      ): GoalRec | null => {
+        const en = deps.activeEnrollments(athleteId)[0];
+        if (!en) return null;
+        const coach = coachOf(en.teamId);
+        const role: GoalRole = g.by ?? "coach";
+        const createdBy =
+          role === "coach"
+            ? coach
+            : role === "guardian"
+              ? guardianOf(athleteId)
+              : (selfUser(athleteId) ?? coach);
+        const rec: GoalRec = {
+          id: nextId("gol") as Id<"goal">,
+          athleteId: athleteId as Id<"athlete">,
+          teamId: en.teamId,
+          sport: en.sportKey,
+          type: g.type,
+          title: g.title,
+          description: g.description ?? null,
+          status: g.status,
+          source: role === "coach" ? "coach" : role,
+          target: normalizeTarget(g.type, { ...EMPTY_TARGET, ...g.target }),
+          createdBy,
+          role,
+          approvedBy:
+            role === "coach" || g.status === "proposed" || g.status === "declined" ? null : coach,
+          startedOn: dayIso(g.started),
+          dueDate: dayIso(g.due),
+          createdAt: atIso(g.started - (role === "coach" ? 0 : 2)),
+          achievedAt: g.achieved !== undefined ? atIso(g.achieved) : null,
+          reason: g.reason ?? null,
+          milestoneDone: g.type === "milestone" && g.status === "achieved",
+          events: [],
+        };
         rec.events.push({
-          at: atIso(g.started + 1),
-          kind: "declined",
-          by: coach,
-          note: rec.reason,
-        });
-      if (g.status === "dropped")
-        rec.events.push({ at: atIso(g.due - 3), kind: "dropped", by: coach, note: rec.reason });
-      if (g.status === "missed")
-        rec.events.push({ at: atIso(g.due + 1), kind: "missed", by: SYSTEM, note: null });
-      if (g.status === "achieved" && rec.achievedAt) {
-        rec.events.push({
-          at: rec.achievedAt,
-          kind: "achieved",
-          by: g.type === "milestone" ? coach : SYSTEM,
+          at: rec.createdAt,
+          kind: role === "coach" ? "created" : "proposed",
+          by: createdBy,
           note: null,
         });
-        deps.grantGoalAward({
-          athleteId: rec.athleteId,
-          teamId: rec.teamId,
-          reason: rec.title,
-          by: coach,
-          at: rec.achievedAt,
+        if (rec.approvedBy)
+          rec.events.push({ at: atIso(g.started), kind: "approved", by: coach, note: null });
+        if (g.status === "declined")
+          rec.events.push({
+            at: atIso(g.started + 1),
+            kind: "declined",
+            by: coach,
+            note: rec.reason,
+          });
+        if (g.status === "dropped")
+          rec.events.push({ at: atIso(g.due - 3), kind: "dropped", by: coach, note: rec.reason });
+        if (g.status === "missed")
+          rec.events.push({ at: atIso(g.due + 1), kind: "missed", by: SYSTEM, note: null });
+        if (g.status === "achieved" && rec.achievedAt) {
+          rec.events.push({
+            at: rec.achievedAt,
+            kind: "achieved",
+            by: g.type === "milestone" ? coach : SYSTEM,
+            note: null,
+          });
+          deps.grantGoalAward({
+            athleteId: rec.athleteId,
+            teamId: rec.teamId,
+            reason: rec.title,
+            by: coach,
+            at: rec.achievedAt,
+          });
+        }
+        goals.push(rec);
+        return rec;
+      };
+      const firstResult = (athleteId: string, key: string, fallback: number) =>
+        deps.resultsOf(athleteId, key)[0]?.value ?? fallback;
+      const latestResult = (athleteId: string, key: string, fallback: number) =>
+        deps.resultsOf(athleteId, key).at(-1)?.value ?? fallback;
+      const round2 = (n: number) => Math.round(n * 100) / 100;
+      const level = (athleteId: string, attr: string, fallback: number) => {
+        const v = deps.activeEnrollments(athleteId)[0]?.attributes[attr];
+        return typeof v === "number" ? v : fallback;
+      };
+      const checkIn = (
+        goal: GoalRec | null,
+        days: number[],
+        note: (i: number) => string | null,
+        value: number | null = null,
+      ) => {
+        if (!goal) return;
+        days.forEach((d, i) =>
+          checkIns.push({
+            id: nextId("gck") as Id<"goalCheckIn">,
+            goalId: goal.id,
+            date: dayIso(d),
+            value,
+            note: note(i),
+            by:
+              goal.role === "coach" && !selfUser(goal.athleteId)
+                ? goal.createdBy
+                : (selfUser(goal.athleteId) ?? goal.createdBy),
+            byRole: selfUser(goal.athleteId) ? "athlete" : "coach",
+            createdAt: atIso(d),
+          }),
+        );
+      };
+      const cheer = (goal: GoalRec | null, message: string, d: number) => {
+        if (!goal) return;
+        cheers.push({
+          id: nextId("gch") as Id<"goalCheer">,
+          goalId: goal.id,
+          message,
+          by: guardianOf(goal.athleteId),
+          createdAt: atIso(d),
+        });
+      };
+
+      // Adam (9, U10 football — numbers hidden for his family): skill, weekly drills, a proposal.
+      const pas = level("ath_adam", "pas", 60);
+      const adamPassing = add("ath_adam", {
+        type: "skill",
+        title: "Sharper passing",
+        description: "Play the ball first time with both feet in the rondo.",
+        status: "active",
+        target: { attribute: "pas", baseline: pas - 6, target: pas + 4 },
+        started: -40,
+        due: 50,
+      });
+      cheer(adamPassing, "So proud of how you're passing, habibi!", -3);
+      const drills = add("ath_adam", {
+        type: "commitment",
+        title: "Home ball-mastery drills",
+        description: "15 minutes of toe taps and sole rolls, three times a week.",
+        status: "active",
+        target: { commitment: "checkins", target: 3 },
+        started: -21,
+        due: 35,
+      });
+      checkIn(drills, [-20, -18, -16, -13, -11, -8, -6, -3, -1], (i) =>
+        i % 3 === 0 ? "Did it in the garden" : null,
+      );
+      cheer(drills, "Nine sessions already — keep going!", -1);
+      add("ath_adam", {
+        type: "milestone",
+        title: "Juggle the ball 20 times",
+        status: "proposed",
+        by: "guardian",
+        started: -2,
+        due: 60,
+      });
+
+      // Zain (15, swim squad captain, the athlete demo login): all four kinds.
+      const free = latestResult("ath_zain", "swim_50_free", 29.4);
+      const zainFree = add("ath_zain", {
+        type: "performance",
+        title: "50m freestyle under target",
+        description: "Tighter turns and a stronger underwater phase.",
+        status: "active",
+        target: {
+          metricKey: "swim_50_free",
+          baseline: round2(firstResult("ath_zain", "swim_50_free", free + 0.8)),
+          target: round2(Math.min(free, firstResult("ath_zain", "swim_50_free", free + 0.8)) - 0.9),
+        },
+        started: -50,
+        due: 40,
+      });
+      checkIn(zainFree, [-9], () => "Turns felt faster at Tuesday's session");
+      add("ath_zain", {
+        type: "commitment",
+        title: "90% attendance this term",
+        status: "active",
+        target: { commitment: "attendance", target: 90 },
+        started: -30,
+        due: 60,
+      });
+      add("ath_zain", {
+        type: "milestone",
+        title: "Swim at the Dubai Junior Gala",
+        status: "achieved",
+        started: -60,
+        due: 10,
+        achieved: -5,
+      });
+      add("ath_zain", {
+        type: "performance",
+        title: "100m freestyle personal best",
+        status: "proposed",
+        by: "athlete",
+        target: {
+          metricKey: "swim_100_free",
+          baseline: round2(latestResult("ath_zain", "swim_100_free", 66.5)),
+          target: round2(latestResult("ath_zain", "swim_100_free", 66.5) - 1.5),
+        },
+        started: -1,
+        due: 70,
+      });
+
+      // Layla (13, swim): behind on backstroke; a missed commitment last term.
+      const back = latestResult("ath_layla", "swim_50_back", 41.2);
+      add("ath_layla", {
+        type: "performance",
+        title: "Faster 50m backstroke",
+        status: "active",
+        target: {
+          metricKey: "swim_50_back",
+          baseline: round2(firstResult("ath_layla", "swim_50_back", back + 0.2)),
+          target: round2(
+            Math.min(back, firstResult("ath_layla", "swim_50_back", back + 0.2)) - 3.5,
+          ),
+        },
+        started: -60,
+        due: 20,
+      });
+      add("ath_layla", {
+        type: "commitment",
+        title: "Stretching routine",
+        status: "missed",
+        target: { commitment: "checkins", target: 4 },
+        started: -120,
+        due: -70,
+      });
+
+      // Yousef (11, tennis): due soon, and a declined proposal from his dad.
+      const serve = level("ath_yousef", "serve", 55);
+      add("ath_yousef", {
+        type: "skill",
+        title: "Consistent first serve",
+        status: "active",
+        target: { attribute: "serve", baseline: serve - 5, target: serve + 3 },
+        started: -45,
+        due: 5,
+      });
+      add("ath_yousef", {
+        type: "milestone",
+        title: "Win a tie-break in a match",
+        status: "declined",
+        by: "guardian",
+        reason: "Let's pick one he controls — we'll set a serve goal first.",
+        started: -30,
+        due: 40,
+      });
+
+      // Three more from the U10 and U12 squads.
+      const others = world.enrollments
+        .filter((e) => e.endedOn === null && (e.teamId === "tea_u10" || e.teamId === "tea_u12g"))
+        .map((e) => e.athleteId)
+        .filter((id) => !["ath_adam", "ath_layla", "ath_yousef", "ath_zain"].includes(id))
+        .filter((id, i, all) => all.indexOf(id) === i);
+      const [o1, o2, o3] = [
+        others[0],
+        others[others.length - 1],
+        others[Math.floor(others.length / 2)],
+      ];
+      if (o1) {
+        add(o1, {
+          type: "milestone",
+          title: "Play a full match in goal",
+          status: "active",
+          started: -14,
+          due: 45,
+        });
+        add(o1, {
+          type: "skill",
+          title: "Weak-foot dribbling",
+          status: "dropped",
+          reason: "Moved to a goalkeeping focus",
+          target: {
+            attribute: "dri",
+            baseline: level(o1, "dri", 55) - 4,
+            target: level(o1, "dri", 55) + 6,
+          },
+          started: -70,
+          due: -10,
         });
       }
-      goals.push(rec);
-      return rec;
-    };
-    const firstResult = (athleteId: string, key: string, fallback: number) =>
-      deps.resultsOf(athleteId, key)[0]?.value ?? fallback;
-    const latestResult = (athleteId: string, key: string, fallback: number) =>
-      deps.resultsOf(athleteId, key).at(-1)?.value ?? fallback;
-    const round2 = (n: number) => Math.round(n * 100) / 100;
-    const level = (athleteId: string, attr: string, fallback: number) => {
-      const v = deps.activeEnrollments(athleteId)[0]?.attributes[attr];
-      return typeof v === "number" ? v : fallback;
-    };
-    const checkIn = (
-      goal: GoalRec | null,
-      days: number[],
-      note: (i: number) => string | null,
-      value: number | null = null,
-    ) => {
-      if (!goal) return;
-      days.forEach((d, i) =>
-        checkIns.push({
-          id: nextId("gck") as Id<"goalCheckIn">,
-          goalId: goal.id,
-          date: dayIso(d),
-          value,
-          note: note(i),
-          by:
-            goal.role === "coach" && !selfUser(goal.athleteId)
-              ? goal.createdBy
-              : (selfUser(goal.athleteId) ?? goal.createdBy),
-          byRole: selfUser(goal.athleteId) ? "athlete" : "coach",
-          createdAt: atIso(d),
-        }),
+      if (o2) {
+        const sprint = latestResult(o2, "sprint_20m", 3.9);
+        add(o2, {
+          type: "performance",
+          title: "Quicker off the mark",
+          status: "achieved",
+          target: {
+            metricKey: "sprint_20m",
+            baseline: round2(sprint + 0.25),
+            target: round2(sprint + 0.05),
+          },
+          started: -80,
+          due: -5,
+          achieved: -9,
+        });
+        add(o2, {
+          type: "skill",
+          title: "Stronger defending",
+          status: "active",
+          target: {
+            attribute: "def",
+            baseline: level(o2, "def", 55) - 2,
+            target: level(o2, "def", 55) + 8,
+          },
+          started: -35,
+          due: 30,
+        });
+      }
+      if (o3)
+        add(o3, {
+          type: "commitment",
+          title: "Juggling practice",
+          status: "active",
+          target: { commitment: "checkins", target: 2 },
+          started: -28,
+          due: 28,
+        });
+      checkIn(
+        goals.find((g) => g.athleteId === o3 && g.type === "commitment") ?? null,
+        [-26, -19, -12],
+        () => null,
       );
-    };
-    const cheer = (goal: GoalRec | null, message: string, d: number) => {
-      if (!goal) return;
-      cheers.push({
-        id: nextId("gch") as Id<"goalCheer">,
-        goalId: goal.id,
-        message,
-        by: guardianOf(goal.athleteId),
-        createdAt: atIso(d),
-      });
-    };
-
-    // Adam (9, U10 football — numbers hidden for his family): skill, weekly drills, a proposal.
-    const pas = level("ath_adam", "pas", 60);
-    const adamPassing = add("ath_adam", {
-      type: "skill",
-      title: "Sharper passing",
-      description: "Play the ball first time with both feet in the rondo.",
-      status: "active",
-      target: { attribute: "pas", baseline: pas - 6, target: pas + 4 },
-      started: -40,
-      due: 50,
-    });
-    cheer(adamPassing, "So proud of how you're passing, habibi!", -3);
-    const drills = add("ath_adam", {
-      type: "commitment",
-      title: "Home ball-mastery drills",
-      description: "15 minutes of toe taps and sole rolls, three times a week.",
-      status: "active",
-      target: { commitment: "checkins", target: 3 },
-      started: -21,
-      due: 35,
-    });
-    checkIn(drills, [-20, -18, -16, -13, -11, -8, -6, -3, -1], (i) =>
-      i % 3 === 0 ? "Did it in the garden" : null,
-    );
-    cheer(drills, "Nine sessions already — keep going!", -1);
-    add("ath_adam", {
-      type: "milestone",
-      title: "Juggle the ball 20 times",
-      status: "proposed",
-      by: "guardian",
-      started: -2,
-      due: 60,
-    });
-
-    // Zain (15, swim squad captain, the athlete demo login): all four kinds.
-    const free = latestResult("ath_zain", "swim_50_free", 29.4);
-    const zainFree = add("ath_zain", {
-      type: "performance",
-      title: "50m freestyle under target",
-      description: "Tighter turns and a stronger underwater phase.",
-      status: "active",
-      target: {
-        metricKey: "swim_50_free",
-        baseline: round2(firstResult("ath_zain", "swim_50_free", free + 0.8)),
-        target: round2(Math.min(free, firstResult("ath_zain", "swim_50_free", free + 0.8)) - 0.9),
-      },
-      started: -50,
-      due: 40,
-    });
-    checkIn(zainFree, [-9], () => "Turns felt faster at Tuesday's session");
-    add("ath_zain", {
-      type: "commitment",
-      title: "90% attendance this term",
-      status: "active",
-      target: { commitment: "attendance", target: 90 },
-      started: -30,
-      due: 60,
-    });
-    add("ath_zain", {
-      type: "milestone",
-      title: "Swim at the Dubai Junior Gala",
-      status: "achieved",
-      started: -60,
-      due: 10,
-      achieved: -5,
-    });
-    add("ath_zain", {
-      type: "performance",
-      title: "100m freestyle personal best",
-      status: "proposed",
-      by: "athlete",
-      target: {
-        metricKey: "swim_100_free",
-        baseline: round2(latestResult("ath_zain", "swim_100_free", 66.5)),
-        target: round2(latestResult("ath_zain", "swim_100_free", 66.5) - 1.5),
-      },
-      started: -1,
-      due: 70,
-    });
-
-    // Layla (13, swim): behind on backstroke; a missed commitment last term.
-    const back = latestResult("ath_layla", "swim_50_back", 41.2);
-    add("ath_layla", {
-      type: "performance",
-      title: "Faster 50m backstroke",
-      status: "active",
-      target: {
-        metricKey: "swim_50_back",
-        baseline: round2(firstResult("ath_layla", "swim_50_back", back + 0.2)),
-        target: round2(Math.min(back, firstResult("ath_layla", "swim_50_back", back + 0.2)) - 3.5),
-      },
-      started: -60,
-      due: 20,
-    });
-    add("ath_layla", {
-      type: "commitment",
-      title: "Stretching routine",
-      status: "missed",
-      target: { commitment: "checkins", target: 4 },
-      started: -120,
-      due: -70,
-    });
-
-    // Yousef (11, tennis): due soon, and a declined proposal from his dad.
-    const serve = level("ath_yousef", "serve", 55);
-    add("ath_yousef", {
-      type: "skill",
-      title: "Consistent first serve",
-      status: "active",
-      target: { attribute: "serve", baseline: serve - 5, target: serve + 3 },
-      started: -45,
-      due: 5,
-    });
-    add("ath_yousef", {
-      type: "milestone",
-      title: "Win a tie-break in a match",
-      status: "declined",
-      by: "guardian",
-      reason: "Let's pick one he controls — we'll set a serve goal first.",
-      started: -30,
-      due: 40,
-    });
-
-    // Three more from the U10 and U12 squads.
-    const others = world.enrollments
-      .filter((e) => e.endedOn === null && (e.teamId === "tea_u10" || e.teamId === "tea_u12g"))
-      .map((e) => e.athleteId)
-      .filter((id) => !["ath_adam", "ath_layla", "ath_yousef", "ath_zain"].includes(id))
-      .filter((id, i, all) => all.indexOf(id) === i);
-    const [o1, o2, o3] = [
-      others[0],
-      others[others.length - 1],
-      others[Math.floor(others.length / 2)],
-    ];
-    if (o1) {
-      add(o1, {
-        type: "milestone",
-        title: "Play a full match in goal",
-        status: "active",
-        started: -14,
-        due: 45,
-      });
-      add(o1, {
-        type: "skill",
-        title: "Weak-foot dribbling",
-        status: "dropped",
-        reason: "Moved to a goalkeeping focus",
-        target: {
-          attribute: "dri",
-          baseline: level(o1, "dri", 55) - 4,
-          target: level(o1, "dri", 55) + 6,
-        },
-        started: -70,
-        due: -10,
-      });
-    }
-    if (o2) {
-      const sprint = latestResult(o2, "sprint_20m", 3.9);
-      add(o2, {
-        type: "performance",
-        title: "Quicker off the mark",
-        status: "achieved",
-        target: {
-          metricKey: "sprint_20m",
-          baseline: round2(sprint + 0.25),
-          target: round2(sprint + 0.05),
-        },
-        started: -80,
-        due: -5,
-        achieved: -9,
-      });
-      add(o2, {
-        type: "skill",
-        title: "Stronger defending",
-        status: "active",
-        target: {
-          attribute: "def",
-          baseline: level(o2, "def", 55) - 2,
-          target: level(o2, "def", 55) + 8,
-        },
-        started: -35,
-        due: 30,
-      });
-    }
-    if (o3)
-      add(o3, {
-        type: "commitment",
-        title: "Juggling practice",
-        status: "active",
-        target: { commitment: "checkins", target: 2 },
-        started: -28,
-        due: 28,
-      });
-    checkIn(
-      goals.find((g) => g.athleteId === o3 && g.type === "commitment") ?? null,
-      [-26, -19, -12],
-      () => null,
-    );
-  })();
+    })();
 
   // --- methods ------------------------------------------------------------------------------
   const methods: GoalsMethods = {

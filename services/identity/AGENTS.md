@@ -11,12 +11,13 @@
 
 ## PII
 
-| Data                                                 | Table              | Class        | Notes                                                          |
-| ---------------------------------------------------- | ------------------ | ------------ | -------------------------------------------------------------- |
-| Name, email                                          | `user`             | pii          | the user themselves; staff through memberships                 |
-| Password hash                                        | `account.password` | secret       | never read outside Better Auth                                 |
-| Session tokens, IP, user agent                       | `session`          | secret / pii | never returned except the bearer token to its owner            |
-| TOTP secret, backup codes                            | `twoFactor`        | secret       |                                                                |
-| Passkey public keys                                  | `passkey`          | internal     |                                                                |
-| Given / family name                                  | `persons`          | pii          | cross-academy person; read by its user or through a membership |
-| Memberships (who belongs to which academy, personas) | `memberships`      | internal     | the user and the academy's staff                               |
+| Data                                                 | Table                      | Class        | Notes                                                               |
+| ---------------------------------------------------- | -------------------------- | ------------ | ------------------------------------------------------------------- |
+| Name, email                                          | `user`                     | pii          | the user themselves; staff through memberships                      |
+| Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
+| Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
+| TOTP secret, backup codes                            | `twoFactor`                | secret       |                                                                     |
+| Passkey public keys                                  | `passkey`                  | internal     |                                                                     |
+| Given / family name                                  | `persons`                  | pii          | cross-academy person; read by its user or through a membership      |
+| Memberships (who belongs to which academy, personas) | `memberships`              | internal     | the user and the academy's staff                                    |
+| Sign-up / magic links (local dev outbox)             | memory (local / test only) | secret       | never logged; `GET /dev/signup-outbox` is `not_found` outside local |

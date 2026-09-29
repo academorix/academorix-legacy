@@ -8,6 +8,7 @@ import log from "encore.dev/log";
 import pg from "pg";
 
 import { db } from "./db";
+import { sendAuthEmail } from "./mailer";
 import { authSecret, isLocal, socialSecrets } from "./secrets";
 
 /*
@@ -26,6 +27,29 @@ const LOCAL_ORIGINS = [
   "http://localhost:3000",
   "http://localhost:8081",
 ];
+
+/** Origins allowed to use the cookie session and to be a callbackURL (console, workspace hosts). */
+export function authTrustedOrigins(): string[] {
+  return [...ACADEMORIX_AUTH_SERVER.trustedOrigins, ...(isLocal() ? LOCAL_ORIGINS : [])];
+}
+
+/** Whether `url` is an absolute http(s) URL on a trusted origin (`https://*.x` wildcards too). */
+export function isTrustedCallbackURL(url: string): boolean {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+  return authTrustedOrigins().some((o) => {
+    const star = o.indexOf("://*.");
+    if (star < 0) return u.origin === o;
+    const scheme = o.slice(0, star);
+    const suffix = o.slice(star + 4); // ".academorix.app"
+    return u.protocol === `${scheme}:` && u.hostname.endsWith(suffix) && !u.port;
+  });
+}
 
 function socialProviders() {
   const s = socialSecrets();
@@ -49,11 +73,22 @@ function create() {
     basePath: plan.basePath,
     secret: authSecret(),
     database: new pg.Pool({ connectionString: db.connectionString, max: 5 }),
-    trustedOrigins: [...plan.trustedOrigins, ...(isLocal() ? LOCAL_ORIGINS : [])],
+    trustedOrigins: authTrustedOrigins(),
     emailAndPassword: {
       enabled: plan.emailAndPassword.enabled,
       minPasswordLength: plan.emailAndPassword.minPasswordLength,
       requireEmailVerification: plan.emailAndPassword.requireEmailVerification,
+    },
+    // Self-serve sign-up (POST /signup/account): the verification email is sent on sign-up;
+    // opening its link verifies the address, signs the browser in and redirects to the
+    // console's callbackURL (a trusted origin). The link is a credential — never logged.
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 24 * 60 * 60,
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendAuthEmail({ to: user.email, kind: "verify_email", url });
+      },
     },
     session: {
       expiresIn: plan.session.expiresIn,
@@ -85,10 +120,11 @@ function create() {
       twoFactor({ issuer: "Academorix" }),
       magicLink({
         expiresIn: 15 * 60,
-        sendMagicLink: async ({ email }) => {
-          // Delivery is the notifications service's job (Resend); until it exists the request is
-          // only logged — never the link itself, which is a credential.
+        sendMagicLink: async ({ email, url }) => {
+          // Delivered by notifications (Resend); never logged — the link is a credential. A
+          // magic link for a new address also creates the account, already verified.
           log.info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
+          await sendAuthEmail({ to: email, kind: "magic_link", url });
         },
       }),
     ],

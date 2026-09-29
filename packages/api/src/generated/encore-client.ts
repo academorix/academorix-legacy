@@ -3421,6 +3421,31 @@ export namespace development {
         source?: string | null
     }
 
+    export interface CreateShareRequest {
+        idempotencyKey: string
+        /**
+         * card | award | goal | match
+         */
+        kind: string
+
+        /**
+         * en | ar
+         */
+        locale: string
+
+        /**
+         * 1–90, default 30.
+         */
+        ttlDays?: number
+
+        athleteId?: string
+        sportKey?: string
+        awardId?: string
+        goalId?: string
+        matchId?: string
+        teamId?: string
+    }
+
     export interface CriterionCheckWire {
         key: string
         label: string
@@ -3772,6 +3797,13 @@ export namespace development {
         invite: TrialInviteViewWire | null
     }
 
+    /**
+     * `GET /public/shares/:token` — `null` for an unknown, expired or revoked token.
+     */
+    export interface PublicShareWire {
+        snapshot: ShareSnapshotWire | null
+    }
+
     export interface RecommendRequest {
         idempotencyKey: string
         athleteId: string
@@ -3918,6 +3950,34 @@ export namespace development {
         kind: string
         athleteId?: string
         prospectId?: string
+    }
+
+    /**
+     * A created link (`ShareLink`): the raw token is returned here once and never again.
+     */
+    export interface ShareLinkWire {
+        token: string
+        url: string
+        expiresAt: string
+        text: string
+        snapshot: ShareSnapshotWire
+    }
+
+    /**
+     * The public snapshot behind a share token (`ShareSnapshot`).
+     */
+    export interface ShareSnapshotWire {
+        kind: string
+        locale: string
+        displayName: string | null
+        sportKey: string | null
+        sportName: string | null
+        headline: string
+        detail: string | null
+        academyName: string | null
+        achievedOn: string
+        accent: string
+        expiresAt: string
     }
 
     export interface TeamGoalsOverviewWire {
@@ -4070,6 +4130,7 @@ export namespace development {
             this.cheerGoal = this.cheerGoal.bind(this)
             this.confirmMilestone = this.confirmMilestone.bind(this)
             this.createGoal = this.createGoal.bind(this)
+            this.createShareLink = this.createShareLink.bind(this)
             this.decideGoal = this.decideGoal.bind(this)
             this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
             this.dropGoal = this.dropGoal.bind(this)
@@ -4085,9 +4146,11 @@ export namespace development {
             this.pbSuggestions = this.pbSuggestions.bind(this)
             this.playerCard = this.playerCard.bind(this)
             this.promoteAthlete = this.promoteAthlete.bind(this)
+            this.publicShare = this.publicShare.bind(this)
             this.recommendForPromotion = this.recommendForPromotion.bind(this)
             this.recordTestResults = this.recordTestResults.bind(this)
             this.revokeAward = this.revokeAward.bind(this)
+            this.revokeShareLink = this.revokeShareLink.bind(this)
             this.saveAssessment = this.saveAssessment.bind(this)
             this.saveAwardTemplate = this.saveAwardTemplate.bind(this)
             this.saveGoalSettings = this.saveGoalSettings.bind(this)
@@ -4286,6 +4349,35 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/development/goals`, JSON.stringify(body), {headers})
             return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Creates a link for one achievement. `failed_precondition` without photo consent, for a
+         * revoked award, a goal that isn't achieved, or when the caller is the minor themself (a
+         * guardian or staff shares on their behalf); `not_found` for a subject the caller can't see.
+         */
+        public async createShareLink(params: CreateShareRequest): Promise<ShareLinkWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId: params.athleteId,
+                awardId:   params.awardId,
+                goalId:    params.goalId,
+                kind:      params.kind,
+                locale:    params.locale,
+                matchId:   params.matchId,
+                sportKey:  params.sportKey,
+                teamId:    params.teamId,
+                ttlDays:   params.ttlDays,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/shares`, JSON.stringify(body), {headers})
+            return await resp.json() as ShareLinkWire
         }
 
         /**
@@ -4513,6 +4605,17 @@ export namespace development {
         }
 
         /**
+         * PUBLIC BY DESIGN — the landing's `/s/<token>` page (and link unfurlers) read it without
+         * credentials. The token in the path is the credential (256 bits, hashed at rest, expiring,
+         * revocable); the answer is the snapshot or `null`, never a reason.
+         */
+        public async publicShare(token: string): Promise<PublicShareWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/public/shares/${encodeURIComponent(token)}`)
+            return await resp.json() as PublicShareWire
+        }
+
+        /**
          * A coach of the athlete's team (or a pathway manager) recommends a promotion.
          */
         public async recommendForPromotion(pathwayId: string, params: RecommendRequest): Promise<PathwayBoardWire> {
@@ -4570,6 +4673,26 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/awards/${encodeURIComponent(awardId)}/revoke`, JSON.stringify(body), {headers})
             return await resp.json() as AwardViewWire
+        }
+
+        /**
+         * The creator, or staff with `awards.manage` over the athlete. Idempotent.
+         */
+        public async revokeShareLink(token: string, params: {
+    idempotencyKey: string
+}): Promise<{
+    revoked: true
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/shares/${encodeURIComponent(token)}/revoke`, undefined, {headers})
+            return await resp.json() as {
+    revoked: true
+}
         }
 
         /**
@@ -4735,12 +4858,14 @@ export namespace development {
         public async seedGoals(): Promise<{
     tenants: number
     goals: number
+    alreadySeeded: number
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-goals`)
             return await resp.json() as {
     tenants: number
     goals: number
+    alreadySeeded: number
 }
         }
 
@@ -7531,6 +7656,42 @@ export namespace identity {
         consoleRole: string | null
     }
 
+    export interface RegisterAccountRequest {
+        email: string
+        /**
+         * null → passwordless (magic link).
+         */
+        password: string | null
+
+        firstName: string
+        lastName: string
+        locale: string
+        plan: string
+        callbackURL: string
+    }
+
+    export interface RegisterAccountResponse {
+        status: "verification_sent"
+        email: string
+        method: "password" | "magic_link"
+    }
+
+    export interface ResendRequest {
+        email: string
+        callbackURL: string
+    }
+
+    export interface SignupOutboxRequest {
+        email: string
+    }
+
+    export interface SignupOutboxResponse {
+        entry: {
+            kind: "verify_email" | "magic_link"
+            url: string
+        } | null
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
@@ -7548,6 +7709,9 @@ export namespace identity {
             this.devSignIn = this.devSignIn.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
+            this.registerAccount = this.registerAccount.bind(this)
+            this.resendVerification = this.resendVerification.bind(this)
+            this.signupOutbox = this.signupOutbox.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
 
@@ -7578,6 +7742,33 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/identity/me`)
             return await resp.json() as MeWire
+        }
+
+        public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
+            return await resp.json() as RegisterAccountResponse
+        }
+
+        public async resendVerification(params: ResendRequest): Promise<{
+    status: "verification_sent"
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/signup/resend`, JSON.stringify(params))
+            return await resp.json() as {
+    status: "verification_sent"
+}
+        }
+
+        public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                email: params.email,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/signup-outbox`, undefined, {query})
+            return await resp.json() as SignupOutboxResponse
         }
 
         /**
@@ -14948,6 +15139,32 @@ export namespace studio {
  * nodes left in provisioning.
  */
 export namespace tenancy {
+    export interface AcademyPlanWire {
+        plan: string | null
+        name: string
+        limits: {
+            athletes: number | null
+            athletesHardCap: boolean
+            branches: number | null
+            staffLogins: number | null
+        } | null
+        usage: {
+            branches: number
+            athletes: number | null
+            staffLogins: number | null
+        }
+    }
+
+    export interface CreateAcademyRequest {
+        idempotencyKey: string
+        name: string
+        sports: string[]
+        country: string
+        language: string
+        slug: string
+        plan: string
+    }
+
     export interface CreateEntityRequest {
         idempotencyKey: string
         legalName: string
@@ -14956,6 +15173,13 @@ export namespace tenancy {
         vatNumber: string | null
         crNumber: string | null
         address: string
+    }
+
+    export interface CreatedAcademyWire {
+        tenantId: string
+        slug: string
+        name: string
+        plan: AcademyPlanWire
     }
 
     export interface DemoWorldResult {
@@ -15020,6 +15244,13 @@ export namespace tenancy {
 
     export type SettingsValue = string | number | boolean | string[] | null
 
+    export interface SlugAvailabilityWire {
+        slug: string
+        available: boolean
+        reason: "taken" | "reserved" | "invalid" | null
+        suggestion: string | null
+    }
+
     export interface UpdateEntityRequest {
         idempotencyKey: string
         patch: {
@@ -15039,10 +15270,12 @@ export namespace tenancy {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.academyPlan = this.academyPlan.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.context = this.context.bind(this)
+            this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
@@ -15052,6 +15285,16 @@ export namespace tenancy {
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
+            this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
+        }
+
+        /**
+         * `GET /tenancy/plan` — the active academy's plan, its limits and the branches it uses.
+         */
+        public async academyPlan(): Promise<AcademyPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/plan`)
+            return await resp.json() as AcademyPlanWire
         }
 
         /**
@@ -15096,6 +15339,27 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/context`)
             return await resp.json() as contracts.TenancySnapshotWire
+        }
+
+        public async createAcademy(params: CreateAcademyRequest): Promise<CreatedAcademyWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                country:  params.country,
+                language: params.language,
+                name:     params.name,
+                plan:     params.plan,
+                slug:     params.slug,
+                sports:   params.sports,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/signup/academy`, JSON.stringify(body), {headers})
+            return await resp.json() as CreatedAcademyWire
         }
 
         /**
@@ -15260,6 +15524,19 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/account/entities/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        public async workspaceSlugAvailability(params: {
+    slug: string
+}): Promise<SlugAvailabilityWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                slug: params.slug,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/signup/slug-availability`, undefined, {query})
+            return await resp.json() as SlugAvailabilityWire
         }
     }
 }

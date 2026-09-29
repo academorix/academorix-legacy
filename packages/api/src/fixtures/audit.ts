@@ -155,108 +155,109 @@ export function auditModule(ctx: AuditModuleContext) {
   };
 
   // --- seed: a little history so the viewer isn't empty on first open ------------------
-  (() => {
-    const reem = world.users.find((u) => u.id === "usr_reem") ?? null;
-    const hessa = world.users.find((u) => u.id === "usr_hessa") ?? null;
-    const omar = world.users.find((u) => u.id === "usr_omar") ?? null;
-    const adam = world.athletes.find((a) => a.id === "ath_adam");
-    const invoice = world.invoices.find((i) => i.status === "paid") ?? world.invoices[0];
-    const season = world.seasons.find((s) => s.status === "active") ?? world.seasons[0];
-    const branch = world.branches[0];
-    const base = now().getTime();
-    const ago = (days: number, h = 10) => new Date(base - days * 86_400_000 + h * 3_600_000);
-    if (season)
+  if (world.demo)
+    (() => {
+      const reem = world.users.find((u) => u.id === "usr_reem") ?? null;
+      const hessa = world.users.find((u) => u.id === "usr_hessa") ?? null;
+      const omar = world.users.find((u) => u.id === "usr_omar") ?? null;
+      const adam = world.athletes.find((a) => a.id === "ath_adam");
+      const invoice = world.invoices.find((i) => i.status === "paid") ?? world.invoices[0];
+      const season = world.seasons.find((s) => s.status === "active") ?? world.seasons[0];
+      const branch = world.branches[0];
+      const base = now().getTime();
+      const ago = (days: number, h = 10) => new Date(base - days * 86_400_000 + h * 3_600_000);
+      if (season)
+        append(
+          {
+            action: "season.created",
+            target: { type: "season", id: season.id, label: season.name },
+            after: { name: season.name, startsOn: season.startsOn, endsOn: season.endsOn },
+            idempotencyKey: "seed-season",
+          },
+          reem,
+          ago(40),
+        );
+      if (branch)
+        append(
+          {
+            action: "branch.saved",
+            target: { type: "branch", id: branch.scopeId, label: branch.name },
+            before: { name: branch.name, capacity: 120 },
+            after: { name: branch.name, capacity: 160 },
+            scopePath: scopePathOf(branch.scopeId) ?? world.tenant.slug,
+            idempotencyKey: "seed-branch",
+          },
+          reem,
+          ago(21),
+        );
+      if (adam) {
+        append(
+          {
+            action: "athlete.updated",
+            target: {
+              type: "athlete",
+              id: adam.id,
+              label: `${adam.firstName} ${adam.lastName}`,
+              athleteId: adam.id,
+            },
+            before: { dateOfBirth: "2016-04-11", jerseyNumber: 7 },
+            after: { dateOfBirth: adam.dateOfBirth, jerseyNumber: 9 },
+            reason: "Birth certificate checked at the front desk",
+            scopePath: athleteScopePath(adam.id) ?? world.tenant.slug,
+            idempotencyKey: "seed-athlete",
+          },
+          hessa,
+          ago(12),
+        );
+        append(
+          {
+            action: "medical_card.updated",
+            target: {
+              type: "medical_card",
+              id: adam.id,
+              label: `${adam.firstName} ${adam.lastName}`,
+              athleteId: adam.id,
+            },
+            before: { allergies: ["Peanuts"], medications: [] },
+            after: { allergies: ["Peanuts", "Penicillin"], medications: ["Salbutamol inhaler"] },
+            reason: "Guardian updated after a GP visit",
+            scopePath: athleteScopePath(adam.id) ?? world.tenant.slug,
+            idempotencyKey: "seed-medical",
+          },
+          omar,
+          ago(6),
+        );
+      }
+      if (invoice)
+        append(
+          {
+            action: "invoice.paid",
+            target: {
+              type: "invoice",
+              id: invoice.id,
+              label: invoice.number ?? invoice.id,
+              athleteId: invoice.athleteId,
+            },
+            before: { status: "open" },
+            after: { status: "paid" },
+            scopePath: athleteScopePath(invoice.athleteId) ?? world.tenant.slug,
+            idempotencyKey: "seed-invoice",
+          },
+          hessa,
+          ago(3),
+        );
       append(
         {
-          action: "season.created",
-          target: { type: "season", id: season.id, label: season.name },
-          after: { name: season.name, startsOn: season.startsOn, endsOn: season.endsOn },
-          idempotencyKey: "seed-season",
+          action: "settings.updated",
+          target: { type: "settings", id: "security", label: "Security" },
+          before: { sessionHours: 12, requireTwoFactor: false },
+          after: { sessionHours: 8, requireTwoFactor: true },
+          idempotencyKey: "seed-settings",
         },
         reem,
-        ago(40),
+        ago(1),
       );
-    if (branch)
-      append(
-        {
-          action: "branch.saved",
-          target: { type: "branch", id: branch.scopeId, label: branch.name },
-          before: { name: branch.name, capacity: 120 },
-          after: { name: branch.name, capacity: 160 },
-          scopePath: scopePathOf(branch.scopeId) ?? world.tenant.slug,
-          idempotencyKey: "seed-branch",
-        },
-        reem,
-        ago(21),
-      );
-    if (adam) {
-      append(
-        {
-          action: "athlete.updated",
-          target: {
-            type: "athlete",
-            id: adam.id,
-            label: `${adam.firstName} ${adam.lastName}`,
-            athleteId: adam.id,
-          },
-          before: { dateOfBirth: "2016-04-11", jerseyNumber: 7 },
-          after: { dateOfBirth: adam.dateOfBirth, jerseyNumber: 9 },
-          reason: "Birth certificate checked at the front desk",
-          scopePath: athleteScopePath(adam.id) ?? world.tenant.slug,
-          idempotencyKey: "seed-athlete",
-        },
-        hessa,
-        ago(12),
-      );
-      append(
-        {
-          action: "medical_card.updated",
-          target: {
-            type: "medical_card",
-            id: adam.id,
-            label: `${adam.firstName} ${adam.lastName}`,
-            athleteId: adam.id,
-          },
-          before: { allergies: ["Peanuts"], medications: [] },
-          after: { allergies: ["Peanuts", "Penicillin"], medications: ["Salbutamol inhaler"] },
-          reason: "Guardian updated after a GP visit",
-          scopePath: athleteScopePath(adam.id) ?? world.tenant.slug,
-          idempotencyKey: "seed-medical",
-        },
-        omar,
-        ago(6),
-      );
-    }
-    if (invoice)
-      append(
-        {
-          action: "invoice.paid",
-          target: {
-            type: "invoice",
-            id: invoice.id,
-            label: invoice.number ?? invoice.id,
-            athleteId: invoice.athleteId,
-          },
-          before: { status: "open" },
-          after: { status: "paid" },
-          scopePath: athleteScopePath(invoice.athleteId) ?? world.tenant.slug,
-          idempotencyKey: "seed-invoice",
-        },
-        hessa,
-        ago(3),
-      );
-    append(
-      {
-        action: "settings.updated",
-        target: { type: "settings", id: "security", label: "Security" },
-        before: { sessionHours: 12, requireTwoFactor: false },
-        after: { sessionHours: 8, requireTwoFactor: true },
-        idempotencyKey: "seed-settings",
-      },
-      reem,
-      ago(1),
-    );
-  })();
+    })();
 
   // --- reads ------------------------------------------------------------------------
   const grantOf = (u: User): RevealGrant =>

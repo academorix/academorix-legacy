@@ -1,0 +1,119 @@
+/**
+ * Share links — the rules both the `development` service and the fixture adapter apply when
+ * they build a public snapshot of one achievement (player card, award, goal, match result).
+ *
+ * The snapshot is what a stranger sees on the landing's `/s/<token>` page, so it names a minor
+ * by first name + last initial only, never carries a location (branch, venue, group, school),
+ * and carries the academy's name only on an adult's own share (an academy name can carry a
+ * place). The consent rule itself is the player card's (`cardShareDecision`); this module
+ * only covers naming, words, accent, lifetime and the URL.
+ */
+import { sport, type SportConfig, type SportKey } from "../sports";
+
+/** The locales a share snapshot is written in (the sharer's app language). */
+export type ShareLocaleKey = "en" | "ar";
+
+/** The public card's accent: volt, or the sport's programme tint. */
+export type ShareAccentKey =
+  | "volt"
+  | "team"
+  | "aquatic"
+  | "individual"
+  | "combat"
+  | "community"
+  | "youth"
+  | "academic"
+  | "elite";
+
+export const DEFAULT_SHARE_TTL_DAYS = 30;
+export const MAX_SHARE_TTL_DAYS = 90;
+
+/** Where the landing lives when no origin is configured. */
+export const DEFAULT_SHARE_ORIGIN = "https://academorix.com";
+
+/**
+ * The public name on a share: "Omar K." for a minor (first given name + last initial);
+ * an adult's own share may carry the full name.
+ */
+export function publicShareName(firstName: string, lastName: string, minor: boolean): string {
+  const first = firstName.trim().split(/\s+/)[0] ?? "";
+  if (!minor) return `${firstName.trim()} ${lastName.trim()}`.trim();
+  const initial = lastName.trim().charAt(0);
+  return initial ? `${first} ${initial.toLocaleUpperCase()}.` : first;
+}
+
+/**
+ * The link's lifetime in days: 30 by default, 1–90. Returns an error message for anything
+ * else (a caller maps it onto `invalid_argument`).
+ */
+export function shareTtlDays(ttlDays: number | null | undefined): number | string {
+  if (ttlDays === undefined || ttlDays === null) return DEFAULT_SHARE_TTL_DAYS;
+  if (!Number.isInteger(ttlDays) || ttlDays < 1 || ttlDays > MAX_SHARE_TTL_DAYS)
+    return `A link lasts 1 to ${MAX_SHARE_TTL_DAYS} days`;
+  return ttlDays;
+}
+
+/** The accent of a sport's public card, read from the registry (never from its name). */
+export function shareAccentOf(sportKey: SportKey | null): ShareAccentKey {
+  if (!sportKey) return "volt";
+  const s: SportConfig = sport(sportKey);
+  if (s.scoring === "BELT") return "combat";
+  if (s.scoring === "TIME") return "aquatic";
+  if (s.requiresOpponent && (s.teamSize ?? 0) > 1) return "team";
+  if (s.requiresOpponent) return "individual";
+  return "volt";
+}
+
+/** Sport display names in Arabic (English comes from the registry). */
+const SPORT_NAME_AR: Readonly<Record<SportKey, string>> = {
+  football: "كرة القدم",
+  swimming: "السباحة",
+  tennis: "التنس",
+  basketball: "كرة السلة",
+  karate: "الكاراتيه",
+  generic: "الرياضة",
+};
+
+export function shareSportName(sportKey: SportKey, locale: ShareLocaleKey): string {
+  return locale === "ar" ? SPORT_NAME_AR[sport(sportKey).key] : sport(sportKey).name;
+}
+
+/** The fixed words of a snapshot, per locale. */
+export interface ShareWords {
+  playerCard: string;
+  overall: (n: number) => string;
+  goalAchieved: string;
+  madeWith: string;
+}
+
+const WORDS: Readonly<Record<ShareLocaleKey, ShareWords>> = {
+  en: {
+    playerCard: "Player card",
+    overall: (n) => `Overall ${n}`,
+    goalAchieved: "Goal achieved",
+    madeWith: "Made with Academorix",
+  },
+  ar: {
+    playerCard: "بطاقة اللاعب",
+    overall: (n) => `التقييم العام ${n}`,
+    goalAchieved: "تم تحقيق الهدف",
+    madeWith: "صُنع مع Academorix",
+  },
+};
+
+export const shareWords = (locale: ShareLocaleKey): ShareWords => WORDS[locale];
+
+/** `<origin>/s/<token>`, or `<origin>/ar/s/<token>` for an Arabic snapshot. */
+export function shareUrl(origin: string, token: string, locale: ShareLocaleKey): string {
+  const base = origin.replace(/\/+$/, "");
+  return `${base}${locale === "ar" ? "/ar" : ""}/s/${encodeURIComponent(token)}`;
+}
+
+/** The text the share sheet pre-fills: headline, detail, "Made with Academorix", the link. */
+export function shareText(
+  s: { headline: string; detail: string | null; displayName: string | null },
+  locale: ShareLocaleKey,
+): string {
+  const who = s.displayName ? `${s.displayName} · ${s.headline}` : s.headline;
+  return [who, s.detail, shareWords(locale).madeWith].filter(Boolean).join("\n");
+}

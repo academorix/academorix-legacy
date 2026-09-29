@@ -27,10 +27,14 @@ const TENANT_TABLES = [
   "goal_check_ins",
   "goal_cheers",
   "dev_settings",
+  "shares",
 ];
 
-/** Global by design (ids only): the tenants the daily goals job iterates. */
-const GLOBAL_TABLES = ["known_tenants"];
+/**
+ * Global by design (ids only): the tenants the daily goals job iterates, and the share-token
+ * hashes that resolve a public `/s/<token>` to its tenant.
+ */
+const GLOBAL_TABLES = ["known_tenants", "share_tokens"];
 
 describe("development migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
@@ -45,9 +49,14 @@ describe("development migrations", () => {
       });
   });
 
-  it("the only global-by-design table is known_tenants (ids only)", async () => {
+  it("the only global-by-design tables are known_tenants and share_tokens (ids only)", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual(GLOBAL_TABLES);
+    expect(
+      [...s.values()]
+        .filter((t) => !t.enabled)
+        .map((t) => t.table)
+        .sort(),
+    ).toEqual(GLOBAL_TABLES);
   });
 
   it("entities and migrations agree", async () => {

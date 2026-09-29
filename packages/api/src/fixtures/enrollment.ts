@@ -628,716 +628,737 @@ export function enrollmentModule(ctx: EnrollmentModuleContext) {
   }
 
   // --- seed ---------------------------------------------------------------------------------------
-  (function seed() {
-    const t0 = now().getTime();
-    const at = (h: number) => new Date(t0 + h * HOUR).toISOString();
-    const dayAt = (d: number, hourUtc: number) => {
-      const x = new Date(t0 + d * DAY);
-      x.setUTCHours(hourUtc, 0, 0, 0);
-      return x.toISOString();
-    };
-    const has = (id: string) => world.teams.some((t) => t.id === id);
-    const users = new Set(world.users.map((u) => u.id as string));
-    const u = (id: string) => (users.has(id) ? (id as Id<"user">) : null);
-    const staffId = u("usr_hessa") ?? u("usr_reem");
-    const downtown = world.branches[0]?.scopeId;
-    if (!downtown) return;
-    const marina = world.branches.find((b) => b.scopeId === "scp_marina")?.scopeId ?? downtown;
+  if (world.demo)
+    (function seed() {
+      const t0 = now().getTime();
+      const at = (h: number) => new Date(t0 + h * HOUR).toISOString();
+      const dayAt = (d: number, hourUtc: number) => {
+        const x = new Date(t0 + d * DAY);
+        x.setUTCHours(hourUtc, 0, 0, 0);
+        return x.toISOString();
+      };
+      const has = (id: string) => world.teams.some((t) => t.id === id);
+      const users = new Set(world.users.map((u) => u.id as string));
+      const u = (id: string) => (users.has(id) ? (id as Id<"user">) : null);
+      const staffId = u("usr_hessa") ?? u("usr_reem");
+      const downtown = world.branches[0]?.scopeId;
+      if (!downtown) return;
+      const marina = world.branches.find((b) => b.scopeId === "scp_marina")?.scopeId ?? downtown;
 
-    // Trial sessions (until Teams → Trials schedules real ones).
-    const session = (
-      id: string,
-      title: string,
-      teamId: string,
-      branch: Id<"scope">,
-      d: number,
-      venue: string,
-    ) => {
-      if (!has(teamId)) return;
-      const team = ctx.teamOr404(teamId);
-      sessions.push({
-        id: id as Id<"event">,
-        kind: "trial",
-        status: "scheduled",
-        teamId: team.id,
-        branchScopeId: branch,
-        sportKey: team.sportKey,
-        title,
-        startsAt: dayAt(d, 13),
-        endsAt: dayAt(d, 14),
-        venue,
-        capacity: TRIAL_SESSION_CAPACITY,
+      // Trial sessions (until Teams → Trials schedules real ones).
+      const session = (
+        id: string,
+        title: string,
+        teamId: string,
+        branch: Id<"scope">,
+        d: number,
+        venue: string,
+      ) => {
+        if (!has(teamId)) return;
+        const team = ctx.teamOr404(teamId);
+        sessions.push({
+          id: id as Id<"event">,
+          kind: "trial",
+          status: "scheduled",
+          teamId: team.id,
+          branchScopeId: branch,
+          sportKey: team.sportKey,
+          title,
+          startsAt: dayAt(d, 13),
+          endsAt: dayAt(d, 14),
+          venue,
+          capacity: TRIAL_SESSION_CAPACITY,
+        });
+      };
+      session("evt_trial_fb_past", "Football trial · U10", "tea_u10", downtown, -4, "Pitch 2");
+      session("evt_trial_fb_1", "Football trial · U8–U10", "tea_u10", downtown, 3, "Pitch 2");
+      session("evt_trial_fb_2", "Football trial · U12 Girls", "tea_u12g", downtown, 6, "Pitch 1");
+      session(
+        "evt_trial_swim",
+        "Swim squad assessment",
+        "tea_swim",
+        marina,
+        5,
+        "Main pool · lanes 1–3",
+      );
+
+      const consent = (
+        marketing: boolean,
+        h: number | null,
+        via: Lead["consent"]["via"] = "web_form",
+      ) => ({
+        marketing,
+        recordedAt: h === null ? null : at(h),
+        via: h === null ? null : via,
       });
-    };
-    session("evt_trial_fb_past", "Football trial · U10", "tea_u10", downtown, -4, "Pitch 2");
-    session("evt_trial_fb_1", "Football trial · U8–U10", "tea_u10", downtown, 3, "Pitch 2");
-    session("evt_trial_fb_2", "Football trial · U12 Girls", "tea_u12g", downtown, 6, "Pitch 1");
-    session(
-      "evt_trial_swim",
-      "Swim squad assessment",
-      "tea_swim",
-      marina,
-      5,
-      "Main pool · lanes 1–3",
-    );
-
-    const consent = (
-      marketing: boolean,
-      h: number | null,
-      via: Lead["consent"]["via"] = "web_form",
-    ) => ({
-      marketing,
-      recordedAt: h === null ? null : at(h),
-      via: h === null ? null : via,
-    });
-    const lead = (
-      l: Partial<Lead> & Pick<Lead, "stage" | "source" | "contact">,
-      createdH: number,
-      firstNote: string,
-    ): Lead => {
-      const x: Lead = {
-        id: nextId("led") as LeadId,
-        sourceDetail: null,
-        referredByUserId: null,
-        child: null,
-        sportKey: null,
-        branchScopeId: downtown,
-        ownerUserId: staffId,
-        consent: consent(false, null),
-        followUpOn: null,
-        lostReason: null,
-        trialBookingId: null,
-        registrationId: null,
-        createdAt: at(createdH),
-        updatedAt: at(createdH),
-        stageChangedAt: at(Math.min(0, createdH + 24)),
-        ...l,
+      const lead = (
+        l: Partial<Lead> & Pick<Lead, "stage" | "source" | "contact">,
+        createdH: number,
+        firstNote: string,
+      ): Lead => {
+        const x: Lead = {
+          id: nextId("led") as LeadId,
+          sourceDetail: null,
+          referredByUserId: null,
+          child: null,
+          sportKey: null,
+          branchScopeId: downtown,
+          ownerUserId: staffId,
+          consent: consent(false, null),
+          followUpOn: null,
+          lostReason: null,
+          trialBookingId: null,
+          registrationId: null,
+          createdAt: at(createdH),
+          updatedAt: at(createdH),
+          stageChangedAt: at(Math.min(0, createdH + 24)),
+          ...l,
+        };
+        leads.push(x);
+        logActivity(x.id, "system", firstNote, null, {}, at(createdH));
+        return x;
       };
-      leads.push(x);
-      logActivity(x.id, "system", firstNote, null, {}, at(createdH));
-      return x;
-    };
-    const tday = (d: number) => toIsoDate(new Date(t0 + d * DAY));
-    lead(
-      {
-        stage: "new",
-        source: "website",
-        sourceDetail: "Football landing page",
-        contact: {
-          firstName: "Mona",
-          lastName: "Saeed",
-          email: "mona.saeed@example.com",
-          phone: "+971 50 111 2233",
+      const tday = (d: number) => toIsoDate(new Date(t0 + d * DAY));
+      lead(
+        {
+          stage: "new",
+          source: "website",
+          sourceDetail: "Football landing page",
+          contact: {
+            firstName: "Mona",
+            lastName: "Saeed",
+            email: "mona.saeed@example.com",
+            phone: "+971 50 111 2233",
+          },
+          child: { firstName: "Ali", dateOfBirth: "2018-03-14" },
+          sportKey: "football",
+          consent: consent(true, -20),
+          followUpOn: tday(0),
         },
-        child: { firstName: "Ali", dateOfBirth: "2018-03-14" },
-        sportKey: "football",
-        consent: consent(true, -20),
-        followUpOn: tday(0),
-      },
-      -20,
-      "Enquiry from the website form",
-    );
-    lead(
-      {
-        stage: "new",
-        source: "walk_in",
-        contact: { firstName: "Fatima", lastName: "Noor", email: null, phone: "+971 55 234 9981" },
-        child: { firstName: "Reem", dateOfBirth: "2015-07-02" },
-        sportKey: "tennis",
-        followUpOn: tday(1),
-      },
-      -6,
-      "Walked in at reception — asked about tennis",
-    );
-    lead(
-      {
-        stage: "new",
-        source: "social",
-        sourceDetail: "Instagram DM",
-        contact: {
-          firstName: "Hassan",
-          lastName: "Ali",
-          email: "hassan.ali@example.com",
-          phone: null,
+        -20,
+        "Enquiry from the website form",
+      );
+      lead(
+        {
+          stage: "new",
+          source: "walk_in",
+          contact: {
+            firstName: "Fatima",
+            lastName: "Noor",
+            email: null,
+            phone: "+971 55 234 9981",
+          },
+          child: { firstName: "Reem", dateOfBirth: "2015-07-02" },
+          sportKey: "tennis",
+          followUpOn: tday(1),
         },
-        sportKey: "swimming",
-        consent: consent(false, -30, "web_form"),
-      },
-      -30,
-      "Asked about swim lessons on Instagram",
-    );
-    lead(
-      {
-        stage: "new",
-        source: "event",
-        sourceDetail: "Autumn open day",
-        contact: {
-          firstName: "Priya",
-          lastName: "Menon",
-          email: "priya.m@example.com",
-          phone: "+971 52 887 1010",
+        -6,
+        "Walked in at reception — asked about tennis",
+      );
+      lead(
+        {
+          stage: "new",
+          source: "social",
+          sourceDetail: "Instagram DM",
+          contact: {
+            firstName: "Hassan",
+            lastName: "Ali",
+            email: "hassan.ali@example.com",
+            phone: null,
+          },
+          sportKey: "swimming",
+          consent: consent(false, -30, "web_form"),
         },
-        child: { firstName: "Aarav", dateOfBirth: "2017-10-21" },
-        sportKey: "football",
-        consent: consent(true, -50, "in_person"),
-      },
-      -50,
-      "Signed up at the open day",
-    );
-    lead(
-      {
-        stage: "contacted",
-        source: "website",
-        contact: {
-          firstName: "Laila",
-          lastName: "Aziz",
-          email: "laila.aziz@example.com",
-          phone: "+971 50 776 3321",
+        -30,
+        "Asked about swim lessons on Instagram",
+      );
+      lead(
+        {
+          stage: "new",
+          source: "event",
+          sourceDetail: "Autumn open day",
+          contact: {
+            firstName: "Priya",
+            lastName: "Menon",
+            email: "priya.m@example.com",
+            phone: "+971 52 887 1010",
+          },
+          child: { firstName: "Aarav", dateOfBirth: "2017-10-21" },
+          sportKey: "football",
+          consent: consent(true, -50, "in_person"),
         },
-        child: { firstName: "Yara", dateOfBirth: "2016-01-09" },
-        sportKey: "football",
-        consent: consent(true, -96),
-        followUpOn: tday(-1),
-      },
-      -96,
-      "Enquiry from the website form",
-    );
-    const dina = lead(
-      {
-        stage: "contacted",
-        source: "referral",
-        referredByUserId: u("usr_sara"),
-        sourceDetail: "Referred by the Al Mansoori family",
-        contact: {
-          firstName: "Dina",
-          lastName: "Farouk",
-          email: "dina.farouk@example.com",
-          phone: "+971 56 332 4411",
+        -50,
+        "Signed up at the open day",
+      );
+      lead(
+        {
+          stage: "contacted",
+          source: "website",
+          contact: {
+            firstName: "Laila",
+            lastName: "Aziz",
+            email: "laila.aziz@example.com",
+            phone: "+971 50 776 3321",
+          },
+          child: { firstName: "Yara", dateOfBirth: "2016-01-09" },
+          sportKey: "football",
+          consent: consent(true, -96),
+          followUpOn: tday(-1),
         },
-        child: { firstName: "Adam", dateOfBirth: "2015-05-30" },
-        sportKey: "tennis",
-        consent: consent(true, -70, "phone"),
-        followUpOn: tday(2),
-      },
-      -70,
-      "Referral from Sara Al Mansoori",
-    );
-    logActivity(
-      dina.id,
-      "call",
-      "Called — interested in the Saturday group; sending times",
-      staffId,
-      {},
-      at(-48),
-    );
-    lead(
-      {
-        stage: "contacted",
-        source: "phone",
-        contact: {
-          firstName: "Karim",
-          lastName: "Mansour",
-          email: "karim.mansour@example.com",
-          phone: "+971 50 909 8877",
+        -96,
+        "Enquiry from the website form",
+      );
+      const dina = lead(
+        {
+          stage: "contacted",
+          source: "referral",
+          referredByUserId: u("usr_sara"),
+          sourceDetail: "Referred by the Al Mansoori family",
+          contact: {
+            firstName: "Dina",
+            lastName: "Farouk",
+            email: "dina.farouk@example.com",
+            phone: "+971 56 332 4411",
+          },
+          child: { firstName: "Adam", dateOfBirth: "2015-05-30" },
+          sportKey: "tennis",
+          consent: consent(true, -70, "phone"),
+          followUpOn: tday(2),
         },
-        sportKey: "swimming",
-      },
-      -120,
-      "Phoned about the swim squad",
-    );
-    const noura = lead(
-      {
-        stage: "trial_booked",
-        source: "website",
-        contact: {
-          firstName: "Noura",
-          lastName: "Khalil",
-          email: "noura.k@example.com",
-          phone: "+971 54 212 3434",
-        },
-        child: { firstName: "Omar", dateOfBirth: "2017-04-18" },
-        sportKey: "football",
-        consent: consent(true, -150),
-      },
-      -150,
-      "Enquiry from the website form",
-    );
-    const samira = lead(
-      {
-        stage: "trial_booked",
-        source: "referral",
-        referredByUserId: u("usr_omar"),
-        sourceDetail: "Referred by the Haddad family",
-        contact: {
-          firstName: "Samira",
-          lastName: "Haddad",
-          email: "samira.h@example.com",
-          phone: null,
-        },
-        child: { firstName: "Leen", dateOfBirth: "2015-02-11" },
-        sportKey: "football",
-      },
-      -200,
-      "Referral from Omar Haddad",
-    );
-    const rashid = lead(
-      {
-        stage: "trial_done",
-        source: "walk_in",
-        contact: {
-          firstName: "Rashid",
-          lastName: "Obaid",
-          email: "rashid.obaid@example.com",
-          phone: "+971 50 443 2121",
-        },
-        child: { firstName: "Saif", dateOfBirth: "2017-08-25" },
-        sportKey: "football",
-        consent: consent(false, -260, "in_person"),
-        followUpOn: tday(0),
-      },
-      -260,
-      "Walked in with his son after training",
-    );
-    const rana = lead(
-      {
-        stage: "offer",
-        source: "website",
-        sourceDetail: "Swim squad page",
-        contact: {
-          firstName: "Rana",
-          lastName: "Haddad",
-          email: "rana.haddad@example.com",
-          phone: "+971 52 101 2020",
-        },
-        child: { firstName: "Mira", dateOfBirth: "2012-05-01" },
-        sportKey: "swimming",
-        branchScopeId: marina,
-        consent: consent(true, -300),
-      },
-      -300,
-      "Enquiry from the website form",
-    );
-    lead(
-      {
-        stage: "won",
-        source: "referral",
-        referredByUserId: u("usr_khalid"),
-        contact: {
-          firstName: "Yousef",
-          lastName: "Karim",
-          email: "yousef.karim@example.com",
-          phone: "+971 50 555 1212",
-        },
-        sportKey: "football",
-        consent: consent(true, -500),
-      },
-      -500,
-      "Referral from Khalid Al Mansoori",
-    );
-    lead(
-      {
-        stage: "won",
-        source: "website",
-        contact: {
-          firstName: "Huda",
-          lastName: "Salem",
-          email: "huda.salem@example.com",
-          phone: null,
-        },
-        sportKey: "tennis",
-        consent: consent(false, -600),
-      },
-      -600,
-      "Enquiry from the website form",
-    );
-    lead(
-      {
-        stage: "lost",
-        source: "walk_in",
-        lostReason: "price",
-        contact: {
-          firstName: "Bilal",
-          lastName: "Qureshi",
-          email: null,
-          phone: "+971 55 700 8080",
-        },
-        sportKey: "football",
-      },
-      -400,
-      "Walked in at reception",
-    );
-    lead(
-      {
-        stage: "lost",
-        source: "social",
-        lostReason: "schedule",
-        contact: {
-          firstName: "Joanna",
-          lastName: "Silva",
-          email: "joanna.s@example.com",
-          phone: null,
-        },
-        sportKey: "swimming",
-        consent: consent(true, -700),
-      },
-      -700,
-      "Facebook enquiry",
-    );
-
-    const book = (
-      l: Lead,
-      sessionId: string,
-      status: TrialBooking["status"],
-      outcome: TrialBooking["outcome"] = null,
-    ) => {
-      if (!sessions.some((s) => s.id === sessionId)) return;
-      const b: TrialBooking = {
-        id: nextId("tbk") as TrialBookingId,
-        eventId: sessionId as Id<"event">,
-        leadId: l.id,
-        registrationId: null,
-        childName: `${l.child?.firstName ?? l.contact.firstName} ${l.contact.lastName}`,
-        status,
-        outcome,
-        note: outcome === "recommend" ? "Good first touch, keen — recommend U10" : null,
-        bookedAt: at(-72),
-        bookedByUserId: staffId,
-      };
-      bookings.push(b);
-      l.trialBookingId = b.id;
+        -70,
+        "Referral from Sara Al Mansoori",
+      );
       logActivity(
-        l.id,
-        "trial",
-        `Trial booked: ${sessionOr404(sessionId).title}`,
+        dina.id,
+        "call",
+        "Called — interested in the Saturday group; sending times",
         staffId,
         {},
-        at(-72),
+        at(-48),
       );
-    };
-    book(noura, "evt_trial_fb_1", "booked");
-    book(samira, "evt_trial_fb_2", "booked");
-    book(rashid, "evt_trial_fb_past", "attended", "recommend");
-
-    // Registrations.
-    const reg = (
-      r: Omit<
-        Registration,
-        | "id"
-        | "decidedAt"
-        | "decidedByUserId"
-        | "declineReason"
-        | "result"
-        | "athleteId"
-        | "message"
-        | "leadId"
-      > &
-        Partial<Registration>,
-    ) => {
-      const x: Registration = {
-        id: nextId("rgn") as RegistrationId,
-        athleteId: null,
-        message: null,
-        leadId: null,
-        decidedAt: null,
-        decidedByUserId: null,
-        declineReason: null,
-        result: null,
-        ...r,
-      };
-      registrations.push(x);
-      return x;
-    };
-    const guardianOf = (id: string) => {
-      const g = world.users.find((x) => x.id === id);
-      return g
-        ? {
-            userId: g.id,
-            firstName: g.firstName,
-            lastName: g.lastName,
-            email: g.email,
-            phone: g.phone,
-          }
-        : null;
-    };
-    const nadia = guardianOf("usr_nadia");
-    const omar = guardianOf("usr_omar");
-    const sara = guardianOf("usr_sara");
-    const khalid = guardianOf("usr_khalid");
-    if (nadia && has("tea_tennis"))
-      reg({
-        channel: "family_app",
-        status: "submitted",
-        submittedAt: at(-26),
-        child: {
-          firstName: "Lina",
-          lastName: "Rahman",
-          dateOfBirth: "2016-04-12",
-          gender: "female",
+      lead(
+        {
+          stage: "contacted",
+          source: "phone",
+          contact: {
+            firstName: "Karim",
+            lastName: "Mansour",
+            email: "karim.mansour@example.com",
+            phone: "+971 50 909 8877",
+          },
+          sportKey: "swimming",
         },
-        guardian: nadia,
-        sportKey: "tennis",
-        preferredTeamId: "tea_tennis",
-        windowId: "win_cur_tennis",
-        marketingConsent: false,
-        message: "She's played at school for a year.",
-      });
-    if (omar && has("tea_u10"))
+        -120,
+        "Phoned about the swim squad",
+      );
+      const noura = lead(
+        {
+          stage: "trial_booked",
+          source: "website",
+          contact: {
+            firstName: "Noura",
+            lastName: "Khalil",
+            email: "noura.k@example.com",
+            phone: "+971 54 212 3434",
+          },
+          child: { firstName: "Omar", dateOfBirth: "2017-04-18" },
+          sportKey: "football",
+          consent: consent(true, -150),
+        },
+        -150,
+        "Enquiry from the website form",
+      );
+      const samira = lead(
+        {
+          stage: "trial_booked",
+          source: "referral",
+          referredByUserId: u("usr_omar"),
+          sourceDetail: "Referred by the Haddad family",
+          contact: {
+            firstName: "Samira",
+            lastName: "Haddad",
+            email: "samira.h@example.com",
+            phone: null,
+          },
+          child: { firstName: "Leen", dateOfBirth: "2015-02-11" },
+          sportKey: "football",
+        },
+        -200,
+        "Referral from Omar Haddad",
+      );
+      const rashid = lead(
+        {
+          stage: "trial_done",
+          source: "walk_in",
+          contact: {
+            firstName: "Rashid",
+            lastName: "Obaid",
+            email: "rashid.obaid@example.com",
+            phone: "+971 50 443 2121",
+          },
+          child: { firstName: "Saif", dateOfBirth: "2017-08-25" },
+          sportKey: "football",
+          consent: consent(false, -260, "in_person"),
+          followUpOn: tday(0),
+        },
+        -260,
+        "Walked in with his son after training",
+      );
+      const rana = lead(
+        {
+          stage: "offer",
+          source: "website",
+          sourceDetail: "Swim squad page",
+          contact: {
+            firstName: "Rana",
+            lastName: "Haddad",
+            email: "rana.haddad@example.com",
+            phone: "+971 52 101 2020",
+          },
+          child: { firstName: "Mira", dateOfBirth: "2012-05-01" },
+          sportKey: "swimming",
+          branchScopeId: marina,
+          consent: consent(true, -300),
+        },
+        -300,
+        "Enquiry from the website form",
+      );
+      lead(
+        {
+          stage: "won",
+          source: "referral",
+          referredByUserId: u("usr_khalid"),
+          contact: {
+            firstName: "Yousef",
+            lastName: "Karim",
+            email: "yousef.karim@example.com",
+            phone: "+971 50 555 1212",
+          },
+          sportKey: "football",
+          consent: consent(true, -500),
+        },
+        -500,
+        "Referral from Khalid Al Mansoori",
+      );
+      lead(
+        {
+          stage: "won",
+          source: "website",
+          contact: {
+            firstName: "Huda",
+            lastName: "Salem",
+            email: "huda.salem@example.com",
+            phone: null,
+          },
+          sportKey: "tennis",
+          consent: consent(false, -600),
+        },
+        -600,
+        "Enquiry from the website form",
+      );
+      lead(
+        {
+          stage: "lost",
+          source: "walk_in",
+          lostReason: "price",
+          contact: {
+            firstName: "Bilal",
+            lastName: "Qureshi",
+            email: null,
+            phone: "+971 55 700 8080",
+          },
+          sportKey: "football",
+        },
+        -400,
+        "Walked in at reception",
+      );
+      lead(
+        {
+          stage: "lost",
+          source: "social",
+          lostReason: "schedule",
+          contact: {
+            firstName: "Joanna",
+            lastName: "Silva",
+            email: "joanna.s@example.com",
+            phone: null,
+          },
+          sportKey: "swimming",
+          consent: consent(true, -700),
+        },
+        -700,
+        "Facebook enquiry",
+      );
+
+      const book = (
+        l: Lead,
+        sessionId: string,
+        status: TrialBooking["status"],
+        outcome: TrialBooking["outcome"] = null,
+      ) => {
+        if (!sessions.some((s) => s.id === sessionId)) return;
+        const b: TrialBooking = {
+          id: nextId("tbk") as TrialBookingId,
+          eventId: sessionId as Id<"event">,
+          leadId: l.id,
+          registrationId: null,
+          childName: `${l.child?.firstName ?? l.contact.firstName} ${l.contact.lastName}`,
+          status,
+          outcome,
+          note: outcome === "recommend" ? "Good first touch, keen — recommend U10" : null,
+          bookedAt: at(-72),
+          bookedByUserId: staffId,
+        };
+        bookings.push(b);
+        l.trialBookingId = b.id;
+        logActivity(
+          l.id,
+          "trial",
+          `Trial booked: ${sessionOr404(sessionId).title}`,
+          staffId,
+          {},
+          at(-72),
+        );
+      };
+      book(noura, "evt_trial_fb_1", "booked");
+      book(samira, "evt_trial_fb_2", "booked");
+      book(rashid, "evt_trial_fb_past", "attended", "recommend");
+
+      // Registrations.
+      const reg = (
+        r: Omit<
+          Registration,
+          | "id"
+          | "decidedAt"
+          | "decidedByUserId"
+          | "declineReason"
+          | "result"
+          | "athleteId"
+          | "message"
+          | "leadId"
+        > &
+          Partial<Registration>,
+      ) => {
+        const x: Registration = {
+          id: nextId("rgn") as RegistrationId,
+          athleteId: null,
+          message: null,
+          leadId: null,
+          decidedAt: null,
+          decidedByUserId: null,
+          declineReason: null,
+          result: null,
+          ...r,
+        };
+        registrations.push(x);
+        return x;
+      };
+      const guardianOf = (id: string) => {
+        const g = world.users.find((x) => x.id === id);
+        return g
+          ? {
+              userId: g.id,
+              firstName: g.firstName,
+              lastName: g.lastName,
+              email: g.email,
+              phone: g.phone,
+            }
+          : null;
+      };
+      const nadia = guardianOf("usr_nadia");
+      const omar = guardianOf("usr_omar");
+      const sara = guardianOf("usr_sara");
+      const khalid = guardianOf("usr_khalid");
+      if (nadia && has("tea_tennis"))
+        reg({
+          channel: "family_app",
+          status: "submitted",
+          submittedAt: at(-26),
+          child: {
+            firstName: "Lina",
+            lastName: "Rahman",
+            dateOfBirth: "2016-04-12",
+            gender: "female",
+          },
+          guardian: nadia,
+          sportKey: "tennis",
+          preferredTeamId: "tea_tennis",
+          windowId: "win_cur_tennis",
+          marketingConsent: false,
+          message: "She's played at school for a year.",
+        });
+      if (omar && has("tea_u10"))
+        reg({
+          channel: "family_app",
+          status: "in_review",
+          submittedAt: at(-50),
+          child: {
+            firstName: "Sami",
+            lastName: "Haddad",
+            dateOfBirth: "2017-02-20",
+            gender: "male",
+          },
+          guardian: omar,
+          sportKey: "football",
+          preferredTeamId: "tea_u10",
+          windowId: "win_cur_main",
+          marketingConsent: true,
+        });
+      if (has("tea_swim")) {
+        const r = reg({
+          channel: "public_link",
+          status: "submitted",
+          submittedAt: at(-3),
+          child: {
+            firstName: "Mira",
+            lastName: "Haddad",
+            dateOfBirth: "2012-05-01",
+            gender: "female",
+          },
+          guardian: {
+            userId: null,
+            firstName: "Rana",
+            lastName: "Haddad",
+            email: "rana.haddad@example.com",
+            phone: "+971 52 101 2020",
+          },
+          sportKey: "swimming",
+          preferredTeamId: "tea_swim",
+          windowId: "win_cur_swim",
+          marketingConsent: true,
+          leadId: rana.id,
+          message: "Swims 50m freestyle in 38s.",
+        });
+        rana.registrationId = r.id;
+      }
       reg({
-        channel: "family_app",
-        status: "in_review",
-        submittedAt: at(-50),
-        child: { firstName: "Sami", lastName: "Haddad", dateOfBirth: "2017-02-20", gender: "male" },
-        guardian: omar,
-        sportKey: "football",
-        preferredTeamId: "tea_u10",
-        windowId: "win_cur_main",
-        marketingConsent: true,
-      });
-    if (has("tea_swim")) {
-      const r = reg({
         channel: "public_link",
         status: "submitted",
-        submittedAt: at(-3),
+        submittedAt: at(-9),
         child: {
-          firstName: "Mira",
-          lastName: "Haddad",
-          dateOfBirth: "2012-05-01",
-          gender: "female",
+          firstName: "Zaid",
+          lastName: "Youssef",
+          dateOfBirth: "2018-01-15",
+          gender: "male",
         },
         guardian: {
           userId: null,
-          firstName: "Rana",
-          lastName: "Haddad",
-          email: "rana.haddad@example.com",
-          phone: "+971 52 101 2020",
+          firstName: "Tamer",
+          lastName: "Youssef",
+          email: "tamer.youssef@example.com",
+          phone: null,
         },
-        sportKey: "swimming",
-        preferredTeamId: "tea_swim",
-        windowId: "win_cur_swim",
-        marketingConsent: true,
-        leadId: rana.id,
-        message: "Swims 50m freestyle in 38s.",
-      });
-      rana.registrationId = r.id;
-    }
-    reg({
-      channel: "public_link",
-      status: "submitted",
-      submittedAt: at(-9),
-      child: { firstName: "Zaid", lastName: "Youssef", dateOfBirth: "2018-01-15", gender: "male" },
-      guardian: {
-        userId: null,
-        firstName: "Tamer",
-        lastName: "Youssef",
-        email: "tamer.youssef@example.com",
-        phone: null,
-      },
-      sportKey: "football",
-      preferredTeamId: null,
-      windowId: "win_cur_main",
-      marketingConsent: false,
-    });
-    reg({
-      channel: "public_link",
-      status: "declined",
-      submittedAt: at(-240),
-      decidedAt: at(-200),
-      decidedByUserId: staffId,
-      declineReason: "Born 2011 — too old for our U10 squad; we've suggested the U12 trial.",
-      child: { firstName: "Faris", lastName: "Jaber", dateOfBirth: "2011-06-06", gender: "male" },
-      guardian: {
-        userId: null,
-        firstName: "Nour",
-        lastName: "Jaber",
-        email: "nour.jaber@example.com",
-        phone: null,
-      },
-      sportKey: "football",
-      preferredTeamId: has("tea_u10") ? "tea_u10" : null,
-      windowId: "win_cur_main",
-      marketingConsent: false,
-    });
-
-    // Waitlists. U10 Boys is full once its two open offers are counted; U12 Girls keeps history.
-    const entry = (
-      e: Omit<
-        WaitlistEntry,
-        "id" | "offerId" | "registrationId" | "athleteId" | "windowId" | "note"
-      > &
-        Partial<WaitlistEntry>,
-    ) => {
-      if (!has(e.teamId)) return null;
-      const x: WaitlistEntry = {
-        id: nextId("wle") as WaitlistEntryId,
-        offerId: null,
-        registrationId: null,
-        athleteId: null,
-        windowId: null,
-        note: null,
-        ...e,
-      };
-      entries.push(x);
-      return x;
-    };
-    const offerFor = (
-      e: WaitlistEntry | null,
-      sentH: number,
-      expiresH: number,
-      status: Offer["status"] = "sent",
-      reason: string | null = null,
-    ) => {
-      if (!e) return;
-      const o = createOffer(e, "auto", at(expiresH), null);
-      o.sentAt = at(sentH);
-      if (status !== "sent")
-        closeOffer(
-          o,
-          status,
-          status === "declined" ? e.guardianUserId : null,
-          reason,
-          at(Math.min(-1, expiresH)),
-        );
-    };
-    if (sara) {
-      const r = reg({
-        channel: "family_app",
-        status: "waitlisted",
-        submittedAt: at(-120),
-        decidedAt: at(-100),
-        decidedByUserId: staffId,
-        child: {
-          firstName: "Hamad",
-          lastName: "Al Mansoori",
-          dateOfBirth: "2017-06-02",
-          gender: "male",
-        },
-        guardian: sara,
         sportKey: "football",
-        preferredTeamId: "tea_u10",
+        preferredTeamId: null,
         windowId: "win_cur_main",
-        marketingConsent: true,
+        marketingConsent: false,
       });
-      const e = entry({
-        teamId: "tea_u10",
-        registrationId: r.id,
-        windowId: "win_cur_main",
-        child: {
-          firstName: "Hamad",
-          lastName: "Al Mansoori",
-          dateOfBirth: "2017-06-02",
-          gender: "male",
+      reg({
+        channel: "public_link",
+        status: "declined",
+        submittedAt: at(-240),
+        decidedAt: at(-200),
+        decidedByUserId: staffId,
+        declineReason: "Born 2011 — too old for our U10 squad; we've suggested the U12 trial.",
+        child: { firstName: "Faris", lastName: "Jaber", dateOfBirth: "2011-06-06", gender: "male" },
+        guardian: {
+          userId: null,
+          firstName: "Nour",
+          lastName: "Jaber",
+          email: "nour.jaber@example.com",
+          phone: null,
         },
-        guardianUserId: sara.userId,
-        priority: "sibling",
-        status: "waiting",
-        joinedAt: at(-100),
+        sportKey: "football",
+        preferredTeamId: has("tea_u10") ? "tea_u10" : null,
+        windowId: "win_cur_main",
+        marketingConsent: false,
       });
-      r.result = {
-        athleteId: null,
-        teamId: "tea_u10",
-        enrollmentId: null,
-        invoiceId: null,
-        waitlistEntryId: e?.id ?? null,
+
+      // Waitlists. U10 Boys is full once its two open offers are counted; U12 Girls keeps history.
+      const entry = (
+        e: Omit<
+          WaitlistEntry,
+          "id" | "offerId" | "registrationId" | "athleteId" | "windowId" | "note"
+        > &
+          Partial<WaitlistEntry>,
+      ) => {
+        if (!has(e.teamId)) return null;
+        const x: WaitlistEntry = {
+          id: nextId("wle") as WaitlistEntryId,
+          offerId: null,
+          registrationId: null,
+          athleteId: null,
+          windowId: null,
+          note: null,
+          ...e,
+        };
+        entries.push(x);
+        return x;
       };
-      offerFor(e, -50, 22);
-    }
-    if (nadia)
-      offerFor(
+      const offerFor = (
+        e: WaitlistEntry | null,
+        sentH: number,
+        expiresH: number,
+        status: Offer["status"] = "sent",
+        reason: string | null = null,
+      ) => {
+        if (!e) return;
+        const o = createOffer(e, "auto", at(expiresH), null);
+        o.sentAt = at(sentH);
+        if (status !== "sent")
+          closeOffer(
+            o,
+            status,
+            status === "declined" ? e.guardianUserId : null,
+            reason,
+            at(Math.min(-1, expiresH)),
+          );
+      };
+      if (sara) {
+        const r = reg({
+          channel: "family_app",
+          status: "waitlisted",
+          submittedAt: at(-120),
+          decidedAt: at(-100),
+          decidedByUserId: staffId,
+          child: {
+            firstName: "Hamad",
+            lastName: "Al Mansoori",
+            dateOfBirth: "2017-06-02",
+            gender: "male",
+          },
+          guardian: sara,
+          sportKey: "football",
+          preferredTeamId: "tea_u10",
+          windowId: "win_cur_main",
+          marketingConsent: true,
+        });
+        const e = entry({
+          teamId: "tea_u10",
+          registrationId: r.id,
+          windowId: "win_cur_main",
+          child: {
+            firstName: "Hamad",
+            lastName: "Al Mansoori",
+            dateOfBirth: "2017-06-02",
+            gender: "male",
+          },
+          guardianUserId: sara.userId,
+          priority: "sibling",
+          status: "waiting",
+          joinedAt: at(-100),
+        });
+        r.result = {
+          athleteId: null,
+          teamId: "tea_u10",
+          enrollmentId: null,
+          invoiceId: null,
+          waitlistEntryId: e?.id ?? null,
+        };
+        offerFor(e, -50, 22);
+      }
+      if (nadia)
+        offerFor(
+          entry({
+            teamId: "tea_u10",
+            child: {
+              firstName: "Yusuf",
+              lastName: "Rahman",
+              dateOfBirth: "2017-09-10",
+              gender: "male",
+            },
+            guardianUserId: nadia.userId,
+            priority: "standard",
+            status: "waiting",
+            joinedAt: at(-300),
+          }),
+          -14,
+          58,
+        );
+      if (omar)
         entry({
           teamId: "tea_u10",
           child: {
-            firstName: "Yusuf",
+            firstName: "Ilyas",
+            lastName: "Haddad",
+            dateOfBirth: "2017-11-05",
+            gender: "male",
+          },
+          guardianUserId: omar.userId,
+          priority: priorityFor(omar.userId, null),
+          status: "waiting",
+          joinedAt: at(-380),
+        });
+      if (nadia)
+        entry({
+          teamId: "tea_u10",
+          child: {
+            firstName: "Tariq",
             lastName: "Rahman",
-            dateOfBirth: "2017-09-10",
+            dateOfBirth: "2018-01-20",
             gender: "male",
           },
           guardianUserId: nadia.userId,
           priority: "standard",
           status: "waiting",
-          joinedAt: at(-300),
-        }),
-        -14,
-        58,
-      );
-    if (omar)
-      entry({
-        teamId: "tea_u10",
-        child: {
-          firstName: "Ilyas",
-          lastName: "Haddad",
-          dateOfBirth: "2017-11-05",
-          gender: "male",
-        },
-        guardianUserId: omar.userId,
-        priority: priorityFor(omar.userId, null),
-        status: "waiting",
-        joinedAt: at(-380),
-      });
-    if (nadia)
-      entry({
-        teamId: "tea_u10",
-        child: {
-          firstName: "Tariq",
-          lastName: "Rahman",
-          dateOfBirth: "2018-01-20",
-          gender: "male",
-        },
-        guardianUserId: nadia.userId,
-        priority: "standard",
-        status: "waiting",
-        joinedAt: at(-200),
-      });
-    if (khalid)
-      entry({
-        teamId: "tea_u10",
-        child: { firstName: "Rayan", lastName: "Karim", dateOfBirth: "2017-12-01", gender: "male" },
-        guardianUserId: khalid.userId,
-        priority: "standard",
-        status: "waiting",
-        joinedAt: at(-150),
-        note: "Family friend of the Al Mansooris",
-      });
-    if (nadia)
-      offerFor(
+          joinedAt: at(-200),
+        });
+      if (khalid)
         entry({
-          teamId: "tea_u12g",
+          teamId: "tea_u10",
           child: {
-            firstName: "Salma",
-            lastName: "Rahman",
-            dateOfBirth: "2015-03-03",
-            gender: "female",
-          },
-          guardianUserId: nadia.userId,
-          priority: "standard",
-          status: "waiting",
-          joinedAt: at(-400),
-        }),
-        -190,
-        -118,
-        "declined",
-        "Chose the swim squad instead",
-      );
-    if (khalid)
-      offerFor(
-        entry({
-          teamId: "tea_u12g",
-          child: {
-            firstName: "Hind",
-            lastName: "Obaid",
-            dateOfBirth: "2015-09-19",
-            gender: "female",
+            firstName: "Rayan",
+            lastName: "Karim",
+            dateOfBirth: "2017-12-01",
+            gender: "male",
           },
           guardianUserId: khalid.userId,
           priority: "standard",
           status: "waiting",
-          joinedAt: at(-420),
-        }),
-        -120,
-        -48,
-        "expired",
-        "No answer before the deadline",
-      );
-  })();
+          joinedAt: at(-150),
+          note: "Family friend of the Al Mansooris",
+        });
+      if (nadia)
+        offerFor(
+          entry({
+            teamId: "tea_u12g",
+            child: {
+              firstName: "Salma",
+              lastName: "Rahman",
+              dateOfBirth: "2015-03-03",
+              gender: "female",
+            },
+            guardianUserId: nadia.userId,
+            priority: "standard",
+            status: "waiting",
+            joinedAt: at(-400),
+          }),
+          -190,
+          -118,
+          "declined",
+          "Chose the swim squad instead",
+        );
+      if (khalid)
+        offerFor(
+          entry({
+            teamId: "tea_u12g",
+            child: {
+              firstName: "Hind",
+              lastName: "Obaid",
+              dateOfBirth: "2015-09-19",
+              gender: "female",
+            },
+            guardianUserId: khalid.userId,
+            priority: "standard",
+            status: "waiting",
+            joinedAt: at(-420),
+          }),
+          -120,
+          -48,
+          "expired",
+          "No answer before the deadline",
+        );
+    })();
   seeding = false;
 
   // --- the API ---------------------------------------------------------------------------------------

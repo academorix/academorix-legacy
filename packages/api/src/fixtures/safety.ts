@@ -276,7 +276,10 @@ export function safetyModule(deps: SafetyModuleDeps) {
 
   // --- state ------------------------------------------------------------------------------
   let ratioRules: RatioRule[] = DEFAULT_RATIO_RULES.map((r) => ({ ...r }));
-  let pickupPolicy: PickupPolicy = { ...DEFAULT_PICKUP_POLICY, alertUserId: "usr_reem" };
+  let pickupPolicy: PickupPolicy = {
+    ...DEFAULT_PICKUP_POLICY,
+    alertUserId: world.demo ? "usr_reem" : ([...world.consoleRoles.keys()][0] as Id<"user">),
+  };
   let autonomy: AutonomyPolicy[] = [
     { ...DEFAULT_AUTONOMY_POLICY, region: TENANT_REGION },
     {
@@ -318,273 +321,274 @@ export function safetyModule(deps: SafetyModuleDeps) {
   };
   const ago = (minutes: number) => new Date(t0.getTime() - minutes * MIN).toISOString();
 
-  // Pickup: every guardian who can collect, plus named people for the demo children.
-  for (const g of world.guardians) {
-    if (!g.canPickUp) continue;
-    authorisations.push({
-      id: `pka_${g.athleteId.slice(4)}_${g.userId.slice(4)}`,
-      athleteId: g.athleteId,
-      name: userName(g.userId),
-      relationship: "parent",
-      phone: world.users.find((u) => u.id === g.userId)?.phone ?? null,
-      photoRef: null,
-      isGuardian: true,
-      validFrom: dayOffset(-365),
+  if (world.demo) {
+    // Pickup: every guardian who can collect, plus named people for the demo children.
+    for (const g of world.guardians) {
+      if (!g.canPickUp) continue;
+      authorisations.push({
+        id: `pka_${g.athleteId.slice(4)}_${g.userId.slice(4)}`,
+        athleteId: g.athleteId,
+        name: userName(g.userId),
+        relationship: "parent",
+        phone: world.users.find((u) => u.id === g.userId)?.phone ?? null,
+        photoRef: null,
+        isGuardian: true,
+        validFrom: dayOffset(-365),
+        validUntil: null,
+        days: null,
+        addedBy: g.userId,
+        addedAt: at(-60, 10),
+        revokedAt: null,
+      });
+    }
+    const person = (
+      p: Omit<PickupAuthorisation, "isGuardian" | "addedAt" | "revokedAt" | "validFrom"> & {
+        validFrom?: string;
+      },
+    ) =>
+      authorisations.push({
+        isGuardian: false,
+        addedAt: at(-40, 9),
+        revokedAt: null,
+        validFrom: p.validFrom ?? dayOffset(-40),
+        ...p,
+      });
+    person({
+      id: "pka_adam_grandpa",
+      athleteId: "ath_adam",
+      name: "Yusuf Al Mansoori",
+      relationship: "grandparent",
+      phone: "+971 50 111 2222",
+      photoRef: "pickup-photos/pka_adam_grandpa.jpg",
       validUntil: null,
       days: null,
-      addedBy: g.userId,
-      addedAt: at(-60, 10),
-      revokedAt: null,
+      addedBy: "usr_sara",
     });
-  }
-  const person = (
-    p: Omit<PickupAuthorisation, "isGuardian" | "addedAt" | "revokedAt" | "validFrom"> & {
-      validFrom?: string;
-    },
-  ) =>
-    authorisations.push({
-      isGuardian: false,
-      addedAt: at(-40, 9),
-      revokedAt: null,
-      validFrom: p.validFrom ?? dayOffset(-40),
-      ...p,
-    });
-  person({
-    id: "pka_adam_grandpa",
-    athleteId: "ath_adam",
-    name: "Yusuf Al Mansoori",
-    relationship: "grandparent",
-    phone: "+971 50 111 2222",
-    photoRef: "pickup-photos/pka_adam_grandpa.jpg",
-    validUntil: null,
-    days: null,
-    addedBy: "usr_sara",
-  });
-  person({
-    id: "pka_adam_driver",
-    athleteId: "ath_adam",
-    name: "Raju Menon",
-    relationship: "driver",
-    phone: "+971 55 888 1212",
-    photoRef: "pickup-photos/pka_adam_driver.jpg",
-    validUntil: dayOffset(90),
-    days: [2, 4],
-    addedBy: "usr_khalid",
-  });
-  person({
-    id: "pka_layla_grandpa",
-    athleteId: "ath_layla",
-    name: "Yusuf Al Mansoori",
-    relationship: "grandparent",
-    phone: "+971 50 111 2222",
-    photoRef: "pickup-photos/pka_adam_grandpa.jpg",
-    validUntil: null,
-    days: null,
-    addedBy: "usr_sara",
-  });
-  person({
-    id: "pka_layla_aunt",
-    athleteId: "ath_layla",
-    name: "Mariam Al Mansoori",
-    relationship: "relative",
-    phone: "+971 52 303 4040",
-    photoRef: null,
-    validFrom: dayOffset(-30),
-    validUntil: dayOffset(-3),
-    days: null,
-    addedBy: "usr_sara",
-  });
-  person({
-    id: "pka_yousef_mum",
-    athleteId: "ath_yousef",
-    name: "Hala Haddad",
-    relationship: "parent",
-    phone: "+971 55 222 1101",
-    photoRef: "pickup-photos/pka_yousef_mum.jpg",
-    validUntil: null,
-    days: null,
-    addedBy: "usr_omar",
-  });
-
-  // A live code Sara issued this morning for Grandpa — the coach can type 482913.
-  codes.push({
-    code: "482913",
-    athleteId: "ath_adam",
-    authorisationId: "pka_adam_grandpa",
-    issuedBy: "usr_sara",
-    issuedAt: ago(90),
-    expiresAt: new Date(t0.getTime() + 6 * 60 * MIN).toISOString(),
-    usedAt: null,
-    cancelledAt: null,
-  });
-  codes.push({
-    code: "305177",
-    athleteId: "ath_adam",
-    authorisationId: "pka_adam_grandpa",
-    issuedBy: "usr_sara",
-    issuedAt: at(-1, 15),
-    expiresAt: at(-1, 19),
-    usedAt: at(-1, 17, 4),
-    cancelledAt: null,
-  });
-  pickups.push(
-    {
-      id: "pke_1",
+    person({
+      id: "pka_adam_driver",
       athleteId: "ath_adam",
-      eventId: null,
-      outcome: "released",
-      method: "code",
-      collectorName: "Yusuf Al Mansoori",
+      name: "Raju Menon",
+      relationship: "driver",
+      phone: "+971 55 888 1212",
+      photoRef: "pickup-photos/pka_adam_driver.jpg",
+      validUntil: dayOffset(90),
+      days: [2, 4],
+      addedBy: "usr_khalid",
+    });
+    person({
+      id: "pka_layla_grandpa",
+      athleteId: "ath_layla",
+      name: "Yusuf Al Mansoori",
+      relationship: "grandparent",
+      phone: "+971 50 111 2222",
+      photoRef: "pickup-photos/pka_adam_grandpa.jpg",
+      validUntil: null,
+      days: null,
+      addedBy: "usr_sara",
+    });
+    person({
+      id: "pka_layla_aunt",
+      athleteId: "ath_layla",
+      name: "Mariam Al Mansoori",
+      relationship: "relative",
+      phone: "+971 52 303 4040",
+      photoRef: null,
+      validFrom: dayOffset(-30),
+      validUntil: dayOffset(-3),
+      days: null,
+      addedBy: "usr_sara",
+    });
+    person({
+      id: "pka_yousef_mum",
+      athleteId: "ath_yousef",
+      name: "Hala Haddad",
+      relationship: "parent",
+      phone: "+971 55 222 1101",
+      photoRef: "pickup-photos/pka_yousef_mum.jpg",
+      validUntil: null,
+      days: null,
+      addedBy: "usr_omar",
+    });
+
+    // A live code Sara issued this morning for Grandpa — the coach can type 482913.
+    codes.push({
+      code: "482913",
+      athleteId: "ath_adam",
       authorisationId: "pka_adam_grandpa",
+      issuedBy: "usr_sara",
+      issuedAt: ago(90),
+      expiresAt: new Date(t0.getTime() + 6 * 60 * MIN).toISOString(),
+      usedAt: null,
+      cancelledAt: null,
+    });
+    codes.push({
       code: "305177",
-      verifiedBy: "usr_omar",
-      at: at(-1, 17, 4),
-      reason: "Code verified — Yusuf Al Mansoori",
-    },
-    {
-      id: "pke_2",
-      athleteId: "ath_layla",
-      eventId: null,
-      outcome: "blocked",
-      method: "unknown",
-      collectorName: "Man in a grey car, said he was an uncle",
-      authorisationId: null,
-      code: null,
-      verifiedBy: "usr_lina",
-      at: at(-3, 18, 12),
-      reason: "Not on the pickup list (Man in a grey car, said he was an uncle)",
-    },
-    {
-      id: "pke_3",
-      athleteId: "ath_layla",
-      eventId: null,
-      outcome: "released",
-      method: "list",
-      collectorName: "Sara Al Mansoori",
-      authorisationId: "pka_layla_sara",
-      code: null,
-      verifiedBy: "usr_lina",
-      at: at(-3, 18, 31),
-      reason: "On the pickup list — Sara Al Mansoori",
-    },
-  );
-
-  // Session tracker: today's sessions that have started.
-  for (const e of world.events) {
-    if (e.status !== "scheduled" || e.startsAt.slice(0, 10) !== t0.toISOString().slice(0, 10))
-      continue;
-    const start = new Date(e.startsAt).getTime();
-    const end = new Date(e.endsAt).getTime();
-    if (start - 15 * MIN > t0.getTime()) continue;
-    const coach = assignedStaff(e.teamId)[0]?.s.userId ?? "usr_omar";
-    rosterIds(e.teamId).forEach((athleteId, i) => {
-      if (isDeclined(e.id, athleteId)) return;
-      const marks: SessionStageMark[] = [];
-      const push = (stage: SessionStage, ms: number, note: string | null = null) => {
-        if (ms <= t0.getTime())
-          marks.push({ stage, at: new Date(ms).toISOString(), by: coach, note });
-      };
-      push("arrived", start - (14 - (i % 6)) * MIN);
-      push("checked_in", start - (6 - (i % 4)) * MIN);
-      push("running", start);
-      push("ended", end);
-      if (athleteId !== "ath_adam") push("picked_up", end + (4 + (i % 12)) * MIN, "Guardian");
-      timelines.set(tlKey(e.id, athleteId), marks);
+      athleteId: "ath_adam",
+      authorisationId: "pka_adam_grandpa",
+      issuedBy: "usr_sara",
+      issuedAt: at(-1, 15),
+      expiresAt: at(-1, 19),
+      usedAt: at(-1, 17, 4),
+      cancelledAt: null,
     });
-    if (start <= t0.getTime()) started.add(e.id);
-  }
+    pickups.push(
+      {
+        id: "pke_1",
+        athleteId: "ath_adam",
+        eventId: null,
+        outcome: "released",
+        method: "code",
+        collectorName: "Yusuf Al Mansoori",
+        authorisationId: "pka_adam_grandpa",
+        code: "305177",
+        verifiedBy: "usr_omar",
+        at: at(-1, 17, 4),
+        reason: "Code verified — Yusuf Al Mansoori",
+      },
+      {
+        id: "pke_2",
+        athleteId: "ath_layla",
+        eventId: null,
+        outcome: "blocked",
+        method: "unknown",
+        collectorName: "Man in a grey car, said he was an uncle",
+        authorisationId: null,
+        code: null,
+        verifiedBy: "usr_lina",
+        at: at(-3, 18, 12),
+        reason: "Not on the pickup list (Man in a grey car, said he was an uncle)",
+      },
+      {
+        id: "pke_3",
+        athleteId: "ath_layla",
+        eventId: null,
+        outcome: "released",
+        method: "list",
+        collectorName: "Sara Al Mansoori",
+        authorisationId: "pka_layla_sara",
+        code: null,
+        verifiedBy: "usr_lina",
+        at: at(-3, 18, 31),
+        reason: "On the pickup list — Sara Al Mansoori",
+      },
+    );
 
-  // Consents: photo + medical from each athlete's guardian consents (M2), the rest seeded.
-  world.athletes.forEach((a, i) => {
-    const links = world.guardians.filter((g) => g.athleteId === a.id);
-    const by = links[0]?.userId ?? ("usr_reem" as Id<"user">);
-    const eff = links.length ? effectiveConsents(links) : null;
-    const entry = (
-      kind: ConsentEntry["kind"],
-      granted: boolean,
-      when: Iso,
-      who: Id<"user"> = by,
-      note: string | null = null,
-    ) =>
-      consents.push({
-        id: `cns_${a.id.slice(4)}_${kind}_${consents.length}`,
-        athleteId: a.id,
-        kind,
-        granted,
-        by: who,
-        byName: userName(who),
-        at: when,
-        note,
+    // Session tracker: today's sessions that have started.
+    for (const e of world.events) {
+      if (e.status !== "scheduled" || e.startsAt.slice(0, 10) !== t0.toISOString().slice(0, 10))
+        continue;
+      const start = new Date(e.startsAt).getTime();
+      const end = new Date(e.endsAt).getTime();
+      if (start - 15 * MIN > t0.getTime()) continue;
+      const coach = assignedStaff(e.teamId)[0]?.s.userId ?? "usr_omar";
+      rosterIds(e.teamId).forEach((athleteId, i) => {
+        if (isDeclined(e.id, athleteId)) return;
+        const marks: SessionStageMark[] = [];
+        const push = (stage: SessionStage, ms: number, note: string | null = null) => {
+          if (ms <= t0.getTime())
+            marks.push({ stage, at: new Date(ms).toISOString(), by: coach, note });
+        };
+        push("arrived", start - (14 - (i % 6)) * MIN);
+        push("checked_in", start - (6 - (i % 4)) * MIN);
+        push("running", start);
+        push("ended", end);
+        if (athleteId !== "ath_adam") push("picked_up", end + (4 + (i % 12)) * MIN, "Guardian");
+        timelines.set(tlKey(e.id, athleteId), marks);
       });
-    const enrolled = at(-60, 10);
-    entry("photo", eff ? eff.photo.granted : i % 5 !== 0, enrolled);
-    entry("video", i % 7 !== 0, enrolled);
-    entry("medical_sharing", eff ? eff.medical.granted : true, enrolled);
-    entry("data_sharing", i % 4 !== 0, enrolled);
-    entry("marketing", i % 3 === 0, enrolled);
-  });
-  consents.push(
-    {
-      id: "cns_adam_mkt_on",
-      athleteId: "ath_adam",
-      kind: "marketing",
-      granted: true,
-      by: "usr_sara",
-      byName: "Sara Al Mansoori",
-      at: at(-30, 9),
-      note: "For the season brochure",
-    },
-    {
-      id: "cns_adam_mkt_off",
-      athleteId: "ath_adam",
-      kind: "marketing",
-      granted: false,
-      by: "usr_khalid",
-      byName: "Khalid Al Mansoori",
-      at: at(-6, 20, 15),
-      note: "Brochure is out — please stop",
-    },
-    {
-      id: "cns_layla_photo_off",
-      athleteId: "ath_layla",
-      kind: "photo",
-      granted: false,
-      by: "usr_sara",
-      byName: "Sara Al Mansoori",
-      at: at(-12, 8, 40),
-      note: "Layla prefers not to be in photos this season",
-    },
-  );
+      if (start <= t0.getTime()) started.add(e.id);
+    }
 
-  // Staff credentials: Omar verified, Daniel's first aid expiring, Lina's background check expired.
-  const cred = (
-    staffId: Id<"staff">,
-    kind: CredentialKind,
-    expiresInDays: number,
-    issuer: string,
-    last4: string,
-  ) =>
-    credentials.push({
-      id: `crd_${staffId.slice(4)}_${kind}`,
-      staffId,
-      kind,
-      issuer,
-      referenceLast4: last4,
-      issuedOn: dayOffset(expiresInDays - 730),
-      expiresOn: dayOffset(expiresInDays),
-      verifiedBy: "usr_reem",
+    // Consents: photo + medical from each athlete's guardian consents (M2), the rest seeded.
+    world.athletes.forEach((a, i) => {
+      const links = world.guardians.filter((g) => g.athleteId === a.id);
+      const by = links[0]?.userId ?? ("usr_reem" as Id<"user">);
+      const eff = links.length ? effectiveConsents(links) : null;
+      const entry = (
+        kind: ConsentEntry["kind"],
+        granted: boolean,
+        when: Iso,
+        who: Id<"user"> = by,
+        note: string | null = null,
+      ) =>
+        consents.push({
+          id: `cns_${a.id.slice(4)}_${kind}_${consents.length}`,
+          athleteId: a.id,
+          kind,
+          granted,
+          by: who,
+          byName: userName(who),
+          at: when,
+          note,
+        });
+      const enrolled = at(-60, 10);
+      entry("photo", eff ? eff.photo.granted : i % 5 !== 0, enrolled);
+      entry("video", i % 7 !== 0, enrolled);
+      entry("medical_sharing", eff ? eff.medical.granted : true, enrolled);
+      entry("data_sharing", i % 4 !== 0, enrolled);
+      entry("marketing", i % 3 === 0, enrolled);
     });
-  cred("stf_omar", "background_check", 410, "Dubai Police Good Conduct", "7731");
-  cred("stf_omar", "licence", 300, "UAE FA — C Licence", "2210");
-  cred("stf_omar", "first_aid", 190, "Red Crescent", "0915");
-  cred("stf_omar", "safeguarding_training", 250, "NSPCC Online", "5521");
-  cred("stf_daniel", "background_check", 520, "Dubai Police Good Conduct", "4410");
-  cred("stf_daniel", "licence", 140, "UAE FA — D Licence", "8812");
-  cred("stf_daniel", "first_aid", 12, "Red Crescent", "3327");
-  cred("stf_lina", "background_check", -5, "Dubai Police Good Conduct", "1904");
-  cred("stf_lina", "licence", 600, "Swim England L2", "6618");
-  cred("stf_lina", "first_aid", 45, "Red Crescent", "7702");
+    consents.push(
+      {
+        id: "cns_adam_mkt_on",
+        athleteId: "ath_adam",
+        kind: "marketing",
+        granted: true,
+        by: "usr_sara",
+        byName: "Sara Al Mansoori",
+        at: at(-30, 9),
+        note: "For the season brochure",
+      },
+      {
+        id: "cns_adam_mkt_off",
+        athleteId: "ath_adam",
+        kind: "marketing",
+        granted: false,
+        by: "usr_khalid",
+        byName: "Khalid Al Mansoori",
+        at: at(-6, 20, 15),
+        note: "Brochure is out — please stop",
+      },
+      {
+        id: "cns_layla_photo_off",
+        athleteId: "ath_layla",
+        kind: "photo",
+        granted: false,
+        by: "usr_sara",
+        byName: "Sara Al Mansoori",
+        at: at(-12, 8, 40),
+        note: "Layla prefers not to be in photos this season",
+      },
+    );
 
+    // Staff credentials: Omar verified, Daniel's first aid expiring, Lina's background check expired.
+    const cred = (
+      staffId: Id<"staff">,
+      kind: CredentialKind,
+      expiresInDays: number,
+      issuer: string,
+      last4: string,
+    ) =>
+      credentials.push({
+        id: `crd_${staffId.slice(4)}_${kind}`,
+        staffId,
+        kind,
+        issuer,
+        referenceLast4: last4,
+        issuedOn: dayOffset(expiresInDays - 730),
+        expiresOn: dayOffset(expiresInDays),
+        verifiedBy: "usr_reem",
+      });
+    cred("stf_omar", "background_check", 410, "Dubai Police Good Conduct", "7731");
+    cred("stf_omar", "licence", 300, "UAE FA — C Licence", "2210");
+    cred("stf_omar", "first_aid", 190, "Red Crescent", "0915");
+    cred("stf_omar", "safeguarding_training", 250, "NSPCC Online", "5521");
+    cred("stf_daniel", "background_check", 520, "Dubai Police Good Conduct", "4410");
+    cred("stf_daniel", "licence", 140, "UAE FA — D Licence", "8812");
+    cred("stf_daniel", "first_aid", 12, "Red Crescent", "3327");
+    cred("stf_lina", "background_check", -5, "Dubai Police Good Conduct", "1904");
+    cred("stf_lina", "licence", 600, "Swim England L2", "6618");
+    cred("stf_lina", "first_aid", 45, "Red Crescent", "7702");
+  }
   // Medical cards.
   const card = (athleteId: Id<"athlete">, c: Partial<MedicalCard>) => {
     const guardians = guardiansOf(athleteId);
@@ -604,254 +608,263 @@ export function safetyModule(deps: SafetyModuleDeps) {
       ...c,
     });
   };
-  card("ath_adam", {
-    conditions: [
-      {
-        name: "Mild asthma",
-        notes:
-          "Inhaler (blue, salbutamol) in the kit bag. Two puffs if wheezy; call a parent if it doesn't settle.",
-      },
-    ],
-    medications: ["Salbutamol inhaler as needed"],
-    bloodType: "O+",
-  });
-  card("ath_layla", {
-    allergies: [
-      {
-        name: "Peanuts",
-        severity: "anaphylaxis",
-        action:
-          "Adrenaline pen in the front pocket of her swim bag. Use it, call 998, then call Sara.",
-      },
-    ],
-    bloodType: "A+",
-  });
-  card("ath_zain", {
-    conditions: [
-      {
-        name: "Concussion (recovering)",
-        notes: "On the return-to-play protocol — no contact until cleared.",
-      },
-    ],
-  });
+  if (world.demo) {
+    card("ath_adam", {
+      conditions: [
+        {
+          name: "Mild asthma",
+          notes:
+            "Inhaler (blue, salbutamol) in the kit bag. Two puffs if wheezy; call a parent if it doesn't settle.",
+        },
+      ],
+      medications: ["Salbutamol inhaler as needed"],
+      bloodType: "O+",
+    });
+    card("ath_layla", {
+      allergies: [
+        {
+          name: "Peanuts",
+          severity: "anaphylaxis",
+          action:
+            "Adrenaline pen in the front pocket of her swim bag. Use it, call 998, then call Sara.",
+        },
+      ],
+      bloodType: "A+",
+    });
+    card("ath_zain", {
+      conditions: [
+        {
+          name: "Concussion (recovering)",
+          notes: "On the return-to-play protocol — no contact until cleared.",
+        },
+      ],
+    });
 
-  // Incidents.
-  const e = world.events;
-  const pastOf = (teamId: string, back: number) =>
-    [...e].reverse().filter((x) => x.teamId === teamId && x.endsAt < nowIso())[back] ?? null;
-  const adamEvt = pastOf("tea_u10", 0);
-  const zainEvt = pastOf("tea_swim", 4);
-  incidents.push(
-    {
-      id: "inc_adam_ankle",
-      athleteId: "ath_adam",
-      eventId: adamEvt?.id ?? null,
-      kind: "injury",
-      occurredAt: adamEvt
-        ? new Date(new Date(adamEvt.startsAt).getTime() + 35 * MIN).toISOString()
-        : at(-1, 17),
-      location: "Downtown Sports Park · Pitch 1",
-      bodyPart: "Left ankle",
-      description:
-        "Rolled his ankle landing from a header in the small-sided game. Walked off unaided.",
-      firstAidGiven:
-        "Ice pack for 15 minutes, rested for the remainder of the session. No swelling at pickup.",
-      suspectedConcussion: false,
-      outcome: "Collected by grandfather; parents advised to rest it for 48 hours.",
-      reportedBy: "usr_omar",
-      reportedByName: "Omar Haddad",
-      reportedAt: adamEvt?.endsAt ?? at(-1, 18),
-      status: "awaiting_sign_off",
-      signOff: null,
-    },
-    {
-      id: "inc_zain_head",
+    // Incidents.
+    const e = world.events;
+    const pastOf = (teamId: string, back: number) =>
+      [...e].reverse().filter((x) => x.teamId === teamId && x.endsAt < nowIso())[back] ?? null;
+    const adamEvt = pastOf("tea_u10", 0);
+    const zainEvt = pastOf("tea_swim", 4);
+    incidents.push(
+      {
+        id: "inc_adam_ankle",
+        athleteId: "ath_adam",
+        eventId: adamEvt?.id ?? null,
+        kind: "injury",
+        occurredAt: adamEvt
+          ? new Date(new Date(adamEvt.startsAt).getTime() + 35 * MIN).toISOString()
+          : at(-1, 17),
+        location: "Downtown Sports Park · Pitch 1",
+        bodyPart: "Left ankle",
+        description:
+          "Rolled his ankle landing from a header in the small-sided game. Walked off unaided.",
+        firstAidGiven:
+          "Ice pack for 15 minutes, rested for the remainder of the session. No swelling at pickup.",
+        suspectedConcussion: false,
+        outcome: "Collected by grandfather; parents advised to rest it for 48 hours.",
+        reportedBy: "usr_omar",
+        reportedByName: "Omar Haddad",
+        reportedAt: adamEvt?.endsAt ?? at(-1, 18),
+        status: "awaiting_sign_off",
+        signOff: null,
+      },
+      {
+        id: "inc_zain_head",
+        athleteId: "ath_zain",
+        eventId: zainEvt?.id ?? null,
+        kind: "injury",
+        occurredAt: at(-5, 17, 20),
+        location: "Marina Aquatics Centre · 25m Pool",
+        bodyPart: "Head",
+        description:
+          "Struck his head on the lane rope anchor during a tumble turn. Brief dizziness afterwards.",
+        firstAidGiven: "Removed from the water, SCAT5 screen, monitored for 30 minutes.",
+        suspectedConcussion: true,
+        outcome: "Collected by mother; advised to see a doctor.",
+        reportedBy: "usr_lina",
+        reportedByName: "Lina Park",
+        reportedAt: at(-5, 18, 5),
+        status: "signed_off",
+        signOff: {
+          by: "usr_nadia",
+          byName: "Nadia Rahman",
+          at: at(-5, 21),
+          agreed: true,
+          comment: "Thank you for the quick call.",
+        },
+      },
+      {
+        id: "inc_layla_graze",
+        athleteId: "ath_layla",
+        eventId: null,
+        kind: "injury",
+        occurredAt: at(-20, 17, 45),
+        location: "Marina Aquatics Centre · pool deck",
+        bodyPart: "Right knee",
+        description:
+          "Slipped on the wet pool deck walking to the changing room and grazed her knee.",
+        firstAidGiven: "Cleaned and a plaster applied.",
+        suspectedConcussion: false,
+        outcome: "Continued the session.",
+        reportedBy: "usr_lina",
+        reportedByName: "Lina Park",
+        reportedAt: at(-20, 18, 30),
+        status: "signed_off",
+        signOff: {
+          by: "usr_khalid",
+          byName: "Khalid Al Mansoori",
+          at: at(-19, 8),
+          agreed: true,
+          comment: null,
+        },
+      },
+    );
+    rtp.push({
+      incidentId: "inc_zain_head",
       athleteId: "ath_zain",
-      eventId: zainEvt?.id ?? null,
-      kind: "injury",
-      occurredAt: at(-5, 17, 20),
-      location: "Marina Aquatics Centre · 25m Pool",
-      bodyPart: "Head",
-      description:
-        "Struck his head on the lane rope anchor during a tumble turn. Brief dizziness afterwards.",
-      firstAidGiven: "Removed from the water, SCAT5 screen, monitored for 30 minutes.",
-      suspectedConcussion: true,
-      outcome: "Collected by mother; advised to see a doctor.",
-      reportedBy: "usr_lina",
-      reportedByName: "Lina Park",
-      reportedAt: at(-5, 18, 5),
-      status: "signed_off",
-      signOff: {
-        by: "usr_nadia",
-        byName: "Nadia Rahman",
-        at: at(-5, 21),
-        agreed: true,
-        comment: "Thank you for the quick call.",
-      },
-    },
-    {
-      id: "inc_layla_graze",
-      athleteId: "ath_layla",
-      eventId: null,
-      kind: "injury",
-      occurredAt: at(-20, 17, 45),
-      location: "Marina Aquatics Centre · pool deck",
-      bodyPart: "Right knee",
-      description: "Slipped on the wet pool deck walking to the changing room and grazed her knee.",
-      firstAidGiven: "Cleaned and a plaster applied.",
-      suspectedConcussion: false,
-      outcome: "Continued the session.",
-      reportedBy: "usr_lina",
-      reportedByName: "Lina Park",
-      reportedAt: at(-20, 18, 30),
-      status: "signed_off",
-      signOff: {
-        by: "usr_khalid",
-        byName: "Khalid Al Mansoori",
-        at: at(-19, 8),
-        agreed: true,
-        comment: null,
-      },
-    },
-  );
-  rtp.push({
-    incidentId: "inc_zain_head",
-    athleteId: "ath_zain",
-    startedAt: at(-5, 17, 20),
-    completed: [
-      { stage: "rest", at: at(-3, 18), by: "usr_lina" },
-      { stage: "light_activity", at: at(-2, 18), by: "usr_lina" },
-      { stage: "aerobic", at: at(-1, 18), by: "usr_lina" },
-    ],
-    medicalClearance: null,
-  });
-
-  // Safeguarding cases (none about the demo families).
-  const others = world.athletes.filter(
-    (a) => !["ath_adam", "ath_layla", "ath_yousef", "ath_zain"].includes(a.id),
-  );
-  const sgc = (i: number, c: Omit<SafeguardingCase, "id" | "reference" | "athleteId">) =>
-    cases.push({
-      id: `sgc_${i}`,
-      reference: caseReference(t0.getFullYear(), i),
-      athleteId: (others[i * 7] ?? others[0]!).id,
-      ...c,
+      startedAt: at(-5, 17, 20),
+      completed: [
+        { stage: "rest", at: at(-3, 18), by: "usr_lina" },
+        { stage: "light_activity", at: at(-2, 18), by: "usr_lina" },
+        { stage: "aerobic", at: at(-1, 18), by: "usr_lina" },
+      ],
+      medicalClearance: null,
     });
-  sgc(12, {
-    category: "welfare",
-    severity: "high",
-    summary:
-      "Has arrived without food or water three sessions in a row and said there's 'nobody home' after training.",
-    raisedBy: "usr_daniel",
-    raisedAt: ago(26 * 60),
-    status: "triage",
-    assignedTo: "usr_reem",
-    restrictedTo: [],
-    closedAt: null,
-    notes: [
-      {
-        at: ago(20 * 60),
-        by: "usr_reem",
-        byName: "Reem Aziz",
-        text: "Called the primary guardian — no answer. Trying the second contact tomorrow morning.",
-        status: "triage",
-      },
-    ],
-  });
-  sgc(13, {
-    category: "online",
-    severity: "medium",
-    summary: "Teammates mentioned a group chat where older players share photos of younger ones.",
-    raisedBy: "usr_omar",
-    raisedAt: ago(5 * 60),
-    status: "new",
-    assignedTo: null,
-    restrictedTo: [],
-    closedAt: null,
-    notes: [],
-  });
-  sgc(9, {
-    category: "behaviour",
-    severity: "low",
-    summary: "A spectator parent shouted at a child from another club during a match.",
-    raisedBy: "usr_lina",
-    raisedAt: at(-24, 19),
-    status: "closed",
-    assignedTo: "usr_reem",
-    restrictedTo: [],
-    closedAt: at(-20, 10),
-    notes: [
-      {
-        at: at(-20, 10),
-        by: "usr_reem",
-        byName: "Reem Aziz",
-        text: "Spoke to the parent; code of conduct re-sent to all U12 families. No further action.",
-        status: "closed",
-      },
-    ],
-  });
 
-  // Access log — what the family transparency view shows.
-  const log = (
-    athleteId: Id<"athlete">,
-    actor: Id<"user">,
-    role: Role,
-    resource: AccessResource,
-    when: Iso,
-    reason: string,
-    action: AccessLogEntry["action"] = "view",
-  ) =>
-    access.push({
-      id: `acc_${access.length + 1}`,
-      athleteId,
-      actorUserId: actor,
-      actorName: userName(actor),
-      actorRole: role,
-      resource,
-      action,
-      at: when,
-      reason,
-      eventId: null,
+    // Safeguarding cases (none about the demo families).
+    const others = world.athletes.filter(
+      (a) => !["ath_adam", "ath_layla", "ath_yousef", "ath_zain"].includes(a.id),
+    );
+    const sgc = (i: number, c: Omit<SafeguardingCase, "id" | "reference" | "athleteId">) =>
+      cases.push({
+        id: `sgc_${i}`,
+        reference: caseReference(t0.getFullYear(), i),
+        athleteId: (others[i * 7] ?? others[0]!).id,
+        ...c,
+      });
+    sgc(12, {
+      category: "welfare",
+      severity: "high",
+      summary:
+        "Has arrived without food or water three sessions in a row and said there's 'nobody home' after training.",
+      raisedBy: "usr_daniel",
+      raisedAt: ago(26 * 60),
+      status: "triage",
+      assignedTo: "usr_reem",
+      restrictedTo: [],
+      closedAt: null,
+      notes: [
+        {
+          at: ago(20 * 60),
+          by: "usr_reem",
+          byName: "Reem Aziz",
+          text: "Called the primary guardian — no answer. Trying the second contact tomorrow morning.",
+          status: "triage",
+        },
+      ],
     });
-  log("ath_adam", "usr_omar", "head_coach", "profile", at(-1, 16, 40), "Pre-session roster check");
-  log("ath_adam", "usr_omar", "head_coach", "medical_card", at(-1, 17, 12), "On duty — Training");
-  log("ath_adam", "usr_daniel", "coach", "profile", at(-2, 16, 5), "Assessment");
-  log(
-    "ath_adam",
-    "usr_hessa",
-    "front_desk",
-    "documents",
-    at(-4, 11, 20),
-    "Passport check for the tournament entry",
-  );
-  log("ath_adam", "usr_reem", "owner", "photos", at(-6, 9), "Team photo approval");
-  log(
-    "ath_layla",
-    "usr_lina",
-    "head_coach",
-    "medical_card",
-    at(-3, 17, 50),
-    "On duty — Swim session",
-  );
-  log(
-    "ath_layla",
-    "usr_lina",
-    "head_coach",
-    "incident",
-    at(-19, 9),
-    "Follow-up on the graze report",
-  );
-  log("ath_layla", "usr_reem", "owner", "documents", at(-8, 14), "Membership export", "export");
-  log("ath_zain", "usr_lina", "head_coach", "medical_card", at(-5, 17, 22), "On duty — incident");
-  log(
-    "ath_yousef",
-    "usr_daniel",
-    "head_coach",
-    "profile",
-    at(-2, 15, 30),
-    "Pre-session roster check",
-  );
+    sgc(13, {
+      category: "online",
+      severity: "medium",
+      summary: "Teammates mentioned a group chat where older players share photos of younger ones.",
+      raisedBy: "usr_omar",
+      raisedAt: ago(5 * 60),
+      status: "new",
+      assignedTo: null,
+      restrictedTo: [],
+      closedAt: null,
+      notes: [],
+    });
+    sgc(9, {
+      category: "behaviour",
+      severity: "low",
+      summary: "A spectator parent shouted at a child from another club during a match.",
+      raisedBy: "usr_lina",
+      raisedAt: at(-24, 19),
+      status: "closed",
+      assignedTo: "usr_reem",
+      restrictedTo: [],
+      closedAt: at(-20, 10),
+      notes: [
+        {
+          at: at(-20, 10),
+          by: "usr_reem",
+          byName: "Reem Aziz",
+          text: "Spoke to the parent; code of conduct re-sent to all U12 families. No further action.",
+          status: "closed",
+        },
+      ],
+    });
 
+    // Access log — what the family transparency view shows.
+    const log = (
+      athleteId: Id<"athlete">,
+      actor: Id<"user">,
+      role: Role,
+      resource: AccessResource,
+      when: Iso,
+      reason: string,
+      action: AccessLogEntry["action"] = "view",
+    ) =>
+      access.push({
+        id: `acc_${access.length + 1}`,
+        athleteId,
+        actorUserId: actor,
+        actorName: userName(actor),
+        actorRole: role,
+        resource,
+        action,
+        at: when,
+        reason,
+        eventId: null,
+      });
+    log(
+      "ath_adam",
+      "usr_omar",
+      "head_coach",
+      "profile",
+      at(-1, 16, 40),
+      "Pre-session roster check",
+    );
+    log("ath_adam", "usr_omar", "head_coach", "medical_card", at(-1, 17, 12), "On duty — Training");
+    log("ath_adam", "usr_daniel", "coach", "profile", at(-2, 16, 5), "Assessment");
+    log(
+      "ath_adam",
+      "usr_hessa",
+      "front_desk",
+      "documents",
+      at(-4, 11, 20),
+      "Passport check for the tournament entry",
+    );
+    log("ath_adam", "usr_reem", "owner", "photos", at(-6, 9), "Team photo approval");
+    log(
+      "ath_layla",
+      "usr_lina",
+      "head_coach",
+      "medical_card",
+      at(-3, 17, 50),
+      "On duty — Swim session",
+    );
+    log(
+      "ath_layla",
+      "usr_lina",
+      "head_coach",
+      "incident",
+      at(-19, 9),
+      "Follow-up on the graze report",
+    );
+    log("ath_layla", "usr_reem", "owner", "documents", at(-8, 14), "Membership export", "export");
+    log("ath_zain", "usr_lina", "head_coach", "medical_card", at(-5, 17, 22), "On duty — incident");
+    log(
+      "ath_yousef",
+      "usr_daniel",
+      "head_coach",
+      "profile",
+      at(-2, 15, 30),
+      "Pre-session roster check",
+    );
+  }
   // Emergency broadcasts: a closed heat alert last week, and an open advisory today.
   const recipientsFor = (eventIds: readonly string[]): EmergencyRecipient[] => {
     const out = new Map<string, EmergencyRecipient>();
@@ -882,50 +895,51 @@ export function safetyModule(deps: SafetyModuleDeps) {
     }
     return [...out.values()];
   };
-  const todays = world.events.filter(
-    (x) => x.status === "scheduled" && x.startsAt.slice(0, 10) === t0.toISOString().slice(0, 10),
-  );
-  const lastWeek = world.events
-    .filter((x) => x.startsAt < at(-6, 0) && x.startsAt > at(-8, 0))
-    .slice(0, 3);
-  if (lastWeek.length)
-    broadcasts.push({
-      id: "emb_heat",
-      kind: "weather",
-      title: "Heat alert — outdoor sessions moved indoors",
-      message:
-        "It's 44°C. Outdoor sessions move to the indoor hall at the same time. Bring two water bottles.",
-      eventIds: lastWeek.map((x) => x.id),
-      sentBy: "usr_reem",
-      sentByName: "Reem Aziz",
-      sentAt: at(-7, 13),
-      recipients: recipientsFor(lastWeek.map((x) => x.id)).map((r, i) => ({
-        ...r,
-        ack: { at: at(-7, 13, 2 + (i % 50)), status: "safe" as const, note: null },
-      })),
-      closedAt: at(-7, 20),
-    });
-  if (todays.length)
-    broadcasts.push({
-      id: "emb_dust",
-      kind: "weather",
-      title: "Dust storm advisory — sessions go ahead indoors",
-      message:
-        "A dust storm is forecast from 16:00. Today's outdoor sessions run in the indoor hall. Please confirm you've seen this.",
-      eventIds: todays.map((x) => x.id),
-      sentBy: "usr_reem",
-      sentByName: "Reem Aziz",
-      sentAt: ago(55),
-      recipients: recipientsFor(todays.map((x) => x.id)).map((r, i) => ({
-        ...r,
-        ack:
-          DEMO_USERS.has(r.userId) || i % 3 === 0
-            ? null
-            : { at: ago(50 - (i % 40)), status: "safe" as const, note: null },
-      })),
-      closedAt: null,
-    });
-
+  if (world.demo) {
+    const todays = world.events.filter(
+      (x) => x.status === "scheduled" && x.startsAt.slice(0, 10) === t0.toISOString().slice(0, 10),
+    );
+    const lastWeek = world.events
+      .filter((x) => x.startsAt < at(-6, 0) && x.startsAt > at(-8, 0))
+      .slice(0, 3);
+    if (lastWeek.length)
+      broadcasts.push({
+        id: "emb_heat",
+        kind: "weather",
+        title: "Heat alert — outdoor sessions moved indoors",
+        message:
+          "It's 44°C. Outdoor sessions move to the indoor hall at the same time. Bring two water bottles.",
+        eventIds: lastWeek.map((x) => x.id),
+        sentBy: "usr_reem",
+        sentByName: "Reem Aziz",
+        sentAt: at(-7, 13),
+        recipients: recipientsFor(lastWeek.map((x) => x.id)).map((r, i) => ({
+          ...r,
+          ack: { at: at(-7, 13, 2 + (i % 50)), status: "safe" as const, note: null },
+        })),
+        closedAt: at(-7, 20),
+      });
+    if (todays.length)
+      broadcasts.push({
+        id: "emb_dust",
+        kind: "weather",
+        title: "Dust storm advisory — sessions go ahead indoors",
+        message:
+          "A dust storm is forecast from 16:00. Today's outdoor sessions run in the indoor hall. Please confirm you've seen this.",
+        eventIds: todays.map((x) => x.id),
+        sentBy: "usr_reem",
+        sentByName: "Reem Aziz",
+        sentAt: ago(55),
+        recipients: recipientsFor(todays.map((x) => x.id)).map((r, i) => ({
+          ...r,
+          ack:
+            DEMO_USERS.has(r.userId) || i % 3 === 0
+              ? null
+              : { at: ago(50 - (i % 40)), status: "safe" as const, note: null },
+        })),
+        closedAt: null,
+      });
+  }
   // --- derived views -------------------------------------------------------------------------
   /** Other recipients confirm over the next few minutes, so the roll-call moves while you watch. */
   const simulateAcks = (b: EmergencyBroadcast) => {
@@ -1331,7 +1345,7 @@ export function safetyModule(deps: SafetyModuleDeps) {
     leadOptions: [...world.consoleRoles.keys(), ...world.staff.map((s) => s.userId)]
       .filter((v, i, a) => a.indexOf(v) === i)
       .map((id) => ({ userId: id as Id<"user">, name: userName(id) })),
-    dslNames: DSL_USER_IDS.map(userName),
+    dslNames: world.demo ? DSL_USER_IDS.map(userName) : [],
     ratioPreview: world.events
       .filter(
         (x) => x.status === "scheduled" && x.startsAt.slice(0, 10) >= t0.toISOString().slice(0, 10),

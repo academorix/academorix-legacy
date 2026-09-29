@@ -4,3 +4,4 @@ export * from "./personal-bests";
 export * from "./pathways";
 export * from "./awards";
 export * from "./goals";
+export * from "./shares";

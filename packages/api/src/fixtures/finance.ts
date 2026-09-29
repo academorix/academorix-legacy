@@ -174,7 +174,7 @@ export function financeModule(ctx: FinanceModuleContext) {
     `${prefix}_${(++seq).toString(36).padStart(4, "0")}` as `${P}_${string}`;
 
   // --- the finance user (demo) + non-coaching employees -----------------------------------------
-  if (!world.users.some((u) => u.id === "usr_farah")) {
+  if (world.demo && !world.users.some((u) => u.id === "usr_farah")) {
     world.users.push({
       id: "usr_farah",
       firstName: "Farah",
@@ -460,303 +460,317 @@ export function financeModule(ctx: FinanceModuleContext) {
   const DOWNTOWN = (world.branches.find((b) => b.scopeId === "scp_downtown") ?? world.branches[0]!)
     .scopeId;
 
-  recurring.push(
-    {
-      id: "rex_rent_marina",
-      branchScopeId: MARINA,
-      categoryId: "exc_rent",
-      payee: { kind: "vendor", vendorId: "ven_marina_towers" },
-      description: "Marina centre rent",
-      currency,
-      totalMinor: 1_050_000,
-      vatRateBps: VAT_RATES_BPS.AE,
-      cadence: "monthly",
-      startsOn: `${m2}-01`,
-      endsOn: null,
-      generated: 0,
-      active: true,
-      createdBy: FARAH,
-    },
-    {
-      id: "rex_pitch_downtown",
-      branchScopeId: DOWNTOWN,
-      categoryId: "exc_facility_hire",
-      payee: { kind: "vendor", vendorId: "ven_alwasl" },
-      description: "Pitch hire — Al Wasl",
-      currency,
-      totalMinor: 450_000,
-      vatRateBps: 0,
-      cadence: "monthly",
-      startsOn: `${m2}-01`,
-      endsOn: null,
-      generated: 0,
-      active: true,
-      createdBy: FARAH,
-    },
-    {
-      id: "rex_workspace",
-      branchScopeId: DOWNTOWN,
-      categoryId: "exc_software",
-      payee: { kind: "vendor", vendorId: "ven_google" },
-      description: "Google Workspace",
-      currency,
-      totalMinor: 120_000,
-      vatRateBps: 0,
-      cadence: "monthly",
-      startsOn: `${m2}-05`,
-      endsOn: null,
-      generated: 0,
-      active: true,
-      createdBy: FARAH,
-    },
-  );
-  for (const e of raiseRecurring(w0))
-    if (e.incurredOn.slice(0, 7) < m0) settle(e, e.incurredOn, `${e.incurredOn.slice(0, 8)}10`);
-  const receipt = (name: string) => ({
-    fileId: `fil_${name.replace(/\W+/g, "_")}`,
-    name,
-    contentType: "application/pdf",
-    sizeBytes: 84_000,
-  });
-  const oneOff = (
-    month: string,
-    day: number,
-    branch: Id<"scope">,
-    cat: string,
-    payee: ExpensePayee,
-    description: string,
-    total: number,
-    vat: number,
-    by: Id<"user">,
-    withReceipt = true,
-  ) =>
-    createExpense({
-      branchScopeId: branch,
-      categoryId: `exc_${cat}` as ExpenseCategoryId,
-      payee,
-      description,
-      incurredOn: `${month}-${String(day).padStart(2, "0")}`,
-      totalMinor: total,
-      vatRateBps: vat,
-      receipt: withReceipt ? receipt(`${description}.pdf`) : null,
-      submittedBy: by,
-      submittedAt: at(`${month}-${String(day).padStart(2, "0")}`, 15),
+  if (world.demo) {
+    recurring.push(
+      {
+        id: "rex_rent_marina",
+        branchScopeId: MARINA,
+        categoryId: "exc_rent",
+        payee: { kind: "vendor", vendorId: "ven_marina_towers" },
+        description: "Marina centre rent",
+        currency,
+        totalMinor: 1_050_000,
+        vatRateBps: VAT_RATES_BPS.AE,
+        cadence: "monthly",
+        startsOn: `${m2}-01`,
+        endsOn: null,
+        generated: 0,
+        active: true,
+        createdBy: FARAH,
+      },
+      {
+        id: "rex_pitch_downtown",
+        branchScopeId: DOWNTOWN,
+        categoryId: "exc_facility_hire",
+        payee: { kind: "vendor", vendorId: "ven_alwasl" },
+        description: "Pitch hire — Al Wasl",
+        currency,
+        totalMinor: 450_000,
+        vatRateBps: 0,
+        cadence: "monthly",
+        startsOn: `${m2}-01`,
+        endsOn: null,
+        generated: 0,
+        active: true,
+        createdBy: FARAH,
+      },
+      {
+        id: "rex_workspace",
+        branchScopeId: DOWNTOWN,
+        categoryId: "exc_software",
+        payee: { kind: "vendor", vendorId: "ven_google" },
+        description: "Google Workspace",
+        currency,
+        totalMinor: 120_000,
+        vatRateBps: 0,
+        cadence: "monthly",
+        startsOn: `${m2}-05`,
+        endsOn: null,
+        generated: 0,
+        active: true,
+        createdBy: FARAH,
+      },
+    );
+    for (const e of raiseRecurring(w0))
+      if (e.incurredOn.slice(0, 7) < m0) settle(e, e.incurredOn, `${e.incurredOn.slice(0, 8)}10`);
+    const receipt = (name: string) => ({
+      fileId: `fil_${name.replace(/\W+/g, "_")}`,
+      name,
+      contentType: "application/pdf",
+      sizeBytes: 84_000,
     });
-  const V = (vendorId: VendorId): ExpensePayee => ({ kind: "vendor", vendorId });
-  const S = (staffId: string): ExpensePayee => ({ kind: "staff", staffId: staffId as Id<"staff"> });
-  const five = VAT_RATES_BPS.AE;
-  settle(
-    oneOff(m2, 18, MARINA, "utilities", V("ven_dewa"), "DEWA — utilities", 294_000, five, FARAH),
-    `${m2}-20`,
-    `${m2}-25`,
-  );
-  settle(
-    oneOff(m1, 12, MARINA, "utilities", V("ven_dewa"), "DEWA — pool heating", 315_000, five, FARAH),
-    `${m1}-14`,
-    `${m1}-20`,
-  );
-  settle(
-    oneOff(
+    const oneOff = (
+      month: string,
+      day: number,
+      branch: Id<"scope">,
+      cat: string,
+      payee: ExpensePayee,
+      description: string,
+      total: number,
+      vat: number,
+      by: Id<"user">,
+      withReceipt = true,
+    ) =>
+      createExpense({
+        branchScopeId: branch,
+        categoryId: `exc_${cat}` as ExpenseCategoryId,
+        payee,
+        description,
+        incurredOn: `${month}-${String(day).padStart(2, "0")}`,
+        totalMinor: total,
+        vatRateBps: vat,
+        receipt: withReceipt ? receipt(`${description}.pdf`) : null,
+        submittedBy: by,
+        submittedAt: at(`${month}-${String(day).padStart(2, "0")}`, 15),
+      });
+    const V = (vendorId: VendorId): ExpensePayee => ({ kind: "vendor", vendorId });
+    const S = (staffId: string): ExpensePayee => ({
+      kind: "staff",
+      staffId: staffId as Id<"staff">,
+    });
+    const five = VAT_RATES_BPS.AE;
+    settle(
+      oneOff(m2, 18, MARINA, "utilities", V("ven_dewa"), "DEWA — utilities", 294_000, five, FARAH),
+      `${m2}-20`,
+      `${m2}-25`,
+    );
+    settle(
+      oneOff(
+        m1,
+        12,
+        MARINA,
+        "utilities",
+        V("ven_dewa"),
+        "DEWA — pool heating",
+        315_000,
+        five,
+        FARAH,
+      ),
+      `${m1}-14`,
+      `${m1}-20`,
+    );
+    settle(
+      oneOff(
+        m1,
+        6,
+        DOWNTOWN,
+        "equipment",
+        V("ven_decathlon"),
+        "Match balls and bibs",
+        420_000,
+        five,
+        HESSA,
+      ),
+      `${m1}-07`,
+      `${m1}-15`,
+    );
+    settle(
+      oneOff(
+        m1,
+        22,
+        DOWNTOWN,
+        "entertainment",
+        S("stf_omar"),
+        "U10 end-of-camp team dinner",
+        105_000,
+        five,
+        HESSA,
+      ),
+      `${m1}-23`,
+      `${m1}-28`,
+    );
+    const rejected = oneOff(
       m1,
-      6,
+      9,
       DOWNTOWN,
-      "equipment",
-      V("ven_decathlon"),
-      "Match balls and bibs",
-      420_000,
-      five,
-      HESSA,
-    ),
-    `${m1}-07`,
-    `${m1}-15`,
-  );
-  settle(
-    oneOff(
-      m1,
-      22,
-      DOWNTOWN,
-      "entertainment",
-      S("stf_omar"),
-      "U10 end-of-camp team dinner",
-      105_000,
-      five,
-      HESSA,
-    ),
-    `${m1}-23`,
-    `${m1}-28`,
-  );
-  const rejected = oneOff(
-    m1,
-    9,
-    DOWNTOWN,
-    "other",
-    S("stf_daniel"),
-    "Personal gym membership",
-    45_000,
-    five,
-    HESSA,
-  );
-  Object.assign(rejected, {
-    status: "rejected",
-    decidedBy: FARAH,
-    decidedAt: at(`${m1}-10`, 10),
-    decisionNote: "Personal expense — not reimbursable under the staff policy.",
-  });
-  settle(
-    oneOff(
-      m0,
-      3,
-      DOWNTOWN,
-      "equipment",
-      V("ven_decathlon"),
-      "Training cones and ladders",
-      84_000,
-      five,
-      HESSA,
-    ),
-    `${m0}-04`,
-    null,
-  );
-  settle(
-    oneOff(
-      m0,
-      8,
-      DOWNTOWN,
-      "kit",
+      "other",
       S("stf_daniel"),
-      "Tennis balls (reimbursement)",
-      31_500,
+      "Personal gym membership",
+      45_000,
       five,
       HESSA,
-    ),
-    `${m0}-09`,
-    null,
-  );
-  oneOff(
-    m0,
-    14,
-    DOWNTOWN,
-    "transport",
-    S("stf_omar"),
-    "Taxi to the away fixture",
-    15_750,
-    five,
-    HESSA,
-    false,
-  );
-  oneOff(m0, 16, MARINA, "marketing", V("ven_meta"), "Autumn trials campaign", 735_000, 0, FARAH);
-  oneOff(
-    m0,
-    19,
-    MARINA,
-    "staff_training",
-    S("stf_lina"),
-    "Lifeguard recertification",
-    189_000,
-    five,
-    HESSA,
-  );
+    );
+    Object.assign(rejected, {
+      status: "rejected",
+      decidedBy: FARAH,
+      decidedAt: at(`${m1}-10`, 10),
+      decisionNote: "Personal expense — not reimbursable under the staff policy.",
+    });
+    settle(
+      oneOff(
+        m0,
+        3,
+        DOWNTOWN,
+        "equipment",
+        V("ven_decathlon"),
+        "Training cones and ladders",
+        84_000,
+        five,
+        HESSA,
+      ),
+      `${m0}-04`,
+      null,
+    );
+    settle(
+      oneOff(
+        m0,
+        8,
+        DOWNTOWN,
+        "kit",
+        S("stf_daniel"),
+        "Tennis balls (reimbursement)",
+        31_500,
+        five,
+        HESSA,
+      ),
+      `${m0}-09`,
+      null,
+    );
+    oneOff(
+      m0,
+      14,
+      DOWNTOWN,
+      "transport",
+      S("stf_omar"),
+      "Taxi to the away fixture",
+      15_750,
+      five,
+      HESSA,
+      false,
+    );
+    oneOff(m0, 16, MARINA, "marketing", V("ven_meta"), "Autumn trials campaign", 735_000, 0, FARAH);
+    oneOff(
+      m0,
+      19,
+      MARINA,
+      "staff_training",
+      S("stf_lina"),
+      "Lifeguard recertification",
+      189_000,
+      five,
+      HESSA,
+    );
 
-  // Pay profiles — coaches from Staff, plus the front desk and finance employees.
-  const bank = (holder: string, acct: string, routingCode: string): BankDetails => ({
-    bankName: "Emirates NBD",
-    accountName: holder,
-    iban: demoIban("AE", `260${acct.padStart(16, "0")}`),
-    routingCode,
-  });
-  const profile = (
-    p: Omit<PayProfile, "id" | "currency" | "active" | "assistantRateBps"> & {
-      assistantRateBps?: number;
-    },
-  ) => profiles.push({ assistantRateBps: 6_000, ...p, id: nid("ppf"), currency, active: true });
-  const hired = `${m2}-01`;
-  if (world.staff.some((s) => s.id === "stf_omar"))
+    // Pay profiles — coaches from Staff, plus the front desk and finance employees.
+    const bank = (holder: string, acct: string, routingCode: string): BankDetails => ({
+      bankName: "Emirates NBD",
+      accountName: holder,
+      iban: demoIban("AE", `260${acct.padStart(16, "0")}`),
+      routingCode,
+    });
+    const profile = (
+      p: Omit<PayProfile, "id" | "currency" | "active" | "assistantRateBps"> & {
+        assistantRateBps?: number;
+      },
+    ) => profiles.push({ assistantRateBps: 6_000, ...p, id: nid("ppf"), currency, active: true });
+    const hired = `${m2}-01`;
+    if (world.staff.some((s) => s.id === "stf_omar"))
+      profile({
+        staffId: "stf_omar",
+        branchScopeId: homeBranch("stf_omar"),
+        startsOn: hired,
+        endsOn: null,
+        salaryMonthlyMinor: 300_000,
+        allowances: [{ label: "Transport", monthlyMinor: 30_000 }],
+        perSessionMinor: 10_000,
+        perMatchMinor: 15_000,
+        commissionBps: 0,
+        bank: bank("Omar Haddad", "1011223344", "302620122"),
+        wpsPersonId: "10020030040050",
+      });
+    if (world.staff.some((s) => s.id === "stf_daniel"))
+      profile({
+        staffId: "stf_daniel",
+        branchScopeId: homeBranch("stf_daniel"),
+        startsOn: hired,
+        endsOn: null,
+        salaryMonthlyMinor: 0,
+        allowances: [],
+        perSessionMinor: 18_000,
+        perMatchMinor: 25_000,
+        commissionBps: 2_000,
+        bank: bank("Daniel Costa", "2022334455", "302620122"),
+        wpsPersonId: null,
+      });
+    if (world.staff.some((s) => s.id === "stf_lina"))
+      profile({
+        staffId: "stf_lina",
+        branchScopeId: homeBranch("stf_lina"),
+        startsOn: hired,
+        endsOn: null,
+        salaryMonthlyMinor: 600_000,
+        allowances: [{ label: "Housing", monthlyMinor: 100_000 }],
+        perSessionMinor: 0,
+        perMatchMinor: null,
+        commissionBps: 0,
+        bank: bank("Lina Park", "3033445566", "302620122"),
+        wpsPersonId: "10020030040071",
+      });
     profile({
-      staffId: "stf_omar",
-      branchScopeId: homeBranch("stf_omar"),
+      staffId: "stf_hessa",
+      branchScopeId: DOWNTOWN,
       startsOn: hired,
       endsOn: null,
-      salaryMonthlyMinor: 300_000,
-      allowances: [{ label: "Transport", monthlyMinor: 30_000 }],
-      perSessionMinor: 10_000,
-      perMatchMinor: 15_000,
+      salaryMonthlyMinor: 500_000,
+      allowances: [{ label: "Transport", monthlyMinor: 50_000 }],
+      perSessionMinor: 0,
+      perMatchMinor: null,
       commissionBps: 0,
-      bank: bank("Omar Haddad", "1011223344", "302620122"),
-      wpsPersonId: "10020030040050",
+      bank: bank("Hessa Al Suwaidi", "4044556677", "302620122"),
+      wpsPersonId: "10020030040093",
     });
-  if (world.staff.some((s) => s.id === "stf_daniel"))
     profile({
-      staffId: "stf_daniel",
-      branchScopeId: homeBranch("stf_daniel"),
+      staffId: "stf_farah",
+      branchScopeId: MARINA,
       startsOn: hired,
       endsOn: null,
-      salaryMonthlyMinor: 0,
-      allowances: [],
-      perSessionMinor: 18_000,
-      perMatchMinor: 25_000,
-      commissionBps: 2_000,
-      bank: bank("Daniel Costa", "2022334455", "302620122"),
-      wpsPersonId: null,
-    });
-  if (world.staff.some((s) => s.id === "stf_lina"))
-    profile({
-      staffId: "stf_lina",
-      branchScopeId: homeBranch("stf_lina"),
-      startsOn: hired,
-      endsOn: null,
-      salaryMonthlyMinor: 600_000,
+      salaryMonthlyMinor: 800_000,
       allowances: [{ label: "Housing", monthlyMinor: 100_000 }],
       perSessionMinor: 0,
       perMatchMinor: null,
       commissionBps: 0,
-      bank: bank("Lina Park", "3033445566", "302620122"),
-      wpsPersonId: "10020030040071",
+      bank: bank("Farah Mansour", "5055667788", "302620122"),
+      wpsPersonId: "10020030040115",
     });
-  profile({
-    staffId: "stf_hessa",
-    branchScopeId: DOWNTOWN,
-    startsOn: hired,
-    endsOn: null,
-    salaryMonthlyMinor: 500_000,
-    allowances: [{ label: "Transport", monthlyMinor: 50_000 }],
-    perSessionMinor: 0,
-    perMatchMinor: null,
-    commissionBps: 0,
-    bank: bank("Hessa Al Suwaidi", "4044556677", "302620122"),
-    wpsPersonId: "10020030040093",
-  });
-  profile({
-    staffId: "stf_farah",
-    branchScopeId: MARINA,
-    startsOn: hired,
-    endsOn: null,
-    salaryMonthlyMinor: 800_000,
-    allowances: [{ label: "Housing", monthlyMinor: 100_000 }],
-    perSessionMinor: 0,
-    perMatchMinor: null,
-    commissionBps: 0,
-    bank: bank("Farah Mansour", "5055667788", "302620122"),
-    wpsPersonId: "10020030040115",
-  });
-  // Daniel's private tennis sessions (the commission base, net of VAT).
-  for (const [month, days] of [
-    [m1, [4, 11, 18, 25]],
-    [m0, [2, 9, 16]],
-  ] as const)
-    for (const d of days) {
-      const on = `${month}-${String(d).padStart(2, "0")}`;
-      if (on <= w0)
-        sales.push({
-          id: nid("pss"),
-          staffId: "stf_daniel",
-          branchScopeId: homeBranch("stf_daniel"),
-          deliveredOn: on,
-          netMinor: 30_000,
-          currency,
-          label: "Private tennis 1:1",
-        });
-    }
-
+    // Daniel's private tennis sessions (the commission base, net of VAT).
+    for (const [month, days] of [
+      [m1, [4, 11, 18, 25]],
+      [m0, [2, 9, 16]],
+    ] as const)
+      for (const d of days) {
+        const on = `${month}-${String(d).padStart(2, "0")}`;
+        if (on <= w0)
+          sales.push({
+            id: nid("pss"),
+            staffId: "stf_daniel",
+            branchScopeId: homeBranch("stf_daniel"),
+            deliveredOn: on,
+            netMinor: 30_000,
+            currency,
+            label: "Private tennis 1:1",
+          });
+      }
+  }
   // --- payroll calculation -----------------------------------------------------------------------------
   const payslipFor = (p: PayProfile, month: string, extra: readonly PayAdjustment[]): Payslip => {
     const period = monthPeriod(month);
@@ -817,7 +831,7 @@ export function financeModule(ctx: FinanceModuleContext) {
   }
 
   // Last month's run, already through the whole cycle.
-  {
+  if (world.demo) {
     const period = monthPeriod(m1);
     const r: PayRun = {
       id: nid("prn"),

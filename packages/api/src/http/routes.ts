@@ -4,6 +4,8 @@ import type { AcademorixClient, AdminAthleteQuery, AthleteDetail, EventDetail } 
 import { ApiError } from "../errors";
 import type Client from "../generated/encore-client";
 import { newIdempotencyKey } from "../idempotency";
+import type { ShareSnapshot } from "../shares";
+import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 
@@ -132,6 +134,59 @@ export const HTTP_ROUTES: HttpRoutes = {
       ),
   },
 
+  // --- self-serve sign-up (identity/signup.ts, tenancy/signup.ts) + the academy's plan ------
+  registerAccount: {
+    service: "identity",
+    endpoint: "POST /signup/account",
+    impl: (c) => (input) => wire(c.enc.identity.registerAccount(input)),
+  },
+  resendVerification: {
+    service: "identity",
+    endpoint: "POST /signup/resend",
+    impl: (c) => (input) => wire(c.enc.identity.resendVerification(input)),
+  },
+  signupOutbox: {
+    service: "identity",
+    endpoint: "GET /dev/signup-outbox",
+    impl: (c) => async (email) =>
+      (await wire<{ entry: SignupOutboxEntry | null }>(c.enc.identity.signupOutbox({ email })))
+        .entry,
+  },
+  verifyAccount: {
+    service: "identity",
+    endpoint: "(Better Auth's own verify link)",
+    // Over http the emailed link is Better Auth's: it verifies, signs the browser in and
+    // redirects to the callbackURL. There is nothing to complete from the page.
+    impl: () => async () => {
+      throw new ApiError("failed_precondition", "Open the link from your email to continue");
+    },
+  },
+  workspaceSlugAvailability: {
+    service: "tenancy",
+    endpoint: "GET /signup/slug-availability",
+    impl: (c) => (slug) => wire(c.enc.tenancy.workspaceSlugAvailability({ slug })),
+  },
+  createAcademy: {
+    service: "tenancy",
+    endpoint: "POST /signup/academy",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.createAcademy({
+          idempotencyKey: input.idempotencyKey,
+          name: input.name,
+          sports: [...input.sports],
+          country: input.country,
+          language: input.language,
+          slug: input.slug,
+          plan: input.plan,
+        }),
+      ),
+  },
+  academyPlan: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/plan",
+    impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
+  },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {
     service: "tenancy",
@@ -1013,6 +1068,28 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "development",
     endpoint: "PUT /development/settings/goals",
     impl: (c) => (i) => wire(c.enc.development.saveGoalSettings(w(i))),
+  },
+
+  // --- share links (services/development) — their own switch, "shares": a card / award
+  // share names a record the fixture still serves (awards, the card), so they go over http
+  // with those reads, not with goals. `publicShare` needs no session (the landing reads it).
+  createShareLink: {
+    service: "shares",
+    endpoint: "POST /development/shares",
+    impl: (c) => (i) => wire(c.enc.development.createShareLink(w(i))),
+  },
+  revokeShareLink: {
+    service: "shares",
+    endpoint: "PUT /development/shares/:token/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.development.revokeShareLink(i.token, { idempotencyKey: i.idempotencyKey })),
+  },
+  publicShare: {
+    service: "shares",
+    endpoint: "GET /public/shares/:token",
+    impl: (c) => async (token) =>
+      (await wire<{ snapshot: ShareSnapshot | null }>(c.enc.development.publicShare(token)))
+        .snapshot,
   },
 };
 

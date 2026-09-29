@@ -777,463 +777,464 @@ export function developmentModule(deps: DevelopmentModuleDeps) {
   });
 
   // --- seed -----------------------------------------------------------------------------------
-  (function seed() {
-    const t0 = now().getTime();
-    const dayIso = (d: number) => new Date(t0 + d * DAY).toISOString().slice(0, 10);
-    const coachOf = (teamId: string): Id<"user"> => {
-      const a = world.assignments.find(
-        (x) => x.teamId === teamId && x.endedOn === null && x.role === "head_coach",
-      );
-      const s = a ? world.staff.find((x) => x.id === a.staffId) : null;
-      return (s?.userId ?? "usr_reem") as Id<"user">;
-    };
-    const plan: { teamId: string; days: number[] }[] = [
-      { teamId: "tea_u10", days: [-70, -35, -6] },
-      { teamId: "tea_u12g", days: [-63, -9] },
-      { teamId: "tea_swim", days: [-77, -42, -5] },
-      { teamId: "tea_tennis", days: [-49, -12] },
-    ];
-    for (const { teamId, days } of plan) {
-      const team = world.teams.find((t) => t.id === teamId);
-      if (!team) continue;
-      const battery = batteryFor(sport(team.sportKey).performance, team.ageGroup);
-      days.forEach((d, k) => {
-        const testedOn = dayIso(d);
-        const session: SessionRec = {
-          id: nextId("tss") as Id<"testSession">,
-          teamId: team.id,
-          title:
-            k === 0
-              ? "Pre-season testing"
-              : k === days.length - 1
-                ? "Term 1 testing"
-                : "Mid-block retest",
-          testedOn,
-          createdBy: coachOf(team.id),
-          testKeys: [],
-        };
-        sessions.push(session);
-        const rows: { athleteId: string; testKey: string; value: number }[] = [];
-        for (const athleteId of deps.rosterIds(team.id)) {
-          const a = world.athletes.find((x) => x.id === athleteId);
-          if (!a) continue;
-          const r = rng(`${athleteId}:perf`);
-          const ability = 18 + r() * 70;
-          const en = deps.activeEnrollments(a.id).find((e) => e.teamId === team.id);
-          const age = ageOn(a.dateOfBirth, new Date(`${testedOn}T12:00:00Z`));
-          for (const key of battery as readonly PerformanceTestKey[]) {
-            const test = PERFORMANCE_TESTS[key];
-            // Absent on the day, now and then.
-            const skip = rng(`${athleteId}:${key}:${k}`)() < 0.08;
-            if (skip) continue;
-            let value: number;
-            const cardAttr = test.cardAttribute?.[team.sportKey];
-            const cardValue = cardAttr && en ? en.attributes[cardAttr] : undefined;
-            if (test.format === "swim_time" && typeof cardValue === "number") {
-              // Swimmers track their card time: slower early on, a PB for some in the latest trial.
-              const last = k === days.length - 1;
-              const factor = last
-                ? r() < 0.55
-                  ? 0.985 - r() * 0.01
-                  : 1.004 + r() * 0.01
-                : 1.035 - k * 0.012;
-              value = cardValue * factor;
-            } else {
-              const row = normFor(key, a.gender, age);
-              const p = Math.max(3, Math.min(97, ability + k * (4 + r() * 5) + (r() - 0.5) * 8));
-              value = valueAtPercentile(row, p);
-              if (test.format === "swim_time" && key === "swim_100_free") value *= 1;
+  if (world.demo)
+    (function seed() {
+      const t0 = now().getTime();
+      const dayIso = (d: number) => new Date(t0 + d * DAY).toISOString().slice(0, 10);
+      const coachOf = (teamId: string): Id<"user"> => {
+        const a = world.assignments.find(
+          (x) => x.teamId === teamId && x.endedOn === null && x.role === "head_coach",
+        );
+        const s = a ? world.staff.find((x) => x.id === a.staffId) : null;
+        return (s?.userId ?? "usr_reem") as Id<"user">;
+      };
+      const plan: { teamId: string; days: number[] }[] = [
+        { teamId: "tea_u10", days: [-70, -35, -6] },
+        { teamId: "tea_u12g", days: [-63, -9] },
+        { teamId: "tea_swim", days: [-77, -42, -5] },
+        { teamId: "tea_tennis", days: [-49, -12] },
+      ];
+      for (const { teamId, days } of plan) {
+        const team = world.teams.find((t) => t.id === teamId);
+        if (!team) continue;
+        const battery = batteryFor(sport(team.sportKey).performance, team.ageGroup);
+        days.forEach((d, k) => {
+          const testedOn = dayIso(d);
+          const session: SessionRec = {
+            id: nextId("tss") as Id<"testSession">,
+            teamId: team.id,
+            title:
+              k === 0
+                ? "Pre-season testing"
+                : k === days.length - 1
+                  ? "Term 1 testing"
+                  : "Mid-block retest",
+            testedOn,
+            createdBy: coachOf(team.id),
+            testKeys: [],
+          };
+          sessions.push(session);
+          const rows: { athleteId: string; testKey: string; value: number }[] = [];
+          for (const athleteId of deps.rosterIds(team.id)) {
+            const a = world.athletes.find((x) => x.id === athleteId);
+            if (!a) continue;
+            const r = rng(`${athleteId}:perf`);
+            const ability = 18 + r() * 70;
+            const en = deps.activeEnrollments(a.id).find((e) => e.teamId === team.id);
+            const age = ageOn(a.dateOfBirth, new Date(`${testedOn}T12:00:00Z`));
+            for (const key of battery as readonly PerformanceTestKey[]) {
+              const test = PERFORMANCE_TESTS[key];
+              // Absent on the day, now and then.
+              const skip = rng(`${athleteId}:${key}:${k}`)() < 0.08;
+              if (skip) continue;
+              let value: number;
+              const cardAttr = test.cardAttribute?.[team.sportKey];
+              const cardValue = cardAttr && en ? en.attributes[cardAttr] : undefined;
+              if (test.format === "swim_time" && typeof cardValue === "number") {
+                // Swimmers track their card time: slower early on, a PB for some in the latest trial.
+                const last = k === days.length - 1;
+                const factor = last
+                  ? r() < 0.55
+                    ? 0.985 - r() * 0.01
+                    : 1.004 + r() * 0.01
+                  : 1.035 - k * 0.012;
+                value = cardValue * factor;
+              } else {
+                const row = normFor(key, a.gender, age);
+                const p = Math.max(3, Math.min(97, ability + k * (4 + r() * 5) + (r() - 0.5) * 8));
+                value = valueAtPercentile(row, p);
+                if (test.format === "swim_time" && key === "swim_100_free") value *= 1;
+              }
+              value = Math.min(test.max, Math.max(test.min, roundTestValue(test, value)));
+              rows.push({ athleteId, testKey: key, value });
             }
-            value = Math.min(test.max, Math.max(test.min, roundTestValue(test, value)));
-            rows.push({ athleteId, testKey: key, value });
           }
-        }
-        storeResults({
-          session,
-          team,
-          rows,
-          recordedAt: `${testedOn}T16:00:00.000Z`,
-          source: "test",
-          suggest: k === days.length - 1,
+          storeResults({
+            session,
+            team,
+            rows,
+            recordedAt: `${testedOn}T16:00:00.000Z`,
+            source: "test",
+            suggest: k === days.length - 1,
+          });
         });
-      });
-    }
-    // Keep the review queue short in the demo: a few pending per team, one decided.
-    const pendingByTeam = new Map<string, number>();
-    for (const s of suggestions) {
-      if (s.status !== "pending") continue;
-      const n = (pendingByTeam.get(s.teamId) ?? 0) + 1;
-      pendingByTeam.set(s.teamId, n);
-      if (n > 3 && !["ath_adam", "ath_zain", "ath_layla"].includes(s.athleteId)) {
-        s.status = "rejected";
-        s.note = "Reviewed at the team meeting — keep the current rating";
-        s.decidedBy = coachOf(s.teamId);
-        s.decidedAt = new Date(t0 - 3 * DAY).toISOString();
       }
-    }
+      // Keep the review queue short in the demo: a few pending per team, one decided.
+      const pendingByTeam = new Map<string, number>();
+      for (const s of suggestions) {
+        if (s.status !== "pending") continue;
+        const n = (pendingByTeam.get(s.teamId) ?? 0) + 1;
+        pendingByTeam.set(s.teamId, n);
+        if (n > 3 && !["ath_adam", "ath_zain", "ath_layla"].includes(s.athleteId)) {
+          s.status = "rejected";
+          s.note = "Reviewed at the team meeting — keep the current rating";
+          s.decidedBy = coachOf(s.teamId);
+          s.decidedAt = new Date(t0 - 3 * DAY).toISOString();
+        }
+      }
 
-    // Pathways.
-    const P = (id: string) => id as Id<"pathway">;
-    pathways.push(
-      {
-        id: P("pwy_football_boys"),
-        name: "Football — boys pathway",
-        sportKey: "football",
-        updatedAt: new Date(t0 - 30 * DAY).toISOString(),
-        stages: [
-          {
-            key: "grassroots",
-            label: "Grassroots",
-            teamIds: [],
-            criteria: { minAge: 6, minAttendancePct: 70 },
-          },
-          {
-            key: "development",
-            label: "Development squad",
-            teamIds: ["tea_u10"],
-            criteria: {
-              minAge: 9,
-              minMonthsInStage: 1,
-              minAttendancePct: 75,
-              tests: [
-                { testKey: "sprint_20m", minPercentile: 60 },
-                { testKey: "agility_505", minPercentile: 55 },
-              ],
-              minOverall: 65,
-              coachRecommendation: true,
+      // Pathways.
+      const P = (id: string) => id as Id<"pathway">;
+      pathways.push(
+        {
+          id: P("pwy_football_boys"),
+          name: "Football — boys pathway",
+          sportKey: "football",
+          updatedAt: new Date(t0 - 30 * DAY).toISOString(),
+          stages: [
+            {
+              key: "grassroots",
+              label: "Grassroots",
+              teamIds: [],
+              criteria: { minAge: 6, minAttendancePct: 70 },
             },
-          },
-          { key: "elite", label: "Elite squad", teamIds: [], criteria: {} },
-        ],
-      },
-      {
-        id: P("pwy_swimming"),
-        name: "Swimming — performance pathway",
-        sportKey: "swimming",
-        updatedAt: new Date(t0 - 20 * DAY).toISOString(),
-        stages: [
-          {
-            key: "advanced",
-            label: "Advanced squad",
-            teamIds: ["tea_swim"],
-            criteria: {
-              minAge: 13,
-              minAttendancePct: 80,
-              tests: [{ testKey: "swim_50_free", minPercentile: 70 }],
-              coachRecommendation: true,
+            {
+              key: "development",
+              label: "Development squad",
+              teamIds: ["tea_u10"],
+              criteria: {
+                minAge: 9,
+                minMonthsInStage: 1,
+                minAttendancePct: 75,
+                tests: [
+                  { testKey: "sprint_20m", minPercentile: 60 },
+                  { testKey: "agility_505", minPercentile: 55 },
+                ],
+                minOverall: 65,
+                coachRecommendation: true,
+              },
             },
-          },
-          {
-            key: "performance",
-            label: "Performance squad (Riyadh)",
-            teamIds: ["tea_riyadh_swim"],
-            criteria: {},
-          },
-        ],
-      },
-    );
-    recommendations.add("pwy_football_boys:ath_adam");
-    recommendations.add("pwy_swimming:ath_zain");
+            { key: "elite", label: "Elite squad", teamIds: [], criteria: {} },
+          ],
+        },
+        {
+          id: P("pwy_swimming"),
+          name: "Swimming — performance pathway",
+          sportKey: "swimming",
+          updatedAt: new Date(t0 - 20 * DAY).toISOString(),
+          stages: [
+            {
+              key: "advanced",
+              label: "Advanced squad",
+              teamIds: ["tea_swim"],
+              criteria: {
+                minAge: 13,
+                minAttendancePct: 80,
+                tests: [{ testKey: "swim_50_free", minPercentile: 70 }],
+                coachRecommendation: true,
+              },
+            },
+            {
+              key: "performance",
+              label: "Performance squad (Riyadh)",
+              teamIds: ["tea_riyadh_swim"],
+              criteria: {},
+            },
+          ],
+        },
+      );
+      recommendations.add("pwy_football_boys:ath_adam");
+      recommendations.add("pwy_swimming:ath_zain");
 
-    // Scouting.
-    const PR = (id: string) => id as Id<"prospect">;
-    const created = (d: number) => new Date(t0 + d * DAY).toISOString();
-    prospects.push(
-      {
-        id: PR("psp_karim"),
-        firstName: "Karim",
-        lastName: "Nasser",
-        birthYear: now().getUTCFullYear() - 9,
-        sportKey: "football",
-        currentClub: "Al Wasl Juniors",
-        position: "FWD",
-        contactName: "Rana Nasser",
-        contactEmail: "rana.nasser@example.com",
-        createdAt: created(-20),
-        createdBy: "usr_omar",
-      },
-      {
-        id: PR("psp_leo"),
-        firstName: "Leo",
-        lastName: "Martins",
-        birthYear: now().getUTCFullYear() - 10,
-        sportKey: "football",
-        currentClub: "Marina Sharks",
-        position: "MID",
-        contactName: null,
-        contactEmail: null,
-        createdAt: created(-12),
-        createdBy: "usr_omar",
-      },
-      {
-        id: PR("psp_amira"),
-        firstName: "Amira",
-        lastName: "Saleh",
-        birthYear: now().getUTCFullYear() - 13,
-        sportKey: "swimming",
-        currentClub: "Dubai Dolphins",
-        position: "Freestyle",
-        contactName: "Hisham Saleh",
-        contactEmail: "h.saleh@example.com",
-        createdAt: created(-9),
-        createdBy: "usr_lina",
-      },
-    );
-    const N = (id: string) => id as Id<"scoutingNote">;
-    notes.push(
-      {
-        id: N("sct_0001"),
-        subject: { kind: "prospect", prospectId: PR("psp_karim") },
-        authorUserId: "usr_omar",
-        visibility: "coaches",
-        rating: 4,
-        tags: ["pace", "finishing"],
-        body: "Quick off the mark, two good finishes with his weaker foot. Drifts out of games when his team is under pressure.",
-        context: "vs Al Wasl Juniors (league)",
-        createdAt: created(-20),
-      },
-      {
-        id: N("sct_0002"),
-        subject: { kind: "prospect", prospectId: PR("psp_karim") },
-        authorUserId: "usr_reem",
-        visibility: "panel",
-        rating: 5,
-        tags: ["elite potential"],
-        body: "Panel view: fast-track to a trial in October. Family has asked about the Development squad fee.",
-        context: null,
-        createdAt: created(-8),
-      },
-      {
-        id: N("sct_0003"),
-        subject: { kind: "prospect", prospectId: PR("psp_leo") },
-        authorUserId: "usr_daniel",
-        visibility: "private",
-        rating: 3,
-        tags: ["vision"],
-        body: "Reads the game well; needs a second look before I share.",
-        context: "Marina Sharks friendly",
-        createdAt: created(-12),
-      },
-      {
-        id: N("sct_0004"),
-        subject: { kind: "athlete", athleteId: "ath_adam" },
-        authorUserId: "usr_omar",
-        visibility: "coaches",
-        rating: 4,
-        tags: ["captain", "leadership"],
-        body: "Leads the group well, first to every drill. Sprint times up two sessions in a row — Elite squad candidate next season.",
-        context: null,
-        createdAt: created(-4),
-      },
-      {
-        id: N("sct_0005"),
-        subject: { kind: "prospect", prospectId: PR("psp_amira") },
-        authorUserId: "usr_lina",
-        visibility: "coaches",
-        rating: 4,
-        tags: ["freestyle", "turns"],
-        body: "Strong underwater work off the walls. 50 free in the low 30s at the Dubai Junior Gala.",
-        context: "Dubai Junior Gala",
-        createdAt: created(-9),
-      },
-    );
-    watchLists.push(
-      {
-        id: "wtl_u10" as Id<"watchList">,
-        name: "U10 targets",
-        sportKey: "football",
-        ownerUserId: "usr_omar",
-        visibility: "coaches",
-        updatedAt: created(-4),
-        entries: [
-          {
-            subject: { kind: "prospect", prospectId: PR("psp_karim") },
-            addedBy: "usr_omar",
-            addedAt: created(-20),
-            note: "Trial in October",
-          },
-          {
-            subject: { kind: "prospect", prospectId: PR("psp_leo") },
-            addedBy: "usr_omar",
-            addedAt: created(-12),
-            note: null,
-          },
-          {
-            subject: { kind: "athlete", athleteId: "ath_adam" },
-            addedBy: "usr_omar",
-            addedAt: created(-4),
-            note: "Elite squad next season?",
-          },
-        ],
-      },
-      {
-        id: "wtl_daniel" as Id<"watchList">,
-        name: "My shortlist",
-        sportKey: null,
-        ownerUserId: "usr_daniel",
-        visibility: "private",
-        updatedAt: created(-12),
-        entries: [
-          {
-            subject: { kind: "prospect", prospectId: PR("psp_leo") },
-            addedBy: "usr_daniel",
-            addedAt: created(-12),
-            note: null,
-          },
-        ],
-      },
-    );
+      // Scouting.
+      const PR = (id: string) => id as Id<"prospect">;
+      const created = (d: number) => new Date(t0 + d * DAY).toISOString();
+      prospects.push(
+        {
+          id: PR("psp_karim"),
+          firstName: "Karim",
+          lastName: "Nasser",
+          birthYear: now().getUTCFullYear() - 9,
+          sportKey: "football",
+          currentClub: "Al Wasl Juniors",
+          position: "FWD",
+          contactName: "Rana Nasser",
+          contactEmail: "rana.nasser@example.com",
+          createdAt: created(-20),
+          createdBy: "usr_omar",
+        },
+        {
+          id: PR("psp_leo"),
+          firstName: "Leo",
+          lastName: "Martins",
+          birthYear: now().getUTCFullYear() - 10,
+          sportKey: "football",
+          currentClub: "Marina Sharks",
+          position: "MID",
+          contactName: null,
+          contactEmail: null,
+          createdAt: created(-12),
+          createdBy: "usr_omar",
+        },
+        {
+          id: PR("psp_amira"),
+          firstName: "Amira",
+          lastName: "Saleh",
+          birthYear: now().getUTCFullYear() - 13,
+          sportKey: "swimming",
+          currentClub: "Dubai Dolphins",
+          position: "Freestyle",
+          contactName: "Hisham Saleh",
+          contactEmail: "h.saleh@example.com",
+          createdAt: created(-9),
+          createdBy: "usr_lina",
+        },
+      );
+      const N = (id: string) => id as Id<"scoutingNote">;
+      notes.push(
+        {
+          id: N("sct_0001"),
+          subject: { kind: "prospect", prospectId: PR("psp_karim") },
+          authorUserId: "usr_omar",
+          visibility: "coaches",
+          rating: 4,
+          tags: ["pace", "finishing"],
+          body: "Quick off the mark, two good finishes with his weaker foot. Drifts out of games when his team is under pressure.",
+          context: "vs Al Wasl Juniors (league)",
+          createdAt: created(-20),
+        },
+        {
+          id: N("sct_0002"),
+          subject: { kind: "prospect", prospectId: PR("psp_karim") },
+          authorUserId: "usr_reem",
+          visibility: "panel",
+          rating: 5,
+          tags: ["elite potential"],
+          body: "Panel view: fast-track to a trial in October. Family has asked about the Development squad fee.",
+          context: null,
+          createdAt: created(-8),
+        },
+        {
+          id: N("sct_0003"),
+          subject: { kind: "prospect", prospectId: PR("psp_leo") },
+          authorUserId: "usr_daniel",
+          visibility: "private",
+          rating: 3,
+          tags: ["vision"],
+          body: "Reads the game well; needs a second look before I share.",
+          context: "Marina Sharks friendly",
+          createdAt: created(-12),
+        },
+        {
+          id: N("sct_0004"),
+          subject: { kind: "athlete", athleteId: "ath_adam" },
+          authorUserId: "usr_omar",
+          visibility: "coaches",
+          rating: 4,
+          tags: ["captain", "leadership"],
+          body: "Leads the group well, first to every drill. Sprint times up two sessions in a row — Elite squad candidate next season.",
+          context: null,
+          createdAt: created(-4),
+        },
+        {
+          id: N("sct_0005"),
+          subject: { kind: "prospect", prospectId: PR("psp_amira") },
+          authorUserId: "usr_lina",
+          visibility: "coaches",
+          rating: 4,
+          tags: ["freestyle", "turns"],
+          body: "Strong underwater work off the walls. 50 free in the low 30s at the Dubai Junior Gala.",
+          context: "Dubai Junior Gala",
+          createdAt: created(-9),
+        },
+      );
+      watchLists.push(
+        {
+          id: "wtl_u10" as Id<"watchList">,
+          name: "U10 targets",
+          sportKey: "football",
+          ownerUserId: "usr_omar",
+          visibility: "coaches",
+          updatedAt: created(-4),
+          entries: [
+            {
+              subject: { kind: "prospect", prospectId: PR("psp_karim") },
+              addedBy: "usr_omar",
+              addedAt: created(-20),
+              note: "Trial in October",
+            },
+            {
+              subject: { kind: "prospect", prospectId: PR("psp_leo") },
+              addedBy: "usr_omar",
+              addedAt: created(-12),
+              note: null,
+            },
+            {
+              subject: { kind: "athlete", athleteId: "ath_adam" },
+              addedBy: "usr_omar",
+              addedAt: created(-4),
+              note: "Elite squad next season?",
+            },
+          ],
+        },
+        {
+          id: "wtl_daniel" as Id<"watchList">,
+          name: "My shortlist",
+          sportKey: null,
+          ownerUserId: "usr_daniel",
+          visibility: "private",
+          updatedAt: created(-12),
+          entries: [
+            {
+              subject: { kind: "prospect", prospectId: PR("psp_leo") },
+              addedBy: "usr_daniel",
+              addedAt: created(-12),
+              note: null,
+            },
+          ],
+        },
+      );
 
-    // Awards.
-    const T = (id: string) => id as Id<"awardTemplate">;
-    const beltOptions = sport("karate").attributeSet.attributes.find((a) => a.key === "belt")
-      ?.options ?? ["White", "Yellow"];
-    const at = created(-60);
-    templates.push(
-      {
-        id: T("awt_potm"),
-        kind: "player_of_month",
-        name: "Player of the month",
-        description: "One per team each month, chosen by the coaches.",
-        sportKey: null,
-        levels: [],
-        oncePerPeriod: true,
-        certificate: {
-          title: "{award}",
-          body: "Awarded to {name} for {period}, for effort, attitude and outstanding play at {academy}.",
-          accent: "gold",
+      // Awards.
+      const T = (id: string) => id as Id<"awardTemplate">;
+      const beltOptions = sport("karate").attributeSet.attributes.find((a) => a.key === "belt")
+        ?.options ?? ["White", "Yellow"];
+      const at = created(-60);
+      templates.push(
+        {
+          id: T("awt_potm"),
+          kind: "player_of_month",
+          name: "Player of the month",
+          description: "One per team each month, chosen by the coaches.",
+          sportKey: null,
+          levels: [],
+          oncePerPeriod: true,
+          certificate: {
+            title: "{award}",
+            body: "Awarded to {name} for {period}, for effort, attitude and outstanding play at {academy}.",
+            accent: "gold",
+          },
+          active: true,
+          updatedAt: at,
         },
-        active: true,
-        updatedAt: at,
-      },
-      {
-        id: T("awt_belt"),
-        kind: "belt_grading",
-        name: "Belt grading",
-        description: "Issued after a passed grading; levels follow the karate belt order.",
-        sportKey: "karate",
-        levels: beltOptions,
-        oncePerPeriod: false,
-        certificate: {
-          title: "{level} belt",
-          body: "{name} has successfully graded to {level} belt at {academy} on {date}.",
-          accent: "navy",
+        {
+          id: T("awt_belt"),
+          kind: "belt_grading",
+          name: "Belt grading",
+          description: "Issued after a passed grading; levels follow the karate belt order.",
+          sportKey: "karate",
+          levels: beltOptions,
+          oncePerPeriod: false,
+          certificate: {
+            title: "{level} belt",
+            body: "{name} has successfully graded to {level} belt at {academy} on {date}.",
+            accent: "navy",
+          },
+          active: true,
+          updatedAt: at,
         },
-        active: true,
-        updatedAt: at,
-      },
-      {
-        id: T("awt_swim_level"),
-        kind: "swim_level",
-        name: "Swim level",
-        description: "Learn-to-swim and squad levels 1–8.",
-        sportKey: "swimming",
-        levels: [
-          "Level 1",
-          "Level 2",
-          "Level 3",
-          "Level 4",
-          "Level 5",
-          "Level 6",
-          "Level 7",
-          "Level 8",
-        ],
-        oncePerPeriod: false,
-        certificate: {
-          title: "Swim {level}",
-          body: "{name} has completed {level} of the {academy} swimming programme.",
-          accent: "silver",
+        {
+          id: T("awt_swim_level"),
+          kind: "swim_level",
+          name: "Swim level",
+          description: "Learn-to-swim and squad levels 1–8.",
+          sportKey: "swimming",
+          levels: [
+            "Level 1",
+            "Level 2",
+            "Level 3",
+            "Level 4",
+            "Level 5",
+            "Level 6",
+            "Level 7",
+            "Level 8",
+          ],
+          oncePerPeriod: false,
+          certificate: {
+            title: "Swim {level}",
+            body: "{name} has completed {level} of the {academy} swimming programme.",
+            accent: "silver",
+          },
+          active: true,
+          updatedAt: at,
         },
-        active: true,
-        updatedAt: at,
-      },
-      {
-        id: T("awt_50_sessions"),
-        kind: "milestone",
-        name: "50 sessions",
-        description: "Attendance milestone.",
-        sportKey: null,
-        levels: [],
-        oncePerPeriod: false,
-        certificate: {
-          title: "50 sessions",
-          body: "Congratulations {name} on your 50th session with {academy}!",
-          accent: "bronze",
+        {
+          id: T("awt_50_sessions"),
+          kind: "milestone",
+          name: "50 sessions",
+          description: "Attendance milestone.",
+          sportKey: null,
+          levels: [],
+          oncePerPeriod: false,
+          certificate: {
+            title: "50 sessions",
+            body: "Congratulations {name} on your 50th session with {academy}!",
+            accent: "bronze",
+          },
+          active: true,
+          updatedAt: at,
         },
-        active: true,
-        updatedAt: at,
-      },
-    );
-    const lastMonth = awardPeriodOf(new Date(t0 - 30 * DAY).toISOString());
-    const give = (
-      id: string,
-      templateId: string,
-      athleteId: string,
-      teamId: string | null,
-      level: string | null,
-      period: string | null,
-      d: number,
-      by: string,
-      reason: string | null,
-    ) =>
-      awards.push({
-        id: id as Id<"award">,
-        templateId: T(templateId),
-        athleteId: athleteId as Id<"athlete">,
-        teamId: teamId as Id<"team"> | null,
-        level,
-        period,
-        reason,
-        issuedAt: created(d),
-        issuedBy: by as Id<"user">,
-        revokedAt: null,
-        revokedReason: null,
-      });
-    give(
-      "awd_0001",
-      "awt_potm",
-      "ath_adam",
-      "tea_u10",
-      null,
-      lastMonth,
-      -26,
-      "usr_omar",
-      "Captained the side through three wins in a row.",
-    );
-    give(
-      "awd_0002",
-      "awt_swim_level",
-      "ath_zain",
-      "tea_swim",
-      "Level 6",
-      null,
-      -40,
-      "usr_lina",
-      null,
-    );
-    give(
-      "awd_0003",
-      "awt_swim_level",
-      "ath_layla",
-      "tea_swim",
-      "Level 5",
-      null,
-      -18,
-      "usr_lina",
-      null,
-    );
-    give(
-      "awd_0004",
-      "awt_50_sessions",
-      "ath_yousef",
-      "tea_tennis",
-      null,
-      null,
-      -10,
-      "usr_reem",
-      null,
-    );
-  })();
+      );
+      const lastMonth = awardPeriodOf(new Date(t0 - 30 * DAY).toISOString());
+      const give = (
+        id: string,
+        templateId: string,
+        athleteId: string,
+        teamId: string | null,
+        level: string | null,
+        period: string | null,
+        d: number,
+        by: string,
+        reason: string | null,
+      ) =>
+        awards.push({
+          id: id as Id<"award">,
+          templateId: T(templateId),
+          athleteId: athleteId as Id<"athlete">,
+          teamId: teamId as Id<"team"> | null,
+          level,
+          period,
+          reason,
+          issuedAt: created(d),
+          issuedBy: by as Id<"user">,
+          revokedAt: null,
+          revokedReason: null,
+        });
+      give(
+        "awd_0001",
+        "awt_potm",
+        "ath_adam",
+        "tea_u10",
+        null,
+        lastMonth,
+        -26,
+        "usr_omar",
+        "Captained the side through three wins in a row.",
+      );
+      give(
+        "awd_0002",
+        "awt_swim_level",
+        "ath_zain",
+        "tea_swim",
+        "Level 6",
+        null,
+        -40,
+        "usr_lina",
+        null,
+      );
+      give(
+        "awd_0003",
+        "awt_swim_level",
+        "ath_layla",
+        "tea_swim",
+        "Level 5",
+        null,
+        -18,
+        "usr_lina",
+        null,
+      );
+      give(
+        "awd_0004",
+        "awt_50_sessions",
+        "ath_yousef",
+        "tea_tennis",
+        null,
+        null,
+        -10,
+        "usr_reem",
+        null,
+      );
+    })();
 
   // --- the API --------------------------------------------------------------------------------
   const methods: DevelopmentMethods = {

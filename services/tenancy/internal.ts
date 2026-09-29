@@ -114,6 +114,9 @@ export interface ProvisionTenantRequest {
   };
   /** Root label; defaults to the slug. */
   rootLabel?: string;
+  /** Self-serve sign-up: where the academy is based and the language it starts in. */
+  country?: string | null;
+  defaultLocale?: string | null;
 }
 
 export interface ProvisionedTenant {
@@ -163,6 +166,8 @@ export const provisionTenant = api(
           sports: req.sports,
           flags: req.flags,
           status: "active",
+          country: req.country ?? null,
+          defaultLocale: req.defaultLocale ?? null,
           createdAt: now,
         });
         await em.flush();

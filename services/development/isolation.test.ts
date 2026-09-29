@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
 import { idem } from "../lib/testing";
-import { AwardRow, CardRow, GoalRow, ScoutingNoteRow, TestResultRow } from "./entities";
+import { AwardRow, CardRow, GoalRow, ScoutingNoteRow, ShareRow, TestResultRow } from "./entities";
 import { getOrm } from "./orm";
 import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
 
@@ -11,6 +11,7 @@ let B: DevWorld;
 let sessionA: string;
 let noteSubject: { kind: string; id: string };
 let goalA: string;
+let shareTokenA: string;
 
 beforeAll(async () => {
   A = await devWorld("isoa");
@@ -62,6 +63,23 @@ beforeAll(async () => {
       { authData: A.coach },
     )
   ).id;
+  // A share link in tenant A (a guardian of a consented child shares the card).
+  await development.saveAssessment(
+    { idempotencyKey: idem(), enrollmentId: A.u10.enrollments[1]!, values: { pac: 71 } },
+    { authData: A.coach },
+  );
+  shareTokenA = (
+    await development.createShareLink(
+      {
+        idempotencyKey: idem(),
+        kind: "card",
+        athleteId: A.u10.athletes[1]!,
+        sportKey: "football",
+        locale: "en",
+      },
+      { authData: A.otherGuardian },
+    )
+  ).token;
 });
 
 describe("development isolation", () => {
@@ -157,6 +175,34 @@ describe("development isolation", () => {
     );
   });
 
+  it("share links: tenant B can't create for or revoke A's; the public page still resolves", async () => {
+    expect(
+      await code(
+        development.createShareLink(
+          {
+            idempotencyKey: idem(),
+            kind: "card",
+            athleteId: A.u10.athletes[1]!,
+            sportKey: "football",
+            locale: "en",
+          },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.revokeShareLink(
+          { idempotencyKey: idem(), token: shareTokenA },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect((await development.publicShare({ token: shareTokenA })).snapshot?.displayName).toBe(
+      "Kid1 F.",
+    );
+  });
+
   it("events: a wearable payload for tenant B never touches A's athlete", async () => {
     const r = await development.ingestWearableSession({
       version: 1,
@@ -202,6 +248,7 @@ describe("development isolation", () => {
       "goal_check_ins",
       "goal_cheers",
       "dev_settings",
+      "shares",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
@@ -216,5 +263,6 @@ describe("development isolation", () => {
     await expect(orm.em.fork().find(ScoutingNoteRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(AwardRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(GoalRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(ShareRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

@@ -26,6 +26,7 @@ import {
 
 import { ApiError } from "../errors";
 import type { TenancyApi, TenancySnapshot } from "../tenancy";
+import { assertPlanRoom } from "./signup";
 import type { World } from "./world";
 
 /*
@@ -359,6 +360,12 @@ export function tenancyModule(ctx: TenancyModuleContext) {
           parentId: input.parentId,
         });
         if (issue) throw new ApiError("failed_precondition", issue.message);
+        if (input.type === "branch" && m.tenant.id === world.tenant.id)
+          assertPlanRoom(
+            world,
+            "branches",
+            tree.filter((n) => n.type === "branch" && n.status !== "archived").length,
+          );
         const parent = tree.find((n) => n.id === input.parentId)!;
         const label = uniqueLabel(tree, parent.path, name);
         let id = `scp_${label}` as Id<"scope">;

@@ -79,7 +79,7 @@ export function settingsModule(ctx: SettingsModuleContext) {
   const { world, currentUser, run, idempotent } = ctx;
   const accounts = world.tenancy.accounts;
   /** Mutated in place — commerce holds the same array. */
-  const entities: BusinessEntity[] = seedBusinessEntities(world.tenant.accountId);
+  const entities: BusinessEntity[] = world.demo ? seedBusinessEntities(world.tenant.accountId) : [];
   const settings = new Map<string, SettingsValues>();
   let seq = 0;
 

@@ -617,7 +617,8 @@ describe("CSV import", () => {
       gender: "male",
       teamId: "tea_u10",
       jerseyNumber: 9,
-      guardian: { email: "rania@example.com", lastName: "Saleh", relationship: "guardian" },
+      // No relationship column: saved as "other", never as a legal guardian.
+      guardian: { email: "rania@example.com", lastName: "Saleh", relationship: "other" },
     });
     expect(by(3).errors[0]!.message).toMatch(/already registered/);
     expect(by(4).errors.map((e) => e.field)).toEqual(["date_of_birth"]);
@@ -641,6 +642,23 @@ describe("CSV import", () => {
     );
     expect(r.rows[0]!.errors[0]!.message).toMatch(/under 18 need a guardian/);
     expect(r.rows[1]!.row?.guardian).toBeNull();
+  });
+  it("never reads legal authority into a missing or unknown relationship", () => {
+    const head =
+      "first_name,last_name,date_of_birth,gender,guardian_first_name,guardian_email,relationship";
+    const line = (rel: string) => `Kid,One,2016-01-01,male,Rania,rania@example.com,${rel}`;
+    const rel = (value: string) => {
+      const r = validateAthleteImport(`${head}\n${line(value)}`, ctx).rows[0]!;
+      return { relationship: r.row?.guardian?.relationship, warnings: r.warnings };
+    };
+    expect(rel("")).toEqual({ relationship: "other", warnings: [] });
+    expect(rel("Neighbour").relationship).toBe("other");
+    expect(rel("Neighbour").warnings[0]!.message).toMatch(/isn't a relationship — saved as other/);
+    // Recognised spellings map to stored values; only an explicit one means a legal guardian.
+    expect(rel("Legal guardian")).toEqual({ relationship: "guardian", warnings: [] });
+    expect(rel("Grandmother").relationship).toBe("grandparent");
+    expect(rel("other-relative").relationship).toBe("other_relative");
+    expect(rel("Carer").relationship).toBe("carer");
   });
 });
 

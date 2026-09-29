@@ -74,6 +74,7 @@ export type AuditTargetType =
   | "watch_list"
   | "award_template"
   | "award"
+  | "goal"
   | "competition"
   | "fixture"
   | "report"
@@ -161,6 +162,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   watch_list: "Watch list",
   award_template: "Award template",
   award: "Award",
+  goal: "Goal",
   competition: "Competition",
   fixture: "Fixture",
   report: "Report",
@@ -494,6 +496,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "award_template.saved": a("Award template saved", "development", "award_template", "update"),
   "award.issued": a("Award issued", "development", "award", "create"),
   "award.revoked": a("Award revoked", "development", "award", "transition"),
+  "goal.created": a("Goal set", "development", "goal", "create"),
+  "goal.proposed": a("Goal proposed", "development", "goal", "create"),
+  "goal.approved": a("Goal approved", "development", "goal", "transition"),
+  "goal.declined": a("Goal declined", "development", "goal", "transition"),
+  "goal.checked_in": a("Goal check-in", "development", "goal", "update"),
+  "goal.cheered": a("Goal cheer", "development", "goal", "update"),
+  "goal.achieved": a("Goal achieved", "development", "goal", "transition"),
+  "goal.missed": a("Goal missed", "development", "goal", "transition"),
+  "goal.extended": a("Goal extended", "development", "goal", "update"),
+  "goal.dropped": a("Goal dropped", "development", "goal", "transition"),
+  "goal_settings.updated": a("Goal limit changed", "development", "settings", "update"),
   "competition.saved": a("Competition saved", "development", "competition", "update"),
   "fixture.scheduled": a("Fixture scheduled / moved", "development", "fixture", "update"),
   "fixture.result_entered": a("Fixture result entered", "development", "fixture", "update"),

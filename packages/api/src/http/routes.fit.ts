@@ -164,6 +164,22 @@ export const ROUTE_FITS = {
   verifyDocument: fits<Fits<Out<"verifyDocument">, Wire<"people", "verifyDocument">>>(true),
   wallet: fits<Fits<Out<"wallet">, Wire<"commerce", "wallet">>>(true),
   withdrawOffer: fits<Fits<Out<"withdrawOffer">, Wire<"people", "withdrawOffer">>>(true),
+  // goals (services/development)
+  athleteGoals: fits<Fits<Out<"athleteGoals">, Wire<"development", "athleteGoals">>>(true),
+  goal: fits<Fits<Out<"goal">, Wire<"development", "goal">>>(true),
+  goalOptions: fits<Fits<Out<"goalOptions">, Wire<"development", "goalOptions">>>(true),
+  teamGoals: fits<Fits<Out<"teamGoals">, Wire<"development", "teamGoals">>>(true),
+  createGoal: fits<Fits<Out<"createGoal">, Wire<"development", "createGoal">>>(true),
+  decideGoal: fits<Fits<Out<"decideGoal">, Wire<"development", "decideGoal">>>(true),
+  checkInGoal: fits<Fits<Out<"checkInGoal">, Wire<"development", "checkInGoal">>>(true),
+  cheerGoal: fits<Fits<Out<"cheerGoal">, Wire<"development", "cheerGoal">>>(true),
+  confirmMilestone:
+    fits<Fits<Out<"confirmMilestone">, Wire<"development", "confirmMilestone">>>(true),
+  extendGoal: fits<Fits<Out<"extendGoal">, Wire<"development", "extendGoal">>>(true),
+  dropGoal: fits<Fits<Out<"dropGoal">, Wire<"development", "dropGoal">>>(true),
+  goalSettings: fits<Fits<Out<"goalSettings">, Wire<"development", "goalSettings">>>(true),
+  saveGoalSettings:
+    fits<Fits<Out<"saveGoalSettings">, Wire<"development", "saveGoalSettings">>>(true),
 } as const;
 
 /*
@@ -264,4 +280,20 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"tenancy", "saveScopeSettings">["values"], Out<"saveScopeSettings">>>(true),
   renameAccount: fits<Serves<Wire<"tenancy", "renameAccount">, Out<"renameAccount">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),
+  // goals (services/development)
+  athleteGoals: fits<Serves<Wire<"development", "athleteGoals">, Out<"athleteGoals">>>(true),
+  goal: fits<Serves<Wire<"development", "goal">, Out<"goal">>>(true),
+  goalOptions: fits<Serves<Wire<"development", "goalOptions">, Out<"goalOptions">>>(true),
+  teamGoals: fits<Serves<Wire<"development", "teamGoals">, Out<"teamGoals">>>(true),
+  createGoal: fits<Serves<Wire<"development", "createGoal">, Out<"createGoal">>>(true),
+  decideGoal: fits<Serves<Wire<"development", "decideGoal">, Out<"decideGoal">>>(true),
+  checkInGoal: fits<Serves<Wire<"development", "checkInGoal">, Out<"checkInGoal">>>(true),
+  cheerGoal: fits<Serves<Wire<"development", "cheerGoal">, Out<"cheerGoal">>>(true),
+  confirmMilestone:
+    fits<Serves<Wire<"development", "confirmMilestone">, Out<"confirmMilestone">>>(true),
+  extendGoal: fits<Serves<Wire<"development", "extendGoal">, Out<"extendGoal">>>(true),
+  dropGoal: fits<Serves<Wire<"development", "dropGoal">, Out<"dropGoal">>>(true),
+  goalSettings: fits<Serves<Wire<"development", "goalSettings">, Out<"goalSettings">>>(true),
+  saveGoalSettings:
+    fits<Serves<Wire<"development", "saveGoalSettings">, Out<"saveGoalSettings">>>(true),
 } as const;

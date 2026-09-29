@@ -23,7 +23,14 @@ const TENANT_TABLES = [
   "watch_lists",
   "award_templates",
   "awards",
+  "goals",
+  "goal_check_ins",
+  "goal_cheers",
+  "dev_settings",
 ];
+
+/** Global by design (ids only): the tenants the daily goals job iterates. */
+const GLOBAL_TABLES = ["known_tenants"];
 
 describe("development migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
@@ -38,9 +45,9 @@ describe("development migrations", () => {
       });
   });
 
-  it("there are no global-by-design tables", async () => {
+  it("the only global-by-design table is known_tenants (ids only)", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([]);
+    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual(GLOBAL_TABLES);
   });
 
   it("entities and migrations agree", async () => {

@@ -60,6 +60,7 @@ import { roleCan, type AcademorixPermission } from "@academorix/iam";
 
 import type { AcademorixClient } from "../client";
 import { ApiError } from "../errors";
+import type { AnalyticsApi } from "../analytics";
 import type {
   ArrearsPayerRow,
   AthleteAttendance,
@@ -76,6 +77,7 @@ import type {
   RunReportInput,
   SavedReportView,
 } from "../reports";
+import { analyticsModule } from "./analytics";
 import type { RecordAudit } from "./audit";
 import type { World } from "./world";
 
@@ -837,7 +839,7 @@ export function reportsModule(deps: ReportsModuleDeps): { methods: ReportsApi } 
   }
 
   // --- the API ------------------------------------------------------------------------------
-  const methods: ReportsApi = {
+  const methods: Omit<ReportsApi, keyof AnalyticsApi> = {
     reportCatalog: () =>
       run((): ReportCatalog => {
         const u = currentUser();
@@ -1186,5 +1188,23 @@ export function reportsModule(deps: ReportsModuleDeps): { methods: ReportsApi } 
       }),
   };
 
-  return { methods };
+  // Dashboard analytics: the same derivations, lent read-only.
+  const analytics = analyticsModule(
+    { world, now, currentUser, run, client: deps.client },
+    {
+      currency,
+      teamById,
+      teamMatches,
+      teamOfAthlete,
+      branchName,
+      attendanceFacts,
+      eventFilter,
+      revenue,
+      retention,
+      funnel,
+      ledger,
+    },
+  );
+
+  return { methods: { ...methods, ...analytics.methods } };
 }

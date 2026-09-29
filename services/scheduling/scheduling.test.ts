@@ -552,6 +552,22 @@ describe("rsvp", () => {
     expect(await code(scheduling.event({ id: u12 }, { authData: w.guardian }))).toBe("not_found");
     expect(await code(scheduling.event({ id: u12 }, { authData: w.coach }))).toBe("not_found");
   });
+
+  it("filters by kind — the console's Matches page asks for match events only", async () => {
+    const friendly = await oneOff(w, 19, "18:00", { kind: "match", minutes: 90 });
+    const training = await oneOff(w, 19, "08:00");
+    const q = { from: at(0, "00:00").toISOString(), to: at(30, "00:00").toISOString() };
+    const matches = await scheduling.events({ ...q, kind: "match" }, { authData: w.owner });
+    const ids = matches.items.map((s) => s.event.id);
+    expect(ids).toContain(friendly);
+    expect(ids).not.toContain(training);
+    expect(matches.items.every((s) => s.event.kind === "match")).toBe(true);
+    const all = await scheduling.events(q, { authData: w.owner });
+    expect(all.items.map((s) => s.event.id)).toContain(training);
+    expect(await code(scheduling.events({ ...q, kind: "gala" }, { authData: w.owner }))).toBe(
+      "invalid_argument",
+    );
+  });
 });
 
 describe("ICS feeds", () => {

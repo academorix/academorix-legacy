@@ -688,7 +688,11 @@ interface EventsRequest {
    * Omitted: staff reach when the caller has one, else the family view. Never widens access.
    */
   view?: Query<"view">;
+  /** Only sessions of this kind (`training` | `match` | `trial` | `private_session`). */
+  kind?: Query<"kind">;
 }
+
+const EVENT_KINDS = ["training", "match", "trial", "private_session"];
 
 /**
  * Sessions for the signed-in person: staff see what their grants cover; guardians and
@@ -704,6 +708,8 @@ export const events = api(
       if (Number.isNaN(from) || Number.isNaN(to) || to <= from)
         throw APIError.invalidArgument("a valid date range is required");
       if (to - from > 93 * DAY) throw APIError.invalidArgument("ask for at most 93 days at a time");
+      if (q.kind !== undefined && !EVENT_KINDS.includes(q.kind))
+        throw APIError.invalidArgument("unknown session kind");
       const orm = await getOrm();
       const reach = sessionReach(a);
       const familyView = q.view === "family" || q.view === "athlete";
@@ -722,6 +728,7 @@ export const events = api(
           endsAt: { $gt: new Date(from) },
         };
         if (q.teamId) where.teamId = q.teamId;
+        if (q.kind) where.kind = q.kind;
         if (!staff)
           where.teamId = {
             $in: q.teamId ? [...byTeam.keys()].filter((t) => t === q.teamId) : [...byTeam.keys()],

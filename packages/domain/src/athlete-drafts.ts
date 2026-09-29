@@ -35,7 +35,24 @@ export interface FieldError {
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[0-9 ()-]{7,20}$/;
 export const isEmail = (s: string): boolean => EMAIL.test(s.trim());
-export const RELATIONSHIPS: readonly Relationship[] = ["mother", "father", "guardian", "other"];
+/** In form order. `"guardian"` is the stored value for a legal guardian. */
+export const RELATIONSHIPS: readonly Relationship[] = [
+  "mother",
+  "father",
+  "grandparent",
+  "guardian",
+  "other_relative",
+  "carer",
+  "other",
+];
+
+/** Spreadsheet spellings that mean a stored relationship ("Legal guardian" → `guardian`). */
+const RELATIONSHIP_ALIASES: Readonly<Record<string, Relationship>> = {
+  legal_guardian: "guardian",
+  relative: "other_relative",
+  grandmother: "grandparent",
+  grandfather: "grandparent",
+};
 export const SQUAD_ROLES: readonly SquadRole[] = ["player", "captain", "trialist"];
 
 // --- the create flow ---------------------------------------------------------------
@@ -426,14 +443,19 @@ export function validateAthleteImport(text: string, ctx: ImportContext): ImportR
     const gEmail = get("guardian_email");
     const gFirst = get("guardian_first_name");
     const gLast = get("guardian_last_name") || lastName;
-    const relRaw = get("relationship").toLowerCase();
+    const relKey = get("relationship")
+      .trim()
+      .toLowerCase()
+      .replace(/[\s-]+/g, "_");
+    const relRaw = RELATIONSHIP_ALIASES[relKey] ?? relKey;
+    // A missing or unknown relationship never implies legal authority: it is saved as "other".
     const relationship = (RELATIONSHIPS as readonly string[]).includes(relRaw)
       ? (relRaw as Relationship)
-      : "guardian";
+      : "other";
     if (relRaw && !(RELATIONSHIPS as readonly string[]).includes(relRaw))
       warnings.push({
         field: "relationship",
-        message: `"${get("relationship")}" isn't a relationship — saved as guardian`,
+        message: `"${get("relationship")}" isn't a relationship — saved as other`,
       });
     let guardian: AthleteImportRow["guardian"] = null;
     if (gEmail || gFirst) {

@@ -7,6 +7,7 @@ import type {
   Announcement,
   Branch,
   Enrollment,
+  EventKind,
   Id,
   Invoice,
   InvoiceStatus,
@@ -89,6 +90,7 @@ import type {
 import type { AuditApi } from "./audit";
 import type { EnrollmentApi } from "./enrollment";
 import type { DevelopmentApi } from "./development";
+import type { GoalsApi } from "./goals";
 import type { CompetitionApi } from "./competition";
 import type { FrontDeskApi } from "./front-desk";
 import type { NotificationsApi } from "./notifications";
@@ -273,6 +275,7 @@ export interface AcademorixClient
     FrontDeskApi,
     EnrollmentApi,
     DevelopmentApi,
+    GoalsApi,
     CompetitionApi,
     FinanceApi,
     FacilitiesApi,
@@ -350,6 +353,8 @@ export interface AcademorixClient
     from: string;
     to: string;
     teamId?: Id<"team">;
+    /** Only this kind of session (the console's Matches page asks for `match`). */
+    kind?: EventKind;
   }): Promise<readonly EventSummary[]>;
   adminStaff(): Promise<readonly AdminStaffRow[]>;
 

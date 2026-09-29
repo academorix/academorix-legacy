@@ -49,3 +49,108 @@ export interface AwardIssuedV1 {
 export const awardIssued = new Topic<AwardIssuedV1>("award-issued", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- goals ----------------------------------------------------------------------------------------
+
+/**
+ * Who a goal notification may reach, resolved by development at publish time: the athlete's
+ * own login (if any) and the coaches of the goal's team (read model from tenancy). Guardians
+ * are resolved by notifications from its own guardian links. Never a goal's numbers or notes.
+ */
+export interface GoalAudienceV1 {
+  athleteUserId: string | null;
+  coachUserIds: string[];
+}
+
+/** `development.goal-proposed` v1 — an athlete or guardian proposed a goal; the coaches review it. */
+export interface GoalProposedV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  teamId: string | null;
+  title: string;
+  proposedByRole: string;
+  occurredAt: string;
+}
+
+export const goalProposed = new Topic<GoalProposedV1>("goal-proposed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `development.goal-status-changed` v1 — approved (→ active), declined, extended, dropped or
+ * missed. `achieved` travels as `goal-achieved`.
+ */
+export interface GoalStatusChangedV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  title: string;
+  kind: "approved" | "declined" | "extended" | "dropped" | "missed";
+  from: string;
+  to: string;
+  dueDate: string;
+  occurredAt: string;
+}
+
+export const goalStatusChanged = new Topic<GoalStatusChangedV1>("goal-status-changed", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `development.goal-achieved` v1 — a goal was achieved: automatically (`by: "system"` — target
+ * met by a result, an assessment, check-ins or attendance) or by the coach (milestones). The
+ * "Goal achieved" award was granted in the same step.
+ */
+export interface GoalAchievedV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  title: string;
+  type: string;
+  by: "system" | "coach";
+  awardId: string | null;
+  occurredAt: string;
+}
+
+export const goalAchieved = new Topic<GoalAchievedV1>("goal-achieved", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/** `development.goal-due-soon` v1 — an active goal has 7 days left (published once, by the daily job). */
+export interface GoalDueSoonV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  title: string;
+  dueDate: string;
+  occurredAt: string;
+}
+
+export const goalDueSoon = new Topic<GoalDueSoonV1>("goal-due-soon", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/** `development.goal-cheered` v1 — a guardian cheered a goal; the athlete hears about it. */
+export interface GoalCheeredV1 extends GoalAudienceV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  goalId: string;
+  athleteId: string;
+  title: string;
+  cheerId: string;
+  occurredAt: string;
+}
+
+export const goalCheered = new Topic<GoalCheeredV1>("goal-cheered", {
+  deliveryGuarantee: "at-least-once",
+});

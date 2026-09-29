@@ -25,3 +25,19 @@ for (const t of body.tenants)
   );
 console.log(`${body.users.length} users, ${body.grants} grants.`);
 for (const u of body.users) console.log(`  ${u.email}`);
+
+// Goals (development): people's events build development's read models asynchronously, so
+// ask a few times until the athletes are there. A no-op for academies that already have goals.
+for (let attempt = 1; attempt <= 10; attempt++) {
+  const g = await fetch(`${base}/dev/seed-goals`, { method: "POST" });
+  const gb = await g.json().catch(() => ({}));
+  if (!g.ok) {
+    console.error(`Goal seed failed (${g.status}):`, gb.message ?? gb);
+    break;
+  }
+  if (gb.goals > 0 || gb.alreadySeeded > 0 || attempt === 10) {
+    console.log(`${gb.goals} demo goals in ${gb.tenants} academ${gb.tenants === 1 ? "y" : "ies"}.`);
+    break;
+  }
+  await new Promise((r) => setTimeout(r, 2000));
+}

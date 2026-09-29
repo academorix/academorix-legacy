@@ -6,7 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type { PathwayStage, WatchListEntry } from "@academorix/domain";
+import type { GoalTarget, PathwayStage, WatchListEntry } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -42,6 +42,10 @@ export const DevTeamRow = defineEntity({
     seasonStartsOn: p.text().nullable(),
     status: p.text(),
     updatedAt: ts(),
+    /** usr_… of the team's coaches (tenancy.team-changed) — goal proposals notify them. */
+    coachUserIds: textArray(),
+    /** The season's last day: a goal's default due date. */
+    seasonEndsOn: p.text().nullable(),
   },
 });
 
@@ -376,6 +380,99 @@ export const AwardRow = defineEntity({
   },
 });
 
+// --- goals --------------------------------------------------------------------------------------------------
+
+/** One line of a goal's own timeline (proposed, approved, extended, achieved…). */
+export interface GoalTimelineRec {
+  at: string;
+  kind: string;
+  by: string | null;
+  byName: string;
+  note: string | null;
+}
+
+export const GoalRow = defineEntity({
+  name: "GoalRow",
+  tableName: "goals",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("goal"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team").nullable(),
+    sportKey: p.text(),
+    type: p.text(),
+    title: p.text(),
+    description: p.text().nullable(),
+    status: p.text(),
+    source: p.text(),
+    target: p.json<GoalTarget>(),
+    createdBy: publicIdRef("user"),
+    createdByName: p.text(),
+    role: p.text(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedByName: p.text().nullable(),
+    startedOn: p.text(),
+    dueDate: p.text(),
+    createdAt: ts(),
+    achievedAt: ts().nullable(),
+    reason: p.text().nullable(),
+    milestoneDone: p.boolean(),
+    dueSoonSent: p.boolean(),
+    timeline: p.json<GoalTimelineRec[]>(),
+    updatedAt: ts(),
+  },
+});
+
+export const GoalCheckInRow = defineEntity({
+  name: "GoalCheckInRow",
+  tableName: "goal_check_ins",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("goalCheckIn"),
+    ...tenantColumns(),
+    goalId: publicIdRef("goal"),
+    athleteId: publicIdRef("athlete"),
+    date: p.text(),
+    value: num().nullable(),
+    note: p.text().nullable(),
+    byUserId: publicIdRef("user"),
+    byName: p.text(),
+    byRole: p.text(),
+    createdAt: ts(),
+  },
+});
+
+export const GoalCheerRow = defineEntity({
+  name: "GoalCheerRow",
+  tableName: "goal_cheers",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("goalCheer"),
+    ...tenantColumns(),
+    goalId: publicIdRef("goal"),
+    athleteId: publicIdRef("athlete"),
+    message: p.text(),
+    byUserId: publicIdRef("user"),
+    byName: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/** The academy's development settings (one row per tenant; absent = defaults). */
+export const DevSettingsRow = defineEntity({
+  name: "DevSettingsRow",
+  tableName: "dev_settings",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    goalLimit: p.integer(),
+    /** The player card's `hideNumbersUnderAge`, applied to goals for athlete / family viewers. */
+    hideNumbersUnderAge: p.integer().nullable(),
+    updatedAt: ts(),
+  },
+});
+
 /** Read model: the academy's display name (certificates). */
 export const DevTenantRow = defineEntity({
   name: "DevTenantRow",
@@ -408,6 +505,10 @@ export const ENTITIES = [
   AwardTemplateRow,
   AwardRow,
   DevTenantRow,
+  GoalRow,
+  GoalCheckInRow,
+  GoalCheerRow,
+  DevSettingsRow,
 ];
 
 export type DevTeam = InferEntity<typeof DevTeamRow>;
@@ -424,3 +525,6 @@ export type ScoutingNoteRec = InferEntity<typeof ScoutingNoteRow>;
 export type WatchListRec = InferEntity<typeof WatchListRow>;
 export type AwardTemplateRec = InferEntity<typeof AwardTemplateRow>;
 export type AwardRec = InferEntity<typeof AwardRow>;
+export type GoalRec = InferEntity<typeof GoalRow>;
+export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
+export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;

@@ -245,6 +245,16 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "awards.issue": { group: "Development", label: "Issue awards and certificates" },
   "awards.manage": { group: "Development", label: "Edit award and certificate templates" },
+  "goals.view": { group: "Development", label: "See athletes' goals, check-ins and cheers" },
+  "goals.propose": {
+    group: "Development",
+    label: "Propose a goal (athletes; guardians of under-12s)",
+  },
+  "goals.manage": {
+    group: "Development",
+    label: "Set, approve, decline, extend and drop goals; confirm milestones",
+  },
+  "goals.settings": { group: "Development", label: "Change the active-goal limit" },
 
   // --- competition -------------------------------------------------------------------------------
   "competitions.manage": {

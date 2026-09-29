@@ -3251,6 +3251,21 @@ export namespace development {
         assessedAt: string
     }
 
+    export interface AthleteGoalsWire {
+        athleteId: string
+        athleteName: string
+        age: number
+        numbersHidden: boolean
+        limit: number
+        activeCount: number
+        current: GoalViewWire[]
+        past: GoalViewWire[]
+        can: {
+            propose: boolean
+            create: boolean
+        }
+    }
+
     export interface AthletePerformanceWire {
         athleteId: string
         athleteName: string
@@ -3382,6 +3397,30 @@ export namespace development {
         accent: string
     }
 
+    export interface CheckInRequest {
+        idempotencyKey: string
+        date: string
+        value?: number | null
+        note?: string | null
+    }
+
+    export interface CheerRequest {
+        idempotencyKey: string
+        message: string
+    }
+
+    export interface CreateGoalRequest {
+        idempotencyKey: string
+        athleteId: string
+        teamId?: string | null
+        type: string
+        title: string
+        description?: string | null
+        target: GoalTargetWire
+        dueDate?: string | null
+        source?: string | null
+    }
+
     export interface CriterionCheckWire {
         key: string
         label: string
@@ -3389,10 +3428,184 @@ export namespace development {
         detail: string
     }
 
+    export interface DecideGoalRequest {
+        idempotencyKey: string
+        decision: "approve" | "decline"
+        reason?: string | null
+    }
+
     export interface DecideSuggestionRequest {
         idempotencyKey: string
         decision: "approve" | "reject"
         note?: string
+    }
+
+    export interface GoalCanWire {
+        approve: boolean
+        decline: boolean
+        checkIn: boolean
+        cheer: boolean
+        confirmMilestone: boolean
+        extend: boolean
+        drop: boolean
+    }
+
+    export interface GoalCheckInViewWire {
+        id: string
+        date: string
+        value: number | null
+        note: string | null
+        byName: string
+        byRole: string
+        createdAt: string
+    }
+
+    export interface GoalCheerViewWire {
+        id: string
+        message: string
+        byName: string
+        createdAt: string
+    }
+
+    export interface GoalDetailWire {
+        history: GoalHistoryPointWire[]
+        checkInList: GoalCheckInViewWire[]
+        cheerList: GoalCheerViewWire[]
+        timeline: GoalEventViewWire[]
+        id: string
+        athleteId: string
+        athleteName: string
+        teamId: string | null
+        teamName: string | null
+        sport: string
+        type: string
+        title: string
+        description: string | null
+        status: string
+        source: string
+        target: GoalTargetWire
+        targetLabel: string
+        targetSummary: string | null
+        createdBy: string
+        createdByName: string
+        role: string
+        approvedBy: string | null
+        approvedByName: string | null
+        startedOn: string
+        dueDate: string
+        createdAt: string
+        achievedAt: string | null
+        reason: string | null
+        visibility: string
+        progress: GoalProgressWire
+        numbersHidden: boolean
+        checkIns: number
+        cheers: number
+        can: GoalCanWire
+    }
+
+    export interface GoalEventViewWire {
+        at: string
+        kind: string
+        byName: string
+        note: string | null
+    }
+
+    export interface GoalHistoryPointWire {
+        at: string
+        value: number | null
+        pct: number
+        source: string
+    }
+
+    export interface GoalOptionsWire {
+        athleteId: string
+        sport: string
+        teamId: string | null
+        numbersHidden: boolean
+        defaultDueDate: string
+        attributes: {
+            key: string
+            label: string
+            max: number | null
+            current: number | null
+        }[]
+        metrics: {
+            key: string
+            label: string
+            unit: string
+            direction: string
+            latest: number | null
+        }[]
+        commitments: string[]
+        startsAs: string
+    }
+
+    export interface GoalProgressWire {
+        current: number | null
+        pct: number
+        expectedPct: number
+        onTrack: boolean
+        pace: string
+        met: boolean
+        daysLeft: number
+    }
+
+    export interface GoalSettingsViewWire {
+        goalLimit: number
+        canManage: boolean
+    }
+
+    export interface GoalStatusCountsWire {
+        proposed: number
+        active: number
+        achieved: number
+        missed: number
+        dropped: number
+        declined: number
+    }
+
+    export interface GoalTargetWire {
+        attribute: string | null
+        metricKey: string | null
+        unit: string | null
+        direction: string
+        commitment: string | null
+        baseline: number | null
+        target: number | null
+    }
+
+    export interface GoalViewWire {
+        id: string
+        athleteId: string
+        athleteName: string
+        teamId: string | null
+        teamName: string | null
+        sport: string
+        type: string
+        title: string
+        description: string | null
+        status: string
+        source: string
+        target: GoalTargetWire
+        targetLabel: string
+        targetSummary: string | null
+        createdBy: string
+        createdByName: string
+        role: string
+        approvedBy: string | null
+        approvedByName: string | null
+        startedOn: string
+        dueDate: string
+        createdAt: string
+        achievedAt: string | null
+        reason: string | null
+        visibility: string
+        progress: GoalProgressWire
+        numbersHidden: boolean
+        checkIns: number
+        cheers: number
+        can: GoalCanWire
     }
 
     export interface InviteRequest {
@@ -3619,6 +3832,15 @@ export namespace development {
         version?: number
     }
 
+    export interface SaveGoalSettingsRequest {
+        idempotencyKey: string
+        goalLimit: number
+        /**
+         * The player card's `hideNumbersUnderAge` mirror; omitted keeps what is stored.
+         */
+        hideNumbersUnderAge?: number | null
+    }
+
     export interface SavePathwayRequest {
         idempotencyKey: string
         id?: string
@@ -3696,6 +3918,17 @@ export namespace development {
         kind: string
         athleteId?: string
         prospectId?: string
+    }
+
+    export interface TeamGoalsOverviewWire {
+        team: TeamRefWire | null
+        counts: GoalStatusCountsWire
+        behind: number
+        dueSoon: number
+        proposals: GoalViewWire[]
+        behindGoals: GoalViewWire[]
+        dueSoonGoals: GoalViewWire[]
+        recentlyAchieved: GoalViewWire[]
     }
 
     export interface TeamRefWire {
@@ -3828,11 +4061,22 @@ export namespace development {
             this.baseClient = baseClient
             this.addScoutingNote = this.addScoutingNote.bind(this)
             this.athleteAssessments = this.athleteAssessments.bind(this)
+            this.athleteGoals = this.athleteGoals.bind(this)
             this.athletePerformance = this.athletePerformance.bind(this)
             this.awardTemplates = this.awardTemplates.bind(this)
             this.awards = this.awards.bind(this)
             this.cardHistoryOf = this.cardHistoryOf.bind(this)
+            this.checkInGoal = this.checkInGoal.bind(this)
+            this.cheerGoal = this.cheerGoal.bind(this)
+            this.confirmMilestone = this.confirmMilestone.bind(this)
+            this.createGoal = this.createGoal.bind(this)
+            this.decideGoal = this.decideGoal.bind(this)
             this.decidePbSuggestion = this.decidePbSuggestion.bind(this)
+            this.dropGoal = this.dropGoal.bind(this)
+            this.extendGoal = this.extendGoal.bind(this)
+            this.goal = this.goal.bind(this)
+            this.goalOptions = this.goalOptions.bind(this)
+            this.goalSettings = this.goalSettings.bind(this)
             this.inviteProspectToTrial = this.inviteProspectToTrial.bind(this)
             this.issueAward = this.issueAward.bind(this)
             this.normTable = this.normTable.bind(this)
@@ -3846,13 +4090,16 @@ export namespace development {
             this.revokeAward = this.revokeAward.bind(this)
             this.saveAssessment = this.saveAssessment.bind(this)
             this.saveAwardTemplate = this.saveAwardTemplate.bind(this)
+            this.saveGoalSettings = this.saveGoalSettings.bind(this)
             this.savePathway = this.savePathway.bind(this)
             this.saveProspect = this.saveProspect.bind(this)
             this.saveWatchList = this.saveWatchList.bind(this)
             this.scoutingNotes = this.scoutingNotes.bind(this)
             this.scoutingOverview = this.scoutingOverview.bind(this)
+            this.seedGoals = this.seedGoals.bind(this)
             this.setWatchListEntry = this.setWatchListEntry.bind(this)
             this.shareAward = this.shareAward.bind(this)
+            this.teamGoals = this.teamGoals.bind(this)
             this.teamTestBoard = this.teamTestBoard.bind(this)
             this.testBattery = this.testBattery.bind(this)
             this.testSession = this.testSession.bind(this)
@@ -3891,6 +4138,12 @@ export namespace development {
             return await resp.json() as {
     assessments: AssessmentWire[]
 }
+        }
+
+        public async athleteGoals(athleteId: string): Promise<AthleteGoalsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/goals`)
+            return await resp.json() as AthleteGoalsWire
         }
 
         /**
@@ -3957,6 +4210,105 @@ export namespace development {
         }
 
         /**
+         * The athlete, or a coach on their behalf. May auto-achieve a check-in commitment.
+         */
+        public async checkInGoal(goalId: string, params: CheckInRequest): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                date:  params.date,
+                note:  params.note,
+                value: params.value,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/goals/${encodeURIComponent(goalId)}/check-ins`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Guardians only — a short encouragement (no replies, no DMs to children).
+         */
+        public async cheerGoal(goalId: string, params: CheerRequest): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                message: params.message,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/goals/${encodeURIComponent(goalId)}/cheers`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        public async confirmMilestone(goalId: string, params: {
+    idempotencyKey: string
+}): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/confirm`, undefined, {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Coaches create `active` (up to the limit); the athlete and guardians of under-12s propose.
+         */
+        public async createGoal(params: CreateGoalRequest): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:   params.athleteId,
+                description: params.description,
+                dueDate:     params.dueDate,
+                source:      params.source,
+                target:      params.target,
+                teamId:      params.teamId,
+                title:       params.title,
+                type:        params.type,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/development/goals`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        /**
+         * Approve (blocked at the active-goal limit) or decline with a reason.
+         */
+        public async decideGoal(goalId: string, params: DecideGoalRequest): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                decision: params.decision,
+                reason:   params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/decision`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        /**
          * The coach's decision. Approval never writes the rating: it pre-fills the next assessment
          * (`suggested` on the card), and saving that assessment applies it. `aborted` when the card
          * moved since the suggestion was made; a rejection needs a note.
@@ -3976,6 +4328,64 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/development/suggestions/${encodeURIComponent(suggestionId)}/decision`, JSON.stringify(body), {headers})
             return await resp.json() as PbSuggestionViewWire
+        }
+
+        public async dropGoal(goalId: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/drop`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        public async extendGoal(goalId: string, params: {
+    idempotencyKey: string
+    dueDate: string
+    reason?: string | null
+}): Promise<GoalDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                dueDate: params.dueDate,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/goals/${encodeURIComponent(goalId)}/extend`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalDetailWire
+        }
+
+        public async goal(goalId: string): Promise<GoalDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/goals/${encodeURIComponent(goalId)}`)
+            return await resp.json() as GoalDetailWire
+        }
+
+        public async goalOptions(athleteId: string): Promise<GoalOptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/athletes/${encodeURIComponent(athleteId)}/goal-options`)
+            return await resp.json() as GoalOptionsWire
+        }
+
+        public async goalSettings(): Promise<GoalSettingsViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/settings/goals`)
+            return await resp.json() as GoalSettingsViewWire
         }
 
         /**
@@ -4209,6 +4619,26 @@ export namespace development {
             return await resp.json() as AwardTemplateViewWire
         }
 
+        /**
+         * Owners and admins (`goals.settings`): the active-goal limit, 1–10.
+         */
+        public async saveGoalSettings(params: SaveGoalSettingsRequest): Promise<GoalSettingsViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                goalLimit:           params.goalLimit,
+                hideNumbersUnderAge: params.hideNumbersUnderAge,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/development/settings/goals`, JSON.stringify(body), {headers})
+            return await resp.json() as GoalSettingsViewWire
+        }
+
         public async savePathway(params: SavePathwayRequest): Promise<PathwayViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4296,6 +4726,24 @@ export namespace development {
             return await resp.json() as ScoutingOverviewWire
         }
 
+        /**
+         * `POST /dev/seed-goals` — gives 6–10 athletes of every seeded academy 1–3 goals across the four
+         * types and states (one proposed, one behind, one achieved…). Local only; a no-op for a tenant
+         * that already has goals. The seed script calls it after `/dev/seed`, once people's events
+         * have built development's read models.
+         */
+        public async seedGoals(): Promise<{
+    tenants: number
+    goals: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-goals`)
+            return await resp.json() as {
+    tenants: number
+    goals: number
+}
+        }
+
         public async setWatchListEntry(watchListId: string, params: WatchEntryRequest): Promise<WatchListViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -4321,6 +4769,22 @@ export namespace development {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/development/awards/${encodeURIComponent(awardId)}/share`)
             return await resp.json() as AwardShareWire
+        }
+
+        /**
+         * Staff: counts, proposals to review, behind and due soon (one team, or every team they cover).
+         */
+        public async teamGoals(params: {
+    teamId?: string
+}): Promise<TeamGoalsOverviewWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                teamId: params.teamId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/development/goals-overview`, undefined, {query})
+            return await resp.json() as TeamGoalsOverviewWire
         }
 
         /**
@@ -13137,6 +13601,11 @@ export namespace scheduling {
          * Omitted: staff reach when the caller has one, else the family view. Never widens access.
          */
         view?: string
+
+        /**
+         * Only sessions of this kind (`training` | `match` | `trial` | `private_session`).
+         */
+        kind?: string
     }
 
     export interface FreeBusyBlockWire {
@@ -13535,6 +14004,7 @@ export namespace scheduling {
             const query = makeRecord<string, string | string[]>({
                 athleteId: params.athleteId,
                 from:      params.from,
+                kind:      params.kind,
                 teamId:    params.teamId,
                 to:        params.to,
                 view:      params.view,

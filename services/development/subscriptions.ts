@@ -27,6 +27,8 @@ import {
 } from "./internal";
 import type { Em } from "./model";
 import { applyWearableSession } from "./results";
+import { settleAfterWrite } from "./api-goals";
+import { DevEnrollmentRow } from "./entities";
 import { getOrm } from "./orm";
 import { retryOnConflict } from "../lib/retry";
 
@@ -88,16 +90,33 @@ export const _guardians = new Subscription(guardianLinked, "development-guardian
 });
 
 export const _registers = new Subscription(attendanceSubmitted, "development-attendance", {
-  handler: async (msg) =>
-    inTenant(msg.tenantId, (em) =>
+  handler: async (msg) => {
+    await inTenant(msg.tenantId, (em) =>
       applyRegister(em, msg.tenantId, {
         eventId: msg.eventId,
         teamId: msg.teamId,
         absentAthleteIds: msg.absentAthleteIds,
         at: new Date(msg.occurredAt),
       }),
-    ),
+    );
+    // Attendance commitments settle at the end of their window (the daily job); a register
+    // only matters here for goals already past it.
+    await settleAfterWrite(msg.tenantId, await teamAthletes(msg.tenantId, msg.teamId));
+  },
 });
+
+async function teamAthletes(tenantId: string, teamId: string): Promise<string[]> {
+  const ids: string[] = [];
+  await inTenant(tenantId, async (em) => {
+    const rows = await em.find(
+      DevEnrollmentRow,
+      { teamId: teamId as never, endedOn: null },
+      { filters: { scope: false } },
+    );
+    ids.push(...rows.map((r) => r.athleteId as string));
+  });
+  return ids;
+}
 
 /** A scope move rewrites the denormalised scope_path of the team + enrollment read models. */
 export const _scopeMoves = new Subscription(scopeChanged, "development-follow-scopes", {
@@ -143,6 +162,8 @@ export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
         seasonId: t.season?.id ?? null,
         seasonName: t.season?.name ?? null,
         seasonStartsOn: t.season?.startsOn ?? null,
+        seasonEndsOn: t.season?.endsOn ?? null,
+        coachUserIds: t.coaches.flatMap((c) => (c.userId ? [c.userId] : [])),
         status: t.status,
       }),
     ),
@@ -153,8 +174,8 @@ export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
     await em.execute(
-      `UPDATE dev_teams SET season_name = ?, season_starts_on = ?, updated_at = now() WHERE season_id = ?`,
-      [msg.season.name, msg.season.startsOn, msg.season.id],
+      `UPDATE dev_teams SET season_name = ?, season_starts_on = ?, season_ends_on = ?, updated_at = now() WHERE season_id = ?`,
+      [msg.season.name, msg.season.startsOn, msg.season.endsOn, msg.season.id],
     );
   });
 }

@@ -78,7 +78,19 @@ export interface Athlete {
   medicalNotes: string | null;
 }
 
-export type Relationship = "mother" | "father" | "guardian" | "other";
+/**
+ * A guardian's relationship to the athlete. Stored values are stable: `"guardian"` is a legal
+ * guardian (labelled "Legal guardian"); `grandparent`, `other_relative` and `carer` were added
+ * 2026-09-29 so families who aren't a mother and father can say who they are.
+ */
+export type Relationship =
+  | "mother"
+  | "father"
+  | "grandparent"
+  | "guardian"
+  | "other_relative"
+  | "carer"
+  | "other";
 
 export type ConsentKind = "photo" | "medical" | "transport";
 export const CONSENT_KINDS: readonly ConsentKind[] = ["photo", "medical", "transport"];

@@ -79,6 +79,12 @@ export const ID_PREFIX = {
   awardTemplate: "awt",
   /** Development: an award issued to an athlete. */
   award: "awd",
+  /** Development: an athlete goal (skill, performance, commitment or milestone). */
+  goal: "gol",
+  /** Development: one check-in on a goal (by the athlete, or a coach on their behalf). */
+  goalCheckIn: "gck",
+  /** Development: a guardian's cheer (short encouragement) on a goal. */
+  goalCheer: "gch",
   /** Competition: a league, cup, gala or tournament. */
   competition: "cmp",
   /** Competition: a team / club entered in a competition (ours or external). */

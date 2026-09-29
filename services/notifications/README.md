@@ -29,7 +29,10 @@ never stored here.
 **Events → intents.** `invoice-changed`, `refund-changed`, `wallet-credited` (commerce) →
 payments; `session-changed` (scheduling) → schedule / rsvp for the athletes' guardians;
 `attendance-submitted` → attendance.marked_absent; `offer-changed` (people) →
-announcements.place_offer; `guardian-linked` keeps the `guardian_links` read model. Categories
+announcements.place_offer; `guardian-linked` keeps the `guardian_links` read model. Goals
+(`goals.ts`): `goal-proposed` → the team's coaches; `goal-status-changed`, `goal-achieved`,
+`goal-due-soon` → the athlete and guardians; `goal-cheered` → the athlete — all as
+`progress.goal_updated` (a title and a link, never a number or a note). Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 

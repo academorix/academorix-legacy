@@ -53,11 +53,25 @@ export interface AssistantInterest {
   notifying: boolean;
 }
 
+/** One of the caller's own saved requests (the panel's "Recent requests"). */
+export interface AssistantSavedRequest {
+  id: string;
+  savedAt: Iso;
+  prompt: string;
+  route: string;
+  kind: string | null;
+}
+
 export interface AssistantApi {
   /** Records a prompt / waitlist request. Never returns an answer — the engine isn't built. */
   assistantInterest(input: AssistantInterestInput): Promise<AssistantInterest>;
   /** Whether the caller already asked to be told at launch. */
   assistantWaitlist(): Promise<{ notifying: boolean }>;
+  /**
+   * The caller's own saved prompts, newest first (at most `limit`, default 10). Never anyone
+   * else's, and never a "notify me" with no prompt.
+   */
+  assistantRequests(q?: { limit?: number }): Promise<readonly AssistantSavedRequest[]>;
 }
 
 // --- the context registry (shared by every client) ---------------------------------------

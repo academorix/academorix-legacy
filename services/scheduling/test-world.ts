@@ -263,14 +263,15 @@ export async function oneOff(
     resourceIds?: string[];
     minutes?: number;
     coachStaffIds?: string[];
+    kind?: "training" | "match";
   } = {},
 ) {
   const r = await scheduling.createSessions(
     {
       idempotencyKey: idem(),
       teamId: opts.teamId ?? w.u10.id,
-      kind: "training",
-      title: "Training",
+      kind: opts.kind ?? "training",
+      title: opts.kind === "match" ? "Friendly" : "Training",
       startLocal: `${dayFromNow(days)}T${hhmm}`,
       durationMinutes: opts.minutes ?? 60,
       resourceIds: opts.resourceIds ?? [w.resources.pitch1],

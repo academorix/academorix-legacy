@@ -31,6 +31,10 @@ export interface DevTeamSync {
   seasonName: string | null;
   seasonStartsOn: string | null;
   status: string;
+  /** usr_… of the team's coaches; omitted keeps what is stored. */
+  coachUserIds?: string[];
+  /** The season's last day; omitted keeps what is stored. */
+  seasonEndsOn?: string | null;
 }
 
 export interface DevAthleteSync {
@@ -61,6 +65,14 @@ export interface DevEnrollmentSync {
 
 const teamScopeId = (teamId: string) => toPublicId("scope", fromPublicId("team", teamId));
 
+/** Tenants this service has seen (global, ids only) — the daily goals job iterates them. */
+export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
+  await em.execute(
+    `INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING`,
+    [fromPublicId("tenant", tenantId)],
+  );
+}
+
 export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
   fromPublicId("team", t.id);
   const row = await em.findOne(DevTeamRow, { id: t.id as never }, { filters: { scope: false } });
@@ -76,9 +88,19 @@ export async function applyTeam(em: Em, tenantId: string, t: DevTeamSync) {
     seasonStartsOn: t.seasonStartsOn,
     status: t.status,
     updatedAt: new Date(),
+    ...(t.coachUserIds !== undefined ? { coachUserIds: t.coachUserIds } : {}),
+    ...(t.seasonEndsOn !== undefined ? { seasonEndsOn: t.seasonEndsOn } : {}),
   };
   if (row) Object.assign(row, data);
-  else em.create(DevTeamRow, { id: t.id as never, tenantId: tenantId as never, ...data });
+  else
+    em.create(DevTeamRow, {
+      id: t.id as never,
+      tenantId: tenantId as never,
+      coachUserIds: [],
+      seasonEndsOn: null,
+      ...data,
+    });
+  await rememberTenant(em, tenantId);
   await em.flush();
 }
 

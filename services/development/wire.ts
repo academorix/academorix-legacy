@@ -431,3 +431,161 @@ export interface AwardShareWire {
   certificate: CertificateViewWire;
   text: string;
 }
+
+// --- goals -------------------------------------------------------------------------------------
+
+export interface GoalTargetWire {
+  attribute: string | null;
+  metricKey: string | null;
+  unit: string | null;
+  direction: string;
+  commitment: string | null;
+  baseline: number | null;
+  target: number | null;
+}
+
+export interface GoalProgressWire {
+  current: number | null;
+  pct: number;
+  expectedPct: number;
+  onTrack: boolean;
+  pace: string;
+  met: boolean;
+  daysLeft: number;
+}
+
+export interface GoalCanWire {
+  approve: boolean;
+  decline: boolean;
+  checkIn: boolean;
+  cheer: boolean;
+  confirmMilestone: boolean;
+  extend: boolean;
+  drop: boolean;
+}
+
+export interface GoalViewWire {
+  id: string;
+  athleteId: string;
+  athleteName: string;
+  teamId: string | null;
+  teamName: string | null;
+  sport: string;
+  type: string;
+  title: string;
+  description: string | null;
+  status: string;
+  source: string;
+  target: GoalTargetWire;
+  targetLabel: string;
+  targetSummary: string | null;
+  createdBy: string;
+  createdByName: string;
+  role: string;
+  approvedBy: string | null;
+  approvedByName: string | null;
+  startedOn: string;
+  dueDate: string;
+  createdAt: string;
+  achievedAt: string | null;
+  reason: string | null;
+  visibility: string;
+  progress: GoalProgressWire;
+  numbersHidden: boolean;
+  checkIns: number;
+  cheers: number;
+  can: GoalCanWire;
+}
+
+export interface GoalHistoryPointWire {
+  at: string;
+  value: number | null;
+  pct: number;
+  source: string;
+}
+
+export interface GoalCheckInViewWire {
+  id: string;
+  date: string;
+  value: number | null;
+  note: string | null;
+  byName: string;
+  byRole: string;
+  createdAt: string;
+}
+
+export interface GoalCheerViewWire {
+  id: string;
+  message: string;
+  byName: string;
+  createdAt: string;
+}
+
+export interface GoalEventViewWire {
+  at: string;
+  kind: string;
+  byName: string;
+  note: string | null;
+}
+
+export interface GoalDetailWire extends GoalViewWire {
+  history: GoalHistoryPointWire[];
+  checkInList: GoalCheckInViewWire[];
+  cheerList: GoalCheerViewWire[];
+  timeline: GoalEventViewWire[];
+}
+
+export interface AthleteGoalsWire {
+  athleteId: string;
+  athleteName: string;
+  age: number;
+  numbersHidden: boolean;
+  limit: number;
+  activeCount: number;
+  current: GoalViewWire[];
+  past: GoalViewWire[];
+  can: { propose: boolean; create: boolean };
+}
+
+export interface GoalOptionsWire {
+  athleteId: string;
+  sport: string;
+  teamId: string | null;
+  numbersHidden: boolean;
+  defaultDueDate: string;
+  attributes: { key: string; label: string; max: number | null; current: number | null }[];
+  metrics: {
+    key: string;
+    label: string;
+    unit: string;
+    direction: string;
+    latest: number | null;
+  }[];
+  commitments: string[];
+  startsAs: string;
+}
+
+export interface GoalStatusCountsWire {
+  proposed: number;
+  active: number;
+  achieved: number;
+  missed: number;
+  dropped: number;
+  declined: number;
+}
+
+export interface TeamGoalsOverviewWire {
+  team: TeamRefWire | null;
+  counts: GoalStatusCountsWire;
+  behind: number;
+  dueSoon: number;
+  proposals: GoalViewWire[];
+  behindGoals: GoalViewWire[];
+  dueSoonGoals: GoalViewWire[];
+  recentlyAchieved: GoalViewWire[];
+}
+
+export interface GoalSettingsViewWire {
+  goalLimit: number;
+  canManage: boolean;
+}

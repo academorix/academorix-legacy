@@ -37,6 +37,27 @@ describe("assistant interest (no engine yet)", () => {
     expect(await c.assistantWaitlist()).toEqual({ notifying: true });
   });
 
+  it("lists the caller's own saved prompts, newest first, for the panel's recent requests", async () => {
+    const c = await as("reem@elite.academy");
+    expect(await c.assistantRequests()).toEqual([]);
+    for (const [i, prompt] of ["Summarise this week", "Who's missing this week?"].entries())
+      await c.assistantInterest({
+        idempotencyKey: `r${i}`,
+        context: { route: "/schedule" },
+        prompt,
+        notify: false,
+      });
+    // A plain "notify me" has no prompt and is not a request.
+    await c.assistantInterest({ idempotencyKey: "n", context: { route: "/" }, notify: true });
+    const mine = await c.assistantRequests();
+    expect(mine.map((r) => r.prompt)).toEqual(["Who's missing this week?", "Summarise this week"]);
+    expect(mine[0]).toMatchObject({ route: "/schedule", kind: null });
+    expect(await c.assistantRequests({ limit: 1 })).toHaveLength(1);
+    // Someone else's list stays their own.
+    await c.signIn({ email: "daniel@elite.academy" });
+    expect(await c.assistantRequests()).toEqual([]);
+  });
+
   it("refuses safeguarding and medical context", async () => {
     const c = await as("reem@elite.academy");
     for (const kind of ["safeguarding", "medical", "incident"])
@@ -54,6 +75,7 @@ describe("assistant interest (no engine yet)", () => {
   it("needs a session", async () => {
     const c = createFixtureClient({ latencyMs: 0, now: NOW });
     expect(await code(c.assistantWaitlist())).toBe("unauthenticated");
+    expect(await code(c.assistantRequests())).toBe("unauthenticated");
   });
 });
 

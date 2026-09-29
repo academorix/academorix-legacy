@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
 import { idem } from "../lib/testing";
-import { AwardRow, CardRow, ScoutingNoteRow, TestResultRow } from "./entities";
+import { AwardRow, CardRow, GoalRow, ScoutingNoteRow, TestResultRow } from "./entities";
 import { getOrm } from "./orm";
 import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
 
@@ -10,6 +10,7 @@ let A: DevWorld;
 let B: DevWorld;
 let sessionA: string;
 let noteSubject: { kind: string; id: string };
+let goalA: string;
 
 beforeAll(async () => {
   A = await devWorld("isoa");
@@ -41,6 +42,26 @@ beforeAll(async () => {
     { authData: A.coach },
   );
   noteSubject = { kind: "athlete", id: A.u10.athletes[0]! };
+  goalA = (
+    await development.createGoal(
+      {
+        idempotencyKey: idem(),
+        athleteId: A.u10.athletes[0]!,
+        type: "milestone",
+        title: "Tenant A goal",
+        target: {
+          attribute: null,
+          metricKey: null,
+          unit: null,
+          direction: "higher",
+          commitment: null,
+          baseline: null,
+          target: null,
+        },
+      },
+      { authData: A.coach },
+    )
+  ).id;
 });
 
 describe("development isolation", () => {
@@ -92,6 +113,50 @@ describe("development isolation", () => {
     ).toBe("not_found");
   });
 
+  it("goals: tenant B gets zero rows / not_found on A's goals (list, get, update, delete)", async () => {
+    const o = await development.teamGoals({}, { authData: B.owner });
+    expect([...o.proposals, ...o.behindGoals, ...o.dueSoonGoals].map((g) => g.id)).not.toContain(
+      goalA,
+    );
+    expect(Object.values(o.counts).reduce((n, c) => n + c, 0)).toBe(0);
+    expect(await code(development.goal({ goalId: goalA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        development.athleteGoals({ athleteId: A.u10.athletes[0]! }, { authData: B.owner }),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.extendGoal(
+          { idempotencyKey: idem(), goalId: goalA, dueDate: "2099-01-01" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.dropGoal(
+          { idempotencyKey: idem(), goalId: goalA, reason: "x" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.checkInGoal(
+          { idempotencyKey: idem(), goalId: goalA, date: daysAgo(0), note: "x" },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    // A's own coach still sees it (the miss above is isolation, not a broken goal).
+    expect((await development.goal({ goalId: goalA }, { authData: A.coach })).title).toBe(
+      "Tenant A goal",
+    );
+  });
+
   it("events: a wearable payload for tenant B never touches A's athlete", async () => {
     const r = await development.ingestWearableSession({
       version: 1,
@@ -133,6 +198,10 @@ describe("development isolation", () => {
       "assessments",
       "test_results",
       "scouting_notes",
+      "goals",
+      "goal_check_ins",
+      "goal_cheers",
+      "dev_settings",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
@@ -146,5 +215,6 @@ describe("development isolation", () => {
     await expect(orm.em.fork().find(TestResultRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(ScoutingNoteRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(AwardRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(GoalRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

@@ -24,6 +24,7 @@ import {
   effectiveConsents,
   evaluatePromotion,
   formatTestValue,
+  GOAL_AWARD_TEMPLATE_NAME,
   isPerformanceTestKey,
   NORM_SOURCE,
   normFor,
@@ -2052,5 +2053,57 @@ export function developmentModule(deps: DevelopmentModuleDeps) {
       }),
   };
 
-  return { methods, recordGalaTimes };
+  /** Goals: an athlete's results for one test, oldest first (performance goals' `current`). */
+  const resultsOf = (athleteId: string, testKey: string) =>
+    results
+      .filter((r) => r.athleteId === athleteId && r.testKey === testKey)
+      .sort((x, y) => x.recordedAt.localeCompare(y.recordedAt))
+      .map((r) => ({ value: r.value, recordedAt: r.recordedAt }));
+
+  /** Goals: an achieved goal grants the academy's "Goal achieved" award (created on first use). */
+  const grantGoalAward = (input: {
+    athleteId: Id<"athlete">;
+    teamId: Id<"team"> | null;
+    reason: string;
+    by: Id<"user">;
+    at: Iso;
+  }): Id<"award"> => {
+    let t = templates.find((x) => x.name === GOAL_AWARD_TEMPLATE_NAME);
+    if (!t) {
+      t = {
+        id: nextId("awt") as Id<"awardTemplate">,
+        kind: "milestone",
+        name: GOAL_AWARD_TEMPLATE_NAME,
+        description: "Granted automatically when an athlete achieves a goal.",
+        sportKey: null,
+        levels: [],
+        oncePerPeriod: false,
+        certificate: {
+          title: "Goal achieved",
+          body: "{name} set a goal and reached it at {academy} on {date}.",
+          accent: "gold",
+        },
+        active: true,
+        updatedAt: input.at,
+      };
+      templates.push(t);
+    }
+    const id = nextId("awd") as Id<"award">;
+    awards.push({
+      id,
+      templateId: t.id,
+      athleteId: input.athleteId,
+      teamId: input.teamId,
+      level: null,
+      period: null,
+      reason: input.reason,
+      issuedAt: input.at,
+      issuedBy: input.by,
+      revokedAt: null,
+      revokedReason: null,
+    });
+    return id;
+  };
+
+  return { methods, recordGalaTimes, resultsOf, grantGoalAward };
 }

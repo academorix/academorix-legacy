@@ -118,6 +118,7 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
       template: "awards.manage",
     },
   },
+  goals: { module: "M11", actions: all("goals.manage", ["create", "edit"]) },
   "competition-admin": { module: "M11", actions: all("competitions.manage", ["create", "edit"]) },
   "fixture-results": { module: "M11", actions: all("competitions.results.enter", ["edit"]) },
   // Settings — `tenant-settings` gates the whole tenant block (reads included)

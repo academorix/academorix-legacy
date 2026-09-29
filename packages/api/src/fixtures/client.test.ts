@@ -360,3 +360,21 @@ describe("console (academy staff)", () => {
     ).not.toBeNull();
   });
 });
+
+describe("adminEvents kind filter (console › Schedule › Matches)", () => {
+  it("returns match events only, coach-scoped for a coach", async () => {
+    const owner = await signedIn("reem@elite.academy");
+    const all = await owner.adminEvents(range);
+    const matches = await owner.adminEvents({ ...range, kind: "match" });
+    expect(matches.length).toBeGreaterThan(0);
+    expect(matches.length).toBeLessThan(all.length);
+    expect(matches.every((m) => m.event.kind === "match")).toBe(true);
+
+    const coach = await signedIn("daniel@elite.academy");
+    const mine = new Set((await coach.myTeams()).map((t) => t.team.id as string));
+    const coachMatches = await coach.adminEvents({ ...range, kind: "match" });
+    expect(coachMatches.length).toBeGreaterThan(0);
+    expect(coachMatches.length).toBeLessThan(matches.length);
+    expect(coachMatches.every((m) => m.event.kind === "match" && mine.has(m.team.id))).toBe(true);
+  });
+});

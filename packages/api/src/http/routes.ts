@@ -75,6 +75,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "people",
   "scheduling",
   "attendance",
+  // Goals only (2026-09-29): every goal read and write is mapped; development's other methods
+  // (tests, pathways, scouting, awards, the card) have no route yet and stay on the fixture.
+  "development",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -841,6 +844,7 @@ export const HTTP_ROUTES: HttpRoutes = {
             to: q.to,
             view: "coach",
             ...(q.teamId ? { teamId: q.teamId } : {}),
+            ...(q.kind ? { kind: q.kind } : {}),
           })
         ).items,
       ),
@@ -942,6 +946,73 @@ export const HTTP_ROUTES: HttpRoutes = {
           submit: i.submit,
         }),
       ),
+  },
+
+  // --- goals (services/development) — goals' reads and writes are all mapped --------------
+  athleteGoals: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/goals",
+    impl: (c) => (athleteId) => wire(c.enc.development.athleteGoals(athleteId)),
+  },
+  goal: {
+    service: "development",
+    endpoint: "GET /development/goals/:goalId",
+    impl: (c) => (goalId) => wire(c.enc.development.goal(goalId)),
+  },
+  goalOptions: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/goal-options",
+    impl: (c) => (athleteId) => wire(c.enc.development.goalOptions(athleteId)),
+  },
+  teamGoals: {
+    service: "development",
+    endpoint: "GET /development/goals-overview",
+    impl: (c) => (q) => wire(c.enc.development.teamGoals({ teamId: orUndefined(q?.teamId) })),
+  },
+  createGoal: {
+    service: "development",
+    endpoint: "POST /development/goals",
+    impl: (c) => (i) => wire(c.enc.development.createGoal(w(i))),
+  },
+  decideGoal: {
+    service: "development",
+    endpoint: "PUT /development/goals/:goalId/decision",
+    impl: (c) => (i) => wire(c.enc.development.decideGoal(i.goalId, w(i))),
+  },
+  checkInGoal: {
+    service: "development",
+    endpoint: "POST /development/goals/:goalId/check-ins",
+    impl: (c) => (i) => wire(c.enc.development.checkInGoal(i.goalId, w(i))),
+  },
+  cheerGoal: {
+    service: "development",
+    endpoint: "POST /development/goals/:goalId/cheers",
+    impl: (c) => (i) => wire(c.enc.development.cheerGoal(i.goalId, w(i))),
+  },
+  confirmMilestone: {
+    service: "development",
+    endpoint: "PUT /development/goals/:goalId/confirm",
+    impl: (c) => (i) => wire(c.enc.development.confirmMilestone(i.goalId, w(i))),
+  },
+  extendGoal: {
+    service: "development",
+    endpoint: "PUT /development/goals/:goalId/extend",
+    impl: (c) => (i) => wire(c.enc.development.extendGoal(i.goalId, w(i))),
+  },
+  dropGoal: {
+    service: "development",
+    endpoint: "PUT /development/goals/:goalId/drop",
+    impl: (c) => (i) => wire(c.enc.development.dropGoal(i.goalId, w(i))),
+  },
+  goalSettings: {
+    service: "development",
+    endpoint: "GET /development/settings/goals",
+    impl: (c) => () => wire(c.enc.development.goalSettings()),
+  },
+  saveGoalSettings: {
+    service: "development",
+    endpoint: "PUT /development/settings/goals",
+    impl: (c) => (i) => wire(c.enc.development.saveGoalSettings(w(i))),
   },
 };
 

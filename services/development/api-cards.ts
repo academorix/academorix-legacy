@@ -12,6 +12,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { settleAfterWrite } from "./api-goals";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -233,6 +234,8 @@ export const saveAssessment = api(
             })),
             idempotencyKey: req.idempotencyKey,
           });
+          // The coach's assessment may reach a skill goal's target level.
+          await settleAfterWrite(a.tenantID, [out.card.athleteId]);
           return {
             card: out.card,
             assessment: out.assessment,

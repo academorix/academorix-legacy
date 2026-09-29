@@ -18,6 +18,7 @@ import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { settleAfterWrite } from "./api-goals";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -319,6 +320,11 @@ export const recordTestResults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          // New results may meet a performance goal (auto-achieved, audited as system).
+          await settleAfterWrite(
+            a.tenantID,
+            req.results.map((r) => r.athleteId),
+          );
           return {
             session: out.session,
             personalBests: out.personalBests,

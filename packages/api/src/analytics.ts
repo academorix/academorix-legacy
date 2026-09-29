@@ -1,0 +1,197 @@
+import type {
+  AgeingBucket,
+  AttendanceTrendPoint,
+  EnrollmentFunnel,
+  Id,
+  Iso,
+  IsoDate,
+  RevenueMonth,
+} from "@academorix/domain";
+
+/*
+ * Analytics (console dashboards, list-page KPI strips; the mobile snapshot cards later).
+ *
+ * The same rule as Reports: every figure is DERIVED at read time from the owning modules'
+ * records — registers, enrolments, the ledger and invoices, leads, goals, the desk — so a
+ * corrected register or a refund corrects every dashboard. Nothing here is stored.
+ *
+ * Each figure carries the same-length period before it (`previous`), so a dashboard shows a
+ * delta without a second request. Money is integer minor units in `currency`.
+ *
+ * Scope: tenant and actor come from the session. `branchScopeId` / `teamId` are VIEW FILTERS
+ * (the header scope switcher), honoured only inside the caller's grants — a coach sees only
+ * the teams they coach whatever they pass; a filter outside the caller's reach answers
+ * `not_found`. Money figures need `reports.finance` and are null without it.
+ *
+ * Phase 2 moves these onto `services/reports` (see ANALYTICS.md, "Phase 2 — endpoints needed").
+ */
+
+/** A figure and the same-length period before it; null when nothing countable happened. */
+export interface Metric {
+  value: number | null;
+  previous: number | null;
+}
+
+/** View filters, honoured inside the caller's grants only. */
+export interface AnalyticsQuery {
+  branchScopeId?: string | null;
+  teamId?: Id<"team"> | null;
+}
+
+// --- the academy overview (owner, admin, branch manager, finance) ------------------------
+
+export interface BranchComparisonRow {
+  branchScopeId: string;
+  name: string;
+  activeAthletes: number;
+  /** 0–1 over the last 30 days. */
+  attendanceRate: number | null;
+  /** Collected this month (minor units); null without `reports.finance`. */
+  collectedMinor: number | null;
+  /** Overdue today (minor units); null without `reports.finance`. */
+  overdueMinor: number | null;
+  /** Rostered / capacity over the branch's active squads. */
+  rosterFill: number | null;
+}
+
+export interface AnalyticsOverview {
+  asOf: Iso;
+  currency: string;
+  /** "All branches" or the branch's name — for headings and accessible summaries. */
+  scopeLabel: string;
+  branchScopeId: string | null;
+  can: { finance: boolean };
+  kpis: {
+    /** Athletes with a current enrolment today (previous: 30 days ago). */
+    activeAthletes: Metric;
+    /** 0–1, last 30 days vs the 30 before. */
+    attendanceRate: Metric;
+    /** Minor units, this month to date vs last month's same days. Null without finance. */
+    collectedThisMonth: Metric | null;
+    /** Minor units overdue today vs 30 days ago. Null without finance. */
+    overdue: Metric | null;
+    /** Athletes whose first enrolment started in the last 30 days vs the 30 before. */
+    newRegistrations: Metric;
+    /** 0–1: enrolments active at the start of the last 6 months still active (vs the 6 before). */
+    retention: Metric;
+  };
+  /** 12 weeks, oldest first. */
+  attendanceWeekly: readonly AttendanceTrendPoint[];
+  /** 6 months, oldest first; null without finance. */
+  revenueMonthly: readonly RevenueMonth[] | null;
+  /** Leads created in the last 90 days; null when the caller can't read the CRM. */
+  funnel: EnrollmentFunnel | null;
+  /** One row per branch in view (empty when a single branch is selected). */
+  branches: readonly BranchComparisonRow[];
+}
+
+// --- attendance (coach dashboard, registers, teams) ---------------------------------------
+
+export interface TeamAttendanceRow {
+  teamId: Id<"team">;
+  name: string;
+  /** 0–1, last 30 days vs the 30 before. */
+  rate: Metric;
+  sessions: number;
+}
+
+export interface AttendanceStats {
+  asOf: Iso;
+  /** 0–1, last 30 days vs the 30 before. */
+  rate: Metric;
+  /** 12 weeks, oldest first. */
+  weekly: readonly AttendanceTrendPoint[];
+  registers: {
+    /** Sessions that ended in the last 14 days whose register isn't submitted yet. */
+    due: number;
+    submitted: number;
+    confirmed: number;
+  };
+  /** Explainable drop-out risk (last 4 weeks vs the 4 before). */
+  atRisk: number;
+  teams: readonly TeamAttendanceRow[];
+}
+
+// --- finance (finance role, owner, admin) -------------------------------------------------
+
+export interface FinanceStats {
+  asOf: Iso;
+  currency: string;
+  /** Minor units: this month to date vs last month's same days. */
+  collected: Metric;
+  /** Minor units invoiced (due) this month to date vs last month's same days. */
+  invoiced: Metric;
+  /** 6 months, oldest first. */
+  monthly: readonly RevenueMonth[];
+  /** Minor units overdue today vs 30 days ago. */
+  overdue: Metric;
+  ageing: readonly { id: AgeingBucket; label: string; amountMinor: number; count: number }[];
+  /**
+   * 0–1: invoices due in the last 30 days that were paid by their due date (vs the 30
+   * before). Card-level success needs the provider's attempts — phase 2.
+   */
+  onTimeRate: Metric;
+  refunds: { count: Metric; amountMinor: Metric };
+}
+
+// --- enrollment & CRM ---------------------------------------------------------------------
+
+export interface EnrollmentStats {
+  asOf: Iso;
+  /** Leads created in the last 90 days. */
+  funnel: EnrollmentFunnel;
+  /** Leads created, last 30 days vs the 30 before. */
+  newLeads: Metric;
+  /** Leads won / leads created, last 90 days vs the 90 before. */
+  conversion: Metric;
+  newRegistrations: Metric;
+  bySource: readonly { source: string; leads: number; won: number }[];
+}
+
+// --- development --------------------------------------------------------------------------
+
+export interface DevelopmentStats {
+  asOf: Iso;
+  goals: {
+    active: number;
+    behind: number;
+    dueSoon: number;
+    proposed: number;
+    /** Achieved, last 30 days vs the 30 before. */
+    achieved: Metric;
+  };
+}
+
+// --- the front desk's day -----------------------------------------------------------------
+
+export interface FrontDeskToday {
+  date: IsoDate;
+  sessions: number;
+  expected: number;
+  checkedIn: number;
+  pickedUp: number;
+  visitorsOnSite: number;
+  /** Open invoices due today, and those already overdue. Null when the caller can't take payments. */
+  paymentsDue: {
+    currency: string;
+    today: number;
+    todayMinor: number;
+    overdue: number;
+    overdueMinor: number;
+  } | null;
+}
+
+export interface AnalyticsApi {
+  /** `reports.view`: the academy overview (money parts need `reports.finance`). */
+  analyticsOverview(q?: AnalyticsQuery): Promise<AnalyticsOverview>;
+  /** `reports.view`, or a coach (their own teams only). */
+  attendanceStats(q?: AnalyticsQuery): Promise<AttendanceStats>;
+  /** `reports.finance`. */
+  financeStats(q?: AnalyticsQuery): Promise<FinanceStats>;
+  /** `reports.view` and the CRM's own permission. */
+  enrollmentStats(q?: AnalyticsQuery): Promise<EnrollmentStats>;
+  /** `reports.view`, or a coach (their own teams only). */
+  developmentStats(q?: AnalyticsQuery): Promise<DevelopmentStats>;
+  /** Roles that work the front desk. */
+  frontDeskToday(): Promise<FrontDeskToday>;
+}

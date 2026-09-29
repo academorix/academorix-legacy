@@ -92,6 +92,7 @@ import { consolePagesModule } from "./console-pages";
 import { assistantModule } from "./assistant";
 import { studioModule } from "./studio";
 import { developmentModule } from "./development";
+import { goalsModule } from "./goals";
 import { competitionModule } from "./competition";
 import { messagingModule } from "./messaging";
 import { documentsModule } from "./documents";
@@ -849,6 +850,24 @@ export function createFixtureClient(
     activeEnrollments,
   });
 
+  const goalsFx = goalsModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    teamRef,
+    userName,
+    childIds,
+    coachedTeamIds,
+    selfAthleteId,
+    activeEnrollments,
+    cardSettings: playerCard.cardSettings,
+    resultsOf: development.resultsOf,
+    grantGoalAward: development.grantGoalAward,
+  });
+
   // --- the Academorix Assistant: interest capture only (no engine yet) ---------------
   const assistant = assistantModule({ now, currentUser, run, idempotent });
 
@@ -856,6 +875,7 @@ export function createFixtureClient(
     world,
     ...assistant.methods,
     ...development.methods,
+    ...goalsFx.methods,
     ...playerCard.methods,
     ...competition.methods,
     ...m2.methods,
@@ -1659,6 +1679,7 @@ export function createFixtureClient(
           .filter(
             (e) =>
               (!q.teamId || e.teamId === q.teamId) &&
+              (!q.kind || e.kind === q.kind) &&
               (!mine || mine.has(e.teamId)) &&
               new Date(e.endsAt).getTime() >= from &&
               new Date(e.startsAt).getTime() <= to,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import config from "../../check.config.json";
 import ar from "../../locales/ar.json";
 import en from "../../locales/en.json";
 import { compareCatalogs, findHardcodedStrings, icuArguments, usedKeys } from "./check";
@@ -37,7 +38,7 @@ describe("compareCatalogs", () => {
   });
 
   it("keeps the shipped Arabic catalog complete and argument-compatible", () => {
-    const r = compareCatalogs(en, ar, { allowIdentical: ["nav.item.ai-overview"] });
+    const r = compareCatalogs(en, ar, { allowIdentical: config.allowIdentical });
     expect(r.missing).toEqual([]);
     expect(r.extra).toEqual([]);
     expect(r.argumentMismatch).toEqual([]);

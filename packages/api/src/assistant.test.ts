@@ -57,6 +57,20 @@ describe("assistant context guardrails", () => {
     ).toEqual({ route: "/teams", kind: "team", recordId: "tea_u10", label: "U10" });
   });
 
+  it("the panel's source chip never names a safeguarding or medical record", () => {
+    // The chip is built from kind + label; a denied drawer over an athlete page leaves both
+    // empty (not the athlete underneath, which would attach the concern to the athlete).
+    const r = createAssistantContextRegistry();
+    r.setRoute("/athletes/ath_adam");
+    r.set({ kind: "athlete", recordId: "ath_adam", label: "Adam Haddad" });
+    const concern = r.set({ kind: "safeguarding-case", recordId: "sgc_1", label: "Adam Haddad" });
+    expect(r.current()).toMatchObject({ kind: null, recordId: null, label: null });
+    concern();
+    expect(r.current()).toMatchObject({ kind: "athlete", label: "Adam Haddad" });
+    r.setRoute("/health/medical");
+    expect(r.current()).toEqual({ route: "/", kind: null, recordId: null, label: null });
+  });
+
   it("registry: innermost context wins, unregistering restores, denied kinds are dropped", () => {
     const r = createAssistantContextRegistry();
     const seen: string[] = [];

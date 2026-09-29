@@ -31,6 +31,10 @@ import type {
   VenueOccupancyRow,
 } from "@academorix/domain";
 
+import type { AnalyticsApi } from "./analytics";
+
+export * from "./analytics";
+
 /*
  * Reports & analytics (M5 attendance analytics, M11 reporting) — the
  * `services/academorix/academy/reporting` sub-domain later.
@@ -288,7 +292,8 @@ export interface OwnerSnapshot {
   };
 }
 
-export interface ReportsApi {
+/** Reports, plus the dashboard analytics (`./analytics`) that share their derivations. */
+export interface ReportsApi extends AnalyticsApi {
   reportCatalog(): Promise<ReportCatalog>;
   attendanceAnalytics(q: AttendanceAnalyticsQuery): Promise<AttendanceAnalytics>;
   athleteAttendance(athleteId: Id<"athlete">, q: ReportFilters): Promise<AthleteAttendance>;

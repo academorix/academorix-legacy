@@ -66,6 +66,22 @@ export function assistantModule(ctx: AssistantModuleContext) {
       });
     },
     assistantWaitlist: () => ctx.run(() => ({ notifying: waitlist.has(ctx.currentUser().id) })),
+    assistantRequests: (q = {}) =>
+      ctx.run(() => {
+        const u = ctx.currentUser();
+        const limit = Math.min(Math.max(1, Math.trunc(q.limit ?? 10)), 50);
+        return requests
+          .filter((r) => r.userId === u.id && r.prompt)
+          .slice(-limit)
+          .reverse()
+          .map((r) => ({
+            id: r.id,
+            savedAt: r.savedAt,
+            prompt: r.prompt,
+            route: r.route,
+            kind: r.kind,
+          }));
+      }),
   };
 
   return { methods, requests };

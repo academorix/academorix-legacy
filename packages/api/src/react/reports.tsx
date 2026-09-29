@@ -1,6 +1,7 @@
 import type { Id, ReportFilters, ReportScheduleId } from "@academorix/domain";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import type { AnalyticsQuery } from "../analytics";
 import type {
   AttendanceAnalyticsQuery,
   RunReportInput,
@@ -26,6 +27,8 @@ export const reportKeys = {
   recipients: () => ["reports", "recipients"] as const,
   digest: (id: string, userId?: string) => ["reports", "digest", id, userId ?? "first"] as const,
   snapshot: () => ["reports", "snapshot"] as const,
+  analytics: (kind: string, q?: AnalyticsQuery) =>
+    ["reports", "analytics", kind, q?.branchScopeId ?? null, q?.teamId ?? null] as const,
 };
 
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
@@ -108,6 +111,75 @@ export const useOwnerSnapshot = (enabled = true) => {
     queryFn: () => api.ownerSnapshot(),
     enabled,
     staleTime: 60_000,
+  });
+};
+
+// --- dashboard analytics (../analytics) --------------------------------------------------------
+// Under "reports", so every write that invalidates reports refreshes the dashboards too.
+
+const ANALYTICS_STALE = 60_000;
+
+export const useAnalyticsOverview = (q?: AnalyticsQuery, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("overview", q),
+    queryFn: () => api.analyticsOverview(q),
+    placeholderData: keepPreviousData,
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
+export const useAttendanceStats = (q?: AnalyticsQuery, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("attendance", q),
+    queryFn: () => api.attendanceStats(q),
+    placeholderData: keepPreviousData,
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
+export const useFinanceStats = (q?: AnalyticsQuery, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("finance", q),
+    queryFn: () => api.financeStats(q),
+    placeholderData: keepPreviousData,
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
+export const useEnrollmentStats = (q?: AnalyticsQuery, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("enrollment", q),
+    queryFn: () => api.enrollmentStats(q),
+    placeholderData: keepPreviousData,
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
+export const useDevelopmentStats = (q?: AnalyticsQuery, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("development", q),
+    queryFn: () => api.developmentStats(q),
+    staleTime: ANALYTICS_STALE,
+    enabled,
+  });
+};
+
+export const useFrontDeskToday = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: reportKeys.analytics("desk"),
+    queryFn: () => api.frontDeskToday(),
+    staleTime: 30_000,
+    enabled,
   });
 };
 

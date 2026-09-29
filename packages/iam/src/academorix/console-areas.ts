@@ -104,6 +104,7 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: [W, "scouting.read"],
   },
   { id: "awards", what: "awards", paths: ["/development/awards"], anyOf: [W, "awards.issue"] },
+  { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
   { id: "messages", what: "messages", paths: ["/messages"], anyOf: [W, "messages.send"] },
   {

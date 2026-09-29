@@ -1,4 +1,4 @@
-import type { Id, InvoiceStatus } from "@academorix/domain";
+import type { EventKind, Id, InvoiceStatus } from "@academorix/domain";
 import {
   keepPreviousData,
   useMutation,
@@ -38,7 +38,7 @@ export const queryKeys = {
   adminAthletes: (q?: AdminAthleteQuery) => ["admin", "athletes", q ?? {}] as const,
   adminTeams: ["admin", "teams"] as const,
   adminInvoices: (status?: InvoiceStatus) => ["admin", "invoices", status ?? "all"] as const,
-  adminEvents: (q: { from: string; to: string; teamId?: string }) =>
+  adminEvents: (q: { from: string; to: string; teamId?: string; kind?: string }) =>
     ["admin", "events", q] as const,
   adminStaff: ["admin", "staff"] as const,
   adminStructure: ["admin", "structure"] as const,
@@ -208,7 +208,12 @@ export const useAdminInvoices = (status?: InvoiceStatus) => {
     queryFn: () => api.adminInvoices(status ? { status } : undefined),
   });
 };
-export const useAdminEvents = (q: { from: string; to: string; teamId?: Id<"team"> }) => {
+export const useAdminEvents = (q: {
+  from: string;
+  to: string;
+  teamId?: Id<"team">;
+  kind?: EventKind;
+}) => {
   const api = useApi();
   return useQuery({ queryKey: queryKeys.adminEvents(q), queryFn: () => api.adminEvents(q) });
 };
@@ -412,6 +417,7 @@ export * from "./person-links";
 
 // --- development (performance tests, pathways, scouting, awards) + competition ----------
 export * from "./development";
+export * from "./goals";
 export * from "./competition";
 export * from "./messaging";
 export * from "./documents";

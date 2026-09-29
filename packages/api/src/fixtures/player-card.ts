@@ -226,5 +226,6 @@ export function playerCardModule(deps: PlayerCardModuleDeps) {
       }),
   };
 
-  return { methods };
+  /** The academy card settings (goals apply `hideNumbersUnderAge` the same way). */
+  return { methods, cardSettings: (): CardSettings => ({ ...settings }) };
 }

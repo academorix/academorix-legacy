@@ -20,7 +20,7 @@ const PENDING = "pending-uploads";
 
 export async function pickImage(
   source: ImageSource,
-  opts: { aspect?: [number, number]; purpose: "pickup-photo" | "document" },
+  opts: { aspect?: [number, number]; purpose: "pickup-photo" | "document" | "card-photo" },
 ): Promise<PickImageResult> {
   try {
     const permission =
@@ -30,7 +30,7 @@ export async function pickImage(
     if (!permission.granted) return { ok: false, reason: "denied" };
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ["images"],
-      allowsEditing: opts.purpose === "pickup-photo",
+      allowsEditing: opts.purpose !== "document",
       aspect: opts.aspect,
       quality: 0.7,
       exif: false,

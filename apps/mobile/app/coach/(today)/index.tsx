@@ -4,15 +4,19 @@ import { sport } from "@academorix/domain";
 import { router } from "expo-router";
 import { Button, PressableFeedback, Skeleton } from "heroui-native";
 import { ChevronRight, ClipboardCheck, Clock, MapPin, ShieldCheck } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
+import { EventDetailPane } from "@/components/event/event-detail";
 import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
+import { DetailPlaceholder, SplitView, useIsWide } from "@/components/ui/adaptive";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Empty } from "@/components/ui/empty";
@@ -26,6 +30,8 @@ import { CoachFixturesLink } from "@/components/development/coach-fixtures-link"
 
 const openAttendance = (eventId: string) =>
   router.push({ pathname: "/attendance/[eventId]", params: { eventId } });
+
+type EventId = EventSummary["event"]["id"];
 
 function kindLabel(s: EventSummary): string {
   const t = sport(s.event.sportKey).terminology;
@@ -45,20 +51,36 @@ function pickNextUp(today: readonly EventSummary[], upcoming: readonly EventSumm
  * leading edge, the session title in italic display (coach surfaces), replies as a stacked
  * bar — and, once the register opens, the screen's one volt action: Take attendance.
  */
-function NextUpHero({ summary, now }: { summary: EventSummary; now: Date }) {
+function NextUpHero({
+  summary,
+  now,
+  onOpen,
+  selected = false,
+}: {
+  summary: EventSummary;
+  now: Date;
+  /** Tablet master/detail: select into the detail pane instead of pushing the event route. */
+  onOpen?: () => void;
+  selected?: boolean;
+}) {
   const { event, team, rsvp } = summary;
   const started = new Date(event.startsAt).getTime() <= now.getTime();
   const canTake = attendanceOpen(event.startsAt, now);
   const countdown = started ? "Happening now" : `Starts ${relativeFromNow(event.startsAt, now)}`;
   const programme = PROGRAMMES[programmeOf(event.sportKey)];
   return (
-    <View className="flex-row overflow-hidden rounded-md border border-border bg-surface">
+    <View
+      className={`flex-row overflow-hidden rounded-md border bg-surface ${selected ? "border-link" : "border-border"}`}
+    >
       <View className={`w-1 ${programme.solid}`} />
       <View className="flex-1 gap-4 p-4">
         <PressableFeedback
           accessibilityRole="button"
           accessibilityLabel={`Next up: ${kindLabel(summary)}, ${event.title}, ${team.name}, ${countdown}`}
-          onPress={() => router.push({ pathname: "/events/[id]", params: { id: event.id } })}
+          accessibilityState={selected ? { selected: true } : undefined}
+          onPress={
+            onOpen ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))
+          }
           className="gap-3"
         >
           <View className="flex-row items-center justify-between gap-2">
@@ -201,13 +223,20 @@ function WeekLink({ count }: { count: number }) {
 export default function CoachToday() {
   const q = useCoachToday();
   const now = useNow();
+  // Tablets (width ≥ 600): the session list and the selected session's detail side by side.
+  const wide = useIsWide();
+  const [selectedId, setSelectedId] = useState<EventId | null>(null);
   return (
     <QueryState query={q} skeleton={<TodaySkeleton />}>
       {(d) => {
         const next = pickNextUp(d.today, d.upcoming, now);
         const restToday = d.today.filter((s) => s.event.id !== next?.event.id);
         const branch = next?.branchName ?? d.today[0]?.branchName ?? null;
-        return (
+        const shownId = selectedId ?? next?.event.id ?? null;
+        // Phones keep the default push; tablets select into the detail pane.
+        const select = (id: EventId) => (wide ? () => setSelectedId(id) : undefined);
+        const isShown = (id: EventId) => wide && id === shownId;
+        const master = (
           <Screen onRefresh={q.refetch}>
             <AcademyHeader
               title="Today"
@@ -215,7 +244,12 @@ export default function CoachToday() {
             />
 
             {next ? (
-              <NextUpHero summary={next} now={now} />
+              <NextUpHero
+                summary={next}
+                now={now}
+                onOpen={select(next.event.id)}
+                selected={isShown(next.event.id)}
+              />
             ) : (
               <Empty
                 illustration="empty-week"
@@ -229,6 +263,13 @@ export default function CoachToday() {
               <Stat icon="message" value={d.pendingRsvps} label="replies awaiting" />
               <Stat icon="attendance" value={d.attendanceDue.length} label="registers due" />
             </View>
+
+            {/* Academorix AI (coming soon) — describes what the brief will cover; no answer. */}
+            <AiCard
+              topic="coach.brief"
+              title="AI brief"
+              description={`Will summarise your ${d.today.length === 1 ? "1 session" : `${d.today.length} sessions`} today, who hasn't replied (${d.pendingRsvps}) and players returning from injury.`}
+            />
 
             {d.attendanceDue.length ? (
               <Section title="Attendance to take" pictogram="attendance">
@@ -249,7 +290,13 @@ export default function CoachToday() {
               {restToday.length ? (
                 <View className="gap-3">
                   {restToday.map((s) => (
-                    <EventCard key={s.event.id} summary={s} mode="coach" />
+                    <EventCard
+                      key={s.event.id}
+                      summary={s}
+                      mode="coach"
+                      onPress={select(s.event.id)}
+                      selected={isShown(s.event.id)}
+                    />
                   ))}
                 </View>
               ) : (
@@ -281,12 +328,36 @@ export default function CoachToday() {
                   {d.upcoming
                     .filter((s) => s.event.id !== next?.event.id)
                     .map((s) => (
-                      <EventCard key={s.event.id} summary={s} mode="coach" />
+                      <EventCard
+                        key={s.event.id}
+                        summary={s}
+                        mode="coach"
+                        onPress={select(s.event.id)}
+                        selected={isShown(s.event.id)}
+                      />
                     ))}
                 </View>
               </Section>
             ) : null}
           </Screen>
+        );
+        return (
+          <SplitView
+            master={master}
+            detail={
+              shownId ? (
+                <EventDetailPane key={shownId} id={shownId} />
+              ) : (
+                <DetailPlaceholder>
+                  <Empty
+                    illustration="empty-week"
+                    title="Select a session"
+                    description="Pick a session on the left to see its details here."
+                  />
+                </DetailPlaceholder>
+              )
+            }
+          />
         );
       }}
     </QueryState>

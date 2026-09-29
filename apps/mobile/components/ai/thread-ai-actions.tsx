@@ -1,0 +1,46 @@
+import { PressableFeedback } from "heroui-native";
+import { Languages, Sparkles } from "lucide-react-native";
+import { Text, View } from "react-native";
+
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+
+import { useAssistant } from "./assistant";
+
+/**
+ * Academorix AI in a conversation (coming soon): "Summarise thread" and English ↔ Arabic
+ * translation. Each opens the assistant sheet on that topic; nothing is summarised or
+ * translated here. Only the thread's id and subject reach the assistant.
+ */
+export function ThreadAiActions({ threadId, subject }: { threadId: string; subject: string }) {
+  const { open, available } = useAssistant();
+  if (!available) return null;
+  const record = { kind: "thread" as const, id: threadId, label: subject };
+  const action = (label: string, icon: typeof Sparkles, topic: string) => (
+    <PressableFeedback
+      accessibilityRole="button"
+      accessibilityLabel={`${label}. Academorix AI, coming soon`}
+      accessibilityHint="Opens the assistant"
+      onPress={() => open({ topic, record })}
+      className="flex-1 flex-row items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-2.5"
+    >
+      <Icon as={icon} size={16} color="muted" />
+      <Text numberOfLines={1} className="shrink font-body-semibold text-sm text-foreground">
+        {label}
+      </Text>
+    </PressableFeedback>
+  );
+  return (
+    <View className="gap-2">
+      <View className="flex-row items-center gap-2 px-1">
+        <Icon as={Sparkles} size={14} color="muted" />
+        <Text className="font-body text-xs text-muted">Academorix AI</Text>
+        <Pill label="Coming soon" icon={null} />
+      </View>
+      <View className="flex-row gap-2">
+        {action("Summarise thread", Sparkles, "family.thread-summary")}
+        {action("English ↔ العربية", Languages, "family.translate")}
+      </View>
+    </View>
+  );
+}

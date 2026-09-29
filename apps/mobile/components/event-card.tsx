@@ -27,9 +27,15 @@ const OUTCOME = { win: "Win", draw: "Draw", loss: "Loss" } as const;
 export function EventCard({
   summary,
   mode,
+  onPress,
+  selected = false,
 }: {
   summary: EventSummary;
   mode: "coach" | "family" | "athlete";
+  /** Overrides the default push to `/events/[id]` (tablet master/detail selects instead). */
+  onPress?: () => void;
+  /** Highlights the card as the one shown in a tablet detail pane. */
+  selected?: boolean;
 }) {
   const { event, team, rsvp, mine } = summary;
   const cfg = sport(event.sportKey);
@@ -43,8 +49,11 @@ export function EventCard({
     <PressableFeedback
       accessibilityRole="button"
       accessibilityLabel={`${kindLabel}, ${event.title}, ${team.name}, ${cfg.name}`}
-      onPress={() => router.push({ pathname: "/events/[id]", params: { id: event.id } })}
-      className="flex-row overflow-hidden rounded-md border border-border bg-surface"
+      accessibilityState={selected ? { selected: true } : undefined}
+      onPress={
+        onPress ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))
+      }
+      className={`flex-row overflow-hidden rounded-md border bg-surface ${selected ? "border-link" : "border-border"}`}
     >
       {/* Calendar: the programme's 4px tab, neutral chrome. */}
       <View className={`w-1 ${programme.solid}`} />

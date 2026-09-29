@@ -11,6 +11,7 @@ import { Pill } from "@/components/ui/pill";
 
 import { AthleteProgress } from "@/components/shared/athlete-progress";
 import { Avatar } from "@/components/ui/avatar";
+import { useIsWide, useReadableContentStyle } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
 import { Heading } from "@/components/ui/typography";
@@ -21,6 +22,10 @@ import { primarySportKey, sportTheme } from "@/lib/sport-theme";
 /** Family Progress — each child's progress cards, attendance and recent record. */
 export default function FamilyProgress() {
   const q = useFamily();
+  // Tablets: one child → a centred ~520 column so the player card stays card-sized;
+  // several children → their progress side by side, two per row. Phones: unchanged.
+  const wide = useIsWide();
+  const readable = useReadableContentStyle();
   return (
     <QueryState query={q}>
       {(d) =>
@@ -31,10 +36,24 @@ export default function FamilyProgress() {
             description="Ask the academy to link your child to your account."
           />
         ) : (
-          <Screen onRefresh={q.refetch} contentClassName="gap-10">
-            {d.children.map((c) => (
-              <ChildProgress key={c.athlete.id} child={c} single={d.children.length === 1} />
-            ))}
+          <Screen
+            onRefresh={q.refetch}
+            contentClassName="gap-10"
+            contentContainerStyle={d.children.length === 1 ? readable : undefined}
+          >
+            {wide && d.children.length > 1 ? (
+              <View className="flex-row flex-wrap gap-6">
+                {d.children.map((c) => (
+                  <View key={c.athlete.id} style={{ flexBasis: "40%", flexGrow: 1, maxWidth: 520 }}>
+                    <ChildProgress child={c} single={false} />
+                  </View>
+                ))}
+              </View>
+            ) : (
+              d.children.map((c) => (
+                <ChildProgress key={c.athlete.id} child={c} single={d.children.length === 1} />
+              ))
+            )}
           </Screen>
         )
       }

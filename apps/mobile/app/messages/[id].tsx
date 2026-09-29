@@ -23,12 +23,14 @@ import {
   View,
 } from "react-native";
 
+import { ThreadAiActions } from "@/components/ai/thread-ai-actions";
 import { pickFile } from "@/components/care/pick-file";
 import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { time } from "@/lib/format";
+import { useSession } from "@/lib/session";
 
 /*
  * A conversation. Bubbles (mine on the end side), read receipts on my messages, attachments
@@ -49,6 +51,7 @@ export default function ThreadScreen() {
 
 function Conversation({ t }: { t: ThreadDetail }) {
   const { toast } = useToast();
+  const { persona } = useSession();
   const send = useSendMessage();
   const reply = useReplyPrivately();
   const hide = useHideMessage();
@@ -154,6 +157,10 @@ function Conversation({ t }: { t: ThreadDetail }) {
             <Icon as={ShieldCheck} size={16} color="muted" />
             <Text className="flex-1 font-body text-sm text-foreground">{t.notice}</Text>
           </View>
+        ) : null}
+        {/* Academorix AI (coming soon), family only: summarise / translate open the sheet. */}
+        {persona === "family" && t.messages.length ? (
+          <ThreadAiActions threadId={t.id} subject={t.subject} />
         ) : null}
         {t.messages.map((m) => (
           <Bubble key={m.id} m={m} onLongPress={() => menu(m)} />

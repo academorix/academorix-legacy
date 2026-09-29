@@ -17,6 +17,8 @@ export * from "./swim";
 export * from "./belts";
 export * from "./card-config";
 export * from "./player-card";
+export * from "./card-settings";
+export * from "./card-specials";
 export * from "./commerce";
 export * from "./scheduling";
 export * from "./studio";

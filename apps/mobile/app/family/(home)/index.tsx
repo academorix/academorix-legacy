@@ -2,6 +2,7 @@ import { useAnnouncements, useFamily } from "@academorix/api/react";
 import { router } from "expo-router";
 import { ScrollView, useWindowDimensions } from "react-native";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { AcademyHeader } from "@/components/brand/academy-header";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { EnrollmentEntry } from "@/components/enrollment/enrollment-entry";
@@ -10,6 +11,7 @@ import { InvoiceBanner } from "@/components/family/invoice-banner";
 import { NextUp } from "@/components/family/next-up";
 import { rsvpOpen } from "@/components/family/rsvp-actions";
 import { FamilySafetyEntry } from "@/components/safety/family-safety-entry";
+import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
@@ -26,7 +28,8 @@ export default function FamilyHome() {
     <QueryState query={q}>
       {(d) => {
         const single = d.children.length === 1;
-        const cardWidth = single ? width - 32 : Math.min(300, width * 0.78);
+        // Capped at 520 so a single child's card stays card-sized on a tablet (phones are narrower).
+        const cardWidth = single ? Math.min(width - 32, 520) : Math.min(300, width * 0.78);
         const announcement = news.data?.[0];
         // One volt action per view: the first reply still owed gets the volt "Going".
         const primaryChild = d.children.find(
@@ -60,38 +63,71 @@ export default function FamilyHome() {
               </ScrollView>
             )}
 
-            <InvoiceBanner invoices={d.openInvoices} />
+            {/* Tablets (width ≥ 600): AI + actions on the left, next up + news on the right.
+                Phones: the two groups stack in this exact order, as before. */}
+            <TwoColumn
+              left={
+                <>
+                  {/* Academorix AI (coming soon) — describes the weekly summary; no answer. */}
+                  {d.children.length ? (
+                    <AiCard
+                      topic="family.week"
+                      title={`This week for ${
+                        d.children.length <= 2
+                          ? d.children.map((c) => c.athlete.firstName).join(" & ")
+                          : "your children"
+                      }`}
+                      description="Will summarise sessions, replies owed and news in a few lines."
+                      record={
+                        single && d.children[0]
+                          ? {
+                              kind: "athlete",
+                              id: d.children[0].athlete.id,
+                              label: d.children[0].athlete.firstName,
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : null}
 
-            <EnrollmentEntry />
+                  <InvoiceBanner invoices={d.openInvoices} />
 
-            <FamilySafetyEntry />
+                  <EnrollmentEntry />
 
-            {d.children.map((c) =>
-              c.nextEvent ? (
-                <Section
-                  key={c.athlete.id}
-                  title={single ? "Next up" : `Next up · ${c.athlete.firstName}`}
-                  pictogram="session"
-                >
-                  <NextUp
-                    summary={c.nextEvent}
-                    mode="family"
-                    emphasis={c.athlete.id === primaryChild ? "primary" : "neutral"}
-                  />
-                </Section>
-              ) : null,
-            )}
+                  <FamilySafetyEntry />
+                </>
+              }
+              right={
+                <>
+                  {d.children.map((c) =>
+                    c.nextEvent ? (
+                      <Section
+                        key={c.athlete.id}
+                        title={single ? "Next up" : `Next up · ${c.athlete.firstName}`}
+                        pictogram="session"
+                      >
+                        <NextUp
+                          summary={c.nextEvent}
+                          mode="family"
+                          emphasis={c.athlete.id === primaryChild ? "primary" : "neutral"}
+                        />
+                      </Section>
+                    ) : null,
+                  )}
 
-            {announcement ? (
-              <Section
-                title="News"
-                pictogram="message"
-                action="See all"
-                onAction={() => router.push("/announcements")}
-              >
-                <AnnouncementPreview announcement={announcement} />
-              </Section>
-            ) : null}
+                  {announcement ? (
+                    <Section
+                      title="News"
+                      pictogram="message"
+                      action="See all"
+                      onAction={() => router.push("/announcements")}
+                    >
+                      <AnnouncementPreview announcement={announcement} />
+                    </Section>
+                  ) : null}
+                </>
+              }
+            />
           </Screen>
         );
       }}

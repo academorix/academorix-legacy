@@ -4,11 +4,14 @@ import { sport } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight, MapPin } from "lucide-react-native";
+import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { COACH_ROLE, LEVEL } from "@/components/coach/labels";
+import { TeamDetailPane } from "@/components/coach/team-detail";
 import { Pictogram } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
+import { SplitView, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -18,7 +21,16 @@ import { SpeedMeter } from "@/components/viz/speed-meter";
 import { dayLabel, time } from "@/lib/format";
 import { sportPictogram } from "@/lib/programme";
 
-function TeamCard({ s }: { s: TeamSummary }) {
+function TeamCard({
+  s,
+  onPress,
+  selected = false,
+}: {
+  s: TeamSummary;
+  /** Tablet master/detail: select into the detail pane instead of pushing the team route. */
+  onPress?: () => void;
+  selected?: boolean;
+}) {
   const { team } = s;
   const cfg = sport(team.sportKey);
   const next = s.nextEvent;
@@ -31,8 +43,9 @@ function TeamCard({ s }: { s: TeamSummary }) {
     <PressableFeedback
       accessibilityRole="button"
       accessibilityLabel={`${team.name}, ${cfg.name}, ${team.ageGroup}, ${s.athleteCount} of ${team.capacity} athletes`}
-      onPress={() => router.push({ pathname: "/teams/[id]", params: { id: team.id } })}
-      className="gap-3 rounded-md border border-border bg-surface p-4"
+      accessibilityState={selected ? { selected: true } : undefined}
+      onPress={onPress ?? (() => router.push({ pathname: "/teams/[id]", params: { id: team.id } }))}
+      className={`gap-3 rounded-md border bg-surface p-4 ${selected ? "border-link" : "border-border"}`}
     >
       <View className="flex-row items-center gap-3">
         <View className="size-12 items-center justify-center rounded-md bg-surface-secondary">
@@ -95,25 +108,41 @@ function TeamCard({ s }: { s: TeamSummary }) {
 /** Roster — the teams (squads) this coach is assigned to; each opens its roster. */
 export default function CoachRoster() {
   const q = useMyTeams();
+  // Tablets (width ≥ 600): the team list and the selected team's page side by side.
+  const wide = useIsWide();
+  const [selectedId, setSelectedId] = useState<TeamSummary["team"]["id"] | null>(null);
   return (
     <QueryState query={q}>
-      {(teams) =>
-        teams.length ? (
-          <Screen onRefresh={q.refetch}>
-            <View className="gap-3">
-              {teams.map((s) => (
-                <TeamCard key={s.team.id} s={s} />
-              ))}
-            </View>
-          </Screen>
-        ) : (
-          <Empty
-            illustration="team-pennant"
-            title="No teams yet"
-            description="When you're assigned to a team it will appear here."
+      {(teams) => {
+        if (!teams.length)
+          return (
+            <Empty
+              illustration="team-pennant"
+              title="No teams yet"
+              description="When you're assigned to a team it will appear here."
+            />
+          );
+        const shownId = selectedId ?? teams[0]!.team.id;
+        return (
+          <SplitView
+            master={
+              <Screen onRefresh={q.refetch}>
+                <View className="gap-3">
+                  {teams.map((s) => (
+                    <TeamCard
+                      key={s.team.id}
+                      s={s}
+                      onPress={wide ? () => setSelectedId(s.team.id) : undefined}
+                      selected={wide && s.team.id === shownId}
+                    />
+                  ))}
+                </View>
+              </Screen>
+            }
+            detail={<TeamDetailPane key={shownId} id={shownId} />}
           />
-        )
-      }
+        );
+      }}
     </QueryState>
   );
 }

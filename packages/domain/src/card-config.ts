@@ -104,13 +104,36 @@ export const TIER_LABEL: Readonly<Record<Tier, string>> = {
   diamond: "Elite",
 };
 
-/** The rating bands `ratingTier` uses: diamond ≥ 85, gold ≥ 75, silver ≥ 65. */
+/**
+ * The overall-rating thresholds, one place for every surface (card, landing, console):
+ *
+ * | Tier   | Overall |
+ * | ------ | ------- |
+ * | Bronze | < 65    |
+ * | Silver | 65–74   |
+ * | Gold   | 75–84   |
+ * | Elite  | 85+     |
+ *
+ * For juniors the overall is **relative to the age group**: coaches rate an U10 against
+ * what is expected of an U10, not against an adult. A Gold U10 and a Gold U18 are equally
+ * strong for their age — the thresholds are the same, the reference group differs (the
+ * card names it, see `PlayerCardView.ratedAgainst`). Nothing converts one age group's
+ * overall into another's.
+ */
+export const CARD_TIER_THRESHOLDS = { silver: 65, gold: 75, elite: 85 } as const;
+
+/** The rating bands `ratingTier` uses, highest first (from `CARD_TIER_THRESHOLDS`). */
 export const RATING_TIER_BANDS: readonly TierBand[] = [
-  { tier: "diamond", min: 85 },
-  { tier: "gold", min: 75 },
-  { tier: "silver", min: 65 },
+  { tier: "diamond", min: CARD_TIER_THRESHOLDS.elite },
+  { tier: "gold", min: CARD_TIER_THRESHOLDS.gold },
+  { tier: "silver", min: CARD_TIER_THRESHOLDS.silver },
   { tier: "bronze", min: 0 },
 ];
+
+/** Only the Elite tier carries the animated sheen (renderers honour reduced motion). */
+export function tierHasSheen(tier: Tier | null): boolean {
+  return tier === "diamond";
+}
 
 /** Grade bands over 0–1 progression: the top belt is Elite, the upper third gold. */
 export const GRADE_TIER_BANDS: readonly TierBand[] = [

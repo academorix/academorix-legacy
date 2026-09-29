@@ -20,6 +20,7 @@ import {
   View,
 } from "react-native";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -169,6 +170,13 @@ function Editor({
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 px-4 pb-10 pt-4"
       >
+        {/* Academorix AI (coming soon): will only pre-fill; never writes an assessment. */}
+        <AiCard
+          inline
+          topic="coach.assessment-wording"
+          title="Suggest wording"
+          description="Will suggest wording from recent sessions for you to edit — the coach decides."
+        />
         {groups.map(([group, defs]) => (
           <View key={group} className="gap-3">
             <Eyebrow className="px-1">{group}</Eyebrow>

@@ -281,7 +281,7 @@ describe("share safety", () => {
 
   it("lets adults share without a guardian", () => {
     const d = cardShareDecision({ age: 19, guardianConsent: false });
-    expect(d).toEqual({ allowed: true, minor: false });
+    expect(d).toEqual({ allowed: true, minor: false, image: false });
     expect(shareableCard(card, kid, d).athleteName).toBe("Omar Haddad");
   });
 });

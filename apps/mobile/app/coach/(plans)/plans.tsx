@@ -1,31 +1,41 @@
 import { useStudioBoards, useStudioLineups, useStudioPlans } from "@academorix/api/react";
 import { formation, surface } from "@academorix/domain";
 import { router } from "expo-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
+import { PlanDetailPane } from "@/components/studio/plan-detail";
+import { DetailPlaceholder, SplitView, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { ListSkeleton, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
 
+type PlanId = NonNullable<ReturnType<typeof useStudioPlans>["data"]>[number]["id"];
+
 function Row({
   title,
   detail,
   badge,
   onPress,
+  selected = false,
 }: {
   title: string;
   detail: string;
   badge?: ReactNode;
   onPress: () => void;
+  /** Highlights the row shown in the tablet detail pane. */
+  selected?: boolean;
 }) {
   return (
     <Pressable
       accessibilityLabel={`${title}. ${detail}`}
       accessibilityRole="button"
+      accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress}
+      // Selection ring (tablet detail pane only); phones never pass `selected`.
+      className={selected ? "-m-1 rounded-lg border-2 border-link p-0.5" : undefined}
     >
       <Card className="gap-1">
         <View className="flex-row items-center justify-between gap-2">
@@ -47,6 +57,11 @@ export default function CoachPlans() {
   const lineups = useStudioLineups();
   const loading = boards.isLoading || plans.isLoading || lineups.isLoading;
   const empty = !loading && !boards.data?.length && !plans.data?.length && !lineups.data?.length;
+  // Tablets (width ≥ 600): the list beside a preview of the selected session plan. Lineups and
+  // boards still open full screen — the board needs the whole canvas.
+  const wide = useIsWide();
+  const [selectedPlanId, setSelectedPlanId] = useState<PlanId | null>(null);
+  const shownPlanId = selectedPlanId ?? plans.data?.[0]?.id ?? null;
 
   if (empty)
     return (
@@ -57,7 +72,7 @@ export default function CoachPlans() {
       />
     );
 
-  return (
+  const master = (
     <Screen onRefresh={() => Promise.all([boards.refetch(), plans.refetch(), lineups.refetch()])}>
       {loading ? <ListSkeleton rows={4} /> : null}
       {lineups.data?.length ? (
@@ -81,7 +96,12 @@ export default function CoachPlans() {
               badge={p.eventId ? <Pill label="Attached" tone="success" /> : null}
               detail={`${p.team?.name ?? "No team"} · ${p.blocks} blocks · ${p.minutes} min`}
               title={p.title}
-              onPress={() => router.push({ pathname: "/studio/plan/[id]", params: { id: p.id } })}
+              selected={wide && p.id === shownPlanId}
+              onPress={() =>
+                wide
+                  ? setSelectedPlanId(p.id)
+                  : router.push({ pathname: "/studio/plan/[id]", params: { id: p.id } })
+              }
             />
           ))}
         </Section>
@@ -100,5 +120,24 @@ export default function CoachPlans() {
         </Section>
       ) : null}
     </Screen>
+  );
+
+  return (
+    <SplitView
+      master={master}
+      detail={
+        shownPlanId ? (
+          <PlanDetailPane key={shownPlanId} id={shownPlanId} />
+        ) : (
+          <DetailPlaceholder>
+            <Empty
+              illustration="empty-week"
+              title="No session plan selected"
+              description="Session plans you build in Coach Studio preview here."
+            />
+          </DetailPlaceholder>
+        )
+      }
+    />
   );
 }

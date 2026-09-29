@@ -1,11 +1,12 @@
 import { router, type Stack } from "expo-router";
 import type { ComponentProps } from "react";
 import { useThemeColor } from "heroui-native";
-import { Platform, Pressable } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 
 import { useT } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
+import { AssistantButton } from "./ai/assistant-button";
 import { Avatar } from "./ui/avatar";
 
 type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
@@ -46,25 +47,31 @@ export function useTabHeaderOptions(): StackOptions {
  */
 export const HOME_SCREEN_OPTIONS: StackOptions = { headerShown: false };
 
-/** Header avatar → profile switcher sheet (roles, academy, sign out). */
+/**
+ * Header avatar → profile switcher sheet (roles, academy, sign out), led by the Academorix AI
+ * ✨ (coming soon). Every persona header renders this, so the assistant lives in one place.
+ */
 export function ProfileButton() {
   const { me } = useSession();
   const t = useT();
   if (!me) return null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t("mobile.shell.switchProfile")}
-      hitSlop={8}
-      onPress={() => router.push("/switch-profile")}
-    >
-      <Avatar
-        firstName={me.user.firstName}
-        lastName={me.user.lastName}
-        photoUrl={me.user.avatarUrl}
-        size="md"
-        seed={me.user.id}
-      />
-    </Pressable>
+    <View className="flex-row items-center gap-2">
+      <AssistantButton />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t("mobile.shell.switchProfile")}
+        hitSlop={8}
+        onPress={() => router.push("/switch-profile")}
+      >
+        <Avatar
+          firstName={me.user.firstName}
+          lastName={me.user.lastName}
+          photoUrl={me.user.avatarUrl}
+          size="md"
+          seed={me.user.id}
+        />
+      </Pressable>
+    </View>
   );
 }

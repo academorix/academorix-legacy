@@ -6,7 +6,7 @@
  * ask the registry.
  */
 
-import { CARD_CONFIGS, type SportCardConfig } from "./card-config";
+import { CARD_CONFIGS, CARD_TIER_THRESHOLDS, type SportCardConfig } from "./card-config";
 import { STUDIO_CONFIG } from "./studio/config";
 import type { StudioConfig } from "./studio/config";
 import { COMPETITION_CONFIG, type CompetitionConfig } from "./competition/config";
@@ -478,9 +478,10 @@ export function overallRating(key: SportKey, values: AttributeValues): number | 
 
 export type Tier = "bronze" | "silver" | "gold" | "diamond";
 
+/** The tier for an overall rating (thresholds: `CARD_TIER_THRESHOLDS` in `card-config`). */
 export function ratingTier(overall: number): Tier {
-  if (overall >= 85) return "diamond";
-  if (overall >= 75) return "gold";
-  if (overall >= 65) return "silver";
+  if (overall >= CARD_TIER_THRESHOLDS.elite) return "diamond";
+  if (overall >= CARD_TIER_THRESHOLDS.gold) return "gold";
+  if (overall >= CARD_TIER_THRESHOLDS.silver) return "silver";
   return "bronze";
 }

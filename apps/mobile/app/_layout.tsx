@@ -23,6 +23,7 @@ import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useUniwind } from "uniwind";
 
+import { AssistantProvider } from "@/components/ai/assistant";
 import { FONT } from "@/components/tab-stack";
 import { AppAnalytics } from "@/lib/analytics";
 import { BiometricLock } from "@/lib/biometrics";
@@ -486,7 +487,10 @@ export default function RootLayout() {
                 <AppTenancy>
                   <TenantLabels>
                     <AppAnalytics>
-                      <RootStack />
+                      {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
+                      <AssistantProvider>
+                        <RootStack />
+                      </AssistantProvider>
                     </AppAnalytics>
                   </TenantLabels>
                 </AppTenancy>

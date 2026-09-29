@@ -10,6 +10,7 @@ import { AcademyHeader } from "@/components/brand/academy-header";
 import { Pictogram } from "@/components/brand/pictogram";
 import { AnnouncementPreview } from "@/components/family/announcement-preview";
 import { NextUp } from "@/components/family/next-up";
+import { TwoColumn } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
@@ -73,60 +74,76 @@ function AthleteHomeBody({
         >
           <AcademyHeader title={`Hi, ${firstName}`} />
 
-          <Section
-            title="Next up"
-            pictogram="session"
-            action="Schedule"
-            onAction={() => router.push("/athlete/schedule")}
-          >
-            {next ? (
-              <NextUp summary={next} mode="athlete" selfAthleteId={athleteId} emphasis="primary" />
-            ) : (
-              <Card className="flex-row items-center gap-3">
-                <CalendarCheckIcon />
-                <Text className="flex-1 font-body text-sm text-muted">
-                  {events.isLoading
-                    ? "Loading…"
-                    : `${sportTheme(primarySportKey(a.enrollments)).empty.schedule.title} in the next two weeks.`}
-                </Text>
-              </Card>
-            )}
-          </Section>
+          {/* Tablets (width ≥ 600): next up + teams on the left, role, attendance and news on
+              the right. Phones: the two groups stack in this exact order, as before. */}
+          <TwoColumn
+            left={
+              <>
+                <Section
+                  title="Next up"
+                  pictogram="session"
+                  action="Schedule"
+                  onAction={() => router.push("/athlete/schedule")}
+                >
+                  {next ? (
+                    <NextUp
+                      summary={next}
+                      mode="athlete"
+                      selfAthleteId={athleteId}
+                      emphasis="primary"
+                    />
+                  ) : (
+                    <Card className="flex-row items-center gap-3">
+                      <CalendarCheckIcon />
+                      <Text className="flex-1 font-body text-sm text-muted">
+                        {events.isLoading
+                          ? "Loading…"
+                          : `${sportTheme(primarySportKey(a.enrollments)).empty.schedule.title} in the next two weeks.`}
+                      </Text>
+                    </Card>
+                  )}
+                </Section>
 
-          {a.enrollments.length > 0 ? (
-            <Section
-              title={
-                a.enrollments.length > 1
-                  ? "Your teams"
-                  : `Your ${sportTheme(primarySportKey(a.enrollments)).terms.squad.toLocaleLowerCase()}`
-              }
-              pictogram={sportTheme(primarySportKey(a.enrollments)).pictogram}
-            >
-              {a.enrollments.map((e) => (
-                <TeamCard
-                  key={e.id}
-                  team={e.team}
-                  squadRole={e.squadRole}
-                  jerseyNumber={e.jerseyNumber}
-                />
-              ))}
-            </Section>
-          ) : null}
+                {a.enrollments.length > 0 ? (
+                  <Section
+                    title={
+                      a.enrollments.length > 1
+                        ? "Your teams"
+                        : `Your ${sportTheme(primarySportKey(a.enrollments)).terms.squad.toLocaleLowerCase()}`
+                    }
+                    pictogram={sportTheme(primarySportKey(a.enrollments)).pictogram}
+                  >
+                    {a.enrollments.map((e) => (
+                      <TeamCard
+                        key={e.id}
+                        team={e.team}
+                        squadRole={e.squadRole}
+                        jerseyNumber={e.jerseyNumber}
+                      />
+                    ))}
+                  </Section>
+                ) : null}
+              </>
+            }
+            right={
+              <>
+                <MyRoleSection />
 
-          <MyRoleSection />
+                <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
 
-          <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
-
-          {announcement ? (
-            <Section
-              title="News"
-              pictogram="message"
-              action="See all"
-              onAction={() => router.push("/announcements")}
-            >
-              <AnnouncementPreview announcement={announcement} />
-            </Section>
-          ) : null}
+                {announcement ? (
+                  <Section
+                    title="News"
+                    pictogram="message"
+                    action="See all"
+                    onAction={() => router.push("/announcements")}
+                  >
+                    <AnnouncementPreview announcement={announcement} />
+                  </Section>
+                ) : null}
+              </>
+            }
+          />
         </Screen>
       )}
     </QueryState>

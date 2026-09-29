@@ -13,6 +13,7 @@ import { DocumentsSection } from "@/components/athlete-profile/documents-section
 import { EligibilityBadges, EligibilityCard } from "@/components/athlete-profile/eligibility-card";
 import { GuardiansSection } from "@/components/athlete-profile/guardians-section";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { AssessSheet } from "@/components/coach/assess-sheet";
 import { SQUAD_ROLE } from "@/components/coach/labels";
 import { EnrollmentCard } from "@/components/player-card/enrollment-card";
@@ -50,6 +51,15 @@ export default function PlayerDetail() {
               <Stack.Screen options={{ title: name }} />
               <Header d={d} />
               {d.athlete.medicalNotes ? <MedicalNote note={d.athlete.medicalNotes} /> : null}
+              {/* Academorix AI (coming soon), coach view only. Only kind/id/name reach it. */}
+              {d.canEditAttributes ? (
+                <AiCard
+                  topic="coach.player-summary"
+                  title={`${d.athlete.firstName} at a glance`}
+                  description="Will summarise recent attendance, assessments and coach notes. Medical and safeguarding records are never included."
+                  record={{ kind: "athlete", id: d.athlete.id, label: name }}
+                />
+              ) : null}
 
               <Section title="Progress">
                 <View className="gap-4">

@@ -16,6 +16,7 @@ import {
 import { useState } from "react";
 import { Alert, Platform, Pressable, Text, View } from "react-native";
 
+import { AiCard } from "@/components/ai/ai-card";
 import { ReasonPrompt } from "@/components/coach/reason-prompt";
 import { attendanceOpen, useNow } from "@/components/coach/use-now";
 import { RSVP } from "@/components/status";
@@ -222,6 +223,17 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
       {/* Footbar data for a finished session / match (hidden when no one has a tracker). */}
       {event.status !== "cancelled" && new Date(event.endsAt).getTime() <= now.getTime() ? (
         <EventLoadPanel eventId={event.id} />
+      ) : null}
+
+      {/* Academorix AI (coming soon): opens the assistant; it never writes notes itself. */}
+      {event.status !== "cancelled" &&
+      (attendanceTaken || new Date(event.endsAt).getTime() <= now.getTime()) ? (
+        <AiCard
+          topic="coach.session-notes"
+          title="Draft session notes"
+          description="Will draft notes from attendance and replies for you to edit and save."
+          record={{ kind: "event", id: event.id, label: event.title }}
+        />
       ) : null}
 
       {Platform.OS !== "ios" && prompting ? (

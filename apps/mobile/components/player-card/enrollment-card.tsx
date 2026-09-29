@@ -1,16 +1,30 @@
-import type { AthleteDetail } from "@academorix/api";
+import type { AthleteDetail, PlayerCardExtras } from "@academorix/api";
+import { usePlayerCardExtras, useSetCardPhoto } from "@academorix/api/react";
 import {
   buildPlayerCard,
   cardHistory,
   detectEvolution,
+  hideCardNumbers,
+  latestSpecials,
+  specialBadge,
+  withSpecial,
   type CardHistorySource,
+  type PlayerCardView,
+  type SpecialCardKind,
 } from "@academorix/domain";
+import { Button, useToast } from "heroui-native";
+import { Award, Camera, ImageIcon } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 
+import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { useIsWide } from "@/components/ui/adaptive";
+import { pickCardPhoto } from "@/lib/card-photo";
 import { rememberTier, seenTier } from "@/lib/card-tiers";
 import { sportTheme } from "@/lib/sport-theme";
 
+import { AwardSpecialSheet } from "./award-special-sheet";
 import { CardHistory } from "./card-history";
 import { EvolvedMoment } from "./evolved-moment";
 import { PlayerCard } from "./player-card";
@@ -24,9 +38,14 @@ function seasonLabel(e: EnrollmentOf<AthleteDetail>): string {
 }
 
 /**
- * One enrollment's player card (athlete and family Progress): the card built from the
- * registry, the evolved moment when the tier rose since this device last showed it, the
- * consent-gated share, and card history across the seasons the API returns for this sport.
+ * One enrollment's player card (coach profile, athlete and family Progress): the card built
+ * from the registry, dressed by the server's `playerCardExtras` — numbers hidden for a junior
+ * under the academy's age, the consent-checked portrait, special cards as badges and a rail —
+ * plus the evolved moment, the consent-gated share, photo upload (coach / guardian) and the
+ * coach's "Award special card".
+ *
+ * Until the extras arrive the card isn't drawn: showing numbers first and hiding them a moment
+ * later would leak exactly what the academy chose to hide.
  */
 export function EnrollmentCard({
   detail,
@@ -35,26 +54,66 @@ export function EnrollmentCard({
   detail: AthleteDetail;
   enrollment: EnrollmentOf<AthleteDetail>;
 }) {
+  const extras = usePlayerCardExtras(detail.athlete.id);
+  if (extras.data) return <Loaded detail={detail} enrollment={enrollment} x={extras.data} />;
+  return (
+    <View
+      accessible
+      accessibilityLabel={extras.isError ? "Player card unavailable" : "Loading player card"}
+      className="h-64 items-center justify-center rounded-md border border-border bg-surface-secondary"
+    >
+      {extras.isError ? (
+        <Pressable accessibilityRole="button" onPress={() => void extras.refetch()}>
+          <Text className="font-body-semibold text-sm text-foreground">
+            Couldn't load the card. Tap to retry.
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function Loaded({
+  detail,
+  enrollment,
+  x,
+}: {
+  detail: AthleteDetail;
+  enrollment: EnrollmentOf<AthleteDetail>;
+  x: PlayerCardExtras;
+}) {
   const a = detail.athlete;
   const theme = sportTheme(enrollment.sportKey);
-  const card = useMemo(
-    () =>
-      buildPlayerCard({
-        sportKey: enrollment.sportKey,
-        values: enrollment.attributes,
-        athlete: { firstName: a.firstName, lastName: a.lastName },
-        group: enrollment.team.name,
-      }),
-    [enrollment, a.firstName, a.lastName],
+  const wide = useIsWide();
+  const hide = x.numbersHidden;
+
+  const base = useMemo(() => {
+    const c = buildPlayerCard({
+      sportKey: enrollment.sportKey,
+      values: enrollment.attributes,
+      athlete: { firstName: a.firstName, lastName: a.lastName },
+      group: enrollment.team.name,
+      ageGroup: enrollment.team.ageGroup,
+    });
+    return hide ? hideCardNumbers(c) : c;
+  }, [enrollment, a.firstName, a.lastName, hide]);
+
+  const specials = useMemo(
+    () => latestSpecials(x.specials.filter((s) => s.sportKey === enrollment.sportKey)),
+    [x.specials, enrollment.sportKey],
   );
+  const badges = useMemo(() => specials.map(specialBadge), [specials]);
+  const [showing, setShowing] = useState<SpecialCardKind | null>(null);
+  const shown = specials.find((s) => s.kind === showing);
+  const card = shown ? withSpecial(base, specialBadge(shown)) : base;
 
   // Seen once per mount; the moment plays when the stored tier is lower than today's.
   const [before] = useState(() => seenTier(enrollment.id));
-  const evolution = useMemo(() => detectEvolution({ tier: before }, card), [before, card]);
+  const evolution = useMemo(() => detectEvolution({ tier: before }, base), [before, base]);
   useEffect(() => {
     // Nothing to celebrate (first sight, same tier or lower): record today's tier now.
-    if (!evolution && card.tier !== before) rememberTier(enrollment.id, card.tier);
-  }, [evolution, card.tier, before, enrollment.id]);
+    if (!evolution && base.tier !== before) rememberTier(enrollment.id, base.tier);
+  }, [evolution, base.tier, before, enrollment.id]);
 
   const history = useMemo(() => {
     const bySeason = new Map<string, EnrollmentOf<AthleteDetail>>();
@@ -71,21 +130,60 @@ export function EnrollmentCard({
       values: e.attributes,
       group: e.team.name,
     }));
-    return cardHistory(
+    const entries = cardHistory(
       enrollment.sportKey,
       { firstName: a.firstName, lastName: a.lastName },
       sources,
     );
-  }, [detail.enrollments, enrollment.sportKey, a.firstName, a.lastName]);
+    return hide ? entries.map((e) => ({ ...e, card: hideCardNumbers(e.card) })) : entries;
+  }, [detail.enrollments, enrollment.sportKey, enrollment.id, a.firstName, a.lastName, hide]);
+
+  const [awarding, setAwarding] = useState(false);
 
   return (
     <View className="gap-3">
-      <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, card.tier)}>
-        <PlayerCard card={card} />
-      </EvolvedMoment>
-      <View className="flex-row justify-end">
+      <View style={wide ? { maxWidth: 560, width: "100%", alignSelf: "center" } : undefined}>
+        <EvolvedMoment evolution={evolution} onDone={() => rememberTier(enrollment.id, base.tier)}>
+          <PlayerCard
+            card={card}
+            portrait={x.portrait}
+            badges={badges}
+            size={wide ? "large" : "regular"}
+          />
+        </EvolvedMoment>
+      </View>
+
+      {hide ? (
+        <Text className="px-1 font-body text-xs text-muted">
+          Tier only: the academy shows numbers from age {x.hideNumbersUnderAge}.
+        </Text>
+      ) : null}
+
+      {specials.length ? (
+        <SpecialRail
+          specials={specials}
+          showing={showing}
+          onToggle={(k) => setShowing((s) => (s === k ? null : k))}
+          base={base}
+        />
+      ) : null}
+
+      <View className="flex-row flex-wrap items-center justify-end gap-2">
+        {x.can.setPhoto ? <PhotoButton athleteId={a.id} x={x} /> : null}
+        {x.can.awardSpecial ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onPress={() => setAwarding(true)}
+            accessibilityLabel={`Award ${a.firstName} a special card`}
+          >
+            <Icon as={Award} size={16} />
+            <Button.Label className="font-body-semibold">Award card</Button.Label>
+          </Button>
+        ) : null}
         <ShareCardButton
           card={card}
+          portrait={x.portrait}
           athlete={{
             firstName: a.firstName,
             age: detail.age,
@@ -93,6 +191,12 @@ export function EnrollmentCard({
           }}
         />
       </View>
+      {!x.photoConsent && (x.can.awardSpecial || detail.can.editConsents) ? (
+        <Text className="px-1 text-right font-body text-xs text-muted">
+          No photo on the card: photo consent hasn't been given.
+        </Text>
+      ) : null}
+
       {Object.keys(enrollment.attributes).length === 0 ? (
         <View className="gap-0.5 px-1">
           <Text className="font-body-semibold text-sm text-foreground">
@@ -102,6 +206,108 @@ export function EnrollmentCard({
         </View>
       ) : null}
       <CardHistory entries={history} />
+      {awarding ? (
+        <AwardSpecialSheet
+          open
+          onClose={() => setAwarding(false)}
+          athleteId={a.id}
+          firstName={a.firstName}
+          sportKey={enrollment.sportKey}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/** The special cards held, as small cards; tap one to dress the big card in it. */
+function SpecialRail({
+  specials,
+  showing,
+  onToggle,
+  base,
+}: {
+  specials: readonly PlayerCardExtras["specials"][number][];
+  showing: SpecialCardKind | null;
+  onToggle: (k: SpecialCardKind) => void;
+  base: PlayerCardView;
+}) {
+  return (
+    <View className="gap-2">
+      <Text className="px-1 font-body-semibold text-xs uppercase tracking-wider text-muted">
+        Special cards
+      </Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerClassName="gap-3 px-1"
+      >
+        {specials.map((s) => (
+          <Pressable
+            key={s.id}
+            accessibilityRole="button"
+            accessibilityState={{ selected: showing === s.kind }}
+            accessibilityLabel={`${s.label}${s.title ? `, ${s.title}` : ""}, awarded by ${s.awardedByName}. ${showing === s.kind ? "Showing on the card" : "Show on the card"}`}
+            onPress={() => onToggle(s.kind)}
+            style={{ width: 200, opacity: showing && showing !== s.kind ? 0.6 : 1 }}
+          >
+            <PlayerCard card={withSpecial(base, specialBadge(s))} compact />
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function PhotoButton({
+  athleteId,
+  x,
+}: {
+  athleteId: PlayerCardExtras["athleteId"];
+  x: PlayerCardExtras;
+}) {
+  const set = useSetCardPhoto();
+  const { toast } = useToast();
+  const [lifting, setLifting] = useState(false);
+  const has = x.portrait.kind !== "silhouette";
+
+  const onPick = async () => {
+    const r = await pickCardPhoto("library", () => setLifting(true));
+    setLifting(false);
+    if (!r.ok) {
+      if (r.reason === "denied")
+        toast.show({ variant: "warning", label: "Allow photo access in Settings to add a photo" });
+      return;
+    }
+    set.mutate(
+      { athleteId, photoUri: r.photoUri, cutoutUri: r.cutoutUri },
+      {
+        onSuccess: () =>
+          toast.show({
+            variant: "success",
+            label: r.cutoutUri ? "Photo added — background removed" : "Photo added",
+          }),
+        onError: (e) =>
+          toast.show({
+            variant: "danger",
+            label: e instanceof Error ? e.message : "Couldn't save the photo",
+          }),
+      },
+    );
+  };
+
+  const busy = lifting || set.isPending;
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      isDisabled={busy}
+      onPress={() => void onPick()}
+      accessibilityLabel={has ? "Change the card photo" : "Add a photo to the card"}
+    >
+      {busy ? <ButtonSpinner /> : <Icon as={has ? ImageIcon : Camera} size={16} />}
+      <Button.Label className="font-body-semibold">
+        {lifting ? "Removing background…" : has ? "Change photo" : "Add photo"}
+      </Button.Label>
+    </Button>
   );
 }

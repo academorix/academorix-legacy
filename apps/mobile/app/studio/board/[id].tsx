@@ -18,9 +18,15 @@ import { Text, useWindowDimensions, View } from "react-native";
 
 import { BoardView } from "@/components/studio/board-view";
 import { SequenceView, SwimSetView } from "@/components/studio/set-view";
+import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
+
+/** Tablet tool rail width (Play / Undo / Save stacked beside the field). */
+const RAIL_WIDTH = 200;
+/** Vertical space the field leaves for the nav bar, safe areas and padding on tablets. */
+const HEADER_ALLOWANCE = 160;
 
 /** Coach board viewer + light editor: playback, drag players (snaps to 0.5 m), undo, save. */
 export default function StudioBoardScreen() {
@@ -33,7 +39,9 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   // `?renderer=svg` shows the SVG fallback (QA / comparison); Skia is the native default.
   const renderer =
     useLocalSearchParams<{ renderer?: string }>().renderer === "svg" ? "svg" : undefined;
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  // Tablets (width ≥ 600): the field goes full-bleed with the tool rail beside it.
+  const wide = useIsWide();
   const { toast } = useToast();
   const [history, setHistory] = useState(() => createHistory(board.content));
   const [savedRev, setSavedRev] = useState(0);
@@ -94,60 +102,88 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
 
   const notes = content.tokens.filter((t) => t.note);
 
+  // Phone: the field spans the screen minus the 16px gutters, tools below.
+  // Tablet: the field takes what the rail leaves, capped so the whole pitch fits the window
+  // height (landscape iPad) — HEADER_ALLOWANCE covers the nav bar and safe areas.
+  const boardWidth = wide
+    ? Math.max(
+        280,
+        Math.min(
+          width - 32 - RAIL_WIDTH - 16,
+          ((height - HEADER_ALLOWANCE) * s.viewBox.w) / s.viewBox.h,
+        ),
+      )
+    : width - 32;
+
+  const tools = (
+    <View className={wide ? "gap-2" : "flex-row flex-wrap gap-2"}>
+      {totalDuration(content) > 0 ? (
+        <Button variant={playing ? "secondary" : "primary"} onPress={() => setPlaying((p) => !p)}>
+          <Button.Label className="font-body-semibold">
+            {playing ? "Stop" : `Play (${content.frames.length} steps)`}
+          </Button.Label>
+        </Button>
+      ) : null}
+      {board.canEdit ? (
+        <>
+          <Button
+            isDisabled={!canUndo(history)}
+            variant="secondary"
+            onPress={() => setHistory(undo)}
+          >
+            <Button.Label className="font-body-semibold">Undo</Button.Label>
+          </Button>
+          <Button
+            isDisabled={!dirty || save.isPending}
+            variant={dirty ? "primary" : "secondary"}
+            onPress={doSave}
+          >
+            <Button.Label className="font-body-semibold">
+              {save.isPending ? "Saving…" : dirty ? "Save" : "Saved"}
+            </Button.Label>
+          </Button>
+        </>
+      ) : null}
+    </View>
+  );
+  const hint = board.canEdit ? (
+    <Text className="font-body text-sm text-muted">
+      Drag a player to move them. Full editing (arrows, zones, steps) is in the console.
+    </Text>
+  ) : null;
+  const field = (
+    <BoardView
+      renderer={renderer}
+      accessibilityLabel={`${board.title}: ${s.label} with ${content.tokens.length} players`}
+      content={content}
+      editable={board.canEdit}
+      playing={playing}
+      squad={squad}
+      width={boardWidth}
+      onMoveToken={board.canEdit ? onMove : undefined}
+      onPlaybackEnd={() => setPlaying(false)}
+    />
+  );
+
   return (
     <Screen>
       <Stack.Screen options={{ title: board.title }} />
       {content.mode === "field" ? (
-        <>
-          <BoardView
-            renderer={renderer}
-            accessibilityLabel={`${board.title}: ${s.label} with ${content.tokens.length} players`}
-            content={content}
-            editable={board.canEdit}
-            playing={playing}
-            squad={squad}
-            width={width - 32}
-            onMoveToken={board.canEdit ? onMove : undefined}
-            onPlaybackEnd={() => setPlaying(false)}
-          />
-          <View className="flex-row flex-wrap gap-2">
-            {totalDuration(content) > 0 ? (
-              <Button
-                variant={playing ? "secondary" : "primary"}
-                onPress={() => setPlaying((p) => !p)}
-              >
-                <Button.Label className="font-body-semibold">
-                  {playing ? "Stop" : `Play (${content.frames.length} steps)`}
-                </Button.Label>
-              </Button>
-            ) : null}
-            {board.canEdit ? (
-              <>
-                <Button
-                  isDisabled={!canUndo(history)}
-                  variant="secondary"
-                  onPress={() => setHistory(undo)}
-                >
-                  <Button.Label className="font-body-semibold">Undo</Button.Label>
-                </Button>
-                <Button
-                  isDisabled={!dirty || save.isPending}
-                  variant={dirty ? "primary" : "secondary"}
-                  onPress={doSave}
-                >
-                  <Button.Label className="font-body-semibold">
-                    {save.isPending ? "Saving…" : dirty ? "Save" : "Saved"}
-                  </Button.Label>
-                </Button>
-              </>
-            ) : null}
+        wide ? (
+          <View className="flex-row items-start gap-4">
+            <View className="flex-1 items-center">{field}</View>
+            <View style={{ width: RAIL_WIDTH }} className="gap-4">
+              {tools}
+              {hint}
+            </View>
           </View>
-          {board.canEdit ? (
-            <Text className="font-body text-sm text-muted">
-              Drag a player to move them. Full editing (arrows, zones, steps) is in the console.
-            </Text>
-          ) : null}
-        </>
+        ) : (
+          <>
+            {field}
+            {tools}
+            {hint}
+          </>
+        )
       ) : content.mode === "sets" && content.swim ? (
         <SwimSetView plan={content.swim} />
       ) : content.sequence ? (

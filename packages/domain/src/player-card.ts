@@ -2,9 +2,16 @@
  * The player card: one view model for every sport, built from `SportConfig.card` and the
  * athlete's assessed attribute values. Screens switch on `card.layout` only — never on a
  * sport's name. Also: tiers (and their "Elite" display label), the "evolved" moment when an
- * assessment raises the tier, card history per season, and the share-safety rule for minors.
+ * assessment raises the tier, card history per season, special cards, the junior
+ * "hide numbers" rule, the photo/portrait rule and the share-safety rule for minors.
+ *
+ * Juniors: a junior's overall is relative to their age group (see `CARD_TIER_THRESHOLDS`) —
+ * the card says which group (`ratedAgainst`, "vs U10") so a family never reads an U10's
+ * 78 as an adult's 78.
  */
 import { ADULT_AGE } from "./athletes";
+import { cardNumbersHidden, type CardSettings } from "./card-settings";
+import type { SpecialCardBadge } from "./card-specials";
 import { beltProgress, type BeltProgress } from "./belts";
 import {
   CARD_CONFIGS,
@@ -90,6 +97,18 @@ interface CardBase {
   meta: readonly { key: string; label: string; value: string }[];
   /** Short accessible summary of the whole card. */
   summary: string;
+  /**
+   * The age group the overall is relative to ("U10"), for tiered cards of a team with an
+   * age group. null for open / adult groups and untiered layouts.
+   */
+  ratedAgainst: string | null;
+  /**
+   * True when the academy hides numbers for this athlete's age (`hideCardNumbers`): every
+   * number on the view model has been removed, not just hidden by the renderer.
+   */
+  numbersHidden: boolean;
+  /** A coach-awarded special card this card is dressed as, if any (`withSpecial`). */
+  special: SpecialCardBadge | null;
 }
 
 export interface RatingCardView extends CardBase {
@@ -174,6 +193,8 @@ export interface PlayerCardInput {
   athlete: { firstName: string; lastName?: string | null };
   group?: string | null;
   season?: string | null;
+  /** The team's age group ("U10", "Open"); a junior's overall is relative to it. */
+  ageGroup?: string | null;
   externals?: CardExternals;
 }
 
@@ -263,6 +284,12 @@ function metaOf(
   });
 }
 
+/** "U10" → "U10"; "Open", "Senior", "" → null (not a junior age group). */
+function juniorGroup(ageGroup: string | null | undefined): string | null {
+  const g = ageGroup?.trim() ?? "";
+  return /^U\d{1,2}$/i.test(g) ? g.toUpperCase() : null;
+}
+
 function nameOf(athlete: PlayerCardInput["athlete"]): string {
   return [athlete.firstName, athlete.lastName].filter(Boolean).join(" ");
 }
@@ -286,6 +313,9 @@ export function buildPlayerCard(input: PlayerCardInput): PlayerCardView {
     group: input.group ?? null,
     season: input.season ?? null,
     meta: metaOf(cfg, defs, values),
+    ratedAgainst: cfg.tiers.basis === "overall" ? juniorGroup(input.ageGroup) : null,
+    numbersHidden: false,
+    special: null,
   };
   const withTier = (value: number | null) => {
     const tier = tierFor(cfg.tiers, value);
@@ -432,6 +462,88 @@ export function buildPlayerCard(input: PlayerCardInput): PlayerCardView {
   }
 }
 
+// --- junior numbers, special cards -------------------------------------------------------
+
+function tierOnlySummary(card: PlayerCardView): string {
+  return `${card.athleteName}, ${card.sportName} card${card.tierLabel ? `, ${card.tierLabel} tier` : ""}${card.special ? `, ${card.special.label}` : ""}`;
+}
+
+/**
+ * The card with every number removed — overall, stats, times, ladder rank, level, stat line —
+ * leaving the tier colour, belt, position/meta chips and badges. Used under the academy's
+ * `hideNumbersUnderAge`. The numbers are dropped from the view model itself, so no renderer
+ * (or shared image) can show them by mistake.
+ */
+export function hideCardNumbers<C extends PlayerCardView>(card: C): C {
+  const base = { ...card, numbersHidden: true };
+  let out: PlayerCardView;
+  switch (card.layout) {
+    case "rating":
+      out = { ...(base as RatingCardView), overall: null, stats: [], overallDelta: null };
+      break;
+    case "lane":
+      out = { ...(base as LaneCardView), events: [], headline: null };
+      break;
+    case "ladder":
+      out = { ...(base as LadderCardView), overall: null, stats: [], ladder: null, recent: [] };
+      break;
+    case "statLine":
+      out = { ...(base as StatLineCardView), overall: null, skills: [], line: [] };
+      break;
+    case "belt":
+      out = { ...(base as BeltCardView), techniques: [] };
+      break;
+    case "level":
+      out = { ...(base as LevelCardView), level: null, apparatus: [] };
+      break;
+    case "pbBoard":
+      out = { ...(base as PbBoardCardView), events: [], best: null };
+      break;
+  }
+  return { ...out, summary: tierOnlySummary(out) } as C;
+}
+
+/** The academy setting applied for this athlete's age. */
+export function applyCardSettings<C extends PlayerCardView>(
+  card: C,
+  settings: CardSettings,
+  age: number,
+): C {
+  return cardNumbersHidden(settings, age) ? hideCardNumbers(card) : card;
+}
+
+/** The card dressed as a special card (Player of the Match, …). The tier is unchanged. */
+export function withSpecial<C extends PlayerCardView>(card: C, special: SpecialCardBadge): C {
+  const tag = `${special.label}${special.title ? `, ${special.title}` : ""}`;
+  return { ...card, special, summary: `${card.summary}, ${tag}` };
+}
+
+// --- portrait ----------------------------------------------------------------------------
+
+/**
+ * What sits in the card's portrait slot:
+ * - `cutout`: the subject lifted from the photo on device (transparent PNG), over the tier;
+ * - `photo`: the original photo, which the renderer fades into the tier with a gradient mask
+ *   (no on-device segmentation available — Android today);
+ * - `silhouette`: no photo, or no photo consent. Consent is checked here so a stored photo
+ *   can never reach the card face once consent is withdrawn.
+ */
+export type CardPortrait =
+  | { kind: "cutout"; uri: string }
+  | { kind: "photo"; uri: string }
+  | { kind: "silhouette"; reason: "no_photo" | "no_consent" };
+
+export function cardPortrait(input: {
+  photoConsent: boolean;
+  photoUri: string | null;
+  cutoutUri: string | null;
+}): CardPortrait {
+  if (!input.photoConsent) return { kind: "silhouette", reason: "no_consent" };
+  if (input.cutoutUri) return { kind: "cutout", uri: input.cutoutUri };
+  if (input.photoUri) return { kind: "photo", uri: input.photoUri };
+  return { kind: "silhouette", reason: "no_photo" };
+}
+
 // --- evolution ---------------------------------------------------------------------------
 
 export interface CardEvolution {
@@ -517,14 +629,22 @@ export function cardHistory(
 export interface ShareCheckInput {
   age: number;
   /**
-   * The guardian's consent to share the child's image (the effective `photo` consent).
-   * Ignored for adults.
+   * The effective `photo` consent. For a minor it gates any sharing; for an adult it gates
+   * only the picture (`image`).
    */
   guardianConsent: boolean;
 }
 
 export type ShareDecision =
-  | { allowed: true; minor: boolean }
+  | {
+      allowed: true;
+      minor: boolean;
+      /**
+       * The card may leave as a picture (view-shot) — only with photo consent, adults too:
+       * the picture can carry the athlete's photo. Without it an adult shares the caption only.
+       */
+      image: boolean;
+    }
   | { allowed: false; minor: true; reason: string };
 
 /**
@@ -533,14 +653,14 @@ export type ShareDecision =
  */
 export function cardShareDecision(input: ShareCheckInput): ShareDecision {
   const minor = input.age < ADULT_AGE;
-  if (!minor) return { allowed: true, minor: false };
+  if (!minor) return { allowed: true, minor: false, image: input.guardianConsent };
   if (!input.guardianConsent)
     return {
       allowed: false,
       minor: true,
       reason: "A guardian needs to give photo consent before this card can be shared.",
     };
-  return { allowed: true, minor: true };
+  return { allowed: true, minor: true, image: true };
 }
 
 /**

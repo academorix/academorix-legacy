@@ -12,6 +12,8 @@ export default function AthleteTabs() {
   return (
     <NativeTabs
       minimizeBehavior="never"
+      // iPadOS 18+: tab bar that adapts into a sidebar (no effect on iPhone or Android).
+      sidebarAdaptable
       tintColor={tint}
       iconColor={{ default: idle, selected: tint }}
     >

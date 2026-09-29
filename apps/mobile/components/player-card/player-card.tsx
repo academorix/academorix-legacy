@@ -1,5 +1,11 @@
 import { tierFrame, beltSwatch, type TierFrameColors } from "@academorix/brand/card-frames";
-import type { CardStat, PlayerCardView } from "@academorix/domain";
+import {
+  tierHasSheen,
+  type CardPortrait as Portrait,
+  type CardStat,
+  type PlayerCardView,
+  type SpecialCardBadge,
+} from "@academorix/domain";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 import Svg, { Polygon } from "react-native-svg";
@@ -7,8 +13,13 @@ import { useUniwind } from "uniwind";
 
 import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SportSurface } from "@/components/brand/sport-surface";
+import { Icon } from "@/components/ui/icon";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { pictogramOf } from "@/lib/sport-theme";
+
+import { CardPortrait } from "./card-portrait";
+import { EliteSheen } from "./elite-sheen";
+import { SPECIAL_DESIGNS } from "./special-designs";
 
 /**
  * The sport-dynamic player card. One component for every sport: the layout, stats and tier
@@ -16,21 +27,38 @@ import { pictogramOf } from "@/lib/sport-theme";
  * `card.layout`, never on a sport's name. The tier sets the frame (brand palette only); the
  * sport sets the surface pattern and pictogram. Numbers are tabular; the tier is always
  * written out, so colour is never the only signal.
+ *
+ * - Elite (`diamond`) carries an animated sheen (Skia; still under reduced motion).
+ * - A special card (`card.special`) swaps the frame for that kind's design and adds a ribbon.
+ * - `card.numbersHidden` (the academy's junior setting): the headline becomes the tier
+ *   emblem and the stat block is gone — the view model has no numbers left to show.
+ * - `portrait` (already consent-checked by the server): cut-out, masked photo or silhouette.
  */
 export function PlayerCard({
   card,
   compact = false,
   footer,
+  portrait,
+  badges,
+  size = "regular",
 }: {
   card: PlayerCardView;
   /** History thumbnails: headline only. */
   compact?: boolean;
   footer?: ReactNode;
+  /** Omit for no portrait slot (history thumbnails, the console preview). */
+  portrait?: Portrait;
+  /** Special cards the athlete holds, as badges under the name. */
+  badges?: readonly SpecialCardBadge[];
+  /** `large` on wide screens (tablets). */
+  size?: "regular" | "large";
 }) {
   const { theme } = useUniwind();
   const frame = tierFrame(card.tier);
-  const c = theme === "dark" ? frame.dark : frame.light;
+  const design = card.special ? SPECIAL_DESIGNS[card.special.kind] : null;
+  const c = design ? design.colors : theme === "dark" ? frame.dark : frame.light;
   const pictogram: PictoName = pictogramOf(card.pictogram);
+  const large = size === "large" && !compact;
 
   return (
     <View
@@ -41,12 +69,22 @@ export function PlayerCard({
       style={{
         backgroundColor: c.ground,
         borderColor: c.edge,
-        borderWidth: frame.edgeWidth,
+        borderWidth: design ? design.edgeWidth : frame.edgeWidth,
+        borderStyle: design?.edgeStyle ?? "solid",
         borderCurve: "continuous",
       }}
     >
       <SportSurface pattern={card.pattern} color={c.pattern} opacity={0.9} />
-      <View className={compact ? "gap-2 p-3" : "gap-4 p-5"}>
+      {tierHasSheen(card.tier) && !compact ? <EliteSheen /> : null}
+      {design?.innerRule ? (
+        <View
+          pointerEvents="none"
+          className="absolute inset-1.5 rounded-sm"
+          style={{ borderWidth: 1, borderColor: c.edge, opacity: 0.6 }}
+        />
+      ) : null}
+      <View className={compact ? "gap-2 p-3" : large ? "gap-5 p-7" : "gap-4 p-5"}>
+        {card.special ? <SpecialRibbon special={card.special} c={c} compact={compact} /> : null}
         <View className="flex-row items-center gap-2">
           <Pictogram name={pictogram} size={compact ? 16 : 20} rawColor={c.ink} />
           <Text
@@ -65,28 +103,133 @@ export function PlayerCard({
           ) : null}
         </View>
 
-        <Body card={card} c={c} compact={compact} />
+        <View className="flex-row items-end gap-3">
+          <View className="flex-1 gap-1">
+            <Hero card={card} c={c} compact={compact} large={large} />
+            {card.ratedAgainst && !card.numbersHidden && !compact ? (
+              <Small c={c}>Rated against {card.ratedAgainst}</Small>
+            ) : null}
+          </View>
+          {portrait && !compact ? <CardPortrait portrait={portrait} c={c} large={large} /> : null}
+        </View>
 
-        <View>
-          <Text
-            numberOfLines={1}
-            className={`font-heading-semibold ${compact ? "text-sm" : "text-xl"}`}
-            style={{ color: c.ink }}
-          >
-            {card.athleteName}
-          </Text>
-          {card.group && !compact ? (
+        {compact || card.numbersHidden ? null : <Details card={card} c={c} />}
+
+        <View className="gap-2">
+          <View>
             <Text
               numberOfLines={1}
-              className="font-body text-sm"
-              style={{ color: c.ink, opacity: 0.7 }}
+              className={`font-heading-semibold ${compact ? "text-sm" : large ? "text-2xl" : "text-xl"}`}
+              style={{ color: c.ink }}
             >
-              {card.group}
+              {card.athleteName}
             </Text>
-          ) : null}
+            {card.group && !compact ? (
+              <Text
+                numberOfLines={1}
+                className="font-body text-sm"
+                style={{ color: c.ink, opacity: 0.7 }}
+              >
+                {card.group}
+              </Text>
+            ) : null}
+          </View>
+          {badges?.length && !compact ? <Badges badges={badges} c={c} /> : null}
         </View>
         {footer}
       </View>
+    </View>
+  );
+}
+
+/** The special card's ribbon: emblem, kind and what it was for ("vs Al Riffa"). */
+function SpecialRibbon({
+  special,
+  c,
+  compact,
+}: {
+  special: SpecialCardBadge;
+  c: TierFrameColors;
+  compact: boolean;
+}) {
+  const design = SPECIAL_DESIGNS[special.kind];
+  return (
+    <View
+      className="-mx-1 flex-row items-center gap-2 rounded-sm px-2.5 py-1.5"
+      style={{ backgroundColor: c.edge }}
+    >
+      <Icon as={design.icon} size={compact ? 12 : 16} rawColor={c.ground} />
+      <Text
+        numberOfLines={1}
+        className={`flex-1 font-body-bold uppercase tracking-wider ${compact ? "text-[10px]" : "text-xs"}`}
+        style={{ color: c.ground }}
+      >
+        {special.label}
+        {special.title && !compact ? ` · ${special.title}` : ""}
+      </Text>
+    </View>
+  );
+}
+
+/** Special cards held, as small outlined badges (kind only — they're the card's "badges"). */
+function Badges({ badges, c }: { badges: readonly SpecialCardBadge[]; c: TierFrameColors }) {
+  return (
+    <View className="flex-row flex-wrap gap-1.5">
+      {badges.map((b) => (
+        <View
+          key={b.kind}
+          accessible
+          accessibilityLabel={`Badge: ${b.label}${b.title ? `, ${b.title}` : ""}`}
+          className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
+          style={{ borderWidth: 1, borderColor: c.edge }}
+        >
+          <Icon as={SPECIAL_DESIGNS[b.kind].icon} size={11} rawColor={c.ink} />
+          <Text className="font-body-semibold text-[11px]" style={{ color: c.ink }}>
+            {b.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Numbers hidden: the tier is the headline (or the sport, for untiered cards). */
+function TierEmblem({
+  card,
+  c,
+  compact,
+  large,
+}: {
+  card: PlayerCardView;
+  c: TierFrameColors;
+  compact: boolean;
+  large: boolean;
+}) {
+  const position = "position" in card ? card.position : null;
+  return (
+    <View className="gap-1">
+      {card.tierLabel ? (
+        <Text
+          className={`font-display uppercase ${compact ? "text-3xl" : large ? "text-6xl" : "text-5xl"}`}
+          style={{ color: c.ink, includeFontPadding: false }}
+        >
+          {card.tierLabel}
+        </Text>
+      ) : (
+        <Pictogram name={pictogramOf(card.pictogram)} size={compact ? 24 : 32} rawColor={c.ink} />
+      )}
+      {position ? (
+        <Small c={c} strong>
+          {position}
+        </Small>
+      ) : null}
+      {card.meta
+        .filter((m) => m.value !== position)
+        .map((m) => (
+          <Small key={m.key} c={c}>
+            {m.label}: {m.value}
+          </Small>
+        ))}
     </View>
   );
 }
@@ -124,14 +267,16 @@ function Big({
   children,
   c,
   compact,
+  large = false,
 }: {
   children: ReactNode;
   c: TierFrameColors;
   compact: boolean;
+  large?: boolean;
 }) {
   return (
     <Text
-      className={`font-display ${compact ? "text-4xl" : "text-7xl"}`}
+      className={`font-display ${compact ? "text-4xl" : large ? "text-8xl" : "text-7xl"}`}
       style={[TABULAR, { color: c.ink, includeFontPadding: false }]}
     >
       {children}
@@ -233,298 +378,295 @@ function StatBars({
   );
 }
 
-function Body({
+/** The headline: what a thumbnail keeps. */
+function Hero({
   card,
   c,
   compact,
+  large,
 }: {
   card: PlayerCardView;
   c: TierFrameColors;
   compact: boolean;
+  large: boolean;
 }) {
+  if (card.numbersHidden && card.layout !== "belt")
+    return <TierEmblem card={card} c={c} compact={compact} large={large} />;
   switch (card.layout) {
     case "rating":
       return (
-        <View className="flex-row items-center gap-4">
-          <View className="items-center">
-            <Big c={c} compact={compact}>
-              {card.overall ?? DASH}
-            </Big>
-            {card.position ? (
-              <Small c={c} strong>
-                {card.position}
-              </Small>
-            ) : null}
-          </View>
-          {compact ? null : (
-            <View className="flex-1">
-              <StatGrid stats={card.stats} c={c} columns={2} />
-            </View>
-          )}
+        <View className="items-start">
+          <Big c={c} compact={compact} large={large}>
+            {card.overall ?? DASH}
+          </Big>
+          {card.position ? (
+            <Small c={c} strong>
+              {card.position}
+            </Small>
+          ) : null}
         </View>
       );
     case "ladder":
       return (
-        <View className="gap-3">
-          <View className="flex-row items-end gap-4">
-            <Big c={c} compact={compact}>
-              {card.overall ?? DASH}
-            </Big>
-            <View className="gap-0.5 pb-2">
-              {card.ladder ? (
-                <Small c={c} strong>
-                  Ladder #{card.ladder.rank} of {card.ladder.of}
-                </Small>
-              ) : null}
-              {card.plays ? <Small c={c}>{card.plays}</Small> : null}
-            </View>
+        <View>
+          <Big c={c} compact={compact} large={large}>
+            {card.overall ?? DASH}
+          </Big>
+          <View className="gap-0.5">
+            {card.ladder ? (
+              <Small c={c} strong>
+                Ladder #{card.ladder.rank} of {card.ladder.of}
+              </Small>
+            ) : null}
+            {card.plays ? <Small c={c}>{card.plays}</Small> : null}
           </View>
-          {compact ? null : (
-            <>
-              <StatBars stats={card.stats} c={c} />
-              {card.recent.length ? (
-                <View
-                  className="flex-row gap-1.5"
-                  accessible
-                  accessibilityLabel={`Recent results: ${card.recent.map((r) => (r === "W" ? "won" : "lost")).join(", ")}`}
-                >
-                  {card.recent.map((r, i) => (
-                    <View
-                      key={i}
-                      className="size-6 items-center justify-center rounded-sm"
-                      style={{
-                        borderWidth: 1,
-                        borderColor: c.edge,
-                        backgroundColor: r === "W" ? c.edge : "transparent",
-                      }}
-                    >
-                      <Text
-                        className="font-body-bold text-xs"
-                        style={{ color: r === "W" ? c.ground : c.ink }}
-                      >
-                        {r}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-            </>
-          )}
         </View>
       );
     case "statLine":
       return (
-        <View className="gap-3">
-          <View className="flex-row items-center gap-4">
-            <Big c={c} compact={compact}>
-              {card.overall ?? DASH}
-            </Big>
-            {card.position ? (
-              <Small c={c} strong>
-                {card.position}
-              </Small>
-            ) : null}
-          </View>
-          {compact ? null : (
-            <>
-              <View
-                className="flex-row justify-between rounded-sm px-1 py-2"
-                style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.edge }}
-              >
-                {card.line.map((l) => (
-                  <View
-                    key={l.key}
-                    accessible
-                    accessibilityLabel={`${l.label}: ${l.display}`}
-                    className="items-center"
-                  >
-                    <Text className="font-display text-2xl" style={[TABULAR, { color: c.ink }]}>
-                      {l.display}
-                    </Text>
-                    <Small c={c}>{l.abbr}</Small>
-                  </View>
-                ))}
-              </View>
-              <StatGrid stats={card.skills} c={c} />
-            </>
-          )}
+        <View className="items-start">
+          <Big c={c} compact={compact} large={large}>
+            {card.overall ?? DASH}
+          </Big>
+          {card.position ? (
+            <Small c={c} strong>
+              {card.position}
+            </Small>
+          ) : null}
         </View>
       );
     case "lane":
-      return (
-        <View className="gap-3">
-          {card.headline ? (
-            <View>
-              <Big c={c} compact={compact}>
-                {card.headline.display}
-              </Big>
-              <Small c={c} strong>
-                {card.headline.label}
-                {card.headline.deltaDisplay ? `  ${card.headline.deltaDisplay}s` : ""}
-              </Small>
-            </View>
-          ) : (
-            <Small c={c}>No times recorded yet</Small>
-          )}
-          {compact ? null : (
-            <View>
-              {card.events.map((e, i) => (
-                <View
-                  key={e.key}
-                  accessible
-                  accessibilityLabel={`${e.label}: ${e.value === null ? "no time" : e.display}${e.isNewPb ? ", new personal best" : ""}${e.deltaDisplay ? `, ${e.deltaDisplay} seconds` : ""}`}
-                  className="flex-row items-center gap-3 py-2"
-                  style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
-                >
-                  <View className="w-12">
-                    <Small c={c} strong>
-                      {e.distance}m
-                    </Small>
-                  </View>
-                  <View className="flex-1">
-                    <Small c={c}>{e.stroke}</Small>
-                  </View>
-                  {e.isNewPb ? (
-                    <View
-                      className="rounded-sm px-1.5 py-0.5"
-                      style={{ borderWidth: 1, borderColor: c.edge }}
-                    >
-                      <Text
-                        className="font-body-bold text-[10px] uppercase"
-                        style={{ color: c.ink }}
-                      >
-                        PB
-                      </Text>
-                    </View>
-                  ) : null}
-                  {e.deltaDisplay ? <Small c={c}>{e.deltaDisplay}</Small> : null}
-                  <Text
-                    className="min-w-16 text-right font-display text-xl"
-                    style={[TABULAR, { color: c.ink }]}
-                  >
-                    {e.display}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
+      return card.headline ? (
+        <View>
+          <Big c={c} compact={compact} large={large}>
+            {card.headline.display}
+          </Big>
+          <Small c={c} strong>
+            {card.headline.label}
+            {card.headline.deltaDisplay ? `  ${card.headline.deltaDisplay}s` : ""}
+          </Small>
         </View>
+      ) : (
+        <Small c={c}>No times recorded yet</Small>
       );
     case "belt": {
       const p = card.progress;
       const swatch = beltSwatch(p.belt);
       return (
-        <View className="gap-3">
-          <View className="flex-row items-center gap-3">
-            <View
-              className="h-8 flex-1 flex-row items-center justify-end gap-1 overflow-hidden rounded-sm pr-3"
-              style={{
-                backgroundColor: swatch ?? "transparent",
-                borderWidth: 1,
-                borderColor: c.edge,
-                borderStyle: swatch ? "solid" : "dashed",
-              }}
-            >
-              {Array.from({ length: p.maxStripes }, (_, i) => (
-                <View
-                  key={i}
-                  className="h-full w-1.5"
-                  style={{
-                    backgroundColor: i < p.stripes ? c.ink : "transparent",
-                    opacity: i < p.stripes ? 0.85 : 0,
-                  }}
-                />
-              ))}
-            </View>
-            <View className="min-w-20 items-end">
-              <Text className="font-heading-semibold text-lg" style={{ color: c.ink }}>
-                {p.belt ?? DASH}
-              </Text>
+        <View className="flex-row items-center gap-3">
+          <View
+            className="h-8 flex-1 flex-row items-center justify-end gap-1 overflow-hidden rounded-sm pr-3"
+            style={{
+              backgroundColor: swatch ?? "transparent",
+              borderWidth: 1,
+              borderColor: c.edge,
+              borderStyle: swatch ? "solid" : "dashed",
+            }}
+          >
+            {Array.from({ length: p.maxStripes }, (_, i) => (
+              <View
+                key={i}
+                className="h-full w-1.5"
+                style={{
+                  backgroundColor: i < p.stripes ? c.ink : "transparent",
+                  opacity: i < p.stripes ? 0.85 : 0,
+                }}
+              />
+            ))}
+          </View>
+          <View className="min-w-20 items-end">
+            <Text className="font-heading-semibold text-lg" style={{ color: c.ink }}>
+              {p.belt ?? DASH}
+            </Text>
+            {card.numbersHidden ? null : (
               <Small c={c}>
                 {p.stripes}/{p.maxStripes} stripes
               </Small>
-            </View>
+            )}
           </View>
-          {compact ? null : (
-            <>
-              <View className="flex-row gap-1" importantForAccessibility="no-hide-descendants">
-                {Array.from({ length: p.of }, (_, i) => (
-                  <View
-                    key={i}
-                    className="h-1.5 flex-1 rounded-full"
-                    style={{ backgroundColor: c.edge, opacity: i <= p.index ? 1 : 0.2 }}
-                  />
-                ))}
-              </View>
-              <Small c={c} strong>
-                {p.isTop
-                  ? "Top belt"
-                  : p.readyToGrade
-                    ? `Ready to grade for ${p.next}${card.nextGrading ? ` · ${card.nextGrading}` : ""}`
-                    : `Next: ${p.next ?? DASH}${card.nextGrading ? ` · grading ${card.nextGrading}` : ""}`}
-              </Small>
-              <StatGrid stats={card.techniques} c={c} />
-            </>
-          )}
         </View>
       );
     }
     case "level":
       return (
-        <View className="gap-3">
-          <View className="flex-row items-end gap-2">
-            <Big c={c} compact={compact}>
-              {card.level ?? DASH}
-            </Big>
-            <View className="pb-2">
-              <Small c={c} strong>
-                Level · of {card.of}
-              </Small>
-            </View>
+        <View className="flex-row items-end gap-2">
+          <Big c={c} compact={compact} large={large}>
+            {card.level ?? DASH}
+          </Big>
+          <View className="pb-2">
+            <Small c={c} strong>
+              Level · of {card.of}
+            </Small>
           </View>
-          {compact ? null : <StatBars stats={card.apparatus} c={c} />}
         </View>
       );
     case "pbBoard":
+      return card.best ? (
+        <View>
+          <Big c={c} compact={compact} large={large}>
+            {card.best.display}
+          </Big>
+          <Small c={c} strong>
+            {card.best.label}
+          </Small>
+        </View>
+      ) : (
+        <Small c={c}>No personal bests yet</Small>
+      );
+  }
+}
+
+/** Everything under the headline on a full card. */
+function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
+  switch (card.layout) {
+    case "rating":
+      return <StatGrid stats={card.stats} c={c} />;
+    case "ladder":
       return (
         <View className="gap-3">
-          {card.best ? (
-            <View>
-              <Big c={c} compact={compact}>
-                {card.best.display}
-              </Big>
-              <Small c={c} strong>
-                {card.best.label}
-              </Small>
-            </View>
-          ) : (
-            <Small c={c}>No personal bests yet</Small>
-          )}
-          {compact ? null : (
-            <View>
-              {card.events.map((e, i) => (
+          <StatBars stats={card.stats} c={c} />
+          {card.recent.length ? (
+            <View
+              className="flex-row gap-1.5"
+              accessible
+              accessibilityLabel={`Recent results: ${card.recent.map((r) => (r === "W" ? "won" : "lost")).join(", ")}`}
+            >
+              {card.recent.map((r, i) => (
                 <View
-                  key={e.key}
-                  accessible
-                  accessibilityLabel={`${e.label}: ${e.display}${e.improved ? ", improved" : ""}`}
-                  className="flex-row items-center justify-between py-2"
-                  style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
+                  key={i}
+                  className="size-6 items-center justify-center rounded-sm"
+                  style={{
+                    borderWidth: 1,
+                    borderColor: c.edge,
+                    backgroundColor: r === "W" ? c.edge : "transparent",
+                  }}
                 >
-                  <Small c={c}>{e.label}</Small>
-                  <View className="flex-row items-center gap-2">
-                    {e.improved ? (
-                      <Small c={c} strong>
-                        ▲
-                      </Small>
-                    ) : null}
-                    <Text className="font-display text-xl" style={[TABULAR, { color: c.ink }]}>
-                      {e.display}
-                    </Text>
-                  </View>
+                  <Text
+                    className="font-body-bold text-xs"
+                    style={{ color: r === "W" ? c.ground : c.ink }}
+                  >
+                    {r}
+                  </Text>
                 </View>
               ))}
             </View>
-          )}
+          ) : null}
+        </View>
+      );
+    case "statLine":
+      return (
+        <View className="gap-3">
+          <View
+            className="flex-row justify-between rounded-sm px-1 py-2"
+            style={{ borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.edge }}
+          >
+            {card.line.map((l) => (
+              <View
+                key={l.key}
+                accessible
+                accessibilityLabel={`${l.label}: ${l.display}`}
+                className="items-center"
+              >
+                <Text className="font-display text-2xl" style={[TABULAR, { color: c.ink }]}>
+                  {l.display}
+                </Text>
+                <Small c={c}>{l.abbr}</Small>
+              </View>
+            ))}
+          </View>
+          <StatGrid stats={card.skills} c={c} />
+        </View>
+      );
+    case "lane":
+      return (
+        <View>
+          {card.events.map((e, i) => (
+            <View
+              key={e.key}
+              accessible
+              accessibilityLabel={`${e.label}: ${e.value === null ? "no time" : e.display}${e.isNewPb ? ", new personal best" : ""}${e.deltaDisplay ? `, ${e.deltaDisplay} seconds` : ""}`}
+              className="flex-row items-center gap-3 py-2"
+              style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
+            >
+              <View className="w-12">
+                <Small c={c} strong>
+                  {e.distance}m
+                </Small>
+              </View>
+              <View className="flex-1">
+                <Small c={c}>{e.stroke}</Small>
+              </View>
+              {e.isNewPb ? (
+                <View
+                  className="rounded-sm px-1.5 py-0.5"
+                  style={{ borderWidth: 1, borderColor: c.edge }}
+                >
+                  <Text className="font-body-bold text-[10px] uppercase" style={{ color: c.ink }}>
+                    PB
+                  </Text>
+                </View>
+              ) : null}
+              {e.deltaDisplay ? <Small c={c}>{e.deltaDisplay}</Small> : null}
+              <Text
+                className="min-w-16 text-right font-display text-xl"
+                style={[TABULAR, { color: c.ink }]}
+              >
+                {e.display}
+              </Text>
+            </View>
+          ))}
+        </View>
+      );
+    case "belt": {
+      const p = card.progress;
+      return (
+        <View className="gap-3">
+          <View className="flex-row gap-1" importantForAccessibility="no-hide-descendants">
+            {Array.from({ length: p.of }, (_, i) => (
+              <View
+                key={i}
+                className="h-1.5 flex-1 rounded-full"
+                style={{ backgroundColor: c.edge, opacity: i <= p.index ? 1 : 0.2 }}
+              />
+            ))}
+          </View>
+          <Small c={c} strong>
+            {p.isTop
+              ? "Top belt"
+              : p.readyToGrade
+                ? `Ready to grade for ${p.next}${card.nextGrading ? ` · ${card.nextGrading}` : ""}`
+                : `Next: ${p.next ?? DASH}${card.nextGrading ? ` · grading ${card.nextGrading}` : ""}`}
+          </Small>
+          <StatGrid stats={card.techniques} c={c} />
+        </View>
+      );
+    }
+    case "level":
+      return <StatBars stats={card.apparatus} c={c} />;
+    case "pbBoard":
+      return (
+        <View>
+          {card.events.map((e, i) => (
+            <View
+              key={e.key}
+              accessible
+              accessibilityLabel={`${e.label}: ${e.display}${e.improved ? ", improved" : ""}`}
+              className="flex-row items-center justify-between py-2"
+              style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
+            >
+              <Small c={c}>{e.label}</Small>
+              <View className="flex-row items-center gap-2">
+                {e.improved ? (
+                  <Small c={c} strong>
+                    ▲
+                  </Small>
+                ) : null}
+                <Text className="font-display text-xl" style={[TABULAR, { color: c.ink }]}>
+                  {e.display}
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
       );
   }

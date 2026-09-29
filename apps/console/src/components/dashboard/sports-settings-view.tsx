@@ -1,10 +1,17 @@
 import type { AdminSportRow } from "@academorix/api";
-import { TERMINOLOGY_KEYS, type Terminology } from "@academorix/domain";
+import { usePlayerCardSettings, useSavePlayerCardSettings } from "@academorix/api/react";
+import {
+  HIDE_NUMBERS_AGE_MAX,
+  HIDE_NUMBERS_AGE_MIN,
+  TERMINOLOGY_KEYS,
+  type Terminology,
+} from "@academorix/domain";
 import { CircleInfo, Pencil } from "@gravity-ui/icons";
-import { Button, Card, Skeleton, Switch } from "@heroui/react";
+import { Button, Card, Skeleton, Switch, toast } from "@heroui/react";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
+import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
 import { useSportList } from "./refine";
 import { EnabledChip, ViewOnlyNote } from "./structure-kit";
@@ -12,7 +19,8 @@ import { ErrorNote, PageHeader, Panel } from "./ui";
 
 /*
  * Tenant sport overlay: switch sports on/off (inline — a toggle), relabel their words
- * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx).
+ * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx). Plus the academy's
+ * player-card setting: hide numbers on juniors' cards (`cardSettings.hideNumbersUnderAge`).
  */
 
 export const TERM_LABEL: Record<keyof Terminology, string> = {
@@ -62,6 +70,8 @@ export function SportsSettingsView() {
         the same for every academy. Here you choose which sports you run and relabel their words;
         relabelling never changes behaviour.
       </p>
+
+      <PlayerCardPanel />
 
       {q.isError ? (
         <Panel title="Sports">
@@ -208,5 +218,90 @@ function SportCard({
         </dl>
       </div>
     </Card>
+  );
+}
+
+const AGE_OPTIONS = Array.from(
+  { length: HIDE_NUMBERS_AGE_MAX - HIDE_NUMBERS_AGE_MIN + 1 },
+  (_, i) => {
+    const age = HIDE_NUMBERS_AGE_MIN + i;
+    return { id: String(age), label: `Under ${age}` };
+  },
+);
+
+/**
+ * Player card → hide numbers for juniors. Under the chosen age the card shows only its tier
+ * colour and badges — no overall, stats or times — in the coach, family and athlete apps.
+ * The server applies it per athlete (`playerCardExtras.numbersHidden`); nothing here is
+ * recomputed by the apps.
+ */
+function PlayerCardPanel() {
+  const q = usePlayerCardSettings();
+  const save = useSavePlayerCardSettings();
+  const limit = q.data?.settings.hideNumbersUnderAge ?? null;
+  const canManage = q.data?.canManage ?? false;
+  const disabled = !canManage || save.isPending;
+
+  const commit = (next: number | null) =>
+    save.mutate(
+      { hideNumbersUnderAge: next },
+      {
+        onSuccess: () =>
+          toast.success(
+            next === null
+              ? "Player cards show numbers for everyone"
+              : `Numbers hidden on cards for players under ${next}`,
+          ),
+        onError: (e) => toast.danger(e instanceof Error ? e.message : "Couldn't save"),
+      },
+    );
+
+  return (
+    <Panel
+      action={q.data && !canManage ? <ViewOnlyNote /> : null}
+      description="How the FIFA-style player card appears in the coach, family and athlete apps"
+      title="Player card"
+    >
+      {q.isError ? (
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !q.data ? (
+        <Skeleton className="h-16 w-full rounded-sm" />
+      ) : (
+        <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
+          <div className="max-w-md space-y-1">
+            <Switch
+              isDisabled={disabled}
+              isSelected={limit !== null}
+              onChange={(on) => commit(on ? (limit ?? 10) : null)}
+            >
+              <Switch.Control>
+                <Switch.Thumb />
+              </Switch.Control>
+              <Switch.Content className="text-sm font-semibold">
+                Hide numbers for younger players
+              </Switch.Content>
+            </Switch>
+            <p className="type-small text-muted">
+              Their card shows only the tier colour and badges — no overall, stats or times. Ratings
+              are relative to each player&apos;s age group either way.
+            </p>
+          </div>
+          {limit !== null ? (
+            <EnumCombobox
+              className="w-48"
+              description="Players this age and older see numbers"
+              isDisabled={disabled}
+              label="Hide for players"
+              options={AGE_OPTIONS}
+              value={String(limit)}
+              onChange={(id) => {
+                const age = id ? Number(id) : NaN;
+                if (Number.isInteger(age) && age !== limit) commit(age);
+              }}
+            />
+          ) : null}
+        </div>
+      )}
+    </Panel>
   );
 }

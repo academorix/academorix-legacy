@@ -3,10 +3,17 @@ import { api } from "encore.dev/api";
 import log from "encore.dev/log";
 
 import { applyPayment, invoiceEvent } from "./billing";
-import { DisputeRow, InvoiceRow, PaymentIntentRow } from "./entities";
-import { systemActor, writeOp } from "./op";
+import { DisputeRow, InvoiceRow, PaymentIntentRow, PaymentMethodRow } from "./entities";
+import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
-import { verifyStripeSignature, webhookSecret } from "./stripe";
+import { connectRow, saveAccountState } from "./api-connect";
+import {
+  accountState,
+  connectWebhookSecret,
+  paymentProvider,
+  verifyStripeSignature,
+  webhookSecret,
+} from "./stripe";
 
 /*
  * Stripe webhook. PUBLIC by necessity (Stripe calls it; no session) — the body is UNTRUSTED
@@ -24,6 +31,14 @@ interface StripeObject {
   status?: string;
   reason?: string;
   payment_intent?: string | null;
+  /** SetupIntent: the saved card (`pm_…`) and the Customer it was attached to. */
+  payment_method?: string | null;
+  customer?: string | null;
+  /** Connect Account (`account.updated`): the flags we mirror. */
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  details_submitted?: boolean;
+  requirements?: { currently_due?: string[] } | null;
   metadata?: Record<string, string>;
   evidence_details?: { due_by?: number | null } | null;
   last_payment_error?: { code?: string | null; decline_code?: string | null } | null;
@@ -43,7 +58,7 @@ export type WebhookOutcome =
 
 async function tenantFor(obj: StripeObject): Promise<string | null> {
   const meta = obj.metadata?.tenant_id;
-  if (meta && /^ten_/.test(meta)) return meta;
+  if (meta?.startsWith("ten_")) return meta;
   const ref = obj.payment_intent ?? obj.id;
   const orm = await getOrm();
   const rows = await withGlobal(orm, (em) =>
@@ -217,6 +232,78 @@ async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "i
           });
           return "applied";
         }
+        case "setup_intent.succeeded": {
+          // The device's card sheet saved a card: store brand / last 4 / expiry + the pm_ ref.
+          const pmRef = obj.payment_method;
+          const userId = obj.metadata?.user_id;
+          if (!pmRef || !/^pm_[A-Za-z0-9_]{3,64}$/.test(pmRef) || !userId?.startsWith("usr_"))
+            return "ignored";
+          const existing = await em.find(PaymentMethodRow, {
+            userId: userId as never,
+            removedAt: null,
+          });
+          if (existing.some((m) => m.providerRef === pmRef)) return "ignored";
+          const card = await paymentProvider().retrievePaymentMethod(pmRef);
+          const m = em.create(PaymentMethodRow, {
+            id: newPublicId("paymentMethod"),
+            tenantId: tenant as never,
+            userId: userId as never,
+            provider: "stripe",
+            providerRef: pmRef,
+            brand: card.brand,
+            last4: card.last4,
+            expMonth: card.expMonth,
+            expYear: card.expYear,
+            isDefault: existing.length === 0,
+            autopay: false,
+            addedAt: tx.now,
+            removedAt: null,
+          });
+          await tx.audit({
+            action: "payment_method.added",
+            scopePath: await tenantRoot(tx),
+            target: {
+              type: "payment_method",
+              id: m.id,
+              label: `${card.brand} •••• ${card.last4 ?? ""}`.trim(),
+            },
+            changes: [
+              { field: "brand", after: card.brand, class: "public" },
+              { field: "last4", after: card.last4, class: "pii" },
+            ],
+            dedupeKey: `payment_method.added:${obj.id}`,
+          });
+          return "applied";
+        }
+        case "account.updated": {
+          // Connect: the academy's connected account changed (onboarding progress, capabilities).
+          if (obj.object !== "account" || !obj.id.startsWith("acct_")) return "ignored";
+          const row = await connectRow(em);
+          if (!row || row.account_ref !== obj.id) return "ignored";
+          const next = accountState(obj);
+          await saveAccountState(em, next);
+          await tx.audit({
+            action: "connect.account_updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "connect_account", id: obj.id, label: `acct_…${obj.id.slice(-4)}` },
+            changes: [
+              {
+                field: "chargesEnabled",
+                before: row.charges_enabled,
+                after: next.chargesEnabled,
+                class: "public",
+              },
+              {
+                field: "payoutsEnabled",
+                before: row.payouts_enabled,
+                after: next.payoutsEnabled,
+                class: "public",
+              },
+            ],
+            dedupeKey: `connect.account_updated:${event.id}`,
+          });
+          return "applied";
+        }
         case "charge.dispute.closed": {
           const d = await em.findOne(DisputeRow, { providerRef: obj.id });
           if (!d) return "ignored";
@@ -254,6 +341,38 @@ export const stripeWebhook = api.raw(
       result = await handleStripeWebhook(raw, Array.isArray(sig) ? sig[0] : sig, webhookSecret());
     } catch (e) {
       log.error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      result = { status: 503, error: "temporarily unavailable" };
+    }
+    resp.statusCode =
+      result.status === 503 && "error" in result && result.error === "temporarily unavailable"
+        ? 500
+        : result.status;
+    resp.setHeader("content-type", "application/json");
+    resp.end(JSON.stringify(result));
+  },
+);
+
+/**
+ * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
+ * (`account.updated`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
+ * handling as the platform endpoint.
+ */
+export const stripeConnectWebhook = api.raw(
+  { expose: true, auth: false, method: "POST", path: "/webhooks/stripe/connect" },
+  async (req, resp) => {
+    let result: WebhookOutcome;
+    try {
+      const raw = await readBody(req);
+      const sig = req.headers["stripe-signature"];
+      result = await handleStripeWebhook(
+        raw,
+        Array.isArray(sig) ? sig[0] : sig,
+        connectWebhookSecret(),
+      );
+    } catch (e) {
+      log.error("stripe connect webhook failed", {
+        error: e instanceof Error ? e.message : "unknown",
+      });
       result = { status: 503, error: "temporarily unavailable" };
     }
     resp.statusCode =

@@ -34,7 +34,7 @@ export async function loadSettings(em: EntityManager): Promise<Settings> {
   const rows = await em.execute<{ settings: Partial<Settings> }[]>(
     `SELECT settings FROM commerce_settings`,
   );
-  return { ...DEFAULT_SETTINGS, ...(rows[0]?.settings ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...rows[0]?.settings };
 }
 
 export async function saveSettings(em: EntityManager, s: Settings): Promise<void> {

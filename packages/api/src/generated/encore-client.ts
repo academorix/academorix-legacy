@@ -720,6 +720,57 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface AdminInvoiceRowWire {
+        athleteName: string
+        payerName: string
+        teamName: string | null
+        notes: string | null
+        voidReason: string | null
+        remindedAt: string | null
+        id: string
+        number: string
+        membershipId: string | null
+        athleteId: string | null
+        payerUserId: string
+        status: string
+        issuedOn: string
+        dueOn: string
+        lines: InvoiceLineWire[]
+        subtotal: Money
+        discount: Money
+        tax: Money
+        total: Money
+        /**
+         * Derived: total − payments posted to the ledger for this invoice.
+         */
+        amountDue: Money
+
+        paidOn: string | null
+        scopeId: string
+        orderId: string | null
+        issuerEntityId: string | null
+        rateBps: number
+    }
+
+    export interface AdminOrderRowOutWire {
+        scopeName: string
+        paidFromWallet: Money
+        paidByCard: Money
+        invoiceNumber: string | null
+        openReturns: number
+        pendingRefunds: number
+        id: string
+        number: string
+        status: string
+        kinds: string[]
+        summary: string
+        total: Money
+        refunded: Money
+        createdAt: string
+        payer: PayerRefWire
+        athleteNames: string[]
+    }
+
     export interface AdminOrdersRequest {
         status?: string
         kind?: string
@@ -734,6 +785,16 @@ export namespace commerce {
             id: string
             message: string
         }[]
+    }
+
+    /**
+     * A SetupIntent for the device's card sheet (Stripe test mode until Connect is approved).
+     */
+    export interface CardSetupWire {
+        provider: "stripe" | "fake"
+        setupIntentRef: string
+        clientSecret: string
+        customerRef: string
     }
 
     export interface CaseNoteWire {
@@ -804,6 +865,41 @@ export namespace commerce {
         }
     }
 
+    export interface ConnectPayoutWire {
+        id: string
+        amount: {
+            amountMinor: number
+            currency: string
+        }
+        status: string
+        arrivalDate: string
+        createdAt: string
+    }
+
+    export interface ConnectStatusWire {
+        connected: boolean
+        /**
+         * `acct_…` masked to its last 4.
+         */
+        accountRef: string | null
+
+        country: string | null
+        chargesEnabled: boolean
+        payoutsEnabled: boolean
+        detailsSubmitted: boolean
+        /**
+         * Stripe requirement keys still due (e.g. `external_account`); empty once onboarded.
+         */
+        currentlyDue: string[]
+
+        /**
+         * not_started → onboarding → restricted (submitted, not yet enabled) → active.
+         */
+        state: "not_started" | "onboarding" | "restricted" | "active"
+
+        updatedAt: string | null
+    }
+
     export interface CreateCaseRequest {
         payerUserId: string
         category: string
@@ -828,6 +924,14 @@ export namespace commerce {
         tax: Money
         total: Money
         issuerEntityId: string | null
+    }
+
+    export interface DeskChangeRequest {
+        kind: "pause" | "resume" | "cancel" | "change_plan"
+        reason?: string | null
+        atPeriodEnd?: boolean | null
+        planId?: string | null
+        idempotencyKey: string
     }
 
     export interface DiscountWire {
@@ -882,11 +986,45 @@ export namespace commerce {
 
     export interface DraftRequest {
         payerUserId: string
-        scopeId: string
+        /**
+         * Default: where the payer's membership (else latest invoice) bills; else the academy root.
+         */
+        scopeId?: string | null
+
         lines: DraftLine[]
         promoCode?: string | null
         applySiblingDiscount?: boolean
         note?: string | null
+    }
+
+    /**
+     * The commerce half of the family home (`GET /family` = people's half + this).
+     */
+    export interface FamilyBillingWire {
+        /**
+         * `youPay`: the caller is this membership's payer (else billing is read-only for them).
+         */
+        memberships: {
+            planId: string
+            cancelAtPeriodEnd: boolean
+            pausedAt: string | null
+            id: string
+            athleteId: string
+            payerUserId: string
+            planName: string
+            price: Money
+            cadence: string
+            status: string
+            currentPeriodStart: string
+            currentPeriodEnd: string
+            nextBillOn: string | null
+            siblingDiscountBps: number
+            plan: MembershipPlanWire
+            youPay: boolean
+        }[]
+
+        openInvoices: InvoiceWire[]
+        paymentMethods: SavedPaymentMethodWire[]
     }
 
     export interface FreezeRequest {
@@ -894,6 +1032,10 @@ export namespace commerce {
         from: string
         until: string
         reason: string
+    }
+
+    export interface Idem {
+        idempotencyKey: string
     }
 
     export interface InstalmentWire {
@@ -937,6 +1079,24 @@ export namespace commerce {
         rateBps: number
     }
 
+    export interface IssueInvoiceRequest {
+        athleteId: string
+        /**
+         * Who pays; default: the athlete's membership payer, else the payer named at registration.
+         */
+        payerUserId?: string | null
+
+        description: string
+        /**
+         * Before VAT (the branch's regime adds it), minor units.
+         */
+        amountMinor: number
+
+        dueOn: string
+        notes?: string | null
+        idempotencyKey: string
+    }
+
     export interface IssueRefundRequest {
         orderId?: string | null
         invoiceId?: string | null
@@ -977,6 +1137,71 @@ export namespace commerce {
         transactions: number
     }
 
+    /**
+     * How staff record an invoice paid outside the card rail — the pilot's pay-by-transfer / cash
+     * fallback (owner decision 2026-09-30). Posted as a `desk_payment` transaction.
+     */
+    export type ManualPaymentMethod = "transfer" | "cash"
+
+    export interface MembershipBoardRowWire {
+        membership: MembershipContractWire
+        plan: {
+            id: string
+            name: string
+            cadence: string
+            price: Money
+            teamId: string | null
+        }
+        athlete: {
+            id: string
+            name: string
+        }
+        teamName: string | null
+        branchName: string | null
+        payer: PayerRefWire
+        renewalOn: string | null
+        balance: Money | null
+        pendingPlan: {
+            id: string
+            name: string
+        } | null
+        can: {
+            pause: boolean
+            resume: boolean
+            cancel: boolean
+            changePlan: boolean
+        }
+    }
+
+    /**
+     * A membership, field-for-field with the contract's `Membership` (plus the price it bills).
+     */
+    export interface MembershipContractWire {
+        planId: string
+        cancelAtPeriodEnd: boolean
+        pausedAt: string | null
+        id: string
+        athleteId: string
+        payerUserId: string
+        planName: string
+        price: Money
+        cadence: string
+        status: string
+        currentPeriodStart: string
+        currentPeriodEnd: string
+        nextBillOn: string | null
+        siblingDiscountBps: number
+    }
+
+    export interface MembershipPlanWire {
+        id: string
+        name: string
+        cadence: string
+        price: Money
+        teamId: string | null
+        description: string
+    }
+
     export interface MembershipWire {
         id: string
         athleteId: string
@@ -989,6 +1214,20 @@ export namespace commerce {
         currentPeriodEnd: string
         nextBillOn: string | null
         siblingDiscountBps: number
+    }
+
+    export interface MembershipsBoardWire {
+        rows: MembershipBoardRowWire[]
+        plans: {
+            id: string
+            name: string
+            cadence: string
+            price: Money
+            teamId: string | null
+        }[]
+        can: {
+            manage: boolean
+        }
     }
 
     export interface MethodChange {
@@ -1004,6 +1243,25 @@ export namespace commerce {
         currency: string
     }
 
+    export interface OnboardingRequest {
+        /**
+         * Where Stripe sends the owner back after onboarding (our console).
+         */
+        returnUrl: string
+
+        /**
+         * Where Stripe sends them when the link expired (the console asks for a fresh one).
+         */
+        refreshUrl: string
+
+        /**
+         * ISO country of the academy's business; default: its invoicing entity's country, else AE.
+         */
+        country?: string | null
+
+        idempotencyKey: string
+    }
+
     export interface OpenCaseRequest {
         idempotencyKey: string
         category: string
@@ -1013,7 +1271,11 @@ export namespace commerce {
         athleteId?: string | null
     }
 
-    export interface OrderLineWire {
+    export interface OrderLineOutWire {
+        athleteName: string | null
+        total: Money
+        returnWindowEndsOn: string | null
+        returnBlocker: string | null
         id: string
         productId: string | null
         kind: string
@@ -1028,6 +1290,19 @@ export namespace commerce {
         returnWindowDays: number | null
     }
 
+    export interface OrderRowOutWire {
+        id: string
+        number: string
+        status: string
+        kinds: string[]
+        summary: string
+        total: Money
+        refunded: Money
+        createdAt: string
+        payer: PayerRefWire
+        athleteNames: string[]
+    }
+
     export interface OrderStatusChangeWire {
         status: string
         at: string
@@ -1035,18 +1310,18 @@ export namespace commerce {
         note: string | null
     }
 
-    export interface OrderViewWire {
-        /**
-         * Still refundable: paid − refunds that aren't rejected.
-         */
-        refundable: Money
-
-        timeline: {
+    export interface OrderViewOutWire {
+        lines: OrderLineOutWire[]
+        payer: PayerRefWire
+        refunds: RefundOutWire[]
+        returns: ReturnOutWire[]
+        cases: {
+            id: string
+            number: string
             status: string
-            state: string
-            at: string | null
+            subject: string
         }[]
-        invoice: InvoiceWire | null
+        issuer: IssuerViewWire | null
         can: {
             pay: boolean
             requestRefund: boolean
@@ -1054,53 +1329,26 @@ export namespace commerce {
             transitions: string[]
             issueRefund: boolean
             takePayment: boolean
+            openCase: boolean
         }
+        refundable: Money
+        timeline: {
+            status: string
+            state: string
+            at: string | null
+        }[]
+        invoice: InvoiceWire | null
         id: string
         number: string
         payerUserId: string
         scopeId: string
         status: string
-        lines: OrderLineWire[]
         currency: string
         subtotal: Money
         discount: Money
         tax: Money
         total: Money
-        /**
-         * Derived from the ledger (wallet / card / desk payments, processed refunds).
-         */
         paidFromWallet: Money
-
-        paidByCard: Money
-        paidAtDesk?: Money
-        refunded: Money
-        discountIds: string[]
-        promoCode: string | null
-        invoiceId: string | null
-        createdAt: string
-        createdByUserId: string
-        paidOn: string | null
-        fulfilledOn: string | null
-        history: OrderStatusChangeWire[]
-    }
-
-    export interface OrderWire {
-        id: string
-        number: string
-        payerUserId: string
-        scopeId: string
-        status: string
-        lines: OrderLineWire[]
-        currency: string
-        subtotal: Money
-        discount: Money
-        tax: Money
-        total: Money
-        /**
-         * Derived from the ledger (wallet / card / desk payments, processed refunds).
-         */
-        paidFromWallet: Money
-
         paidByCard: Money
         paidAtDesk?: Money
         refunded: Money
@@ -1129,6 +1377,30 @@ export namespace commerce {
         paymentMethodId: string | null
     }
 
+    export interface PayerActionRequest {
+        action: PayerMembershipAction
+        idempotencyKey: string
+    }
+
+    export type PayerMembershipAction = "pause" | "resume" | "cancel_at_period_end" | "reactivate"
+
+    export interface PayerOptionWire {
+        userId: string
+        name: string
+        email: string
+        children: {
+            id: string
+            name: string
+        }[]
+        walletBalance: Money
+    }
+
+    export interface PayerRefWire {
+        userId: string
+        name: string
+        email: string
+    }
+
     export interface PaymentPlanWire {
         id: string
         payerUserId: string
@@ -1141,22 +1413,6 @@ export namespace commerce {
         paymentMethodId: string | null
         status: string
         createdAt: string
-    }
-
-    export interface PaymentResultWire {
-        invoice: InvoiceWire
-        fromWallet: Money
-        byCard: Money
-        walletBalance: Money
-        /**
-         * The card part: a Stripe PaymentIntent the device confirms; settled by the webhook.
-         */
-        paymentIntent: {
-            id: string
-            providerRef: string
-            clientSecret: string | null
-            status: string
-        } | null
     }
 
     export interface PlanWire {
@@ -1189,23 +1445,27 @@ export namespace commerce {
         orderId?: string
     }
 
-    export interface QuotedLineWire {
-        discountLabel: string | null
-        id: string
-        productId: string | null
-        kind: string
-        description: string
-        variant: string | null
-        athleteId: string | null
-        quantity: number
-        unit: Money
-        discount: Money
-        net: Money
-        tax: Money
-        returnWindowDays: number | null
+    export interface RecordPaymentRequest {
+        method: ManualPaymentMethod
+        /**
+         * Minor units; at most the amount due (a part payment leaves it partially paid).
+         */
+        amountMinor: number
+
+        /**
+         * Bank reference / receipt number — kept on the ledger memo and the audit trail.
+         */
+        reference: string
+
+        idempotencyKey: string
     }
 
-    export interface RefundViewWire {
+    export interface RefundOutWire {
+        orderNumber: string | null
+        invoiceNumber: string | null
+        payer: PayerRefWire
+        requestedByName: string
+        decidedByName: string | null
         creditNote: CreditNoteWire | null
         overThreshold: boolean
         can: {
@@ -1252,7 +1512,10 @@ export namespace commerce {
         note: string
     }
 
-    export interface ReturnWire {
+    export interface ReturnOutWire {
+        orderNumber: string
+        payer: PayerRefWire
+        nextStatuses: string[]
         id: string
         orderId: string
         lineId: string
@@ -1347,6 +1610,28 @@ export namespace commerce {
         idempotencyKey: string
     }
 
+    export interface VoidRequest {
+        invoiceIds: string[]
+        reason: string
+        idempotencyKey: string
+    }
+
+    export interface WalletActivityRowWire {
+        id: string
+        at: string
+        payer: PayerRefWire
+        kind: string
+        source: string | null
+        /**
+         * Signed: + into the wallet, − out of it.
+         */
+        amount: Money
+
+        reason: string
+        expiresOn: string | null
+        actorName: string | null
+    }
+
     export interface WalletGrantWire {
         remainingMinor: number
         expired: boolean
@@ -1371,6 +1656,15 @@ export namespace commerce {
         balanceAfter: Money
         source: string | null
         expiresOn: string | null
+    }
+
+    export interface WalletRowWire {
+        payer: PayerRefWire
+        balance: Money
+        usable: Money
+        expiringSoon: Money
+        grants: number
+        lastActivityAt: string | null
     }
 
     export interface WalletViewWire {
@@ -1485,22 +1779,34 @@ export namespace commerce {
             this.adminDunning = this.adminDunning.bind(this)
             this.adminInvoices = this.adminInvoices.bind(this)
             this.adminLedgerSummary = this.adminLedgerSummary.bind(this)
+            this.adminMemberships = this.adminMemberships.bind(this)
             this.adminOrder = this.adminOrder.bind(this)
             this.adminOrders = this.adminOrders.bind(this)
+            this.adminPayers = this.adminPayers.bind(this)
             this.adminPaymentPlans = this.adminPaymentPlans.bind(this)
             this.adminProducts = this.adminProducts.bind(this)
             this.adminRefunds = this.adminRefunds.bind(this)
             this.adminReturns = this.adminReturns.bind(this)
+            this.adminUpdateMembership = this.adminUpdateMembership.bind(this)
             this.adminWallet = this.adminWallet.bind(this)
+            this.adminWalletActivity = this.adminWalletActivity.bind(this)
+            this.adminWallets = this.adminWallets.bind(this)
             this.advanceReturns = this.advanceReturns.bind(this)
             this.cancelPaymentPlans = this.cancelPaymentPlans.bind(this)
             this.commerceSettings = this.commerceSettings.bind(this)
+            this.connectPayouts = this.connectPayouts.bind(this)
+            this.connectStatus = this.connectStatus.bind(this)
+            this.createCardSetup = this.createCardSetup.bind(this)
             this.createCase = this.createCase.bind(this)
             this.createOrderEndpoint = this.createOrderEndpoint.bind(this)
             this.createPaymentPlan = this.createPaymentPlan.bind(this)
             this.decideRefunds = this.decideRefunds.bind(this)
+            this.familyBilling = this.familyBilling.bind(this)
+            this.familyInvoice = this.familyInvoice.bind(this)
+            this.familyInvoices = this.familyInvoices.bind(this)
             this.freezeMembership = this.freezeMembership.bind(this)
             this.invoice = this.invoice.bind(this)
+            this.issueOneOffInvoice = this.issueOneOffInvoice.bind(this)
             this.issueRefund = this.issueRefund.bind(this)
             this.membershipPlans = this.membershipPlans.bind(this)
             this.myCases = this.myCases.bind(this)
@@ -1510,17 +1816,23 @@ export namespace commerce {
             this.openCase = this.openCase.bind(this)
             this.order = this.order.bind(this)
             this.payWithSplit = this.payWithSplit.bind(this)
+            this.payerUpdateMembership = this.payerUpdateMembership.bind(this)
             this.paymentQuote = this.paymentQuote.bind(this)
             this.quoteOrder = this.quoteOrder.bind(this)
             this.recordDeskPayment = this.recordDeskPayment.bind(this)
+            this.recordInvoicePayment = this.recordInvoicePayment.bind(this)
+            this.remindInvoices = this.remindInvoices.bind(this)
             this.removePaymentMethod = this.removePaymentMethod.bind(this)
             this.replyToCase = this.replyToCase.bind(this)
             this.requestRefund = this.requestRefund.bind(this)
             this.requestReturn = this.requestReturn.bind(this)
             this.savedPaymentMethods = this.savedPaymentMethods.bind(this)
+            this.seedCommerce = this.seedCommerce.bind(this)
             this.setAutopay = this.setAutopay.bind(this)
             this.setDefaultPaymentMethod = this.setDefaultPaymentMethod.bind(this)
             this.setDiscountsActive = this.setDiscountsActive.bind(this)
+            this.startConnectOnboarding = this.startConnectOnboarding.bind(this)
+            this.stripeConnectWebhook = this.stripeConnectWebhook.bind(this)
             this.stripeWebhook = this.stripeWebhook.bind(this)
             this.submitDisputeEvidence = this.submitDisputeEvidence.bind(this)
             this.transitionOrders = this.transitionOrders.bind(this)
@@ -1530,6 +1842,7 @@ export namespace commerce {
             this.upsertDiscount = this.upsertDiscount.bind(this)
             this.upsertPlan = this.upsertPlan.bind(this)
             this.upsertProduct = this.upsertProduct.bind(this)
+            this.voidInvoices = this.voidInvoices.bind(this)
             this.wallet = this.wallet.bind(this)
             this.zatcaPreview = this.zatcaPreview.bind(this)
         }
@@ -1608,7 +1921,7 @@ export namespace commerce {
         /**
          * `POST /commerce/admin/wallets/adjust` — positive = credit lot (optionally expiring), negative = debit.
          */
-        public async adjustWallet(params: AdjustWalletRequest): Promise<WalletViewWire> {
+        public async adjustWallet(params: AdjustWalletRequest): Promise<WalletActivityRowWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1626,7 +1939,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/wallets/adjust`, JSON.stringify(body), {headers})
-            return await resp.json() as WalletViewWire
+            return await resp.json() as WalletActivityRowWire
         }
 
         /**
@@ -1719,13 +2032,13 @@ export namespace commerce {
         }
 
         /**
-         * `GET /commerce/admin/invoices` — invoices under the caller's scopes (finance.manage).
+         * `GET /commerce/admin/invoices` — Finance › Invoices, with athlete / payer / team names.
          */
         public async adminInvoices(params: {
     status?: string
     payerUserId?: string
 }): Promise<{
-    invoices: InvoiceWire[]
+    invoices: AdminInvoiceRowWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -1736,7 +2049,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/invoices`, undefined, {query})
             return await resp.json() as {
-    invoices: InvoiceWire[]
+    invoices: AdminInvoiceRowWire[]
 }
         }
 
@@ -1745,28 +2058,46 @@ export namespace commerce {
          */
         public async adminLedgerSummary(): Promise<{
     summaries: LedgerSummaryWire[]
+    currency: string
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/ledger/summary`)
             return await resp.json() as {
     summaries: LedgerSummaryWire[]
+    currency: string
 }
+        }
+
+        /**
+         * `GET /commerce/admin/memberships` — Finance › Memberships (orders.manage).
+         */
+        public async adminMemberships(params: {
+    status?: string
+}): Promise<MembershipsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/memberships`, undefined, {query})
+            return await resp.json() as MembershipsBoardWire
         }
 
         /**
          * `GET /commerce/admin/orders/:id`
          */
-        public async adminOrder(id: string): Promise<OrderViewWire> {
+        public async adminOrder(id: string): Promise<OrderViewOutWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/orders/${encodeURIComponent(id)}`)
-            return await resp.json() as OrderViewWire
+            return await resp.json() as OrderViewOutWire
         }
 
         /**
          * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first.
          */
         public async adminOrders(params: AdminOrdersRequest): Promise<{
-    orders: OrderWire[]
+    orders: AdminOrderRowOutWire[]
     nextCursor: string | null
 }> {
             // Convert our params into the objects we need for the request
@@ -1781,8 +2112,22 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/orders`, undefined, {query})
             return await resp.json() as {
-    orders: OrderWire[]
+    orders: AdminOrderRowOutWire[]
     nextCursor: string | null
+}
+        }
+
+        /**
+         * `GET /commerce/admin/payers` — who can be billed: every membership payer (with the children
+         * they pay for) and anyone already invoiced, with their wallet balance. `orders.manage`.
+         */
+        public async adminPayers(): Promise<{
+    payers: PayerOptionWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/payers`)
+            return await resp.json() as {
+    payers: PayerOptionWire[]
 }
         }
 
@@ -1818,7 +2163,7 @@ export namespace commerce {
         public async adminRefunds(params: {
     status?: string
 }): Promise<{
-    refunds: RefundViewWire[]
+    refunds: RefundOutWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -1828,7 +2173,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/refunds`, undefined, {query})
             return await resp.json() as {
-    refunds: RefundViewWire[]
+    refunds: RefundOutWire[]
 }
         }
 
@@ -1838,7 +2183,7 @@ export namespace commerce {
         public async adminReturns(params: {
     status?: string
 }): Promise<{
-    returns: ReturnWire[]
+    returns: ReturnOutWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -1848,16 +2193,45 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/returns`, undefined, {query})
             return await resp.json() as {
-    returns: ReturnWire[]
+    returns: ReturnOutWire[]
 }
         }
 
         /**
-         * `GET /commerce/admin/wallets/:payerUserId`
+         * `PUT /commerce/admin/memberships/:id` — pause / resume / cancel (now or at period end) /
+         * change plan from the next period. State only: nothing is charged or refunded. Audited.
+         */
+        public async adminUpdateMembership(id: string, params: DeskChangeRequest): Promise<MembershipBoardRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                atPeriodEnd: params.atPeriodEnd,
+                kind:        params.kind,
+                planId:      params.planId,
+                reason:      params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/memberships/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as MembershipBoardRowWire
+        }
+
+        /**
+         * `GET /commerce/admin/wallets/:payerUserId` — one payer's wallet (lots + history) and who they are.
          */
         public async adminWallet(payerUserId: string, params: {
     currency?: string
-}): Promise<WalletViewWire> {
+}): Promise<{
+    balance: Money
+    usable: Money
+    grants: WalletGrantWire[]
+    history: WalletHistoryRowWire[]
+    payer: PayerRefWire
+}> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
                 currency: params.currency,
@@ -1865,7 +2239,46 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/wallets/${encodeURIComponent(payerUserId)}`, undefined, {query})
-            return await resp.json() as WalletViewWire
+            return await resp.json() as {
+    balance: Money
+    usable: Money
+    grants: WalletGrantWire[]
+    history: WalletHistoryRowWire[]
+    payer: PayerRefWire
+}
+        }
+
+        /**
+         * `GET /commerce/admin/wallet-activity` — credit in and out, newest first (one payer or all).
+         */
+        public async adminWalletActivity(params: {
+    payerUserId?: string
+}): Promise<{
+    activity: WalletActivityRowWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                payerUserId: params.payerUserId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/wallet-activity`, undefined, {query})
+            return await resp.json() as {
+    activity: WalletActivityRowWire[]
+}
+        }
+
+        /**
+         * `GET /commerce/admin/wallets` — every payer with wallet activity, biggest balance first.
+         */
+        public async adminWallets(): Promise<{
+    wallets: WalletRowWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/wallets`)
+            return await resp.json() as {
+    wallets: WalletRowWire[]
+}
         }
 
         /**
@@ -1927,6 +2340,46 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe).
+         */
+        public async connectPayouts(): Promise<{
+    payouts: ConnectPayoutWire[]
+    status: ConnectStatusWire
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect/payouts`)
+            return await resp.json() as {
+    payouts: ConnectPayoutWire[]
+    status: ConnectStatusWire
+}
+        }
+
+        /**
+         * `GET /commerce/admin/connect` — the academy's Connect status, refreshed from Stripe when connected.
+         */
+        public async connectStatus(): Promise<ConnectStatusWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/admin/connect`)
+            return await resp.json() as ConnectStatusWire
+        }
+
+        /**
+         * `POST /commerce/card-setup` — a SetupIntent for the device's card sheet (Stripe test mode until
+         * Connect is approved). The sheet confirms it with Stripe directly; the signed
+         * `setup_intent.succeeded` webhook saves the card (brand / last 4 / expiry + `pm_…` only).
+         */
+        public async createCardSetup(params: Idem): Promise<CardSetupWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/card-setup`, undefined, {headers})
+            return await resp.json() as CardSetupWire
+        }
+
+        /**
          * `POST /commerce/admin/cases`
          */
         public async createCase(params: CreateCaseRequest): Promise<CaseWire> {
@@ -1957,14 +2410,18 @@ export namespace commerce {
          */
         public async createOrderEndpoint(params: {
     payerUserId: string
-    scopeId: string
+    /**
+     * Default: where the payer's membership (else latest invoice) bills; else the academy root.
+     */
+    scopeId?: string | null
+
     lines: DraftLine[]
     promoCode?: string | null
     applySiblingDiscount?: boolean
     note?: string | null
     idempotencyKey: string
     submit: boolean
-}): Promise<OrderViewWire> {
+}): Promise<OrderViewOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -1983,7 +2440,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders`, JSON.stringify(body), {headers})
-            return await resp.json() as OrderViewWire
+            return await resp.json() as OrderViewOutWire
         }
 
         /**
@@ -2043,6 +2500,46 @@ export namespace commerce {
         }
 
         /**
+         * `GET /commerce/family` — memberships (with their plan) of the caller's children and the
+         * memberships they pay, their open invoices and saved cards. `GET /people/family` is the other
+         * half; the client composes `family()` from both.
+         */
+        public async familyBilling(): Promise<FamilyBillingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/family`)
+            return await resp.json() as FamilyBillingWire
+        }
+
+        /**
+         * `GET /commerce/family/invoices/:id` — one invoice of a child (payer or guardian); else not_found.
+         */
+        public async familyInvoice(id: string): Promise<InvoiceWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/family/invoices/${encodeURIComponent(id)}`)
+            return await resp.json() as InvoiceWire
+        }
+
+        /**
+         * `GET /commerce/family/invoices` — every invoice of the caller's children and those they pay.
+         */
+        public async familyInvoices(params: {
+    status?: string
+}): Promise<{
+    invoices: InvoiceWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                status: params.status,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/commerce/family/invoices`, undefined, {query})
+            return await resp.json() as {
+    invoices: InvoiceWire[]
+}
+        }
+
+        /**
          * `PUT /commerce/memberships/:id/freeze` — payer freezes (policy-checked); period end moves out.
          */
         public async freezeMembership(id: string, params: FreezeRequest): Promise<MembershipWire> {
@@ -2073,9 +2570,33 @@ export namespace commerce {
         }
 
         /**
+         * `POST /commerce/admin/invoices` — a one-off invoice (finance.manage). Posts to the ledger.
+         */
+        public async issueOneOffInvoice(params: IssueInvoiceRequest): Promise<AdminInvoiceRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                athleteId:   params.athleteId,
+                description: params.description,
+                dueOn:       params.dueOn,
+                notes:       params.notes,
+                payerUserId: params.payerUserId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices`, JSON.stringify(body), {headers})
+            return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
          * `POST /commerce/admin/refunds` — staff refund; over the threshold it waits for a second person.
          */
-        public async issueRefund(params: IssueRefundRequest): Promise<RefundViewWire> {
+        public async issueRefund(params: IssueRefundRequest): Promise<RefundOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2093,7 +2614,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/refunds`, JSON.stringify(body), {headers})
-            return await resp.json() as RefundViewWire
+            return await resp.json() as RefundOutWire
         }
 
         /**
@@ -2154,7 +2675,7 @@ export namespace commerce {
         public async myOrders(params: {
     status?: string
 }): Promise<{
-    orders: OrderWire[]
+    orders: OrderRowOutWire[]
 }> {
             // Convert our params into the objects we need for the request
             const query = makeRecord<string, string | string[]>({
@@ -2164,7 +2685,7 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/orders`, undefined, {query})
             return await resp.json() as {
-    orders: OrderWire[]
+    orders: OrderRowOutWire[]
 }
         }
 
@@ -2194,17 +2715,33 @@ export namespace commerce {
         /**
          * `GET /commerce/orders/:id` — payer view (staff use /commerce/admin/orders/:id).
          */
-        public async order(id: string): Promise<OrderViewWire> {
+        public async order(id: string): Promise<OrderViewOutWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/orders/${encodeURIComponent(id)}`)
-            return await resp.json() as OrderViewWire
+            return await resp.json() as OrderViewOutWire
         }
 
         /**
          * `POST /commerce/pay` — wallet credit first (FIFO by expiry, posted now), the rest by card
          * (a Stripe PaymentIntent; the card part settles when the signed webhook confirms it).
          */
-        public async payWithSplit(params: PayRequest): Promise<PaymentResultWire> {
+        public async payWithSplit(params: PayRequest): Promise<{
+    invoice: InvoiceWire
+    fromWallet: Money
+    byCard: Money
+    walletBalance: Money
+    /**
+     * The card part: a Stripe PaymentIntent the device confirms; settled by the webhook.
+     */
+    paymentIntent: {
+        id: string
+        providerRef: string
+        clientSecret: string | null
+        status: string
+    } | null
+
+    order: OrderRowOutWire | null
+}> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2220,7 +2757,43 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/pay`, JSON.stringify(body), {headers})
-            return await resp.json() as PaymentResultWire
+            return await resp.json() as {
+    invoice: InvoiceWire
+    fromWallet: Money
+    byCard: Money
+    walletBalance: Money
+    /**
+     * The card part: a Stripe PaymentIntent the device confirms; settled by the webhook.
+     */
+    paymentIntent: {
+        id: string
+        providerRef: string
+        clientSecret: string | null
+        status: string
+    } | null
+
+    order: OrderRowOutWire | null
+}
+        }
+
+        /**
+         * `PUT /commerce/memberships/:id/action` — the payer pauses / resumes / cancels at period end /
+         * reactivates their child's membership (family app). A guardian who isn't the payer is refused.
+         */
+        public async payerUpdateMembership(id: string, params: PayerActionRequest): Promise<MembershipContractWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                action: params.action,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/memberships/${encodeURIComponent(id)}/action`, JSON.stringify(body), {headers})
+            return await resp.json() as MembershipContractWire
         }
 
         /**
@@ -2272,7 +2845,28 @@ export namespace commerce {
          * `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity).
          */
         public async quoteOrder(params: DraftRequest): Promise<{
-    lines: QuotedLineWire[]
+    lines: {
+        discountLabel: string | null
+        id: string
+        productId: string | null
+        kind: string
+        description: string
+        variant: string | null
+        athleteId: string | null
+        quantity: number
+        unit: Money
+        discount: Money
+        net: Money
+        tax: Money
+        returnWindowDays: number | null
+        athleteName: string | null
+        total: {
+            amountMinor: number
+            currency: string
+        }
+        returnWindowEndsOn: string | null
+        returnBlocker: string | null
+    }[]
     subtotal: {
         amountMinor: number
         currency: string
@@ -2304,7 +2898,28 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/quote`, JSON.stringify(params))
             return await resp.json() as {
-    lines: QuotedLineWire[]
+    lines: {
+        discountLabel: string | null
+        id: string
+        productId: string | null
+        kind: string
+        description: string
+        variant: string | null
+        athleteId: string | null
+        quantity: number
+        unit: Money
+        discount: Money
+        net: Money
+        tax: Money
+        returnWindowDays: number | null
+        athleteName: string | null
+        total: {
+            amountMinor: number
+            currency: string
+        }
+        returnWindowEndsOn: string | null
+        returnBlocker: string | null
+    }[]
     subtotal: {
         amountMinor: number
         currency: string
@@ -2343,7 +2958,7 @@ export namespace commerce {
     idempotencyKey: string
     method: "cash" | "card_terminal"
     reference: string
-}): Promise<OrderViewWire> {
+}): Promise<OrderViewOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2357,7 +2972,53 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/orders/${encodeURIComponent(id)}/desk-payment`, JSON.stringify(body), {headers})
-            return await resp.json() as OrderViewWire
+            return await resp.json() as OrderViewOutWire
+        }
+
+        /**
+         * `POST /commerce/admin/invoices/:id/payments` — record a bank transfer or cash payment
+         * (finance.manage or payments.record_desk). Posts Dr bank / cash drawer, Cr receivable.
+         */
+        public async recordInvoicePayment(id: string, params: RecordPaymentRequest): Promise<AdminInvoiceRowWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                amountMinor: params.amountMinor,
+                method:      params.method,
+                reference:   params.reference,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/${encodeURIComponent(id)}/payments`, JSON.stringify(body), {headers})
+            return await resp.json() as AdminInvoiceRowWire
+        }
+
+        /**
+         * `POST /commerce/admin/invoices/remind` — send the payer a reminder for open invoices
+         * (finance.manage). Emits `invoice-changed` (kind `reminder`) for notifications; one reminder
+         * per invoice per day (a second the same day succeeds without sending again).
+         */
+        public async remindInvoices(params: {
+    idempotencyKey: string
+    invoiceIds: string[]
+}): Promise<BulkResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                invoiceIds: params.invoiceIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/remind`, JSON.stringify(body), {headers})
+            return await resp.json() as BulkResultWire
         }
 
         /**
@@ -2403,7 +3064,7 @@ export namespace commerce {
         /**
          * `POST /commerce/refunds/request` — a family's request; always waits for staff approval.
          */
-        public async requestRefund(params: RequestRefundRequest): Promise<RefundViewWire> {
+        public async requestRefund(params: RequestRefundRequest): Promise<RefundOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2420,13 +3081,13 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/refunds/request`, JSON.stringify(body), {headers})
-            return await resp.json() as RefundViewWire
+            return await resp.json() as RefundOutWire
         }
 
         /**
          * `POST /commerce/returns` — kit only, inside its return window.
          */
-        public async requestReturn(params: RequestReturnRequest): Promise<ReturnWire> {
+        public async requestReturn(params: RequestReturnRequest): Promise<ReturnOutWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -2445,7 +3106,7 @@ export namespace commerce {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/returns`, JSON.stringify(body), {headers})
-            return await resp.json() as ReturnWire
+            return await resp.json() as ReturnOutWire
         }
 
         /**
@@ -2458,6 +3119,20 @@ export namespace commerce {
             const resp = await this.baseClient.callTypedAPI("GET", `/commerce/payment-methods`)
             return await resp.json() as {
     methods: SavedPaymentMethodWire[]
+}
+        }
+
+        public async seedCommerce(): Promise<{
+    tenants: number
+    skipped: number
+    errors: string[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-commerce`)
+            return await resp.json() as {
+    tenants: number
+    skipped: number
+    errors: string[]
 }
         }
 
@@ -2527,6 +3202,45 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/commerce/admin/discounts/active`, JSON.stringify(body), {headers})
             return await resp.json() as BulkResultWire
+        }
+
+        /**
+         * `POST /commerce/admin/connect/onboarding` — create the academy's connected account on first use
+         * and return a fresh hosted onboarding link (single-use, short-lived).
+         */
+        public async startConnectOnboarding(params: OnboardingRequest): Promise<{
+    url: string
+    expiresAt: string
+    status: ConnectStatusWire
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                country:    params.country,
+                refreshUrl: params.refreshUrl,
+                returnUrl:  params.returnUrl,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/connect/onboarding`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    url: string
+    expiresAt: string
+    status: ConnectStatusWire
+}
+        }
+
+        /**
+         * `POST /webhooks/stripe/connect` — PUBLIC (Stripe → us): events on connected accounts
+         * (`account.updated`), signed with `StripeConnectWebhookSecret`; same verification, dedupe and
+         * handling as the platform endpoint.
+         */
+        public async stripeConnectWebhook(method: "POST", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/webhooks/stripe/connect`, body, options)
         }
 
         /**
@@ -2766,6 +3480,28 @@ export namespace commerce {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/products`, JSON.stringify(body), {headers})
             return await resp.json() as ProductWire
+        }
+
+        /**
+         * `POST /commerce/admin/invoices/void` — void unpaid invoices (finance.manage). Each stays on the
+         * ledger with a reversing posting; an invoice with payments must be refunded instead, and an
+         * order's invoice is voided by cancelling the order.
+         */
+        public async voidInvoices(params: VoidRequest): Promise<BulkResultWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                invoiceIds: params.invoiceIds,
+                reason:     params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/commerce/admin/invoices/void`, JSON.stringify(body), {headers})
+            return await resp.json() as BulkResultWire
         }
 
         /**
@@ -5007,6 +5743,25 @@ export namespace documents {
             uploadedAt: string
         } | null
         remindersSent: number[]
+        issuedOn: string | null
+        /**
+         * "" for a row mirrored before details travelled on the event (filled on its next change).
+         */
+        uploadedBy: string
+
+        verifiedBy: string | null
+        verifiedByName: string | null
+        verifiedAt: string | null
+        fileId: string | null
+        /**
+         * "•••• 5678" — the full number stays in people.
+         */
+        numberMasked: string | null
+
+        /**
+         * The caller may edit the record (staff with documents.manage; the family until verified).
+         */
+        canEdit: boolean
     }
 
     export interface SignableDocumentWire {
@@ -8567,6 +9322,7 @@ export namespace messaging {
  */
 export namespace notifications {
     export interface AdminSettingsWire {
+        templates: NotificationTemplateWire[]
         defaults: { [key: string]: { [key: string]: boolean } }
         modes: { [key: string]: string }
         quietHours: {
@@ -8593,6 +9349,37 @@ export namespace notifications {
         pinned?: boolean
         sendAt: string | null
         idempotencyKey: string
+    }
+
+    export interface AnnouncementWire {
+        id: string
+        title: string
+        body: string
+        publishedAt: string
+        audience: string
+        author: string
+        pinned: boolean
+    }
+
+    export interface AudienceOptionsWire {
+        scopes: {
+            id: string
+            name: string
+            kind: string
+            path: string
+        }[]
+        teams: {
+            id: string
+            name: string
+            branchScopeId: string
+            branchName: string
+            sportKey: string
+        }[]
+        personas: {
+            persona: string
+            label: string
+            description: string
+        }[]
     }
 
     export interface AudienceWire {
@@ -8636,6 +9423,7 @@ export namespace notifications {
         category: string
         kind: string
         canRetry: boolean
+        recipientName: string
     }
 
     export interface NotificationCountsWire {
@@ -8643,6 +9431,20 @@ export namespace notifications {
         read: number
         archived: number
         unreadByCategory: { [key: string]: number }
+    }
+
+    export interface NotificationTemplateWire {
+        key: string
+        category: string
+        name: string
+        description: string
+        channels: string[]
+        emailTemplate: string | null
+        mandatory: boolean
+        /**
+         * Deliveries of this kind in the last 30 days.
+         */
+        sent30d: number
     }
 
     export interface NotificationWire {
@@ -8703,14 +9505,35 @@ export namespace notifications {
         } }
     }
 
+    export interface PreferencesViewWire {
+        preference: PreferenceWire
+        categories: CategoryViewWire[]
+        channels: {
+            channel: string
+            label: string
+            available: boolean
+        }[]
+        /**
+         * Guardians: the children per-child settings apply to.
+         */
+        children: {
+            athleteId: string
+            name: string
+        }[]
+
+        pushDevices: number
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.actOnNotification = this.actOnNotification.bind(this)
+            this.adminAudienceOptions = this.adminAudienceOptions.bind(this)
             this.adminDeliveryLog = this.adminDeliveryLog.bind(this)
             this.adminNotificationSettings = this.adminNotificationSettings.bind(this)
+            this.announcements = this.announcements.bind(this)
             this.markNotifications = this.markNotifications.bind(this)
             this.notificationCounts = this.notificationCounts.bind(this)
             this.notificationPreferences = this.notificationPreferences.bind(this)
@@ -8718,6 +9541,7 @@ export namespace notifications {
             this.previewAudience = this.previewAudience.bind(this)
             this.registerPushDevice = this.registerPushDevice.bind(this)
             this.retryDelivery = this.retryDelivery.bind(this)
+            this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
             this.updateNotificationDefaults = this.updateNotificationDefaults.bind(this)
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
@@ -8747,12 +9571,26 @@ export namespace notifications {
         }
 
         /**
+         * `GET /notifications/admin/audience/options` — what the composer can target (announcements.send).
+         */
+        public async adminAudienceOptions(): Promise<AudienceOptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/audience/options`)
+            return await resp.json() as AudienceOptionsWire
+        }
+
+        /**
          * `GET /notifications/admin/deliveries` — the delivery log with totals by status.
          */
         public async adminDeliveryLog(params: {
     status?: string
     channel?: string
     category?: string
+    /**
+     * Recipient name or title contains (case-insensitive).
+     */
+    q?: string
+
     cursor?: string
     limit?: number
 }): Promise<{
@@ -8766,6 +9604,7 @@ export namespace notifications {
                 channel:  params.channel,
                 cursor:   params.cursor,
                 limit:    params.limit === undefined ? undefined : String(params.limit),
+                q:        params.q,
                 status:   params.status,
             })
 
@@ -8785,6 +9624,21 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/settings`)
             return await resp.json() as AdminSettingsWire
+        }
+
+        /**
+         * `GET /notifications/announcements` — the announcements feed: sent announcements the caller
+         * received (staff who may send see every sent one), pinned first, newest first, at most 50.
+         * Scheduled ones appear once the deliveries cron releases them.
+         */
+        public async announcements(): Promise<{
+    items: AnnouncementWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/announcements`)
+            return await resp.json() as {
+    items: AnnouncementWire[]
+}
         }
 
         /**
@@ -8827,28 +9681,10 @@ export namespace notifications {
         /**
          * `GET /notifications/preferences`
          */
-        public async notificationPreferences(): Promise<{
-    preference: PreferenceWire
-    categories: CategoryViewWire[]
-    channels: {
-        channel: string
-        label: string
-        available: boolean
-    }[]
-    pushDevices: number
-}> {
+        public async notificationPreferences(): Promise<PreferencesViewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/notifications/preferences`)
-            return await resp.json() as {
-    preference: PreferenceWire
-    categories: CategoryViewWire[]
-    channels: {
-        channel: string
-        label: string
-        available: boolean
-    }[]
-    pushDevices: number
-}
+            return await resp.json() as PreferencesViewWire
         }
 
         /**
@@ -8890,6 +9726,7 @@ export namespace notifications {
     recipients: number
     byPersona: { [key: string]: number }
     description: string
+    sample: string[]
 }> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/audience/preview`, JSON.stringify(params))
@@ -8897,6 +9734,7 @@ export namespace notifications {
     recipients: number
     byPersona: { [key: string]: number }
     description: string
+    sample: string[]
 }
         }
 
@@ -8942,6 +9780,16 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/deliveries/${encodeURIComponent(id)}/retry`, undefined, {headers})
             return await resp.json() as DeliveryLogRowWire
+        }
+
+        public async seedOps(): Promise<{
+    seeded: number
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-ops`)
+            return await resp.json() as {
+    seeded: number
+}
         }
 
         /**
@@ -9025,16 +9873,7 @@ export namespace notifications {
         public async updateNotificationPreferences(params: {
     idempotencyKey: string
     patch: PreferencePatchWire
-}): Promise<{
-    preference: PreferenceWire
-    categories: CategoryViewWire[]
-    channels: {
-        channel: string
-        label: string
-        available: boolean
-    }[]
-    pushDevices: number
-}> {
+}): Promise<PreferencesViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
@@ -9047,16 +9886,7 @@ export namespace notifications {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/preferences`, JSON.stringify(body), {headers})
-            return await resp.json() as {
-    preference: PreferenceWire
-    categories: CategoryViewWire[]
-    channels: {
-        channel: string
-        label: string
-        available: boolean
-    }[]
-    pushDevices: number
-}
+            return await resp.json() as PreferencesViewWire
         }
     }
 }

@@ -1,0 +1,1421 @@
+{
+  "scenario": "owner-billing",
+  "persona": "owner",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/invoices",
+      "status": 200,
+      "body": {
+        "invoices": [
+          {
+            "amountDue": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "athleteName": "Layla Al Mansoori",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Home kit (shirt + shorts) (M)",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 18000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 18000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": null,
+            "notes": null,
+            "number": "INV-00042",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "paidOn": "2026-09-29",
+            "payerName": "Khalid Al Mansoori",
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "rateBps": 0,
+            "remindedAt": null,
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "status": "paid",
+            "subtotal": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "teamName": "Advanced Swim Squad",
+            "total": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "voidReason": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgtxcej6asdrcc7s40qy2",
+            "athleteName": "Karim Costa",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgvepe169enhak3ssp5w4",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Tennis · Monthly · 2026-09-29 → 2026-10-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgvenejvvy9mc8qrb3z3m",
+            "notes": null,
+            "number": "INV-00041",
+            "orderId": null,
+            "paidOn": null,
+            "payerName": "Mona Costa",
+            "payerUserId": "usr_01m3nzgpcxe4rsrsgde0fsjvmv",
+            "rateBps": 0,
+            "remindedAt": null,
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "teamName": "Junior Tennis Group",
+            "total": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "voidReason": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgtzqe87v0w9qr94ekfp4",
+            "athleteName": "Samir Khan",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgve4ezfsw2m69cm9zpda",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Tennis · Monthly · 2026-09-29 → 2026-10-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgve1ecct1qrjtyb22fns",
+            "notes": null,
+            "number": "INV-00040",
+            "orderId": null,
+            "paidOn": null,
+            "payerName": "Rania Khan",
+            "payerUserId": "usr_01m3nzgpdhenwtkb3w74m313ze",
+            "rateBps": 0,
+            "remindedAt": null,
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "teamName": "Junior Tennis Group",
+            "total": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "voidReason": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgtyse2qvg9s123j5xt9h",
+            "athleteName": "Luca Costa",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgvdhe8ctfvk480mbw8ff",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Tennis · Monthly · 2026-09-29 → 2026-10-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgvdge0msbysgjxg0jpft",
+            "notes": null,
+            "number": "INV-00039",
+            "orderId": null,
+            "paidOn": null,
+            "payerName": "Sami Costa",
+            "payerUserId": "usr_01m3nzgpd9ex6r37b5a4wycpxe",
+            "rateBps": 0,
+            "remindedAt": null,
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "teamName": "Junior Tennis Group",
+            "total": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "voidReason": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+            "athleteName": "Faris Al Hashimi",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgv7cer2tf8d5ehz1nayf",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Swim Squad · Termly · 2026-09-29 → 2027-01-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgv7beby9y3psmm0gxd8s",
+            "notes": null,
+            "number": "INV-00038",
+            "orderId": null,
+            "paidOn": null,
+            "payerName": "Rania Al Hashimi",
+            "payerUserId": "usr_01m3nzgpbpesvteyhmr5350vhg",
+            "rateBps": 0,
+            "remindedAt": null,
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "teamName": "Advanced Swim Squad",
+            "total": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "voidReason": null
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/memberships",
+      "status": 200,
+      "body": {
+        "rows": [
+          {
+            "athlete": {
+              "id": "ath_01m3nzgra3egwbdbrz0x9q4mhn",
+              "name": "Aarav Rahimi"
+            },
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchName": "Downtown Sports Park",
+            "can": {
+              "cancel": true,
+              "changePlan": true,
+              "pause": true,
+              "resume": false
+            },
+            "membership": {
+              "athleteId": "ath_01m3nzgra3egwbdbrz0x9q4mhn",
+              "cadence": "monthly",
+              "cancelAtPeriodEnd": false,
+              "currentPeriodEnd": "2026-10-28",
+              "currentPeriodStart": "2026-09-29",
+              "id": "mem_01m3nzgrz7ec79pc1vhakk86fx",
+              "nextBillOn": "2026-10-29",
+              "pausedAt": null,
+              "payerUserId": "usr_01m3nzgp5feemayce48r3vs7qr",
+              "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "planName": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "siblingDiscountBps": 0,
+              "status": "active"
+            },
+            "payer": {
+              "email": "parent.u10_10@example.com",
+              "name": "Tarek Rahimi",
+              "userId": "usr_01m3nzgp5feemayce48r3vs7qr"
+            },
+            "pendingPlan": null,
+            "plan": {
+              "cadence": "monthly",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "renewalOn": "2026-10-29",
+            "teamName": "U10 Boys"
+          },
+          {
+            "athlete": {
+              "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "name": "Adam Al Mansoori"
+            },
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchName": "Downtown Sports Park",
+            "can": {
+              "cancel": true,
+              "changePlan": true,
+              "pause": true,
+              "resume": false
+            },
+            "membership": {
+              "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "cadence": "monthly",
+              "cancelAtPeriodEnd": false,
+              "currentPeriodEnd": "2026-10-28",
+              "currentPeriodStart": "2026-09-29",
+              "id": "mem_01m3nzgqh0e2tafhxe4ngc5hjc",
+              "nextBillOn": "2026-10-29",
+              "pausedAt": null,
+              "payerUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+              "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "planName": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "siblingDiscountBps": 0,
+              "status": "active"
+            },
+            "payer": {
+              "email": "sara@elite.academy",
+              "name": "Sara Al Mansoori",
+              "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+            },
+            "pendingPlan": null,
+            "plan": {
+              "cadence": "monthly",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "renewalOn": "2026-10-29",
+            "teamName": "U10 Boys"
+          },
+          {
+            "athlete": {
+              "id": "ath_01m3nzgt1ge1fvgqrrbv3qgwwr",
+              "name": "Aisha Youssef"
+            },
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchName": "Downtown Sports Park",
+            "can": {
+              "cancel": true,
+              "changePlan": true,
+              "pause": true,
+              "resume": false
+            },
+            "membership": {
+              "athleteId": "ath_01m3nzgt1ge1fvgqrrbv3qgwwr",
+              "cadence": "monthly",
+              "cancelAtPeriodEnd": false,
+              "currentPeriodEnd": "2026-10-28",
+              "currentPeriodStart": "2026-09-29",
+              "id": "mem_01m3nzgtcgejct418rzsey369y",
+              "nextBillOn": "2026-10-29",
+              "pausedAt": null,
+              "payerUserId": "usr_01m3nzgp92emytj0w8cky9y7vz",
+              "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "planName": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "siblingDiscountBps": 0,
+              "status": "active"
+            },
+            "payer": {
+              "email": "parent.u12g_12@example.com",
+              "name": "Nabil Youssef",
+              "userId": "usr_01m3nzgp92emytj0w8cky9y7vz"
+            },
+            "pendingPlan": null,
+            "plan": {
+              "cadence": "monthly",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "renewalOn": "2026-10-29",
+            "teamName": "U12 Girls"
+          },
+          {
+            "athlete": {
+              "id": "ath_01m3nzgqq9enhsbkgbvw9pc50d",
+              "name": "Ali Rahimi"
+            },
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchName": "Downtown Sports Park",
+            "can": {
+              "cancel": true,
+              "changePlan": true,
+              "pause": true,
+              "resume": false
+            },
+            "membership": {
+              "athleteId": "ath_01m3nzgqq9enhsbkgbvw9pc50d",
+              "cadence": "monthly",
+              "cancelAtPeriodEnd": false,
+              "currentPeriodEnd": "2026-10-28",
+              "currentPeriodStart": "2026-09-29",
+              "id": "mem_01m3nzgr53eq6bmwhd8xkva0jw",
+              "nextBillOn": "2026-10-29",
+              "pausedAt": null,
+              "payerUserId": "usr_01m3nzgp2keqnbvsz28v9e0j7n",
+              "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "planName": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "siblingDiscountBps": 0,
+              "status": "active"
+            },
+            "payer": {
+              "email": "parent.u10_1@example.com",
+              "name": "Mona Rahimi",
+              "userId": "usr_01m3nzgp2keqnbvsz28v9e0j7n"
+            },
+            "pendingPlan": null,
+            "plan": {
+              "cadence": "monthly",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "renewalOn": "2026-10-29",
+            "teamName": "U10 Boys"
+          },
+          {
+            "athlete": {
+              "id": "ath_01m3nzgrqtenz9n3aypqafd7x5",
+              "name": "Aya Suleiman"
+            },
+            "balance": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "branchName": "Downtown Sports Park",
+            "can": {
+              "cancel": true,
+              "changePlan": true,
+              "pause": true,
+              "resume": false
+            },
+            "membership": {
+              "athleteId": "ath_01m3nzgrqtenz9n3aypqafd7x5",
+              "cadence": "monthly",
+              "cancelAtPeriodEnd": false,
+              "currentPeriodEnd": "2026-10-28",
+              "currentPeriodStart": "2026-09-29",
+              "id": "mem_01m3nzgsazexh8wyjvt5ap6jb8",
+              "nextBillOn": "2026-10-29",
+              "pausedAt": null,
+              "payerUserId": "usr_01m3nzgp6fe2avxtx7p2fmmczb",
+              "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "planName": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "siblingDiscountBps": 0,
+              "status": "active"
+            },
+            "payer": {
+              "email": "parent.u12g_1@example.com",
+              "name": "Mona Suleiman",
+              "userId": "usr_01m3nzgp6fe2avxtx7p2fmmczb"
+            },
+            "pendingPlan": null,
+            "plan": {
+              "cadence": "monthly",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "renewalOn": "2026-10-29",
+            "teamName": "U12 Girls"
+          }
+        ],
+        "plans": [
+          {
+            "cadence": "monthly",
+            "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+            "name": "Football · Monthly",
+            "price": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "teamId": null
+          },
+          {
+            "cadence": "termly",
+            "id": "pln_01m3nzgpv6ee4sgwh822nqs6gh",
+            "name": "Swim Squad · Termly",
+            "price": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "teamId": null
+          },
+          {
+            "cadence": "monthly",
+            "id": "pln_01m3nzgpwee0abpjhh56x45hge",
+            "name": "Tennis · Monthly",
+            "price": {
+              "amountMinor": 52000,
+              "currency": "AED"
+            },
+            "teamId": null
+          }
+        ],
+        "can": {
+          "manage": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/orders",
+      "status": 200,
+      "body": {
+        "nextCursor": null,
+        "orders": [
+          {
+            "athleteNames": [
+              "Layla Al Mansoori"
+            ],
+            "createdAt": "2026-09-29T23:09:51.872Z",
+            "id": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "invoiceNumber": "INV-00042",
+            "kinds": [
+              "kit"
+            ],
+            "number": "ORD-00001",
+            "openReturns": 1,
+            "paidByCard": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "paidFromWallet": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "pendingRefunds": 1,
+            "refunded": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "scopeName": "Marina Aquatics Centre",
+            "status": "fulfilled",
+            "summary": "Home kit (shirt + shorts)",
+            "total": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/products",
+      "status": 200,
+      "body": {
+        "products": [
+          {
+            "active": true,
+            "description": "One athlete, one tournament day.",
+            "id": "prd_01m3qprmpse8rseq68pqy8htfr",
+            "kind": "event",
+            "name": "Autumn tournament entry",
+            "price": {
+              "amountMinor": 15000,
+              "currency": "AED"
+            },
+            "returnWindowDays": null,
+            "sessions": null,
+            "variants": []
+          },
+          {
+            "active": true,
+            "description": "Autumn tournament entry",
+            "id": "prd_01m3qpx08ee6qsd5zgb1p9v0jt",
+            "kind": "event",
+            "name": "Autumn tournament entry",
+            "price": {
+              "amountMinor": 15000,
+              "currency": "AED"
+            },
+            "returnWindowDays": null,
+            "sessions": null,
+            "variants": []
+          },
+          {
+            "active": true,
+            "description": "Match kit in the academy colours.",
+            "id": "prd_01m3qprmmwezwvr47q87704r2z",
+            "kind": "kit",
+            "name": "Home kit (shirt + shorts)",
+            "price": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "returnWindowDays": 30,
+            "sessions": null,
+            "variants": [
+              "S",
+              "M",
+              "L"
+            ]
+          },
+          {
+            "active": true,
+            "description": "Home kit (shirt + shorts)",
+            "id": "prd_01m3qpx07qe2zrdpkft34gpt9x",
+            "kind": "kit",
+            "name": "Home kit (shirt + shorts)",
+            "price": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "returnWindowDays": 30,
+            "sessions": null,
+            "variants": [
+              "S",
+              "M",
+              "L"
+            ]
+          },
+          {
+            "active": true,
+            "description": "Five 1:1 sessions with a coach.",
+            "id": "prd_01m3qprmp1ej397f9pkf2hshnp",
+            "kind": "session_pack",
+            "name": "Private sessions · 5-pack",
+            "price": {
+              "amountMinor": 75000,
+              "currency": "AED"
+            },
+            "returnWindowDays": null,
+            "sessions": 5,
+            "variants": []
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/refunds",
+      "status": 200,
+      "body": {
+        "refunds": [
+          {
+            "amount": {
+              "amountMinor": 2000,
+              "currency": "AED"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true
+            },
+            "creditNote": null,
+            "creditNoteId": null,
+            "decidedAt": null,
+            "decidedByName": null,
+            "decidedByUserId": null,
+            "decisionNote": null,
+            "destination": "wallet",
+            "id": "rfd_01m3qpx0fgeaxb3bvree27my39",
+            "invoiceId": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+            "invoiceNumber": "INV-00042",
+            "note": "Delivered late.",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "orderNumber": "ORD-00001",
+            "overThreshold": false,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "processedAt": null,
+            "reason": "service_quality",
+            "requestedAt": "2026-09-29T23:09:51.981Z",
+            "requestedBy": "family",
+            "requestedByName": "Khalid Al Mansoori",
+            "requestedByUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "returnId": null,
+            "status": "pending_approval"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/returns",
+      "status": 200,
+      "body": {
+        "returns": [
+          {
+            "exchangeVariant": "L",
+            "history": [
+              {
+                "at": "2026-09-29T23:09:51.962Z",
+                "byUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+                "note": null,
+                "status": "requested"
+              }
+            ],
+            "id": "rtn_01m3qpx0ewegz90mdy4j28xvd2",
+            "itemName": "Home kit (shirt + shorts)",
+            "lineId": "oln_01m3qpx0c2ebm8c8fh40wfchv3",
+            "nextStatuses": [
+              "approved",
+              "rejected"
+            ],
+            "note": "Too small — L please.",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "orderNumber": "ORD-00001",
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "quantity": 1,
+            "reason": "wrong_size",
+            "refundId": null,
+            "requestedAt": "2026-09-29T23:09:51.962Z",
+            "resolution": "exchange",
+            "status": "requested",
+            "windowEndsOn": "2026-10-29"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/discounts",
+      "status": 200,
+      "body": {
+        "discounts": [
+          {
+            "active": true,
+            "appliesTo": [
+              "kit",
+              "session_pack",
+              "camp",
+              "event"
+            ],
+            "code": "WELCOME10",
+            "createdAt": "2026-09-29T23:09:51.778Z",
+            "currency": null,
+            "id": "dsc_01m3qpx094etzvg3517jgyjb3t",
+            "kind": "percent",
+            "maxRedemptions": 100,
+            "minSubtotalMinor": 0,
+            "name": "Welcome 10%",
+            "perPayerLimit": 1,
+            "redemptions": 0,
+            "validFrom": null,
+            "validUntil": null,
+            "value": 1000
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/ledger/summary",
+      "status": 200,
+      "body": {
+        "summaries": [
+          {
+            "accounts": [
+              {
+                "account": "cash_desk",
+                "balance": {
+                  "amountMinor": 18000,
+                  "currency": "AED"
+                }
+              },
+              {
+                "account": "promotions",
+                "balance": {
+                  "amountMinor": 30000,
+                  "currency": "AED"
+                }
+              },
+              {
+                "account": "receivable:usr_01m3nzgnz6etpvvs8s7facnvae",
+                "balance": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                }
+              },
+              {
+                "account": "receivable:usr_01m3nzgp0herks2mwchmwr56my",
+                "balance": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                }
+              },
+              {
+                "account": "receivable:usr_01m3nzgp0ve57se2wr1999syke",
+                "balance": {
+                  "amountMinor": 52000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "currency": "AED",
+            "net": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "transactions": 46
+          }
+        ],
+        "currency": "AED"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/wallets",
+      "status": 200,
+      "body": {
+        "wallets": [
+          {
+            "balance": {
+              "amountMinor": 15000,
+              "currency": "AED"
+            },
+            "expiringSoon": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "grants": 1,
+            "lastActivityAt": "2026-09-29T23:09:41.615Z",
+            "payer": {
+              "email": "omar@elite.academy",
+              "name": "Omar Haddad",
+              "userId": "usr_01m3nzgp0ve57se2wr1999syke"
+            },
+            "usable": {
+              "amountMinor": 15000,
+              "currency": "AED"
+            }
+          },
+          {
+            "balance": {
+              "amountMinor": 10000,
+              "currency": "AED"
+            },
+            "expiringSoon": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "grants": 1,
+            "lastActivityAt": "2026-09-29T23:09:41.586Z",
+            "payer": {
+              "email": "sara@elite.academy",
+              "name": "Sara Al Mansoori",
+              "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+            },
+            "usable": {
+              "amountMinor": 10000,
+              "currency": "AED"
+            }
+          },
+          {
+            "balance": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "expiringSoon": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "grants": 1,
+            "lastActivityAt": "2026-09-29T23:09:41.491Z",
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "usable": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/wallet-activity",
+      "status": 200,
+      "body": {
+        "activity": [
+          {
+            "actorName": "Unknown",
+            "amount": {
+              "amountMinor": 15000,
+              "currency": "AED"
+            },
+            "at": "2026-09-29T23:09:41.615Z",
+            "expiresOn": null,
+            "id": "ltx_01m3qpwpbhes983jx3vd371y8s",
+            "kind": "credit_grant",
+            "payer": {
+              "email": "omar@elite.academy",
+              "name": "Omar Haddad",
+              "userId": "usr_01m3nzgp0ve57se2wr1999syke"
+            },
+            "reason": "Welcome credit",
+            "source": "promo"
+          },
+          {
+            "actorName": "Unknown",
+            "amount": {
+              "amountMinor": 10000,
+              "currency": "AED"
+            },
+            "at": "2026-09-29T23:09:41.586Z",
+            "expiresOn": null,
+            "id": "ltx_01m3qpwpamez689pc8n56kewra",
+            "kind": "credit_grant",
+            "payer": {
+              "email": "sara@elite.academy",
+              "name": "Sara Al Mansoori",
+              "userId": "usr_01m3nzgnz6etpvvs8s7facnvae"
+            },
+            "reason": "Welcome credit",
+            "source": "promo"
+          },
+          {
+            "actorName": "Unknown",
+            "amount": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "at": "2026-09-29T23:09:41.491Z",
+            "expiresOn": "2026-12-28",
+            "id": "ltx_01m3qpwp80eddbyn68anm9ew44",
+            "kind": "credit_grant",
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "reason": "Make-up for a cancelled session",
+            "source": "make_up"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/payers",
+      "status": 200,
+      "body": {
+        "payers": [
+          {
+            "children": [
+              {
+                "id": "ath_01m3nzgqypeqp8vsym1x5cmsnx",
+                "name": "Rayan Costa"
+              }
+            ],
+            "email": "parent.u10_3@example.com",
+            "name": "Dina Costa",
+            "userId": "usr_01m3nzgp3gey1v4cdcg038v5tx",
+            "walletBalance": {
+              "amountMinor": 0,
+              "currency": "AED"
+            }
+          },
+          {
+            "children": [
+              {
+                "id": "ath_01m3nzgrh6egdavvyk4zbjmmef",
+                "name": "Noah Haddad"
+              }
+            ],
+            "email": "parent.u10_12@example.com",
+            "name": "Dina Haddad",
+            "userId": "usr_01m3nzgp5yesd8j9hn1t2kbkbj",
+            "walletBalance": {
+              "amountMinor": 0,
+              "currency": "AED"
+            }
+          },
+          {
+            "children": [
+              {
+                "id": "ath_01m3nzgr6cexhtjxcb89r5wjwr",
+                "name": "Ibrahim Saleh"
+              }
+            ],
+            "email": "parent.u10_7@example.com",
+            "name": "Dina Saleh",
+            "userId": "usr_01m3nzgp4ret5tmej0b8hzm25x",
+            "walletBalance": {
+              "amountMinor": 0,
+              "currency": "AED"
+            }
+          },
+          {
+            "children": [
+              {
+                "id": "ath_01m3nzgsweezzv1x8esvfkrcw6",
+                "name": "Reem Saleh"
+              }
+            ],
+            "email": "parent.u12g_10@example.com",
+            "name": "Dina Saleh",
+            "userId": "usr_01m3nzgp8ge5w81qajzvax6kgd",
+            "walletBalance": {
+              "amountMinor": 0,
+              "currency": "AED"
+            }
+          },
+          {
+            "children": [
+              {
+                "id": "ath_01m3nzgr13e6599z6g59zrzta3",
+                "name": "Faris Hayek"
+              }
+            ],
+            "email": "parent.u10_5@example.com",
+            "name": "Jad Hayek",
+            "userId": "usr_01m3nzgp46ekprws5xkv1exnac",
+            "walletBalance": {
+              "amountMinor": 0,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/connect",
+      "status": 200,
+      "body": {
+        "country": null,
+        "state": "not_started",
+        "accountRef": null,
+        "chargesEnabled": false,
+        "updatedAt": null,
+        "connected": false,
+        "detailsSubmitted": false,
+        "currentlyDue": [],
+        "payoutsEnabled": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/wallets/usr_01m3nzgp0herks2mwchmwr56my",
+      "status": 200,
+      "body": {
+        "grants": [
+          {
+            "amountMinor": 5000,
+            "currency": "AED",
+            "expired": false,
+            "expiresOn": "2026-12-28",
+            "expiringSoon": false,
+            "grantedAt": "2026-09-29T23:09:41.491Z",
+            "grantedBy": "usr_01m3qpwp5be2ntcrexhrgr8s2x",
+            "id": "wcg_01m3qpwp7pe7xbz8dwx66swhp9",
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "reason": "Make-up for a cancelled session",
+            "remainingMinor": 5000,
+            "source": "make_up"
+          }
+        ],
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+        },
+        "usable": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "balance": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "history": [
+          {
+            "amount": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "at": "2026-09-29T23:09:41.491Z",
+            "balanceAfter": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "description": "Make-up for a cancelled session",
+            "expiresOn": null,
+            "id": "01a0ef6e-5900-735a-bf54-c85568977084",
+            "kind": "credit_grant",
+            "source": null
+          }
+        ]
+      }
+    }
+  ]
+}

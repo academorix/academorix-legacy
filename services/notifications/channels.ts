@@ -9,7 +9,8 @@ import log from "encore.dev/log";
  * error, never logs an address, a token or a key (errors are redacted to a code).
  *
  * Secrets (names only — a human sets each value per environment):
- *   ResendApiKey     email via Resend. Missing ⇒ the email is logged (redacted) and marked `skipped`.
+ *   ResendApiKey     email via Resend. Missing ⇒ local dev hands it to Mailpit (localhost:8025);
+ *                    elsewhere the email is logged (redacted) and marked `skipped`.
  *   ExpoAccessToken  optional: Expo push with "enhanced security"; push works without it.
  * In `encore test` push is simulated (no network); email is skipped (no key).
  */
@@ -45,6 +46,10 @@ export async function sendEmail(input: {
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
+    // Local dev without a key: hand the email to the Mailpit container instead, so it can be
+    // read at http://localhost:8025 (never in `encore test`, never in a cloud environment).
+    const local = await sendToMailpit(input);
+    if (local) return local;
     log.info("email not sent: ResendApiKey is not set", {
       to: redact(input.to),
       subject: input.subject,
@@ -74,6 +79,42 @@ export async function sendEmail(input: {
     return { status: r.status === 422 ? "bounced" : "failed", error: `resend:${code}` };
   } catch {
     return { status: "failed", error: "resend:network" };
+  }
+}
+
+/**
+ * Local development only: Mailpit's HTTP send API (the `academorix-mailpit` container; override
+ * the base with MAILPIT_URL). Returns null — fall through to "skipped" — when not on Encore's
+ * local cloud, inside `encore test`, or when Mailpit isn't running.
+ */
+async function sendToMailpit(input: {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+}): Promise<SendOutcome | null> {
+  const env = appMeta().environment;
+  if (env.cloud !== "local" || env.type === "test") return null;
+  const base = (process.env.MAILPIT_URL || "http://localhost:8025").replace(/\/$/, "");
+  try {
+    const r = await fetch(`${base}/api/v1/send`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      signal: AbortSignal.timeout(3000),
+      body: JSON.stringify({
+        From: { Email: "notifications@academorix.app", Name: "Academorix" },
+        To: [{ Email: input.to }],
+        Subject: input.subject,
+        HTML: input.html,
+        Text: input.text,
+      }),
+    });
+    const body = (await r.json().catch(() => ({}))) as { ID?: string };
+    if (!r.ok || !body.ID) return null;
+    log.info("email delivered to local Mailpit (no ResendApiKey)", { subject: input.subject });
+    return { status: "sent", providerRef: `mailpit:${body.ID}` };
+  } catch {
+    return null;
   }
 }
 

@@ -51,9 +51,10 @@ import {
   type DeliveryLogRow,
   type NotificationCounts,
   type NotificationsApi,
-  type NotificationTemplate,
   type PreferencePatch,
   type PreferencesView,
+  ANNOUNCEMENT_PERSONA_LABELS,
+  NOTIFICATION_TEMPLATES,
 } from "../notifications";
 import type { World } from "./world";
 
@@ -76,160 +77,6 @@ export interface NotificationModuleDeps {
 interface Stored extends Notification {
   dedupe: string;
 }
-
-const PERSONA_LABELS: Record<AnnouncementPersona, { label: string; description: string }> = {
-  guardian: { label: "Guardians", description: "Parents and carers of athletes in the audience" },
-  athlete: { label: "Athletes", description: "Athletes with their own login" },
-  coach: { label: "Coaches", description: "Coaches assigned to the teams" },
-  staff: { label: "Staff", description: "Console staff (owner, admin, front desk…)" },
-};
-
-const TEMPLATES: readonly Omit<NotificationTemplate, "mandatory" | "sent30d">[] = [
-  {
-    key: "schedule.session_changed",
-    category: "schedule",
-    name: "Session changed",
-    description: "Time or venue moved",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "session-change",
-  },
-  {
-    key: "schedule.session_cancelled",
-    category: "schedule",
-    name: "Session cancelled",
-    description: "A session was called off",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "session-change",
-  },
-  {
-    key: "rsvp.rsvp_reminder",
-    category: "rsvp",
-    name: "RSVP reminder",
-    description: "Sent 48h before when no answer",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
-  },
-  {
-    key: "attendance.marked_absent",
-    category: "attendance",
-    name: "Marked absent",
-    description: "Child missed a session",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
-  },
-  {
-    key: "progress.assessment_published",
-    category: "progress",
-    name: "Assessment published",
-    description: "A coach shared an assessment",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
-  },
-  {
-    key: "payments.payment_due",
-    category: "payments",
-    name: "Payment due",
-    description: "3 days before the due date",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "payment-due",
-  },
-  {
-    key: "payments.payment_failed",
-    category: "payments",
-    name: "Payment failed",
-    description: "A card charge was declined",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "payment-failed",
-  },
-  {
-    key: "payments.payment_received",
-    category: "payments",
-    name: "Receipt",
-    description: "Payment received",
-    channels: ["in_app", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "announcements.announcement",
-    category: "announcements",
-    name: "Announcement",
-    description: "Sent from the console",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "announcement",
-  },
-  {
-    key: "documents.document_expiring",
-    category: "documents",
-    name: "Document expiring",
-    description: "30, 14 and 7 days before, and on the day",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "documents.document_rejected",
-    category: "documents",
-    name: "Document returned",
-    description: "Staff need a new copy",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "documents.signature_requested",
-    category: "documents",
-    name: "Form to sign",
-    description: "A waiver or consent form is waiting",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "messages.message",
-    category: "messages",
-    name: "New message",
-    description: "A staff member wrote to you",
-    channels: ["in_app", "push"],
-    emailTemplate: null,
-  },
-  {
-    key: "safeguarding.pickup_notice",
-    category: "safeguarding",
-    name: "Pickup notice",
-    description: "Who collected the child, and when",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: "pickup-notice",
-  },
-  {
-    key: "safeguarding.incident_reported",
-    category: "safeguarding",
-    name: "Incident reported",
-    description: "Welfare lead informed of an incident",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "account.new_sign_in",
-    category: "account",
-    name: "New sign-in",
-    description: "A new device signed in",
-    channels: ["in_app", "push", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "marketing.promotion",
-    category: "marketing",
-    name: "Camps & offers",
-    description: "Only for people who opted in",
-    channels: ["in_app", "email"],
-    emailTemplate: null,
-  },
-  {
-    key: "digest.daily",
-    category: "announcements",
-    name: "Daily digest",
-    description: "Everything set to digest, once a day",
-    channels: ["email", "push"],
-    emailTemplate: "digest",
-  },
-];
 
 const clampLimit = (n: number | undefined) => Math.max(1, Math.min(n ?? 30, 100));
 
@@ -815,7 +662,7 @@ export function notificationModule(deps: NotificationModuleDeps) {
       if (m) sent.set(`${m.category}.${m.kind}`, (sent.get(`${m.category}.${m.kind}`) ?? 0) + 1);
     }
     return {
-      templates: TEMPLATES.map((tp) => ({
+      templates: NOTIFICATION_TEMPLATES.map((tp) => ({
         ...tp,
         mandatory: tp.key === "payments.payment_failed" || CATEGORY_INFO[tp.category].mandatory,
         sent30d: sent.get(tp.key) ?? 0,
@@ -1011,10 +858,12 @@ export function notificationModule(deps: NotificationModuleDeps) {
               branchName: branchName(t.branchScopeId),
               sportKey: t.sportKey,
             })),
-          personas: (Object.keys(PERSONA_LABELS) as AnnouncementPersona[]).map((persona) => ({
-            persona,
-            ...PERSONA_LABELS[persona],
-          })),
+          personas: (Object.keys(ANNOUNCEMENT_PERSONA_LABELS) as AnnouncementPersona[]).map(
+            (persona) => ({
+              persona,
+              ...ANNOUNCEMENT_PERSONA_LABELS[persona],
+            }),
+          ),
         };
       }),
 

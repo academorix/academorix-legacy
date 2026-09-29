@@ -114,6 +114,7 @@ import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
+import type { AccessApi } from "./access";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -290,6 +291,7 @@ export interface AcademorixClient
     SharesApi,
     ConsolePagesApi,
     AssistantApi,
+    AccessApi,
     SignupApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;

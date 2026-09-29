@@ -1,0 +1,497 @@
+import type { ChildSummary, FamilyOverview } from "../client";
+import type { HttpRoutes, RouteContext } from "./routes";
+
+/*
+ * The money lane's slice of the method map (BE-1): invoices, payments, memberships, plans,
+ * wallets & credit, orders, refunds, returns, discounts and the family home's billing half.
+ * Spread into `HTTP_ROUTES` (routes.ts) — its own file so parallel lanes don't edit one table.
+ * Same rules as routes.ts; the contract scenarios (`owner-billing`, `family-billing`) check the
+ * shapes against the recorded backend.
+ *
+ * Two switches:
+ *   - "commerce"      the pilot's money screens — switched on in DEFAULT_HTTP_SERVICES;
+ *   - "commerce-ops"  disputes, resolution cases, payment plans, dunning, ZATCA, commerce
+ *                     settings — mapped, but hidden in the pilot and not all of their reads have
+ *                     an endpoint yet, so they stay on the fixture together (never half and half).
+ *
+ * Still on the fixture (no endpoint yet): adminAssignees, assignCases, resolutionCase, myCases, adminCases, adminDisputes,
+ * adminPaymentPlans, adminDunning, invoicingSettings.
+ */
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+/** Contract inputs use readonly arrays; the generated params are mutable — same fields. */
+const w = <T>(v: T) => v as Writable<T>;
+type Writable<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : T extends readonly (infer U)[]
+    ? Writable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Writable<T[K]> }
+      : T;
+
+const DAY_MS = 86_400_000;
+
+/** `family()` = people's half (children, household) + commerce's (memberships, invoices, cards). */
+async function family(c: RouteContext): Promise<FamilyOverview> {
+  const [ppl, bill] = await Promise.all([c.enc.people.family(), c.enc.commerce.familyBilling()]);
+  const now = c.now();
+  const from = new Date(now).toISOString();
+  const to = new Date(now + 30 * DAY_MS).toISOString();
+  const children = await Promise.all(
+    ppl.children.map(async (ch): Promise<ChildSummary> => {
+      const athleteId = ch.athlete.id;
+      const m = bill.memberships.find((x) => x.athleteId === athleteId) ?? null;
+      const [events, rate] = await Promise.all([
+        c.enc.scheduling
+          .events({ view: "family", athleteId, from, to })
+          .then((r) => r.items)
+          .catch(() => []),
+        c.enc.attendance
+          .athleteAttendance(athleteId, {})
+          .then((r) => r.rate)
+          .catch(() => null),
+      ]);
+      return {
+        ...(ch as unknown as ChildSummary),
+        membership: m as unknown as ChildSummary["membership"],
+        isPayer: m ? m.youPay : ch.isPayer,
+        nextEvent: (events[0] ?? null) as unknown as ChildSummary["nextEvent"],
+        attendanceRate: rate,
+      };
+    }),
+  );
+  return wire<FamilyOverview>({
+    children,
+    guardians: ppl.guardians,
+    openInvoices: bill.openInvoices,
+    paymentMethods: bill.paymentMethods,
+  });
+}
+
+export const MONEY_ROUTES: HttpRoutes = {
+  // --- family: home, invoices, paying, memberships ------------------------------------------------
+  family: {
+    service: "commerce",
+    endpoint: "GET /people/family + GET /commerce/family",
+    impl: (c) => () => family(c),
+  },
+  invoices: {
+    service: "commerce",
+    endpoint: "GET /commerce/family/invoices",
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.familyInvoices({ status: q?.status })).invoices),
+  },
+  invoice: {
+    service: "commerce",
+    endpoint: "GET /commerce/family/invoices/:id",
+    impl: (c) => (id) => wire(c.enc.commerce.familyInvoice(id)),
+  },
+  payInvoice: {
+    service: "commerce",
+    endpoint: "POST /commerce/pay",
+    impl: (c) => async (i) =>
+      wire(
+        (
+          await c.enc.commerce.payWithSplit({
+            idempotencyKey: i.idempotencyKey,
+            invoiceId: i.invoiceId,
+            walletMinor: 0,
+            paymentMethodId: i.paymentMethodId,
+          })
+        ).invoice,
+      ),
+  },
+  payWithSplit: {
+    service: "commerce",
+    endpoint: "POST /commerce/pay",
+    impl: (c) => (i) => wire(c.enc.commerce.payWithSplit(w(i))),
+  },
+  paymentQuote: {
+    service: "commerce",
+    endpoint: "GET /commerce/payment-quote",
+    impl: (c) => (i) => wire(c.enc.commerce.paymentQuote(w(i))),
+  },
+  updateMembership: {
+    service: "commerce",
+    endpoint: "PUT /commerce/memberships/:id/action",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.payerUpdateMembership(i.membershipId, {
+          idempotencyKey: i.idempotencyKey,
+          action: i.action,
+        }),
+      ),
+  },
+  freezeMembership: {
+    service: "commerce",
+    endpoint: "PUT /commerce/memberships/:id/freeze",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.freezeMembership(i.membershipId, {
+          idempotencyKey: i.idempotencyKey,
+          from: i.from,
+          until: i.until,
+          reason: i.reason,
+        }),
+      ),
+  },
+
+  // --- family: wallet & saved cards (Stripe SetupIntent) ------------------------------------------
+  wallet: {
+    service: "commerce",
+    endpoint: "GET /commerce/wallet",
+    impl: (c) => () => wire(c.enc.commerce.wallet({})),
+  },
+  savedPaymentMethods: {
+    service: "commerce",
+    endpoint: "GET /commerce/payment-methods",
+    impl: (c) => async () => wire((await c.enc.commerce.savedPaymentMethods()).methods),
+  },
+  createCardSetup: {
+    service: "commerce",
+    endpoint: "POST /commerce/card-setup",
+    impl: (c) => (i) => wire(c.enc.commerce.createCardSetup({ idempotencyKey: i.idempotencyKey })),
+  },
+  addPaymentMethod: {
+    service: "commerce",
+    endpoint: "POST /commerce/payment-methods",
+    impl: (c) => (i) => wire(c.enc.commerce.addPaymentMethod({ ...w(i), provider: "stripe" })),
+  },
+  setDefaultPaymentMethod: {
+    service: "commerce",
+    endpoint: "PUT /commerce/payment-methods/:id/default",
+    impl: (c) => async (i) =>
+      wire(
+        (
+          await c.enc.commerce.setDefaultPaymentMethod(i.paymentMethodId, {
+            idempotencyKey: i.idempotencyKey,
+          })
+        ).methods,
+      ),
+  },
+  setAutopay: {
+    service: "commerce",
+    endpoint: "PUT /commerce/payment-methods/:id/autopay",
+    impl: (c) => async (i) =>
+      wire(
+        (
+          await c.enc.commerce.setAutopay(i.paymentMethodId, {
+            idempotencyKey: i.idempotencyKey,
+            enabled: i.enabled,
+          })
+        ).methods,
+      ),
+  },
+  removePaymentMethod: {
+    service: "commerce",
+    endpoint: "PUT /commerce/payment-methods/:id/remove",
+    impl: (c) => async (i) =>
+      wire(
+        (
+          await c.enc.commerce.removePaymentMethod(i.paymentMethodId, {
+            idempotencyKey: i.idempotencyKey,
+          })
+        ).methods,
+      ),
+  },
+
+  // --- family: orders, refunds, returns -----------------------------------------------------------
+  myOrders: {
+    service: "commerce",
+    endpoint: "GET /commerce/orders",
+    impl: (c) => async (q) => wire((await c.enc.commerce.myOrders({ status: q?.status })).orders),
+  },
+  order: {
+    service: "commerce",
+    endpoint: "GET /commerce/orders/:id",
+    impl: (c) => (id) => wire(c.enc.commerce.order(id)),
+  },
+  requestRefund: {
+    service: "commerce",
+    endpoint: "POST /commerce/refunds/request",
+    impl: (c) => (i) => wire(c.enc.commerce.requestRefund(w(i))),
+  },
+  requestReturn: {
+    service: "commerce",
+    endpoint: "POST /commerce/returns",
+    impl: (c) => (i) => wire(c.enc.commerce.requestReturn(w(i))),
+  },
+
+  // --- console: Finance › Invoices ----------------------------------------------------------------
+  adminInvoices: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/invoices",
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.adminInvoices({ status: q?.status })).invoices),
+  },
+  issueInvoice: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices",
+    impl: (c) => (i) => wire(c.enc.commerce.issueOneOffInvoice(w(i))),
+  },
+  voidInvoices: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/void",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.voidInvoices({
+          idempotencyKey: i.idempotencyKey,
+          invoiceIds: [...i.invoiceIds],
+          reason: i.reason,
+        }),
+      ),
+  },
+  remindInvoices: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/remind",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.remindInvoices({
+          idempotencyKey: i.idempotencyKey,
+          invoiceIds: [...i.invoiceIds],
+        }),
+      ),
+  },
+  recordInvoicePayment: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/invoices/:id/payments",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.recordInvoicePayment(i.invoiceId, {
+          idempotencyKey: i.idempotencyKey,
+          method: i.method,
+          amountMinor: i.amountMinor,
+          reference: i.reference,
+        }),
+      ),
+  },
+
+  // --- console: Finance › Memberships -------------------------------------------------------------
+  adminMemberships: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/memberships",
+    impl: (c) => (q) => wire(c.enc.commerce.adminMemberships({ status: q?.status })),
+  },
+  adminUpdateMembership: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/memberships/:id",
+    impl: (c) => (i) => {
+      const ch = i.change;
+      return wire(
+        c.enc.commerce.adminUpdateMembership(i.membershipId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: ch.kind,
+          reason: "reason" in ch ? ch.reason : null,
+          atPeriodEnd: ch.kind === "cancel" ? ch.atPeriodEnd : null,
+          planId: ch.kind === "change_plan" ? ch.planId : null,
+        }),
+      );
+    },
+  },
+
+  // --- console: orders ----------------------------------------------------------------------------
+  adminOrders: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/orders",
+    impl: (c) => async (q) =>
+      wire(
+        (
+          await c.enc.commerce.adminOrders({
+            status: q?.status,
+            kind: q?.kind,
+            payerUserId: q?.payerUserId,
+            limit: 100,
+          })
+        ).orders,
+      ),
+  },
+  adminPayers: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/payers",
+    impl: (c) => async () => wire((await c.enc.commerce.adminPayers()).payers),
+  },
+  adminProducts: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/products",
+    impl: (c) => async () => wire((await c.enc.commerce.adminProducts()).products),
+  },
+  quoteOrder: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/quote",
+    impl: (c) => (d) => wire(c.enc.commerce.quoteOrder(w(d) as never)),
+  },
+  createOrder: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders",
+    impl: (c) => (i) => wire(c.enc.commerce.createOrderEndpoint(w(i) as never)),
+  },
+  transitionOrders: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/transition",
+    impl: (c) => (i) => wire(c.enc.commerce.transitionOrders(w(i))),
+  },
+  recordDeskPayment: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/desk-payment",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.recordDeskPayment(i.orderId, {
+          idempotencyKey: i.idempotencyKey,
+          method: i.method,
+          reference: i.reference,
+        }),
+      ),
+  },
+
+  // --- console: refunds & returns -----------------------------------------------------------------
+  adminRefunds: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/refunds",
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.adminRefunds({ status: q?.status })).refunds),
+  },
+  issueRefund: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/refunds",
+    impl: (c) => (i) => wire(c.enc.commerce.issueRefund(w(i))),
+  },
+  decideRefunds: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/refunds/decide",
+    impl: (c) => (i) => wire(c.enc.commerce.decideRefunds(w(i))),
+  },
+  adminReturns: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/returns",
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.adminReturns({ status: q?.status })).returns),
+  },
+  advanceReturns: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/returns/advance",
+    impl: (c) => (i) => wire(c.enc.commerce.advanceReturns(w(i))),
+  },
+
+  // --- console: wallets, ledger, discounts --------------------------------------------------------
+  adminWallet: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/wallets/:payerUserId",
+    impl: (c) => (i) => wire(c.enc.commerce.adminWallet(i, {})),
+  },
+  adjustWallet: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/wallets/adjust",
+    impl: (c) => (i) => wire(c.enc.commerce.adjustWallet(w(i) as never)),
+  },
+  adminLedgerSummary: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/ledger/summary",
+    impl: (c) => async () => {
+      const r = await c.enc.commerce.adminLedgerSummary();
+      const one = r.summaries.find((x) => x.currency === r.currency) ?? r.summaries[0];
+      return wire(
+        one ?? {
+          currency: r.currency,
+          accounts: [],
+          net: { amountMinor: 0, currency: r.currency },
+          transactions: 0,
+        },
+      );
+    },
+  },
+  adminWallets: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/wallets",
+    impl: (c) => async () => wire((await c.enc.commerce.adminWallets()).wallets),
+  },
+  adminWalletActivity: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/wallet-activity",
+    impl: (c) => async (q) =>
+      wire((await c.enc.commerce.adminWalletActivity({ payerUserId: q?.payerUserId })).activity),
+  },
+  adminDiscounts: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/discounts",
+    impl: (c) => async () => wire((await c.enc.commerce.adminDiscounts()).discounts),
+  },
+  upsertDiscount: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/discounts",
+    impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
+  },
+  setDiscountsActive: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/discounts/active",
+    impl: (c) => (i) => wire(c.enc.commerce.setDiscountsActive(w(i))),
+  },
+
+  // --- console: Stripe Connect onboarding (skeleton) ---------------------------------------------
+  connectStatus: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/connect",
+    impl: (c) => () => wire(c.enc.commerce.connectStatus()),
+  },
+  startConnectOnboarding: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/connect/onboarding",
+    impl: (c) => (i) => wire(c.enc.commerce.startConnectOnboarding(w(i))),
+  },
+  connectPayouts: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/connect/payouts",
+    impl: (c) => () => wire(c.enc.commerce.connectPayouts()),
+  },
+
+  // --- hidden in the pilot: disputes, cases, payment plans, ZATCA, settings ("commerce-ops") ------
+  acceptDisputes: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/disputes/accept",
+    impl: (c) => (i) => wire(c.enc.commerce.acceptDisputes(w(i))),
+  },
+  addDisputeEvidence: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/disputes/:id/evidence",
+    impl: (c) => (i) => wire(c.enc.commerce.addDisputeEvidence(i.disputeId, w(i))),
+  },
+  submitDisputeEvidence: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/disputes/:id/submit",
+    impl: (c) => (i) => wire(c.enc.commerce.submitDisputeEvidence(i.disputeId, w(i))),
+  },
+  createCase: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/cases",
+    impl: (c) => (i) => wire(c.enc.commerce.createCase(w(i))),
+  },
+  updateCase: {
+    service: "commerce-ops",
+    endpoint: "PATCH /commerce/admin/cases/:id",
+    impl: (c) => (i) => wire(c.enc.commerce.updateCase(i.caseId, w(i))),
+  },
+  openCase: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/cases",
+    impl: (c) => (i) => wire(c.enc.commerce.openCase(w(i))),
+  },
+  replyToCase: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/cases/:id/reply",
+    impl: (c) => (i) => wire(c.enc.commerce.replyToCase(i.caseId, w(i))),
+  },
+  createPaymentPlan: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/payment-plans",
+    impl: (c) => (i) => wire(c.enc.commerce.createPaymentPlan(w(i))),
+  },
+  cancelPaymentPlans: {
+    service: "commerce-ops",
+    endpoint: "POST /commerce/admin/payment-plans/cancel",
+    impl: (c) => (i) => wire(c.enc.commerce.cancelPaymentPlans(w(i))),
+  },
+  zatcaPreview: {
+    service: "commerce-ops",
+    endpoint: "GET /commerce/admin/zatca/preview",
+    impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
+  },
+};

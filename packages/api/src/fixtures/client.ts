@@ -89,6 +89,7 @@ import { enrollmentModule } from "./enrollment";
 import { facilitiesModule } from "./facilities";
 import { personLinksModule } from "./person-links";
 import { consolePagesModule } from "./console-pages";
+import { accessModule } from "./access";
 import { assistantModule } from "./assistant";
 import { studioModule } from "./studio";
 import { developmentModule } from "./development";
@@ -896,6 +897,7 @@ export function createFixtureClient(
 
   // --- the Academorix Assistant: interest capture only (no engine yet) ---------------
   const assistant = assistantModule({ now, currentUser, run, idempotent });
+  const access = accessModule({ world, now, currentUser, run, idempotent });
 
   // --- self-serve sign-up + the academy's Academorix plan ------------------------------
   const signup = signupModule({
@@ -913,6 +915,7 @@ export function createFixtureClient(
   const client: AcademorixClient & { world: World } = {
     world,
     ...signup.methods,
+    ...access.methods,
     ...assistant.methods,
     ...development.methods,
     ...goalsFx.methods,

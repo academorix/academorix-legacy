@@ -1,7 +1,7 @@
 import type { Me } from "@academorix/domain";
 
 import type { AcademorixClient } from "../client";
-import { ApiError } from "../errors";
+import { ApiError, NotAvailableError } from "../errors";
 import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
@@ -46,8 +46,17 @@ export interface HttpClientOptions {
   fetch?: typeof fetch;
   /** The active scope's ltree path, sent as `X-Scope-Path` (null / undefined = "All"). */
   scopePath?: () => string | null | undefined;
-  /** Serves every method without an endpoint yet. Usually `createFixtureClient(...)`. */
-  fixture: AcademorixClient;
+  /**
+   * Serves every method without an endpoint yet. Usually `createFixtureClient(...)`. Omit it
+   * with `strict` (staging / production builds, which then never bundle the fixture code).
+   */
+  fixture?: AcademorixClient;
+  /**
+   * No fixture fallback, ever: a method without an endpoint (or whose service is switched off)
+   * rejects with `ApiError("unavailable")` — a clear error state, never demo data. Set for
+   * staging and production (`resolveApiMode(...).strict`).
+   */
+  strict?: boolean;
   retry?: RetryOptions;
   /** Clock for date-relative reads (default `Date.now`); the contract test pins it. */
   now?: () => number;
@@ -72,11 +81,19 @@ export type HttpAcademorixClient = AcademorixClient & {
  */
 const SESSION_METHODS = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
 
+/** Property reads a Proxy must pass through (promise / serializer probes), never as methods. */
+const PROBES = new Set(["then", "toJSON", "constructor", "asymmetricMatch", "nodeType"]);
+
+const notAvailable = (what: string) => new NotAvailableError(what);
+
 export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient {
   const routes = opts.routes ?? HTTP_ROUTES;
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
   const enabled = (service: string) => services === "all" || services.includes(service);
-  const fixture = opts.fixture;
+  const strict = opts.strict === true;
+  if (!strict && !opts.fixture)
+    throw new Error("createHttpClient: `fixture` is required unless `strict` is set.");
+  const fixture = strict ? undefined : opts.fixture;
   const baseFetch: UrlFetch = (url, init) => (opts.fetch ?? fetch)(url, init);
   const auth = opts.auth;
   let staticToken: string | null = null;
@@ -128,13 +145,14 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   }
 
   function ensureShadow(): Promise<void> {
+    if (!fixture) return Promise.reject(notAvailable("This screen"));
     shadow ??= (async () => {
       const email = await sessionEmail().catch((e: unknown) => {
         throw toApiError(e);
       });
       if (!email) throw new ApiError("unauthenticated", "Not signed in");
       try {
-        await fixture.signIn({ email });
+        await fixture!.signIn({ email });
       } catch {
         throw new ApiError(
           "failed_precondition",
@@ -153,10 +171,10 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     const slug = snapshot?.tenant.slug;
     if (!slug || slug === alignedSlug) return;
     try {
-      const me = await fixture.me();
+      const me = await fixture!.me();
       const target = me.memberships.find((m) => m.tenant.slug === slug);
       if (target && target.tenant.id !== me.activeTenantId)
-        await fixture.switchTenant({
+        await fixture!.switchTenant({
           idempotencyKey: `shadow-${slug}`,
           tenantId: target.tenant.id,
         });
@@ -179,7 +197,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   // --- assemble ----------------------------------------------------------------------------
   const out: Record<string, unknown> = {};
   const backing: Record<string, "http" | "fixture"> = {};
-  const fx = fixture as unknown as Record<string, unknown>;
+  const fx = (fixture ?? {}) as unknown as Record<string, unknown>;
   const names = new Set([...Object.keys(fx), ...Object.keys(routes)]);
 
   for (const name of names) {
@@ -211,6 +229,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     staticToken = t;
   };
   out["signIn"] = async (input: { email: string }) => {
+    if (!fixture) throw notAvailable("Demo sign-in");
     shadow = null;
     alignedSlug = null;
     const r = await fixture.signIn(input);
@@ -222,13 +241,13 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     alignedSlug = null;
     snapshot = null;
     staticToken = null;
-    await fixture.signOut();
+    await fixture?.signOut();
   };
   out["demoAccounts"] = async () => [];
   if (backing["me"] !== "http")
     out["me"] = async (): Promise<Me> => {
       await ensureShadow();
-      const me = await fixture.me();
+      const me = await fixture!.me();
       if (!snapshot) return me;
       return {
         ...me,
@@ -238,5 +257,18 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     };
   for (const n of SESSION_METHODS) backing[n] = "fixture";
 
-  return Object.assign(out as unknown as AcademorixClient, { backing });
+  if (!strict) return Object.assign(out as unknown as AcademorixClient, { backing });
+
+  // Strict: every method without an endpoint (the fixture would have named them) is a clear
+  // "not available" rejection instead of demo data. A Proxy, because without the fixture the
+  // contract's method names aren't known here.
+  return new Proxy(Object.assign(out, { backing }), {
+    get(target, prop, receiver) {
+      if (prop in target || typeof prop !== "string" || PROBES.has(prop))
+        return Reflect.get(target, prop, receiver);
+      return async () => {
+        throw notAvailable(prop);
+      };
+    },
+  }) as unknown as HttpAcademorixClient;
 }

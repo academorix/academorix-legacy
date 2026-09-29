@@ -16,6 +16,10 @@ service keeps a read model fed by `people.document-changed`.
 | `signatureRequests` / `signatureRequest`                       | GET        | `/documents/signature-requests[/:id]`                            | staff; guardians see those addressed to them                          |
 | `signDocument` / `declineSignature` / `cancelSignatureRequest` | PUT        | `/documents/signature-requests/:requestId/{sign,decline,cancel}` | signer / staff                                                        |
 
+- The queue row carries the whole record (issue date, uploader, verifier, masked number) from
+  the optional `details` on `people.document-changed`; the full number never leaves people.
+- Files arrive through the files service's signed URLs: the http adapter's `attachDocumentFile`
+  requests a slot, PUTs the bytes to the private bucket, completes it, then attaches the id.
 - Cron `documents-expiry-reminders` (06:00 daily): 30 / 14 / 7 / 0 days, once per threshold.
 - Templates are **versioned** (`template_versions`, append-only); a request keeps its version.
 - A **signature is immutable** (`signatures`, append-only trigger): signer, time, typed name,

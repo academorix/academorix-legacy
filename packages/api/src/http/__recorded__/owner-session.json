@@ -1,17 +1,35 @@
 {
   "scenario": "owner-session",
   "persona": "owner",
-  "now": 1790665322855,
+  "now": 1790724835698,
   "exchanges": [
     {
       "method": "GET",
       "path": "/identity/me",
       "status": 200,
       "body": {
-        "activeTenantId": null,
-        "athleteId": null,
-        "staffId": null,
-        "consoleRole": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
         "user": {
           "avatarUrl": null,
           "email": "reem@elite.academy",
@@ -21,29 +39,11 @@
           "locale": "en",
           "phone": null
         },
+        "staffId": null,
         "grants": [],
-        "memberships": [
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#0E7C66",
-              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-              "logoUrl": null,
-              "name": "Elite Sports Academy",
-              "slug": "elite"
-            }
-          },
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#7A3FD1",
-              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
-              "logoUrl": null,
-              "name": "Ace Tennis Club",
-              "slug": "ace"
-            }
-          }
-        ],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
         "personas": []
       }
     },
@@ -52,66 +52,20 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
-        "tenant": {
-          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
-          "brandColor": "#0E7C66",
-          "businessType": "multi_sport",
-          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-          "logoUrl": null,
-          "name": "Elite Sports Academy",
-          "reportingCurrency": "AED",
-          "slug": "elite",
-          "sports": [
-            {
-              "enabled": true,
-              "sportKey": "football"
-            },
-            {
-              "enabled": true,
-              "sportKey": "swimming"
-            },
-            {
-              "enabled": true,
-              "sportKey": "tennis"
-            }
-          ]
-        },
-        "scopeConfig": {
-          "enabled": ["academy", "organization", "branch", "team"],
-          "labels": {}
-        },
-        "grantedPaths": ["elite"],
-        "flags": {
-          "aiPreview": true,
-          "multiBranch": true,
-          "onlinePayments": true
-        },
+        "consoleRole": "owner",
         "account": {
           "id": "acc_01m3nzgpese28va9fn3080r04r",
           "name": "Elite Group"
         },
-        "memberships": [
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#0E7C66",
-              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-              "logoUrl": null,
-              "name": "Elite Sports Academy",
-              "slug": "elite"
-            }
-          },
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#7A3FD1",
-              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
-              "logoUrl": null,
-              "name": "Ace Tennis Club",
-              "slug": "ace"
-            }
-          }
-        ],
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
         "scopes": [
           {
             "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
@@ -159,33 +113,37 @@
             "type": "organization"
           }
         ],
-        "consoleRole": "owner"
-      }
-    },
-    {
-      "method": "GET",
-      "path": "/identity/me",
-      "status": 200,
-      "body": {
-        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
-        "athleteId": null,
-        "staffId": null,
-        "consoleRole": "owner",
-        "user": {
-          "avatarUrl": null,
-          "email": "reem@elite.academy",
-          "firstName": "Reem",
-          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
-          "lastName": "Aziz",
-          "locale": "en",
-          "phone": null
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
         },
-        "grants": [
-          {
-            "expiresAt": null,
-            "role": "owner",
-            "scopePath": "elite"
-          }
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
         ],
         "memberships": [
           {
@@ -208,7 +166,56 @@
               "slug": "ace"
             }
           }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
         ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
         "personas": []
       }
     },
@@ -241,6 +248,50 @@
             }
           ]
         },
+        "grantedPaths": [
+          "elite"
+        ],
+        "consoleRole": "owner",
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
         "scopes": [
           {
             "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
@@ -287,44 +338,7 @@
             "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
             "type": "organization"
           }
-        ],
-        "scopeConfig": {
-          "enabled": ["academy", "organization", "branch", "team"],
-          "labels": {}
-        },
-        "consoleRole": "owner",
-        "account": {
-          "id": "acc_01m3nzgpese28va9fn3080r04r",
-          "name": "Elite Group"
-        },
-        "memberships": [
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#0E7C66",
-              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-              "logoUrl": null,
-              "name": "Elite Sports Academy",
-              "slug": "elite"
-            }
-          },
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#7A3FD1",
-              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
-              "logoUrl": null,
-              "name": "Ace Tennis Club",
-              "slug": "ace"
-            }
-          }
-        ],
-        "grantedPaths": ["elite"],
-        "flags": {
-          "aiPreview": true,
-          "multiBranch": true,
-          "onlinePayments": true
-        }
+        ]
       }
     },
     {
@@ -332,8 +346,8 @@
       "path": "/settings/tenant%3Ageneral",
       "status": 200,
       "body": {
-        "key": "tenant:general",
-        "values": {}
+        "values": {},
+        "key": "tenant:general"
       }
     }
   ]

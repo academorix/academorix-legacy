@@ -399,7 +399,9 @@ describe("wallet credit expiry (breakage) and durable idempotency", () => {
     };
     const a = await commerce.adjustWallet(body, { authData: W.finance });
     const b = await commerce.adjustWallet(body, { authData: W.finance });
-    expect(b.balance).toEqual(a.balance);
+    expect(b.id).toBe(a.id);
+    expect(b.amount).toEqual(a.amount);
+    expect(a.amount.amountMinor).toBe(1_000);
     await expect(
       commerce.adjustWallet({ ...body, amountMinor: 2_000 }, { authData: W.finance }),
     ).rejects.toMatchObject({ code: "failed_precondition" });

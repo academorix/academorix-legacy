@@ -8,6 +8,8 @@ import type { ShareSnapshot } from "../shares";
 import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
+import { MONEY_ROUTES } from "./routes-money";
+import { OPS_ROUTES } from "./routes-ops";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -80,6 +82,25 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Goals only (2026-09-29): every goal read and write is mapped; development's other methods
   // (tests, pathways, scouting, awards, the card) have no route yet and stay on the fixture.
   "development",
+  // Grants (Settings → Users & access): list / give / change / revoke are all mapped.
+  "iam",
+  // Operations (BE-2, 2026-09-30): inbox, preferences, push devices, academy defaults,
+  // announcements (feed, audience, send / schedule) and the delivery log — every method mapped.
+  "notifications",
+  // Safety core: pickup people + codes, gate verify / release, the pickup log, incidents +
+  // sign-off + RTP, ratio / pickup / autonomy policies, consents + access log, emergency
+  // broadcast + roll call. Safeguarding cases and credentials stay on the fixture (hidden).
+  "safety",
+  // Medical: status counts + clearance status only (`medicalRoster`, `teamMedicalStatus`).
+  "medical",
+  // Documents: the review queue (reject), file slots over signed URLs (files), templates,
+  // e-signature. Add / edit / verify stay people's (already on).
+  "documents",
+  // Money (BE-1, 2026-09-30): invoices (list, issue, void, remind, transfer / cash payments),
+  // memberships (board + desk changes, payer actions), the family home's billing half, wallet
+  // and saved cards (Stripe SetupIntent), orders, refunds, returns, discounts. Disputes, cases,
+  // payment plans and ZATCA are "commerce-ops" (hidden in the pilot, still on the fixture).
+  "commerce",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -186,6 +207,42 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "GET /tenancy/plan",
     impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
+  },
+  // --- access grants (services/iam/api.ts) — Settings → Users & access ------------------
+  accessGrants: {
+    service: "iam",
+    endpoint: "GET /iam/grants",
+    impl:
+      (c) =>
+      async (q = {}) =>
+        wire(
+          await collectAll((cursor) =>
+            c.enc.iam.listGrants({
+              ...(q.subjectUserId ? { subjectUserId: q.subjectUserId } : {}),
+              ...(q.includeRevoked ? { includeRevoked: true } : {}),
+              cursor,
+              limit: MAX_PAGE_SIZE,
+            }),
+          ),
+        ),
+  },
+  giveAccessGrant: {
+    service: "iam",
+    endpoint: "POST /iam/grants",
+    impl: (c) => (input) => wire(c.enc.iam.createGrant(w({ ...input }))),
+  },
+  changeAccessGrant: {
+    service: "iam",
+    endpoint: "PATCH /iam/grants/:id",
+    impl: (c) => (input) => {
+      const { id, ...rest } = input;
+      return wire(c.enc.iam.updateGrant(id, w(rest)));
+    },
+  },
+  revokeAccessGrant: {
+    service: "iam",
+    endpoint: "PUT /iam/grants/:id/revoke",
+    impl: (c) => (id) => wire(c.enc.iam.revokeGrant(id)),
   },
   // --- account + business entities (services/tenancy/account.ts) ------------------------
   account: {
@@ -316,11 +373,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /calendar/feeds",
     impl: (c) => (i) => wire(c.enc.scheduling.createCalendarFeed(w(i))),
   },
-  createCase: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/cases",
-    impl: (c) => (i) => wire(c.enc.commerce.createCase(w(i))),
-  },
   createFacilityBooking: {
     service: "facilities",
     endpoint: "POST /facilities/bookings",
@@ -330,11 +382,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "POST /people/leads",
     impl: (c) => (i) => wire(c.enc.people.createLead(w(i))),
-  },
-  createPaymentPlan: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/payment-plans",
-    impl: (c) => (i) => wire(c.enc.commerce.createPaymentPlan(w(i))),
   },
   enrollAthlete: {
     service: "people",
@@ -356,40 +403,15 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/athletes/import",
     impl: (c) => (i) => wire(c.enc.people.importAthletes(w(i))),
   },
-  issueRefund: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/refunds",
-    impl: (c) => (i) => wire(c.enc.commerce.issueRefund(w(i))),
-  },
   joinWaitlist: {
     service: "people",
     endpoint: "POST /people/waitlist",
     impl: (c) => (i) => wire(c.enc.people.joinWaitlist(w(i))),
   },
-  openCase: {
-    service: "commerce",
-    endpoint: "POST /commerce/cases",
-    impl: (c) => (i) => wire(c.enc.commerce.openCase(w(i))),
-  },
-  paymentQuote: {
-    service: "commerce",
-    endpoint: "GET /commerce/payment-quote",
-    impl: (c) => (i) => wire(c.enc.commerce.paymentQuote(w(i))),
-  },
   previewFacilityBooking: {
     service: "facilities",
     endpoint: "POST /facilities/bookings/preview",
     impl: (c) => (i) => wire(c.enc.facilities.previewFacilityBooking(w(i))),
-  },
-  requestRefund: {
-    service: "commerce",
-    endpoint: "POST /commerce/refunds/request",
-    impl: (c) => (i) => wire(c.enc.commerce.requestRefund(w(i))),
-  },
-  requestReturn: {
-    service: "commerce",
-    endpoint: "POST /commerce/returns",
-    impl: (c) => (i) => wire(c.enc.commerce.requestReturn(w(i))),
   },
   requestTransfer: {
     service: "people",
@@ -411,40 +433,10 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /people/registrations",
     impl: (c) => (i) => wire(c.enc.people.submitRegistration(w(i))),
   },
-  zatcaPreview: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/zatca/preview",
-    impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
-  },
-  acceptDisputes: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/disputes/accept",
-    impl: (c) => (i) => wire(c.enc.commerce.acceptDisputes(w(i))),
-  },
-  addDisputeEvidence: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/disputes/:id/evidence",
-    impl: (c) => (i) => wire(c.enc.commerce.addDisputeEvidence(i.disputeId, w(i))),
-  },
   addDocument: {
     service: "people",
     endpoint: "POST /people/athletes/:athleteId/documents",
     impl: (c) => (i) => wire(c.enc.people.addDocument(i.athleteId, w(i))),
-  },
-  addPaymentMethod: {
-    service: "commerce",
-    endpoint: "POST /commerce/payment-methods",
-    impl: (c) => (i) => wire(c.enc.commerce.addPaymentMethod({ ...w(i), provider: "stripe" })),
-  },
-  adminWallet: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/wallets/:payerUserId",
-    impl: (c) => (i) => wire(c.enc.commerce.adminWallet(i, {})),
-  },
-  advanceReturns: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/returns/advance",
-    impl: (c) => (i) => wire(c.enc.commerce.advanceReturns(w(i))),
   },
   bookTrial: {
     service: "people",
@@ -476,11 +468,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /facilities/my-bookings/:bookingId/cancel",
     impl: (c) => (i) => wire(c.enc.facilities.cancelMyFacilityBooking(i.bookingId, w(i))),
   },
-  cancelPaymentPlans: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/payment-plans/cancel",
-    impl: (c) => (i) => wire(c.enc.commerce.cancelPaymentPlans(w(i))),
-  },
   chaseRsvps: {
     service: "scheduling",
     endpoint: "POST /events/:id/chase",
@@ -500,11 +487,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "finance",
     endpoint: "POST /finance/expenses/decide",
     impl: (c) => (i) => wire(c.enc.finance.decideExpenses({ ...w(i), ids: [...i.expenseIds] })),
-  },
-  decideRefunds: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/refunds/decide",
-    impl: (c) => (i) => wire(c.enc.commerce.decideRefunds(w(i))),
   },
   decideRegistration: {
     service: "people",
@@ -576,11 +558,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /people/registration-options",
     impl: (c) => () => wire(c.enc.people.registrationOptions()),
   },
-  rejectDocument: {
-    service: "people",
-    endpoint: "PUT /people/documents/:documentId/reject",
-    impl: (c) => (i) => wire(c.enc.people.rejectDocument(i.documentId, w(i))),
-  },
   removeFacilityBlock: {
     service: "facilities",
     endpoint: "PUT /facilities/blocks/:blockId/remove",
@@ -595,11 +572,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "DELETE /people/athletes/:athleteId/guardians/:userId",
     impl: (c) => (i) => wire(c.enc.people.removeGuardianLink(i.athleteId, i.userId, w(i))),
-  },
-  replyToCase: {
-    service: "commerce",
-    endpoint: "POST /commerce/cases/:id/reply",
-    impl: (c) => (i) => wire(c.enc.commerce.replyToCase(i.caseId, w(i))),
   },
   respondOffer: {
     service: "people",
@@ -626,35 +598,15 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PUT /people/athletes/:athleteId/consents",
     impl: (c) => (i) => wire(c.enc.people.setConsents(i.athleteId, w(i))),
   },
-  setDiscountsActive: {
-    service: "commerce",
-    endpoint: "PUT /commerce/admin/discounts/active",
-    impl: (c) => (i) => wire(c.enc.commerce.setDiscountsActive(w(i))),
-  },
   setGuardianPreferences: {
     service: "people",
     endpoint: "PUT /people/athletes/:athleteId/preferences",
     impl: (c) => (i) => wire(c.enc.people.setGuardianPreferences(i.athleteId, w(i))),
   },
-  submitDisputeEvidence: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/disputes/:id/submit",
-    impl: (c) => (i) => wire(c.enc.commerce.submitDisputeEvidence(i.disputeId, w(i))),
-  },
-  transitionOrders: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/orders/transition",
-    impl: (c) => (i) => wire(c.enc.commerce.transitionOrders(w(i))),
-  },
   updateAthlete: {
     service: "people",
     endpoint: "PATCH /people/athletes/:id",
     impl: (c) => (i) => wire(c.enc.people.updateAthlete(i.athleteId, w(i))),
-  },
-  updateCase: {
-    service: "commerce",
-    endpoint: "PATCH /commerce/admin/cases/:id",
-    impl: (c) => (i) => wire(c.enc.commerce.updateCase(i.caseId, w(i))),
   },
   updateDocument: {
     service: "people",
@@ -671,11 +623,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "PATCH /people/leads/:id",
     impl: (c) => (i) => wire(c.enc.people.updateLead(i.leadId, w(i))),
   },
-  upsertDiscount: {
-    service: "commerce",
-    endpoint: "POST /commerce/admin/discounts",
-    impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
-  },
   upsertGuardianLink: {
     service: "people",
     endpoint: "PUT /people/athletes/:athleteId/guardians",
@@ -685,11 +632,6 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "people",
     endpoint: "PUT /people/documents/:documentId/verify",
     impl: (c) => (i) => wire(c.enc.people.verifyDocument(i.documentId, w(i))),
-  },
-  wallet: {
-    service: "commerce",
-    endpoint: "GET /commerce/wallet",
-    impl: (c) => () => wire(c.enc.commerce.wallet({})),
   },
   withdrawOffer: {
     service: "people",
@@ -1091,6 +1033,12 @@ export const HTTP_ROUTES: HttpRoutes = {
       (await wire<{ snapshot: ShareSnapshot | null }>(c.enc.development.publicShare(token)))
         .snapshot,
   },
+
+  // Operations (BE-2): notifications, safety, medical status, documents + files.
+  ...OPS_ROUTES,
+
+  // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
+  ...MONEY_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

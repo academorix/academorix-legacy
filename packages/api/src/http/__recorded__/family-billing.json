@@ -1,0 +1,1748 @@
+{
+  "scenario": "family-billing",
+  "persona": "family",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m3nzgp0herks2mwchmwr56my",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": null,
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m3nzgp0herks2mwchmwr56my",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "parent_guardian",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": null,
+        "personas": [
+          "family"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/family",
+      "status": 200,
+      "body": {
+        "guardians": [
+          {
+            "children": [
+              {
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "canPickUp": true,
+                "firstName": "Layla",
+                "isPayer": true,
+                "isPrimary": false,
+                "relationship": "father"
+              },
+              {
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "canPickUp": true,
+                "firstName": "Adam",
+                "isPayer": false,
+                "isPrimary": false,
+                "relationship": "father"
+              }
+            ],
+            "isYou": true,
+            "user": {
+              "email": "khalid@elite.academy",
+              "firstName": "Khalid",
+              "id": "usr_01m3nzgp0herks2mwchmwr56my",
+              "lastName": "Al Mansoori",
+              "phone": "+971 50 765 4321"
+            }
+          },
+          {
+            "children": [
+              {
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "canPickUp": true,
+                "firstName": "Layla",
+                "isPayer": false,
+                "isPrimary": true,
+                "relationship": "mother"
+              },
+              {
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "canPickUp": true,
+                "firstName": "Adam",
+                "isPayer": true,
+                "isPrimary": true,
+                "relationship": "mother"
+              }
+            ],
+            "isYou": false,
+            "user": {
+              "email": "sara@elite.academy",
+              "firstName": "Sara",
+              "id": "usr_01m3nzgnz6etpvvs8s7facnvae",
+              "lastName": "Al Mansoori",
+              "phone": "+971 50 123 4567"
+            }
+          }
+        ],
+        "children": [
+          {
+            "age": 12,
+            "athlete": {
+              "dateOfBirth": "2013-11-02",
+              "firstName": "Layla",
+              "gender": "female",
+              "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+              "lastName": "Al Mansoori",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "enrollments": [
+              {
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "attributeSetVersion": 1,
+                "attributes": {},
+                "endReason": null,
+                "endedOn": null,
+                "id": "enr_01m3nzgq9weqfsf2n1kyx3xajf",
+                "jerseyNumber": null,
+                "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
+                "sportKey": "swimming",
+                "squadRole": "player",
+                "startedOn": "2026-09-29",
+                "team": {
+                  "ageGroup": "U16",
+                  "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+                  "level": "advanced",
+                  "name": "Advanced Swim Squad",
+                  "sportKey": "swimming"
+                },
+                "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+                "transferId": null
+              }
+            ],
+            "isPayer": true
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-04-14",
+              "firstName": "Adam",
+              "gender": "male",
+              "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "lastName": "Al Mansoori",
+              "medicalNotes": "Mild asthma — inhaler in kit bag",
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "enrollments": [
+              {
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "attributeSetVersion": 1,
+                "attributes": {},
+                "endReason": null,
+                "endedOn": null,
+                "id": "enr_01m3nzgq7zet5t9edadxgwjkky",
+                "jerseyNumber": 1,
+                "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
+                "sportKey": "football",
+                "squadRole": "captain",
+                "startedOn": "2026-09-29",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m3nzgpffe339apk111ydgkz4",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+                "transferId": null
+              }
+            ],
+            "isPayer": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/family",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "cadence": "termly",
+            "cancelAtPeriodEnd": false,
+            "currentPeriodEnd": "2027-01-28",
+            "currentPeriodStart": "2026-09-29",
+            "id": "mem_01m3nzgqgaew6tx2n89qj2f6vb",
+            "nextBillOn": "2027-01-29",
+            "pausedAt": null,
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "plan": {
+              "cadence": "termly",
+              "description": "3 pool sessions a week, galas included",
+              "id": "pln_01m3nzgpv6ee4sgwh822nqs6gh",
+              "name": "Swim Squad · Termly",
+              "price": {
+                "amountMinor": 180000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "planId": "pln_01m3nzgpv6ee4sgwh822nqs6gh",
+            "planName": "Swim Squad · Termly",
+            "price": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "siblingDiscountBps": 0,
+            "status": "active",
+            "youPay": true
+          },
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "cadence": "monthly",
+            "cancelAtPeriodEnd": false,
+            "currentPeriodEnd": "2026-10-28",
+            "currentPeriodStart": "2026-09-29",
+            "id": "mem_01m3nzgqh0e2tafhxe4ngc5hjc",
+            "nextBillOn": "2026-10-29",
+            "pausedAt": null,
+            "payerUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "plan": {
+              "cadence": "monthly",
+              "description": "2 sessions a week + weekend fixtures",
+              "id": "pln_01m3nzgptqew9br6h5vcddhet8",
+              "name": "Football · Monthly",
+              "price": {
+                "amountMinor": 45000,
+                "currency": "AED"
+              },
+              "teamId": null
+            },
+            "planId": "pln_01m3nzgptqew9br6h5vcddhet8",
+            "planName": "Football · Monthly",
+            "price": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "siblingDiscountBps": 0,
+            "status": "active",
+            "youPay": false
+          }
+        ],
+        "openInvoices": [
+          {
+            "amountDue": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgqgcebbtq1dz374qgwht",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Swim Squad · Termly · 2026-09-29 → 2027-01-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgqgaew6tx2n89qj2f6vb",
+            "number": "INV-00001",
+            "orderId": null,
+            "paidOn": null,
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "rateBps": 0,
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            }
+          },
+          {
+            "amountDue": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgqh3ehdaa3nwn9ff0e6m",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Football · Monthly · 2026-09-29 → 2026-10-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgqh0e2tafhxe4ngc5hjc",
+            "number": "INV-00002",
+            "orderId": null,
+            "paidOn": null,
+            "payerUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "rateBps": 0,
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            }
+          }
+        ],
+        "paymentMethods": [
+          {
+            "addedAt": "2026-09-29T23:09:41.649Z",
+            "autopay": false,
+            "brand": "visa",
+            "expMonth": 12,
+            "expYear": 2034,
+            "id": "pmt_01m3qpwpcje9kt8j19d228xrfg",
+            "isDefault": true,
+            "last4": "4242",
+            "provider": "stripe",
+            "providerRef": "pm_card_visa_seed"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Marina Aquatics Centre",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-01T04:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-01T03:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Layla",
+                  "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "eventId": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-02T16:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvebefn81ks8g22sfcgm",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-02T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Meet: Dubai Junior Gala",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Layla",
+                  "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "eventId": "evt_01m3nzgvebefn81ks8g22sfcgm",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-04T04:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvjjewwax5vapm2qzzz2",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-04T03:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Layla",
+                  "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "eventId": "evt_01m3nzgvjjewwax5vapm2qzzz2",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-06T04:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvn1ej4bdkepa9qqbz1t",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-06T03:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Layla",
+                  "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "eventId": "evt_01m3nzgvn1ej4bdkepa9qqbz1t",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+              "cancelReason": null,
+              "endsAt": "2026-10-08T04:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvqhehwvtfa21e97ztcq",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "swimming",
+              "startsAt": "2026-10-08T03:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Layla",
+                  "id": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+                "eventId": "evt_01m3nzgvqhehwvtfa21e97ztcq",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 9,
+              "total": 9
+            },
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/attendance/athletes/ath_01m3nzgq9nedbtwjtc79y3b3wn",
+      "status": 200,
+      "body": {
+        "counts": {
+          "absent": 0,
+          "excused": 0,
+          "late": 0,
+          "present": 0
+        },
+        "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+        "rate": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/attendance/athletes/ath_01m3nzgq7peknsvn2mzqkdn30s",
+      "status": 200,
+      "body": {
+        "counts": {
+          "absent": 0,
+          "excused": 0,
+          "late": 0,
+          "present": 0
+        },
+        "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+        "rate": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvc9e288z5zjztpwd11e",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Adam",
+                  "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "eventId": "evt_01m3nzgvc9e288z5zjztpwd11e",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T07:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvf2e7aswab4mrvxpxtr",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T06:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "vs Sharjah Eagles",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Adam",
+                  "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "eventId": "evt_01m3nzgvf2e7aswab4mrvxpxtr",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-10-05T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvmbernaghj3p58hgr59",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-05T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Adam",
+                  "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "eventId": "evt_01m3nzgvmbernaghj3p58hgr59",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-10-07T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvphec0sb4gvpqv131xh",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-07T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Adam",
+                  "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "eventId": "evt_01m3nzgvphec0sb4gvpqv131xh",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "event": {
+              "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "cancelReason": null,
+              "endsAt": "2026-10-10T07:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3nzgvvnevgrxasgkkjp1wbz",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-10T06:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3nzgpffe339apk111ydgkz4",
+              "title": "vs Dubai Stars FC",
+              "venue": "To be confirmed"
+            },
+            "mine": [
+              {
+                "athlete": {
+                  "firstName": "Adam",
+                  "id": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                  "lastName": "Al Mansoori",
+                  "photoUrl": null
+                },
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "eventId": "evt_01m3nzgvvnevgrxasgkkjp1wbz",
+                "note": null,
+                "respondedAt": null,
+                "respondedBy": null,
+                "status": "pending",
+                "version": 1
+              }
+            ],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3nzgpffe339apk111ydgkz4",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/family/invoices",
+      "status": 200,
+      "body": {
+        "invoices": [
+          {
+            "amountDue": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgqgcebbtq1dz374qgwht",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Swim Squad · Termly · 2026-09-29 → 2027-01-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 180000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgqgaew6tx2n89qj2f6vb",
+            "number": "INV-00001",
+            "orderId": null,
+            "paidOn": null,
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "rateBps": 0,
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            }
+          },
+          {
+            "amountDue": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3nzgqh3ehdaa3nwn9ff0e6m",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Football · Monthly · 2026-09-29 → 2026-10-28",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 45000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": "mem_01m3nzgqh0e2tafhxe4ngc5hjc",
+            "number": "INV-00002",
+            "orderId": null,
+            "paidOn": null,
+            "payerUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "rateBps": 0,
+            "scopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "status": "issued",
+            "subtotal": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            }
+          },
+          {
+            "amountDue": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "dueOn": "2026-10-06",
+            "id": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+            "issuedOn": "2026-09-29",
+            "issuerEntityId": null,
+            "lines": [
+              {
+                "description": "Home kit (shirt + shorts) (M)",
+                "quantity": 1,
+                "total": {
+                  "amountMinor": 18000,
+                  "currency": "AED"
+                },
+                "unit": {
+                  "amountMinor": 18000,
+                  "currency": "AED"
+                }
+              }
+            ],
+            "membershipId": null,
+            "number": "INV-00042",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "paidOn": "2026-09-29",
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "rateBps": 0,
+            "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "status": "paid",
+            "subtotal": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/orders",
+      "status": 200,
+      "body": {
+        "orders": [
+          {
+            "athleteNames": [
+              "Layla Al Mansoori"
+            ],
+            "createdAt": "2026-09-29T23:09:51.872Z",
+            "id": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "kinds": [
+              "kit"
+            ],
+            "number": "ORD-00001",
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "refunded": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "status": "fulfilled",
+            "summary": "Home kit (shirt + shorts)",
+            "total": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/family/invoices/inv_01m3nzgqgcebbtq1dz374qgwht",
+      "status": 200,
+      "body": {
+        "subtotal": {
+          "amountMinor": 180000,
+          "currency": "AED"
+        },
+        "membershipId": "mem_01m3nzgqgaew6tx2n89qj2f6vb",
+        "issuerEntityId": null,
+        "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+        "amountDue": {
+          "amountMinor": 180000,
+          "currency": "AED"
+        },
+        "status": "issued",
+        "discount": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "number": "INV-00001",
+        "paidOn": null,
+        "rateBps": 0,
+        "dueOn": "2026-10-06",
+        "issuedOn": "2026-09-29",
+        "tax": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+        "id": "inv_01m3nzgqgcebbtq1dz374qgwht",
+        "total": {
+          "amountMinor": 180000,
+          "currency": "AED"
+        },
+        "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+        "orderId": null,
+        "lines": [
+          {
+            "description": "Swim Squad · Termly · 2026-09-29 → 2027-01-28",
+            "quantity": 1,
+            "total": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "unit": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/payment-quote",
+      "status": 200,
+      "body": {
+        "maxFromWallet": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "methods": [
+          {
+            "addedAt": "2026-09-29T23:09:41.649Z",
+            "autopay": false,
+            "brand": "visa",
+            "expMonth": 12,
+            "expYear": 2034,
+            "id": "pmt_01m3qpwpcje9kt8j19d228xrfg",
+            "isDefault": true,
+            "last4": "4242",
+            "provider": "stripe",
+            "providerRef": "pm_card_visa_seed"
+          }
+        ],
+        "defaultMethodId": "pmt_01m3qpwpcje9kt8j19d228xrfg",
+        "walletUsable": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "amountDue": {
+          "amountMinor": 180000,
+          "currency": "AED"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/wallet",
+      "status": 200,
+      "body": {
+        "history": [
+          {
+            "amount": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "at": "2026-09-29T23:09:41.491Z",
+            "balanceAfter": {
+              "amountMinor": 5000,
+              "currency": "AED"
+            },
+            "description": "Make-up for a cancelled session",
+            "expiresOn": null,
+            "id": "01a0ef6e-5900-735a-bf54-c85568977084",
+            "kind": "credit_grant",
+            "source": null
+          }
+        ],
+        "usable": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "balance": {
+          "amountMinor": 5000,
+          "currency": "AED"
+        },
+        "grants": [
+          {
+            "amountMinor": 5000,
+            "currency": "AED",
+            "expired": false,
+            "expiresOn": "2026-12-28",
+            "expiringSoon": false,
+            "grantedAt": "2026-09-29T23:09:41.491Z",
+            "grantedBy": "usr_01m3qpwp5be2ntcrexhrgr8s2x",
+            "id": "wcg_01m3qpwp7pe7xbz8dwx66swhp9",
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "reason": "Make-up for a cancelled session",
+            "remainingMinor": 5000,
+            "source": "make_up"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/payment-methods",
+      "status": 200,
+      "body": {
+        "methods": [
+          {
+            "addedAt": "2026-09-29T23:09:41.649Z",
+            "autopay": false,
+            "brand": "visa",
+            "expMonth": 12,
+            "expYear": 2034,
+            "id": "pmt_01m3qpwpcje9kt8j19d228xrfg",
+            "isDefault": true,
+            "last4": "4242",
+            "provider": "stripe",
+            "providerRef": "pm_card_visa_seed"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/orders/ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+      "status": 200,
+      "body": {
+        "discount": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "discountIds": [],
+        "invoiceId": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+        "id": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+        "number": "ORD-00001",
+        "invoice": {
+          "amountDue": {
+            "amountMinor": 0,
+            "currency": "AED"
+          },
+          "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+          "discount": {
+            "amountMinor": 0,
+            "currency": "AED"
+          },
+          "dueOn": "2026-10-06",
+          "id": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+          "issuedOn": "2026-09-29",
+          "issuerEntityId": null,
+          "lines": [
+            {
+              "description": "Home kit (shirt + shorts) (M)",
+              "quantity": 1,
+              "total": {
+                "amountMinor": 18000,
+                "currency": "AED"
+              },
+              "unit": {
+                "amountMinor": 18000,
+                "currency": "AED"
+              }
+            }
+          ],
+          "membershipId": null,
+          "number": "INV-00042",
+          "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+          "paidOn": "2026-09-29",
+          "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+          "rateBps": 0,
+          "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+          "status": "paid",
+          "subtotal": {
+            "amountMinor": 18000,
+            "currency": "AED"
+          },
+          "tax": {
+            "amountMinor": 0,
+            "currency": "AED"
+          },
+          "total": {
+            "amountMinor": 18000,
+            "currency": "AED"
+          }
+        },
+        "currency": "AED",
+        "paidOn": "2026-09-29",
+        "refunded": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "refunds": [
+          {
+            "amount": {
+              "amountMinor": 2000,
+              "currency": "AED"
+            },
+            "can": {
+              "blocker": "missing permission invoices.refund",
+              "decide": false
+            },
+            "creditNote": null,
+            "creditNoteId": null,
+            "decidedAt": null,
+            "decidedByName": null,
+            "decidedByUserId": null,
+            "decisionNote": null,
+            "destination": "wallet",
+            "id": "rfd_01m3qpx0fgeaxb3bvree27my39",
+            "invoiceId": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+            "invoiceNumber": "INV-00042",
+            "note": "Delivered late.",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "orderNumber": "ORD-00001",
+            "overThreshold": false,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "processedAt": null,
+            "reason": "service_quality",
+            "requestedAt": "2026-09-29T23:09:51.981Z",
+            "requestedBy": "family",
+            "requestedByName": "Khalid Al Mansoori",
+            "requestedByUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "returnId": null,
+            "status": "pending_approval"
+          }
+        ],
+        "status": "fulfilled",
+        "refundable": {
+          "amountMinor": 16000,
+          "currency": "AED"
+        },
+        "scopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+        "lines": [
+          {
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "athleteName": "Layla Al Mansoori",
+            "description": "Home kit (shirt + shorts)",
+            "discount": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "id": "oln_01m3qpx0c2ebm8c8fh40wfchv3",
+            "kind": "kit",
+            "net": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "productId": "prd_01m3qpx07qe2zrdpkft34gpt9x",
+            "quantity": 1,
+            "returnBlocker": "That's more than you bought",
+            "returnWindowDays": 30,
+            "returnWindowEndsOn": "2026-10-29",
+            "tax": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "total": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "unit": {
+              "amountMinor": 18000,
+              "currency": "AED"
+            },
+            "variant": "M"
+          }
+        ],
+        "paidFromWallet": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "paidByCard": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "returns": [
+          {
+            "exchangeVariant": "L",
+            "history": [
+              {
+                "at": "2026-09-29T23:09:51.962Z",
+                "byUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+                "note": null,
+                "status": "requested"
+              }
+            ],
+            "id": "rtn_01m3qpx0ewegz90mdy4j28xvd2",
+            "itemName": "Home kit (shirt + shorts)",
+            "lineId": "oln_01m3qpx0c2ebm8c8fh40wfchv3",
+            "nextStatuses": [
+              "approved",
+              "rejected"
+            ],
+            "note": "Too small — L please.",
+            "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+            "orderNumber": "ORD-00001",
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+            },
+            "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "quantity": 1,
+            "reason": "wrong_size",
+            "refundId": null,
+            "requestedAt": "2026-09-29T23:09:51.962Z",
+            "resolution": "exchange",
+            "status": "requested",
+            "windowEndsOn": "2026-10-29"
+          }
+        ],
+        "subtotal": {
+          "amountMinor": 18000,
+          "currency": "AED"
+        },
+        "promoCode": null,
+        "paidAtDesk": {
+          "amountMinor": 18000,
+          "currency": "AED"
+        },
+        "total": {
+          "amountMinor": 18000,
+          "currency": "AED"
+        },
+        "cases": [],
+        "tax": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+        },
+        "timeline": [
+          {
+            "at": "2026-09-29T23:09:51.872Z",
+            "state": "done",
+            "status": "pending_payment"
+          },
+          {
+            "at": "2026-09-29T23:09:51.927Z",
+            "state": "done",
+            "status": "paid"
+          },
+          {
+            "at": "2026-09-29T23:09:51.954Z",
+            "state": "current",
+            "status": "fulfilled"
+          },
+          {
+            "at": null,
+            "state": "upcoming",
+            "status": "completed"
+          }
+        ],
+        "payerUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+        "createdAt": "2026-09-29T23:09:51.872Z",
+        "issuer": null,
+        "can": {
+          "issueRefund": false,
+          "openCase": true,
+          "pay": false,
+          "requestRefund": true,
+          "requestReturn": false,
+          "takePayment": false,
+          "transitions": []
+        },
+        "createdByUserId": "usr_01m3qpx07mehj8avvds5qed01a",
+        "fulfilledOn": "2026-09-29",
+        "history": [
+          {
+            "at": "2026-09-29T23:09:51.872Z",
+            "byUserId": "usr_01m3qpx07mehj8avvds5qed01a",
+            "note": null,
+            "status": "draft"
+          },
+          {
+            "at": "2026-09-29T23:09:51.872Z",
+            "byUserId": "usr_01m3qpx07mehj8avvds5qed01a",
+            "note": null,
+            "status": "pending_payment"
+          },
+          {
+            "at": "2026-09-29T23:09:51.927Z",
+            "byUserId": "usr_01m3qpx07mehj8avvds5qed01a",
+            "note": null,
+            "status": "paid"
+          },
+          {
+            "at": "2026-09-29T23:09:51.954Z",
+            "byUserId": "usr_01m3qpx07mehj8avvds5qed01a",
+            "note": null,
+            "status": "fulfilled"
+          }
+        ]
+      }
+    }
+  ]
+}

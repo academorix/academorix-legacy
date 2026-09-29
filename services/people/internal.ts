@@ -387,3 +387,90 @@ export const walkInCandidates = api(
       });
     }),
 );
+
+export interface BillingAthleteWire {
+  id: string;
+  name: string;
+  status: string;
+  /** The athlete's own node (commerce bills a one-off invoice there when no membership says otherwise). */
+  scopeId: string;
+  scopePath: string;
+  /** The payer asked for at registration (commerce's membership payer is the truth). */
+  payerUserId: string | null;
+  /** The first active placement's team and branch, for billing rows. */
+  teamId: string | null;
+  teamName: string | null;
+  branchName: string | null;
+  /** Every active placement's team (a team-bound plan must match one). */
+  teamIds: string[];
+}
+
+/**
+ * Names for billing screens (added by BE-1, pilot 2026-09-30): athletes (name, status, first
+ * active team / branch, registration payer) and guardians (name + email) by id, in the caller's
+ * tenant, at most 200 of each. Commerce owns no names; it asks here instead of copying PII.
+ */
+export const billingNames = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/billing-names" },
+  async (req: {
+    athleteIds: string[];
+    userIds: string[];
+  }): Promise<{
+    athletes: BillingAthleteWire[];
+    users: { userId: string; name: string; email: string }[];
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const athleteIds = [...new Set(req.athleteIds)].slice(0, 200);
+      const userIds = [...new Set(req.userIds)].slice(0, 200);
+      for (const id of athleteIds) fromPublicId("athlete", id);
+      for (const id of userIds) fromPublicId("user", id);
+      const orm = await getOrm();
+      return withTenant(orm, a, async (em) => {
+        const noScope = { filters: { scope: false } } as const;
+        const athletes = athleteIds.length
+          ? await em.find(AthleteRow, { id: { $in: athleteIds as never[] } }, noScope)
+          : [];
+        const enrollments = athleteIds.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: athleteIds as never[] }, endedOn: null },
+              { ...noScope, orderBy: { startedOn: "asc" } },
+            )
+          : [];
+        const teamIds = [...new Set(enrollments.map((e) => e.teamId as string))];
+        const teams = teamIds.length
+          ? await em.find(TeamRefRow, { id: { $in: teamIds as never[] } }, noScope)
+          : [];
+        const teamBy = new Map(teams.map((t) => [t.id as string, t]));
+        const guardians = userIds.length
+          ? await em.find(GuardianRow, { userId: { $in: userIds as never[] } })
+          : [];
+        return {
+          athletes: athletes.map((x) => {
+            const en = enrollments.find((e) => e.athleteId === x.id);
+            const t = en ? teamBy.get(en.teamId as string) : undefined;
+            return {
+              id: x.id,
+              name: `${x.firstName} ${x.lastName}`.trim(),
+              status: x.status,
+              scopeId: x.scopeId,
+              scopePath: x.scopePath,
+              payerUserId: x.payerUserId ?? null,
+              teamId: en?.teamId ?? null,
+              teamName: t?.name ?? null,
+              branchName: t?.branchName ?? null,
+              teamIds: enrollments
+                .filter((e) => e.athleteId === x.id)
+                .map((e) => e.teamId as string),
+            };
+          }),
+          users: guardians.map((g) => ({
+            userId: g.userId,
+            name: `${g.firstName} ${g.lastName}`.trim(),
+            email: g.email,
+          })),
+        };
+      });
+    }),
+);

@@ -30,3 +30,28 @@ export class ApiError extends Error {
 export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
   return e instanceof ApiError && (code === undefined || e.code === code);
 }
+
+/**
+ * A method the backend doesn't serve yet, refused by a strict (staging / production) client
+ * instead of answered from demo data. Screens show it as "not available yet"; retrying is
+ * pointless (`isNotAvailable`).
+ */
+export class NotAvailableError extends ApiError {
+  constructor(what: string) {
+    super("unavailable", `${what} isn't available yet.`);
+    this.name = "NotAvailableError";
+  }
+}
+
+export const isNotAvailable = (e: unknown): e is NotAvailableError =>
+  e instanceof NotAvailableError;
+
+/**
+ * Whether a failed read is worth retrying: a network hiccup is, an answer is not (the http
+ * layer already retried 429 / 503). Use as react-query's `retry: shouldRetry`-style predicate.
+ */
+export function isRetryableError(e: unknown): boolean {
+  if (isNotAvailable(e)) return false;
+  if (!(e instanceof ApiError)) return true;
+  return e.code === "unavailable" || e.code === "aborted";
+}

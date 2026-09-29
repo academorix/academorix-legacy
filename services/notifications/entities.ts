@@ -89,6 +89,7 @@ export const AnnouncementRow = defineEntity({
     status: p.text(),
     recipients: p.integer(),
     recipientIds: p.array().columnType("uuid[]"),
+    audienceLabel: p.text().nullable(),
     createdBy: publicIdRef("user"),
     createdAt: ts(),
   },

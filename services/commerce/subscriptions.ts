@@ -54,6 +54,7 @@ export async function onAthleteRegistered(msg: AthleteRegisteredV1): Promise<voi
     athleteId: msg.athleteId,
     payerUserId: msg.membership.payerUserId,
     scopeId: issuer.scopeId,
+    planId: plan.id,
     planName: plan.name,
     priceMinor: plan.priceMinor,
     cadence: plan.cadence as "monthly",

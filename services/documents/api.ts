@@ -141,6 +141,17 @@ export interface QueueDocumentWire {
     uploadedAt: string;
   } | null;
   remindersSent: number[];
+  issuedOn: string | null;
+  /** "" for a row mirrored before details travelled on the event (filled on its next change). */
+  uploadedBy: string;
+  verifiedBy: string | null;
+  verifiedByName: string | null;
+  verifiedAt: string | null;
+  fileId: string | null;
+  /** "•••• 5678" — the full number stays in people. */
+  numberMasked: string | null;
+  /** The caller may edit the record (staff with documents.manage; the family until verified). */
+  canEdit: boolean;
 }
 
 export interface DocumentQueueWire {
@@ -231,7 +242,7 @@ async function fileMeta(ids: string[]) {
   );
 }
 
-async function queueRows(docs: Doc[]): Promise<QueueDocumentWire[]> {
+async function queueRows(docs: Doc[], a?: AuthData): Promise<QueueDocumentWire[]> {
   const meta = await fileMeta(
     docs.map((d) => d.fileId).filter((x): x is NonNullable<typeof x> => !!x),
   );
@@ -261,11 +272,33 @@ async function queueRows(docs: Doc[]): Promise<QueueDocumentWire[]> {
       rejectedByName: d.rejection?.rejectedByName ?? null,
       file: d.fileId ? (meta.get(d.fileId) ?? null) : null,
       remindersSent: [...d.remindersSent],
+      issuedOn: d.issuedOn ?? null,
+      uploadedBy: d.uploadedBy ?? "",
+      verifiedBy: d.verifiedBy ?? null,
+      verifiedByName: d.verifiedByName ?? null,
+      verifiedAt: iso(d.verifiedAt ?? null),
+      fileId: d.fileId ?? null,
+      numberMasked: d.numberMasked ?? null,
+      canEdit: a ? can(a, "documents.manage", d.scopePath) || d.state !== "verified" : false,
     };
   });
 }
 
 // --- people's records (read model) -------------------------------------------------------------------
+
+/** The optional record details on the event (absent on older messages: keep what we have). */
+function detailsOf(msg: DocumentChangedV1) {
+  const x = msg.details;
+  if (!x) return {};
+  return {
+    issuedOn: x.issuedOn,
+    uploadedBy: x.uploadedBy as never,
+    verifiedBy: (x.verifiedBy ?? null) as never,
+    verifiedByName: x.verifiedByName,
+    verifiedAt: x.verifiedAt ? new Date(x.verifiedAt) : null,
+    numberMasked: x.numberMasked,
+  };
+}
 
 /** Handler of `documents-records` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
@@ -289,6 +322,7 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
         fileId: null,
         remindersSent: [],
         updatedAt: new Date(msg.occurredAt),
+        ...detailsOf(msg),
       });
     else {
       // A new expiry date restarts the reminder ladder.
@@ -301,6 +335,7 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
         expiresOn: msg.expiresOn,
         state: msg.state,
         updatedAt: new Date(msg.occurredAt),
+        ...detailsOf(msg),
       });
       if (msg.state !== "rejected") d.rejection = null;
     }
@@ -326,7 +361,10 @@ export const documentQueue = api(
       const docs = await withTenant(await getOrm(), a, (em) =>
         em.find(DocRow, q.athleteId ? { athleteId: q.athleteId as never } : {}, { limit: 1000 }),
       );
-      const all = await queueRows(docs.filter((d) => can(a, "documents.manage", d.scopePath)));
+      const all = await queueRows(
+        docs.filter((d) => can(a, "documents.manage", d.scopePath)),
+        a,
+      );
       const rows = sortReviewQueue(
         all.filter(
           (r) =>
@@ -408,7 +446,7 @@ export const rejectDocument = api(
               data: { documentId: d.id, athleteId: d.athleteId },
             })) as NotificationIntent[],
           );
-          return (await queueRows([d]))[0]!;
+          return (await queueRows([d], a))[0]!;
         },
       );
     }),
@@ -458,7 +496,7 @@ export const attachDocumentFile = api(
             changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
             idempotencyKey: req.idempotencyKey,
           });
-          return (await queueRows([d]))[0]!;
+          return (await queueRows([d], a))[0]!;
         },
       );
     }),
@@ -1123,7 +1161,7 @@ export const myDocuments = api(
         const docs = rel.childIds.length
           ? await em.find(DocRow, { athleteId: { $in: rel.childIds as never[] } })
           : [];
-        const rows = await queueRows(docs);
+        const rows = await queueRows(docs, a);
         const reqs = await em.find(
           RequestRow,
           { signerUserIds: { $contains: [a.userID] } },

@@ -187,6 +187,18 @@ export interface DocumentChangedV1 {
   uploadedByName: string;
   uploadedAt: string;
   occurredAt: string;
+  /**
+   * The rest of the record the documents queue shows (added 2026-09-30, BE-2; optional so an
+   * older message still parses). The number is masked here — the full value never leaves people.
+   */
+  details?: {
+    issuedOn: string | null;
+    uploadedBy: string;
+    verifiedBy: string | null;
+    verifiedByName: string | null;
+    verifiedAt: string | null;
+    numberMasked: string | null;
+  };
 }
 
 export const documentChanged = new Topic<DocumentChangedV1>("document-changed", {

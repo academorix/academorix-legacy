@@ -1,4 +1,5 @@
 import type { AcademorixClient } from "../client";
+import { OPS_SCENARIOS } from "./contract-scenarios-ops";
 
 /*
  * Contract scenarios — the same calls, in the same order, against any `AcademorixClient`.
@@ -15,7 +16,7 @@ import type { AcademorixClient } from "../client";
  * Reads only — the smoke test does its writes separately.
  */
 
-export type Persona = "owner" | "coach";
+export type Persona = "owner" | "coach" | "family";
 
 export interface Scenario {
   name: string;
@@ -28,6 +29,8 @@ export interface Scenario {
 export const PERSONA_EMAIL: Record<Persona, string> = {
   owner: "reem@elite.academy",
   coach: "daniel@elite.academy",
+  // A guardian who pays (money scenarios): memberships, invoices, wallet, saved cards.
+  family: "khalid@elite.academy",
 };
 
 const DAY = 86_400_000;
@@ -96,6 +99,59 @@ export const SCENARIOS: readonly Scenario[] = [
     },
   },
   {
+    // Finance › Invoices / Memberships / Orders / Refunds / Returns / Discounts / Wallets (BE-1).
+    name: "owner-billing",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      const invoices = await api.adminInvoices();
+      const memberships = await api.adminMemberships();
+      const payer = invoices[0]?.payerUserId ?? memberships.rows[0]?.payer.userId;
+      return {
+        adminInvoices: invoices,
+        adminMemberships: memberships,
+        adminOrders: await api.adminOrders(),
+        adminProducts: await api.adminProducts(),
+        adminRefunds: await api.adminRefunds(),
+        adminReturns: await api.adminReturns(),
+        adminDiscounts: await api.adminDiscounts(),
+        adminLedgerSummary: await api.adminLedgerSummary(),
+        adminWallets: await api.adminWallets(),
+        adminWalletActivity: await api.adminWalletActivity(),
+        adminPayers: await api.adminPayers(),
+        connectStatus: await api.connectStatus(),
+        ...(payer ? { adminWallet: await api.adminWallet(payer) } : {}),
+      };
+    },
+  },
+  {
+    // The family app's money: home (membership, payer, balance), invoices, wallet, cards (BE-1).
+    name: "family-billing",
+    persona: "family",
+    async run(api) {
+      const me = await api.me();
+      const home = await api.family();
+      const invoices = await api.invoices();
+      // One the caller pays (a co-guardian's invoice is read-only: no payment quote).
+      const first = invoices.find((i) => i.payerUserId === me.user.id);
+      const orders = await api.myOrders();
+      return {
+        family: home,
+        invoices,
+        ...(first
+          ? {
+              invoice: await api.invoice(first.id),
+              paymentQuote: await api.paymentQuote({ invoiceId: first.id }),
+            }
+          : {}),
+        wallet: await api.wallet(),
+        savedPaymentMethods: await api.savedPaymentMethods(),
+        myOrders: orders,
+        ...(orders[0] ? { order: await api.order(orders[0].id) } : {}),
+      };
+    },
+  },
+  {
     name: "coach-day",
     persona: "coach",
     async run(api, clock) {
@@ -117,4 +173,6 @@ export const SCENARIOS: readonly Scenario[] = [
       };
     },
   },
+  // Operations (BE-2): notifications, safety core, medical status, documents.
+  ...OPS_SCENARIOS,
 ];

@@ -1,17 +1,35 @@
 {
   "scenario": "owner-athletes",
   "persona": "owner",
-  "now": 1790665322855,
+  "now": 1790724835698,
   "exchanges": [
     {
       "method": "GET",
       "path": "/identity/me",
       "status": 200,
       "body": {
-        "activeTenantId": null,
-        "athleteId": null,
-        "staffId": null,
-        "consoleRole": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
         "user": {
           "avatarUrl": null,
           "email": "reem@elite.academy",
@@ -21,29 +39,11 @@
           "locale": "en",
           "phone": null
         },
+        "staffId": null,
         "grants": [],
-        "memberships": [
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#0E7C66",
-              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-              "logoUrl": null,
-              "name": "Elite Sports Academy",
-              "slug": "elite"
-            }
-          },
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#7A3FD1",
-              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
-              "logoUrl": null,
-              "name": "Ace Tennis Club",
-              "slug": "ace"
-            }
-          }
-        ],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
         "personas": []
       }
     },
@@ -52,66 +52,20 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
-        "tenant": {
-          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
-          "brandColor": "#0E7C66",
-          "businessType": "multi_sport",
-          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-          "logoUrl": null,
-          "name": "Elite Sports Academy",
-          "reportingCurrency": "AED",
-          "slug": "elite",
-          "sports": [
-            {
-              "enabled": true,
-              "sportKey": "football"
-            },
-            {
-              "enabled": true,
-              "sportKey": "swimming"
-            },
-            {
-              "enabled": true,
-              "sportKey": "tennis"
-            }
-          ]
-        },
-        "scopeConfig": {
-          "enabled": ["academy", "organization", "branch", "team"],
-          "labels": {}
-        },
-        "grantedPaths": ["elite"],
-        "flags": {
-          "aiPreview": true,
-          "multiBranch": true,
-          "onlinePayments": true
-        },
+        "consoleRole": "owner",
         "account": {
           "id": "acc_01m3nzgpese28va9fn3080r04r",
           "name": "Elite Group"
         },
-        "memberships": [
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#0E7C66",
-              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
-              "logoUrl": null,
-              "name": "Elite Sports Academy",
-              "slug": "elite"
-            }
-          },
-          {
-            "personas": [],
-            "tenant": {
-              "brandColor": "#7A3FD1",
-              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
-              "logoUrl": null,
-              "name": "Ace Tennis Club",
-              "slug": "ace"
-            }
-          }
-        ],
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
         "scopes": [
           {
             "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
@@ -159,33 +113,37 @@
             "type": "organization"
           }
         ],
-        "consoleRole": "owner"
-      }
-    },
-    {
-      "method": "GET",
-      "path": "/identity/me",
-      "status": 200,
-      "body": {
-        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
-        "athleteId": null,
-        "staffId": null,
-        "consoleRole": "owner",
-        "user": {
-          "avatarUrl": null,
-          "email": "reem@elite.academy",
-          "firstName": "Reem",
-          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
-          "lastName": "Aziz",
-          "locale": "en",
-          "phone": null
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
         },
-        "grants": [
-          {
-            "expiresAt": null,
-            "role": "owner",
-            "scopePath": "elite"
-          }
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
         ],
         "memberships": [
           {
@@ -208,7 +166,56 @@
               "slug": "ace"
             }
           }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
         ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
         "personas": []
       }
     },
@@ -217,8 +224,6 @@
       "path": "/people/athletes",
       "status": 200,
       "body": {
-        "total": 41,
-        "nextCursor": "eyJrIjoiQWwgTWFuc29vcmkiLCJpZCI6ImF0aF8wMW0zbnpncTdwZWtuc3ZuMm16cWtkbjMwcyJ9",
         "items": [
           {
             "age": 14,
@@ -261,7 +266,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["swimming"],
+            "sports": [
+              "swimming"
+            ],
             "teams": [
               {
                 "ageGroup": "U16",
@@ -313,7 +320,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["tennis"],
+            "sports": [
+              "tennis"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -365,7 +374,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -417,7 +428,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -451,8 +464,8 @@
             ],
             "documentAlerts": {
               "expired": 0,
-              "expiring": 0,
-              "missing": 2
+              "expiring": 1,
+              "missing": 1
             },
             "eligibility": "ineligible",
             "guardians": [
@@ -478,7 +491,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -489,7 +504,9 @@
               }
             ]
           }
-        ]
+        ],
+        "total": 41,
+        "nextCursor": "eyJrIjoiQWwgTWFuc29vcmkiLCJpZCI6ImF0aF8wMW0zbnpncTdwZWtuc3ZuMm16cWtkbjMwcyJ9"
       }
     },
     {
@@ -497,8 +514,6 @@
       "path": "/people/athletes",
       "status": 200,
       "body": {
-        "total": 41,
-        "nextCursor": null,
         "items": [
           {
             "age": 14,
@@ -541,7 +556,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["swimming"],
+            "sports": [
+              "swimming"
+            ],
             "teams": [
               {
                 "ageGroup": "U16",
@@ -593,7 +610,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["tennis"],
+            "sports": [
+              "tennis"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -645,7 +664,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -697,7 +718,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -731,8 +754,8 @@
             ],
             "documentAlerts": {
               "expired": 0,
-              "expiring": 0,
-              "missing": 2
+              "expiring": 1,
+              "missing": 1
             },
             "eligibility": "ineligible",
             "guardians": [
@@ -758,7 +781,9 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": ["football"],
+            "sports": [
+              "football"
+            ],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -769,7 +794,9 @@
               }
             ]
           }
-        ]
+        ],
+        "total": 41,
+        "nextCursor": null
       }
     },
     {
@@ -777,6 +804,7 @@
       "path": "/people/athletes/ath_01m3nzgtn8ee8v90c49e1hbt68",
       "status": 200,
       "body": {
+        "transfers": [],
         "statusActions": [
           {
             "action": "suspend",
@@ -789,6 +817,52 @@
             "reasonRequired": true
           }
         ],
+        "consents": {
+          "medical": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": true
+          },
+          "photo": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": false
+          },
+          "transport": {
+            "at": "2026-09-29T07:02:01.130Z",
+            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
+            "byName": "Dev seed",
+            "granted": false
+          }
+        },
+        "age": 14,
+        "athlete": {
+          "dateOfBirth": "2012-07-24",
+          "firstName": "Faris",
+          "gender": "male",
+          "id": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+          "lastName": "Al Hashimi",
+          "medicalNotes": null,
+          "personId": null,
+          "photoUrl": null,
+          "status": "active"
+        },
+        "lastStatusChange": null,
+        "timeline": [
+          {
+            "detail": "2026/27 · Marina Aquatics Centre",
+            "id": "join:enr_01m3nzgtnaeb1rr5pmhv19bc47",
+            "kind": "joined",
+            "on": "2026-09-29",
+            "title": "Joined Advanced Swim Squad"
+          }
+        ],
+        "attendance": {
+          "rate": null,
+          "recent": []
+        },
         "eligibility": {
           "medicalClearance": "unknown",
           "placements": [
@@ -844,16 +918,43 @@
           ],
           "status": "ineligible"
         },
-        "attendance": {
-          "rate": null,
-          "recent": []
-        },
+        "enrollments": [
+          {
+            "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
+            "attributeSetVersion": 1,
+            "attributes": {},
+            "branchName": "Marina Aquatics Centre",
+            "endReason": null,
+            "endedOn": null,
+            "id": "enr_01m3nzgtnaeb1rr5pmhv19bc47",
+            "jerseyNumber": null,
+            "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
+            "seasonName": "2026/27",
+            "sportKey": "swimming",
+            "squadRole": "trialist",
+            "startedOn": "2026-09-29",
+            "team": {
+              "ageGroup": "U16",
+              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            },
+            "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "transferId": null
+          }
+        ],
+        "membership": null,
+        "documents": [],
         "guardians": [
           {
             "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
             "canPickUp": true,
             "communication": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "consentLog": {
@@ -890,67 +991,6 @@
             "userId": "usr_01m3nzgpbpesvteyhmr5350vhg"
           }
         ],
-        "athlete": {
-          "dateOfBirth": "2012-07-24",
-          "firstName": "Faris",
-          "gender": "male",
-          "id": "ath_01m3nzgtn8ee8v90c49e1hbt68",
-          "lastName": "Al Hashimi",
-          "medicalNotes": null,
-          "personId": null,
-          "photoUrl": null,
-          "status": "active"
-        },
-        "enrollments": [
-          {
-            "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
-            "attributeSetVersion": 1,
-            "attributes": {},
-            "branchName": "Marina Aquatics Centre",
-            "endReason": null,
-            "endedOn": null,
-            "id": "enr_01m3nzgtnaeb1rr5pmhv19bc47",
-            "jerseyNumber": null,
-            "seasonId": "sea_01m3nzgpsge4rsdkq6r61vebb3",
-            "seasonName": "2026/27",
-            "sportKey": "swimming",
-            "squadRole": "trialist",
-            "startedOn": "2026-09-29",
-            "team": {
-              "ageGroup": "U16",
-              "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
-              "level": "advanced",
-              "name": "Advanced Swim Squad",
-              "sportKey": "swimming"
-            },
-            "teamId": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
-            "transferId": null
-          }
-        ],
-        "lastStatusChange": null,
-        "transfers": [],
-        "age": 14,
-        "membership": null,
-        "consents": {
-          "medical": {
-            "at": "2026-09-29T07:02:01.130Z",
-            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
-            "byName": "Dev seed",
-            "granted": true
-          },
-          "photo": {
-            "at": "2026-09-29T07:02:01.130Z",
-            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
-            "byName": "Dev seed",
-            "granted": false
-          },
-          "transport": {
-            "at": "2026-09-29T07:02:01.130Z",
-            "by": "usr_01m3nzgpfxes8r0mn4h5jww2g9",
-            "byName": "Dev seed",
-            "granted": false
-          }
-        },
         "can": {
           "assess": true,
           "changeStatus": true,
@@ -962,17 +1002,7 @@
           "overrideAge": true,
           "requestTransfer": true,
           "verifyDocuments": true
-        },
-        "documents": [],
-        "timeline": [
-          {
-            "detail": "2026/27 · Marina Aquatics Centre",
-            "id": "join:enr_01m3nzgtnaeb1rr5pmhv19bc47",
-            "kind": "joined",
-            "on": "2026-09-29",
-            "title": "Joined Advanced Swim Squad"
-          }
-        ]
+        }
       }
     },
     {
@@ -996,14 +1026,20 @@
       "path": "/people/households",
       "status": 200,
       "body": {
+        "nextCursor": "usr_01m3nzgnz6etpvvs8s7facnvae",
+        "total": 40,
         "items": [
           {
             "balance": {
               "amountMinor": 45000,
               "currency": "AED"
             },
-            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
-            "branches": ["Downtown Sports Park"],
+            "branchScopeIds": [
+              "scp_01m3nzgpfce3sv462pj9ca0zw9"
+            ],
+            "branches": [
+              "Downtown Sports Park"
+            ],
             "children": [
               {
                 "age": 11,
@@ -1029,13 +1065,19 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": ["push", "email"],
+                  "channels": [
+                    "push",
+                    "email"
+                  ],
                   "language": "en"
                 },
                 "email": "parent.u12g_7@example.com",
@@ -1054,15 +1096,21 @@
             ],
             "id": "usr_01m3nzgp7rejdswbyt160ytm8k",
             "name": "Al Hashimi household",
-            "payerUserIds": ["usr_01m3nzgp7rejdswbyt160ytm8k"]
+            "payerUserIds": [
+              "usr_01m3nzgp7rejdswbyt160ytm8k"
+            ]
           },
           {
             "balance": {
               "amountMinor": 45000,
               "currency": "AED"
             },
-            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
-            "branches": ["Downtown Sports Park"],
+            "branchScopeIds": [
+              "scp_01m3nzgpfce3sv462pj9ca0zw9"
+            ],
+            "branches": [
+              "Downtown Sports Park"
+            ],
             "children": [
               {
                 "age": 11,
@@ -1088,13 +1136,19 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": ["push", "email"],
+                  "channels": [
+                    "push",
+                    "email"
+                  ],
                   "language": "en"
                 },
                 "email": "parent.u12g_9@example.com",
@@ -1113,15 +1167,21 @@
             ],
             "id": "usr_01m3nzgp88ec384pewh87a6yv9",
             "name": "Al Hashimi household",
-            "payerUserIds": ["usr_01m3nzgp88ec384pewh87a6yv9"]
+            "payerUserIds": [
+              "usr_01m3nzgp88ec384pewh87a6yv9"
+            ]
           },
           {
             "balance": {
               "amountMinor": 180000,
               "currency": "AED"
             },
-            "branchScopeIds": ["scp_01m3nzgpfde2c95qfwc4amd79z"],
-            "branches": ["Marina Aquatics Centre"],
+            "branchScopeIds": [
+              "scp_01m3nzgpfde2c95qfwc4amd79z"
+            ],
+            "branches": [
+              "Marina Aquatics Centre"
+            ],
             "children": [
               {
                 "age": 14,
@@ -1147,13 +1207,19 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": ["push", "email"],
+                  "channels": [
+                    "push",
+                    "email"
+                  ],
                   "language": "en"
                 },
                 "email": "parent.swim_7@example.com",
@@ -1172,15 +1238,21 @@
             ],
             "id": "usr_01m3nzgpbpesvteyhmr5350vhg",
             "name": "Al Hashimi household",
-            "payerUserIds": ["usr_01m3nzgpbpesvteyhmr5350vhg"]
+            "payerUserIds": [
+              "usr_01m3nzgpbpesvteyhmr5350vhg"
+            ]
           },
           {
             "balance": {
               "amountMinor": 52000,
               "currency": "AED"
             },
-            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
-            "branches": ["Downtown Sports Park"],
+            "branchScopeIds": [
+              "scp_01m3nzgpfce3sv462pj9ca0zw9"
+            ],
+            "branches": [
+              "Downtown Sports Park"
+            ],
             "children": [
               {
                 "age": 11,
@@ -1206,13 +1278,19 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": ["push", "email"],
+                  "channels": [
+                    "push",
+                    "email"
+                  ],
                   "language": "en"
                 },
                 "email": "parent.tennis_1@example.com",
@@ -1231,15 +1309,23 @@
             ],
             "id": "usr_01m3nzgpbze7c8nsqv5x45fme2",
             "name": "Al Hashimi household",
-            "payerUserIds": ["usr_01m3nzgpbze7c8nsqv5x45fme2"]
+            "payerUserIds": [
+              "usr_01m3nzgpbze7c8nsqv5x45fme2"
+            ]
           },
           {
             "balance": {
               "amountMinor": 225000,
               "currency": "AED"
             },
-            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9", "scp_01m3nzgpfde2c95qfwc4amd79z"],
-            "branches": ["Downtown Sports Park", "Marina Aquatics Centre"],
+            "branchScopeIds": [
+              "scp_01m3nzgpfce3sv462pj9ca0zw9",
+              "scp_01m3nzgpfde2c95qfwc4amd79z"
+            ],
+            "branches": [
+              "Downtown Sports Park",
+              "Marina Aquatics Centre"
+            ],
             "children": [
               {
                 "age": 12,
@@ -1282,13 +1368,19 @@
               "total": 6
             },
             "contactPreference": {
-              "channels": ["push", "email"],
+              "channels": [
+                "push",
+                "email"
+              ],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": ["push", "email"],
+                  "channels": [
+                    "push",
+                    "email"
+                  ],
                   "language": "en"
                 },
                 "email": "sara@elite.academy",
@@ -1310,7 +1402,10 @@
               },
               {
                 "communication": {
-                  "channels": ["whatsapp", "email"],
+                  "channels": [
+                    "whatsapp",
+                    "email"
+                  ],
                   "language": "ar"
                 },
                 "email": "khalid@elite.academy",
@@ -1333,11 +1428,12 @@
             ],
             "id": "usr_01m3nzgnz6etpvvs8s7facnvae",
             "name": "Al Mansoori household",
-            "payerUserIds": ["usr_01m3nzgnz6etpvvs8s7facnvae", "usr_01m3nzgp0herks2mwchmwr56my"]
+            "payerUserIds": [
+              "usr_01m3nzgnz6etpvvs8s7facnvae",
+              "usr_01m3nzgp0herks2mwchmwr56my"
+            ]
           }
-        ],
-        "nextCursor": "usr_01m3nzgnz6etpvvs8s7facnvae",
-        "total": 40
+        ]
       }
     },
     {

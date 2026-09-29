@@ -63,6 +63,29 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 | `athleteBalances`                                                                   | POST               | `/internal/commerce/athlete-balances`                    | internal (people households): total − ledger payments over payable invoices, per athlete                  |
 | `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day)                                                                        |
 
+### Pilot billing (BE-1, 2026-09-30)
+
+| Endpoint                                                      | Method           | Path                                                                                                 | Gate                                                                                                      |
+| ------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `adminInvoices`                                               | GET              | `/commerce/admin/invoices`                                                                           | finance.manage; withScope; + athlete / payer / team names                                                 |
+| `issueOneOffInvoice`                                          | POST             | `/commerce/admin/invoices`                                                                           | finance.manage at the scope; posts `invoice_issued`                                                       |
+| `voidInvoices`                                                | POST             | `/commerce/admin/invoices/void`                                                                      | finance.manage; unpaid only; reversing posting                                                            |
+| `remindInvoices`                                              | POST             | `/commerce/admin/invoices/remind`                                                                    | finance.manage; `invoice-changed` kind `reminder`, once a day                                             |
+| `recordInvoicePayment`                                        | POST             | `/commerce/admin/invoices/:id/payments`                                                              | finance.manage or payments.record_desk; transfer (Dr bank) / cash (Dr cash_desk)                          |
+| `adminMemberships` / `adminUpdateMembership`                  | GET / PUT        | `/commerce/admin/memberships[/:id]`                                                                  | orders.manage; pause / resume / cancel (now, period end) / plan from next period                          |
+| `payerUpdateMembership`                                       | PUT              | `/commerce/memberships/:id/action`                                                                   | the payer only                                                                                            |
+| `familyBilling`                                               | GET              | `/commerce/family`                                                                                   | self: children's memberships (+ plan), open invoices, cards                                               |
+| `familyInvoices` / `familyInvoice`                            | GET              | `/commerce/family/invoices[/:id]`                                                                    | payer, or guardian of the child                                                                           |
+| `createCardSetup`                                             | POST             | `/commerce/card-setup`                                                                               | self; Stripe Customer + SetupIntent; `setup_intent.succeeded` saves the card                              |
+| `adminWallets` / `adminWalletActivity` / `adminWallet`        | GET              | `/commerce/admin/wallets`, `/commerce/admin/wallet-activity`, `/commerce/admin/wallets/:payerUserId` | finance.manage                                                                                            |
+| `adminPayers`                                                 | GET              | `/commerce/admin/payers`                                                                             | orders.manage                                                                                             |
+| `connectStatus` / `startConnectOnboarding` / `connectPayouts` | GET / POST / GET | `/commerce/admin/connect[/onboarding, /payouts]`                                                     | finance.manage; Connect skeleton                                                                          |
+| `stripeConnectWebhook`                                        | POST (raw)       | `/webhooks/stripe/connect`                                                                           | **public**: `StripeConnectWebhookSecret`; `account.updated`                                               |
+| `seedCommerce`                                                | POST             | `/dev/seed-commerce`                                                                                 | **local only** (not_found elsewhere): products, promo, credit, a kit order + return + refund, a test card |
+
+Names come from people (`/internal/people/billing-names`) and identity (`/internal/identity/contacts`)
+after the transaction (`names.ts`, `present.ts`); a lookup failure degrades to "Unknown".
+
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,
@@ -83,6 +106,12 @@ accepted (a live key is refused); with no key in local / test a fake provider an
 (`pi_fake_…`). Card parts settle only from the verified webhook (`payment_intent.succeeded`);
 `payment_intent.payment_failed` notifies; `charge.dispute.created|closed` opens / closes disputes.
 The tenant comes from the intent's own metadata or the `provider_refs` map.
+Saving a card: `createCardSetup` makes the payer's Stripe Customer (`stripe_customers`) and a
+SetupIntent; the device's sheet confirms it and `setup_intent.succeeded` stores brand / last 4 /
+expiry + `pm_…`. Saved-card PaymentIntents carry the Customer. Connect (skeleton): one Express
+account per academy (`connect_accounts`), hosted onboarding links, status refreshed from Stripe or
+the Connect webhook (`StripeConnectWebhookSecret`, a separate endpoint), payouts read from Stripe.
+Charging through the connected account (destination charges + `application_fee_amount`) is next.
 
 ## Cross-service
 
@@ -93,7 +122,8 @@ Phase 2 signing / clearance needs a CSID certificate — not built (would be an 
 
 ## Tests (`encore test`)
 
-`commerce.test.ts` (VAT by entity, ZATCA QR, split payment + signed webhook replay/tamper/stale,
+`billing.test.ts` (Finance › Invoices / Memberships, family billing, SetupIntent + webhook,
+wallets, payers), `connect.test.ts` (onboarding, `account.updated`, isolation), `commerce.test.ts` (VAT by entity, ZATCA QR, split payment + signed webhook replay/tamper/stale,
 desk payments, refunds threshold / four eyes / never more than paid, credit expiry, idempotency,
 promo limit, instalments, returns, dunning), `ledger.test.ts` (invariants), `isolation.test.ts`,
 `migrations.test.ts`. Webhook tests use recorded payloads and a per-run random signing secret —

@@ -45,6 +45,10 @@ import {
   grantsRemaining,
   grantsToExpire,
   invoiceIssuedEntries,
+  invoiceVoidBlocker,
+  invoiceVoidEntries,
+  MANUAL_PAYMENT_METHODS,
+  manualPaymentEntries,
   isCardExpired,
   maskTaxNumber,
   MANUAL_ORDER_TRANSITIONS,
@@ -133,13 +137,14 @@ import {
   type ZatcaParty,
 } from "@academorix/domain";
 
-import { CONSOLE_ROLES } from "../client";
+import { CONSOLE_ROLES, type AdminInvoiceRow } from "../client";
 import type {
   AdminOrderRow,
   CaseView,
   CommerceApi,
   CommerceBulkResult,
   CommerceSettings,
+  ConnectStatus,
   DisputeView,
   DunningRow,
   InvoicingSettingsView,
@@ -2056,6 +2061,54 @@ export function commerceModule(ctx: CommerceModuleContext) {
   }
 
   // --- the methods --------------------------------------------------------------------------------
+  // --- Finance › Invoices (pilot): issue, void, remind, record a transfer / cash payment ------
+  const adminInvoiceRowOf = (i: Invoice): AdminInvoiceRow => {
+    const en = world.enrollments.find((e) => e.athleteId === i.athleteId && e.endedOn === null);
+    return {
+      ...i,
+      athleteName: athleteName(i.athleteId) ?? "Unknown",
+      payerName: nameOf(i.payerUserId),
+      teamName: en ? (world.teams.find((t) => t.id === en.teamId)?.name ?? null) : null,
+    };
+  };
+  const remindedOn = new Map<string, IsoDate>();
+  /** Stripe Connect onboarding (skeleton): one fake connected account per academy. */
+  let connect: { ref: string; country: string; at: Iso } | null = null;
+  const connectState = (): ConnectStatus =>
+    connect
+      ? {
+          connected: true,
+          accountRef: `acct_…${connect.ref.slice(-4)}`,
+          country: connect.country,
+          chargesEnabled: false,
+          payoutsEnabled: false,
+          detailsSubmitted: false,
+          currentlyDue: ["external_account", "business_profile.url"],
+          state: "onboarding",
+          updatedAt: connect.at,
+        }
+      : {
+          connected: false,
+          accountRef: null,
+          country: null,
+          chargesEnabled: false,
+          payoutsEnabled: false,
+          detailsSubmitted: false,
+          currentlyDue: [],
+          state: "not_started",
+          updatedAt: null,
+        };
+  const needFinance = (u: User, what: string) => {
+    if (!roleOf(u)) throw new ApiError("permission_denied", "This account has no console access");
+    if (!roleCan(roleOf(u), "finance.manage"))
+      throw new ApiError("permission_denied", `Your role can't ${what}`);
+  };
+  const bulkIds = <T extends string>(ids: readonly T[]) => {
+    const unique = [...new Set(ids)];
+    if (!unique.length || unique.length > MAX_BULK) throw invalid(`Choose 1–${MAX_BULK} invoices`);
+    return unique;
+  };
+
   const methods: CommerceApi = {
     // family: wallet & cards -----------------------------------------------------------------------
     wallet: () =>
@@ -2065,6 +2118,248 @@ export function commerceModule(ctx: CommerceModuleContext) {
       }),
 
     savedPaymentMethods: () => run(() => methodsOf(currentUser().id)),
+
+    createCardSetup: (input) =>
+      idempotent("createCardSetup", input.idempotencyKey, () => {
+        const u = currentUser();
+        const id = `seti_fake_${nid("s").slice(2)}`;
+        return {
+          provider: "fake" as const,
+          setupIntentRef: id,
+          clientSecret: `${id}_secret_fake`,
+          customerRef: `cus_fake_${u.id.slice(4)}`,
+        };
+      }),
+
+    connectStatus: () =>
+      run(() => {
+        needFinance(currentUser(), "view payment settings");
+        return connectState();
+      }),
+
+    startConnectOnboarding: (input) =>
+      idempotent("startConnectOnboarding", input.idempotencyKey, () => {
+        needFinance(currentUser(), "connect a payments account");
+        for (const [f, u] of [
+          ["returnUrl", input.returnUrl],
+          ["refreshUrl", input.refreshUrl],
+        ] as const)
+          if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(u))
+            throw invalid(`${f} must be https`);
+        connect ??= { ref: "acct_fake_0001", country: input.country ?? "AE", at: nowIso() };
+        return {
+          url: `https://connect.stripe.test/setup/${connect.ref}`,
+          expiresAt: new Date(now().getTime() + 5 * 60_000).toISOString(),
+          status: connectState(),
+        };
+      }),
+
+    connectPayouts: () =>
+      run(() => {
+        needFinance(currentUser(), "view payouts");
+        return { payouts: [], status: connectState() };
+      }),
+
+    issueInvoice: (input) =>
+      idempotent("issueInvoice", input.idempotencyKey, () => {
+        const u = currentUser();
+        needFinance(u, "issue invoices");
+        const a = world.athletes.find((x) => x.id === input.athleteId);
+        if (!a) throw notFound("Athlete");
+        const description = input.description.trim();
+        if (!description) throw invalid("Describe the charge");
+        if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0)
+          throw invalid("Amount must be a positive whole number of minor units");
+        if (input.dueOn < today()) throw invalid("Due date must be today or later");
+        const m = world.memberships.find((x) => x.athleteId === a.id && x.status !== "cancelled");
+        const payer =
+          input.payerUserId ??
+          m?.payerUserId ??
+          world.guardians.find((g) => g.athleteId === a.id && g.isPrimary)?.userId;
+        if (!payer) throw invalid("Choose who pays this invoice");
+        const en = world.enrollments.find((e) => e.athleteId === a.id && e.endedOn === null);
+        const team = en ? world.teams.find((t) => t.id === en.teamId) : undefined;
+        const { currency, rateBps } = taxFor(team?.branchScopeId ?? defaultScopeFor(payer));
+        const tax = computeTax(
+          [{ quantity: 1, unitMinor: input.amountMinor, discountMinor: 0 }],
+          rateBps,
+        );
+        const n = nextInvoiceNumber();
+        const inv: Invoice = {
+          id: `inv_${n}` as Id<"invoice">,
+          number: `${numbering.invoicePrefix}-${n}`,
+          membershipId: null,
+          athleteId: a.id,
+          payerUserId: payer as Id<"user">,
+          status: "issued",
+          issuedOn: today(),
+          dueOn: input.dueOn,
+          lines: [
+            {
+              description,
+              quantity: 1,
+              unit: money(input.amountMinor, currency),
+              total: money(tax.total, currency),
+            },
+          ],
+          subtotal: money(tax.subtotal, currency),
+          discount: money(tax.discount, currency),
+          tax: money(tax.tax, currency),
+          total: money(tax.total, currency),
+          amountDue: money(tax.total, currency),
+          paidOn: null,
+        };
+        world.invoices.push(inv);
+        syncInvoices();
+        audit({
+          action: "invoice.issued",
+          target: { type: "invoice", id: inv.id, label: inv.number, athleteId: a.id },
+          before: null,
+          after: auditSnapshot({ total: inv.total, dueOn: inv.dueOn }),
+          idempotencyKey: input.idempotencyKey,
+        });
+        return adminInvoiceRowOf(inv);
+      }),
+
+    voidInvoices: (input) =>
+      idempotent("voidInvoices", input.idempotencyKey, () => {
+        const u = currentUser();
+        needFinance(u, "void invoices");
+        const reason = input.reason.trim();
+        if (!reason) throw invalid("Give a reason");
+        const out: CommerceBulkResult = { ok: [], failed: [] };
+        const ok: string[] = [];
+        const failed: { id: string; message: string }[] = [];
+        for (const id of bulkIds(input.invoiceIds)) {
+          const inv = world.invoices.find((x) => x.id === id);
+          if (!inv) {
+            failed.push({ id, message: "Invoice not found" });
+            continue;
+          }
+          const paid = inv.total.amountMinor - inv.amountDue.amountMinor;
+          const blocker =
+            invoiceVoidBlocker(inv.status, paid) ??
+            (invoiceOrder.has(inv.id)
+              ? "This invoice belongs to an order — cancel the order instead"
+              : null);
+          if (blocker) {
+            failed.push({ id, message: blocker });
+            continue;
+          }
+          syncInvoices();
+          post(
+            "invoice_issued",
+            invoiceVoidEntries(
+              inv.payerUserId,
+              invoiceNet(inv),
+              inv.tax.amountMinor,
+              inv.total.currency,
+            ),
+            nowIso(),
+            `Void ${inv.number}`,
+            { invoiceId: inv.id },
+            { actorUserId: u.id },
+          );
+          const before = auditSnapshot({ status: inv.status });
+          inv.status = "void";
+          inv.amountDue = money(0, inv.total.currency);
+          audit({
+            action: "invoice.voided",
+            target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId },
+            before,
+            after: auditSnapshot({ status: inv.status }),
+            reason,
+            idempotencyKey: input.idempotencyKey,
+          });
+          ok.push(id);
+        }
+        return { ...out, ok, failed };
+      }),
+
+    remindInvoices: (input) =>
+      idempotent("remindInvoices", input.idempotencyKey, () => {
+        const u = currentUser();
+        needFinance(u, "send invoice reminders");
+        const ok: string[] = [];
+        const failed: { id: string; message: string }[] = [];
+        for (const id of bulkIds(input.invoiceIds)) {
+          const inv = world.invoices.find((x) => x.id === id);
+          if (!inv) {
+            failed.push({ id, message: "Invoice not found" });
+            continue;
+          }
+          if (!["issued", "overdue", "partially_paid"].includes(inv.status)) {
+            failed.push({ id, message: "Only an open invoice can be reminded" });
+            continue;
+          }
+          if (remindedOn.get(id) !== today()) {
+            remindedOn.set(id, today());
+            emit(
+              notificationIntent("payments", "payment_due", {
+                dedupeKey: `invoice_reminder:${inv.id}:${today()}`,
+                recipientUserId: inv.payerUserId,
+                title: `Reminder: invoice ${inv.number}`,
+                body: `Due ${inv.dueOn}.`,
+                createdAt: nowIso(),
+                data: {
+                  invoiceId: inv.id,
+                  amountMinor: inv.amountDue.amountMinor,
+                  currency: inv.amountDue.currency,
+                  dueOn: inv.dueOn,
+                },
+              }),
+            );
+          }
+          ok.push(id);
+        }
+        return { ok, failed };
+      }),
+
+    recordInvoicePayment: (input) =>
+      idempotent("recordInvoicePayment", input.idempotencyKey, () => {
+        const u = currentUser();
+        if (
+          !roleOf(u) ||
+          (!roleCan(roleOf(u), "finance.manage") && !roleCan(roleOf(u), "payments.record_desk"))
+        )
+          throw new ApiError("permission_denied", "Your role can't record payments");
+        if (!MANUAL_PAYMENT_METHODS.includes(input.method))
+          throw invalid("method is transfer or cash");
+        const reference = input.reference.trim();
+        if (!reference) throw invalid("Give the transfer reference or receipt number");
+        const inv = world.invoices.find((x) => x.id === input.invoiceId);
+        if (!inv) throw notFound("Invoice");
+        if (!["issued", "overdue", "partially_paid"].includes(inv.status))
+          throw bad("This invoice is not payable");
+        const due = inv.amountDue.amountMinor;
+        if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor <= 0)
+          throw invalid("Payment must be a positive whole number of minor units");
+        if (input.amountMinor > due) throw bad("That's more than the amount due");
+        syncInvoices();
+        const cur = inv.total.currency;
+        post(
+          "desk_payment",
+          manualPaymentEntries(inv.payerUserId, input.amountMinor, cur, input.method),
+          nowIso(),
+          `${input.method === "transfer" ? "Bank transfer" : "Cash"} · ${inv.number} · ${reference}`,
+          { invoiceId: inv.id },
+          { actorUserId: u.id },
+        );
+        paidPosted.set(inv.id, (paidPosted.get(inv.id) ?? 0) + input.amountMinor);
+        const before = auditSnapshot({ status: inv.status, amountDue: inv.amountDue });
+        const left = due - input.amountMinor;
+        inv.amountDue = money(left, cur);
+        inv.status = left === 0 ? "paid" : "partially_paid";
+        if (left === 0) inv.paidOn = today();
+        audit({
+          action: "invoice.paid",
+          target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId },
+          before,
+          after: auditSnapshot({ status: inv.status, amountDue: inv.amountDue }),
+          idempotencyKey: input.idempotencyKey,
+        });
+        return adminInvoiceRowOf(inv);
+      }),
 
     addPaymentMethod: (input) =>
       idempotent("addPaymentMethod", input.idempotencyKey, () => {

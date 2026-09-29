@@ -1092,9 +1092,6 @@
   "console.comingSoon.body": "{name} ليس جزءاً من هذا الإصدار بعد. نُفعّل الوحدات على مراحل، ولم يضِع أي شيء.",
   "console.comingSoon.back": "العودة إلى لوحة التحكم",
   "console.comingSoon.section": "{name} غير متاح بعد. سيصل في إصدار لاحق.",
-  "console.config.title": "التطبيق غير مهيّأ",
-  "console.config.body": "هذا الإصدار لا يتصل بخادم، لذلك لن يعرض بيانات تجريبية. اطلب ممّن نشره مراجعة إعدادات البناء.",
-  "console.config.detail": "التفاصيل",
   "console.state.unavailable": "هذا الجزء من لوحة التحكم غير متاح بعد.",
   "console.state.retry": "حاول مرة أخرى",
   "console.state.offline": "تعذّر الوصول إلى الخادم. تحقّق من اتصالك ثم حاول مرة أخرى.",
@@ -1124,6 +1121,6 @@
   "console.users.noPeople": "لم تُمنح صلاحيات لأحد بعد.",
   "console.users.unknownPerson": "موظف",
   "console.users.loadFailed": "تعذّر تحميل من لديه صلاحيات.",
-  "console.settings.comingSoon.security": "الأمان",
-  "console.settings.comingSoon.billing": "الفوترة"
+  "mobile.comingSoon.body": "{name} ليس جزءاً من هذا الإصدار بعد. نُفعّل الوحدات على مراحل.",
+  "mobile.comingSoon.back": "رجوع"
 }

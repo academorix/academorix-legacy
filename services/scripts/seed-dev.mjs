@@ -41,3 +41,12 @@ for (let attempt = 1; attempt <= 10; attempt++) {
   }
   await new Promise((r) => setTimeout(r, 2000));
 }
+
+// Money history for the console's money screens (products, a promo code, wallet credit, a paid
+// kit order with a return and a refund, a saved test card). A no-op for academies that have it.
+{
+  const m = await fetch(`${base}/dev/seed-commerce`, { method: "POST" });
+  const mb = await m.json().catch(() => ({}));
+  if (!m.ok) console.error(`Commerce seed failed (${m.status}):`, mb.message ?? mb);
+  else console.log(`Commerce: ${mb.tenants} academ${mb.tenants === 1 ? "y" : "ies"} seeded.`);
+}

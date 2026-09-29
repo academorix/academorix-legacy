@@ -6,8 +6,9 @@ matrix, per-child pauses, quiet hours, instant / digest, mandatory categories) �
 quiet hours, or in the daily digest. Failed deliveries retry on the domain's `RETRY_POLICY`
 (1m → 5m → 30m → 2h, 5 attempts).
 
-**Channels.** in-app (the inbox) · email via Resend (`ResendApiKey`; missing ⇒ logged redacted and
-the delivery marked `skipped`) rendered from `@academorix/emails` (payment-due, payment-failed,
+**Channels.** in-app (the inbox) · email via Resend (`ResendApiKey`; missing ⇒ on Encore's local
+cloud the email goes to the Mailpit container — read it at http://localhost:8025, `MAILPIT_URL`
+overrides — elsewhere logged redacted and the delivery marked `skipped`; `encore test` never sends) rendered from `@academorix/emails` (payment-due, payment-failed,
 session-change, digest, announcement) · push via Expo (`ExpoAccessToken` optional; dead tokens
 revoked) · SMS / WhatsApp stubs (`skipped`, unavailable in `CHANNEL_INFO`). Recipient email
 addresses come from `identity.contacts` (internal, added for this service) at send time and are
@@ -22,6 +23,8 @@ never stored here.
 | `registerPushDevice`                                        | POST        | `/notifications/push-devices`                                                 | self; Expo token                                                    |
 | `adminNotificationSettings` / `updateNotificationDefaults`  | GET / PATCH | `/notifications/admin/settings`                                               | console.access / notifications.settings.edit                        |
 | `previewAudience` / `sendAnnouncement`                      | POST        | `/notifications/admin/audience/preview`, `/notifications/admin/announcements` | announcements.send                                                  |
+| `adminAudienceOptions`                                      | GET         | `/notifications/admin/audience/options`                                       | announcements.send (scopes from tenancy, teams from the schedule)   |
+| `announcements`                                             | GET         | `/notifications/announcements`                                                | self: sent ones received; senders see all (pinned, newest; 50)      |
 | `adminDeliveryLog` / `retryDelivery`                        | GET / POST  | `/notifications/admin/deliveries[/:id/retry]`                                 | notifications.deliveries.retry                                      |
 | `emitIntents`                                               | POST        | `/internal/notifications/intents`                                             | internal: safety, identity (tenant from AuthData)                   |
 | `runDeliveries` / `runDigests`                              | POST        | `/internal/notifications/…`                                                   | internal (crons)                                                    |
@@ -43,3 +46,12 @@ the deliveries cron releases scheduled ones.
 
 Crons: `notifications-deliveries` (1 min: due / deferred / retries / scheduled announcements),
 `notifications-digests` (15 min). Secrets: `ResendApiKey`, `ExpoAccessToken` (optional).
+
+**Seeing it locally.** Email: `encore run`, trigger anything that mails (sign-up verification, an
+announcement with the email channel, an invoice) and open http://localhost:8025. Push: register a
+real Expo token from a device build (`registerPushDevice`); without `ExpoAccessToken` Expo still
+accepts it. The console's delivery log (`/notifications/admin/deliveries`) shows every attempt,
+its status and provider ref (`mailpit:…`, Resend id, Expo ticket id).
+
+Settings → Notifications' template list is `NOTIFICATION_TEMPLATES` in `@academorix/api` (the
+fixture reads the same list); `sent30d` counts deliveries per `category.kind` in the last 30 days.

@@ -1092,9 +1092,6 @@
   "console.comingSoon.body": "{name} isn't part of this release yet. We're switching modules on in stages, and nothing here has been lost.",
   "console.comingSoon.back": "Back to your dashboard",
   "console.comingSoon.section": "{name} isn't available yet. It arrives in a later release.",
-  "console.config.title": "This app isn't configured",
-  "console.config.body": "This build has no backend to talk to, so it won't show demo data. Ask whoever deployed it to check the build settings.",
-  "console.config.detail": "Details",
   "console.state.unavailable": "This part of the console isn't available yet.",
   "console.state.retry": "Try again",
   "console.state.offline": "We couldn't reach the server. Check your connection and try again.",
@@ -1124,6 +1121,6 @@
   "console.users.noPeople": "No one has been given access yet.",
   "console.users.unknownPerson": "Staff member",
   "console.users.loadFailed": "Couldn't load who has access.",
-  "console.settings.comingSoon.security": "Security",
-  "console.settings.comingSoon.billing": "Billing"
+  "mobile.comingSoon.body": "{name} isn't part of this release yet. We're switching modules on in stages.",
+  "mobile.comingSoon.back": "Go back"
 }

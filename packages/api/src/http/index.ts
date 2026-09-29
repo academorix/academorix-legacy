@@ -20,3 +20,4 @@ export {
   type RouteContext,
 } from "./routes";
 export { resolveApiMode, type ApiMode } from "./mode";
+export { createUnavailableClient } from "./unavailable";

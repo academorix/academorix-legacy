@@ -6,6 +6,7 @@ import {
   computeTax,
   deskPaymentEntries,
   invoiceIssuedEntries,
+  manualPaymentEntries,
   transitionOrder,
   walletPaymentEntries,
   zatcaReadiness,
@@ -56,6 +57,8 @@ export interface IssueInput {
   dueOn?: string;
   /** Order lines are priced already (currency decided); invoices follow them. */
   currency?: string;
+  /** A note for the payer (one-off invoices from the console). */
+  notes?: string | null;
 }
 
 /** Issue a tax invoice: line-level VAT by the issuer's regime, the ledger posting, ZATCA data. */
@@ -96,6 +99,10 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
     dueOn: input.dueOn ?? addDays(tx.today, input.settings.invoiceDueDays),
     paidOn: null,
     zatca: null,
+    voidedAt: null,
+    voidReason: null,
+    remindedAt: null,
+    notes: input.notes ?? null,
     createdAt: tx.now,
     updatedAt: tx.now,
   });
@@ -194,7 +201,9 @@ export const PAYABLE = new Set(["issued", "partially_paid", "overdue"]);
 export type PaymentKind =
   | { kind: "wallet"; allocations: { grantId: string; amountMinor: number }[] }
   | { kind: "card"; providerRef: string | null }
-  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string };
+  | { kind: "desk"; method: "cash" | "card_terminal"; reference: string }
+  /** Recorded by staff: bank transfer or cash taken outside the desk flow (pilot fallback). */
+  | { kind: "manual"; method: "transfer" | "cash"; reference: string };
 
 /**
  * Post a payment against an invoice (never more than is due), then move the invoice — and its
@@ -220,7 +229,9 @@ export async function applyPayment(
       ? walletPaymentEntries(inv.payerUserId, amountMinor, c)
       : how.kind === "card"
         ? cardPaymentEntries(inv.payerUserId, amountMinor, c)
-        : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
+        : how.kind === "manual"
+          ? manualPaymentEntries(inv.payerUserId, amountMinor, c, how.method)
+          : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
   const r = await post(em, {
     kind:
       how.kind === "wallet"
@@ -233,7 +244,9 @@ export async function applyPayment(
         ? `Wallet credit · ${inv.number}`
         : how.kind === "card"
           ? `Card payment · ${inv.number}`
-          : `Desk payment (${how.method.replace("_", " ")}) · ${inv.number} · ${how.reference}`,
+          : how.kind === "manual"
+            ? `${how.method === "transfer" ? "Bank transfer" : "Cash"} · ${inv.number} · ${how.reference}`
+            : `Desk payment (${how.method.replace("_", " ")}) · ${inv.number} · ${how.reference}`,
     entries,
     ref: { invoiceId: inv.id, orderId: inv.orderId },
     costCentre: inv.scopePath,
@@ -256,9 +269,13 @@ export async function applyPayment(
       scopePath: inv.scopePath,
       target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
       changes: [
-        { field: "method", after: how.kind === "desk" ? how.method : how.kind, class: "public" },
+        {
+          field: "method",
+          after: how.kind === "desk" || how.kind === "manual" ? how.method : how.kind,
+          class: "public",
+        },
         { field: "amountMinor", after: amountMinor, class: "public" },
-        ...(how.kind === "desk"
+        ...(how.kind === "desk" || how.kind === "manual"
           ? [{ field: "reference", after: how.reference, class: "internal" as const }]
           : []),
         {

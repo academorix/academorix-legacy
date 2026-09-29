@@ -7,6 +7,7 @@
 //   pnpm --filter @academorix/api smoke:http              run it
 //   pnpm --filter @academorix/api smoke:http --record     … and re-record src/http/__recorded__/
 //                                                          (the contract test replays those)
+//   SMOKE_SCENARIOS=owner-safety,coach-safety …           only those scenarios (no write checks)
 //
 // Sign-in: with ACADEMORIX_DEMO_PASSWORD in your shell (a human sets it; it goes to the local
 // backend only) the script signs in through Better Auth's email + password. Without it the
@@ -190,11 +191,25 @@ try {
   });
   if (!seed.ok) fail(`seed ${seed.status}: ${await seed.text()}`);
   step(`dev seed loaded (${password ? "password sign-in" : "passwordless → /dev/sign-in"})`);
+  // Money history (products, credit, a paid kit order with a return + refund, a saved card).
+  const money = await fetch(`${base}/dev/seed-commerce`, { method: "POST" });
+  if (!money.ok) fail(`seed-commerce ${money.status}: ${await money.text()}`);
+  const moneyOut = (await money.json()) as { errors?: string[] };
+  check(!moneyOut.errors?.length, `seed-commerce: ${moneyOut.errors?.join("; ")}`);
+  step(`commerce seed loaded`);
+  // Operations history (announcements, a document near expiry, a form to sign, a pickup person).
+  const ops = await fetch(`${base}/dev/seed-ops`, { method: "POST" });
+  if (!ops.ok) fail(`seed-ops ${ops.status}: ${await ops.text()}`);
+  step(`operations seed loaded (${((await ops.json()) as { seeded: number }).seeded} academies)`);
 
   // --- the contract scenarios ------------------------------------------------------------------
   const clock = { now: Date.now() };
   const results = new Map<string, Record<string, unknown>>();
+  // SMOKE_SCENARIOS=a,b runs (and records) only those scenarios, then stops — for one lane's
+  // recordings while other lanes' backends are mid-change. The full run does everything below.
+  const only = process.env.SMOKE_SCENARIOS?.split(",").map((x) => x.trim());
   for (const sc of SCENARIOS) {
+    if (only && !only.includes(sc.name)) continue;
     const { api, exchanges } = await clientFor(base, sc.persona);
     const out = await timed(`${sc.name} (${sc.persona})`, () => sc.run(api, clock));
     results.set(sc.name, out);
@@ -214,7 +229,12 @@ try {
       writeFileSync(resolve(recordDir, `${sc.name}.json`), `${JSON.stringify(rec, null, 2)}\n`);
     }
   }
-  if (record) step(`recorded ${SCENARIOS.length} scenarios into src/http/__recorded__/`);
+  if (record) step(`recorded ${results.size} scenarios into src/http/__recorded__/`);
+  if (only) {
+    process.stdout.write("smoke:http passed (SMOKE_SCENARIOS: scenarios only)\n");
+    backend?.kill("SIGINT");
+    process.exit(0);
+  }
 
   // --- what the numbers say --------------------------------------------------------------------
   const owner = results.get("owner-athletes")!;

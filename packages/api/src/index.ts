@@ -28,4 +28,6 @@ export * from "./medical";
 export * from "./player-card";
 export * from "./console-pages";
 export * from "./signup";
+export * from "./access";
+export * from "./flags";
 export * from "./shares";

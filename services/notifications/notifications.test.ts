@@ -296,6 +296,59 @@ describe("announcements", () => {
     expect(inbox.items.some((n) => n.title === "Pitch closed Friday")).toBe(true);
     const log = await notifications.adminDeliveryLog({}, { authData: W.owner });
     expect(log.items.length).toBeGreaterThan(0);
+    expect(log.items.every((x) => typeof x.recipientName === "string")).toBe(true);
+    const searched = await notifications.adminDeliveryLog(
+      { q: "pitch closed" },
+      { authData: W.owner },
+    );
+    expect(searched.items.every((x) => x.title === "Pitch closed Friday")).toBe(true);
+    expect(searched.items.length).toBeGreaterThan(0);
+
+    // The feed: the recipient sees it; the sender (announcements.send) sees every sent one.
+    const feed = await notifications.announcements({ authData: W.family });
+    const mine = feed.items.find((x) => x.id === r.announcementId);
+    expect(mine).toMatchObject({ title: "Pitch closed Friday", pinned: false });
+    expect(mine!.audience).toMatch(/^Guardians in /);
+    const staffFeed = await notifications.announcements({ authData: W.owner });
+    expect(staffFeed.items.map((x) => x.id)).toContain(r.announcementId);
+  });
+
+  it("a scheduled announcement stays out of the feed until the cron releases it", async () => {
+    const r = await notifications.sendAnnouncement(
+      {
+        idempotencyKey: idem(),
+        audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+        channels: ["in_app"],
+        title: "Kit day next week",
+        body: "Bring your old kit.",
+        sendAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
+      },
+      { authData: W.owner },
+    );
+    expect(r.status).toBe("scheduled");
+    expect(r.deliveries).toBe(0);
+    const feed = await notifications.announcements({ authData: W.family });
+    expect(feed.items.map((x) => x.id)).not.toContain(r.announcementId);
+  });
+
+  it("audience options list personas; settings list the template catalog", async () => {
+    const opts = await notifications.adminAudienceOptions({ authData: W.owner });
+    expect(opts.personas.map((p) => p.persona).sort()).toEqual([
+      "athlete",
+      "coach",
+      "guardian",
+      "staff",
+    ]);
+    expect(opts.scopes.every((x) => x.kind !== "team")).toBe(true);
+    await expect(notifications.adminAudienceOptions({ authData: W.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    const settings = await notifications.adminNotificationSettings({ authData: W.owner });
+    const failed = settings.templates.find((t) => t.key === "payments.payment_failed");
+    expect(failed).toMatchObject({ mandatory: true });
+    expect(settings.templates.every((t) => typeof t.sent30d === "number")).toBe(true);
+    const prefs = await notifications.notificationPreferences({ authData: W.family });
+    expect(Array.isArray(prefs.children)).toBe(true);
   });
 
   it("a family can't send announcements", async () => {

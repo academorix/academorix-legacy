@@ -118,6 +118,8 @@ export interface StartMembershipRequest {
   cadence: "monthly" | "termly" | "annual";
   startsOn: string;
   siblingDiscountBps?: number;
+  /** The membership plan (pln_…) it was started from, when there is one. */
+  planId?: string | null;
   /** Dedupe key (the registering event's dedupeKey): the same key starts one membership. */
   sourceKey: string;
 }
@@ -164,6 +166,10 @@ export async function startMembershipCore(
         currentPeriodEnd: periodEnd,
         nextBillOn: addMonthsIso(req.startsOn, months),
         siblingDiscountBps: req.siblingDiscountBps ?? 0,
+        planId: (req.planId ?? null) as never,
+        cancelAtPeriodEnd: false,
+        pausedAt: null,
+        pendingPlanId: null,
         sourceKey: req.sourceKey,
         createdAt: tx.now,
         updatedAt: tx.now,

@@ -1,0 +1,960 @@
+{
+  "scenario": "owner-notifications",
+  "persona": "owner",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications",
+      "status": 200,
+      "body": {
+        "items": [],
+        "nextCursor": null,
+        "counts": {
+          "archived": 0,
+          "read": 0,
+          "unread": 0,
+          "unreadByCategory": {
+            "account": 0,
+            "announcements": 0,
+            "attendance": 0,
+            "documents": 0,
+            "marketing": 0,
+            "messages": 0,
+            "payments": 0,
+            "progress": 0,
+            "rsvp": 0,
+            "safeguarding": 0,
+            "schedule": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/counts",
+      "status": 200,
+      "body": {
+        "read": 0,
+        "unreadByCategory": {
+          "account": 0,
+          "announcements": 0,
+          "attendance": 0,
+          "documents": 0,
+          "marketing": 0,
+          "messages": 0,
+          "payments": 0,
+          "progress": 0,
+          "rsvp": 0,
+          "safeguarding": 0,
+          "schedule": 0
+        },
+        "archived": 0,
+        "unread": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/preferences",
+      "status": 200,
+      "body": {
+        "children": [],
+        "channels": [
+          {
+            "available": true,
+            "channel": "in_app",
+            "label": "In-app"
+          },
+          {
+            "available": true,
+            "channel": "push",
+            "label": "Push"
+          },
+          {
+            "available": true,
+            "channel": "email",
+            "label": "Email"
+          },
+          {
+            "available": false,
+            "channel": "sms",
+            "label": "SMS"
+          },
+          {
+            "available": false,
+            "channel": "whatsapp",
+            "label": "WhatsApp"
+          }
+        ],
+        "pushDevices": 0,
+        "categories": [
+          {
+            "category": "schedule",
+            "description": "New, moved or cancelled sessions and matches",
+            "label": "Schedule & changes",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "rsvp",
+            "description": "Reminders to answer before a session",
+            "label": "RSVP reminders",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "attendance",
+            "description": "Check-in, absence and late notices",
+            "label": "Attendance",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "progress",
+            "description": "New assessments, goals and reports",
+            "label": "Progress & assessments",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "payments",
+            "description": "Invoices, receipts and payment reminders",
+            "label": "Payments & billing",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": "Failed payments are always sent so a membership isn't paused without warning."
+          }
+        ],
+        "preference": {
+          "children": {},
+          "digestAt": "18:00",
+          "matrix": {
+            "account": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "announcements": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "attendance": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "documents": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "marketing": {
+              "email": false,
+              "in_app": true,
+              "push": false,
+              "sms": false,
+              "whatsapp": false
+            },
+            "messages": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "payments": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "progress": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "rsvp": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "safeguarding": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "schedule": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            }
+          },
+          "mode": {
+            "account": "instant",
+            "announcements": "instant",
+            "attendance": "instant",
+            "documents": "instant",
+            "marketing": "instant",
+            "messages": "instant",
+            "payments": "instant",
+            "progress": "instant",
+            "rsvp": "instant",
+            "safeguarding": "instant",
+            "schedule": "instant"
+          },
+          "quietHours": {
+            "enabled": true,
+            "end": "07:00",
+            "start": "22:00"
+          },
+          "timezone": "Asia/Dubai",
+          "userId": "usr_01m3nzgp2beebse0c0cmamjq0x"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/admin/settings",
+      "status": 200,
+      "body": {
+        "digestAt": "18:00",
+        "channels": [
+          {
+            "available": true,
+            "channel": "in_app",
+            "label": "In-app"
+          },
+          {
+            "available": true,
+            "channel": "push",
+            "label": "Push"
+          },
+          {
+            "available": true,
+            "channel": "email",
+            "label": "Email"
+          },
+          {
+            "available": false,
+            "channel": "sms",
+            "label": "SMS"
+          },
+          {
+            "available": false,
+            "channel": "whatsapp",
+            "label": "WhatsApp"
+          }
+        ],
+        "defaults": {
+          "account": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "announcements": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "attendance": {
+            "email": false,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "documents": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "marketing": {
+            "email": false,
+            "in_app": true,
+            "push": false,
+            "sms": false,
+            "whatsapp": false
+          },
+          "messages": {
+            "email": false,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "payments": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "progress": {
+            "email": false,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "rsvp": {
+            "email": false,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "safeguarding": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          },
+          "schedule": {
+            "email": true,
+            "in_app": true,
+            "push": true,
+            "sms": false,
+            "whatsapp": false
+          }
+        },
+        "modes": {
+          "account": "instant",
+          "announcements": "instant",
+          "attendance": "instant",
+          "documents": "instant",
+          "marketing": "instant",
+          "messages": "instant",
+          "payments": "instant",
+          "progress": "instant",
+          "rsvp": "instant",
+          "safeguarding": "instant",
+          "schedule": "instant"
+        },
+        "timezone": "Asia/Dubai",
+        "templates": [
+          {
+            "category": "schedule",
+            "channels": [
+              "in_app",
+              "push",
+              "email"
+            ],
+            "description": "Time or venue moved",
+            "emailTemplate": "session-change",
+            "key": "schedule.session_changed",
+            "mandatory": false,
+            "name": "Session changed",
+            "sent30d": 0
+          },
+          {
+            "category": "schedule",
+            "channels": [
+              "in_app",
+              "push",
+              "email"
+            ],
+            "description": "A session was called off",
+            "emailTemplate": "session-change",
+            "key": "schedule.session_cancelled",
+            "mandatory": false,
+            "name": "Session cancelled",
+            "sent30d": 0
+          },
+          {
+            "category": "rsvp",
+            "channels": [
+              "in_app",
+              "push"
+            ],
+            "description": "Sent 48h before when no answer",
+            "emailTemplate": null,
+            "key": "rsvp.rsvp_reminder",
+            "mandatory": false,
+            "name": "RSVP reminder",
+            "sent30d": 0
+          },
+          {
+            "category": "attendance",
+            "channels": [
+              "in_app",
+              "push"
+            ],
+            "description": "Child missed a session",
+            "emailTemplate": null,
+            "key": "attendance.marked_absent",
+            "mandatory": false,
+            "name": "Marked absent",
+            "sent30d": 0
+          },
+          {
+            "category": "progress",
+            "channels": [
+              "in_app",
+              "push"
+            ],
+            "description": "A coach shared an assessment",
+            "emailTemplate": null,
+            "key": "progress.assessment_published",
+            "mandatory": false,
+            "name": "Assessment published",
+            "sent30d": 0
+          }
+        ],
+        "categories": [
+          {
+            "category": "schedule",
+            "description": "New, moved or cancelled sessions and matches",
+            "label": "Schedule & changes",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "rsvp",
+            "description": "Reminders to answer before a session",
+            "label": "RSVP reminders",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "attendance",
+            "description": "Check-in, absence and late notices",
+            "label": "Attendance",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "progress",
+            "description": "New assessments, goals and reports",
+            "label": "Progress & assessments",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "payments",
+            "description": "Invoices, receipts and payment reminders",
+            "label": "Payments & billing",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": "Failed payments are always sent so a membership isn't paused without warning."
+          }
+        ],
+        "quietHours": {
+          "enabled": true,
+          "end": "07:00",
+          "start": "22:00"
+        },
+        "canEdit": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/admin/audience/options",
+      "status": 200,
+      "body": {
+        "personas": [
+          {
+            "description": "Parents and carers of athletes in the audience",
+            "label": "Guardians",
+            "persona": "guardian"
+          },
+          {
+            "description": "Athletes with their own login",
+            "label": "Athletes",
+            "persona": "athlete"
+          },
+          {
+            "description": "Coaches assigned to the teams",
+            "label": "Coaches",
+            "persona": "coach"
+          },
+          {
+            "description": "Console staff (owner, admin, front desk…)",
+            "label": "Staff",
+            "persona": "staff"
+          }
+        ],
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "kind": "academy",
+            "name": "Elite Sports Academy",
+            "path": "elite"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "kind": "organization",
+            "name": "Elite Aquatics",
+            "path": "elite.aquatics"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "kind": "branch",
+            "name": "Riyadh Aquatics Club",
+            "path": "elite.aquatics.riyadh"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "kind": "organization",
+            "name": "Elite Sport",
+            "path": "elite.sport"
+          },
+          {
+            "id": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "kind": "branch",
+            "name": "Downtown Sports Park",
+            "path": "elite.sport.downtown"
+          }
+        ],
+        "teams": [
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "id": "tea_01m3nzgpffe339apk111ydgkz4",
+            "name": "U10 Boys",
+            "sportKey": "football"
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
+            "name": "U12 Girls",
+            "sportKey": "football"
+          },
+          {
+            "branchName": "Marina Aquatics Centre",
+            "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
+            "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
+            "name": "Advanced Swim Squad",
+            "sportKey": "swimming"
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
+            "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
+            "name": "Junior Tennis Group",
+            "sportKey": "tennis"
+          },
+          {
+            "branchName": "Riyadh Aquatics Club",
+            "branchScopeId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "id": "tea_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "sportKey": "swimming"
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/notifications/admin/audience/preview",
+      "status": 200,
+      "body": {
+        "byPersona": {
+          "athlete": 0,
+          "coach": 0,
+          "guardian": 41,
+          "staff": 0
+        },
+        "recipients": 41,
+        "sample": [
+          "Rania Khan",
+          "Mona Costa",
+          "Sami Costa",
+          "Tarek Rahimi",
+          "Rania Al Hashimi"
+        ],
+        "description": "Guardians in the whole academy"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/admin/deliveries",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "attempts": [
+              {
+                "at": "2026-09-29T23:17:06.002Z",
+                "status": "delivered"
+              }
+            ],
+            "canRetry": false,
+            "category": "documents",
+            "channel": "in_app",
+            "createdAt": "2026-09-29T23:17:06.002Z",
+            "id": "dlv_01m3qqa8amebk9vmgemdef0ncj",
+            "kind": "signature_requested",
+            "lastError": null,
+            "mode": "instant",
+            "nextRetryAt": null,
+            "notificationId": "ntf_01m3qqa8amebjtt3b14avmx46z",
+            "providerRef": "ntf_01m3qqa8amebjtt3b14avmx46z",
+            "recipientName": "Khalid Al Mansoori",
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "status": "delivered",
+            "title": "Please sign: Photo and video consent"
+          },
+          {
+            "attempts": [],
+            "canRetry": false,
+            "category": "documents",
+            "channel": "email",
+            "createdAt": "2026-09-29T23:17:06.002Z",
+            "id": "dlv_01m3qqa8amebktp77s2e6gn19c",
+            "kind": "signature_requested",
+            "lastError": null,
+            "mode": "deferred",
+            "nextRetryAt": null,
+            "notificationId": "ntf_01m3qqa8amebjtt3b14avmx46z",
+            "providerRef": null,
+            "recipientName": "Khalid Al Mansoori",
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "status": "queued",
+            "title": "Please sign: Photo and video consent"
+          },
+          {
+            "attempts": [],
+            "canRetry": false,
+            "category": "documents",
+            "channel": "email",
+            "createdAt": "2026-09-29T23:17:05.997Z",
+            "id": "dlv_01m3qqa8afenf94zwmkgh6j3bp",
+            "kind": "signature_requested",
+            "lastError": null,
+            "mode": "deferred",
+            "nextRetryAt": null,
+            "notificationId": "ntf_01m3qqa8aeerttkgdk14ff1akz",
+            "providerRef": null,
+            "recipientName": "Sara Al Mansoori",
+            "recipientUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "status": "queued",
+            "title": "Please sign: Photo and video consent"
+          },
+          {
+            "attempts": [
+              {
+                "at": "2026-09-29T23:17:05.997Z",
+                "status": "delivered"
+              }
+            ],
+            "canRetry": false,
+            "category": "documents",
+            "channel": "in_app",
+            "createdAt": "2026-09-29T23:17:05.997Z",
+            "id": "dlv_01m3qqa8afenertr19zst1xmgf",
+            "kind": "signature_requested",
+            "lastError": null,
+            "mode": "instant",
+            "nextRetryAt": null,
+            "notificationId": "ntf_01m3qqa8aeerttkgdk14ff1akz",
+            "providerRef": "ntf_01m3qqa8aeerttkgdk14ff1akz",
+            "recipientName": "Sara Al Mansoori",
+            "recipientUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "status": "delivered",
+            "title": "Please sign: Photo and video consent"
+          },
+          {
+            "attempts": [
+              {
+                "at": "2026-09-29T23:17:05.886Z",
+                "status": "delivered"
+              }
+            ],
+            "canRetry": false,
+            "category": "announcements",
+            "channel": "in_app",
+            "createdAt": "2026-09-29T23:17:05.886Z",
+            "id": "dlv_01m3qqa870ehwv2hmy5hdgs8wb",
+            "kind": "announcement",
+            "lastError": null,
+            "mode": "instant",
+            "nextRetryAt": null,
+            "notificationId": "ntf_01m3qqa86zezh82r7vsnwa1h54",
+            "providerRef": "ntf_01m3qqa86zezh82r7vsnwa1h54",
+            "recipientName": "Sara Al Mansoori",
+            "recipientUserId": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "status": "delivered",
+            "title": "Welcome to the new season"
+          }
+        ],
+        "nextCursor": "2026-09-29T23:17:05.873Z",
+        "totals": {
+          "bounced": 0,
+          "delivered": 87,
+          "failed": 0,
+          "queued": 46,
+          "sent": 0,
+          "skipped": 41
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/announcements",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "audience": "Guardians in the whole academy",
+            "author": "Academy",
+            "body": "Training starts next week. Check the schedule in the app and RSVP for each session.",
+            "id": "ann_01m3qqa7t4esztmxctmx9nyg45",
+            "pinned": true,
+            "publishedAt": "2026-09-29T23:17:05.475Z",
+            "title": "Welcome to the new season"
+          }
+        ]
+      }
+    }
+  ]
+}

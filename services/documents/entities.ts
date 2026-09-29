@@ -31,6 +31,12 @@ export const DocRow = defineEntity({
     fileId: publicIdRef("file").nullable(),
     remindersSent: p.json<number[]>().defaultRaw("'[]'"),
     updatedAt: ts(),
+    issuedOn: p.text().nullable(),
+    uploadedBy: publicIdRef("user").nullable(),
+    verifiedBy: publicIdRef("user").nullable(),
+    verifiedByName: p.text().nullable(),
+    verifiedAt: ts().nullable(),
+    numberMasked: p.text().nullable(),
   },
 });
 

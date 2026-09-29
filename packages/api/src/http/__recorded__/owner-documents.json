@@ -1,0 +1,331 @@
+{
+  "scenario": "owner-documents",
+  "persona": "owner",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/documents/queue",
+      "status": 200,
+      "body": {
+        "rows": [
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "athleteName": "Adam Al Mansoori",
+            "canEdit": true,
+            "daysToExpiry": 20,
+            "expiresOn": "2026-10-19",
+            "file": null,
+            "fileId": null,
+            "id": "doc_01m3qqa880eb4ahf0wj43r9f1x",
+            "issuedOn": "2024-10-29",
+            "label": null,
+            "numberMasked": "•••• 0001",
+            "rejectedByName": null,
+            "rejection": null,
+            "remindersSent": [],
+            "state": "pending",
+            "status": "expiring",
+            "type": "passport",
+            "typeLabel": "Passport",
+            "uploadedAt": "2026-09-29T23:17:05.920Z",
+            "uploadedBy": "usr_01m3qqa7r3eg78598jbjv7jxh0",
+            "uploadedByName": "Test User",
+            "verifiedAt": null,
+            "verifiedBy": null,
+            "verifiedByName": null
+          }
+        ],
+        "counts": {
+          "expired": 0,
+          "expiring": 1,
+          "pending": 1,
+          "rejected": 0,
+          "verified": 0
+        },
+        "canReview": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/documents/templates",
+      "status": 200,
+      "body": {
+        "templates": [
+          {
+            "body": "I agree that the academy may take photos and short videos of my child during sessions and matches, and use them in the academy's own newsletters and social channels.",
+            "canEdit": true,
+            "id": "dtp_01m3qqa88veatb2s4mcqhxbhw0",
+            "kind": "consent",
+            "requiredForRegistration": false,
+            "stats": {
+              "pending": 1,
+              "sent": 1,
+              "signed": 0
+            },
+            "status": "active",
+            "title": "Photo and video consent",
+            "updatedAt": "2026-09-29T23:17:05.947Z",
+            "updatedBy": "usr_01m3qqa7r3eg78598jbjv7jxh0",
+            "updatedByName": "Test User",
+            "validForMonths": 12,
+            "version": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/documents/signature-requests",
+      "status": 200,
+      "body": {
+        "requests": [
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "athleteName": "Adam Al Mansoori",
+            "canCancel": true,
+            "declineReason": null,
+            "dueOn": "2026-10-13",
+            "effectiveStatus": "pending",
+            "id": "sgr_01m3qqa8a4e2vrv74hf7se904h",
+            "requestedAt": "2026-09-29T23:17:05.988Z",
+            "requestedBy": "usr_01m3qqa7r3eg78598jbjv7jxh0",
+            "requestedByName": "Test User",
+            "signBlocked": "This form isn't addressed to you",
+            "signature": null,
+            "signerNames": [
+              "Guardian",
+              "Guardian"
+            ],
+            "signerUserIds": [
+              "usr_01m3nzgnz6etpvvs8s7facnvae",
+              "usr_01m3nzgp0herks2mwchmwr56my"
+            ],
+            "status": "pending",
+            "templateId": "dtp_01m3qqa88veatb2s4mcqhxbhw0",
+            "templateKind": "consent",
+            "templateTitle": "Photo and video consent",
+            "templateVersion": 1,
+            "validUntil": null
+          }
+        ]
+      }
+    }
+  ]
+}

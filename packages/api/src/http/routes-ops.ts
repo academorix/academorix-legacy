@@ -1,0 +1,551 @@
+import type { FileDraft } from "@academorix/domain";
+
+import { ApiError } from "../errors";
+import type Client from "../generated/encore-client";
+import type { HttpRoutes } from "./routes";
+
+/*
+ * The operations lane's slice of the method map (BE-2): notifications, safety, medical status,
+ * documents + files. Spread into `HTTP_ROUTES` (routes.ts) — kept in its own file so parallel
+ * lanes don't edit the same table. Same rules as routes.ts: one entry per contract method, the
+ * wire cast is made honest by `routes-ops.fit.ts` (typecheck) and the contract scenarios.
+ *
+ * Deliberately NOT mapped (they stay on the fixture):
+ *   - safeguarding case management (`safeguardingCases`, `safeguardingCase`,
+ *     `updateSafeguardingCase`, `raiseConcern`) — hidden in the pilot;
+ *   - the medical card / profile / clinical writes — the pilot reads status counts only.
+ */
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+/** Contract inputs use readonly arrays; the generated params are mutable — same fields. */
+const w = <T>(v: T) => v as Writable<T>;
+type Writable<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : T extends readonly (infer U)[]
+    ? Writable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Writable<T[K]> }
+      : T;
+
+export const OPS_ROUTES: HttpRoutes = {
+  // --- notifications (services/notifications) ---------------------------------------------------
+  notifications: {
+    service: "notifications",
+    endpoint: "GET /notifications",
+    impl: (c) => (q) => wire(c.enc.notifications.notifications({ ...q })),
+  },
+  notificationCounts: {
+    service: "notifications",
+    endpoint: "GET /notifications/counts",
+    impl: (c) => () => wire(c.enc.notifications.notificationCounts()),
+  },
+  markNotifications: {
+    service: "notifications",
+    endpoint: "POST /notifications/mark",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.markNotifications({
+          idempotencyKey: i.idempotencyKey,
+          ids: i.ids === "all" ? "all" : [...i.ids],
+          action: i.action,
+        }),
+      ),
+  },
+  actOnNotification: {
+    service: "notifications",
+    endpoint: "POST /notifications/:id/act",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.actOnNotification(i.notificationId, {
+          idempotencyKey: i.idempotencyKey,
+          action: i.action,
+        }),
+      ),
+  },
+  notificationPreferences: {
+    service: "notifications",
+    endpoint: "GET /notifications/preferences",
+    impl: (c) => () => wire(c.enc.notifications.notificationPreferences()),
+  },
+  updateNotificationPreferences: {
+    service: "notifications",
+    endpoint: "PATCH /notifications/preferences",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.updateNotificationPreferences({
+          idempotencyKey: i.idempotencyKey,
+          patch: w(i.patch) as never,
+        }),
+      ),
+  },
+  registerPushDevice: {
+    service: "notifications",
+    endpoint: "POST /notifications/push-devices",
+    impl: (c) => (i) => wire(c.enc.notifications.registerPushDevice(w(i))),
+  },
+  adminNotificationSettings: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/settings",
+    impl: (c) => () => wire(c.enc.notifications.adminNotificationSettings()),
+  },
+  updateNotificationDefaults: {
+    service: "notifications",
+    endpoint: "PATCH /notifications/admin/settings",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.updateNotificationDefaults({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.matrix ? { matrix: w(i.matrix) as never } : {}),
+          ...(i.modes ? { mode: w(i.modes) as never } : {}),
+          ...(i.quietHours ? { quietHours: i.quietHours } : {}),
+          ...(i.digestAt ? { digestAt: i.digestAt } : {}),
+        }),
+      ),
+  },
+  adminAudienceOptions: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/audience/options",
+    impl: (c) => () => wire(c.enc.notifications.adminAudienceOptions()),
+  },
+  previewAudience: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/audience/preview",
+    impl: (c) => (a) => wire(c.enc.notifications.previewAudience(w(a))),
+  },
+  sendAnnouncement: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/announcements",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.notifications.sendAnnouncement({
+          idempotencyKey: i.idempotencyKey,
+          audience: w(i.audience),
+          channels: [...i.channels],
+          title: i.title,
+          body: i.body,
+          pinned: i.pinned,
+          sendAt: i.sendAt,
+        }),
+      ),
+  },
+  adminDeliveryLog: {
+    service: "notifications",
+    endpoint: "GET /notifications/admin/deliveries",
+    impl: (c) => (q) => wire(c.enc.notifications.adminDeliveryLog({ ...q })),
+  },
+  retryDelivery: {
+    service: "notifications",
+    endpoint: "POST /notifications/admin/deliveries/:id/retry",
+    impl: (c) => (i) =>
+      wire(c.enc.notifications.retryDelivery(i.deliveryId, { idempotencyKey: i.idempotencyKey })),
+  },
+  announcements: {
+    service: "notifications",
+    endpoint: "GET /notifications/announcements",
+    impl: (c) => async () => wire((await c.enc.notifications.announcements()).items),
+  },
+
+  // --- safety core (services/safety): pickup, incidents, ratios, policies, consents, emergency ---
+  familySafety: {
+    service: "safety",
+    endpoint: "GET /safety/family",
+    impl: (c) => () => wire(c.enc.safety.familySafety()),
+  },
+  pickupOverview: {
+    service: "safety",
+    endpoint: "GET /safety/pickup-overview/:athleteId",
+    impl: (c) => (id) => wire(c.enc.safety.pickupOverview(id)),
+  },
+  savePickupPerson: {
+    service: "safety",
+    endpoint: "POST /safety/pickup-people",
+    impl: (c) => (i) => wire(c.enc.safety.savePickupPerson(w(i) as never)),
+  },
+  revokePickupPerson: {
+    service: "safety",
+    endpoint: "PUT /safety/pickup-people/:id/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.revokePickupPerson(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  issuePickupCode: {
+    service: "safety",
+    endpoint: "POST /safety/pickup-codes",
+    impl: (c) => (i) => wire(c.enc.safety.issuePickupCode(w(i))),
+  },
+  cancelPickupCode: {
+    service: "safety",
+    endpoint: "PUT /safety/pickup-codes/cancel",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.cancelPickupCode({ idempotencyKey: i.idempotencyKey, code: i.code })),
+  },
+  sessionTracker: {
+    service: "safety",
+    endpoint: "GET /safety/tracker/:athleteId",
+    impl: (c) => (id) => wire(c.enc.safety.sessionTracker(id)),
+  },
+  consentCenter: {
+    service: "safety",
+    endpoint: "GET /safety/consents/:athleteId",
+    impl: (c) => (id) => wire(c.enc.safety.consentCenter(id)),
+  },
+  setConsent: {
+    service: "safety",
+    endpoint: "PUT /safety/consents/:athleteId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.setConsent(i.athleteId, {
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          granted: i.granted,
+          note: i.note ?? null,
+        }),
+      ),
+  },
+  accessLog: {
+    service: "safety",
+    endpoint: "GET /safety/access-log/:athleteId",
+    impl: (c) => (id) => wire(c.enc.safety.accessLog(id)),
+  },
+  incidents: {
+    service: "safety",
+    endpoint: "GET /safety/incidents",
+    impl: (c) => async (q) =>
+      wire(
+        (await c.enc.safety.incidents(q?.athleteId ? { athleteId: q.athleteId } : {})).incidents,
+      ),
+  },
+  incident: {
+    service: "safety",
+    endpoint: "GET /safety/incidents/:id",
+    impl: (c) => (id) => wire(c.enc.safety.incident(id)),
+  },
+  signOffIncident: {
+    service: "safety",
+    endpoint: "PUT /safety/incidents/:incidentId/sign-off",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.signOffIncident(i.incidentId, {
+          idempotencyKey: i.idempotencyKey,
+          agreed: i.agreed,
+          comment: i.comment,
+        }),
+      ),
+  },
+  myEmergencyAlerts: {
+    service: "safety",
+    endpoint: "GET /safety/alerts/mine",
+    impl: (c) => async () => wire((await c.enc.safety.myEmergencyAlerts()).alerts),
+  },
+  acknowledgeEmergency: {
+    service: "safety",
+    endpoint: "PUT /safety/alerts/:broadcastId/ack",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.acknowledgeEmergency(i.broadcastId, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          note: i.note ?? null,
+        }),
+      ),
+  },
+  sessionSafety: {
+    service: "safety",
+    endpoint: "GET /safety/sessions/:eventId",
+    impl: (c) => (id) => wire(c.enc.safety.sessionSafety(id)),
+  },
+  advanceSession: {
+    service: "safety",
+    endpoint: "POST /safety/sessions/:eventId/stage",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.advanceSession(i.eventId, {
+          idempotencyKey: i.idempotencyKey,
+          athleteIds: [...i.athleteIds],
+          stage: i.stage,
+        }),
+      ),
+  },
+  verifyPickup: {
+    service: "safety",
+    endpoint: "POST /safety/pickup-verify",
+    impl: (c) => (i) => wire(c.enc.safety.verifyPickup(w(i) as never)),
+  },
+  reportIncident: {
+    service: "safety",
+    endpoint: "POST /safety/incidents",
+    impl: (c) => (i) => wire(c.enc.safety.reportIncident(w(i) as never)),
+  },
+  advanceRtp: {
+    service: "safety",
+    endpoint: "PUT /safety/incidents/:incidentId/rtp",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.advanceRtp(i.incidentId, { idempotencyKey: i.idempotencyKey })),
+  },
+  emergencyBroadcast: {
+    service: "safety",
+    endpoint: "GET /safety/emergency-broadcasts/:id",
+    impl: (c) => (id) => wire(c.enc.safety.emergencyBroadcast(id)),
+  },
+  safetySettings: {
+    service: "safety",
+    endpoint: "GET /safety/settings",
+    impl: (c) => () => wire(c.enc.safety.safetySettings()),
+  },
+  saveRatioRules: {
+    service: "safety",
+    endpoint: "PUT /safety/settings/ratio",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.saveRatioRules({ idempotencyKey: i.idempotencyKey, rules: w(i.rules) })),
+  },
+  savePickupPolicy: {
+    service: "safety",
+    endpoint: "PUT /safety/settings/pickup",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.savePickupPolicy({
+          idempotencyKey: i.idempotencyKey,
+          policy: w(i.policy) as never,
+        }),
+      ),
+  },
+  saveAutonomyPolicy: {
+    service: "safety",
+    endpoint: "PUT /safety/settings/autonomy",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.saveAutonomyPolicy({
+          idempotencyKey: i.idempotencyKey,
+          policy: w(i.policy) as never,
+        }),
+      ),
+  },
+  adminPickupEvents: {
+    service: "safety",
+    endpoint: "GET /safety/admin/pickups",
+    impl: (c) => async () => wire((await c.enc.safety.adminPickupEvents()).events),
+  },
+  consentReport: {
+    service: "safety",
+    endpoint: "GET /safety/admin/consents",
+    impl: (c) => () => wire(c.enc.safety.consentReport()),
+  },
+  adminAccessLog: {
+    service: "safety",
+    endpoint: "GET /safety/admin/access-log",
+    impl: (c) => async (q) => wire((await c.enc.safety.adminAccessLog({ ...q })).rows),
+  },
+  adminIncidents: {
+    service: "safety",
+    endpoint: "GET /safety/admin/incidents",
+    impl: (c) => async () => wire((await c.enc.safety.adminIncidents()).incidents),
+  },
+  recordRtpClearance: {
+    service: "safety",
+    endpoint: "PUT /safety/incidents/:incidentId/clearance",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.recordRtpClearance(i.incidentId, {
+          idempotencyKey: i.idempotencyKey,
+          clinician: i.clinician,
+          reference: i.reference,
+        }),
+      ),
+  },
+  emergencyCandidates: {
+    service: "safety",
+    endpoint: "GET /safety/emergency-candidates",
+    impl: (c) => async () => wire((await c.enc.safety.emergencyCandidates()).candidates),
+  },
+  emergencyBroadcasts: {
+    service: "safety",
+    endpoint: "GET /safety/emergency-broadcasts",
+    impl: (c) => async () => wire((await c.enc.safety.emergencyBroadcasts()).broadcasts),
+  },
+  sendEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "POST /safety/emergency-broadcasts",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.safety.sendEmergencyBroadcast({
+          idempotencyKey: i.idempotencyKey,
+          kind: i.kind,
+          title: i.title,
+          message: i.message,
+          eventIds: [...i.eventIds],
+          cancelSessions: i.cancelSessions,
+        }),
+      ),
+  },
+  closeEmergencyBroadcast: {
+    service: "safety",
+    endpoint: "PUT /safety/emergency-broadcasts/:id/close",
+    impl: (c) => (i) =>
+      wire(c.enc.safety.closeEmergencyBroadcast(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+
+  // --- medical (services/medical, its own database): status counts + clearance status only ------
+  medicalRoster: {
+    service: "medical",
+    endpoint: "GET /medical/roster",
+    impl: (c) => (q) => wire(c.enc.medical.medicalRoster({ ...q })),
+  },
+  teamMedicalStatus: {
+    service: "medical",
+    endpoint: "GET /medical/teams/:teamId/status",
+    impl: (c) => async (teamId) => wire((await c.enc.medical.teamMedicalStatus(teamId)).athletes),
+  },
+
+  // --- documents (services/documents) + files (services/files, private bucket) ------------------
+  documentQueue: {
+    service: "documents",
+    endpoint: "GET /documents/queue",
+    impl: (c) => (q) => wire(c.enc.documents.documentQueue({ ...q })),
+  },
+  // Made in people, mirrored by documents, and the family is told (replaces people's route).
+  rejectDocument: {
+    service: "documents",
+    endpoint: "PUT /documents/:documentId/reject",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.rejectDocument(i.documentId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  attachDocumentFile: {
+    service: "documents",
+    endpoint:
+      "POST /files/uploads → PUT signed URL → PUT /files/:id/complete → PUT /documents/:documentId/file",
+    impl: (c) => async (i) => {
+      const fileId = await uploadFile(c.enc, i.idempotencyKey, "document", i.file);
+      return wire(
+        c.enc.documents.attachDocumentFile(i.documentId, {
+          idempotencyKey: i.idempotencyKey,
+          fileId,
+        }),
+      );
+    },
+  },
+  myDocuments: {
+    service: "documents",
+    endpoint: "GET /documents/mine",
+    impl: (c) => () => wire(c.enc.documents.myDocuments()),
+  },
+  runExpiryReminders: {
+    service: "documents",
+    endpoint: "POST /documents/reminders/run",
+    impl: (c) => (i) =>
+      wire(c.enc.documents.runExpiryReminders({ idempotencyKey: i.idempotencyKey })),
+  },
+  documentTemplates: {
+    service: "documents",
+    endpoint: "GET /documents/templates",
+    impl: (c) => async (q) => wire((await c.enc.documents.documentTemplates({ ...q })).templates),
+  },
+  saveDocumentTemplate: {
+    service: "documents",
+    endpoint: "POST /documents/templates",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.saveDocumentTemplate({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.templateId ? { templateId: i.templateId } : {}),
+          kind: i.kind,
+          title: i.title,
+          body: i.body,
+          validForMonths: i.validForMonths,
+          requiredForRegistration: i.requiredForRegistration,
+          ...(i.status ? { status: i.status } : {}),
+        }),
+      ),
+  },
+  sendForSignature: {
+    service: "documents",
+    endpoint: "POST /documents/signature-requests",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.sendForSignature({
+          idempotencyKey: i.idempotencyKey,
+          templateId: i.templateId,
+          athleteIds: [...i.athleteIds],
+          dueOn: i.dueOn ?? null,
+        }),
+      ),
+  },
+  signatureRequests: {
+    service: "documents",
+    endpoint: "GET /documents/signature-requests",
+    impl: (c) => async (q) => wire((await c.enc.documents.signatureRequests({ ...q })).requests),
+  },
+  signatureRequest: {
+    service: "documents",
+    endpoint: "GET /documents/signature-requests/:id",
+    impl: (c) => (id) => wire(c.enc.documents.signatureRequest(id)),
+  },
+  signDocument: {
+    service: "documents",
+    endpoint: "PUT /documents/signature-requests/:requestId/sign",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.signDocument(i.requestId, {
+          idempotencyKey: i.idempotencyKey,
+          typedName: i.typedName,
+          drawnSvgPath: i.drawnSvgPath,
+          agreed: i.agreed,
+          deviceHint: i.deviceHint ?? null,
+        }),
+      ),
+  },
+  declineSignature: {
+    service: "documents",
+    endpoint: "PUT /documents/signature-requests/:requestId/decline",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.declineSignature(i.requestId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  cancelSignatureRequest: {
+    service: "documents",
+    endpoint: "PUT /documents/signature-requests/:requestId/cancel",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.documents.cancelSignatureRequest(i.requestId, { idempotencyKey: i.idempotencyKey }),
+      ),
+  },
+};
+
+/**
+ * The signed-URL upload (files service): ask for a slot (type + size checked first), PUT the
+ * bytes straight to the private bucket, then confirm — the file is `scanning` until the scan
+ * hook clears it. The draft's `url` is the picked file (`blob:` on the web, `file:` on a
+ * device); both read back through `fetch`. The idempotency key is the caller's, suffixed per step.
+ */
+async function uploadFile(
+  enc: Client,
+  key: string,
+  purpose: "document" | "signature" | "pickup_photo" | "template" | "message",
+  file: FileDraft,
+): Promise<string> {
+  if (!file.url) throw new ApiError("invalid_argument", "Choose a file to upload");
+  const slot = await enc.files.requestUpload({
+    idempotencyKey: `${key}.upload`,
+    purpose,
+    name: file.name,
+    mime: file.mime,
+    sizeBytes: file.sizeBytes,
+    sha256: file.sha256 ?? null,
+  });
+  const bytes = await (await fetch(file.url)).blob();
+  const put = await fetch(slot.uploadUrl, {
+    method: "PUT",
+    headers: { "content-type": file.mime },
+    body: bytes,
+  });
+  if (!put.ok) throw new ApiError("unavailable", "The upload didn't go through — try again");
+  await enc.files.completeUpload(slot.file.id, { idempotencyKey: `${key}.complete` });
+  return slot.file.id;
+}

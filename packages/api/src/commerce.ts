@@ -27,6 +27,7 @@ import type {
   IsoDate,
   LedgerAccount,
   LedgerTxnKind,
+  ManualPaymentMethod,
   Membership,
   Money,
   Order,
@@ -55,6 +56,8 @@ import type {
   ZatcaAddress,
   ZatcaInvoiceData,
 } from "@academorix/domain";
+
+import type { AdminInvoiceRow } from "./client";
 
 /*
  * Commerce — the API surface (`academorix/revenue` + `platform/payments` later): wallet
@@ -225,6 +228,63 @@ export interface PaymentResult {
   fromWallet: Money;
   byCard: Money;
   walletBalance: Money;
+  /**
+   * The card part when no saved card was charged: a Stripe PaymentIntent the device's payment
+   * sheet confirms with `clientSecret`; the signed webhook settles the invoice. Null otherwise.
+   */
+  paymentIntent?: {
+    id: string;
+    providerRef: string;
+    clientSecret: string | null;
+    status: string;
+  } | null;
+}
+
+/**
+ * A SetupIntent for the device's card sheet (`createCardSetup`). The sheet confirms it with
+ * Stripe directly (the card number never reaches us); the webhook then saves the card.
+ * `provider: "fake"` on a local backend without a Stripe key.
+ */
+export interface CardSetupIntent {
+  provider: "stripe" | "fake";
+  setupIntentRef: string;
+  clientSecret: string;
+  customerRef: string;
+}
+
+/** The academy's Stripe Connect account (onboarding skeleton; test mode until approved). */
+export interface ConnectStatus {
+  connected: boolean;
+  /** `acct_…` masked to its last 4. */
+  accountRef: string | null;
+  country: string | null;
+  chargesEnabled: boolean;
+  payoutsEnabled: boolean;
+  detailsSubmitted: boolean;
+  /** Stripe requirement keys still due (e.g. `external_account`). */
+  currentlyDue: readonly string[];
+  state: "not_started" | "onboarding" | "restricted" | "active";
+  updatedAt: Iso | null;
+}
+
+export interface ConnectPayout {
+  id: string;
+  amount: Money;
+  status: string;
+  arrivalDate: IsoDate;
+  createdAt: Iso;
+}
+
+/** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
+export interface IssueInvoiceInput {
+  athleteId: Id<"athlete">;
+  /** Default: the athlete's membership payer, else the payer named at registration. */
+  payerUserId?: Id<"user"> | null;
+  description: string;
+  /** Before tax, minor units. */
+  amountMinor: number;
+  dueOn: IsoDate;
+  notes?: string | null;
 }
 
 // --- console read models ----------------------------------------------------------------------
@@ -468,6 +528,41 @@ export interface CommerceApi {
       reason: string;
     },
   ): Promise<Membership>;
+
+  /** Save a card: a SetupIntent for the device's card sheet (Stripe test mode until Connect). */
+  createCardSetup(input: Idempotent): Promise<CardSetupIntent>;
+
+  // console: invoices (Finance › Invoices)
+  /** A one-off invoice; posted to the ledger. Needs `finance.manage`. */
+  issueInvoice(input: Idempotent & IssueInvoiceInput): Promise<AdminInvoiceRow>;
+  /** Void unpaid invoices (a reversing posting each); paid ones need a refund instead. */
+  voidInvoices(
+    input: Idempotent & { invoiceIds: readonly Id<"invoice">[]; reason: string },
+  ): Promise<CommerceBulkResult>;
+  /** Remind the payers of open invoices (once a day per invoice). */
+  remindInvoices(
+    input: Idempotent & { invoiceIds: readonly Id<"invoice">[] },
+  ): Promise<CommerceBulkResult>;
+  /**
+   * Record a bank transfer or cash payment against an open invoice (the pilot's fallback while
+   * online card payments wait for Stripe Connect). `finance.manage` or `payments.record_desk`.
+   */
+  recordInvoicePayment(
+    input: Idempotent & {
+      invoiceId: Id<"invoice">;
+      method: ManualPaymentMethod;
+      amountMinor: number;
+      reference: string;
+    },
+  ): Promise<AdminInvoiceRow>;
+
+  // console: Stripe Connect (Settings › Payments) — `finance.manage`
+  connectStatus(): Promise<ConnectStatus>;
+  /** Creates the academy's connected account on first use; returns a fresh hosted onboarding link. */
+  startConnectOnboarding(
+    input: Idempotent & { returnUrl: string; refreshUrl: string; country?: string | null },
+  ): Promise<{ url: string; expiresAt: Iso; status: ConnectStatus }>;
+  connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
 
   // console: orders
   adminOrders(query?: {

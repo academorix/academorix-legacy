@@ -12,3 +12,4 @@ export * from "./payment-methods";
 export * from "./pricing";
 export * from "./tax";
 export * from "./notifications";
+export * from "./memberships";

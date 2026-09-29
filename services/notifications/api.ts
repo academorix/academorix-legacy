@@ -15,10 +15,11 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
+import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "@academorix/api";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { iam, people, tenancy } from "~encore/clients";
+import { iam, identity, people, scheduling, tenancy } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import type { AuthData } from "../lib/auth-data";
@@ -60,6 +61,30 @@ const read = async <T>(
   fn: (em: import("@mikro-orm/postgresql").EntityManager) => Promise<T>,
 ) => withTenant(await getOrm(), a, fn);
 const rootOf = (a: Caller) => a.grantedPaths[0]?.split(".")[0] ?? "unknown";
+
+/** Display names of academy members (identity; names only, never stored here). */
+async function namesOf(ids: readonly string[]): Promise<Map<string, string>> {
+  const uniq = [...new Set(ids.filter(Boolean))].slice(0, 500);
+  if (uniq.length === 0) return new Map();
+  try {
+    const r = await identity.contacts({ userIds: uniq });
+    return new Map(r.contacts.map((c) => [c.userId, c.name]));
+  } catch {
+    return new Map();
+  }
+}
+
+/** Guardians: the children per-child preferences apply to (people's relationships + names). */
+async function childrenOf(): Promise<{ athleteId: string; name: string }[]> {
+  try {
+    const rel = await people.relationships();
+    if (rel.childIds.length === 0) return [];
+    const r = await people.athleteSummaries({ ids: rel.childIds });
+    return r.athletes.map((x) => ({ athleteId: x.id, name: `${x.firstName} ${x.lastName}` }));
+  } catch {
+    return [];
+  }
+}
 
 // --- inbox -----------------------------------------------------------------------------------------
 
@@ -290,6 +315,15 @@ export interface PreferenceWire {
   children: Record<string, { paused?: boolean; matrix?: Record<string, Record<string, boolean>> }>;
 }
 
+export interface PreferencesViewWire {
+  preference: PreferenceWire;
+  categories: CategoryViewWire[];
+  channels: { channel: string; label: string; available: boolean }[];
+  /** Guardians: the children per-child settings apply to. */
+  children: { athleteId: string; name: string }[];
+  pushDevices: number;
+}
+
 async function preferencesView(em: import("@mikro-orm/postgresql").EntityManager, a: Caller) {
   const preference = (await preferenceOf(em, a.userID)) as unknown as PreferenceWire;
   const devices = await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null });
@@ -304,15 +338,11 @@ async function preferencesView(em: import("@mikro-orm/postgresql").EntityManager
 /** `GET /notifications/preferences` */
 export const notificationPreferences = api(
   { expose: true, auth: true, method: "GET", path: "/notifications/preferences" },
-  async (): Promise<{
-    preference: PreferenceWire;
-    categories: CategoryViewWire[];
-    channels: { channel: string; label: string; available: boolean }[];
-    pushDevices: number;
-  }> =>
+  async (): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
-      return read(a, (em) => preferencesView(em, a));
+      const view = await read(a, (em) => preferencesView(em, a));
+      return { ...view, children: await childrenOf() };
     }),
 );
 
@@ -356,14 +386,7 @@ function checkPatch(p: PreferencePatchWire) {
 /** `PATCH /notifications/preferences` — locked mandatory cells refuse to turn off (invalid_argument). */
 export const updateNotificationPreferences = api(
   { expose: true, auth: true, method: "PATCH", path: "/notifications/preferences" },
-  async (
-    req: Idem & { patch: PreferencePatchWire },
-  ): Promise<{
-    preference: PreferenceWire;
-    categories: CategoryViewWire[];
-    channels: { channel: string; label: string; available: boolean }[];
-    pushDevices: number;
-  }> =>
+  async (req: Idem & { patch: PreferencePatchWire }): Promise<PreferencesViewWire> =>
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
@@ -397,7 +420,7 @@ export const updateNotificationPreferences = api(
               [fromPublicId("user", a.userID), JSON.stringify(next)],
             );
             return preferencesView(em, a);
-          }),
+          }).then(async (view) => ({ ...view, children: await childrenOf() })),
       );
     }),
 );
@@ -447,7 +470,20 @@ export const registerPushDevice = api(
 
 // --- academy defaults (console) --------------------------------------------------------------------------
 
+export interface NotificationTemplateWire {
+  key: string;
+  category: string;
+  name: string;
+  description: string;
+  channels: string[];
+  emailTemplate: string | null;
+  mandatory: boolean;
+  /** Deliveries of this kind in the last 30 days. */
+  sent30d: number;
+}
+
 export interface AdminSettingsWire {
+  templates: NotificationTemplateWire[];
   defaults: Record<string, Record<string, boolean>>;
   modes: Record<string, string>;
   quietHours: { enabled: boolean; start: string; end: string };
@@ -458,7 +494,32 @@ export interface AdminSettingsWire {
   canEdit: boolean;
 }
 
-const adminView = (d: AcademyDefaults, canEdit: boolean): AdminSettingsWire => ({
+/** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
+async function sentByTemplate(
+  em: import("@mikro-orm/postgresql").EntityManager,
+): Promise<Map<string, number>> {
+  const rows = await em.execute<{ key: string; n: string }[]>(
+    `SELECT n.category || '.' || n.kind AS key, COUNT(*)::text AS n
+       FROM deliveries d JOIN notifications n ON n.id = d.notification_id
+      WHERE d.created_at > now() - interval '30 days'
+      GROUP BY 1`,
+  );
+  return new Map(rows.map((r) => [r.key, Number(r.n)]));
+}
+
+const adminView = (
+  d: AcademyDefaults,
+  canEdit: boolean,
+  sent: Map<string, number> = new Map(),
+): AdminSettingsWire => ({
+  templates: NOTIFICATION_TEMPLATES.map((t) => ({
+    ...t,
+    channels: [...t.channels],
+    mandatory:
+      t.key === "payments.payment_failed" ||
+      CATEGORY_INFO[t.category as NotificationCategory].mandatory,
+    sent30d: sent.get(t.key) ?? 0,
+  })),
   defaults: d.matrix as never,
   modes: d.mode as never,
   quietHours: d.quietHours,
@@ -477,7 +538,11 @@ export const adminNotificationSettings = api(
       const a = me();
       requirePermission(a, "console.access", null);
       return read(a, async (em) =>
-        adminView(await loadDefaults(em), can(a, "notifications.settings.edit", null)),
+        adminView(
+          await loadDefaults(em),
+          can(a, "notifications.settings.edit", null),
+          await sentByTemplate(em),
+        ),
       );
     }),
 );
@@ -512,7 +577,7 @@ export const updateNotificationDefaults = api(
              ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
               [JSON.stringify(d)],
             );
-            return d;
+            return { d, sent: await sentByTemplate(em) };
           });
           await recordAudit(a, a.tenantID, {
             action: "settings.updated",
@@ -527,7 +592,7 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next, true);
+          return adminView(next.d, true, next.sent);
         },
       );
     }),
@@ -543,6 +608,86 @@ function personaOf(role: string | null): AnnouncementPersona | null {
   if (COACH_ROLES.has(role)) return "coach";
   return "staff";
 }
+
+/** Scopes (tenancy) and active teams (the schedule board) an announcement can target. */
+async function audienceDirectory(): Promise<{
+  scopes: { id: string; name: string; kind: string; path: string }[];
+  teams: {
+    id: string;
+    name: string;
+    branchScopeId: string;
+    branchName: string;
+    sportKey: string;
+  }[];
+}> {
+  const ctx = await tenancy.context();
+  const scopes = ctx.scopes
+    .filter((x) => x.status !== "archived" && x.type !== "team")
+    .map((x) => ({ id: x.id, name: x.name, kind: x.type, path: x.path }));
+  const scopeName = new Map(scopes.map((x) => [x.id, x.name]));
+  let teams: Awaited<ReturnType<typeof audienceDirectory>>["teams"] = [];
+  try {
+    const now = Date.now();
+    const board = await scheduling.scheduleBoard({
+      from: new Date(now).toISOString(),
+      to: new Date(now + 86_400_000).toISOString(),
+    });
+    const branchName = new Map(board.branches.map((b) => [b.scopeId, b.name]));
+    teams = board.teams.map((t) => ({
+      id: t.id,
+      name: t.name,
+      branchScopeId: t.branchScopeId,
+      branchName: branchName.get(t.branchScopeId) ?? scopeName.get(t.branchScopeId) ?? "",
+      sportKey: t.sportKey,
+    }));
+  } catch {
+    teams = [];
+  }
+  return { scopes, teams };
+}
+
+/** Scope + team names for `describeAudience` ("Guardians in U12 Lions"). */
+async function audienceNames(): Promise<Record<string, string>> {
+  try {
+    const d = await audienceDirectory();
+    return Object.fromEntries([
+      ...d.scopes.map((x) => [x.id, x.name]),
+      ...d.teams.map((x) => [x.id, x.name]),
+    ]);
+  } catch {
+    return {};
+  }
+}
+
+export interface AudienceOptionsWire {
+  scopes: { id: string; name: string; kind: string; path: string }[];
+  teams: {
+    id: string;
+    name: string;
+    branchScopeId: string;
+    branchName: string;
+    sportKey: string;
+  }[];
+  personas: { persona: string; label: string; description: string }[];
+}
+
+/** `GET /notifications/admin/audience/options` — what the composer can target (announcements.send). */
+export const adminAudienceOptions = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/admin/audience/options" },
+  async (): Promise<AudienceOptionsWire> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "announcements.send", null);
+      const d = await audienceDirectory();
+      return {
+        ...d,
+        personas: (Object.keys(ANNOUNCEMENT_PERSONA_LABELS) as AnnouncementPersona[]).map((p) => ({
+          persona: p,
+          ...ANNOUNCEMENT_PERSONA_LABELS[p],
+        })),
+      };
+    }),
+);
 
 interface AudienceWire {
   scopeIds: string[];
@@ -607,15 +752,26 @@ export const previewAudience = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/admin/audience/preview" },
   async (
     req: AudienceWire,
-  ): Promise<{ recipients: number; byPersona: Record<string, number>; description: string }> =>
+  ): Promise<{
+    recipients: number;
+    byPersona: Record<string, number>;
+    description: string;
+    sample: string[];
+  }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "announcements.send", null);
       const r = await resolveAudience(a, req);
+      const names = await namesOf(r.userIds.slice(0, 5));
       return {
         recipients: r.userIds.length,
         byPersona: r.byPersona,
-        description: describeAudience(req as never),
+        description: describeAudience(req as never, await audienceNames()),
+        // Up to 5 recipient names for the review step (names only; never stored).
+        sample: r.userIds
+          .slice(0, 5)
+          .map((u) => names.get(u))
+          .filter((n): n is string => !!n),
       };
     }),
 );
@@ -676,6 +832,7 @@ export const sendAnnouncement = api(
         { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
         async () => {
           const { userIds } = await resolveAudience(a, req.audience);
+          const audienceLabel = describeAudience(req.audience as never, await audienceNames());
           const now = new Date();
           const sendAt = req.sendAt ? new Date(req.sendAt) : now;
           const scheduled = sendAt.getTime() > now.getTime() + 60_000;
@@ -693,6 +850,7 @@ export const sendAnnouncement = api(
               status: scheduled ? "scheduled" : "sent",
               recipients: userIds.length,
               recipientIds: userIds.map((u) => fromPublicId("user", u)),
+              audienceLabel,
               createdBy: a.userID as never,
               createdAt: now,
             });
@@ -725,6 +883,55 @@ export const sendAnnouncement = api(
     }),
 );
 
+export interface AnnouncementWire {
+  id: string;
+  title: string;
+  body: string;
+  publishedAt: string;
+  audience: string;
+  author: string;
+  pinned: boolean;
+}
+
+/**
+ * `GET /notifications/announcements` — the announcements feed: sent announcements the caller
+ * received (staff who may send see every sent one), pinned first, newest first, at most 50.
+ * Scheduled ones appear once the deliveries cron releases them.
+ */
+export const announcements = api(
+  { expose: true, auth: true, method: "GET", path: "/notifications/announcements" },
+  async (): Promise<{ items: AnnouncementWire[] }> =>
+    guard(async () => {
+      const a = me();
+      const all = can(a, "announcements.send", null);
+      const rows = await read(a, (em) =>
+        em.find(
+          AnnouncementRow,
+          all
+            ? { status: "sent", sendAt: { $lte: new Date() } }
+            : {
+                status: "sent",
+                sendAt: { $lte: new Date() },
+                recipientIds: { $contains: [fromPublicId("user", a.userID)] } as never,
+              },
+          { orderBy: { pinned: "desc", sendAt: "desc" }, limit: 50 },
+        ),
+      );
+      const authors = await namesOf(rows.map((r) => r.createdBy as string));
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          title: r.title,
+          body: r.body,
+          publishedAt: r.sendAt.toISOString(),
+          audience: r.audienceLabel ?? describeAudience(r.audience as never),
+          author: authors.get(r.createdBy as string) ?? "Academy",
+          pinned: r.pinned,
+        })),
+      };
+    }),
+);
+
 // --- delivery log ------------------------------------------------------------------------------------------
 
 export interface DeliveryLogRowWire {
@@ -743,9 +950,14 @@ export interface DeliveryLogRowWire {
   category: string;
   kind: string;
   canRetry: boolean;
+  recipientName: string;
 }
 
-const logRow = (d: DeliveryE, n: NotificationE | undefined): DeliveryLogRowWire => ({
+const logRow = (
+  d: DeliveryE,
+  n: NotificationE | undefined,
+  recipientName = "",
+): DeliveryLogRowWire => ({
   id: d.id,
   notificationId: d.notificationId,
   recipientUserId: d.recipientUserId,
@@ -761,6 +973,7 @@ const logRow = (d: DeliveryE, n: NotificationE | undefined): DeliveryLogRowWire 
   category: n?.category ?? "",
   kind: n?.kind ?? "",
   canRetry: d.status === "failed",
+  recipientName,
 });
 
 /** `GET /notifications/admin/deliveries` — the delivery log with totals by status. */
@@ -770,6 +983,8 @@ export const adminDeliveryLog = api(
     status?: Query<"status">;
     channel?: Query<"channel">;
     category?: Query<"category">;
+    /** Recipient name or title contains (case-insensitive). */
+    q?: Query<"q">;
     cursor?: Query<"cursor">;
     limit?: Query<number, "limit">;
   }): Promise<{
@@ -781,14 +996,16 @@ export const adminDeliveryLog = api(
       const a = me();
       requirePermission(a, "notifications.deliveries.retry", null);
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
-      return read(a, async (em) => {
+      const q = req.q?.trim().toLowerCase() || null;
+      const out = await read(a, async (em) => {
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
         if (req.cursor) where.createdAt = { $lt: new Date(req.cursor) };
+        // A text search scans a bounded window (the latest 500) and filters it here.
         let rows = await em.find(DeliveryRow, where, {
           orderBy: { createdAt: "desc" },
-          limit: limit + 1,
+          limit: q || req.category ? 500 : limit + 1,
         });
         const notes = new Map(
           (rows.length
@@ -812,13 +1029,24 @@ export const adminDeliveryLog = api(
           skipped: 0,
         };
         for (const x of t) totals[x.status] = Number(x.n);
-        const page = rows.slice(0, limit);
-        return {
-          items: page.map((d) => logRow(d, notes.get(d.notificationId))),
-          nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
-          totals,
-        };
+        return { rows, notes, totals };
       });
+      const names = await namesOf(out.rows.map((r) => r.recipientUserId as string));
+      let rows = out.rows;
+      if (q)
+        rows = rows.filter(
+          (r) =>
+            (names.get(r.recipientUserId as string) ?? "").toLowerCase().includes(q) ||
+            (out.notes.get(r.notificationId)?.title ?? "").toLowerCase().includes(q),
+        );
+      const page = rows.slice(0, limit);
+      return {
+        items: page.map((d) =>
+          logRow(d, out.notes.get(d.notificationId), names.get(d.recipientUserId as string) ?? ""),
+        ),
+        nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
+        totals: out.totals,
+      };
     }),
 );
 
@@ -839,11 +1067,15 @@ export const retryDelivery = api(
           if (d0.status !== "failed")
             throw APIError.failedPrecondition("Only a failed delivery can be retried");
           await dispatchDue(a.tenantID, { deliveryId: d0.id });
+          const name = (await namesOf([d0.recipientUserId as string])).get(
+            d0.recipientUserId as string,
+          );
           return read(a, async (em) => {
             const d = (await em.findOne(DeliveryRow, { id: req.id as never }))!;
             return logRow(
               d,
               (await em.findOne(NotificationRow, { id: d.notificationId as never })) ?? undefined,
+              name ?? "",
             );
           });
         },

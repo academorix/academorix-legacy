@@ -11,7 +11,8 @@ describe("commerce migrations", () => {
     const s = await rlsState(await getOrm());
     for (const [t, st] of s) {
       if (GLOBAL.includes(t)) continue;
-      expect(st, t).toMatchObject({
+      expect({ ...st, table: t }).toMatchObject({
+        table: t,
         enabled: true,
         forced: true,
         has_policy: true,

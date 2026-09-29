@@ -1,4 +1,4 @@
-import { validateDocumentDraft, type DocumentDraft } from "@academorix/domain";
+import { maskDocumentNumber, validateDocumentDraft, type DocumentDraft } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
@@ -42,6 +42,14 @@ async function publishDocumentChanged(tenantId: string, d: DocumentEntity, athle
     uploadedByName: d.uploadedByName,
     uploadedAt: d.uploadedAt.toISOString(),
     occurredAt: new Date().toISOString(),
+    details: {
+      issuedOn: d.issuedOn ? String(d.issuedOn).slice(0, 10) : null,
+      uploadedBy: d.uploadedBy,
+      verifiedBy: d.verifiedBy ?? null,
+      verifiedByName: d.verifiedByName ?? null,
+      verifiedAt: d.verifiedAt ? new Date(d.verifiedAt).toISOString() : null,
+      numberMasked: maskDocumentNumber(d.number ?? null),
+    },
   });
 }
 

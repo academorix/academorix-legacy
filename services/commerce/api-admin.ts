@@ -27,6 +27,7 @@ import {
   DiscountRow,
   DisputeRow,
   InvoiceRow,
+  MembershipRow,
   OrderRow,
   PaymentPlanRow,
   PlanRow,
@@ -52,8 +53,29 @@ import {
 import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
-import { grantCredit, walletView } from "./wallet";
+import {
+  activityNames,
+  activityWire,
+  walletActivityRaw,
+  type WalletActivityRowWire,
+} from "./api-wallets";
+import { grantCredit } from "./wallet";
 import { walkInPayerOf } from "./walk-in";
+import { loadNames, scopeNames } from "./names";
+import {
+  facts,
+  namesFor,
+  orderCounts,
+  orderDetail,
+  presentAdminOrderRow,
+  presentRefunds,
+  presentReturns,
+  type AdminOrderRowOutWire,
+  type OrderViewOutWire,
+  type RefundOutWire,
+  type ReturnOutWire,
+} from "./present";
+import { tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import type {
   BulkResultWire,
@@ -64,14 +86,9 @@ import type {
   DisputeWire,
   InvoiceWire,
   LedgerSummaryWire,
-  OrderViewWire,
-  OrderWire,
   PaymentPlanWire,
   ProductWire,
   QuotedLineWire,
-  RefundViewWire,
-  ReturnWire,
-  WalletViewWire,
 } from "./wire";
 
 /*
@@ -188,11 +205,42 @@ export const upsertProduct = api(
 
 interface DraftRequest {
   payerUserId: string;
-  scopeId: string;
+  /** Default: where the payer's membership (else latest invoice) bills; else the academy root. */
+  scopeId?: string | null;
   lines: DraftLine[];
   promoCode?: string | null;
   applySiblingDiscount?: boolean;
   note?: string | null;
+}
+
+/**
+ * Where a draft bills: the given node, else where the payer's membership (else latest invoice)
+ * bills, else the academy's root node.
+ */
+async function draftScope(
+  a: Caller,
+  payerUserId: string,
+  scopeId: string | null | undefined,
+): Promise<string> {
+  if (scopeId) return scopeId;
+  const known = await read(a, async (em) => {
+    const m = await em.findOne(
+      MembershipRow,
+      { payerUserId: payerUserId as never, status: { $ne: "cancelled" } },
+      { filters: { scope: false }, orderBy: { createdAt: "desc" } },
+    );
+    if (m) return m.scopeId as string;
+    const i = await em.findOne(
+      InvoiceRow,
+      { payerUserId: payerUserId as never },
+      { filters: { scope: false }, orderBy: { createdAt: "desc" } },
+    );
+    return (i?.scopeId as string | undefined) ?? null;
+  });
+  if (known) return known;
+  const root = (await tenancy.context()).scopes.find((x) => !x.parentId);
+  if (!root) throw APIError.invalidArgument("Choose where this order is billed");
+  return root.id;
 }
 
 /** `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity). */
@@ -201,7 +249,12 @@ export const quoteOrder = api(
   async (
     req: DraftRequest,
   ): Promise<{
-    lines: QuotedLineWire[];
+    lines: (QuotedLineWire & {
+      athleteName: string | null;
+      total: { amountMinor: number; currency: string };
+      returnWindowEndsOn: string | null;
+      returnBlocker: string | null;
+    })[];
     subtotal: { amountMinor: number; currency: string };
     discount: { amountMinor: number; currency: string };
     tax: { amountMinor: number; currency: string };
@@ -214,11 +267,16 @@ export const quoteOrder = api(
     guard(async () => {
       const a = me();
       fromPublicId("user", req.payerUserId);
+      const scopeId = await draftScope(a, req.payerUserId, req.scopeId);
+      const names = await loadNames(
+        req.lines.map((l) => l.athleteId),
+        [],
+      );
       return read(a, async (em) => {
         const s = await loadSettings(em);
-        const issuer = await resolveIssuer(userActor(a), req.scopeId, s.currency);
+        const issuer = await resolveIssuer(userActor(a), scopeId, s.currency);
         staff(a, "orders.manage", issuer.scopePath);
-        const p = await priceDraft(em, req, issuer, s, today());
+        const p = await priceDraft(em, { ...req, scopeId }, issuer, s, today());
         const c = p.currency;
         return {
           lines: p.lines.map((l, i) => ({
@@ -235,6 +293,10 @@ export const quoteOrder = api(
             tax: money(l.taxMinor, c),
             returnWindowDays: l.returnWindowDays,
             discountLabel: p.labels[i] ?? null,
+            athleteName: l.athleteId ? names.athleteName(l.athleteId) : null,
+            total: money(l.netMinor + l.taxMinor, c),
+            returnWindowEndsOn: null,
+            returnBlocker: l.kind === "kit" ? "Returns open once the order is fulfilled" : null,
           })),
           subtotal: money(p.subtotal, c),
           discount: money(p.discount, c),
@@ -254,23 +316,25 @@ export const quoteOrder = api(
 /** `POST /commerce/admin/orders` — `submit: true` issues the invoice (→ pending_payment). */
 export const createOrderEndpoint = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders" },
-  async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewWire> =>
+  async (req: DraftRequest & Idem & { submit: boolean }): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
       fromPublicId("user", req.payerUserId);
       const s0 = await read(a, (em) => loadSettings(em));
-      const issuer = await resolveIssuer(userActor(a), req.scopeId, s0.currency);
+      const scopeId = await draftScope(a, req.payerUserId, req.scopeId);
+      const issuer = await resolveIssuer(userActor(a), scopeId, s0.currency);
       staff(a, "orders.manage", issuer.scopePath);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "createOrder", key: req.idempotencyKey, request: req },
         async (tx) => {
           const s = await loadSettings(tx.em);
-          const o = await createOrder(tx, req, issuer, s);
+          const o = await createOrder(tx, { ...req, scopeId }, issuer, s);
           await tx.em.flush();
           return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
         },
       );
+      return orderDetail(a, done.id);
     }),
 );
 
@@ -285,13 +349,15 @@ interface AdminOrdersRequest {
 /** `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. */
 export const adminOrders = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders" },
-  async (req: AdminOrdersRequest): Promise<{ orders: OrderWire[]; nextCursor: string | null }> =>
+  async (
+    req: AdminOrdersRequest,
+  ): Promise<{ orders: AdminOrderRowOutWire[]; nextCursor: string | null }> =>
     guard(async () => {
       const a = me();
       staff(a, "orders.manage");
       const limit = pageLimit(req.limit);
       const cursor = decodeCursor(req.cursor);
-      return readScoped(a, async (em) => {
+      const got = await readScoped(a, async (em) => {
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.payerUserId) where.payerUserId = req.payerUserId;
@@ -307,35 +373,41 @@ export const adminOrders = api(
         if (req.kind) rows = rows.filter((o) => o.lines.some((l) => l.kind === req.kind));
         const page = rows.slice(0, limit);
         const last = page.at(-1);
+        const orders = await Promise.all(page.map((o) => orderWire(em, o)));
         return {
-          orders: await Promise.all(page.map((o) => orderWire(em, o))),
+          orders,
+          f: await facts(em, { orders }),
+          counts: await orderCounts(
+            em,
+            orders.map((o) => o.id),
+          ),
           nextCursor:
             rows.length > limit && last
               ? encodeCursor({ k: last.createdAt.toISOString(), id: last.id })
               : null,
         };
       });
+      const [names, scopes] = await Promise.all([
+        namesFor({ orders: got.orders }, got.f.labels),
+        scopeNames(),
+      ]);
+      return {
+        orders: got.orders.map((o) =>
+          presentAdminOrderRow(o, names, got.f, got.counts.get(o.id), scopes),
+        ),
+        nextCursor: got.nextCursor,
+      };
     }),
 );
-
-async function scopedOrder(em: EntityManager, id: string): Promise<Order> {
-  fromPublicId("order", id);
-  const o = await em.findOne(OrderRow, { id: id as never });
-  if (!o) throw APIError.notFound("order not found");
-  return o;
-}
 
 /** `GET /commerce/admin/orders/:id` */
 export const adminOrder = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders/:id" },
-  async ({ id }: { id: string }): Promise<OrderViewWire> =>
+  async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "orders.manage");
-      return readScoped(a, async (em) => {
-        const o = await scopedOrder(em, id);
-        return orderView(em, o, viewer(a, o.scopePath), today());
-      });
+      return orderDetail(a, id);
     }),
 );
 
@@ -400,7 +472,7 @@ export const recordDeskPayment = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/:id/desk-payment" },
   async (
     req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
-  ): Promise<OrderViewWire> =>
+  ): Promise<OrderViewOutWire> =>
     guard(async () => {
       const a = me();
       if (req.method !== "cash" && req.method !== "card_terminal")
@@ -409,7 +481,7 @@ export const recordDeskPayment = api(
       if (reference.length < 2 || reference.length > 64)
         throw APIError.invalidArgument("Give the receipt / terminal reference (2–64 characters)");
       fromPublicId("order", req.id);
-      return writeOp(
+      await writeOp(
         userActor(a),
         { op: "recordDeskPayment", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -439,29 +511,7 @@ export const recordDeskPayment = api(
           return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
         },
       );
-    }),
-);
-
-/** `GET /commerce/admin/invoices` — invoices under the caller's scopes (finance.manage). */
-export const adminInvoices = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
-  async (req: {
-    status?: Query<"status">;
-    payerUserId?: Query<"payerUserId">;
-  }): Promise<{ invoices: InvoiceWire[] }> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "finance.manage");
-      return readScoped(a, async (em) => {
-        const where: Record<string, unknown> = {};
-        if (req.status) where.status = req.status;
-        if (req.payerUserId) where.payerUserId = req.payerUserId;
-        const rows = await em.find(InvoiceRow, where, {
-          orderBy: { issuedOn: "desc" },
-          limit: 100,
-        });
-        return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
-      });
+      return orderDetail(a, req.id);
     }),
 );
 
@@ -470,22 +520,22 @@ export const adminInvoices = api(
 /** `GET /commerce/admin/refunds` — the approval queue (and history). */
 export const adminRefunds = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/refunds" },
-  async (req: { status?: Query<"status"> }): Promise<{ refunds: RefundViewWire[] }> =>
+  async (req: { status?: Query<"status"> }): Promise<{ refunds: RefundOutWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "refunds.request");
-      return read(a, async (em) => {
-        const s = await loadSettings(em);
-        const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, {
-          orderBy: { requestedAt: "desc" },
-          limit: 200,
-        });
-        return {
-          refunds: await Promise.all(
+      return {
+        refunds: await presentRefunds(a, async (em) => {
+          const s = await loadSettings(em);
+          const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, {
+            orderBy: { requestedAt: "desc" },
+            limit: 200,
+          });
+          return Promise.all(
             rows.map((r) => refundView(em, r, s, a.userID, holds(a, "invoices.refund"))),
-          ),
-        };
-      });
+          );
+        }),
+      };
     }),
 );
 
@@ -501,12 +551,12 @@ interface IssueRefundRequest extends Idem {
 /** `POST /commerce/admin/refunds` — staff refund; over the threshold it waits for a second person. */
 export const issueRefund = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/refunds" },
-  async (req: IssueRefundRequest): Promise<RefundViewWire> =>
+  async (req: IssueRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();
       if (req.destination !== "card" && req.destination !== "wallet")
         throw APIError.invalidArgument("destination is card or wallet");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "issueRefund", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -529,6 +579,8 @@ export const issueRefund = api(
           return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
         },
       );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -565,17 +617,20 @@ export const decideRefunds = api(
 /** `GET /commerce/admin/returns` */
 export const adminReturns = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/returns" },
-  async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnWire[] }> =>
+  async (req: { status?: Query<"status"> }): Promise<{ returns: ReturnOutWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "returns.manage");
-      return read(a, async (em) => ({
-        returns: (
-          await em.find(ReturnRow, req.status ? { status: req.status } : {}, {
-            orderBy: { requestedAt: "desc" },
-          })
-        ).map(returnWire),
-      }));
+      return {
+        returns: await presentReturns(a, async (em) =>
+          (
+            await em.find(ReturnRow, req.status ? { status: req.status } : {}, {
+              orderBy: { requestedAt: "desc" },
+              limit: 200,
+            })
+          ).map(returnWire),
+        ),
+      };
     }),
 );
 
@@ -949,21 +1004,6 @@ async function caseOutcome(tx: Tx, c: import("./entities").CaseE, outcome: CaseO
 
 // --- wallets + ledger ----------------------------------------------------------------------------
 
-/** `GET /commerce/admin/wallets/:payerUserId` */
-export const adminWallet = api(
-  { expose: true, auth: true, method: "GET", path: "/commerce/admin/wallets/:payerUserId" },
-  async (req: { payerUserId: string; currency?: Query<"currency"> }): Promise<WalletViewWire> =>
-    guard(async () => {
-      const a = me();
-      staff(a, "finance.manage");
-      fromPublicId("user", req.payerUserId);
-      return read(a, async (em) => {
-        const s = await loadSettings(em);
-        return walletView(em, req.payerUserId, req.currency ?? s.currency, today());
-      });
-    }),
-);
-
 interface AdjustWalletRequest extends Idem {
   payerUserId: string;
   amountMinor: number;
@@ -976,15 +1016,16 @@ interface AdjustWalletRequest extends Idem {
 /** `POST /commerce/admin/wallets/adjust` — positive = credit lot (optionally expiring), negative = debit. */
 export const adjustWallet = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/wallets/adjust" },
-  async (req: AdjustWalletRequest): Promise<WalletViewWire> =>
+  async (req: AdjustWalletRequest): Promise<WalletActivityRowWire> =>
     guard(async () => {
       const a = me();
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "adjustWallet", key: req.idempotencyKey, request: req },
         async (tx) => {
+          let postingKey = "";
           const s = await loadSettings(tx.em);
           const currency = req.currency ?? s.currency;
           const balance = await walletBalance(tx.em, req.payerUserId, currency);
@@ -1004,7 +1045,7 @@ export const adjustWallet = api(
                     .toISOString()
                     .slice(0, 10)
                 : null);
-            await grantCredit(tx, {
+            const g = await grantCredit(tx, {
               payerUserId: req.payerUserId,
               amountMinor: req.amountMinor,
               currency,
@@ -1012,6 +1053,7 @@ export const adjustWallet = api(
               reason: req.reason.trim(),
               expiresOn,
             });
+            postingKey = `credit_grant:${g.id}`;
           } else {
             // A debit consumes lots FIFO like a spend, so what's left per lot stays exact.
             const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
@@ -1033,6 +1075,7 @@ export const adjustWallet = api(
               key: `wallet_debit:${tx.key}`,
               at: tx.now,
             });
+            postingKey = `wallet_debit:${tx.key}`;
           }
           await tx.audit({
             action: "wallet.adjusted",
@@ -1044,20 +1087,32 @@ export const adjustWallet = api(
             ],
             reason: req.reason,
           });
-          return walletView(tx.em, req.payerUserId, currency, tx.today);
+          return { postingKey };
         },
       );
+      const got = await read(a, async (em) => {
+        const rows = await walletActivityRaw(em, {
+          payerUserId: req.payerUserId,
+          postingKey: done.postingKey,
+          limit: 1,
+        });
+        return { rows, names: await activityNames(em, rows) };
+      });
+      const row = got.rows[0];
+      if (!row) throw APIError.internal("wallet posting not found");
+      return activityWire(row, got.names);
     }),
 );
 
 /** `GET /commerce/admin/ledger/summary` — trial balance per currency; nets to zero. */
 export const adminLedgerSummary = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/ledger/summary" },
-  async (): Promise<{ summaries: LedgerSummaryWire[] }> =>
+  async (): Promise<{ summaries: LedgerSummaryWire[]; currency: string }> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
       return read(a, async (em) => {
+        const settings = await loadSettings(em);
         const rows = await trialBalance(em);
         const n = await em.execute<{ c: string; currency: string }[]>(
           `SELECT currency, COUNT(*)::text AS c FROM ledger_transactions GROUP BY currency`,
@@ -1076,6 +1131,7 @@ export const adminLedgerSummary = api(
               transactions: Number(n.find((x) => x.currency === c)?.c ?? 0),
             };
           }),
+          currency: settings.currency,
         };
       });
     }),
@@ -1462,7 +1518,7 @@ export interface PlanWire {
   active: boolean;
 }
 
-const planOut = (p: Plan): PlanWire => ({
+export const planOut = (p: Plan): PlanWire => ({
   id: p.id,
   name: p.name,
   cadence: p.cadence,

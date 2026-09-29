@@ -550,3 +550,60 @@ describe("discounts, plans, settings", () => {
     expect(s.refundApprovalThreshold.amountMinor).toBe(100_000);
   });
 });
+
+describe("Finance › Invoices (pilot: issue, void, remind, transfer / cash)", () => {
+  it("issues, part-pays by transfer, pays in cash, and keeps the ledger at zero", async () => {
+    const c = await client("reem@elite.academy");
+    const athlete = (await c.adminInvoices())[0]!.athleteId;
+    const inv = await c.issueInvoice({
+      idempotencyKey: key(),
+      athleteId: athlete,
+      description: "Private sessions × 5",
+      amountMinor: 10_000,
+      dueOn: "2026-10-01",
+    });
+    expect(inv).toMatchObject({ status: "issued", athleteId: athlete });
+    expect(inv.total.amountMinor).toBeGreaterThanOrEqual(10_000);
+    const part = await c.recordInvoicePayment({
+      idempotencyKey: key(),
+      invoiceId: inv.id,
+      method: "transfer",
+      amountMinor: 1_000,
+      reference: "TRX-1",
+    });
+    expect(part.status).toBe("partially_paid");
+    const paid = await c.recordInvoicePayment({
+      idempotencyKey: key(),
+      invoiceId: inv.id,
+      method: "cash",
+      amountMinor: part.amountDue.amountMinor,
+      reference: "R-1",
+    });
+    expect(paid).toMatchObject({ status: "paid", amountDue: { amountMinor: 0 } });
+    expect((await c.adminLedgerSummary()).net.amountMinor).toBe(0);
+    const v = await c.voidInvoices({ idempotencyKey: key(), invoiceIds: [inv.id], reason: "x" });
+    expect(v.failed[0]?.message).toMatch(/refund/);
+  });
+
+  it("voids an unpaid invoice and reminds open ones; families can't", async () => {
+    const c = await client("reem@elite.academy");
+    const open = (await c.adminInvoices()).find(
+      (i) =>
+        i.status === "issued" &&
+        i.membershipId !== null &&
+        i.amountDue.amountMinor === i.total.amountMinor,
+    )!;
+    const r = await c.remindInvoices({ idempotencyKey: key(), invoiceIds: [open.id] });
+    expect(r.ok).toEqual([open.id]);
+    const v = await c.voidInvoices({ idempotencyKey: key(), invoiceIds: [open.id], reason: "Dup" });
+    expect(v.ok).toEqual([open.id]);
+    expect((await c.adminInvoices({ status: "void" })).some((i) => i.id === open.id)).toBe(true);
+    expect((await c.adminLedgerSummary()).net.amountMinor).toBe(0);
+    await as(c, "khalid@elite.academy");
+    expect(
+      await code(c.voidInvoices({ idempotencyKey: key(), invoiceIds: [open.id], reason: "x" })),
+    ).toBe("permission_denied");
+    const setup = await c.createCardSetup({ idempotencyKey: key() });
+    expect(setup.clientSecret).toMatch(/_secret_fake$/);
+  });
+});

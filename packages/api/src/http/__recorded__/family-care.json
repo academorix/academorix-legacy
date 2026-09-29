@@ -1,0 +1,875 @@
+{
+  "scenario": "family-care",
+  "persona": "family",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m3nzgp0herks2mwchmwr56my",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": null,
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m3nzgp0herks2mwchmwr56my",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "parent_guardian",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": null,
+        "personas": [
+          "family"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/family",
+      "status": 200,
+      "body": {
+        "children": [
+          {
+            "age": 9,
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "autonomy": {
+              "level": "guardian_managed",
+              "ownLogin": false,
+              "seeOwnProgress": false,
+              "selfRsvp": false
+            },
+            "inTeamPhotos": false,
+            "incidentsAwaitingSignOff": 0,
+            "liveCodes": 0,
+            "name": "Adam Al Mansoori",
+            "photoUrl": null,
+            "tracker": {
+              "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "athleteName": "Adam Al Mansoori",
+              "pickedUpBy": null,
+              "session": null,
+              "stage": null,
+              "steps": [
+                {
+                  "at": null,
+                  "label": "Arrived",
+                  "note": null,
+                  "stage": "arrived",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Checked in",
+                  "note": null,
+                  "stage": "checked_in",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session running",
+                  "note": null,
+                  "stage": "running",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session ended",
+                  "note": null,
+                  "stage": "ended",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Picked up",
+                  "note": null,
+                  "stage": "picked_up",
+                  "state": "upcoming"
+                }
+              ]
+            }
+          }
+        ],
+        "openAlerts": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/pickup-overview/ath_01m3nzgq7peknsvn2mzqkdn30s",
+      "status": 200,
+      "body": {
+        "policy": {
+          "alertUserId": null,
+          "codeTtlMinutes": 240,
+          "requireCodeForNonGuardians": true
+        },
+        "people": [
+          {
+            "addedAt": "2026-09-29T07:01:57.865Z",
+            "addedBy": "usr_01m3nzgnz6etpvvs8s7facnvae",
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "days": null,
+            "id": "pka_01m3nzgqf9e3t91ra1b9q6nevd",
+            "isGuardian": true,
+            "name": "Guardian",
+            "phone": null,
+            "photoRef": null,
+            "relationship": "parent",
+            "revokedAt": null,
+            "state": "active",
+            "validFrom": "2000-01-01",
+            "validUntil": null
+          },
+          {
+            "addedAt": "2026-09-29T07:01:57.884Z",
+            "addedBy": "usr_01m3nzgp0herks2mwchmwr56my",
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "days": null,
+            "id": "pka_01m3nzgqfwe5n8z78y5yz011ks",
+            "isGuardian": true,
+            "name": "Guardian",
+            "phone": null,
+            "photoRef": null,
+            "relationship": "parent",
+            "revokedAt": null,
+            "state": "active",
+            "validFrom": "2000-01-01",
+            "validUntil": null
+          },
+          {
+            "addedAt": "2026-09-29T23:17:06.015Z",
+            "addedBy": "usr_01m3nzgp0herks2mwchmwr56my",
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "days": null,
+            "id": "pka_01m3qqa8azeabt07met912gqjp",
+            "isGuardian": false,
+            "name": "Aisha Rahman",
+            "phone": null,
+            "photoRef": null,
+            "relationship": "grandparent",
+            "revokedAt": null,
+            "state": "active",
+            "validFrom": "2026-09-29",
+            "validUntil": null
+          }
+        ],
+        "history": [],
+        "athleteName": "Adam Al Mansoori",
+        "codes": [],
+        "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/consents/ath_01m3nzgq7peknsvn2mzqkdn30s",
+      "status": 200,
+      "body": {
+        "current": {
+          "data_sharing": {
+            "at": null,
+            "byName": null,
+            "granted": false
+          },
+          "marketing": {
+            "at": null,
+            "byName": null,
+            "granted": false
+          },
+          "medical_sharing": {
+            "at": null,
+            "byName": null,
+            "granted": false
+          },
+          "photo": {
+            "at": null,
+            "byName": null,
+            "granted": false
+          },
+          "video": {
+            "at": null,
+            "byName": null,
+            "granted": false
+          }
+        },
+        "history": [],
+        "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+        "athleteName": "Adam Al Mansoori"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/access-log/ath_01m3nzgq7peknsvn2mzqkdn30s",
+      "status": 200,
+      "body": {
+        "entries": [],
+        "athleteName": "Adam Al Mansoori",
+        "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+        "summary": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/tracker/ath_01m3nzgq7peknsvn2mzqkdn30s",
+      "status": 200,
+      "body": {
+        "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+        "session": null,
+        "athleteName": "Adam Al Mansoori",
+        "stage": null,
+        "steps": [
+          {
+            "at": null,
+            "label": "Arrived",
+            "note": null,
+            "stage": "arrived",
+            "state": "upcoming"
+          },
+          {
+            "at": null,
+            "label": "Checked in",
+            "note": null,
+            "stage": "checked_in",
+            "state": "upcoming"
+          },
+          {
+            "at": null,
+            "label": "Session running",
+            "note": null,
+            "stage": "running",
+            "state": "upcoming"
+          },
+          {
+            "at": null,
+            "label": "Session ended",
+            "note": null,
+            "stage": "ended",
+            "state": "upcoming"
+          },
+          {
+            "at": null,
+            "label": "Picked up",
+            "note": null,
+            "stage": "picked_up",
+            "state": "upcoming"
+          }
+        ],
+        "pickedUpBy": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/incidents",
+      "status": 200,
+      "body": {
+        "incidents": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/documents/mine",
+      "status": 200,
+      "body": {
+        "children": [
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "documents": [
+              {
+                "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+                "athleteName": "Adam Al Mansoori",
+                "canEdit": true,
+                "daysToExpiry": 20,
+                "expiresOn": "2026-10-19",
+                "file": null,
+                "fileId": null,
+                "id": "doc_01m3qqa880eb4ahf0wj43r9f1x",
+                "issuedOn": "2024-10-29",
+                "label": null,
+                "numberMasked": "•••• 0001",
+                "rejectedByName": null,
+                "rejection": null,
+                "remindersSent": [],
+                "state": "pending",
+                "status": "expiring",
+                "type": "passport",
+                "typeLabel": "Passport",
+                "uploadedAt": "2026-09-29T23:17:05.920Z",
+                "uploadedBy": "usr_01m3qqa7r3eg78598jbjv7jxh0",
+                "uploadedByName": "Test User",
+                "verifiedAt": null,
+                "verifiedBy": null,
+                "verifiedByName": null
+              }
+            ],
+            "name": "Adam Al Mansoori"
+          }
+        ],
+        "signatures": [
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "athleteName": "Adam Al Mansoori",
+            "canCancel": false,
+            "declineReason": null,
+            "dueOn": "2026-10-13",
+            "effectiveStatus": "pending",
+            "id": "sgr_01m3qqa8a4e2vrv74hf7se904h",
+            "requestedAt": "2026-09-29T23:17:05.988Z",
+            "requestedBy": "usr_01m3qqa7r3eg78598jbjv7jxh0",
+            "requestedByName": "Test User",
+            "signBlocked": null,
+            "signature": null,
+            "signerNames": [
+              "Guardian",
+              "Guardian"
+            ],
+            "signerUserIds": [
+              "usr_01m3nzgnz6etpvvs8s7facnvae",
+              "usr_01m3nzgp0herks2mwchmwr56my"
+            ],
+            "status": "pending",
+            "templateId": "dtp_01m3qqa88veatb2s4mcqhxbhw0",
+            "templateKind": "consent",
+            "templateTitle": "Photo and video consent",
+            "templateVersion": 1,
+            "validUntil": null
+          }
+        ],
+        "actionCount": 1
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "actedWith": null,
+            "actions": [],
+            "archivedAt": null,
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "body": "For Adam — by 2026-10-13.",
+            "category": "documents",
+            "createdAt": "2026-09-29T23:17:06.002Z",
+            "data": {
+              "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+              "requestId": "sgr_01m3qqa8a4e2vrv74hf7se904h"
+            },
+            "deepLink": {
+              "console": "/documents?tab=signatures",
+              "mobile": "/documents/sign/sgr_01m3qqa8a4e2vrv74hf7se904h"
+            },
+            "id": "ntf_01m3qqa8amebjtt3b14avmx46z",
+            "kind": "signature_requested",
+            "mandatory": false,
+            "readAt": null,
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "title": "Please sign: Photo and video consent"
+          },
+          {
+            "actedWith": null,
+            "actions": [],
+            "archivedAt": null,
+            "athleteId": null,
+            "body": "Training starts next week. Check the schedule in the app and RSVP for each session.",
+            "category": "announcements",
+            "createdAt": "2026-09-29T23:17:05.880Z",
+            "data": {
+              "announcementId": "ann_01m3qqa7t4esztmxctmx9nyg45"
+            },
+            "deepLink": {
+              "console": "/announcements",
+              "mobile": "/announcements"
+            },
+            "id": "ntf_01m3qqa86se59a8nxgk08cp203",
+            "kind": "announcement",
+            "mandatory": false,
+            "readAt": null,
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "title": "Welcome to the new season"
+          },
+          {
+            "actedWith": null,
+            "actions": [],
+            "archivedAt": null,
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "body": "Thanks — INV-00042 is paid.",
+            "category": "payments",
+            "createdAt": "2026-09-29T23:09:52.151Z",
+            "data": {
+              "amountMinor": 18000,
+              "currency": "AED",
+              "invoiceId": "inv_01m3qpx0c9eph9t4dt93cbbwmb",
+              "paymentId": "inv_01m3qpx0c9eph9t4dt93cbbwmb"
+            },
+            "deepLink": {
+              "console": "/invoices/inv_01m3qpx0c9eph9t4dt93cbbwmb",
+              "mobile": "/invoices/inv_01m3qpx0c9eph9t4dt93cbbwmb"
+            },
+            "id": "ntf_01m3qpx0nxemstd999d8znc8d2",
+            "kind": "payment_received",
+            "mandatory": false,
+            "readAt": null,
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "title": "Payment received"
+          },
+          {
+            "actedWith": null,
+            "actions": [],
+            "archivedAt": null,
+            "athleteId": null,
+            "body": "We've received your refund request for AED 20. We'll let you know once it's reviewed.",
+            "category": "payments",
+            "createdAt": "2026-09-29T23:09:52.151Z",
+            "data": {
+              "amountMinor": 2000,
+              "currency": "AED",
+              "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
+              "refundId": "rfd_01m3qpx0fgeaxb3bvree27my39"
+            },
+            "deepLink": {
+              "console": "/refunds",
+              "mobile": "/orders"
+            },
+            "id": "ntf_01m3qpx0p1ekt941ckg5dvkc39",
+            "kind": "refund_requested",
+            "mandatory": false,
+            "readAt": null,
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "title": "Refund request received"
+          },
+          {
+            "actedWith": null,
+            "actions": [
+              {
+                "kind": "pay",
+                "label": "Pay",
+                "navigates": true
+              }
+            ],
+            "archivedAt": null,
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "body": "AED 180 — due 2026-10-06.",
+            "category": "payments",
+            "createdAt": "2026-09-29T23:09:52.148Z",
+            "data": {
+              "amountMinor": 18000,
+              "currency": "AED",
+              "dueOn": "2026-10-06",
+              "invoiceId": "inv_01m3qpx0c9eph9t4dt93cbbwmb"
+            },
+            "deepLink": {
+              "console": "/invoices/inv_01m3qpx0c9eph9t4dt93cbbwmb",
+              "mobile": "/invoices/inv_01m3qpx0c9eph9t4dt93cbbwmb"
+            },
+            "id": "ntf_01m3qpx0nsevhthctcy79ph8jv",
+            "kind": "invoice_issued",
+            "mandatory": false,
+            "readAt": null,
+            "recipientUserId": "usr_01m3nzgp0herks2mwchmwr56my",
+            "title": "Invoice INV-00042"
+          }
+        ],
+        "nextCursor": null,
+        "counts": {
+          "archived": 0,
+          "read": 0,
+          "unread": 6,
+          "unreadByCategory": {
+            "account": 0,
+            "announcements": 1,
+            "attendance": 0,
+            "documents": 1,
+            "marketing": 0,
+            "messages": 0,
+            "payments": 4,
+            "progress": 0,
+            "rsvp": 0,
+            "safeguarding": 0,
+            "schedule": 0
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/preferences",
+      "status": 200,
+      "body": {
+        "children": [
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "name": "Adam Al Mansoori"
+          },
+          {
+            "athleteId": "ath_01m3nzgq9nedbtwjtc79y3b3wn",
+            "name": "Layla Al Mansoori"
+          }
+        ],
+        "channels": [
+          {
+            "available": true,
+            "channel": "in_app",
+            "label": "In-app"
+          },
+          {
+            "available": true,
+            "channel": "push",
+            "label": "Push"
+          },
+          {
+            "available": true,
+            "channel": "email",
+            "label": "Email"
+          },
+          {
+            "available": false,
+            "channel": "sms",
+            "label": "SMS"
+          },
+          {
+            "available": false,
+            "channel": "whatsapp",
+            "label": "WhatsApp"
+          }
+        ],
+        "pushDevices": 0,
+        "categories": [
+          {
+            "category": "schedule",
+            "description": "New, moved or cancelled sessions and matches",
+            "label": "Schedule & changes",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "rsvp",
+            "description": "Reminders to answer before a session",
+            "label": "RSVP reminders",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "attendance",
+            "description": "Check-in, absence and late notices",
+            "label": "Attendance",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "progress",
+            "description": "New assessments, goals and reports",
+            "label": "Progress & assessments",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": null
+          },
+          {
+            "category": "payments",
+            "description": "Invoices, receipts and payment reminders",
+            "label": "Payments & billing",
+            "locked": [],
+            "mandatory": false,
+            "mandatoryReason": "Failed payments are always sent so a membership isn't paused without warning."
+          }
+        ],
+        "preference": {
+          "children": {},
+          "digestAt": "18:00",
+          "matrix": {
+            "account": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "announcements": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "attendance": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "documents": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "marketing": {
+              "email": false,
+              "in_app": true,
+              "push": false,
+              "sms": false,
+              "whatsapp": false
+            },
+            "messages": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "payments": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "progress": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "rsvp": {
+              "email": false,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "safeguarding": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            },
+            "schedule": {
+              "email": true,
+              "in_app": true,
+              "push": true,
+              "sms": false,
+              "whatsapp": false
+            }
+          },
+          "mode": {
+            "account": "instant",
+            "announcements": "instant",
+            "attendance": "instant",
+            "documents": "instant",
+            "marketing": "instant",
+            "messages": "instant",
+            "payments": "instant",
+            "progress": "instant",
+            "rsvp": "instant",
+            "safeguarding": "instant",
+            "schedule": "instant"
+          },
+          "quietHours": {
+            "enabled": true,
+            "end": "07:00",
+            "start": "22:00"
+          },
+          "timezone": "Asia/Dubai",
+          "userId": "usr_01m3nzgp0herks2mwchmwr56my"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/notifications/announcements",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "audience": "Guardians in the whole academy",
+            "author": "Academy",
+            "body": "Training starts next week. Check the schedule in the app and RSVP for each session.",
+            "id": "ann_01m3qqa7t4esztmxctmx9nyg45",
+            "pinned": true,
+            "publishedAt": "2026-09-29T23:17:05.475Z",
+            "title": "Welcome to the new season"
+          }
+        ]
+      }
+    }
+  ]
+}

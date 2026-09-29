@@ -1,0 +1,647 @@
+{
+  "scenario": "owner-safety",
+  "persona": "owner",
+  "now": 1790724835698,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [],
+        "athleteId": null,
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "account": {
+          "id": "acc_01m3nzgpese28va9fn3080r04r",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m3nzgpfbepassx07qd3tqft4",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3nzgpfsehmvcyh6863d06t7",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m3nzgpfeeq99arknhn2vaeyh",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3nzgpfaecwa716p0rgc9s9m",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3nzgpf0ecgban11zdc7te5k",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+            "type": "organization"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m3nzgpese28va9fn3080r04r",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m3nzgp2beebse0c0cmamjq0x",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
+        "consoleRole": "owner",
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/settings",
+      "status": 200,
+      "body": {
+        "ratioRules": [
+          {
+            "athletesPerStaff": 8,
+            "id": "rto_u8",
+            "label": "Under 8",
+            "minStaff": 2,
+            "underAge": 8
+          },
+          {
+            "athletesPerStaff": 10,
+            "id": "rto_u12",
+            "label": "8–11",
+            "minStaff": 1,
+            "underAge": 12
+          },
+          {
+            "athletesPerStaff": 12,
+            "id": "rto_u16",
+            "label": "12–15",
+            "minStaff": 1,
+            "underAge": 16
+          },
+          {
+            "athletesPerStaff": 16,
+            "id": "rto_open",
+            "label": "16+",
+            "minStaff": 1,
+            "underAge": null
+          }
+        ],
+        "pickupPolicy": {
+          "alertUserId": null,
+          "codeTtlMinutes": 240,
+          "requireCodeForNonGuardians": true
+        },
+        "dslNames": [],
+        "ratioPreview": [
+          {
+            "ratio": {
+              "athleteCount": 6,
+              "blocksStart": true,
+              "message": "Below ratio — needs 1 staff for 6 athletes, has 0. Can't start.",
+              "ok": false,
+              "ratioLabel": "1:10",
+              "requiredStaff": 1,
+              "rule": {
+                "athletesPerStaff": 10,
+                "id": "rto_u12",
+                "label": "8–11",
+                "minStaff": 1,
+                "underAge": 12
+              },
+              "shortBy": 1,
+              "staffCount": 0
+            },
+            "session": {
+              "endsAt": "2026-09-30T14:00:00.000Z",
+              "id": "evt_01m3nzgv7neftbcdxyj0qcnqm3",
+              "startsAt": "2026-09-30T13:00:00.000Z",
+              "teamName": "Junior Tennis Group",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            }
+          },
+          {
+            "ratio": {
+              "athleteCount": 14,
+              "blocksStart": true,
+              "message": "Below ratio — needs 2 staff for 14 athletes, has 0. Can't start.",
+              "ok": false,
+              "ratioLabel": "1:10",
+              "requiredStaff": 2,
+              "rule": {
+                "athletesPerStaff": 10,
+                "id": "rto_u12",
+                "label": "8–11",
+                "minStaff": 1,
+                "underAge": 12
+              },
+              "shortBy": 2,
+              "staffCount": 0
+            },
+            "session": {
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "id": "evt_01m3nzgvc9e288z5zjztpwd11e",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "teamName": "U10 Boys",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            }
+          },
+          {
+            "ratio": {
+              "athleteCount": 9,
+              "blocksStart": true,
+              "message": "Below ratio — needs 1 staff for 9 athletes, has 0. Can't start.",
+              "ok": false,
+              "ratioLabel": "1:12",
+              "requiredStaff": 1,
+              "rule": {
+                "athletesPerStaff": 12,
+                "id": "rto_u16",
+                "label": "12–15",
+                "minStaff": 1,
+                "underAge": 16
+              },
+              "shortBy": 1,
+              "staffCount": 0
+            },
+            "session": {
+              "endsAt": "2026-10-01T04:30:00.000Z",
+              "id": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+              "startsAt": "2026-10-01T03:00:00.000Z",
+              "teamName": "Advanced Swim Squad",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            }
+          }
+        ],
+        "autonomy": [
+          {
+            "bands": [
+              {
+                "fromAge": 0,
+                "level": "guardian_managed"
+              },
+              {
+                "fromAge": 13,
+                "level": "sees_progress"
+              },
+              {
+                "fromAge": 16,
+                "level": "self_rsvp"
+              }
+            ],
+            "region": "default"
+          }
+        ],
+        "leadOptions": [
+          {
+            "name": "Daniel Costa",
+            "userId": "usr_01m3nzgp15esk8b3xex7577bj1"
+          },
+          {
+            "name": "Lina Park",
+            "userId": "usr_01m3nzgp1gez88ganxwgxfts82"
+          },
+          {
+            "name": "Omar Haddad",
+            "userId": "usr_01m3nzgp0ve57se2wr1999syke"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/admin/pickups",
+      "status": 200,
+      "body": {
+        "events": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/admin/consents",
+      "status": 200,
+      "body": {
+        "rows": [
+          {
+            "athleteId": "ath_01m3nzgra3egwbdbrz0x9q4mhn",
+            "athleteName": "Aarav Rahimi",
+            "current": {
+              "data_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "marketing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "medical_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "photo": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "video": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              }
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m3nzgq7peknsvn2mzqkdn30s",
+            "athleteName": "Adam Al Mansoori",
+            "current": {
+              "data_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "marketing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "medical_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "photo": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "video": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              }
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m3nzgt1ge1fvgqrrbv3qgwwr",
+            "athleteName": "Aisha Youssef",
+            "current": {
+              "data_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "marketing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "medical_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "photo": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "video": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              }
+            },
+            "teamName": "U12 Girls"
+          },
+          {
+            "athleteId": "ath_01m3nzgqq9enhsbkgbvw9pc50d",
+            "athleteName": "Ali Rahimi",
+            "current": {
+              "data_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "marketing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "medical_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "photo": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "video": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              }
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m3nzgrqtenz9n3aypqafd7x5",
+            "athleteName": "Aya Suleiman",
+            "current": {
+              "data_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "marketing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "medical_sharing": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "photo": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              },
+              "video": {
+                "at": null,
+                "byName": null,
+                "granted": false
+              }
+            },
+            "teamName": "U12 Girls"
+          }
+        ],
+        "totals": {
+          "data_sharing": {
+            "granted": 0,
+            "total": 41
+          },
+          "marketing": {
+            "granted": 0,
+            "total": 41
+          },
+          "medical_sharing": {
+            "granted": 0,
+            "total": 41
+          },
+          "photo": {
+            "granted": 0,
+            "total": 41
+          },
+          "video": {
+            "granted": 0,
+            "total": 41
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/admin/incidents",
+      "status": 200,
+      "body": {
+        "incidents": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/admin/access-log",
+      "status": 200,
+      "body": {
+        "rows": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/emergency-candidates",
+      "status": 200,
+      "body": {
+        "candidates": [
+          {
+            "recipients": 7,
+            "session": {
+              "endsAt": "2026-09-30T14:00:00.000Z",
+              "id": "evt_01m3nzgv7neftbcdxyj0qcnqm3",
+              "startsAt": "2026-09-30T13:00:00.000Z",
+              "teamName": "Junior Tennis Group",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            }
+          },
+          {
+            "recipients": 17,
+            "session": {
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "id": "evt_01m3nzgvc9e288z5zjztpwd11e",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "teamName": "U10 Boys",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            }
+          },
+          {
+            "recipients": 8,
+            "session": {
+              "endsAt": "2026-10-01T04:30:00.000Z",
+              "id": "evt_01m3nzgvdqew3twhk3b0jwjwwg",
+              "startsAt": "2026-10-01T03:00:00.000Z",
+              "teamName": "Advanced Swim Squad",
+              "title": "Advanced Swim Squad swim session",
+              "venue": "To be confirmed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/emergency-broadcasts",
+      "status": 200,
+      "body": {
+        "broadcasts": []
+      }
+    }
+  ]
+}

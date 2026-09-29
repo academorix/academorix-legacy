@@ -11,7 +11,9 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
 
 **Virus-scan hook (placeholder):** the `files-virus-scan` subscription to `file-uploaded` calls
-`scan()`, which currently marks every file clean. Swap in a provider there; infected files are
+`scan()`, which currently marks every file clean — and logs `files: VIRUS SCAN NOT CONFIGURED`
+(warn, file id + purpose only) for each one, so the gap is visible in every environment until
+the owner picks a provider. Swap in a provider there; infected files are
 removed from the bucket and never downloadable.
 
 Tests: `files.test.ts` (4, incl. isolation), `migrations.test.ts` (2).

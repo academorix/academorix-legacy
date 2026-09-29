@@ -29,22 +29,30 @@ import {
 } from "./entities";
 import { allocate, grantsRemaining, walletBalance } from "./ledger";
 import { userActor, writeOp } from "./op";
-import { orderView, orderWire } from "./orders";
+import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
 import { me, read, today } from "./shared";
 import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
+import { customerRefOf } from "./stripe-customers";
+import {
+  orderDetail,
+  presentOrderRows,
+  presentRefunds,
+  presentReturns,
+  type OrderRowOutWire,
+  type OrderViewOutWire,
+  type RefundOutWire,
+  type ReturnOutWire,
+} from "./present";
 import { caseWire, returnWire } from "./views";
 import type {
   CaseWire,
   InvoiceWire,
+  MembershipContractWire,
   MembershipWire,
-  OrderViewWire,
-  OrderWire,
   PaymentResultWire,
-  RefundViewWire,
-  ReturnWire,
   SavedPaymentMethodWire,
   WalletViewWire,
 } from "./wire";
@@ -309,36 +317,28 @@ export const invoice = api(
 /** `GET /commerce/orders` — the caller's orders. */
 export const myOrders = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/orders" },
-  async (req: { status?: Query<"status"> }): Promise<{ orders: OrderWire[] }> =>
+  async (req: { status?: Query<"status"> }): Promise<{ orders: OrderRowOutWire[] }> =>
     guard(async () => {
       const a = me();
-      return read(a, async (em) => {
-        const where: Record<string, unknown> = { payerUserId: a.userID };
-        if (req.status) where.status = req.status;
-        const rows = await em.find(OrderRow, where, { orderBy: { createdAt: "desc" }, limit: 100 });
-        return { orders: await Promise.all(rows.map((o) => orderWire(em, o))) };
-      });
+      return {
+        orders: await presentOrderRows(a, async (em) => {
+          const where: Record<string, unknown> = { payerUserId: a.userID };
+          if (req.status) where.status = req.status;
+          const rows = await em.find(OrderRow, where, {
+            orderBy: { createdAt: "desc" },
+            limit: 100,
+          });
+          return Promise.all(rows.map((o) => orderWire(em, o)));
+        }),
+      };
     }),
 );
 
 /** `GET /commerce/orders/:id` — payer view (staff use /commerce/admin/orders/:id). */
 export const order = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/orders/:id" },
-  async ({ id }: { id: string }): Promise<OrderViewWire> =>
-    guard(async () => {
-      const a = me();
-      fromPublicId("order", id);
-      return read(a, async (em) => {
-        const o = await em.findOne(OrderRow, { id: id as never, payerUserId: a.userID as never });
-        if (!o) throw APIError.notFound("order not found");
-        return orderView(
-          em,
-          o,
-          { userId: a.userID, staff: false, canRefund: false, canDesk: false, canManage: false },
-          today(),
-        );
-      });
-    }),
+  async ({ id }: { id: string }): Promise<OrderViewOutWire> =>
+    guard(async () => orderDetail(me(), id)),
 );
 
 interface QuoteRequest {
@@ -408,12 +408,12 @@ interface PayRequest {
  */
 export const payWithSplit = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/pay" },
-  async (req: PayRequest): Promise<PaymentResultWire> =>
+  async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {
       const a = me();
       if (!Number.isSafeInteger(req.walletMinor) || req.walletMinor < 0)
         throw APIError.invalidArgument("Wallet amount must be whole minor units ≥ 0");
-      return writeOp(
+      const paid = await writeOp(
         userActor(a),
         { op: "payWithSplit", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -470,6 +470,7 @@ export const payWithSplit = api(
               amountMinor: card,
               currency: inv.currency,
               paymentMethodRef: pm?.providerRef ?? null,
+              customerRef: await customerRefOf(em, a.userID),
               metadata: {
                 tenant_id: tx.tenantID,
                 invoice_id: inv.id,
@@ -502,6 +503,14 @@ export const payWithSplit = api(
           };
         },
       );
+      const orderId = paid.invoice.orderId;
+      const [order] = orderId
+        ? await presentOrderRows(a, async (em) => {
+            const o = await em.findOne(OrderRow, { id: orderId as never });
+            return o ? [await orderWire(em, o)] : [];
+          })
+        : [];
+      return { ...paid, order: order ?? null };
     }),
 );
 
@@ -519,11 +528,11 @@ interface RequestRefundRequest {
 /** `POST /commerce/refunds/request` — a family's request; always waits for staff approval. */
 export const requestRefund = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/refunds/request" },
-  async (req: RequestRefundRequest): Promise<RefundViewWire> =>
+  async (req: RequestRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();
       fromPublicId("order", req.orderId);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "requestRefund", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -545,6 +554,8 @@ export const requestRefund = api(
           return refundView(tx.em, r, s, a.userID, false);
         },
       );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -562,11 +573,11 @@ interface RequestReturnRequest {
 /** `POST /commerce/returns` — kit only, inside its return window. */
 export const requestReturn = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/returns" },
-  async (req: RequestReturnRequest): Promise<ReturnWire> =>
+  async (req: RequestReturnRequest): Promise<ReturnOutWire> =>
     guard(async () => {
       const a = me();
       fromPublicId("order", req.orderId);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "requestReturn", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -631,6 +642,8 @@ export const requestReturn = api(
           return returnWire(r);
         },
       );
+      const [out] = await presentReturns(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -766,11 +779,14 @@ export const myMemberships = api(
     }),
 );
 
-export function membershipWire(m: import("./entities").Membership): MembershipWire {
+export function membershipWire(m: import("./entities").Membership): MembershipContractWire {
   return {
     id: m.id,
     athleteId: m.athleteId,
     payerUserId: m.payerUserId,
+    planId: m.planId ?? "",
+    cancelAtPeriodEnd: m.cancelAtPeriodEnd,
+    pausedAt: m.pausedAt ? m.pausedAt.toISOString() : null,
     planName: m.planName,
     price: money(m.priceMinor, m.currency),
     cadence: m.cadence,

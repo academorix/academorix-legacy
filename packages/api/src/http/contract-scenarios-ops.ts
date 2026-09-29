@@ -1,0 +1,104 @@
+import type { Scenario } from "./contract-scenarios";
+
+/*
+ * Contract scenarios for the operations lane (BE-2): notifications, safety core, medical status,
+ * documents. Spread into `SCENARIOS` (contract-scenarios.ts); recorded by
+ * `smoke:http --record`, replayed by `contract.test.ts`. Reads only, ids from earlier reads.
+ * Safeguarding case management and medical card / profile reads are deliberately absent
+ * (not wired in the pilot).
+ */
+
+const DAY = 86_400_000;
+
+export const OPS_SCENARIOS: readonly Scenario[] = [
+  {
+    name: "owner-notifications",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      return {
+        notifications: await api.notifications({ limit: 10 }),
+        notificationCounts: await api.notificationCounts(),
+        notificationPreferences: await api.notificationPreferences(),
+        adminNotificationSettings: await api.adminNotificationSettings(),
+        adminAudienceOptions: await api.adminAudienceOptions(),
+        previewAudience: await api.previewAudience({
+          scopeIds: [],
+          teamIds: [],
+          personas: ["guardian"],
+        }),
+        adminDeliveryLog: await api.adminDeliveryLog({ limit: 10 }),
+        announcements: await api.announcements(),
+      };
+    },
+  },
+  {
+    name: "owner-safety",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      return {
+        safetySettings: await api.safetySettings(),
+        adminPickupEvents: await api.adminPickupEvents(),
+        consentReport: await api.consentReport(),
+        adminIncidents: await api.adminIncidents(),
+        adminAccessLog: await api.adminAccessLog({}),
+        emergencyCandidates: await api.emergencyCandidates(),
+        emergencyBroadcasts: await api.emergencyBroadcasts(),
+      };
+    },
+  },
+  {
+    name: "owner-documents",
+    persona: "owner",
+    async run(api) {
+      await api.me();
+      return {
+        documentQueue: await api.documentQueue({}),
+        documentTemplates: await api.documentTemplates({}),
+        signatureRequests: await api.signatureRequests({}),
+      };
+    },
+  },
+  {
+    name: "coach-safety",
+    persona: "coach",
+    async run(api, clock) {
+      const me = await api.me();
+      const events = await api.events({
+        view: "coach",
+        from: new Date(clock.now - 7 * DAY).toISOString(),
+        to: new Date(clock.now + 14 * DAY).toISOString(),
+      });
+      const teamId = events[0]!.event.teamId!;
+      return {
+        me,
+        sessionSafety: await api.sessionSafety(events[0]!.event.id),
+        incidents: await api.incidents({}),
+        teamMedicalStatus: await api.teamMedicalStatus(teamId),
+        myEmergencyAlerts: await api.myEmergencyAlerts(),
+      };
+    },
+  },
+  {
+    name: "family-care",
+    persona: "family",
+    async run(api) {
+      await api.me();
+      const family = await api.familySafety();
+      const athleteId = family.children[0]!.athleteId;
+      return {
+        familySafety: family,
+        pickupOverview: await api.pickupOverview(athleteId),
+        consentCenter: await api.consentCenter(athleteId),
+        accessLog: await api.accessLog(athleteId),
+        sessionTracker: await api.sessionTracker(athleteId),
+        incidents: await api.incidents({ athleteId }),
+        myDocuments: await api.myDocuments(),
+        notifications: await api.notifications({ limit: 10 }),
+        notificationPreferences: await api.notificationPreferences(),
+        announcements: await api.announcements(),
+      };
+    },
+  },
+];

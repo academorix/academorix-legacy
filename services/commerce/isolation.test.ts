@@ -116,6 +116,57 @@ describe("commerce isolation", () => {
     expect(s.summaries).toEqual([]);
   });
 
+  it("pilot billing: B can't void / remind / record a payment on A's invoice, or read it", async () => {
+    const v = await commerce.voidInvoices(
+      { idempotencyKey: idem(), invoiceIds: [orderA.invoiceId], reason: "x" },
+      { authData: B.finance },
+    );
+    expect(v.failed[0]?.message).toMatch(/not found/);
+    const r = await commerce.remindInvoices(
+      { idempotencyKey: idem(), invoiceIds: [orderA.invoiceId] },
+      { authData: B.finance },
+    );
+    expect(r.failed[0]?.message).toMatch(/not found/);
+    await expect(
+      commerce.recordInvoicePayment(
+        {
+          idempotencyKey: idem(),
+          id: orderA.invoiceId,
+          method: "transfer",
+          amountMinor: 100,
+          reference: "X",
+        },
+        { authData: B.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      commerce.familyInvoice({ id: orderA.invoiceId }, { authData: B.family }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect((await commerce.familyBilling({ authData: B.family })).openInvoices).toEqual([]);
+    expect(
+      (await commerce.adminWallets({ authData: B.finance })).wallets.map((w) => w.payer.userId),
+    ).not.toContain(A.family.userID);
+    expect(
+      (await commerce.adminPayers({ authData: B.owner })).payers.map((p) => p.userId),
+    ).not.toContain(A.family.userID);
+    expect((await commerce.adminMemberships({}, { authData: B.owner })).rows).toEqual([]);
+  });
+
+  it("stripe_customers is tenant-isolated (RLS) and fail-closed", async () => {
+    await commerce.createCardSetup({ idempotencyKey: idem() }, { authData: A.family });
+    const orm = await getOrm();
+    const count = (w: World) =>
+      withTenant(orm, w.owner, (em) =>
+        em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM stripe_customers`),
+      );
+    expect(Number((await count(A))[0]!.n)).toBe(1);
+    expect(Number((await count(B))[0]!.n)).toBe(0);
+    const bare = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM stripe_customers`),
+    );
+    expect(Number(bare[0]!.n)).toBe(0);
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
     const n = await withGlobal(orm, (em) =>

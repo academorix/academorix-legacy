@@ -228,6 +228,51 @@ export const deskPaymentEntries = (
   { account: receivableAccount(payerUserId), amountMinor: -amount, currency },
 ];
 
+/**
+ * How staff record an invoice paid outside the card rail — the pilot's pay-by-transfer / cash
+ * fallback (owner decision 2026-09-30). Posted as a `desk_payment` transaction.
+ */
+export type ManualPaymentMethod = "transfer" | "cash";
+
+export const MANUAL_PAYMENT_METHODS: readonly ManualPaymentMethod[] = ["transfer", "cash"];
+
+/** Paid by bank transfer (Dr bank) or cash (Dr the cash drawer), Cr the payer's receivable. */
+export const manualPaymentEntries = (
+  payerUserId: string,
+  amount: number,
+  currency: string,
+  method: ManualPaymentMethod,
+): LedgerEntry[] => [
+  { account: method === "transfer" ? "bank" : "cash_desk", amountMinor: amount, currency },
+  { account: receivableAccount(payerUserId), amountMinor: -amount, currency },
+];
+
+/**
+ * Void an unpaid invoice: the exact reverse of `invoiceIssuedEntries` (posted as an
+ * `invoice_issued` transaction with the opposite signs — history is never edited).
+ */
+export const invoiceVoidEntries = (
+  payerUserId: string,
+  net: number,
+  tax: number,
+  currency: string,
+): LedgerEntry[] =>
+  invoiceIssuedEntries(payerUserId, net, tax, currency).map((e) => ({
+    ...e,
+    amountMinor: -e.amountMinor,
+  }));
+
+/** Why an invoice can't be voided (null = it can): only an unpaid, open invoice. */
+export function invoiceVoidBlocker(status: string, paidMinor: number): string | null {
+  if (status === "void") return "This invoice is already void";
+  if (status === "draft") return null;
+  if (status === "paid") return "This invoice is paid — refund it instead";
+  if (!["issued", "overdue", "partially_paid"].includes(status))
+    return "Only an open invoice can be voided";
+  if (paidMinor > 0) return "Payments were taken on this invoice — refund them first";
+  return null;
+}
+
 export const walletPaymentEntries = (
   payerUserId: string,
   amount: number,

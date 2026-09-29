@@ -433,3 +433,71 @@ export interface CommerceSettingsWire {
   numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
   can: { edit: boolean };
 }
+
+// --- pilot billing (api-billing.ts) ---------------------------------------------------------------
+
+export interface PayerRefWire {
+  userId: string;
+  name: string;
+  email: string;
+}
+
+/** A membership, field-for-field with the contract's `Membership` (plus the price it bills). */
+export interface MembershipContractWire extends MembershipWire {
+  planId: string;
+  cancelAtPeriodEnd: boolean;
+  pausedAt: string | null;
+}
+
+export interface MembershipPlanWire {
+  id: string;
+  name: string;
+  cadence: string;
+  price: Money;
+  teamId: string | null;
+  description: string;
+}
+
+export interface MembershipBoardRowWire {
+  membership: MembershipContractWire;
+  plan: { id: string; name: string; cadence: string; price: Money; teamId: string | null };
+  athlete: { id: string; name: string };
+  teamName: string | null;
+  branchName: string | null;
+  payer: PayerRefWire;
+  renewalOn: string | null;
+  balance: Money | null;
+  pendingPlan: { id: string; name: string } | null;
+  can: { pause: boolean; resume: boolean; cancel: boolean; changePlan: boolean };
+}
+
+export interface MembershipsBoardWire {
+  rows: MembershipBoardRowWire[];
+  plans: { id: string; name: string; cadence: string; price: Money; teamId: string | null }[];
+  can: { manage: boolean };
+}
+
+export interface AdminInvoiceRowWire extends InvoiceWire {
+  athleteName: string;
+  payerName: string;
+  teamName: string | null;
+  notes: string | null;
+  voidReason: string | null;
+  remindedAt: string | null;
+}
+
+/** The commerce half of the family home (`GET /family` = people's half + this). */
+export interface FamilyBillingWire {
+  /** `youPay`: the caller is this membership's payer (else billing is read-only for them). */
+  memberships: (MembershipContractWire & { plan: MembershipPlanWire; youPay: boolean })[];
+  openInvoices: InvoiceWire[];
+  paymentMethods: SavedPaymentMethodWire[];
+}
+
+/** A SetupIntent for the device's card sheet (Stripe test mode until Connect is approved). */
+export interface CardSetupWire {
+  provider: "stripe" | "fake";
+  setupIntentRef: string;
+  clientSecret: string;
+  customerRef: string;
+}

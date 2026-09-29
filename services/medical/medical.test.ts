@@ -138,7 +138,11 @@ describe("profile, clinical notes and clearances", () => {
     );
     expect(hurt.status).toEqual({ status: "injured", note: "Ankle — not cleared to play" });
     const team = await medical.teamMedicalStatus({ teamId: w.u10.id }, { authData: w.headCoach });
-    expect(team.athletes.find((x) => x.athleteId === adam)?.status.status).toBe("injured");
+    // A list never names the injury to a non-clinical viewer (the label is a diagnosis).
+    expect(team.athletes.find((x) => x.athleteId === adam)?.status).toEqual({
+      status: "injured",
+      note: "Not cleared to play",
+    });
     expect(
       await code(
         medical.recordClearance(

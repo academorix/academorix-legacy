@@ -266,7 +266,14 @@ export const fileInfo = api(
  * bucket is marked clean. Replace `scan()` with the provider call (and mark `infected` + remove
  * the object on a hit); the state machine and the event stay as they are.
  */
-async function scan(_f: FileEntity): Promise<"clean" | "infected"> {
+async function scan(f: FileEntity): Promise<"clean" | "infected"> {
+  // Loud on purpose: every upload marked clean unscanned is a known, owner-accepted gap until a
+  // provider is chosen. Ids only — never the file name, the uploader or the content.
+  log.warn("files: VIRUS SCAN NOT CONFIGURED — file marked clean without scanning", {
+    fileId: f.id,
+    purpose: f.purpose,
+    action: "choose a scanning provider and replace scan() in services/files/api.ts",
+  });
   return "clean";
 }
 

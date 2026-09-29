@@ -223,6 +223,16 @@ function statusOf(r: Record_): { status: StatusWire; clearance: string; expiresO
   };
 }
 
+/**
+ * Status words for a list (roster, team status): the injury's label is a diagnosis, so a
+ * non-clinical viewer reads "Not cleared to play" instead of "Hamstring strain — not cleared…".
+ * RTP restrictions stay (coaches need them to run the session).
+ */
+function listStatus(st: StatusWire, clinical: boolean): StatusWire {
+  if (clinical || st.status !== "injured") return st;
+  return { ...st, note: "Not cleared to play" };
+}
+
 async function publishStatus(
   tenantId: string,
   athleteId: string,
@@ -767,7 +777,7 @@ export const medicalRoster = api(
               teamName: x.teams[0]?.teamName ?? null,
               clearance: s.clearance,
               clearanceExpiresOn: s.expiresOn,
-              status: s.status,
+              status: listStatus(s.status, clinical),
               openInjuries: r.injuries.filter((i) => i.status === "open").length,
               immunisationsDue: clinical
                 ? immunisationsDue(profiles.get(x.id)?.immunisations ?? [], today()).length
@@ -822,6 +832,7 @@ export const teamMedicalStatus = api(
         )
       )
         throw APIError.notFound("team not found");
+      const clinical = can(a, "medical.profile.read", null);
       return withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
@@ -831,7 +842,12 @@ export const teamMedicalStatus = api(
           athletes: ctx.athletes
             .map((x) => {
               const s = statusOf(recs.get(x.id)!);
-              return { athleteId: x.id, name: nameOf(x), status: s.status, clearance: s.clearance };
+              return {
+                athleteId: x.id,
+                name: nameOf(x),
+                status: listStatus(s.status, clinical),
+                clearance: s.clearance,
+              };
             })
             .sort((x, y) => x.name.localeCompare(y.name)),
         };

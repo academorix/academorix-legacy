@@ -65,6 +65,14 @@ export async function docWorld(label: string): Promise<DocWorld> {
       uploadedByName: "Hessa Desk",
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
+      details: {
+        issuedOn: "2026-01-10",
+        uploadedBy: W.frontDesk.userID,
+        verifiedBy: null,
+        verifiedByName: null,
+        verifiedAt: null,
+        numberMasked: "•••• 5678",
+      },
     });
     return {
       athleteId: r.athlete.id,
@@ -88,6 +96,14 @@ describe("review queue", () => {
     const q = await documents.documentQueue({}, desk);
     expect(q.rows.map((r) => r.id)).toContain(w.documentId);
     expect(q.counts.expiring).toBeGreaterThanOrEqual(1);
+    // The record details travel on people.document-changed; the number arrives masked.
+    expect(q.rows.find((r) => r.id === w.documentId)).toMatchObject({
+      issuedOn: "2026-01-10",
+      uploadedBy: w.W.frontDesk.userID,
+      numberMasked: "•••• 5678",
+      verifiedBy: null,
+      canEdit: true,
+    });
     expect(await code(documents.documentQueue({}, { authData: w.guardian }))).toBe(
       "permission_denied",
     );

@@ -7,7 +7,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 
-import type { PatternKey } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
+import type { PatternKey, UiLabels } from "@/lib/marketing/content";
 import type { SportCard } from "@/lib/marketing/sport-cards";
 
 import { Pictogram } from "../pictogram";
@@ -33,7 +34,7 @@ export interface SwitcherItem {
  * pattern, pictogram, tint) with a card-flip transition (a cross-fade under reduced
  * motion). Palette stays the brand's — the sport changes pattern, pictogram and wording.
  */
-export function SportSwitcher({ items }: { items: SwitcherItem[] }) {
+export function SportSwitcher({ items, labels }: { items: SwitcherItem[]; labels: UiLabels["switcher"] }) {
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
   const base = useId();
@@ -62,7 +63,7 @@ export function SportSwitcher({ items }: { items: SwitcherItem[] }) {
       style={{ "--sport-tint": item.tint } as CSSProperties}
     >
       <div
-        aria-label="Choose a sport"
+        aria-label={labels.chooseSport}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0"
         role="tablist"
         onKeyDown={onKey}
@@ -107,7 +108,7 @@ export function SportSwitcher({ items }: { items: SwitcherItem[] }) {
               <span className="flex flex-col">
                 <span className="font-semibold whitespace-nowrap">{s.name}</span>
                 <span className="text-xs whitespace-nowrap text-muted">
-                  {s.roadmap ? "Planned card" : cardKind(s.card)}
+                  {s.roadmap ? labels.plannedCard : labels.cardKinds[s.card.layout]}
                 </span>
               </span>
             </button>
@@ -152,7 +153,7 @@ export function SportSwitcher({ items }: { items: SwitcherItem[] }) {
         </div>
         <div className="relative flex flex-col gap-4">
           <p className="type-label text-(--sport-tint)">
-            {item.roadmap ? "Planned card · preview" : "In the sport registry"}
+            {item.roadmap ? labels.plannedPreview : labels.inRegistry}
           </p>
           <p className="font-display text-[clamp(2rem,5vw,3rem)] leading-[0.95] font-black uppercase italic">
             {item.name}
@@ -164,24 +165,11 @@ export function SportSwitcher({ items }: { items: SwitcherItem[] }) {
             className="inline-flex items-center gap-1.5 self-start rounded-(--radius) font-semibold text-volt hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-volt"
             href={item.href}
           >
-            How Academorix runs {item.name.toLowerCase()}
+            {fill(labels.howRuns, { sport: item.name.toLowerCase() })}
             <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
           </Link>
         </div>
       </div>
     </div>
   );
-}
-
-function cardKind(c: SportCard): string {
-  const k: Record<SportCard["layout"], string> = {
-    rating: "Rating card",
-    lane: "Lane card",
-    ladder: "Ladder card",
-    statLine: "Stat line",
-    belt: "Belt card",
-    level: "Level card",
-    pbBoard: "PB board",
-  };
-  return k[c.layout];
 }

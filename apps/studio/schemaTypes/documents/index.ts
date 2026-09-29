@@ -6,7 +6,6 @@
  * `@sanity/document-internationalization`). Slugs are unique per type *and* language, so the
  * Arabic translation of `/pricing` keeps the slug `pricing`.
  */
-import CogIcon from "@sanity/icons/Cog";
 import DocumentIcon from "@sanity/icons/Document";
 import DocumentTextIcon from "@sanity/icons/DocumentText";
 import MenuIcon from "@sanity/icons/Menu";
@@ -36,6 +35,7 @@ import {
   typedList,
 } from "../helpers";
 import { NAV_GROUP_LAYOUTS, RESOURCE_STATUSES, SOLUTION_KINDS, SPORT_STATUSES } from "../lists";
+import { siteSettings } from "./site-settings";
 
 /** Document types rendered through the page builder (and translated per document). */
 export const PAGE_BUILDER_TYPES = ["page", "sport", "solution", "resource", "legal"] as const;
@@ -150,6 +150,7 @@ const SECTION_GROUPS: { name: string; title: string; of: string[] }[] = [
     name: "solutions",
     title: "Solutions",
     of: [
+      "solutionIndex",
       "solutionHero",
       "painOutcome",
       "jobs",
@@ -467,26 +468,6 @@ export const navigation = defineType({
     select: { language: "language" },
     prepare: ({ language }: { language?: string }) => ({
       title: "Navigation",
-      subtitle: (language ?? "en").toUpperCase(),
-    }),
-  },
-});
-
-export const siteSettings = defineType({
-  name: "siteSettings",
-  title: "Site settings",
-  type: "document",
-  icon: CogIcon,
-  fields: [
-    languageField,
-    str("siteName", { required: true }),
-    text("description", { required: true, description: "Default meta description." }),
-    defineField({ name: "ogImage", type: "accessibleImage", title: "Default share image" }),
-  ],
-  preview: {
-    select: { language: "language", title: "siteName" },
-    prepare: ({ language, title }: { language?: string; title?: string }) => ({
-      title: title ?? "Site settings",
       subtitle: (language ?? "en").toUpperCase(),
     }),
   },

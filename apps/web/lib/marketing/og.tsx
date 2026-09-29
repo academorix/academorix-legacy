@@ -1,4 +1,8 @@
+import { stegaClean } from "next-sanity";
 import { ImageResponse } from "next/og";
+
+import type { AnyDoc } from "./content";
+import { SITE_NAME } from "./site";
 
 /**
  * Brand colours for OG images. Satori cannot resolve CSS variables or oklch, so these are
@@ -142,4 +146,28 @@ export function renderOg({
     </div>,
     OG_SIZE,
   );
+}
+
+/**
+ * The OG card for a content document: every word comes from the document (first section's
+ * eyebrow, title and badge; the SEO description or summary as subtitle), so share cards change
+ * with the Studio. Fallbacks are the document's own fields, then the site name.
+ */
+export function renderDocOg(
+  doc: AnyDoc | null,
+  opts: { eyebrow?: string; badge?: string; tint?: string } = {},
+) {
+  const first = doc?.sections[0] as { eyebrow?: string; title?: string; badge?: unknown } | undefined;
+  return renderOg({
+    eyebrow: stegaClean(opts.eyebrow ?? first?.eyebrow ?? doc?.title ?? SITE_NAME),
+    title: stegaClean(first?.title ?? doc?.title ?? SITE_NAME),
+    subtitle: stegaClean(doc ? ("summary" in doc ? doc.summary : doc.seo.description) : undefined),
+    badge: stegaClean(opts.badge ?? (typeof first?.badge === "string" ? first.badge : undefined)),
+    tint: opts.tint,
+  });
+}
+
+/** `generateImageMetadata` result for a document's OG card: the alt text is the document's SEO title. */
+export function docOgMetadata(doc: AnyDoc | null) {
+  return [{ id: "card", alt: stegaClean(doc?.seo.title ?? SITE_NAME), size: OG_SIZE, contentType: OG_CONTENT_TYPE }];
 }

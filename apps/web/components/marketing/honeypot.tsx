@@ -4,11 +4,11 @@ import { HONEYPOT } from "@/lib/forms/schemas";
  * Spam trap: an input people never see or reach by keyboard, which form-filling bots fill.
  * The route handler drops any submission where it isn't empty.
  */
-export function Honeypot({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+export function Honeypot({ value, label, onChange }: { value: string; label: string; onChange: (v: string) => void }) {
   return (
     <div aria-hidden className="absolute -start-[10000px] top-auto size-px overflow-hidden">
       <label>
-        Leave this empty
+        {label}
         <input
           autoComplete="off"
           name={HONEYPOT}

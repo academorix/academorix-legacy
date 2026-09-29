@@ -16,6 +16,7 @@ import type {
   NavPreview,
 } from "@/lib/marketing/content";
 
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { isActiveHref, linkFocus } from "../nav-utils";
 import { Pictogram } from "../pictogram";
@@ -66,6 +67,7 @@ function hoverProps({ item, onPreview }: Pick<ItemProps, "item" | "onPreview">) 
 
 /** The menu's single volt surface. Volt fill on paper carries the graphite keyline. */
 function FeatureTile({ item, pathname, onNavigate }: ItemProps) {
+  const { chrome } = useSiteCopy().settings;
   return (
     <Link
       aria-current={current(pathname, item.href)}
@@ -88,7 +90,7 @@ function FeatureTile({ item, pathname, onNavigate }: ItemProps) {
         </span>
         {item.description ? <span className="text-sm text-ink/75">{item.description}</span> : null}
         <span className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold">
-          Explore the platform <ArrowRight aria-hidden className={arrow} />
+          {chrome.explorePlatform} <ArrowRight aria-hidden className={arrow} />
         </span>
       </span>
     </Link>
@@ -124,6 +126,7 @@ function Tile({ item, pathname, onNavigate, onPreview }: ItemProps) {
 }
 
 function Row({ item, pathname, onNavigate, onPreview }: ItemProps) {
+  const { chrome } = useSiteCopy().settings;
   const cur = current(pathname, item.href);
   return (
     <Link
@@ -150,7 +153,7 @@ function Row({ item, pathname, onNavigate, onPreview }: ItemProps) {
         >
           {item.title}
           {item.badge ? (
-            <Badge tone={item.badge === "New" ? "new" : "soon"}>{item.badge}</Badge>
+            <Badge tone={item.badge === chrome.newBadge ? "new" : "soon"}>{item.badge}</Badge>
           ) : null}
         </span>
         {item.description ? (
@@ -223,7 +226,7 @@ function SportTile({ item, pathname, onNavigate, onPreview }: ItemProps) {
 }
 
 function HelpTile({ item, pathname, onNavigate }: ItemProps) {
-  const status = item.title === "System status";
+  const status = item.href.endsWith("/resources/status");
   return (
     <Link
       aria-current={current(pathname, item.href)}
@@ -349,6 +352,7 @@ function Rail({
   onNavigate: () => void;
 }) {
   const reduce = useReducedMotion();
+  const newBadge = useSiteCopy().settings.chrome.newBadge;
   const railCls = "flex h-full flex-col gap-4 rounded-[8px] bg-surface-secondary p-4";
   switch (featured.kind) {
     case "preview": {
@@ -441,7 +445,7 @@ function Rail({
               <span className="flex items-center justify-between gap-2">
                 <span className="type-label text-[10px] text-mark">{it.label}</span>
                 {it.badge ? (
-                  <Badge tone={it.badge === "New" ? "new" : "soon"}>{it.badge}</Badge>
+                  <Badge tone={it.badge === newBadge ? "new" : "soon"}>{it.badge}</Badge>
                 ) : null}
               </span>
               <span className="font-semibold">{it.title}</span>
@@ -493,9 +497,10 @@ function Rail({
 }
 
 function FooterBar({ links, onNavigate }: { links: LinkRef[]; onNavigate: () => void }) {
+  const { chrome } = useSiteCopy().settings;
   return (
     <div className="flex items-center justify-between gap-4 border-t border-separator bg-surface-secondary/60 px-7 py-3 text-sm">
-      <span className="text-muted">Every sport, one academy.</span>
+      <span className="text-muted">{chrome.menuFooterLine}</span>
       <ul className="flex items-center gap-1">
         {links.map((l, i) => (
           <li key={l.href} className="flex items-center gap-1">

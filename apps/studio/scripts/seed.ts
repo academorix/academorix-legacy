@@ -1,51 +1,74 @@
 /**
- * Seed: converts the landing's typed content (`apps/web/lib/marketing/content`) into Sanity
- * documents and writes two files for `sanity dataset import`. It never talks to the dataset.
+ * Seed: converts the landing's build-time fallback snapshot (`apps/web/lib/marketing/content`)
+ * into Sanity documents and writes two files for `sanity dataset import`. It never talks to the
+ * dataset.
  *
- * - `seed/landing.ndjson`    — every English document (`language: "en"`);
- * - `seed/landing-ar.ndjson` — Arabic stubs from `content/ar.ts` (home, pricing, safety, AI with
- *   Arabic headings, marked `translationPending`; `navigation-ar`; `siteSettings-ar`) plus the
- *   `translation.metadata` documents that link each stub to its English original for
- *   `@sanity/document-internationalization`. Import it after the English file.
+ * - `seed/landing.ndjson`         — every English document (`language: "en"`), incl. `navigation-en`
+ *   and `siteSettings-en` (import with `--missing`);
+ * - `seed/landing-en-replace.ndjson` — the English documents changed since the first import
+ *   (`REPLACE_EN`; import with `--replace`);
+ * - `seed/landing-ar-full.ndjson` — the Arabic draft of **every** English document (built from the
+ *   dictionaries in `content/ar/*`; `<type>-<slug>-ar`, `navigation-ar`, `siteSettings-ar`) plus a
+ *   `translation.metadata` document per page-builder document linking EN ↔ AR, in the
+ *   doc-i18n v6 shape (`language` on each item). Legal drafts are `translationPending` + noindex.
  *
- *   pnpm --filter @academorix/studio seed
- *   cd apps/studio && npx sanity dataset import seed/landing.ndjson production --missing
- *   cd apps/studio && npx sanity dataset import seed/landing-ar.ndjson production --missing
+ *   pnpm --filter @academorix/studio seed           # writes both files, validates everything
+ *   pnpm --filter @academorix/studio seed --check   # validates only (used by `test`)
+ *
+ * Checks (any failure exits 1, nothing is written):
+ * - schema conformance: every field exists in the Studio schema, option-list values are allowed,
+ *   `_key`s and `_id`s are unique (`convert*` below);
+ * - Studio validation rules, offline: required, min/max, regex and custom rules (`./validate.ts`);
+ * - Arabic completeness: every prose string has a translation, no dictionary entry conflicts, every
+ *   `titleMark` is a substring of its Arabic title;
+ * - round-trip: each document, projected the way the landing's GROQ projects it and passed through
+ *   the landing's `normalize.ts`, equals the TS value it came from.
  *
  * Runs under `jiti`, not `sanity exec`: from Sanity v6 `sanity exec` loads scripts through Vite's
  * SSR module runner, which rejects named imports from CommonJS packages (`rrule`, reached via the
  * landing's local content → @academorix/domain). The script needs no Studio context — only the
  * schema and the local content — so plain Node + jiti is enough.
  *
- * The conversion is driven by the compiled Studio schema, so it doubles as a conformance
- * check: a TS field the schema does not declare, a value outside an option list, or a
- * duplicate `_key` fails the run instead of producing a document the Studio cannot edit.
- *
- * Deterministic output: `_id` is `<type>-<slug>` (dot-free — ids with dots are private in
- * Sanity), singletons are `<type>-en`, and every generated `_key` is a hash of its path.
+ * Deterministic output: `_id` is `<type>-<slug>` (`-ar` suffix for Arabic; dot-free — ids with dots
+ * are private in Sanity), singletons are `<type>-<language>`, and every generated `_key` is a hash
+ * of its path, so EN and AR array items share keys.
  */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { createSchema, type SchemaType } from "sanity";
 
 import {
-  AR_PAGES,
-  AR_SITE_SETTINGS,
-  translateDoc,
-  translateNavigation,
+  arabicDoc,
+  arabicNavigation,
+  arabicSiteSettings,
+  conflictingEntries,
 } from "../../web/lib/marketing/content/ar";
 import {
   LOCAL_DOCS,
   LOCAL_NAVIGATION,
   LOCAL_SITE_SETTINGS,
 } from "../../web/lib/marketing/content/local";
-import { schemaTypes } from "../schemaTypes";
+import { toDoc, toNavigation, type RawDoc } from "../../web/lib/sanity/normalize";
+import { PAGE_BUILDER_TYPES, schemaTypes } from "../schemaTypes";
+import { validateDocument } from "./validate";
 
 const LANGUAGE = "en";
-const OUT = resolve(import.meta.dirname, "..", "seed", "landing.ndjson");
-const OUT_AR = resolve(import.meta.dirname, "..", "seed", "landing-ar.ndjson");
+const CHECK_ONLY = process.argv.includes("--check");
+const SEED_DIR = resolve(import.meta.dirname, "..", "seed");
+const OUT = resolve(SEED_DIR, "landing.ndjson");
+const OUT_AR = resolve(SEED_DIR, "landing-ar-full.ndjson");
+const OUT_EN_REPLACE = resolve(SEED_DIR, "landing-en-replace.ndjson");
+/**
+ * English documents whose content changed after the first import (2026-09-28): `--missing`
+ * would skip them, so they are also written to `landing-en-replace.ndjson` for a `--replace`
+ * import. siteSettings gained the site-wide copy; page-home's appShowcase gained its slides.
+ * Clear this list once they are imported.
+ */
+const REPLACE_EN = new Set(["siteSettings-en", "page-home"]);
+/** Superseded by `landing-ar-full.ndjson` (partial stubs); removed when the seed runs. */
+const OLD_AR = resolve(SEED_DIR, "landing-ar.ndjson");
 
 const schema = createSchema({ name: "seed", types: schemaTypes });
 const errors: string[] = [];
@@ -219,72 +242,165 @@ const base = Date.parse("2026-09-28T00:00:00Z");
 let n = 0;
 const stamp = () => new Date(base + 1000 * n++).toISOString();
 
-const documents: Json[] = [];
+type Doc = { _id: string; _type: string } & { [k: string]: Json };
+
+/** A converted document plus the TS value it came from (for the round-trip check). */
+interface Built {
+  doc: Doc;
+  source: unknown;
+  kind: "doc" | "navigation" | "siteSettings";
+}
+
+const english: Built[] = [];
+const arabic: Built[] = [];
+const metadata: Json[] = [];
+
+const conflicts = conflictingEntries();
+if (conflicts.length) errors.push(`content/ar: conflicting translations for ${conflicts.map((c) => `"${c}"`).join(", ")}`);
+
+function reportMissing(id: string, missing: { path: string; text: string }[]) {
+  for (const m of missing) errors.push(`${id}.${m.path}: no Arabic for "${m.text}"`);
+}
+
 for (const docs of Object.values(LOCAL_DOCS)) {
-  for (const doc of docs) documents.push(toDocument(doc, `${doc._type}-${doc.slug}`, stamp()));
-}
-documents.push(toDocument(LOCAL_NAVIGATION, `navigation-${LANGUAGE}`, stamp()));
-documents.push(toDocument(LOCAL_SITE_SETTINGS, `siteSettings-${LANGUAGE}`, stamp()));
-
-// Arabic stubs + translation metadata (document-internationalization's link document).
-const arabic: Json[] = [];
-for (const [slug, translation] of Object.entries(AR_PAGES)) {
-  const en = LOCAL_DOCS.page.find((d) => d.slug === slug);
-  if (!en) {
-    errors.push(`content/ar.ts: no English page "${slug}"`);
-    continue;
+  for (const doc of docs) {
+    const enId = `${doc._type}-${doc.slug}`;
+    const en = toDocument(doc, enId, stamp()) as Doc;
+    english.push({ doc: en, source: doc, kind: "doc" });
   }
-  for (const key of Object.keys(translation.sections)) {
-    if (!en.sections.some((s) => s._key === key))
-      errors.push(`content/ar.ts: ${slug} has no section "${key}"`);
-  }
-  const enId = `page-${slug}`;
-  const arId = `${enId}-ar`;
-  arabic.push(toDocument(translateDoc(en, translation), arId, stamp(), "ar"));
-  arabic.push({
-    _id: `translation-metadata-${enId}`,
-    _type: "translation.metadata",
-    schemaTypes: ["page"],
-    translations: [
-      // internationalized-array v5 (doc-i18n v6) reads the language from `language`, not `_key`.
-      {
-        _key: "en",
-        _type: "internationalizedArrayReferenceValue",
-        language: "en",
-        value: { _type: "reference", _ref: enId },
-      },
-      {
-        _key: "ar",
-        _type: "internationalizedArrayReferenceValue",
-        language: "ar",
-        value: { _type: "reference", _ref: arId },
-      },
-    ],
-  });
 }
-arabic.push(toDocument(translateNavigation(LOCAL_NAVIGATION), "navigation-ar", stamp(), "ar"));
-arabic.push(
-  toDocument({ ...LOCAL_SITE_SETTINGS, ...AR_SITE_SETTINGS }, "siteSettings-ar", stamp(), "ar"),
-);
+english.push({
+  doc: toDocument(LOCAL_NAVIGATION, `navigation-${LANGUAGE}`, stamp()) as Doc,
+  source: LOCAL_NAVIGATION,
+  kind: "navigation",
+});
+english.push({
+  doc: toDocument(LOCAL_SITE_SETTINGS, `siteSettings-${LANGUAGE}`, stamp()) as Doc,
+  source: LOCAL_SITE_SETTINGS,
+  kind: "siteSettings",
+});
 
-const ids = [...documents, ...arabic].map((d) => (d as { _id: string })._id);
+// Arabic drafts, stamped after every English document (the loader orders by `_createdAt`).
+for (const docs of Object.values(LOCAL_DOCS)) {
+  for (const doc of docs) {
+    const enId = `${doc._type}-${doc.slug}`;
+    const arId = `${enId}-ar`;
+    const { value, missing } = arabicDoc(doc);
+    reportMissing(arId, missing);
+    arabic.push({ doc: toDocument(value, arId, stamp(), "ar") as Doc, source: value, kind: "doc" });
+    if ((PAGE_BUILDER_TYPES as readonly string[]).includes(doc._type)) {
+      metadata.push({
+        _id: `translation-metadata-${enId}`,
+        _type: "translation.metadata",
+        schemaTypes: [doc._type],
+        translations: [
+          // internationalized-array v5 (doc-i18n v6) reads the language from `language`, not `_key`.
+          {
+            _key: "en",
+            _type: "internationalizedArrayReferenceValue",
+            language: "en",
+            value: { _type: "reference", _ref: enId },
+          },
+          {
+            _key: "ar",
+            _type: "internationalizedArrayReferenceValue",
+            language: "ar",
+            value: { _type: "reference", _ref: arId },
+          },
+        ],
+      });
+    }
+  }
+}
+{
+  const { value, missing } = arabicNavigation(LOCAL_NAVIGATION);
+  reportMissing("navigation-ar", missing);
+  arabic.push({ doc: toDocument(value, "navigation-ar", stamp(), "ar") as Doc, source: value, kind: "navigation" });
+}
+{
+  const { value, missing } = arabicSiteSettings(LOCAL_SITE_SETTINGS);
+  reportMissing("siteSettings-ar", missing);
+  arabic.push({ doc: toDocument(value, "siteSettings-ar", stamp(), "ar") as Doc, source: value, kind: "siteSettings" });
+}
+
+const all = [...english, ...arabic];
+const ids = [...all.map((b) => b.doc._id), ...metadata.map((d) => (d as { _id: string })._id)];
 const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) errors.push(`duplicate _id: ${dupes.join(", ")}`);
 
+// Studio validation rules, offline. Warnings (e.g. a long meta description) are reported only.
+const warnings: string[] = [];
+for (const { doc } of all) {
+  const r = await validateDocument(schema, doc);
+  errors.push(...r.errors);
+  warnings.push(...r.warnings);
+}
+
+// Round-trip: GROQ projection → normalize → the TS value it came from.
+/** Removes what Sanity adds and TS does not carry (`_key`/`_type` on nested objects, bookkeeping). */
+function comparable(v: unknown, depth = 0, parentKey = ""): unknown {
+  if (Array.isArray(v)) return v.map((x) => comparable(x, depth + 1, parentKey));
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, child] of Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) {
+    if (["_id", "_createdAt", "language", "translationPending"].includes(k)) continue;
+    if (k === "_key" && parentKey !== "sections") continue;
+    if (k === "_type" && depth > 0 && parentKey !== "sections") continue;
+    if (child === undefined || child === null) continue;
+    out[k] = comparable(child, depth + 1, k);
+  }
+  return out;
+}
+
+function project(b: Built): unknown {
+  const d = b.doc as Record<string, unknown>;
+  if (b.kind === "doc") {
+    return toDoc({ ...d, slug: (d.slug as { current: string }).current } as unknown as RawDoc);
+  }
+  if (b.kind === "navigation") {
+    const KIND: Record<string, string> = Object.fromEntries(
+      Object.entries(FEATURED_TYPES).map(([k, t]) => [t, k]),
+    );
+    const menus = (d.menus as Record<string, unknown>[]).map((m) => {
+      const f = (m.featured as Record<string, unknown>[] | undefined)?.[0];
+      return { ...m, featured: f ? { ...f, kind: KIND[f._type as string] } : null };
+    });
+    return toNavigation({ ...d, menus } as unknown as Parameters<typeof toNavigation>[0]);
+  }
+  return d;
+}
+
+for (const b of all) {
+  const got = JSON.stringify(comparable(project(b)));
+  const want = JSON.stringify(comparable(b.source));
+  if (got !== want) {
+    const a = got.split(""), w = want.split("");
+    const i = a.findIndex((c, k) => c !== w[k]);
+    errors.push(`${b.doc._id}: round-trip differs at …${got.slice(Math.max(0, i - 60), i + 60)}… vs …${want.slice(Math.max(0, i - 60), i + 60)}…`);
+  }
+}
+
+for (const w of warnings) console.warn(`  warning: ${w}`);
 if (errors.length) {
-  console.error(
-    `Seed failed — ${errors.length} problem(s) between the TS content and the Sanity schema:`,
-  );
+  console.error(`Seed failed — ${errors.length} problem(s):`);
   for (const e of errors) console.error(`  - ${e}`);
   process.exit(1);
 }
 
 const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n")}\n`;
-mkdirSync(resolve(OUT, ".."), { recursive: true });
-writeFileSync(OUT, ndjson(documents));
-writeFileSync(OUT_AR, ndjson(arabic));
-console.log(`Wrote ${documents.length} documents to ${OUT}`);
-console.log(`Wrote ${arabic.length} documents to ${OUT_AR}`);
-console.log("Import (after `npx sanity login`), English first:");
-console.log("  npx sanity dataset import seed/landing.ndjson production --missing");
-console.log("  npx sanity dataset import seed/landing-ar.ndjson production --missing");
+const count = (type: string) => arabic.filter((b) => b.doc._type === type).length;
+const summary = `${arabic.length} Arabic documents (${["page", "sport", "solution", "resource", "legal", "navigation", "siteSettings"].map((t) => `${count(t)} ${t}`).join(", ")}) + ${metadata.length} translation.metadata`;
+
+if (CHECK_ONLY) {
+  console.log(`Seed check passed: ${english.length} English documents, ${summary}.`);
+} else {
+  mkdirSync(SEED_DIR, { recursive: true });
+  writeFileSync(OUT, ndjson(english.map((b) => b.doc)));
+  writeFileSync(OUT_EN_REPLACE, ndjson(english.filter((b) => REPLACE_EN.has(b.doc._id)).map((b) => b.doc)));
+  writeFileSync(OUT_AR, ndjson([...arabic.map((b) => b.doc), ...metadata]));
+  rmSync(OLD_AR, { force: true });
+  console.log(`Wrote ${english.length} documents to ${OUT}`);
+  console.log(`Wrote ${REPLACE_EN.size} changed documents to ${OUT_EN_REPLACE}`);
+  console.log(`Wrote ${summary} to ${OUT_AR}`);
+  console.log("Import (after `npx sanity login` and a backup export), English first — see README.");
+}

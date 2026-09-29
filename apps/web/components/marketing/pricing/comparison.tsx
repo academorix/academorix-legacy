@@ -12,6 +12,9 @@ import type {
   PricingRegion,
 } from "@/lib/marketing/content";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../../site/site-copy";
 import { Pictogram } from "../pictogram";
 import { cardCls } from "../sections/shell";
 import { usePricingState } from "./controls";
@@ -19,20 +22,21 @@ import { billed, priceIn } from "./pricing-math";
 
 /** Included / not included are always icon + word; status is teal (success), never green. */
 function Cell({ cell }: { cell: PricingCell | undefined }) {
+  const t = useSiteCopy().settings.labels.pricing;
   if (cell === undefined) return <span className="text-muted">—</span>;
   if (typeof cell === "object") return <span className="text-sm font-medium">{cell.text}</span>;
   if (cell === "yes") {
     return (
       <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
         <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-        Included
+        {t.included}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-muted">
       <CircleXmark aria-hidden className="size-4 shrink-0" />
-      Not included
+      {t.notIncluded}
     </span>
   );
 }
@@ -48,11 +52,12 @@ function PlanPrice({
   billing: "monthly" | "annual";
   annualMonthsCharged: number;
 }) {
-  if (!plan.monthly) return <span className="text-sm text-muted">Priced with you</span>;
+  const t = useSiteCopy().settings.labels.pricing;
+  if (!plan.monthly) return <span className="text-sm text-muted">{t.pricedWithYou}</span>;
   const p = billed(priceIn(plan.monthly, currency), billing, annualMonthsCharged);
   return (
     <span className="text-sm text-muted tabular-nums">
-      <span className="font-semibold text-foreground">{formatMoney(p.perMonth)}</span> / month
+      <span className="font-semibold text-foreground">{formatMoney(p.perMonth)}</span> {t.perMonth}
     </span>
   );
 }
@@ -69,6 +74,7 @@ export function PricingComparison({
   annualMonthsCharged: number;
 }) {
   const s = usePricingState(regions[0]?.currency ?? "AED");
+  const t = useSiteCopy().settings.labels.pricing;
   const cols = section.planIds
     .map((id) => plans.find((p) => p.id === id))
     .filter((p): p is PricingPlan => Boolean(p));
@@ -80,7 +86,7 @@ export function PricingComparison({
       <div className={cn(cardCls, "hidden lg:block")}>
         <table className="w-full border-separate border-spacing-0 text-sm">
           <caption className="sr-only">
-            {section.title ?? "Plan comparison"}, grouped by module
+            {fill(t.comparisonCaption, { title: section.title ?? t.planComparison })}
           </caption>
           <thead>
             <tr>
@@ -88,7 +94,7 @@ export function PricingComparison({
                 className="sticky top-16 z-10 rounded-ss-[6px] border-b border-separator bg-surface px-5 py-4 text-start align-bottom"
                 scope="col"
               >
-                <span className="type-label text-muted">Feature</span>
+                <span className="type-label text-muted">{t.feature}</span>
               </th>
               {cols.map((p, i) => (
                 <th

@@ -9,6 +9,7 @@ import type { DayTimelineSection } from "@/lib/marketing/content";
 
 import { Status } from "../badge";
 import { Pictogram } from "../pictogram";
+import { useSiteCopy } from "../../site/site-copy";
 
 const STEP_MS = 3600;
 
@@ -100,6 +101,7 @@ const VIGNETTES: Record<string, () => ReactNode> = {
  * auto-advances.
  */
 export function DayTimeline({ section }: { section: DayTimelineSection }) {
+  const labels = useSiteCopy().settings.labels.timeline;
   const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.4 });
@@ -125,7 +127,7 @@ export function DayTimeline({ section }: { section: DayTimelineSection }) {
         </p>
         {!reduce ? (
           <button
-            aria-label={paused ? "Play the timeline" : "Pause the timeline"}
+            aria-label={paused ? labels.play : labels.pause}
             className="flex size-10 items-center justify-center rounded-(--radius) bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             type="button"
             onClick={() => setPaused((p) => !p)}

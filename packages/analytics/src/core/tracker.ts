@@ -67,7 +67,7 @@ export interface Analytics<C extends Catalog> {
 export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<C>): Analytics<C> {
   const { catalog, adapters, consent } = opts;
   const now = opts.now ?? (() => new Date());
-  const context = { ...(opts.context ?? {}) };
+  const context = { ...opts.context };
   const blocked = opts.replayBlockedRoutes ?? REPLAY_BLOCKED_ROUTES;
   let currentPath = "/";
   let replaying = false;

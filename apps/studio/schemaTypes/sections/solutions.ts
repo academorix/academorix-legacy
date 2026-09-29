@@ -1,5 +1,6 @@
 /** Solution-page sections (roles and organisation types) — mirrors `content/schema/solutions.ts`. */
 import {
+  bool,
   ctaList,
   defineSection,
   iconField,
@@ -10,7 +11,7 @@ import {
   strList,
   text,
 } from "../helpers";
-import { INTEGRATION_STATUSES, SOLUTION_MOCKUPS } from "../lists";
+import { INTEGRATION_STATUSES, SOLUTION_KINDS, SOLUTION_MOCKUPS } from "../lists";
 
 export const solutionHero = defineSection(
   "solutionHero",
@@ -116,7 +117,19 @@ export const solutionIntegrations = defineSection("solutionIntegrations", "Integ
   text("note"),
 ]);
 
+export const solutionIndex = defineSection(
+  "solutionIndex",
+  "Solution index",
+  [
+    str("kind", { required: true, list: SOLUTION_KINDS, radio: true, description: "Which solution pages to list." }),
+    bool("large", { description: "Large cards (the roles grid)." }),
+    str("exploreLabel", { required: true, description: 'Visible "more" label on each card.' }),
+  ],
+  { requireTitle: true, description: "Grid of every solution page of one kind (the /solutions index)." },
+);
+
 export const SOLUTION_SECTIONS = [
+  solutionIndex,
   solutionHero,
   painOutcome,
   jobs,

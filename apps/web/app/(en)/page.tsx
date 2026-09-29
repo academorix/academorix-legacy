@@ -1,6 +1,6 @@
 import { pageRoute } from "@/components/marketing/page-route";
-import { SOFTWARE_LD } from "@/lib/marketing/seo";
+import { softwareLd } from "@/lib/marketing/seo";
 
-const route = pageRoute("home", "en", { absoluteTitle: true, jsonLd: SOFTWARE_LD });
+const route = pageRoute("home", "en", { absoluteTitle: true, jsonLd: softwareLd });
 export const generateMetadata = route.generateMetadata;
 export default route.Page;

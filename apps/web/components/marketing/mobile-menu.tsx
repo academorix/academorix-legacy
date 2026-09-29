@@ -9,6 +9,9 @@ import { createPortal } from "react-dom";
 
 import type { NavGroup, NavItem, NavMenu, NavigationDoc } from "@/lib/marketing/content";
 
+import { localePath } from "@/lib/i18n/locale";
+
+import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
 import { isActiveHref, linkFocus } from "./nav-utils";
@@ -21,6 +24,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
 
 /** One row: pictogram tile + title + description (the "Stay" pattern). */
 function Row({ item, pathname, onNavigate, index }: { item: NavItem; pathname: string; onNavigate: () => void; index?: number }) {
+  const { chrome } = useSiteCopy().settings;
   const current = isActiveHref(pathname, item.href);
   return (
     <Link
@@ -41,7 +45,7 @@ function Row({ item, pathname, onNavigate, index }: { item: NavItem; pathname: s
       <span className="flex min-w-0 flex-col">
         <span className={cn("flex flex-wrap items-center gap-2 text-base font-semibold", current && "text-mark")}>
           {item.title}
-          {item.badge ? <Badge tone={item.badge === "New" ? "new" : "soon"}>{item.badge}</Badge> : null}
+          {item.badge ? <Badge tone={item.badge === chrome.newBadge ? "new" : "soon"}>{item.badge}</Badge> : null}
         </span>
         {item.description ? <span className="text-sm text-muted">{item.description}</span> : null}
       </span>
@@ -162,6 +166,8 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const reduce = useReducedMotion();
+  const { locale, settings } = useSiteCopy();
+  const { chrome } = settings;
   const triggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -230,7 +236,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
         <motion.div
           ref={dialogRef}
           animate={{ opacity: 1 }}
-          aria-label="Menu"
+          aria-label={chrome.menuLabel}
           aria-modal="true"
           className="dark fixed inset-0 z-[60] flex flex-col bg-background text-foreground lg:hidden"
           exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.15 } }}
@@ -239,14 +245,14 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
           transition={{ duration: reduce ? 0 : 0.18 }}
         >
           <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-separator px-4 sm:px-6">
-            <Link aria-label="Academorix home" className={linkFocus} href="/" onClick={close}>
+            <Link aria-label={chrome.homeLabel} className={linkFocus} href={localePath("/", locale)} onClick={close}>
               <Wordmark className="h-6 w-auto" title="Academorix" />
             </Link>
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <button
                 ref={closeRef}
-                aria-label="Close menu"
+                aria-label={chrome.closeMenu}
                 className={cn("flex size-11 items-center justify-center", linkFocus)}
                 type="button"
                 onClick={close}
@@ -256,7 +262,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
             </div>
           </div>
           <nav
-            aria-label="Mobile"
+            aria-label={chrome.mobileNavLabel}
             className="flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-6 sm:px-6"
           >
             <motion.ul animate="show" className="flex flex-col" initial="hidden" variants={list}>
@@ -323,7 +329,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
         ref={triggerRef}
         aria-expanded={open}
         aria-haspopup="dialog"
-        aria-label="Open menu"
+        aria-label={chrome.openMenu}
         className={cn("flex size-10 items-center justify-center lg:hidden", linkFocus)}
         type="button"
         onClick={() => setOpen(true)}

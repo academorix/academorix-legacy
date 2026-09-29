@@ -3,18 +3,22 @@ import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "@/components/site/translation-notice";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
-import { getAll, getPage, type AnyDoc, type DocType } from "@/lib/marketing/content";
+import { getAll, getPage, getSiteSettings, type AnyDoc, type DocType, type SiteSettingsDoc } from "@/lib/marketing/content";
 import { docMetadata } from "@/lib/marketing/seo";
 
 import { DocPage } from "./doc-page";
 import { JsonLd } from "./json-ld";
 
-/** A document in a locale, with the "translation pending" notice when it is incomplete. */
+/**
+ * A document in a locale. A pending translation shows a notice: for legal documents the
+ * "draft translation — English prevails" one, otherwise "translation pending".
+ */
 export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
+  const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
   return (
     <>
-      {locale !== DEFAULT_LOCALE && doc.translationPending ? <TranslationNotice locale={locale} /> : null}
-      <DocPage doc={doc} />
+      {notice ? <TranslationNotice kind={doc._type === "legal" ? "legalDraft" : "pending"} locale={locale} /> : null}
+      <DocPage doc={doc} locale={locale} />
     </>
   );
 }
@@ -26,7 +30,7 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
 export function pageRoute(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
-  opts: { absoluteTitle?: boolean; jsonLd?: Record<string, unknown> } = {},
+  opts: { absoluteTitle?: boolean; jsonLd?: (settings: SiteSettingsDoc) => Record<string, unknown> } = {},
 ) {
   return {
     async generateMetadata(): Promise<Metadata> {
@@ -36,10 +40,11 @@ export function pageRoute(
     async Page() {
       const doc = await getPage("page", slug, locale);
       if (!doc) notFound();
+      const settings = opts.jsonLd ? await getSiteSettings(locale) : null;
       return (
         <>
           <LocalizedDocPage doc={doc} locale={locale} />
-          {opts.jsonLd ? <JsonLd data={opts.jsonLd} /> : null}
+          {opts.jsonLd && settings ? <JsonLd data={opts.jsonLd(settings)} /> : null}
         </>
       );
     },

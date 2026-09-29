@@ -1,0 +1,135 @@
+/**
+ * Applies a translation dictionary to a content value (document, navigation, site settings).
+ *
+ * Shared by the loader's local fallback and `apps/studio/scripts/seed.ts` (which writes the
+ * same translations as `seed/landing-ar-full.ndjson`), so `/ar` reads the same before and after
+ * the Arabic import.
+ *
+ * Rules:
+ * - every string is looked up by its exact English text in `strings`;
+ * - technical fields are never translated: `_`-prefixed system fields and `TECHNICAL_KEYS` always,
+ *   `IDENTIFIER_KEYS` when the
+ *   value looks like an identifier (`football`, `owner`, `end`);
+ * - `titleMark` must stay a substring of the translated `title`: it comes from `marks`, keyed by
+ *   the English title, else from `strings` when the result is a substring, else it is dropped;
+ * - a string with letters that has no entry is kept in English and reported in `missing`.
+ */
+
+export interface Dictionary {
+  /** English text → translation. Map a brand name or code to itself to mark it as final. */
+  strings: Readonly<Record<string, string>>;
+  /** English section/hero title → the translated `titleMark` (a substring of the translated title). */
+  marks: Readonly<Record<string, string>>;
+}
+
+export interface TranslateResult<T> {
+  value: T;
+  /** English strings that had no translation (paths, for reports). */
+  missing: { path: string; text: string }[];
+}
+
+/** Never translated, whatever the value. */
+export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
+  "_id",
+  "_type",
+  "_key",
+  "_ref",
+  "_createdAt",
+  "href",
+  "url",
+  "anchor",
+  "slug",
+  "current",
+  "path",
+  "language",
+  "id",
+  "planIds",
+  "extraBranchAddOn",
+]);
+
+/** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */
+export const IDENTIFIER_KEYS: ReadonlySet<string> = new Set([
+  "key",
+  "sport",
+  "sports",
+  "persona",
+  "phone",
+  "console",
+  "assistant",
+  "mockupSide",
+  "status",
+  "kind",
+  "layout",
+  "variant",
+  "tone",
+  "icon",
+  "pictogram",
+  "theme",
+  "tint",
+  "motif",
+  "pattern",
+  "visual",
+  "heroVariant",
+  "motion",
+  "mockup",
+  "verdict",
+  "currency",
+  "programme",
+  "card",
+  "accent",
+  "platform",
+  "role",
+  "badge",
+]);
+
+const IDENTIFIER = /^[a-z][a-zA-Z0-9-]*$/;
+const HAS_LETTERS = /[A-Za-z]/;
+
+export function isTechnical(key: string | undefined, value: string): boolean {
+  if (key === undefined) return false;
+  // Sanity system fields (`_id`, `_rev`, `_updatedAt`…) and array keys are never text.
+  if (key.startsWith("_") || TECHNICAL_KEYS.has(key)) return true;
+  return IDENTIFIER_KEYS.has(key) && IDENTIFIER.test(value);
+}
+
+/** Whether an untranslated string counts as missing (prose, not a code or identifier). */
+function isProse(text: string): boolean {
+  return HAS_LETTERS.test(text) && !IDENTIFIER.test(text);
+}
+
+export function translate<T>(value: T, dict: Dictionary): TranslateResult<T> {
+  const missing: TranslateResult<T>["missing"] = [];
+
+  const str = (text: string, key: string | undefined, path: string): string => {
+    if (isTechnical(key, text)) return text;
+    const hit = dict.strings[text];
+    if (hit !== undefined) return hit;
+    if (isProse(text)) missing.push({ path, text });
+    return text;
+  };
+
+  const walk = (v: unknown, key: string | undefined, path: string): unknown => {
+    if (typeof v === "string") return str(v, key, path);
+    if (Array.isArray(v)) return v.map((item, i) => walk(item, key, `${path}[${i}]`));
+    if (!v || typeof v !== "object") return v;
+    const src = v as Record<string, unknown>;
+    const out: Record<string, unknown> = {};
+    for (const [k, child] of Object.entries(src)) {
+      if (k === "titleMark") continue;
+      out[k] = walk(child, k, path ? `${path}.${k}` : k);
+    }
+    if (typeof src.titleMark === "string") {
+      const enTitle = typeof src.title === "string" ? src.title : "";
+      const arTitle = typeof out.title === "string" ? out.title : "";
+      const fromMarks = dict.marks[enTitle];
+      const fromStrings = dict.strings[src.titleMark];
+      const mark = [fromMarks, fromStrings].find((m) => m !== undefined && arTitle.includes(m));
+      if (mark !== undefined) out.titleMark = mark;
+      else if (arTitle === enTitle) out.titleMark = src.titleMark;
+      else missing.push({ path: `${path}.titleMark`, text: src.titleMark });
+    }
+    return out;
+  };
+
+  return { value: walk(value, undefined, "") as T, missing };
+}

@@ -18,6 +18,7 @@ import { createPortal } from "react-dom";
 
 import type { LinkRef, NavMenu } from "@/lib/marketing/content";
 
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { isActiveHref, linkFocus } from "../nav-utils";
 import { MenuContent } from "./menu-content";
@@ -80,6 +81,7 @@ export function MegaMenu({
   const [open, setOpen] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const reduce = useReducedMotion();
+  const { chrome } = useSiteCopy().settings;
   const base = useId();
   const navRef = useRef<HTMLElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -212,7 +214,7 @@ export function MegaMenu({
     <MotionConfig reducedMotion="user">
       <nav
         ref={navRef}
-        aria-label="Main"
+        aria-label={chrome.mainNavLabel}
         className="ms-3 hidden lg:block xl:ms-6"
         onKeyDown={(e) => {
           if (e.key === "Escape" && open) {

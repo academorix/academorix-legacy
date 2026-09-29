@@ -3,9 +3,38 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import { useConsent } from "../react/context";
 
+/** Every visible string of the banner. Apps with a CMS pass their own (e.g. the landing's `siteSettings.consent`). */
+export interface ConsentBannerCopy {
+  regionLabel: string;
+  title: string;
+  body: string;
+  necessary: string;
+  analytics: string;
+  replay: string;
+  save: string;
+  acceptAll: string;
+  rejectAll: string;
+  choose: string;
+}
+
+export const DEFAULT_CONSENT_COPY: ConsentBannerCopy = {
+  regionLabel: "Cookie and analytics choices",
+  title: "Your privacy choices",
+  body: "We use necessary storage to run the site. With your permission we also measure how pages are used to improve them — never children's details.",
+  necessary: "Necessary (always on)",
+  analytics: "Product analytics",
+  replay: "Session replay (masked; never on medical or safeguarding screens)",
+  save: "Save choices",
+  acceptAll: "Accept all",
+  rejectAll: "Necessary only",
+  choose: "Choose",
+};
+
 export interface ConsentBannerProps {
   /** Link to the privacy notice (rendered by the app's router link). */
   policyLink?: ReactNode;
+  /** Visible strings; defaults to the English copy above. */
+  copy?: ConsentBannerCopy;
   /** Offer the replay toggle (off on the landing, which never records replay). */
   offerReplay?: boolean;
   className?: string;
@@ -16,7 +45,12 @@ export interface ConsentBannerProps {
  * "Accept all" and "Necessary only", and "Choose" for per-category switches. Shown until a
  * choice is made, and again when the person opens the settings (`useConsent().openSettings`).
  */
-export function ConsentBanner({ policyLink, offerReplay = true, className }: ConsentBannerProps) {
+export function ConsentBanner({
+  policyLink,
+  offerReplay = true,
+  className,
+  copy = DEFAULT_CONSENT_COPY,
+}: ConsentBannerProps) {
   const consent = useConsent();
   const [choosing, setChoosing] = useState(false);
   const [analytics, setAnalytics] = useState(consent.state.choices.analytics);
@@ -34,17 +68,16 @@ export function ConsentBanner({ policyLink, offerReplay = true, className }: Con
 
   return (
     <section
-      aria-label="Cookie and analytics choices"
+      aria-label={copy.regionLabel}
       className={
         className ??
         "fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-xl flex-col gap-4 rounded-lg bg-overlay p-5 text-foreground shadow-overlay sm:inset-x-6"
       }
     >
       <div className="flex flex-col gap-1.5">
-        <h2 className="text-base font-semibold">Your privacy choices</h2>
+        <h2 className="text-base font-semibold">{copy.title}</h2>
         <p className="text-sm text-muted">
-          We use necessary storage to run the site. With your permission we also measure how pages
-          are used to improve them — never children's details. {policyLink}
+          {copy.body} {policyLink}
         </p>
       </div>
 
@@ -55,7 +88,7 @@ export function ConsentBanner({ policyLink, offerReplay = true, className }: Con
               <Switch.Thumb />
             </Switch.Control>
             <Switch.Content>
-              <Label>Necessary (always on)</Label>
+              <Label>{copy.necessary}</Label>
             </Switch.Content>
           </Switch>
           <Switch
@@ -69,7 +102,7 @@ export function ConsentBanner({ policyLink, offerReplay = true, className }: Con
               <Switch.Thumb />
             </Switch.Control>
             <Switch.Content>
-              <Label>Product analytics</Label>
+              <Label>{copy.analytics}</Label>
             </Switch.Content>
           </Switch>
           {offerReplay ? (
@@ -78,7 +111,7 @@ export function ConsentBanner({ policyLink, offerReplay = true, className }: Con
                 <Switch.Thumb />
               </Switch.Control>
               <Switch.Content>
-                <Label>Session replay (masked; never on medical or safeguarding screens)</Label>
+                <Label>{copy.replay}</Label>
               </Switch.Content>
             </Switch>
           ) : null}
@@ -87,16 +120,16 @@ export function ConsentBanner({ policyLink, offerReplay = true, className }: Con
 
       <div className="flex flex-wrap gap-2">
         {choosing ? (
-          <Button onPress={() => consent.save(analytics, offerReplay && replay)}>Save choices</Button>
+          <Button onPress={() => consent.save(analytics, offerReplay && replay)}>{copy.save}</Button>
         ) : (
-          <Button onPress={consent.acceptAll}>Accept all</Button>
+          <Button onPress={consent.acceptAll}>{copy.acceptAll}</Button>
         )}
         <Button variant="secondary" onPress={consent.rejectAll}>
-          Necessary only
+          {copy.rejectAll}
         </Button>
         {choosing ? null : (
           <Button variant="ghost" onPress={() => setChoosing(true)}>
-            Choose
+            {copy.choose}
           </Button>
         )}
       </div>

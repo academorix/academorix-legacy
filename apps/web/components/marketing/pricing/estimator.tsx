@@ -12,6 +12,9 @@ import type {
   PricingRegion,
 } from "@/lib/marketing/content";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { CtaLink } from "../cta-link";
 import { cardCls } from "../sections/shell";
@@ -103,6 +106,9 @@ export function PricingEstimator({
   extraBranch: PricingAddOn | undefined;
 }) {
   const s = usePricingState(regions[0]?.currency ?? "AED");
+  const { labels } = useSiteCopy().settings;
+  const t = labels.pricing;
+  const branchWord = (n: number) => (n === 1 ? t.branchOne : fill(t.branchMany, { count: n }));
   const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
   const [athletes, setAthletes] = useState(section.athletes.initial);
   const [branches, setBranches] = useState(section.branches.initial);
@@ -116,7 +122,7 @@ export function PricingEstimator({
         <Range config={section.athletes} value={athletes} onChange={setAthletes} />
         <Range config={section.branches} value={branches} onChange={setBranches} />
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-separator pt-6">
-          <span className="text-sm text-muted">Currency</span>
+          <span className="text-sm text-muted">{t.currency}</span>
           <CurrencySwitch currency={s.currency} regions={regions} onChange={s.setCurrency} />
         </div>
       </div>
@@ -128,32 +134,30 @@ export function PricingEstimator({
       >
         <div className="flex items-center justify-between gap-3">
           <h3 className="type-h3" id={`${section._key}-result`}>
-            Your monthly price
+            {t.yourMonthlyPrice}
           </h3>
-          <Badge tone="example">Estimate</Badge>
+          <Badge tone="example">{labels.common.estimate}</Badge>
         </div>
 
         {q && perAthlete ? (
           <>
             <p aria-live="polite" className="flex flex-wrap items-baseline gap-x-2">
-              <span className="sr-only">Estimate: </span>
+              <span className="sr-only">{t.estimateSr} </span>
               <span className="font-display text-[56px] leading-[0.9] font-black tabular-nums">
                 {formatMoney(q.total)}
               </span>
-              <span className="text-sm text-muted">/ month, billed monthly</span>
+              <span className="text-sm text-muted">{t.perMonthBilledMonthly}</span>
             </p>
             <dl className="flex flex-col gap-2 border-t border-separator pt-4 text-sm tabular-nums">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted">Inputs</dt>
-                <dd>
-                  {athletes} athletes · {branches} {branches === 1 ? "branch" : "branches"}
-                </dd>
+                <dt className="text-muted">{t.inputs}</dt>
+                <dd>{fill(t.athletesBranches, { athletes, branches: branchWord(branches) })}</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-muted">
-                  {q.plan.name} plan
+                  {fill(t.planLine, { plan: q.plan.name })}
                   {q.plan.includedBranches !== null
-                    ? ` (${q.plan.includedBranches} ${q.plan.includedBranches === 1 ? "branch" : "branches"} included)`
+                    ? ` ${fill(t.branchesIncluded, { branches: branchWord(q.plan.includedBranches) })}`
                     : ""}
                 </dt>
                 <dd>{formatMoney(q.planPrice)}</dd>
@@ -161,7 +165,7 @@ export function PricingEstimator({
               {q.extraBranches > 0 && q.extraBranchPrice ? (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">
-                    Extra branches: {q.extraBranches} × {formatMoney(q.extraBranchPrice)}
+                    {fill(t.extraBranches, { count: q.extraBranches, price: formatMoney(q.extraBranchPrice) })}
                   </dt>
                   <dd>
                     {formatMoney(
@@ -171,12 +175,12 @@ export function PricingEstimator({
                 </div>
               ) : null}
               <div className="flex justify-between gap-4 border-t border-separator pt-2 font-semibold">
-                <dt>Estimated total</dt>
+                <dt>{t.estimatedTotal}</dt>
                 <dd>{formatMoney(q.total)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted">Per athlete</dt>
-                <dd>≈ {formatMoney(perAthlete)} / month</dd>
+                <dt className="text-muted">{t.perAthlete}</dt>
+                <dd>{fill(t.perAthleteValue, { price: formatMoney(perAthlete) })}</dd>
               </div>
             </dl>
             {section.cta ? (

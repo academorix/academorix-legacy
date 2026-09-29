@@ -63,10 +63,10 @@ function Frame({
   );
 }
 
-function AiEngine({ section }: SectionProps<AiEngineSection>) {
+function AiEngine({ section, site }: SectionProps<AiEngineSection>) {
   return (
     <SectionShell section={section}>
-      <EngineDiagram section={section} />
+      <EngineDiagram labels={site.settings.labels.common} section={section} />
     </SectionShell>
   );
 }
@@ -79,7 +79,7 @@ const MOCKUPS: Record<AssistantKey, ComponentType> = {
   video: VideoMockup,
 };
 
-function AssistantShowcase({ section }: SectionProps<AssistantShowcaseSection>) {
+function AssistantShowcase({ section, site }: SectionProps<AssistantShowcaseSection>) {
   const id = section.anchor ?? section._key;
   const Mockup = MOCKUPS[section.assistant];
   const mockupFirst = section.mockupSide === "start";
@@ -114,7 +114,7 @@ function AssistantShowcase({ section }: SectionProps<AssistantShowcaseSection>) 
           </ul>
           {section.guardrails?.length ? (
             <ul
-              aria-label="Guardrails"
+              aria-label={site.settings.labels.common.guardrails}
               className="flex flex-col gap-2 border-t border-separator pt-4"
             >
               {section.guardrails.map((g) => (
@@ -161,7 +161,7 @@ function AiPrinciples({ section }: SectionProps<AiPrinciplesSection>) {
   );
 }
 
-function AiWaitlist({ section }: SectionProps<AiWaitlistSection>) {
+function AiWaitlist({ section, site }: SectionProps<AiWaitlistSection>) {
   const id = section.anchor ?? section._key;
   return (
     <Frame section={section}>
@@ -169,7 +169,7 @@ function AiWaitlist({ section }: SectionProps<AiWaitlistSection>) {
         <header className="flex flex-col gap-4 lg:sticky lg:top-24">
           <div className="flex flex-wrap items-center gap-3">
             {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            <Badge>Coming soon</Badge>
+            <Badge>{site.settings.labels.common.comingSoon}</Badge>
           </div>
           <Display id={`${id}-heading`}>
             <MarkedTitle mark={section.titleMark} title={section.title} />
@@ -184,7 +184,7 @@ function AiWaitlist({ section }: SectionProps<AiWaitlistSection>) {
             ))}
           </ul>
         </header>
-        <WaitlistForm section={section} />
+        <WaitlistForm copy={site.settings.forms} section={section} />
       </div>
     </Frame>
   );

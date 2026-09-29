@@ -1,7 +1,5 @@
-import { SolutionsIndexPage, solutionsIndexMetadata } from "@/components/marketing/routes/solutions-index";
+import { pageRoute } from "@/components/marketing/page-route";
 
-export const metadata = solutionsIndexMetadata("ar");
-
-export default function Page() {
-  return <SolutionsIndexPage locale="ar" />;
-}
+const route = pageRoute("solutions", "ar");
+export const generateMetadata = route.generateMetadata;
+export default route.Page;

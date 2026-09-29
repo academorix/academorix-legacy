@@ -1,0 +1,439 @@
+/**
+ * Arabic (pages): English text → Arabic draft. Generated from the translation worksheet; edit
+ * freely — the seed (`pnpm --filter @academorix/studio seed`) checks every entry is used and
+ * every English string has one. See `./index.ts` for the voice and the rules.
+ */
+export const STRINGS: Record<string, string> = {
+  "Home":
+    "الرئيسية",
+  "Schedules, squads, attendance, progress, safeguarding and payments for every sport. One app for coaches, families and athletes, and a console for academy owners.":
+    "الجداول والفرق والحضور والتقدّم والحماية والمدفوعات لكل رياضة. تطبيق واحد للمدرّبين والعائلات والرياضيين، ولوحة تحكم لمالكي الأكاديميات.",
+  "The operating system for sports academies":
+    "نظام التشغيل للأكاديميات الرياضية",
+  "Every sport. One academy.":
+    "كل الرياضات. أكاديمية واحدة.",
+  "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.":
+    "الجداول والفرق والحضور والتقدّم والاستلام الآمن والمدفوعات — لملاعب كرة القدم وأحواض السباحة، وصالات الفنون القتالية والملاعب، في كل الفروع.",
+  "Owner":
+    "المالك",
+  "The whole academy on one screen":
+    "الأكاديمية كلها على شاشة واحدة",
+  "Every branch's sessions, athletes and capacity":
+    "حصص كل فرع ورياضيوه وطاقته الاستيعابية",
+  "Collected, due and overdue in one ledger":
+    "المحصَّل والمستحق والمتأخر في دفتر واحد",
+  "Ratio and credential alerts before they bite":
+    "تنبيهات النسب والاعتمادات قبل أن تتحوّل إلى مشكلة",
+  "Today's sessions and who's actually coming":
+    "حصص اليوم ومن سيحضر فعلاً",
+  "The register in a few taps, even offline":
+    "سجل الحضور بلمسات قليلة، حتى دون اتصال",
+  "Assess players on their sport's own card":
+    "قيّم اللاعبين على بطاقة رياضتهم",
+  "All your children's weeks together":
+    "أسابيع كل أطفالك في مكان واحد",
+  "Reply going or not going in one tap":
+    "ردّ بالحضور أو الاعتذار بلمسة واحدة",
+  "Pay invoices and see every receipt":
+    "ادفع الفواتير واطّلع على كل الإيصالات",
+  "Your card, your progress":
+    "بطاقتك، تقدّمك",
+  "A card shaped by your sport":
+    "بطاقة على مقاس رياضتك",
+  "Attendance streaks and gradings":
+    "سلاسل الحضور واختبارات الترقية",
+  "What to work on next, from your coach":
+    "ما تعمل عليه بعد ذلك، من مدرّبك",
+  "Academorix at a glance":
+    "Academorix في لمحة",
+  "sports coded in the registry, plus a universal profile for any other":
+    "رياضات مبرمجة في السجل، إضافة إلى ملف عام لأي رياضة أخرى",
+  "personas: owner, coach, family and athlete":
+    "أدوار: المالك، والمدرّب، والعائلة، والرياضي",
+  "access layers: academy, branch, team, person":
+    "مستويات وصول: الأكاديمية، والفرع، والفريق، والشخص",
+  "languages written first-hand, with right-to-left":
+    "لغتان مكتوبتان أصلاً، مع دعم الكتابة من اليمين إلى اليسار",
+  "A day at the academy":
+    "يوم في الأكاديمية",
+  "From sign-up to receipt, one thread":
+    "من التسجيل حتى الإيصال، خيط واحد",
+  "Follow one child through one day. Every step is recorded once and shown to the right people — nobody re-types anything.":
+    "تابِع طفلاً واحداً خلال يوم واحد. كل خطوة تُسجَّل مرة واحدة وتظهر للأشخاص المعنيين — لا أحد يعيد إدخال شيء.",
+  "Registration":
+    "التسجيل",
+  "Parent · app":
+    "وليّ الأمر · التطبيق",
+  "Mariam registers Lina for U10 Swim. Photo and medical consent are recorded with the registration, not in a separate form.":
+    "تسجّل مريم ابنتها لينا في سباحة تحت 10 سنوات. موافقة الصور والموافقة الطبية تُسجَّلان مع التسجيل نفسه، لا في نموذج منفصل.",
+  "Session reminder":
+    "تذكير بالحصة",
+  "Coach · app":
+    "المدرّب · التطبيق",
+  "Families get one reminder and reply going or not going. The coach sees the count before picking the squad.":
+    "تتلقى العائلات تذكيراً واحداً وتردّ بالحضور أو الاعتذار. ويرى المدرّب العدد قبل اختيار الفريق.",
+  "Attendance":
+    "الحضور",
+  "Coach · offline":
+    "المدرّب · دون اتصال",
+  "The register is taken at the poolside with no signal and syncs later. Late and excused are recorded, not guessed.":
+    "يُسجَّل الحضور بجانب المسبح دون إشارة ويُزامَن لاحقاً. التأخّر والغياب بعذر يُسجَّلان، لا يُخمَّنان.",
+  "Head coach · console":
+    "المدرّب الرئيسي · لوحة التحكم",
+  "The assessment lands on the sport's own card. The head coach reviews it before the family sees the change.":
+    "يصل التقييم إلى بطاقة الرياضة نفسها. ويراجعه المدرّب الرئيسي قبل أن ترى العائلة التغيير.",
+  "Payment":
+    "الدفع",
+  "Payer · app":
+    "الدافع · التطبيق",
+  "The term invoice is paid by card. Both guardians see the receipt; only the payer is charged.":
+    "تُدفع فاتورة الفصل بالبطاقة. يرى وليّا الأمر الإيصال؛ ولا يُحاسَب إلا الدافع.",
+  "Switch sport, watch the card change":
+    "بدّل الرياضة وشاهد البطاقة تتغيّر",
+  "One player card, driven by the sport registry. Football gets a rating card, swimming a lane card with PBs, karate a belt card — the brand stays, the sport changes the pattern, pictogram and words.":
+    "بطاقة لاعب واحدة يقودها سجل الرياضات. كرة القدم لها بطاقة تقييم، والسباحة بطاقة مسار بأفضل الأزمنة، والكاراتيه بطاقة حزام — الهوية ثابتة، والرياضة تغيّر النقش والرمز والمصطلحات.",
+  "Explore every sport":
+    "استكشف كل الرياضات",
+  "Parents know the moment training ends":
+    "يعرف الأهل لحظة انتهاء التمرين",
+  "Academorix tells guardians who collected their child, and when. Safety that runs on its own, without adding a single job for your coaches.":
+    "يُخبر Academorix أولياء الأمور بمن استلم طفلهم ومتى. سلامة تعمل من تلقاء نفسها، دون أن تضيف مهمة واحدة على مدرّبيك.",
+  "Lina":
+    "لينا",
+  "Dad":
+    "بابا",
+  "QR scanned by Coach Dana":
+    "رمز QR مسحته المدرّبة دانة",
+  "Arrived":
+    "وصلت",
+  "Training":
+    "التمرين",
+  "Pickup by code":
+    "الاستلام برمز",
+  "Nobody leaves with a child unless a guardian named them.":
+    "لا يغادر أحد مع طفل ما لم يسمّه وليّ أمره.",
+  "An access log for parents":
+    "سجل وصول لأولياء الأمور",
+  "Families see which staff opened their child's record.":
+    "ترى العائلات أيّ الموظفين فتح ملف طفلها.",
+  "Ratios checked before kick-off":
+    "التحقق من النسب قبل بداية الحصة",
+  "Short-staffed sessions are stopped before they start.":
+    "الحصص الناقصة الطاقم تتوقف قبل أن تبدأ.",
+  "Explore guardian safety":
+    "استكشف سلامة الأطفال",
+  "See the academy":
+    "شاهِد الأكاديمية",
+  "Know which days fill and who owes what":
+    "اعرف أي الأيام تمتلئ ومن عليه مستحقات",
+  "Attendance by day and week, and collections against overdue — the console turns the week's records into two charts an owner reads in seconds.":
+    "الحضور حسب اليوم والأسبوع، والتحصيل مقابل المتأخرات — تحوّل لوحة التحكم سجلات الأسبوع إلى رسمين بيانيين يقرؤهما المالك في ثوانٍ.",
+  "Demo data in the shape of a real academy's records. Your console shows your own.":
+    "بيانات تجريبية بشكل سجلات أكاديمية حقيقية. لوحة تحكمك تعرض بياناتك أنت.",
+  "An assistant for everyone at the academy":
+    "مساعد لكل من في الأكاديمية",
+  "Your records in, explainable suggestions out, and a person makes every call.":
+    "سجلاتك تدخل، واقتراحات قابلة للتفسير تخرج، والقرار دائماً لإنسان.",
+  "Plans and a pre-session heads-up":
+    "خطط وتنبيه قبل الحصة",
+  "Owners":
+    "المالكون",
+  "Answers in plain language":
+    "إجابات بلغة واضحة",
+  "One thing to work on next":
+    "أمر واحد تعمل عليه بعد ذلك",
+  "A weekly digest, EN or AR":
+    "ملخّص أسبوعي، بالعربية أو الإنجليزية",
+  "Explore Academorix AI":
+    "استكشف Academorix AI",
+  "Estimate the difference":
+    "قدّر الفرق",
+  "What would a calmer week be worth?":
+    "كم يساوي أسبوع أهدأ؟",
+  "Move the sliders to your academy. The maths and its assumptions are right there — nothing hidden, nothing promised.":
+    "حرّك المؤشرات لتناسب أكاديميتك. الحساب وافتراضاته أمامك — لا شيء مخفي، ولا وعود.",
+  "AED":
+    "AED",
+  "Illustrative estimate only — not a quote or a guarantee. Your results depend on how your academy runs today.":
+    "تقدير توضيحي فقط — ليس عرض سعر ولا ضماناً. نتائجك تعتمد على طريقة عمل أكاديميتك اليوم.",
+  "Why switch":
+    "لماذا الانتقال",
+  "Academorix vs the usual toolkit":
+    "Academorix مقابل الأدوات المعتادة",
+  "Most academies run on spreadsheets and group chats, or on gym software built for memberships rather than athletes.":
+    "تعمل معظم الأكاديميات على جداول البيانات ومجموعات الدردشة، أو على برامج صالات رياضية صُمّمت للاشتراكات لا للرياضيين.",
+  "Spreadsheets + WhatsApp":
+    "جداول البيانات + واتساب",
+  "Generic gym software":
+    "برامج الصالات العامة",
+  "Sport-specific progress cards":
+    "بطاقات تقدّم خاصة بكل رياضة",
+  "Squads, fixtures and RSVP together":
+    "الفرق والمباريات والرد على الدعوات معاً",
+  "Attendance register that works offline":
+    "سجل حضور يعمل دون اتصال",
+  "Paper":
+    "ورقي",
+  "Safe pickup with one-time codes":
+    "استلام آمن برموز تُستخدم مرة واحدة",
+  "Parents see who viewed their child's data":
+    "يرى الأهل من اطّلع على بيانات طفلهم",
+  "Guardian copied on every coach message":
+    "وليّ الأمر في نسخة من كل رسالة للمدرّب",
+  "One account for several children":
+    "حساب واحد لعدة أطفال",
+  "Card payments with automatic reminders":
+    "دفع بالبطاقة مع تذكيرات تلقائية",
+  "Branches with scoped staff access":
+    "فروع بصلاحيات موظفين محدّدة",
+  "Arabic, right to left":
+    "العربية، من اليمين إلى اليسار",
+  "Based on typical setups. Individual products vary — ask us to compare against yours in a demo.":
+    "استناداً إلى الإعدادات الشائعة. تختلف المنتجات من واحد لآخر — اطلب منا المقارنة مع ما تستخدمه في عرض توضيحي.",
+  "English and العربية":
+    "English والعربية",
+  "Right to left, done properly":
+    "من اليمين إلى اليسار، كما ينبغي",
+  "Arabic isn't a translation layer bolted on. Layout, navigation and numbers mirror correctly, and every string is written first-hand.":
+    "العربية ليست طبقة ترجمة مضافة. التخطيط والتنقّل والأرقام تنعكس بشكل صحيح، وكل نص مكتوب بالعربية أصلاً.",
+  "The whole layout mirrors — tabs, cards, progress bars and arrows":
+    "التخطيط كله ينعكس — التبويبات والبطاقات وأشرطة التقدّم والأسهم",
+  "Each family chooses their language; the academy doesn't have to":
+    "كل عائلة تختار لغتها؛ ولا تُضطر الأكاديمية إلى ذلك",
+  "Times and amounts stay readable in both directions":
+    "الأوقات والمبالغ تبقى مقروءة في الاتجاهين",
+  "One app, three personas":
+    "تطبيق واحد لثلاثة أدوار",
+  "The academy in their pocket":
+    "الأكاديمية في جيوبهم",
+  "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a parent switches in one tap.":
+    "يتشارك المدرّبون والعائلات والرياضيون تطبيقاً واحداً. يفتح على ما يهمّ كلاً منهم، ومن كان مدرّباً ووليّ أمر معاً ينتقل بين الدورين بلمسة واحدة.",
+  "Next session, replies, attendance due.":
+    "الحصة التالية، والردود، والحضور المطلوب.",
+  "Coach's Today screen":
+    "شاشة «اليوم» للمدرّب",
+  "Family":
+    "العائلة",
+  "Every child's week, RSVP and invoices.":
+    "أسبوع كل طفل، والرد على الدعوات، والفواتير.",
+  "Family home screen with two children and an invoice":
+    "الشاشة الرئيسية للعائلة مع طفلين وفاتورة",
+  "Progress card and attendance this term.":
+    "بطاقة التقدّم والحضور هذا الفصل.",
+  "Athlete progress screen with a rating card":
+    "شاشة تقدّم الرياضي مع بطاقة تقييم",
+  "Questions":
+    "أسئلة",
+  "Before you book a demo":
+    "قبل أن تحجز عرضاً توضيحياً",
+  "What is Academorix?":
+    "ما هو Academorix؟",
+  "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform — a mobile app for coaches, families and athletes, and a web console for owners and admins.":
+    "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين والحماية والمدفوعات في منصة واحدة — تطبيق جوال للمدرّبين والعائلات والرياضيين، ولوحة تحكم على الويب للمالكين والإداريين.",
+  "Which sports does it support?":
+    "ما الرياضات التي يدعمها؟",
+  "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.":
+    "كرة القدم والسباحة والتنس وكرة السلة والكاراتيه مبرمجة في سجل الرياضات بمصطلحاتها وبطاقاتها الخاصة. وأي رياضة أخرى تعمل اليوم على الملف العام.",
+  "How is children's data protected?":
+    "كيف تُحمى بيانات الأطفال؟",
+  "Access is scoped to each person's role, medical details are shown only to the right coaches, parents can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
+    "الوصول محدود بدور كل شخص، والتفاصيل الطبية لا تظهر إلا للمدرّبين المعنيين، ويرى الأهل من اطّلع على بيانات طفلهم، وتبقى بيانات الأطفال خارج تحليلات المنتج. ستجد التفاصيل في مركز الثقة.",
+  "Can we move over from spreadsheets?":
+    "هل يمكننا الانتقال من جداول البيانات؟",
+  "Yes. We help you import squads, athletes and guardians, and families are invited to the app by email or phone.":
+    "نعم. نساعدك في استيراد الفرق والرياضيين وأولياء الأمور، وتُدعى العائلات إلى التطبيق بالبريد الإلكتروني أو الهاتف.",
+  "Does it work for several branches?":
+    "هل يعمل مع عدة فروع؟",
+  "Yes. Branches, divisions and teams form one tree; each person sees the part of it their role allows.":
+    "نعم. الفروع والأقسام والفرق تشكّل شجرة واحدة؛ وكل شخص يرى الجزء الذي يسمح به دوره.",
+  "Bring your whole academy with you":
+    "أحضِر أكاديميتك كاملة",
+  "See Academorix with your own sports, branches and squads in a 30-minute demo.":
+    "شاهد Academorix برياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+  "Football, swimming, tennis, basketball and martial arts — each with its own words, assessments and player card. Any other sport runs on the universal profile.":
+    "كرة القدم والسباحة والتنس وكرة السلة والفنون القتالية — لكل منها مصطلحاتها وتقييماتها وبطاقة لاعبها. وأي رياضة أخرى تعمل على الملف العام.",
+  "Speaks your sport":
+    "يتحدّث لغة رياضتك",
+  "A football coach runs a Match on a Pitch; a karate sensei runs a Grading in a Dojo. Each sport brings its own words, its own assessments and its own card — from one registry, with no forks.":
+    "مدرّب كرة القدم يدير مباراة على الملعب، ومدرّب الكاراتيه يدير اختبار ترقية في الدوجو. كل رياضة تأتي بمصطلحاتها وتقييماتها وبطاقتها — من سجل واحد، دون نسخ منفصلة.",
+  "See the cards":
+    "شاهد البطاقات",
+  "Pick a sport":
+    "اختر رياضة",
+  "Sports in Academorix":
+    "الرياضات في Academorix",
+  "Squads, positions, matches and a rating card every player wants to level up.":
+    "فرق ومراكز ومباريات، وبطاقة تقييم يريد كل لاعب أن يرفع مستواها.",
+  "Lanes, sets, personal bests and meets — progress measured in hundredths.":
+    "مسارات ومجموعات تدريب وأفضل أرقام شخصية وبطولات — تقدّم يُقاس بأجزاء المئة من الثانية.",
+  "Courts, groups, a club ladder and a stroke-by-stroke rating.":
+    "ملاعب ومجموعات وترتيب للنادي وتقييم ضربة بضربة.",
+  "Rosters, games, a stat line per player and skill ratings.":
+    "قوائم لاعبين ومباريات وسطر إحصاءات لكل لاعب وتقييمات للمهارات.",
+  "Classes, belts and stripes, gradings and technique ratings — karate first.":
+    "فصول وأحزمة وأشرطة واختبارات ترقية وتقييمات للتقنيات — الكاراتيه أولاً.",
+  "Levels and apparatus skills — runs on the universal profile today.":
+    "مستويات ومهارات الأجهزة — تعمل اليوم على الملف العام.",
+  "Events, PBs and season bests — runs on the universal profile today.":
+    "مسابقات وأرقام شخصية وأفضل أرقام الموسم — تعمل اليوم على الملف العام.",
+  "Card gallery":
+    "معرض البطاقات",
+  "Seven layouts, one component":
+    "سبعة تصاميم، مكوّن واحد",
+  "Swipe through every card layout. Registry sports are live today; planned cards are previews. All athletes are illustrative, first names only.":
+    "تصفّح كل تصاميم البطاقات. بطاقات رياضات السجل متاحة اليوم؛ والبطاقات المخطَّطة معاينات. كل الرياضيين توضيحيون، بالاسم الأول فقط.",
+  "How it works":
+    "كيف يعمل",
+  "One registry, no forks":
+    "سجل واحد، دون نسخ منفصلة",
+  "Behaviour lives in code, words can be relabelled":
+    "السلوك في الكود، والمصطلحات قابلة لإعادة التسمية",
+  "Each sport's terminology, capabilities, scoring and attributes are versioned code, identical for every academy. An academy switches sports on and may rename a term — Squad to Team, say — but never changes how the sport behaves.":
+    "مصطلحات كل رياضة وقدراتها وطريقة تسجيلها وسماتها كود ذو إصدارات، متطابق لكل أكاديمية. تفعّل الأكاديمية الرياضات وقد تعيد تسمية مصطلح — «Squad» إلى «Team» مثلاً — لكنها لا تغيّر أبداً طريقة عمل الرياضة.",
+  "Not coded yet? The universal profile runs sessions, attendance and progress from day one":
+    "رياضتك غير مبرمجة بعد؟ الملف العام يدير الحصص والحضور والتقدّم من اليوم الأول",
+  "Attribute sets are versioned, so last season's records keep the version they were recorded under":
+    "مجموعات السمات ذات إصدارات، فتحتفظ سجلات الموسم الماضي بالإصدار الذي سُجّلت به",
+  "A sport with active enrolments can't be switched off by accident":
+    "لا يمكن إيقاف رياضة فيها تسجيلات نشطة عن طريق الخطأ",
+  "Running more than one sport?":
+    "تدير أكثر من رياضة؟",
+  "Multi-sport academies run every programme in one place — one family account, one invoice, every card.":
+    "الأكاديميات متعددة الرياضات تدير كل برامجها في مكان واحد — حساب عائلي واحد، وفاتورة واحدة، وكل البطاقات.",
+  "Guides, templates, help and the changelog for academies running on Academorix.":
+    "أدلة وقوالب ومساعدة وسجل تغييرات للأكاديميات التي تعمل على Academorix.",
+  "Learn, plan, get help":
+    "تعلّم، خطّط، واحصل على المساعدة",
+  "Playbooks and templates for running an academy, help for every persona, and a public record of what shipped.":
+    "كتيّبات عمل وقوالب لإدارة الأكاديمية، ومساعدة لكل دور، وسجل علني لما أطلقناه.",
+  "Notes on running a sports academy: scheduling, retention, safeguarding and money.":
+    "ملاحظات حول إدارة أكاديمية رياضية: الجدولة، والاحتفاظ بالأعضاء، والحماية، والمال.",
+  "Step-by-step playbooks for owners and coaches.":
+    "كتيّبات عمل خطوة بخطوة للمالكين والمدرّبين.",
+  "Session plans, waivers and consent forms you can adapt.":
+    "خطط حصص ونماذج إعفاء ونماذج موافقة يمكنك تكييفها.",
+  "How academies run on Academorix — published with their permission.":
+    "كيف تعمل الأكاديميات على Academorix — تُنشر بإذنها.",
+  "Live walkthroughs and Q&A with the team.":
+    "جولات مباشرة وأسئلة وأجوبة مع الفريق.",
+  "Answers for owners, coaches, families and athletes.":
+    "إجابات للمالكين والمدرّبين والعائلات والرياضيين.",
+  "What shipped, and when.":
+    "ما أطلقناه، ومتى.",
+  "Uptime and incidents for the app and the console.":
+    "مدة التشغيل والأعطال للتطبيق ولوحة التحكم.",
+  "Terms, privacy, data processing and cookies.":
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط.",
+  "Terms, privacy, data processing and cookies. Final texts are published after legal review; until then each page says so.":
+    "الشروط والخصوصية ومعالجة البيانات وملفات تعريف الارتباط. تُنشر النصوص النهائية بعد المراجعة القانونية؛ وحتى ذلك الحين تذكر كل صفحة ذلك.",
+  "Terms of service":
+    "شروط الخدمة",
+  "The agreement between Academorix and the academies that use it.":
+    "الاتفاقية بين Academorix والأكاديميات التي تستخدمه.",
+  "Draft":
+    "مسوّدة",
+  "Privacy policy":
+    "سياسة الخصوصية",
+  "How personal data — including children's data — is collected, used and protected.":
+    "كيف تُجمع البيانات الشخصية — بما فيها بيانات الأطفال — وتُستخدم وتُحمى.",
+  "Data processing agreement":
+    "اتفاقية معالجة البيانات",
+  "The data processing terms between Academorix (processor) and your academy (controller).":
+    "شروط معالجة البيانات بين Academorix (المعالِج) وأكاديميتك (المتحكّم).",
+  "Cookie policy":
+    "سياسة ملفات تعريف الارتباط",
+  "Which cookies this site and the console use, and why.":
+    "ملفات تعريف الارتباط التي يستخدمها هذا الموقع ولوحة التحكم، ولماذا.",
+  "Security practices, data residency, sub-processors and the certification roadmap.":
+    "الممارسات الأمنية، وإقامة البيانات، والمعالِجون الفرعيون، وخارطة طريق الشهادات.",
+  "About Academorix":
+    "عن Academorix",
+  "Why we're building the operating system for sports academies.":
+    "لماذا نبني نظام التشغيل للأكاديميات الرياضية.",
+  "Built for the people who run the session":
+    "صُمّم لمن يديرون الحصة",
+  "Academorix exists so coaches coach, families know what's happening, athletes see their progress, and owners run a calm, safe, solvent academy.":
+    "وُجد Academorix ليتفرّغ المدرّبون للتدريب، وتعرف العائلات ما يجري، ويرى الرياضيون تقدّمهم، ويدير المالكون أكاديمية هادئة وآمنة وسليمة مالياً.",
+  "Why sports academies":
+    "لماذا الأكاديميات الرياضية",
+  "Academies run on a patchwork of spreadsheets, group chats and payment links. It works until it doesn't — a missed pickup, a lost medical note, a term of unpaid invoices. We think the people responsible for children's sport deserve software made for exactly that.":
+    "تعمل الأكاديميات على خليط من جداول البيانات ومجموعات الدردشة وروابط الدفع. ينجح ذلك إلى أن يفشل — استلام فائت، أو ملاحظة طبية ضائعة، أو فصل كامل من الفواتير غير المدفوعة. نؤمن بأن المسؤولين عن رياضة الأطفال يستحقون برنامجاً صُنع لهذا تحديداً.",
+  "What we believe":
+    "ما نؤمن به",
+  "Three commitments shape every screen.":
+    "ثلاثة التزامات تشكّل كل شاشة.",
+  "Every sport, no forks: the platform speaks each sport's language without special-case code":
+    "كل الرياضات، دون نسخ منفصلة: المنصة تتحدّث لغة كل رياضة دون كود استثنائي",
+  "Safety is enforced by the product, not written in a policy nobody reads":
+    "السلامة يفرضها المنتج، لا سياسة مكتوبة لا يقرؤها أحد",
+  "Families never pay to use the app":
+    "العائلات لا تدفع أبداً مقابل استخدام التطبيق",
+  "Where we are":
+    "أين نحن اليوم",
+  "We're building with our first academies in the Gulf, in English and Arabic from day one. If you'd like to be one of them, book a demo.":
+    "نبني مع أولى أكاديمياتنا في الخليج، بالعربية والإنجليزية من اليوم الأول. إن أردت أن تكون منها، احجز عرضاً توضيحياً.",
+  "Help shape Academorix":
+    "ساهم في تشكيل Academorix",
+  "Our first academies shape what we build next.":
+    "أكاديمياتنا الأولى تحدّد ما نبنيه بعد ذلك.",
+  "Work on software that keeps children's sport safe and well run.":
+    "اعمل على برنامج يحافظ على رياضة الأطفال آمنة وحسنة الإدارة.",
+  "We'll list open roles here. We care about craft, accessibility and getting the details right for families.":
+    "سننشر الوظائف المتاحة هنا. نهتم بالإتقان وسهولة الوصول وإتقان التفاصيل من أجل العائلات.",
+  "No open roles listed yet":
+    "لا توجد وظائف متاحة بعد",
+  "Roles will be published here with a clear description, location and salary range.":
+    "ستُنشر الوظائف هنا مع وصف واضح والموقع ونطاق الراتب.",
+  "Talk to sales, get help, or find out how safeguarding concerns are handled.":
+    "تحدّث إلى المبيعات، أو احصل على المساعدة، أو اعرف كيف تُعالَج مخاوف الحماية.",
+  "Talk to us":
+    "تحدّث إلينا",
+  "Choose the route that fits — we'll get you to the right person.":
+    "اختر الطريق المناسب — وسنوصلك إلى الشخص المناسب.",
+  "Sales and demos":
+    "المبيعات والعروض التوضيحية",
+  "Schools, multi-branch academies and enterprise pricing.":
+    "المدارس والأكاديميات متعددة الفروع وأسعار المؤسسات.",
+  "Help for families":
+    "مساعدة للعائلات",
+  "Your academy is your first stop — the help center covers the app.":
+    "أكاديميتك هي محطتك الأولى — ومركز المساعدة يغطي التطبيق.",
+  "Data and privacy":
+    "البيانات والخصوصية",
+  "DPA requests, sub-processors and data questions.":
+    "طلبات اتفاقية معالجة البيانات والمعالِجون الفرعيون وأسئلة البيانات.",
+  "How concerns reach the academy's designated safeguarding lead.":
+    "كيف تصل المخاوف إلى مسؤول الحماية المعيّن في الأكاديمية.",
+  "Solutions by role and organisation":
+    "الحلول حسب الدور والمؤسسة",
+  "Academorix for academy owners, coaches, parents and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
+    "Academorix لمالكي الأكاديميات والمدرّبين وأولياء الأمور والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة والمراكز متعددة الرياضات والصالات.",
+  "Built for everyone on the team":
+    "صُمّم لكل من في الفريق",
+  "Start with who you are, or with the kind of organisation you run. Each page shows the jobs Academorix takes off your plate, with the screens you'll use.":
+    "ابدأ بمن أنت، أو بنوع المؤسسة التي تديرها. كل صفحة تعرض المهام التي يرفعها Academorix عن كاهلك، مع الشاشات التي ستستخدمها.",
+  "Browse by organisation":
+    "تصفّح حسب المؤسسة",
+  "Find your role":
+    "اعثر على دورك",
+  "Owners run the console; coaches, families and athletes use the app.":
+    "المالكون يديرون لوحة التحكم؛ والمدرّبون والعائلات والرياضيون يستخدمون التطبيق.",
+  "Find your organisation":
+    "اعثر على مؤسستك",
+  "Schools, swim schools and clubs work differently. These pages cover terms, billing, procurement and integrations for each.":
+    "المدارس ومدارس السباحة والأندية تعمل بطرق مختلفة. تغطي هذه الصفحات الشروط والفوترة والمشتريات والتكاملات لكل منها.",
+};
+
+/** English title → Arabic `titleMark` (a substring of the Arabic title). */
+export const MARKS: Record<string, string> = {
+  "Every sport. One academy.": "واحدة",
+  "From sign-up to receipt, one thread": "خيط واحد",
+  "Parents know the moment training ends": "لحظة",
+  "An assistant for everyone at the academy": "لكل من",
+  "Speaks your sport": "رياضتك",
+  "Learn, plan, get help": "احصل على المساعدة",
+  "Built for the people who run the session": "الحصة",
+  "Build for the touchline": "خط الملعب",
+  "Talk to us": "إلينا",
+  "Built for everyone on the team": "لكل من",
+};

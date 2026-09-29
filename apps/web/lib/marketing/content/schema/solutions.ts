@@ -119,7 +119,19 @@ export interface SolutionIntegrationsSection extends SectionBase {
   note?: string;
 }
 
+/** `/solutions` index: a grid of every solution document of one kind (roles or organisations). */
+export interface SolutionIndexSection extends SectionBase {
+  _type: "solutionIndex";
+  title: string;
+  kind: "role" | "organisation";
+  /** Large cards (the roles grid); the organisations grid uses the compact size. */
+  large?: boolean;
+  /** Visible "more" label on each card (the whole card is the link). */
+  exploreLabel: string;
+}
+
 export type SolutionSection =
+  | SolutionIndexSection
   | SolutionHeroSection
   | PainOutcomeSection
   | JobsSection

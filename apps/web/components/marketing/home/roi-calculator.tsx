@@ -6,6 +6,9 @@ import { useState } from "react";
 
 import type { RoiCalculatorSection } from "@/lib/marketing/content";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 
 const WEEKS_PER_MONTH = 52 / 12;
@@ -67,13 +70,15 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
   const recoveredMinor = Math.round((overdueMinor * a.overdueRecoveredPct) / 100);
   const totalMinor = adminSavedMinor + recoveredMinor;
   const m = (minor: number) => formatMoney(money(minor, a.currency));
+  const { labels } = useSiteCopy().settings;
+  const t = labels.roi;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
       <div className="flex flex-col gap-6 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow)">
-        <p className="type-label text-muted">Your academy</p>
+        <p className="type-label text-muted">{t.yourAcademy}</p>
         <Range
-          label="Active athletes"
+          label={t.activeAthletes}
           max={1500}
           min={20}
           step={10}
@@ -82,7 +87,7 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
         />
         <Range
           format={{ style: "currency", currency: a.currency, maximumFractionDigits: 0 }}
-          label="Average monthly fee per athlete"
+          label={t.averageFee}
           max={1500}
           min={100}
           step={10}
@@ -90,7 +95,7 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
           onChange={setFee}
         />
         <Range
-          label="Admin hours per week"
+          label={t.adminHours}
           max={60}
           min={1}
           step={1}
@@ -99,7 +104,7 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
         />
         <Range
           format={{ style: "percent", maximumFractionDigits: 0 }}
-          label="Share of fees paid late"
+          label={t.latePayments}
           max={0.4}
           min={0}
           step={0.01}
@@ -113,34 +118,36 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
         aria-live="polite"
       >
         <div className="flex items-center justify-between gap-3">
-          <p className="type-label text-mark">Estimated each month</p>
-          <Badge tone="example">Estimate</Badge>
+          <p className="type-label text-mark">{t.estimatedMonthly}</p>
+          <Badge tone="example">{labels.common.estimate}</Badge>
         </div>
         <div>
           <p className="font-display text-[clamp(3rem,9vw,4.5rem)] leading-[0.85] font-black italic tabular-nums">
             {m(totalMinor)}
           </p>
-          <p className="mt-2 text-sm text-muted">in admin time and late fees, estimated</p>
+          <p className="mt-2 text-sm text-muted">{t.estimateSubtitle}</p>
         </div>
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-[6px] bg-surface p-4">
-            <dt className="text-sm text-muted">Admin hours back</dt>
-            <dd className="type-data text-2xl font-semibold">{hoursSaved} h</dd>
+            <dt className="text-sm text-muted">{t.adminHoursBack}</dt>
+            <dd className="type-data text-2xl font-semibold">{fill(t.hoursValue, { hours: hoursSaved })}</dd>
             <dd className="text-xs text-muted">≈ {m(adminSavedMinor)}</dd>
           </div>
           <div className="rounded-[6px] bg-surface p-4">
-            <dt className="text-sm text-muted">Late fees recovered</dt>
+            <dt className="text-sm text-muted">{t.lateRecovered}</dt>
             <dd className="type-data text-2xl font-semibold">{m(recoveredMinor)}</dd>
-            <dd className="text-xs text-muted">of {m(overdueMinor)} late now</dd>
+            <dd className="text-xs text-muted">{fill(t.lateNow, { amount: m(overdueMinor) })}</dd>
           </div>
         </dl>
         <div className="flex flex-col gap-1 border-t border-separator pt-4 text-xs text-muted">
-          <p className="font-semibold text-foreground">Assumptions</p>
+          <p className="font-semibold text-foreground">{t.assumptions}</p>
           <p>
-            {a.adminSavedPct}% of admin time saved by self-serve RSVP, offline registers and
-            automatic reminders; admin time costed at {m(a.hourlyCost * 100)} per hour;{" "}
-            {a.overdueRecoveredPct}% of late fees recovered by automatic reminders and card-on-file.{" "}
-            {WEEKS_PER_MONTH.toFixed(2)} weeks per month.
+            {fill(t.assumptionsBody, {
+              adminPct: a.adminSavedPct,
+              hourly: m(a.hourlyCost * 100),
+              recoveredPct: a.overdueRecoveredPct,
+              weeks: WEEKS_PER_MONTH.toFixed(2),
+            })}
           </p>
           <p>{section.note}</p>
         </div>

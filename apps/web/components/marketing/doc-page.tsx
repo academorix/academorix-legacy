@@ -1,8 +1,28 @@
-import type { AnyDoc } from "@/lib/marketing/content";
+import { getAll, getSiteSettings, type AnyDoc } from "@/lib/marketing/content";
+import type { Locale } from "@/lib/i18n/locale";
 
+import { getPlanSummaries } from "./pricing-data";
 import { SectionRenderer } from "./sections/section-renderer";
+import type { SiteContext } from "./sections/types";
+
+/** Loads what sections share (site copy, plan summaries, sport names) for one page, on the server. */
+export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteContext> {
+  const needsPlans = doc.sections.some((s) => s._type === "pricingTeaser");
+  const [settings, plans, sports] = await Promise.all([
+    getSiteSettings(locale),
+    needsPlans ? getPlanSummaries(locale) : Promise.resolve([]),
+    getAll("sport", locale),
+  ]);
+  return {
+    locale,
+    settings,
+    plans,
+    sportNames: Object.fromEntries(sports.map((s) => [s.slug, s.title])),
+  };
+}
 
 /** Renders a content document through the page builder. */
-export function DocPage({ doc }: { doc: AnyDoc }) {
-  return <SectionRenderer doc={doc} sections={doc.sections} />;
+export async function DocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
+  const site = await siteContext(doc, locale);
+  return <SectionRenderer doc={doc} sections={doc.sections} site={site} />;
 }

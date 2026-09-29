@@ -6,9 +6,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
-import { ui } from "@/lib/i18n/ui";
 import type { NavigationDoc } from "@/lib/marketing/content";
 
+import { useSiteCopy } from "../site/site-copy";
 import { CtaLink } from "./cta-link";
 import { LanguageSwitch } from "./language-switch";
 import { MobileMenu } from "./mobile-menu";
@@ -69,10 +69,11 @@ export function MarketingHeader({ nav, locale }: { nav: NavigationDoc; locale: L
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const volt = useHeaderVolt(pathname, menuOpen);
+  const { chrome } = useSiteCopy().settings;
   return (
     <header className="sticky top-0 z-40 border-b border-separator bg-background/90 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="relative mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
-        <Link aria-label={ui(locale).home} className={cn("shrink-0", linkFocus)} href={localePath("/", locale)}>
+        <Link aria-label={chrome.homeLabel} className={cn("shrink-0", linkFocus)} href={localePath("/", locale)}>
           <span className="block lg:max-xl:hidden">
             <Wordmark className="h-6 w-auto sm:h-7" title="Academorix" />
           </span>

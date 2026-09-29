@@ -5,6 +5,7 @@ import { cn } from "@heroui/styles";
 
 import type { PricingAddOnsSection, PricingRegion } from "@/lib/marketing/content";
 
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 import { Pictogram } from "../pictogram";
 import { cardCls } from "../sections/shell";
@@ -19,6 +20,7 @@ export function PricingAddOns({
   regions: readonly PricingRegion[];
 }) {
   const s = usePricingState(regions[0]?.currency ?? "AED");
+  const t = useSiteCopy().settings.labels.pricing;
   const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
   return (
     <>
@@ -42,7 +44,7 @@ export function PricingAddOns({
                   <span className="text-muted">{a.unit}</span>
                 </>
               ) : (
-                <span className="text-muted">Not priced yet</span>
+                <span className="text-muted">{t.notPricedYet}</span>
               )}
             </p>
           </li>

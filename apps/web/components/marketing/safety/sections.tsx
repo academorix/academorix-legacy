@@ -39,6 +39,8 @@ import { MarkedTitle, SectionShell, cardCls, textLinkCls } from "../sections/she
 import type { SectionProps, SectionRenderers } from "../sections/types";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
+import { fill, fillNodes } from "@/lib/marketing/copy";
+
 import { DpaForm } from "./dpa-form";
 import {
   AccessLogMockup,
@@ -57,7 +59,8 @@ import { TrackerDemo } from "./tracker";
 
 /* ------------------------------------------------------------------- hero */
 
-function SafetyTracker({ section }: SectionProps<SafetyTrackerSection>) {
+function SafetyTracker({ section, site }: SectionProps<SafetyTrackerSection>) {
+  const t = site.settings.labels.safety;
   const id = section.anchor ?? section._key;
   return (
     <section
@@ -101,9 +104,11 @@ function SafetyTracker({ section }: SectionProps<SafetyTrackerSection>) {
         <div className="flex flex-col items-center gap-2">
           <TrackerDemo
             childName={section.childName}
-            label={`Illustration: a live session tracker in the family app for ${section.childName}, moving through ${section.steps
-              .map((s) => `${s.label} at ${s.time}`)
-              .join(", ")}, then a notification: "${section.toast.body}".`}
+            label={fill(t.trackerIllustration, {
+              child: section.childName,
+              steps: section.steps.map((s) => fill(t.stepAt, { label: s.label, time: s.time })).join(", "),
+              toast: section.toast.body,
+            })}
             sessionLabel={section.sessionLabel}
             steps={section.steps}
             toast={section.toast}
@@ -307,7 +312,8 @@ function DataProtection({ section }: SectionProps<DataProtectionSection>) {
 
 /* ------------------------------------------------------------ home teaser */
 
-function SafetyHighlight({ section }: SectionProps<SafetyHighlightSection>) {
+function SafetyHighlight({ section, site }: SectionProps<SafetyHighlightSection>) {
+  const t = site.settings.labels.safety;
   const p = section.pickup;
   const id = section.anchor ?? section._key;
   return (
@@ -338,7 +344,13 @@ function SafetyHighlight({ section }: SectionProps<SafetyHighlightSection>) {
         </div>
         <div className="flex flex-col gap-4">
           <MockFrame
-            label={`Illustration: ${p.childName}'s training moves through ${section.stages.join(", ")}; a card confirms ${p.childName} was collected by ${p.by} at ${p.time}, ${p.method}.`}
+            label={fill(t.pickupIllustration, {
+              child: p.childName,
+              stages: section.stages.join(", "),
+              by: p.by,
+              time: p.time,
+              method: p.method,
+            })}
             plain
           >
             <div className={cn(cardCls, "overflow-hidden")}>
@@ -347,7 +359,7 @@ function SafetyHighlight({ section }: SectionProps<SafetyHighlightSection>) {
                   <span className="absolute inset-0 animate-ping rounded-full bg-volt/70 motion-reduce:hidden" />
                   <span className="relative size-2 rounded-full bg-volt" />
                 </span>
-                <span className="type-label">Live pickup</span>
+                <span className="type-label">{t.livePickup}</span>
                 <span className="ms-auto text-xs text-chalk/70 tabular-nums">{p.time}</span>
               </div>
               <div className="flex flex-col gap-5 p-4 sm:p-5">
@@ -370,10 +382,13 @@ function SafetyHighlight({ section }: SectionProps<SafetyHighlightSection>) {
                   <PersonTile name={p.by} pictogram="guardian" size="lg" />
                   <div className="min-w-0">
                     <p className="font-display text-[28px] leading-none font-black italic">
-                      {p.childName} is collected
+                      {fill(t.collected, { child: p.childName })}
                     </p>
                     <p className="mt-1 text-sm">
-                      By <strong>{p.by}</strong> at <span className="tabular-nums">{p.time}</span>
+                      {fillNodes(t.pickedUpBy, {
+                        by: <strong>{p.by}</strong>,
+                        time: <span className="tabular-nums">{p.time}</span>,
+                      })}
                     </p>
                     <p className="text-xs text-muted">{p.method}</p>
                   </div>
@@ -423,7 +438,8 @@ function TrustPractices({ section }: SectionProps<TrustPracticesSection>) {
   );
 }
 
-function DataResidency({ section }: SectionProps<DataResidencySection>) {
+function DataResidency({ section, site }: SectionProps<DataResidencySection>) {
+  const t = site.settings.labels.safety;
   return (
     <Split
       aside={
@@ -434,13 +450,13 @@ function DataResidency({ section }: SectionProps<DataResidencySection>) {
       }
       mockup={
         <MockFrame
-          label={`Diagram: inside the customer's region sit ${section.stores.join(", ")}. Only opaque ids go to product analytics; children's names, photos and medical notes never leave the region.`}
+          label={fill(t.residencyDiagram, { stores: section.stores.join(", ") })}
           plain
         >
           <div className="flex flex-col gap-3">
             <div className="relative rounded-[6px] border-2 border-dashed border-mark/60 p-4 pt-7">
               <span className="type-label absolute -top-3 start-3 rounded-full bg-accent-soft px-2 py-0.5 text-accent-soft-foreground">
-                Customer&apos;s region
+                {t.customersRegion}
               </span>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {section.stores.map((s) => (
@@ -455,13 +471,13 @@ function DataResidency({ section }: SectionProps<DataResidencySection>) {
             </div>
             <div className="flex items-center justify-center gap-2 text-xs text-muted">
               <span className="h-6 w-px bg-foreground/30" />
-              <span className="rounded-full bg-default px-2 py-0.5 font-mono">opaque ids only</span>
+              <span className="rounded-full bg-default px-2 py-0.5 font-mono">{t.opaqueIds}</span>
               <span className="h-6 w-px bg-foreground/30" />
             </div>
             <div className={cn(cardCls, "flex flex-wrap items-center justify-between gap-2 p-3")}>
-              <span className="text-sm font-semibold">Product analytics</span>
+              <span className="text-sm font-semibold">{t.productAnalytics}</span>
               <span className="inline-flex items-center gap-1 text-xs text-muted">
-                <EyeSlash className="size-3.5" /> No names, photos or medical notes
+                <EyeSlash className="size-3.5" /> {t.noPersonalData}
               </span>
             </div>
           </div>
@@ -472,14 +488,14 @@ function DataResidency({ section }: SectionProps<DataResidencySection>) {
   );
 }
 
-function SubProcessors({ section }: SectionProps<SubProcessorsSection>) {
+function SubProcessors({ section, site }: SectionProps<SubProcessorsSection>) {
   return (
     <SectionShell section={section}>
       <div className={cn(cardCls, "overflow-x-auto")}>
         <table className="w-full min-w-[560px] text-start text-sm">
           <caption className="p-4 text-start">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold">Sub-processor categories</span>
+              <span className="font-semibold">{site.settings.labels.safety.subProcessors}</span>
               <Badge>{section.status}</Badge>
             </span>
           </caption>
@@ -558,7 +574,7 @@ function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
   );
 }
 
-function DpaRequest({ section }: SectionProps<DpaRequestSection>) {
+function DpaRequest({ section, site }: SectionProps<DpaRequestSection>) {
   return (
     <SectionShell section={section}>
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr]">
@@ -581,13 +597,13 @@ function DpaRequest({ section }: SectionProps<DpaRequestSection>) {
             ))}
           </ul>
         </div>
-        <DpaForm />
+        <DpaForm copy={site.settings.forms} />
       </div>
     </SectionShell>
   );
 }
 
-function Disclosure({ section }: SectionProps<DisclosureSection>) {
+function Disclosure({ section, site }: SectionProps<DisclosureSection>) {
   return (
     <SectionShell section={section}>
       <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
@@ -595,9 +611,9 @@ function Disclosure({ section }: SectionProps<DisclosureSection>) {
           <span className="flex size-12 items-center justify-center rounded-(--radius) bg-accent-soft text-accent-soft-foreground">
             <Pictogram name="message" size={24} />
           </span>
-          <p className="type-label text-muted">Security contact</p>
+          <p className="type-label text-muted">{site.settings.labels.safety.securityContact}</p>
           <p className="font-semibold">{section.contact}</p>
-          <Badge className="self-start">To be published</Badge>
+          <Badge className="self-start">{site.settings.labels.common.toBePublished}</Badge>
         </div>
         <div className="flex flex-col gap-6">
           <ol className="flex flex-col gap-4">

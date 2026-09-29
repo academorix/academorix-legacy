@@ -35,12 +35,12 @@ import { JsonLd } from "../json-ld";
 import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
 import { PhoneCarousel } from "../phone-carousel";
 import { Pictogram } from "../pictogram";
-import { PLANS } from "../pricing-data";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import { StoreBadges } from "../store-badges";
 import { MarkedTitle, SectionShell, TONE, cardCls, textLinkCls } from "./shell";
 import type { SectionProps, SectionRenderers } from "./types";
+import { fill } from "@/lib/marketing/copy";
 
 const COLS: Record<2 | 3 | 4, string> = {
   2: "md:grid-cols-2",
@@ -48,7 +48,7 @@ const COLS: Record<2 | 3 | 4, string> = {
   4: "sm:grid-cols-2 xl:grid-cols-4",
 };
 
-function Hero({ section }: SectionProps<HeroSection>) {
+function Hero({ section, site }: SectionProps<HeroSection>) {
   const id = section.anchor ?? section._key;
   const visual = section.visual ?? (section.pictogram ? "pictogram" : "none");
   return (
@@ -121,7 +121,7 @@ function Hero({ section }: SectionProps<HeroSection>) {
           <div className="relative flex justify-center lg:justify-end">
             <Phone
               className="light rotate-[-3deg] max-[400px]:w-[240px]"
-              label="The Academorix app, illustrative screen"
+              label={site.settings.labels.common.appScreen}
             >
               {visual === "phoneCoach" ? (
                 <CoachScreen />
@@ -138,10 +138,10 @@ function Hero({ section }: SectionProps<HeroSection>) {
   );
 }
 
-function Facts({ section }: SectionProps<FactsSection>) {
+function Facts({ section, site }: SectionProps<FactsSection>) {
   return (
     <section
-      aria-label={section.title ?? "At a glance"}
+      aria-label={section.title ?? site.settings.labels.common.atAGlance}
       className="border-b border-separator px-4 py-10 sm:px-6 lg:px-10"
       id={section.anchor}
     >
@@ -380,11 +380,11 @@ function LinkGrid({ section }: SectionProps<LinkGridSection>) {
   );
 }
 
-function ComingSoon({ section }: SectionProps<ComingSoonSection>) {
+function ComingSoon({ section, site }: SectionProps<ComingSoonSection>) {
   return (
     <SectionShell section={{ ...section, title: undefined }}>
       <div className={cn(cardCls, "flex max-w-3xl flex-col gap-4 p-8")}>
-        <Badge className="self-start">Coming soon</Badge>
+        <Badge className="self-start">{site.settings.labels.common.comingSoon}</Badge>
         <h2 className="type-h1">{section.title}</h2>
         <p className="type-body-lg text-muted">{section.body}</p>
         {section.links?.length ? (
@@ -442,7 +442,7 @@ function Table({ section }: SectionProps<TableSection>) {
   );
 }
 
-function Stats({ section }: SectionProps<StatsSection>) {
+function Stats({ section, site }: SectionProps<StatsSection>) {
   return (
     <SectionShell section={section}>
       <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -456,7 +456,7 @@ function Stats({ section }: SectionProps<StatsSection>) {
         ))}
       </dl>
       <p className="type-caption mt-3 flex items-center gap-2 text-muted">
-        <Badge tone="example">Example</Badge>
+        <Badge tone="example">{site.settings.labels.common.example}</Badge>
         {section.note}
       </p>
     </SectionShell>
@@ -464,23 +464,23 @@ function Stats({ section }: SectionProps<StatsSection>) {
 }
 
 const VERDICT = {
-  yes: { Icon: CircleCheck, word: "Yes", cls: "text-success" },
-  partial: { Icon: CircleMinus, word: "Partly", cls: "text-warning" },
-  no: { Icon: CircleXmark, word: "No", cls: "text-muted" },
+  yes: { Icon: CircleCheck, word: "yes", cls: "text-success" },
+  partial: { Icon: CircleMinus, word: "partly", cls: "text-warning" },
+  no: { Icon: CircleXmark, word: "no", cls: "text-muted" },
 } as const;
 
-function Verdict({ cell }: { cell: ComparisonCell }) {
+function Verdict({ cell, words }: { cell: ComparisonCell; words: Record<"yes" | "partly" | "no", string> }) {
   if (typeof cell === "object") return <span className="text-sm">{cell.text}</span>;
   const v = VERDICT[cell];
   return (
     <span className={cn("inline-flex items-center gap-1.5 text-sm font-semibold", v.cls)}>
       <v.Icon aria-hidden className="size-4" />
-      <span className={cell === "no" ? "text-muted" : "text-foreground"}>{v.word}</span>
+      <span className={cell === "no" ? "text-muted" : "text-foreground"}>{words[v.word]}</span>
     </span>
   );
 }
 
-function Comparison({ section }: SectionProps<ComparisonSection>) {
+function Comparison({ section, site }: SectionProps<ComparisonSection>) {
   return (
     <SectionShell section={section}>
       <div className={cn(cardCls, "overflow-x-auto")}>
@@ -489,7 +489,7 @@ function Comparison({ section }: SectionProps<ComparisonSection>) {
           <thead>
             <tr>
               <th className="px-5 py-4 text-start" scope="col">
-                <span className="sr-only">Capability</span>
+                <span className="sr-only">{site.settings.labels.common.capability}</span>
               </th>
               {section.columns.map((c) => (
                 <th
@@ -525,7 +525,7 @@ function Comparison({ section }: SectionProps<ComparisonSection>) {
                       section.columns[i]?.highlight && "bg-accent-soft/60",
                     )}
                   >
-                    <Verdict cell={v} />
+                    <Verdict cell={v} words={site.settings.labels.common} />
                   </td>
                 ))}
               </tr>
@@ -563,11 +563,13 @@ function Testimonials({ section }: SectionProps<TestimonialsSection>) {
   );
 }
 
-function PricingTeaser({ section }: SectionProps<PricingTeaserSection>) {
+/** Plan summaries from the pricing document (`site.plans`, loaded through the loader). */
+function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
+  const t = site.settings.labels.pricing;
   return (
     <SectionShell section={section}>
       <ul className="grid gap-4 md:grid-cols-3">
-        {PLANS.map((p) => (
+        {site.plans.map((p) => (
           <li
             key={p.id}
             className={cn(
@@ -578,7 +580,7 @@ function PricingTeaser({ section }: SectionProps<PricingTeaserSection>) {
             <h3 className="type-title italic">{p.name}</h3>
             <p className="text-sm text-muted">{p.limits}</p>
             <p className="type-data mt-2 text-lg">
-              {p.monthly ? `From ${formatMoney(p.monthly)} / month` : "Priced with you"}
+              {p.monthly ? fill(t.fromPerMonth, { price: formatMoney(p.monthly) }) : t.pricedWithYou}
             </p>
           </li>
         ))}
@@ -592,26 +594,28 @@ function PricingTeaser({ section }: SectionProps<PricingTeaserSection>) {
   );
 }
 
-function AppShowcase({ section }: SectionProps<AppShowcaseSection>) {
-  const slides = [
-    { key: "coach", title: "Coach", caption: "Next session, replies, attendance due.", screen: <CoachScreen />, label: "Coach's Today screen" },
-    { key: "family", title: "Family", caption: "Every child's week, RSVP and invoices.", screen: <FamilyScreen />, label: "Family home screen with two children and an invoice" },
-    { key: "athlete", title: "Athlete", caption: "Progress card and attendance this term.", screen: <AthleteScreen />, label: "Athlete progress screen with a rating card" },
-  ];
+const SCREENS = { coach: CoachScreen, family: FamilyScreen, athlete: AthleteScreen } as const;
+
+/** Phone showcase: slide titles, captions and screen descriptions are content; the screens are coded. */
+function AppShowcase({ section, site }: SectionProps<AppShowcaseSection>) {
+  const { common, store } = site.settings.labels;
   return (
-    <SectionShell headerAside={<StoreBadges />} section={{ ...section, tone: section.tone ?? "night" }}>
+    <SectionShell headerAside={<StoreBadges labels={store} />} section={{ ...section, tone: section.tone ?? "night" }}>
       <PhoneCarousel
-        label="App screens"
-        slides={slides.map((p) => ({
-          key: p.key,
-          title: p.title,
-          caption: p.caption,
-          phone: (
-            <Phone className="light w-full max-w-[260px]" label={`The Academorix app: ${p.label}`}>
-              {p.screen}
-            </Phone>
-          ),
-        }))}
+        label={section.carouselLabel ?? common.appScreens}
+        slides={(section.slides ?? []).map((p) => {
+          const Screen = SCREENS[p.persona];
+          return {
+            key: p.persona,
+            title: p.title,
+            caption: p.caption,
+            phone: (
+              <Phone className="light w-full max-w-[260px]" label={fill(common.appScreenPrefix, { screen: p.screenLabel })}>
+                <Screen />
+              </Phone>
+            ),
+          };
+        })}
       />
     </SectionShell>
   );
@@ -643,7 +647,7 @@ function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
   );
 }
 
-function DemoBooking({ section }: SectionProps<DemoBookingSection>) {
+function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
   const id = section.anchor ?? section._key;
   return (
     <section aria-labelledby={`${id}-heading`} className="px-4 py-14 sm:px-6 md:py-20 lg:px-10" id={id}>
@@ -667,7 +671,11 @@ function DemoBooking({ section }: SectionProps<DemoBookingSection>) {
             ))}
           </ul>
         </div>
-        <DemoForm />
+        <DemoForm
+          copy={site.settings.forms}
+          plans={site.plans.length ? site.plans.map((p) => ({ id: p.id, label: p.name })) : undefined}
+          sports={Object.entries(site.sportNames).map(([id, label]) => ({ id, label }))}
+        />
       </div>
     </section>
   );

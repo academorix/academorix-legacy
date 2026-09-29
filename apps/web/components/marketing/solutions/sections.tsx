@@ -1,12 +1,16 @@
 /** `_type → component` map for the solution-page sections (roles and organisation types). */
 import { ArrowRight, CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
+import Link from "next/link";
 
+import { localePath } from "@/lib/i18n/locale";
+import { getAll, pathOf } from "@/lib/marketing/content";
 import type {
   JobsSection,
   PainOutcomeSection,
   ProcurementSection,
   SolutionHeroSection,
+  SolutionIndexSection,
   SolutionIntegrationsSection,
   SolutionSection,
   SolutionStepsSection,
@@ -232,7 +236,8 @@ function Procurement({ section }: SectionProps<ProcurementSection>) {
   );
 }
 
-function SolutionIntegrations({ section }: SectionProps<SolutionIntegrationsSection>) {
+function SolutionIntegrations({ section, site }: SectionProps<SolutionIntegrationsSection>) {
+  const t = site.settings.labels.common;
   return (
     <SectionShell section={section}>
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -242,7 +247,7 @@ function SolutionIntegrations({ section }: SectionProps<SolutionIntegrationsSect
               <span className="flex size-10 items-center justify-center rounded-(--radius) bg-surface-secondary">
                 <Icon className="size-5" name={it.icon} />
               </span>
-              {it.status === "live" ? <Status kind="ok">Live</Status> : <Badge>Planned</Badge>}
+              {it.status === "live" ? <Status kind="ok">{t.live}</Status> : <Badge>{t.planned}</Badge>}
             </div>
             <h3 className="type-h3">{it.name}</h3>
             <p className="text-sm text-muted">{it.body}</p>
@@ -254,7 +259,61 @@ function SolutionIntegrations({ section }: SectionProps<SolutionIntegrationsSect
   );
 }
 
+/** `/solutions` index grid: every solution document of one kind, from the loader. */
+async function SolutionIndex({ section, site }: SectionProps<SolutionIndexSection>) {
+  const docs = (await getAll("solution", site.locale)).filter((d) => d.kind === section.kind);
+  const large = section.large === true;
+  return (
+    <SectionShell section={section}>
+      <ul className={cn("grid gap-4", large ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3")}>
+        {docs.map((d) => (
+          <li
+            key={d._id}
+            className={cn(
+              cardCls,
+              "group relative flex flex-col gap-4 p-6 transition-shadow hover:shadow-[0_0_0_1.5px_var(--mark)] motion-reduce:transition-none",
+            )}
+          >
+            {d.pictogram ? (
+              <span
+                className={cn(
+                  "flex items-center justify-center rounded-(--radius)",
+                  large ? "size-16 bg-night text-volt" : "size-12 bg-accent-soft text-accent-soft-foreground",
+                )}
+              >
+                <Pictogram name={d.pictogram} size={large ? 32 : 24} />
+              </span>
+            ) : null}
+            <h3 className={large ? "type-h1" : "type-h2"}>
+              <Link
+                className="after:absolute after:inset-0 focus-visible:outline-none"
+                href={localePath(pathOf(d), site.locale)}
+              >
+                {d.title}
+              </Link>
+            </h3>
+            <p className="text-sm text-muted">{d.summary}</p>
+            <span className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link">
+              <span aria-hidden>{section.exploreLabel}</span>
+              <ArrowRight
+                aria-hidden
+                className="size-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none rtl:-scale-x-100"
+              />
+            </span>
+            {/* The whole card is the link; a group focus ring keeps it visible for keyboards. */}
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-[6px] group-has-[a:focus-visible]:outline-2 group-has-[a:focus-visible]:outline-offset-2 group-has-[a:focus-visible]:outline-focus"
+            />
+          </li>
+        ))}
+      </ul>
+    </SectionShell>
+  );
+}
+
 export const SOLUTION_SECTIONS: SectionRenderers<SolutionSection> = {
+  solutionIndex: SolutionIndex,
   solutionHero: SolutionHero,
   painOutcome: PainOutcome,
   jobs: Jobs,

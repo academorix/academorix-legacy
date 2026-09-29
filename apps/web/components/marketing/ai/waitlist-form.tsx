@@ -14,9 +14,10 @@ import {
 } from "@heroui/react";
 import { useRef, useState, type FormEvent } from "react";
 
-import { submitForm } from "@/lib/forms/submit";
+import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
+import { fill, fillNodes } from "@/lib/marketing/copy";
 
-import type { AiWaitlistSection } from "@/lib/marketing/content";
+import type { AiWaitlistSection, FormsCopy } from "@/lib/marketing/content";
 
 import { Display } from "../display";
 import { FormAlert, Honeypot } from "../honeypot";
@@ -35,13 +36,23 @@ type Errors = Partial<Record<keyof Values, string>>;
 
 const EMPTY: Values = { name: "", email: "", role: null, assistants: [], consent: false };
 
-function validate(v: Values): Errors {
+function messages({ common, waitlist }: FormsCopy): Required<Errors> {
+  return {
+    name: common.errors.name,
+    email: common.errors.email,
+    role: waitlist.errors.role,
+    assistants: waitlist.errors.assistants,
+    consent: waitlist.errors.consent,
+  };
+}
+
+function validate(v: Values, m: Required<Errors>): Errors {
   const e: Errors = {};
-  if (v.name.trim().length < 2) e.name = "Enter your name.";
-  if (!EMAIL.test(v.email.trim())) e.email = "Enter a work email, like name@academy.com.";
-  if (!v.role) e.role = "Choose your role.";
-  if (v.assistants.length === 0) e.assistants = "Choose at least one assistant.";
-  if (!v.consent) e.consent = "We need your permission to email you about the waitlist.";
+  if (v.name.trim().length < 2) e.name = m.name;
+  if (!EMAIL.test(v.email.trim())) e.email = m.email;
+  if (!v.role) e.role = m.role;
+  if (v.assistants.length === 0) e.assistants = m.assistants;
+  if (!v.consent) e.consent = m.consent;
   return e;
 }
 
@@ -51,7 +62,9 @@ const fieldCls = "flex flex-col gap-1.5";
  * "Join the waitlist" form. Validated here for inline errors, then posted to
  * `/api/forms/waitlist` (same schema server-side, emailed to the team). Its submit button is the one volt action in this view.
  */
-export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
+export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; copy: FormsCopy }) {
+  const { common, waitlist } = copy;
+  const m = messages(copy);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -64,7 +77,7 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     const next = { ...values, [k]: val };
     setValues(next);
-    if (submitted) setErrors(validate(next));
+    if (submitted) setErrors(validate(next, m));
   };
 
   const focusFirst = (form: HTMLFormElement, e: Errors) => {
@@ -83,16 +96,16 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
     const form = ev.currentTarget;
     setSubmitted(true);
     setAlert(null);
-    const e = validate(values);
+    const e = validate(values, m);
     setErrors(e);
     if (focusFirst(form, e)) return;
     setPending(true);
     const res = await submitForm("waitlist", { ...values, website: trap });
     setPending(false);
     if (!res.ok) {
-      const server = (res.errors ?? {}) as Errors;
+      const server = localizeFieldErrors<keyof Values>(res.errors, m);
       setErrors(server);
-      setAlert(res.message);
+      setAlert(common.server[res.failure]);
       focusFirst(form, server);
       return;
     }
@@ -116,11 +129,13 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
           <CircleCheck aria-hidden className="size-6" />
         </span>
         <Display as="h3" size="title">
-          You&apos;re on the list, {done.name.trim().split(/\s+/)[0]}
+          {fill(waitlist.successTitle, { name: done.name.trim().split(/\s+/)[0] ?? "" })}
         </Display>
         <p className="type-body-lg text-muted">
-          We&apos;ll email <strong className="text-foreground">{done.email.trim()}</strong> when
-          previews open. You picked: {picked.join(", ")}.
+          {fillNodes(waitlist.successBody, {
+            email: <strong className="text-foreground">{done.email.trim()}</strong>,
+            picked: picked.join(", "),
+          })}
         </p>
         <Button
           className="self-start rounded-(--radius)"
@@ -132,7 +147,7 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
             setSubmitted(false);
           }}
         >
-          Start again
+          {common.startAgain}
         </Button>
       </div>
     );
@@ -146,11 +161,13 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
-      <Honeypot value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
       <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0
-          ? `${errorCount} ${errorCount === 1 ? "field needs" : "fields need"} attention.`
+          ? errorCount === 1
+            ? common.attentionOne
+            : fill(common.attentionMany, { count: errorCount })
           : ""}
       </p>
 
@@ -166,8 +183,8 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
           variant="secondary"
           onChange={(v) => set("name", v)}
         >
-          <Label>Name</Label>
-          <Input placeholder="Your name" />
+          <Label>{common.name}</Label>
+          <Input placeholder={common.namePlaceholder} />
           <FieldError>{errors.name}</FieldError>
         </TextField>
         <TextField
@@ -182,8 +199,8 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
           variant="secondary"
           onChange={(v) => set("email", v)}
         >
-          <Label>Work email</Label>
-          <Input placeholder="name@academy.com" />
+          <Label>{common.email}</Label>
+          <Input placeholder={common.emailPlaceholder} />
           <FieldError>{errors.email}</FieldError>
         </TextField>
         <Select
@@ -191,12 +208,12 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
           className={`${fieldCls} sm:col-span-2`}
           data-field="role"
           isInvalid={Boolean(errors.role)}
-          placeholder="Choose one"
+          placeholder={common.chooseOne}
           selectedKey={values.role}
           variant="secondary"
           onSelectionChange={(k) => set("role", k === null ? null : String(k))}
         >
-          <Label>Your role</Label>
+          <Label>{waitlist.role}</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
@@ -222,7 +239,7 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
         data-field="assistants"
       >
         <legend className="mb-3 text-sm font-medium">
-          Which assistants interest you? <span className="text-muted">(choose all that apply)</span>
+          {waitlist.assistants} <span className="text-muted">{common.chooseAll}</span>
         </legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {section.assistants.map((a) => (
@@ -273,7 +290,7 @@ export function WaitlistForm({ section }: { section: AiWaitlistSection }) {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="type-caption text-muted">
-          All fields are required.
+          {common.allRequired}
         </p>
         <Button
           className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]"

@@ -1,14 +1,19 @@
 /** Client side of the landing forms: POST the values, map the answer to UI state. */
+import type { FormServerCopy } from "@/lib/marketing/content";
+
 import type { FormKind } from "./schemas";
+
+/** Which `siteSettings.forms.common.server` message explains a failed submit. */
+export type SubmitFailure = keyof FormServerCopy;
 
 export type SubmitResult =
   | { ok: true }
-  | { ok: false; errors?: Record<string, string>; message: string };
+  | { ok: false; errors?: Record<string, string>; failure: SubmitFailure };
 
-const MESSAGES: Record<string, string> = {
-  rate_limited: "Too many requests from this connection. Please try again in a few minutes.",
-  unavailable: "This form is temporarily unavailable. Please email hello@academorix.com instead.",
-  delivery_failed: "We couldn't send that just now. Please try again in a moment.",
+const FAILURES: Record<string, SubmitFailure> = {
+  rate_limited: "rateLimited",
+  unavailable: "unavailable",
+  delivery_failed: "deliveryFailed",
 };
 
 export async function submitForm(kind: FormKind, values: Record<string, unknown>): Promise<SubmitResult> {
@@ -20,12 +25,21 @@ export async function submitForm(kind: FormKind, values: Record<string, unknown>
     });
     const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; errors?: Record<string, string> };
     if (res.ok && body.ok) return { ok: true };
-    return {
-      ok: false,
-      errors: body.errors,
-      message: MESSAGES[body.error ?? ""] ?? "Some details need another look.",
-    };
+    return { ok: false, errors: body.errors, failure: FAILURES[body.error ?? ""] ?? "invalid" };
   } catch {
-    return { ok: false, message: "You seem to be offline. Check your connection and try again." };
+    return { ok: false, failure: "offline" };
   }
+}
+
+/**
+ * Field errors from the server, shown in the page's language: a field the server rejected gets
+ * the form's own (CMS) message for that field when it has one.
+ */
+export function localizeFieldErrors<K extends string>(
+  server: Record<string, string> | undefined,
+  messages: Partial<Record<K, string>>,
+): Partial<Record<K, string>> {
+  const out: Partial<Record<K, string>> = {};
+  for (const [k, v] of Object.entries(server ?? {})) out[k as K] = messages[k as K] ?? v;
+  return out;
 }

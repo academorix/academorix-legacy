@@ -12,6 +12,8 @@ import type { PricingCurrency, PricingRegion } from "@/lib/marketing/content";
 
 import type { Billing } from "./pricing-math";
 
+import { useSiteCopy } from "../../site/site-copy";
+
 interface PricingState {
   /** `null` until the visitor picks one: the page's first region is the default. */
   currency: PricingCurrency | null;
@@ -56,9 +58,10 @@ export function CurrencySwitch({
   currency: PricingCurrency;
   onChange: (c: PricingCurrency) => void;
 }) {
+  const t = useSiteCopy().settings.labels.pricing;
   return (
     <Segment
-      aria-label="Currency and region"
+      aria-label={t.currencyRegion}
       selectedKey={currency}
       size="sm"
       onSelectionChange={(k) => {
@@ -84,16 +87,17 @@ export function BillingSwitch({
   onChange: (b: Billing) => void;
   savingLabel: string | null;
 }) {
+  const t = useSiteCopy().settings.labels.pricing;
   return (
     <Segment
-      aria-label="Billing period"
+      aria-label={t.billingPeriod}
       selectedKey={billing}
       size="sm"
       onSelectionChange={(k) => onChange(k === "annual" ? "annual" : "monthly")}
     >
-      <Segment.Item id="monthly">Monthly</Segment.Item>
-      <Segment.Item aria-label={savingLabel ? `Annual, ${savingLabel.toLowerCase()}` : "Annual"} id="annual">
-        Annual
+      <Segment.Item id="monthly">{t.monthly}</Segment.Item>
+      <Segment.Item aria-label={savingLabel ? `${t.annual}, ${savingLabel}` : t.annual} id="annual">
+        {t.annual}
         {savingLabel ? (
           <span className="ms-1.5 rounded-full bg-accent-soft px-1.5 text-[10px] font-semibold text-accent-soft-foreground">
             {savingLabel}

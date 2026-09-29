@@ -19,6 +19,7 @@ export type * from "./home";
 export type * from "./pricing";
 export type * from "./safety";
 export type * from "./solutions";
+export type * from "./site";
 export type * from "./sports";
 export type { IconKey } from "./icons";
 
@@ -144,17 +145,6 @@ export interface NavigationDoc {
   footerLinks: LinkRef[];
   footer: { heading: string; items: NavItem[] }[];
   ctas: { demo: LinkRef; signIn: LinkRef };
-}
-
-/** Singleton `siteSettings`: defaults for metadata. */
-export interface SiteSettingsDoc {
-  _type: "siteSettings";
-  _id: string;
-  siteName: string;
-  /** Default meta description. */
-  description: string;
-  /** Default share image. */
-  ogImage?: SanityImageRef;
 }
 
 export interface DocTypeMap {

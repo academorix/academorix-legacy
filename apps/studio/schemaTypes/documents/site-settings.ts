@@ -1,0 +1,587 @@
+/**
+ * `siteSettings` — site-wide copy, one document per language (`siteSettings-en`,
+ * `siteSettings-ar`). Mirrors `SiteSettingsDoc` in
+ * `apps/web/lib/marketing/content/schema/site.ts` field for field; the seed fails on any field
+ * the TS model has and this schema lacks.
+ *
+ * Strings may carry `{tokens}` (e.g. `From {price} / month`) that the landing fills in; the
+ * field description names them. Keep every token when editing or translating.
+ */
+import CogIcon from "@sanity/icons/Cog";
+import { defineField, defineType, type FieldDefinition } from "sanity";
+
+import { obj, objList, str, text, typed } from "../helpers";
+
+/** A group of required single-line strings. `tokens` documents the `{tokens}` a field carries. */
+function strings(
+  names: readonly string[],
+  tokens: Record<string, string> = {},
+  long: readonly string[] = [],
+): FieldDefinition[] {
+  return names.map((n) => {
+    const description = tokens[n] ? `Tokens: ${tokens[n]}` : undefined;
+    return long.includes(n)
+      ? text(n, { required: true, description, rows: 2 })
+      : str(n, { required: true, description });
+  });
+}
+
+function group(name: string, title: string, fields: FieldDefinition[], collapsed = true) {
+  return obj(name, fields, { title, required: true, collapsed });
+}
+
+/** `{ id, label }` options — the id is what the code or the form endpoint expects. */
+function options(name: string, title: string, description: string) {
+  return objList(
+    name,
+    "labeledOption",
+    [
+      str("id", { required: true, description: "Fixed value — do not translate." }),
+      str("label", { required: true }),
+    ],
+    { title, description, required: true, preview: { select: { title: "label", subtitle: "id" } } },
+  );
+}
+
+const SOCIAL_PLATFORMS = [
+  { title: "Instagram", value: "instagram" },
+  { title: "LinkedIn", value: "linkedin" },
+  { title: "X", value: "x" },
+  { title: "YouTube", value: "youtube" },
+  { title: "TikTok", value: "tiktok" },
+  { title: "Facebook", value: "facebook" },
+  { title: "WhatsApp", value: "whatsapp" },
+];
+
+const GROUPS = [
+  { name: "general", title: "General", default: true },
+  { name: "chrome", title: "Header & footer" },
+  { name: "notices", title: "Notices, consent & 404" },
+  { name: "forms", title: "Forms" },
+  { name: "labels", title: "Component labels" },
+];
+
+const role = (name: string) => group(name, name, strings(["label", "plural", "where"]), false);
+
+export const siteSettings = defineType({
+  name: "siteSettings",
+  title: "Site settings",
+  type: "document",
+  icon: CogIcon,
+  groups: GROUPS,
+  fields: [
+    defineField({ name: "language", type: "string", readOnly: true, hidden: true }),
+    str("siteName", { required: true, group: "general" }),
+    text("description", {
+      required: true,
+      description: "Default meta description.",
+      group: "general",
+    }),
+    defineField({
+      name: "ogImage",
+      type: "accessibleImage",
+      title: "Default share image",
+      group: "general",
+    }),
+    obj(
+      "seoDefaults",
+      strings(["title", "organizationDescription", "softwareDescription"], {}, [
+        "softwareDescription",
+      ]),
+      { title: "SEO defaults", required: true, group: "general" },
+    ),
+    obj(
+      "contact",
+      [
+        str("email", { required: true }),
+        str("phone", { description: "International format, e.g. +971 4 000 0000." }),
+        text("address", { rows: 3 }),
+      ],
+      { title: "Contact details", required: true, group: "general" },
+    ),
+    objList(
+      "social",
+      "socialLink",
+      [
+        str("platform", { required: true, list: SOCIAL_PLATFORMS }),
+        defineField({
+          name: "url",
+          type: "url",
+          validation: (r) => r.required().uri({ scheme: ["https"] }),
+        }),
+        str("label", {
+          required: true,
+          description: 'Accessible name, e.g. "Academorix on Instagram".',
+        }),
+      ],
+      {
+        title: "Social links",
+        group: "general",
+        preview: { select: { title: "label", subtitle: "url" } },
+      },
+    ),
+
+    obj(
+      "footer",
+      strings(["tagline", "motto", "copyright"], { copyright: "{year}" }, ["tagline"]),
+      {
+        title: "Footer",
+        required: true,
+        group: "chrome",
+      },
+    ),
+    obj(
+      "chrome",
+      strings([
+        "skipToContent",
+        "homeLabel",
+        "mainNavLabel",
+        "mobileNavLabel",
+        "footerNavLabel",
+        "menuLabel",
+        "openMenu",
+        "closeMenu",
+        "switchLanguage",
+        "switchLanguageLabel",
+        "themeToLight",
+        "themeToDark",
+        "themeToggle",
+        "menuFooterLine",
+        "explorePlatform",
+        "newBadge",
+      ]),
+      {
+        title: "Chrome labels",
+        description: "Skip link, menus, language and theme switches (mostly screen-reader text).",
+        required: true,
+        group: "chrome",
+      },
+    ),
+
+    obj("notices", strings(["pendingTitle", "pendingBody", "legalDraftTitle", "legalDraftBody"]), {
+      title: "Translation notices",
+      required: true,
+      group: "notices",
+    }),
+    obj(
+      "consent",
+      strings(
+        [
+          "regionLabel",
+          "title",
+          "body",
+          "policyLabel",
+          "necessary",
+          "analytics",
+          "replay",
+          "save",
+          "acceptAll",
+          "rejectAll",
+          "choose",
+        ],
+        {},
+        ["body"],
+      ),
+      { title: "Consent banner", required: true, group: "notices" },
+    ),
+    obj(
+      "notFound",
+      [
+        str("eyebrow", { required: true }),
+        str("title", { required: true }),
+        str("titleMark", { description: "A substring of the title painted in the mark colour." }),
+        text("body", { required: true }),
+        typed("primary", "linkRef", { required: true }),
+        typed("secondary", "linkRef"),
+      ],
+      { title: "404 page", required: true, group: "notices" },
+    ),
+
+    obj(
+      "forms",
+      [
+        group("common", "Shared", [
+          ...strings(
+            [
+              "allRequired",
+              "requiredUnlessOptional",
+              "chooseOne",
+              "chooseAll",
+              "attentionOne",
+              "attentionMany",
+              "honeypot",
+              "sendAnother",
+              "startAgain",
+              "name",
+              "fullName",
+              "namePlaceholder",
+              "email",
+              "emailPlaceholder",
+              "country",
+              "countryPlaceholder",
+            ],
+            { attentionMany: "{count}" },
+          ),
+          options("countries", "Countries", "Ids are the values the form endpoint accepts."),
+          group("errors", "Errors", strings(["name", "fullName", "email", "country"])),
+          group(
+            "server",
+            "Server answers",
+            strings(["rateLimited", "unavailable", "deliveryFailed", "invalid", "offline"]),
+          ),
+        ]),
+        group("demo", "Book a demo", [
+          ...strings(["phone", "phonePlaceholder", "academy", "academyPlaceholder", "role"]),
+          options("roles", "Roles", "Ids: owner, admin, coach, other."),
+          str("size", { required: true }),
+          options("sizes", "Sizes", "Ids: lt50, 50-150, 150-750, gt750."),
+          ...strings(
+            [
+              "sports",
+              "otherSport",
+              "message",
+              "messagePlaceholder",
+              "messageHint",
+              "consent",
+              "submit",
+              "planNotice",
+              "successTitle",
+              "successBody",
+            ],
+            { planNotice: "{plan}", successTitle: "{name}", successBody: "{email}, {academy}" },
+            ["successBody"],
+          ),
+          typed("successLink", "linkRef", { required: true }),
+          group(
+            "errors",
+            "Errors",
+            strings(["phone", "academy", "role", "size", "sports", "consent"]),
+          ),
+        ]),
+        group("waitlist", "AI waitlist", [
+          ...strings(["role", "assistants", "successTitle", "successBody"], {
+            successTitle: "{name}",
+            successBody: "{email}, {picked}",
+          }),
+          group("errors", "Errors", strings(["role", "assistants", "consent"])),
+        ]),
+        group("dpa", "DPA request", [
+          ...strings(
+            [
+              "formLabel",
+              "organisation",
+              "organisationPlaceholder",
+              "consent",
+              "submit",
+              "successTitle",
+              "successBody",
+            ],
+            { successBody: "{organisation}, {email}" },
+          ),
+          group("errors", "Errors", strings(["organisation", "consent"])),
+        ]),
+      ],
+      { title: "Forms", required: true, group: "forms" },
+    ),
+
+    obj(
+      "labels",
+      [
+        group(
+          "common",
+          "Common",
+          strings(
+            [
+              "comingSoon",
+              "example",
+              "demoData",
+              "estimate",
+              "later",
+              "planned",
+              "live",
+              "toBePublished",
+              "explore",
+              "atAGlance",
+              "capability",
+              "appScreen",
+              "appScreens",
+              "appScreenPrefix",
+              "guardrails",
+              "consoleView",
+              "appView",
+              "exampleInsight",
+              "basedOn",
+              "yes",
+              "partly",
+              "no",
+            ],
+            { appScreenPrefix: "{screen}", consoleView: "{label}", appView: "{label}" },
+          ),
+        ),
+        group(
+          "store",
+          "App-store buttons",
+          strings([
+            "appStoreLine",
+            "appStore",
+            "appStoreLabel",
+            "playLine",
+            "googlePlay",
+            "playLabel",
+          ]),
+        ),
+        group(
+          "pricing",
+          "Pricing",
+          strings(
+            [
+              "perMonth",
+              "fromPerMonth",
+              "pricedWithYou",
+              "letsTalk",
+              "pricedWithAcademy",
+              "billedMonthly",
+              "billedAnnually",
+              "includedIn",
+              "planCta",
+              "showing",
+              "monthly",
+              "annual",
+              "billingPeriod",
+              "currencyRegion",
+              "currency",
+              "saveOneMonth",
+              "saveMonths",
+              "yourMonthlyPrice",
+              "estimateSr",
+              "perMonthBilledMonthly",
+              "inputs",
+              "athletesBranches",
+              "branchOne",
+              "branchMany",
+              "planLine",
+              "branchesIncluded",
+              "extraBranches",
+              "estimatedTotal",
+              "perAthlete",
+              "perAthleteValue",
+              "planComparison",
+              "comparisonCaption",
+              "feature",
+              "notPricedYet",
+              "included",
+              "notIncluded",
+            ],
+            {
+              fromPerMonth: "{price}",
+              billedAnnually: "{year}, {saving}",
+              includedIn: "{plan}",
+              planCta: "{plan}",
+              showing: "{billing}, {region}",
+              saveMonths: "{count}",
+              athletesBranches: "{athletes}, {branches}",
+              branchMany: "{count}",
+              planLine: "{plan}",
+              branchesIncluded: "{branches}",
+              extraBranches: "{count}, {price}",
+              perAthleteValue: "{price}",
+              comparisonCaption: "{title}",
+            },
+          ),
+        ),
+        group("sportsGrid", "Sport grid", [
+          ...strings(
+            [
+              "yourSport",
+              "fixture",
+              "where",
+              "group",
+              "progress",
+              "ratingCard",
+              "timeTrials",
+              "beltGrading",
+              "fallbackNote",
+              "trackedAttributes",
+            ],
+            { trackedAttributes: "{count}, {score}" },
+            ["fallbackNote"],
+          ),
+          group(
+            "programmes",
+            "Programmes",
+            strings(["team", "aquatic", "individual", "combat", "community"]),
+            false,
+          ),
+        ]),
+        group("switcher", "Sport switcher", [
+          ...strings(
+            [
+              "chooseSport",
+              "plannedCard",
+              "plannedPreview",
+              "inRegistry",
+              "howRuns",
+              "sentence",
+              "genericSentence",
+            ],
+            {
+              howRuns: "{sport}",
+              sentence: "{event}, {venue}, {squad}, {score}, {sport}",
+              genericSentence: "{event}, {venue}, {squad}, {score}",
+            },
+            ["sentence", "genericSentence"],
+          ),
+          group(
+            "cardKinds",
+            "Card kinds",
+            strings(["rating", "lane", "ladder", "statLine", "belt", "level", "pbBoard"]),
+            false,
+          ),
+        ]),
+        group(
+          "charts",
+          "Home charts",
+          strings(
+            [
+              "attendanceTitle",
+              "attendanceSubtitle",
+              "heatmapLabel",
+              "lower",
+              "higher",
+              "noSessions",
+              "revenueTitle",
+              "revenueSubtitle",
+              "revenueLabel",
+              "collected",
+              "overdue",
+              "collectedLegend",
+              "overdueLegend",
+              "thousands",
+              "cellTitle",
+              "cellEmpty",
+            ],
+            { heatmapLabel: "{avg}", thousands: "{value}", cellTitle: "{day}, {week}, {value}", cellEmpty: "{day}" },
+            ["heatmapLabel", "revenueLabel"],
+          ),
+        ),
+        group(
+          "roi",
+          "ROI calculator",
+          strings(
+            [
+              "yourAcademy",
+              "activeAthletes",
+              "averageFee",
+              "adminHours",
+              "latePayments",
+              "estimatedMonthly",
+              "estimateSubtitle",
+              "adminHoursBack",
+              "hoursValue",
+              "lateRecovered",
+              "lateNow",
+              "assumptions",
+              "assumptionsBody",
+            ],
+            {
+              hoursValue: "{hours}",
+              lateNow: "{amount}",
+              assumptionsBody: "{adminPct}, {hourly}, {recoveredPct}, {weeks}",
+            },
+            ["assumptionsBody"],
+          ),
+        ),
+        group("timeline", "Day timeline", strings(["play", "pause"])),
+        group("sports", "Sport pages", [
+          group("roles", "Roles", [role("owner"), role("coach"), role("parent"), role("athlete")]),
+          str("forRole", { required: true, description: "Tokens: {plural}" }),
+          group(
+            "terms",
+            "Generic terms",
+            strings(["event", "events", "training", "venue", "score", "mvp", "squad", "position"]),
+          ),
+          ...strings(
+            [
+              "genericTerm",
+              "universalProfile",
+              "termCaption",
+              "exampleCaption",
+              "howAssessed",
+              "attributeVersion",
+              "rated",
+              "timeIn",
+              "seconds",
+              "units",
+              "lowerIsBetter",
+              "oneOf",
+              "aList",
+              "number",
+              "numberUnit",
+              "yesNo",
+              "universalCard",
+              "plannedSuffix",
+              "plannedCard",
+              "sharingNote",
+            ],
+            {
+              termCaption: "{sport}",
+              attributeVersion: "{version}",
+              rated: "{min}, {max}",
+              timeIn: "{unit}",
+              oneOf: "{options}",
+              numberUnit: "{unit}",
+            },
+            ["exampleCaption", "sharingNote"],
+          ),
+        ]),
+        group(
+          "safety",
+          "Safety page",
+          strings(
+            [
+              "trackerIllustration",
+              "stepAt",
+              "pickupIllustration",
+              "collected",
+              "residencyDiagram",
+              "customersRegion",
+              "noPersonalData",
+              "livePickup",
+              "pickedUpBy",
+              "opaqueIds",
+              "productAnalytics",
+              "subProcessors",
+              "securityContact",
+            ],
+            {
+              pickedUpBy: "{by}, {time}",
+              trackerIllustration: "{child}, {steps}, {toast}",
+              stepAt: "{label}, {time}",
+              pickupIllustration: "{child}, {stages}, {by}, {time}, {method}",
+              collected: "{child}",
+              residencyDiagram: "{stores}",
+            },
+            ["trackerIllustration", "pickupIllustration", "residencyDiagram"],
+          ),
+        ),
+        group("nav", "Menus", [
+          group(
+            "personas",
+            "Persona previews",
+            strings(["owner", "coach", "parent", "athlete"]),
+            false,
+          ),
+          ...strings(["liveCard", "plannedCard"]),
+        ]),
+      ],
+      { title: "Component labels", required: true, group: "labels" },
+    ),
+  ],
+  preview: {
+    select: { language: "language", title: "siteName" },
+    prepare: ({ language, title }: { language?: string; title?: string }) => ({
+      title: title ?? "Site settings",
+      subtitle: (language ?? "en").toUpperCase(),
+    }),
+  },
+});

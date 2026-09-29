@@ -1,0 +1,471 @@
+/**
+ * `siteSettings` — the site-wide copy that is not a page: footer, contact details, social
+ * links, chrome labels (skip link, menus, theme and language switches), notices, the consent
+ * banner, the 404 page, SEO defaults, form copy and the small labels shared components draw
+ * (badges, pricing units, chart captions…). One document per language (`siteSettings-en`,
+ * `siteSettings-ar`); the Studio schema mirrors this file field for field.
+ *
+ * Templates: a `{token}` in a string is filled in by the component (`fill()` in
+ * `lib/marketing/copy.ts`), e.g. `"From {price} / month"`. Keep every token when translating.
+ */
+import type { LinkRef, SanityImageRef } from "./core";
+
+/** A fixed id (enum member, registry key, endpoint value — never translated) and its display label. */
+export interface LabeledOption {
+  id: string;
+  label: string;
+}
+
+export type SocialPlatform =
+  | "instagram"
+  | "linkedin"
+  | "x"
+  | "youtube"
+  | "tiktok"
+  | "facebook"
+  | "whatsapp";
+
+export interface SocialLink {
+  platform: SocialPlatform;
+  url: string;
+  /** Accessible name, e.g. "Academorix on Instagram". */
+  label: string;
+}
+
+export interface ContactDetails {
+  email: string;
+  phone?: string;
+  address?: string;
+}
+
+export interface SeoDefaults {
+  /** `<title>` of pages without their own, and the home page's absolute title. */
+  title: string;
+  /** Organization JSON-LD description. */
+  organizationDescription: string;
+  /** SoftwareApplication JSON-LD description. */
+  softwareDescription: string;
+}
+
+export interface FooterCopy {
+  tagline: string;
+  motto: string;
+  /** `{year}` is filled in. */
+  copyright: string;
+}
+
+export interface ChromeCopy {
+  skipToContent: string;
+  homeLabel: string;
+  mainNavLabel: string;
+  mobileNavLabel: string;
+  footerNavLabel: string;
+  menuLabel: string;
+  openMenu: string;
+  closeMenu: string;
+  /** The other language's name, shown on the language switch. */
+  switchLanguage: string;
+  /** Accessible name of the language switch. */
+  switchLanguageLabel: string;
+  themeToLight: string;
+  themeToDark: string;
+  themeToggle: string;
+  /** Bottom line of every open mega-menu. */
+  menuFooterLine: string;
+  explorePlatform: string;
+  /** Badge text that renders in the "new" tone (other badges render as "soon"). */
+  newBadge: string;
+}
+
+export interface NoticesCopy {
+  pendingTitle: string;
+  pendingBody: string;
+  /** Legal drafts in another language: the base-language text prevails. */
+  legalDraftTitle: string;
+  legalDraftBody: string;
+}
+
+export interface ConsentCopy {
+  regionLabel: string;
+  title: string;
+  body: string;
+  policyLabel: string;
+  necessary: string;
+  analytics: string;
+  replay: string;
+  save: string;
+  acceptAll: string;
+  rejectAll: string;
+  choose: string;
+}
+
+export interface NotFoundCopy {
+  eyebrow: string;
+  title: string;
+  titleMark?: string;
+  body: string;
+  primary: LinkRef;
+  secondary?: LinkRef;
+}
+
+export interface FormServerCopy {
+  rateLimited: string;
+  unavailable: string;
+  deliveryFailed: string;
+  invalid: string;
+  offline: string;
+}
+
+export interface FormCommonCopy {
+  allRequired: string;
+  requiredUnlessOptional: string;
+  chooseOne: string;
+  chooseAll: string;
+  attentionOne: string;
+  /** `{count}` is filled in. */
+  attentionMany: string;
+  honeypot: string;
+  sendAnother: string;
+  startAgain: string;
+  name: string;
+  fullName: string;
+  namePlaceholder: string;
+  email: string;
+  emailPlaceholder: string;
+  country: string;
+  countryPlaceholder: string;
+  /** `id` is the value the form endpoint accepts (`LANDING_COUNTRIES`). */
+  countries: LabeledOption[];
+  errors: { name: string; fullName: string; email: string; country: string };
+  server: FormServerCopy;
+}
+
+export interface DemoFormCopy {
+  phone: string;
+  phonePlaceholder: string;
+  academy: string;
+  academyPlaceholder: string;
+  role: string;
+  /** `id` = `DEMO_ROLES` id. */
+  roles: LabeledOption[];
+  size: string;
+  /** `id` = `DEMO_SIZES` id. */
+  sizes: LabeledOption[];
+  sports: string;
+  otherSport: string;
+  message: string;
+  messagePlaceholder: string;
+  messageHint: string;
+  consent: string;
+  submit: string;
+  /** `{plan}` is filled in. */
+  planNotice: string;
+  /** `{name}`. */
+  successTitle: string;
+  /** `{email}`, `{academy}`. */
+  successBody: string;
+  successLink: LinkRef;
+  errors: {
+    phone: string;
+    academy: string;
+    role: string;
+    size: string;
+    sports: string;
+    consent: string;
+  };
+}
+
+export interface WaitlistFormCopy {
+  role: string;
+  assistants: string;
+  /** `{name}`. */
+  successTitle: string;
+  /** `{email}`, `{picked}`. */
+  successBody: string;
+  errors: { role: string; assistants: string; consent: string };
+}
+
+export interface DpaFormCopy {
+  formLabel: string;
+  organisation: string;
+  organisationPlaceholder: string;
+  consent: string;
+  submit: string;
+  successTitle: string;
+  /** `{organisation}`, `{email}`. */
+  successBody: string;
+  errors: { organisation: string; consent: string };
+}
+
+export interface FormsCopy {
+  common: FormCommonCopy;
+  demo: DemoFormCopy;
+  waitlist: WaitlistFormCopy;
+  dpa: DpaFormCopy;
+}
+
+/** Small labels shared components draw. Grouped by the area that uses them. */
+export interface UiLabels {
+  common: {
+    comingSoon: string;
+    example: string;
+    demoData: string;
+    estimate: string;
+    later: string;
+    planned: string;
+    live: string;
+    toBePublished: string;
+    explore: string;
+    atAGlance: string;
+    capability: string;
+    appScreen: string;
+    appScreens: string;
+    /** `{screen}`. */
+    appScreenPrefix: string;
+    guardrails: string;
+    /** `{label}`. */
+    consoleView: string;
+    /** `{label}`. */
+    appView: string;
+    exampleInsight: string;
+    basedOn: string;
+    /** Comparison verdicts. */
+    yes: string;
+    partly: string;
+    no: string;
+  };
+  store: {
+    appStoreLine: string;
+    appStore: string;
+    appStoreLabel: string;
+    playLine: string;
+    googlePlay: string;
+    playLabel: string;
+  };
+  pricing: {
+    perMonth: string;
+    /** `{price}`. */
+    fromPerMonth: string;
+    pricedWithYou: string;
+    letsTalk: string;
+    pricedWithAcademy: string;
+    billedMonthly: string;
+    /** `{year}`, `{saving}`. */
+    billedAnnually: string;
+    /** `{plan}`. */
+    includedIn: string;
+    /** `{plan}` — screen-reader suffix of a plan's CTA. */
+    planCta: string;
+    /** `{billing}`, `{region}`. */
+    showing: string;
+    monthly: string;
+    annual: string;
+    billingPeriod: string;
+    currencyRegion: string;
+    currency: string;
+    saveOneMonth: string;
+    /** `{count}`. */
+    saveMonths: string;
+    yourMonthlyPrice: string;
+    estimateSr: string;
+    perMonthBilledMonthly: string;
+    inputs: string;
+    /** `{athletes}`, `{branches}` (= `branchOne` / `branchMany`). */
+    athletesBranches: string;
+    branchOne: string;
+    /** `{count}`. */
+    branchMany: string;
+    /** `{plan}`. */
+    planLine: string;
+    /** `{branches}` (= `branchOne` / `branchMany`). */
+    branchesIncluded: string;
+    /** `{count}`, `{price}`. */
+    extraBranches: string;
+    estimatedTotal: string;
+    perAthlete: string;
+    /** `{price}`. */
+    perAthleteValue: string;
+    planComparison: string;
+    /** `{title}`. */
+    comparisonCaption: string;
+    feature: string;
+    notPricedYet: string;
+    included: string;
+    notIncluded: string;
+  };
+  sportsGrid: {
+    yourSport: string;
+    fixture: string;
+    where: string;
+    group: string;
+    progress: string;
+    ratingCard: string;
+    timeTrials: string;
+    beltGrading: string;
+    fallbackNote: string;
+    /** `{count}`, `{score}`. */
+    trackedAttributes: string;
+    programmes: {
+      team: string;
+      aquatic: string;
+      individual: string;
+      combat: string;
+      community: string;
+    };
+  };
+  switcher: {
+    chooseSport: string;
+    plannedCard: string;
+    plannedPreview: string;
+    inRegistry: string;
+    /** `{sport}`. */
+    howRuns: string;
+    /** `{event}`, `{venue}`, `{squad}`, `{score}`, `{sport}`. */
+    sentence: string;
+    /** `{event}`, `{venue}`, `{squad}`, `{score}`. */
+    genericSentence: string;
+    cardKinds: {
+      rating: string;
+      lane: string;
+      ladder: string;
+      statLine: string;
+      belt: string;
+      level: string;
+      pbBoard: string;
+    };
+  };
+  charts: {
+    attendanceTitle: string;
+    attendanceSubtitle: string;
+    /** `{avg}`. */
+    heatmapLabel: string;
+    lower: string;
+    higher: string;
+    noSessions: string;
+    revenueTitle: string;
+    revenueSubtitle: string;
+    revenueLabel: string;
+    collected: string;
+    overdue: string;
+    collectedLegend: string;
+    overdueLegend: string;
+    /** `{value}` — tooltip amount in thousands. */
+    thousands: string;
+    /** `{day}`, `{week}`, `{value}`. */
+    cellTitle: string;
+    /** `{day}`. */
+    cellEmpty: string;
+  };
+  roi: {
+    yourAcademy: string;
+    activeAthletes: string;
+    averageFee: string;
+    adminHours: string;
+    latePayments: string;
+    estimatedMonthly: string;
+    estimateSubtitle: string;
+    adminHoursBack: string;
+    /** `{hours}`. */
+    hoursValue: string;
+    lateRecovered: string;
+    /** `{amount}`. */
+    lateNow: string;
+    assumptions: string;
+    /** `{adminPct}`, `{hourly}`, `{recoveredPct}`, `{weeks}`. */
+    assumptionsBody: string;
+  };
+  timeline: { play: string; pause: string };
+  sports: {
+    roles: {
+      owner: { label: string; plural: string; where: string };
+      coach: { label: string; plural: string; where: string };
+      parent: { label: string; plural: string; where: string };
+      athlete: { label: string; plural: string; where: string };
+    };
+    /** `{plural}`. */
+    forRole: string;
+    terms: {
+      event: string;
+      events: string;
+      training: string;
+      venue: string;
+      score: string;
+      mvp: string;
+      squad: string;
+      position: string;
+    };
+    genericTerm: string;
+    universalProfile: string;
+    /** `{sport}`. */
+    termCaption: string;
+    exampleCaption: string;
+    howAssessed: string;
+    /** `{version}`. */
+    attributeVersion: string;
+    /** `{min}`, `{max}`. */
+    rated: string;
+    /** `{unit}`. */
+    timeIn: string;
+    seconds: string;
+    units: string;
+    lowerIsBetter: string;
+    /** `{options}`. */
+    oneOf: string;
+    aList: string;
+    number: string;
+    /** `{unit}`. */
+    numberUnit: string;
+    yesNo: string;
+    universalCard: string;
+    plannedSuffix: string;
+    plannedCard: string;
+    sharingNote: string;
+  };
+  safety: {
+    /** `{child}`, `{steps}`, `{toast}`. */
+    trackerIllustration: string;
+    /** `{label}`, `{time}`. */
+    stepAt: string;
+    /** `{child}`, `{stages}`, `{by}`, `{time}`, `{method}`. */
+    pickupIllustration: string;
+    /** `{child}`. */
+    collected: string;
+    /** `{stores}`. */
+    residencyDiagram: string;
+    customersRegion: string;
+    noPersonalData: string;
+    livePickup: string;
+    /** `{by}`, `{time}`. */
+    pickedUpBy: string;
+    opaqueIds: string;
+    productAnalytics: string;
+    subProcessors: string;
+    securityContact: string;
+  };
+  nav: {
+    personas: { owner: string; coach: string; parent: string; athlete: string };
+    liveCard: string;
+    plannedCard: string;
+  };
+}
+
+/** Singleton `siteSettings`: site-wide copy and metadata defaults, one per language. */
+export interface SiteSettingsDoc {
+  _type: "siteSettings";
+  _id: string;
+  siteName: string;
+  /** Default meta description. */
+  description: string;
+  /** Default share image. */
+  ogImage?: SanityImageRef;
+  seoDefaults: SeoDefaults;
+  contact: ContactDetails;
+  social?: SocialLink[];
+  footer: FooterCopy;
+  chrome: ChromeCopy;
+  notices: NoticesCopy;
+  consent: ConsentCopy;
+  notFound: NotFoundCopy;
+  forms: FormsCopy;
+  labels: UiLabels;
+}

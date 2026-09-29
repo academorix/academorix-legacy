@@ -61,7 +61,7 @@ describe("no child PII — catalog", () => {
       "photo_url",
       "allergies",
     ]) {
-      expect(() => defineEvents({ bad_event: { [key]: p.label() } }), key).toThrow(CatalogError);
+      expect(() => defineEvents({ bad_event: { [key]: p.label() } })).toThrow(CatalogError);
     }
     expect(() => defineEvents({ BadName: {} })).toThrow(CatalogError);
   });
@@ -272,10 +272,10 @@ describe("masked replay gating", () => {
       "/safeguarding",
       "/medical",
     ]) {
-      expect(replayAllowedOn(path), path).toBe(false);
+      expect(replayAllowedOn(path)).toBe(false);
     }
     for (const path of ["/", "/athletes", "/schedule", "/safety", "/safety/pickup/ath_1"]) {
-      expect(replayAllowedOn(path), path).toBe(true);
+      expect(replayAllowedOn(path)).toBe(true);
     }
   });
 

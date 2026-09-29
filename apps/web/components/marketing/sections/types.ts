@@ -1,12 +1,36 @@
+import type { Money } from "@academorix/domain";
 import type { ComponentType } from "react";
 
-import type { AnyDoc, Section } from "@/lib/marketing/content";
+import type { Locale } from "@/lib/i18n/locale";
+import type { AnyDoc, Section, SiteSettingsDoc } from "@/lib/marketing/content";
+
+/** A plan as other pages summarise it (home / core `pricingTeaser`), from the pricing document. */
+export interface PlanSummary {
+  id: string;
+  name: string;
+  forWho: string;
+  /** Per month, billed monthly, in the default region's currency. `null` = priced with the academy. */
+  monthly: Money | null;
+  limits: string;
+  featured?: boolean;
+}
+
+/** Page-independent content every section may need, loaded once per page on the server. */
+export interface SiteContext {
+  locale: Locale;
+  settings: SiteSettingsDoc;
+  /** Plans from the pricing document (only loaded when the page has a `pricingTeaser`). */
+  plans: readonly PlanSummary[];
+  /** Sport registry key → the sport document's title in this locale. */
+  sportNames: Readonly<Record<string, string>>;
+}
 
 /** What every section component receives. */
 export interface SectionProps<S extends Section> {
   section: S;
   /** The document being rendered (for context such as its title or path). */
   doc: AnyDoc;
+  site: SiteContext;
 }
 
 /** A complete `_type → component` map for a slice of the section union. */

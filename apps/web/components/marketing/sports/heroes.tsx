@@ -452,11 +452,14 @@ export function SportHeroView({
   theme,
   pictogram,
   roadmap,
+  plannedLabel,
 }: {
   section: SportHeroSection;
   theme: SportTheme;
   pictogram: PictogramName;
   roadmap: boolean;
+  /** Badge on a roadmap sport (`siteSettings.labels.sports.plannedCard`). */
+  plannedLabel: string;
 }) {
   const Art = ARTS[theme.heroVariant];
   const layout = LAYOUT[theme.heroVariant];
@@ -479,7 +482,7 @@ export function SportHeroView({
               <Pictogram name={pictogram} size={24} />
             </span>
             {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-            {roadmap ? <Badge>Planned card</Badge> : null}
+            {roadmap ? <Badge>{plannedLabel}</Badge> : null}
           </div>
           <div className="flex gap-4 sm:gap-6">
             <SpeedBar className="w-3 sm:w-5" />

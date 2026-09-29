@@ -13,6 +13,7 @@ import type {
   SportGridSection,
   SportSwitcherSection,
 } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
 
 import { programmeOf } from "../programmes";
@@ -39,26 +40,37 @@ function DayTimelineBlock({ section }: SectionProps<DayTimelineSection>) {
 }
 
 /** Resolves each slug to plain switcher data on the server (registry words, card config, tint). */
-function SportSwitcherBlock({ section }: SectionProps<SportSwitcherSection>) {
+function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection>) {
+  const labels = site.settings.labels;
   const items: SwitcherItem[] = section.sports.map((slug) => {
     const card = sportCard(slug);
     const s = sport(card.inRegistry ? slug : null);
     const t = s.terminology;
+    const name = slug === "generic" ? labels.sportsGrid.yourSport : (site.sportNames[slug] ?? card.name);
+    const terms = {
+      event: t.event.toLowerCase(),
+      venue: t.venue.toLowerCase(),
+      squad: t.squad.toLowerCase(),
+      score: t.score.toLowerCase(),
+    };
     return {
       slug,
-      name: card.name,
+      name,
       pictogram: card.pictogram,
       pattern: card.pattern,
       tint: `var(--programme-${programmeOf(s)})`,
       card,
-      words: `A ${t.event.toLowerCase()} on the ${t.venue.toLowerCase()}, a ${t.squad.toLowerCase()} to pick, progress scored in ${t.score.toLowerCase()} — ${card.name === "Your sport" ? "the universal profile, for any sport not coded yet" : `in ${card.name.toLowerCase()}'s own words`}.`,
+      words:
+        slug === "generic"
+          ? fill(labels.switcher.genericSentence, terms)
+          : fill(labels.switcher.sentence, { ...terms, sport: name.toLowerCase() }),
       href: slug === "generic" ? "/sports" : `/sports/${slug}`,
       roadmap: !card.inRegistry,
     };
   });
   return (
     <SectionShell section={section}>
-      <SportSwitcher items={items} />
+      <SportSwitcher items={items} labels={labels.switcher} />
       {section.link ? (
         <p className="mt-8">
           <Link className={textLinkCls} href={section.link.href}>
@@ -70,10 +82,10 @@ function SportSwitcherBlock({ section }: SectionProps<SportSwitcherSection>) {
   );
 }
 
-function SportGridBlock({ section }: SectionProps<SportGridSection>) {
+function SportGridBlock({ section, site }: SectionProps<SportGridSection>) {
   return (
     <SectionShell section={section}>
-      <SportGrid />
+      <SportGrid labels={site.settings.labels.sportsGrid} sportNames={site.sportNames} />
     </SectionShell>
   );
 }

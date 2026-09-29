@@ -1,0 +1,27 @@
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+
+import type { Locale } from "@/lib/i18n/locale";
+import type { SiteSettingsDoc } from "@/lib/marketing/content";
+
+export interface SiteCopy {
+  locale: Locale;
+  settings: SiteSettingsDoc;
+}
+
+const SiteCopyContext = createContext<SiteCopy | null>(null);
+
+/**
+ * The locale's `siteSettings` for client components (header, menus, forms, consent banner,
+ * pricing islands). Server components receive the same object through `SectionProps.site`.
+ */
+export function SiteCopyProvider({ value, children }: { value: SiteCopy; children: ReactNode }) {
+  return <SiteCopyContext.Provider value={value}>{children}</SiteCopyContext.Provider>;
+}
+
+export function useSiteCopy(): SiteCopy {
+  const value = useContext(SiteCopyContext);
+  if (!value) throw new Error("useSiteCopy() needs <SiteCopyProvider> (RootShell renders it).");
+  return value;
+}

@@ -8,6 +8,9 @@ import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import type { PersonaHeroSection } from "@/lib/marketing/content";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../../site/site-copy";
 import { CtaLink } from "../cta-link";
 import { Display, Eyebrow } from "../display";
 import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
@@ -40,6 +43,7 @@ const CONSOLES = {
  * Coach, Parent or Athlete swaps the headline points and the phone + console mockups.
  */
 export function PersonaHero({ section }: { section: PersonaHeroSection }) {
+  const labels = useSiteCopy().settings.labels.common;
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
   const base = useId();
@@ -168,7 +172,7 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
               {...swap}
               className="light absolute inset-x-0 top-6 hidden sm:block lg:end-auto lg:w-[92%]"
             >
-              <ConsoleFrame label={`The Academorix console: ${persona.label} view (illustrative)`}>
+              <ConsoleFrame label={fill(labels.consoleView, { label: persona.label })}>
                 <ConsoleScreen />
               </ConsoleFrame>
             </motion.div>
@@ -181,7 +185,7 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
             >
               <Phone
                 className="light rotate-[-3deg] max-[400px]:w-[240px]"
-                label={`The Academorix app: ${persona.label} screen (illustrative)`}
+                label={fill(labels.appView, { label: persona.label })}
               >
                 <PhoneScreen />
               </Phone>

@@ -12,6 +12,7 @@ export interface DebugAdapter extends AnalyticsAdapter {
  * Dropped (undeclared / ill-typed) properties are flagged so a catalog gap shows up early.
  */
 export function debugAdapter({
+  // oxlint-disable-next-line no-console -- this adapter exists to print events in development.
   log = (...args: unknown[]) => console.debug(...args),
   limit = 200,
   silent = false,

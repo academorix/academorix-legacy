@@ -12,13 +12,17 @@ import {
   YAxis,
 } from "recharts";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../../site/site-copy";
 import { Badge } from "../badge";
 
 /**
  * Demo data in the shape of the fixture adapter's academy: deterministic so SSR and the
  * client agree. Attendance is % of expected athletes per day; money is AED thousands.
  */
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+/** Monday-first; labels come from `Intl` in the page's locale. */
+const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const WEEKS = 12;
 
 function seeded(i: number) {
@@ -34,17 +38,29 @@ const HEAT: number[][] = DAYS.map((_, d) =>
   }),
 );
 
+/** `month` is 0-based (January = 0); its label comes from `Intl`. */
 const MONTHS = [
-  { m: "Jan", collected: 96, overdue: 11.2 },
-  { m: "Feb", collected: 101, overdue: 10.4 },
-  { m: "Mar", collected: 99, overdue: 9.1 },
-  { m: "Apr", collected: 104, overdue: 8.7 },
-  { m: "May", collected: 108, overdue: 7.2 },
-  { m: "Jun", collected: 95, overdue: 6.9 },
-  { m: "Jul", collected: 88, overdue: 6.1 },
-  { m: "Aug", collected: 112, overdue: 5.4 },
-  { m: "Sep", collected: 118, overdue: 4.9 },
+  { month: 0, collected: 96, overdue: 11.2 },
+  { month: 1, collected: 101, overdue: 10.4 },
+  { month: 2, collected: 99, overdue: 9.1 },
+  { month: 3, collected: 104, overdue: 8.7 },
+  { month: 4, collected: 108, overdue: 7.2 },
+  { month: 5, collected: 95, overdue: 6.9 },
+  { month: 6, collected: 88, overdue: 6.1 },
+  { month: 7, collected: 112, overdue: 5.4 },
+  { month: 8, collected: 118, overdue: 4.9 },
 ];
+
+/** Short weekday (Monday = 0) and month names in the locale, Western digits (`-u-nu-latn`). */
+function calendarNames(locale: string) {
+  const day = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { weekday: "short", timeZone: "UTC" });
+  const month = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, { month: "short", timeZone: "UTC" });
+  return {
+    // 2024-01-01 was a Monday.
+    days: DAYS.map((d) => day.format(Date.UTC(2024, 0, 1 + d))),
+    months: MONTHS.map((m) => ({ ...m, m: month.format(Date.UTC(2024, m.month, 1)) })),
+  };
+}
 
 /** Five-step sequential ramp on the mark colour; "no sessions" is its own hatched cell. */
 function heatClass(v: number) {
@@ -58,6 +74,9 @@ function heatClass(v: number) {
 }
 
 function Heatmap() {
+  const { locale, settings } = useSiteCopy();
+  const t = settings.labels.charts;
+  const { days } = calendarNames(locale);
   const avg = Math.round(
     HEAT.flat()
       .filter((v) => v > 0)
@@ -67,20 +86,20 @@ function Heatmap() {
     <figure className="flex flex-col gap-4 rounded-[6px] bg-surface p-5 shadow-(--surface-shadow)">
       <figcaption className="flex items-start justify-between gap-3">
         <span>
-          <span className="block font-semibold">Attendance by day</span>
-          <span className="text-sm text-muted">Last 12 weeks · % of expected athletes</span>
+          <span className="block font-semibold">{t.attendanceTitle}</span>
+          <span className="text-sm text-muted">{t.attendanceSubtitle}</span>
         </span>
-        <Badge tone="example">Demo data</Badge>
+        <Badge tone="example">{settings.labels.common.demoData}</Badge>
       </figcaption>
       <div
-        aria-label={`Heatmap: average attendance ${avg}% across 12 weeks; Saturdays highest, no sessions on Fridays.`}
+        aria-label={fill(t.heatmapLabel, { avg })}
         className="grid grid-cols-[32px_1fr] gap-2"
         role="img"
       >
         <div aria-hidden className="grid grid-rows-7 gap-1 text-[11px] text-muted">
           {DAYS.map((d) => (
             <span key={d} className="flex items-center">
-              {d}
+              {days[d]}
             </span>
           ))}
         </div>
@@ -91,7 +110,11 @@ function Heatmap() {
                 <span
                   key={w}
                   className={cn("aspect-square rounded-[2px]", heatClass(v))}
-                  title={v ? `${DAYS[d]} week ${w + 1}: ${v}%` : `${DAYS[d]}: no sessions`}
+                  title={
+                    v
+                      ? fill(t.cellTitle, { day: days[d] ?? "", week: w + 1, value: v })
+                      : fill(t.cellEmpty, { day: days[d] ?? "" })
+                  }
                 />
               ))}
             </div>
@@ -99,35 +122,38 @@ function Heatmap() {
         </div>
       </div>
       <div aria-hidden className="flex items-center gap-2 text-[11px] text-muted">
-        <span>Lower</span>
+        <span>{t.lower}</span>
         {[20, 40, 60, 80, 100].map((o) => (
           <span key={o} className="size-3 rounded-[2px] bg-mark" style={{ opacity: o / 100 }} />
         ))}
-        <span>Higher</span>
+        <span>{t.higher}</span>
         <span className="ms-3 size-3 rounded-[2px] bg-[repeating-linear-gradient(45deg,var(--separator)_0_2px,transparent_2px_6px)]" />
-        <span>No sessions</span>
+        <span>{t.noSessions}</span>
       </div>
     </figure>
   );
 }
 
 function Revenue() {
+  const { locale, settings } = useSiteCopy();
+  const t = settings.labels.charts;
+  const { months } = calendarNames(locale);
   return (
     <figure className="flex flex-col gap-4 rounded-[6px] bg-surface p-5 shadow-(--surface-shadow)">
       <figcaption className="flex items-start justify-between gap-3">
         <span>
-          <span className="block font-semibold">Collected vs overdue</span>
-          <span className="text-sm text-muted">AED thousands per month</span>
+          <span className="block font-semibold">{t.revenueTitle}</span>
+          <span className="text-sm text-muted">{t.revenueSubtitle}</span>
         </span>
-        <Badge tone="example">Demo data</Badge>
+        <Badge tone="example">{settings.labels.common.demoData}</Badge>
       </figcaption>
       <div
-        aria-label="Chart: collections grew from AED 96k in January to AED 118k in September while overdue fell from AED 11.2k to AED 4.9k."
+        aria-label={t.revenueLabel}
         className="h-[240px] w-full"
         role="img"
       >
         <ResponsiveContainer height="100%" width="100%">
-          <ComposedChart data={MONTHS} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+          <ComposedChart data={months} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
             <CartesianGrid stroke="var(--separator)" strokeDasharray="3 3" vertical={false} />
             <XAxis
               axisLine={false}
@@ -158,7 +184,7 @@ function Revenue() {
                 fontSize: 12,
               }}
               cursor={{ fill: "var(--surface-secondary)" }}
-              formatter={(v, name) => [`AED ${v}k`, name === "collected" ? "Collected" : "Overdue"]}
+              formatter={(v, name) => [fill(t.thousands, { value: String(v) }), name === "collected" ? t.collected : t.overdue]}
             />
             <Bar dataKey="collected" fill="var(--mark)" radius={[3, 3, 0, 0]} yAxisId="l" />
             <Line
@@ -174,10 +200,10 @@ function Revenue() {
       </div>
       <div aria-hidden className="flex gap-4 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
-          <span className="size-3 rounded-[2px] bg-mark" /> Collected (left axis)
+          <span className="size-3 rounded-[2px] bg-mark" /> {t.collectedLegend}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-0.5 w-4 bg-warning" /> Overdue (right axis)
+          <span className="h-0.5 w-4 bg-warning" /> {t.overdueLegend}
         </span>
       </div>
     </figure>

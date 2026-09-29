@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "motion/react";
 import type { NavPreview } from "@/lib/marketing/content";
 import { sportCard } from "@/lib/marketing/sport-cards";
 
+import { useSiteCopy } from "../../site/site-copy";
 import { Status } from "../badge";
 import { AthleteScreen, CoachScreen, FamilyScreen } from "../phone";
 import { PlayerCard } from "../player-card";
@@ -61,15 +62,9 @@ function OwnerWidget() {
   );
 }
 
-const PERSONA_LABEL = {
-  owner: "Owner console",
-  coach: "Coach app",
-  parent: "Family app",
-  athlete: "Athlete app",
-} as const;
-
 /** The right-rail preview for a hovered persona or sport. Illustrative; hidden from AT (the link says where it goes). */
 export function RailPreview({ preview }: { preview: NavPreview }) {
+  const labels = useSiteCopy().settings.labels.nav;
   if (preview.kind === "sport") {
     const card = sportCard(preview.sport);
     return (
@@ -78,7 +73,7 @@ export function RailPreview({ preview }: { preview: NavPreview }) {
           <PlayerCard card={card} />
         </div>
         <p className="text-center text-xs text-muted">
-          {card.name} · {card.inRegistry ? "live card" : "planned card"}
+          {card.name} · {card.inRegistry ? labels.liveCard : labels.plannedCard}
         </p>
       </div>
     );
@@ -94,7 +89,7 @@ export function RailPreview({ preview }: { preview: NavPreview }) {
         </MiniPhone>
       )}
       <div className="flex flex-col gap-1">
-        <p className="type-label text-[10px] text-muted">{PERSONA_LABEL[p]}</p>
+        <p className="type-label text-[10px] text-muted">{labels.personas[p]}</p>
         <p className="text-sm leading-snug">“{preview.proof}”</p>
       </div>
     </div>

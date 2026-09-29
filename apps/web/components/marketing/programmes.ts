@@ -15,14 +15,6 @@ export function programmeOf(s: SportConfig): Programme {
   return "individual";
 }
 
-export const PROGRAMME_LABEL: Record<Programme, string> = {
-  team: "Team sports",
-  aquatic: "Aquatic",
-  individual: "Individual sports",
-  combat: "Combat sports",
-  community: "Community",
-};
-
 /**
  * Tag classes: soft fill on paper, solid fill on night (brand rule "soft on light, solid on
  * dark"). Written out in full so Tailwind can see every class.

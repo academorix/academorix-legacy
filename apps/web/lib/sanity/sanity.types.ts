@@ -661,6 +661,19 @@ export type SolutionHero = {
   note?: string;
 };
 
+export type SolutionIndex = {
+  _type: "solutionIndex";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  kind: "role" | "organisation";
+  large?: boolean;
+  exploreLabel: string;
+};
+
 export type AiTeaser = {
   _type: "aiTeaser";
   eyebrow?: string;
@@ -1791,6 +1804,15 @@ export type AppShowcase = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
+  carouselLabel: string;
+  slides: Array<{
+    persona: "coach" | "family" | "athlete";
+    title: string;
+    caption: string;
+    screenLabel: string;
+    _type: "appSlide";
+    _key: string;
+  }>;
 };
 
 export type PricingTeaser = {
@@ -2417,9 +2439,32 @@ export type SportTheme = {
     | "matGrid"
     | "apparatus"
     | "trackCurve";
-  motif: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
-  tint: "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
-  motion: "ballArc" | "ripple" | "rally" | "bounce" | "beltStripe" | "levelFill" | "sprint";
+  motif:
+    | "pitch"
+    | "lanes"
+    | "tennisCourt"
+    | "basketballCourt"
+    | "mat"
+    | "track"
+    | "floor"
+    | "grid";
+  tint:
+    | "team"
+    | "aquatic"
+    | "individual"
+    | "combat"
+    | "community"
+    | "youth"
+    | "academic"
+    | "elite";
+  motion:
+    | "ballArc"
+    | "ripple"
+    | "rally"
+    | "bounce"
+    | "beltStripe"
+    | "levelFill"
+    | "sprint";
 };
 
 export type TableRow = {
@@ -2607,7 +2652,8 @@ export type NavMenu = {
   groups?: Array<{
     key: string;
     title?: string;
-    layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
+    layout:
+      "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
     columns?: 1 | 2;
     items: Array<
       {
@@ -2647,6 +2693,408 @@ export type SiteSettings = {
   siteName: string;
   description: string;
   ogImage?: AccessibleImage;
+  seoDefaults: {
+    title: string;
+    organizationDescription: string;
+    softwareDescription: string;
+  };
+  contact: {
+    email: string;
+    phone?: string;
+    address?: string;
+  };
+  social?: Array<{
+    platform:
+      | "instagram"
+      | "linkedin"
+      | "x"
+      | "youtube"
+      | "tiktok"
+      | "facebook"
+      | "whatsapp";
+    url: string;
+    label: string;
+    _type: "socialLink";
+    _key: string;
+  }>;
+  footer: {
+    tagline: string;
+    motto: string;
+    copyright: string;
+  };
+  chrome: {
+    skipToContent: string;
+    homeLabel: string;
+    mainNavLabel: string;
+    mobileNavLabel: string;
+    footerNavLabel: string;
+    menuLabel: string;
+    openMenu: string;
+    closeMenu: string;
+    switchLanguage: string;
+    switchLanguageLabel: string;
+    themeToLight: string;
+    themeToDark: string;
+    themeToggle: string;
+    menuFooterLine: string;
+    explorePlatform: string;
+    newBadge: string;
+  };
+  notices: {
+    pendingTitle: string;
+    pendingBody: string;
+    legalDraftTitle: string;
+    legalDraftBody: string;
+  };
+  consent: {
+    regionLabel: string;
+    title: string;
+    body: string;
+    policyLabel: string;
+    necessary: string;
+    analytics: string;
+    replay: string;
+    save: string;
+    acceptAll: string;
+    rejectAll: string;
+    choose: string;
+  };
+  notFound: {
+    eyebrow: string;
+    title: string;
+    titleMark?: string;
+    body: string;
+    primary: LinkRef;
+    secondary?: LinkRef;
+  };
+  forms: {
+    common: {
+      allRequired: string;
+      requiredUnlessOptional: string;
+      chooseOne: string;
+      chooseAll: string;
+      attentionOne: string;
+      attentionMany: string;
+      honeypot: string;
+      sendAnother: string;
+      startAgain: string;
+      name: string;
+      fullName: string;
+      namePlaceholder: string;
+      email: string;
+      emailPlaceholder: string;
+      country: string;
+      countryPlaceholder: string;
+      countries: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      errors: {
+        name: string;
+        fullName: string;
+        email: string;
+        country: string;
+      };
+      server: {
+        rateLimited: string;
+        unavailable: string;
+        deliveryFailed: string;
+        invalid: string;
+        offline: string;
+      };
+    };
+    demo: {
+      phone: string;
+      phonePlaceholder: string;
+      academy: string;
+      academyPlaceholder: string;
+      role: string;
+      roles: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      size: string;
+      sizes: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      sports: string;
+      otherSport: string;
+      message: string;
+      messagePlaceholder: string;
+      messageHint: string;
+      consent: string;
+      submit: string;
+      planNotice: string;
+      successTitle: string;
+      successBody: string;
+      successLink: LinkRef;
+      errors: {
+        phone: string;
+        academy: string;
+        role: string;
+        size: string;
+        sports: string;
+        consent: string;
+      };
+    };
+    waitlist: {
+      role: string;
+      assistants: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        role: string;
+        assistants: string;
+        consent: string;
+      };
+    };
+    dpa: {
+      formLabel: string;
+      organisation: string;
+      organisationPlaceholder: string;
+      consent: string;
+      submit: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        organisation: string;
+        consent: string;
+      };
+    };
+  };
+  labels: {
+    common: {
+      comingSoon: string;
+      example: string;
+      demoData: string;
+      estimate: string;
+      later: string;
+      planned: string;
+      live: string;
+      toBePublished: string;
+      explore: string;
+      atAGlance: string;
+      capability: string;
+      appScreen: string;
+      appScreens: string;
+      appScreenPrefix: string;
+      guardrails: string;
+      consoleView: string;
+      appView: string;
+      exampleInsight: string;
+      basedOn: string;
+      yes: string;
+      partly: string;
+      no: string;
+    };
+    store: {
+      appStoreLine: string;
+      appStore: string;
+      appStoreLabel: string;
+      playLine: string;
+      googlePlay: string;
+      playLabel: string;
+    };
+    pricing: {
+      perMonth: string;
+      fromPerMonth: string;
+      pricedWithYou: string;
+      letsTalk: string;
+      pricedWithAcademy: string;
+      billedMonthly: string;
+      billedAnnually: string;
+      includedIn: string;
+      planCta: string;
+      showing: string;
+      monthly: string;
+      annual: string;
+      billingPeriod: string;
+      currencyRegion: string;
+      currency: string;
+      saveOneMonth: string;
+      saveMonths: string;
+      yourMonthlyPrice: string;
+      estimateSr: string;
+      perMonthBilledMonthly: string;
+      inputs: string;
+      athletesBranches: string;
+      branchOne: string;
+      branchMany: string;
+      planLine: string;
+      branchesIncluded: string;
+      extraBranches: string;
+      estimatedTotal: string;
+      perAthlete: string;
+      perAthleteValue: string;
+      planComparison: string;
+      comparisonCaption: string;
+      feature: string;
+      notPricedYet: string;
+      included: string;
+      notIncluded: string;
+    };
+    sportsGrid: {
+      yourSport: string;
+      fixture: string;
+      where: string;
+      group: string;
+      progress: string;
+      ratingCard: string;
+      timeTrials: string;
+      beltGrading: string;
+      fallbackNote: string;
+      trackedAttributes: string;
+      programmes: {
+        team: string;
+        aquatic: string;
+        individual: string;
+        combat: string;
+        community: string;
+      };
+    };
+    switcher: {
+      chooseSport: string;
+      plannedCard: string;
+      plannedPreview: string;
+      inRegistry: string;
+      howRuns: string;
+      sentence: string;
+      genericSentence: string;
+      cardKinds: {
+        rating: string;
+        lane: string;
+        ladder: string;
+        statLine: string;
+        belt: string;
+        level: string;
+        pbBoard: string;
+      };
+    };
+    charts: {
+      attendanceTitle: string;
+      attendanceSubtitle: string;
+      heatmapLabel: string;
+      lower: string;
+      higher: string;
+      noSessions: string;
+      revenueTitle: string;
+      revenueSubtitle: string;
+      revenueLabel: string;
+      collected: string;
+      overdue: string;
+      collectedLegend: string;
+      overdueLegend: string;
+      thousands: string;
+      cellTitle: string;
+      cellEmpty: string;
+    };
+    roi: {
+      yourAcademy: string;
+      activeAthletes: string;
+      averageFee: string;
+      adminHours: string;
+      latePayments: string;
+      estimatedMonthly: string;
+      estimateSubtitle: string;
+      adminHoursBack: string;
+      hoursValue: string;
+      lateRecovered: string;
+      lateNow: string;
+      assumptions: string;
+      assumptionsBody: string;
+    };
+    timeline: {
+      play: string;
+      pause: string;
+    };
+    sports: {
+      roles: {
+        owner: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        coach: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        parent: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        athlete: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+      };
+      forRole: string;
+      terms: {
+        event: string;
+        events: string;
+        training: string;
+        venue: string;
+        score: string;
+        mvp: string;
+        squad: string;
+        position: string;
+      };
+      genericTerm: string;
+      universalProfile: string;
+      termCaption: string;
+      exampleCaption: string;
+      howAssessed: string;
+      attributeVersion: string;
+      rated: string;
+      timeIn: string;
+      seconds: string;
+      units: string;
+      lowerIsBetter: string;
+      oneOf: string;
+      aList: string;
+      number: string;
+      numberUnit: string;
+      yesNo: string;
+      universalCard: string;
+      plannedSuffix: string;
+      plannedCard: string;
+      sharingNote: string;
+    };
+    safety: {
+      trackerIllustration: string;
+      stepAt: string;
+      pickupIllustration: string;
+      collected: string;
+      residencyDiagram: string;
+      customersRegion: string;
+      noPersonalData: string;
+      livePickup: string;
+      pickedUpBy: string;
+      opaqueIds: string;
+      productAnalytics: string;
+      subProcessors: string;
+      securityContact: string;
+    };
+    nav: {
+      personas: {
+        owner: string;
+        coach: string;
+        parent: string;
+        athlete: string;
+      };
+      liveCard: string;
+      plannedCard: string;
+    };
+  };
 };
 
 export type Navigation = {
@@ -2858,6 +3306,9 @@ export type Legal = {
     | ({
         _key: string;
       } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionIndex)
     | ({
         _key: string;
       } & SolutionHero)
@@ -3076,6 +3527,9 @@ export type Resource = {
     | ({
         _key: string;
       } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionIndex)
     | ({
         _key: string;
       } & SolutionHero)
@@ -3320,6 +3774,9 @@ export type Solution = {
     | ({
         _key: string;
       } & AiTeaser)
+    | ({
+        _key: string;
+      } & SolutionIndex)
     | ({
         _key: string;
       } & SolutionHero)
@@ -3569,6 +4026,9 @@ export type Sport = {
       } & AiTeaser)
     | ({
         _key: string;
+      } & SolutionIndex)
+    | ({
+        _key: string;
       } & SolutionHero)
     | ({
         _key: string;
@@ -3780,6 +4240,9 @@ export type Page = {
       } & AiTeaser)
     | ({
         _key: string;
+      } & SolutionIndex)
+    | ({
+        _key: string;
       } & SolutionHero)
     | ({
         _key: string;
@@ -3952,6 +4415,7 @@ export type AllSanitySchemaTypes =
   | Jobs
   | PainOutcome
   | SolutionHero
+  | SolutionIndex
   | AiTeaser
   | AiWaitlist
   | AiPrinciples
@@ -4218,6 +4682,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & SolutionHero)
           | ({
               _key: string;
+            } & SolutionIndex)
+          | ({
+              _key: string;
             } & SolutionIntegrations)
           | ({
               _key: string;
@@ -4426,6 +4893,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -4637,6 +5107,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -4880,6 +5353,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -5126,6 +5602,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -5349,6 +5828,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SolutionHero)
           | ({
               _key: string;
+            } & SolutionIndex)
+          | ({
+              _key: string;
             } & SolutionIntegrations)
           | ({
               _key: string;
@@ -5557,6 +6039,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -5768,6 +6253,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -6011,6 +6499,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & SolutionHero)
+          | ({
+              _key: string;
+            } & SolutionIndex)
           | ({
               _key: string;
             } & SolutionIntegrations)
@@ -6259,6 +6750,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & SolutionHero)
           | ({
               _key: string;
+            } & SolutionIndex)
+          | ({
+              _key: string;
             } & SolutionIntegrations)
           | ({
               _key: string;
@@ -6325,7 +6819,8 @@ export type NAVIGATION_QUERY_RESULT = {
     groups?: Array<{
       key: string;
       title?: string;
-      layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
+      layout:
+        "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
       columns?: 1 | 2;
       items: Array<
         {
@@ -6418,9 +6913,417 @@ export type NAVIGATION_QUERY_RESULT = {
 
 // Source: ../web/lib/sanity/queries.ts
 // Variable: SITE_SETTINGS_QUERY
-// Query: *[_type == "siteSettings" && coalesce(language, "en") == $language][0]{  siteName,  description,  ogImage}
+// Query: *[_type == "siteSettings" && coalesce(language, "en") == $language][0]{  ...}
 export type SITE_SETTINGS_QUERY_RESULT = {
+  _id: string;
+  _type: "siteSettings";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  language?: string;
   siteName: string;
   description: string;
-  ogImage: AccessibleImage | null;
+  ogImage?: AccessibleImage;
+  seoDefaults: {
+    title: string;
+    organizationDescription: string;
+    softwareDescription: string;
+  };
+  contact: {
+    email: string;
+    phone?: string;
+    address?: string;
+  };
+  social?: Array<{
+    platform:
+      | "facebook"
+      | "instagram"
+      | "linkedin"
+      | "tiktok"
+      | "whatsapp"
+      | "x"
+      | "youtube";
+    url: string;
+    label: string;
+    _type: "socialLink";
+    _key: string;
+  }>;
+  footer: {
+    tagline: string;
+    motto: string;
+    copyright: string;
+  };
+  chrome: {
+    skipToContent: string;
+    homeLabel: string;
+    mainNavLabel: string;
+    mobileNavLabel: string;
+    footerNavLabel: string;
+    menuLabel: string;
+    openMenu: string;
+    closeMenu: string;
+    switchLanguage: string;
+    switchLanguageLabel: string;
+    themeToLight: string;
+    themeToDark: string;
+    themeToggle: string;
+    menuFooterLine: string;
+    explorePlatform: string;
+    newBadge: string;
+  };
+  notices: {
+    pendingTitle: string;
+    pendingBody: string;
+    legalDraftTitle: string;
+    legalDraftBody: string;
+  };
+  consent: {
+    regionLabel: string;
+    title: string;
+    body: string;
+    policyLabel: string;
+    necessary: string;
+    analytics: string;
+    replay: string;
+    save: string;
+    acceptAll: string;
+    rejectAll: string;
+    choose: string;
+  };
+  notFound: {
+    eyebrow: string;
+    title: string;
+    titleMark?: string;
+    body: string;
+    primary: LinkRef;
+    secondary?: LinkRef;
+  };
+  forms: {
+    common: {
+      allRequired: string;
+      requiredUnlessOptional: string;
+      chooseOne: string;
+      chooseAll: string;
+      attentionOne: string;
+      attentionMany: string;
+      honeypot: string;
+      sendAnother: string;
+      startAgain: string;
+      name: string;
+      fullName: string;
+      namePlaceholder: string;
+      email: string;
+      emailPlaceholder: string;
+      country: string;
+      countryPlaceholder: string;
+      countries: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      errors: {
+        name: string;
+        fullName: string;
+        email: string;
+        country: string;
+      };
+      server: {
+        rateLimited: string;
+        unavailable: string;
+        deliveryFailed: string;
+        invalid: string;
+        offline: string;
+      };
+    };
+    demo: {
+      phone: string;
+      phonePlaceholder: string;
+      academy: string;
+      academyPlaceholder: string;
+      role: string;
+      roles: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      size: string;
+      sizes: Array<{
+        id: string;
+        label: string;
+        _type: "labeledOption";
+        _key: string;
+      }>;
+      sports: string;
+      otherSport: string;
+      message: string;
+      messagePlaceholder: string;
+      messageHint: string;
+      consent: string;
+      submit: string;
+      planNotice: string;
+      successTitle: string;
+      successBody: string;
+      successLink: LinkRef;
+      errors: {
+        phone: string;
+        academy: string;
+        role: string;
+        size: string;
+        sports: string;
+        consent: string;
+      };
+    };
+    waitlist: {
+      role: string;
+      assistants: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        role: string;
+        assistants: string;
+        consent: string;
+      };
+    };
+    dpa: {
+      formLabel: string;
+      organisation: string;
+      organisationPlaceholder: string;
+      consent: string;
+      submit: string;
+      successTitle: string;
+      successBody: string;
+      errors: {
+        organisation: string;
+        consent: string;
+      };
+    };
+  };
+  labels: {
+    common: {
+      comingSoon: string;
+      example: string;
+      demoData: string;
+      estimate: string;
+      later: string;
+      planned: string;
+      live: string;
+      toBePublished: string;
+      explore: string;
+      atAGlance: string;
+      capability: string;
+      appScreen: string;
+      appScreens: string;
+      appScreenPrefix: string;
+      guardrails: string;
+      consoleView: string;
+      appView: string;
+      exampleInsight: string;
+      basedOn: string;
+      yes: string;
+      partly: string;
+      no: string;
+    };
+    store: {
+      appStoreLine: string;
+      appStore: string;
+      appStoreLabel: string;
+      playLine: string;
+      googlePlay: string;
+      playLabel: string;
+    };
+    pricing: {
+      perMonth: string;
+      fromPerMonth: string;
+      pricedWithYou: string;
+      letsTalk: string;
+      pricedWithAcademy: string;
+      billedMonthly: string;
+      billedAnnually: string;
+      includedIn: string;
+      planCta: string;
+      showing: string;
+      monthly: string;
+      annual: string;
+      billingPeriod: string;
+      currencyRegion: string;
+      currency: string;
+      saveOneMonth: string;
+      saveMonths: string;
+      yourMonthlyPrice: string;
+      estimateSr: string;
+      perMonthBilledMonthly: string;
+      inputs: string;
+      athletesBranches: string;
+      branchOne: string;
+      branchMany: string;
+      planLine: string;
+      branchesIncluded: string;
+      extraBranches: string;
+      estimatedTotal: string;
+      perAthlete: string;
+      perAthleteValue: string;
+      planComparison: string;
+      comparisonCaption: string;
+      feature: string;
+      notPricedYet: string;
+      included: string;
+      notIncluded: string;
+    };
+    sportsGrid: {
+      yourSport: string;
+      fixture: string;
+      where: string;
+      group: string;
+      progress: string;
+      ratingCard: string;
+      timeTrials: string;
+      beltGrading: string;
+      fallbackNote: string;
+      trackedAttributes: string;
+      programmes: {
+        team: string;
+        aquatic: string;
+        individual: string;
+        combat: string;
+        community: string;
+      };
+    };
+    switcher: {
+      chooseSport: string;
+      plannedCard: string;
+      plannedPreview: string;
+      inRegistry: string;
+      howRuns: string;
+      sentence: string;
+      genericSentence: string;
+      cardKinds: {
+        rating: string;
+        lane: string;
+        ladder: string;
+        statLine: string;
+        belt: string;
+        level: string;
+        pbBoard: string;
+      };
+    };
+    charts: {
+      attendanceTitle: string;
+      attendanceSubtitle: string;
+      heatmapLabel: string;
+      lower: string;
+      higher: string;
+      noSessions: string;
+      revenueTitle: string;
+      revenueSubtitle: string;
+      revenueLabel: string;
+      collected: string;
+      overdue: string;
+      collectedLegend: string;
+      overdueLegend: string;
+      thousands: string;
+      cellTitle: string;
+      cellEmpty: string;
+    };
+    roi: {
+      yourAcademy: string;
+      activeAthletes: string;
+      averageFee: string;
+      adminHours: string;
+      latePayments: string;
+      estimatedMonthly: string;
+      estimateSubtitle: string;
+      adminHoursBack: string;
+      hoursValue: string;
+      lateRecovered: string;
+      lateNow: string;
+      assumptions: string;
+      assumptionsBody: string;
+    };
+    timeline: {
+      play: string;
+      pause: string;
+    };
+    sports: {
+      roles: {
+        owner: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        coach: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        parent: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+        athlete: {
+          label: string;
+          plural: string;
+          where: string;
+        };
+      };
+      forRole: string;
+      terms: {
+        event: string;
+        events: string;
+        training: string;
+        venue: string;
+        score: string;
+        mvp: string;
+        squad: string;
+        position: string;
+      };
+      genericTerm: string;
+      universalProfile: string;
+      termCaption: string;
+      exampleCaption: string;
+      howAssessed: string;
+      attributeVersion: string;
+      rated: string;
+      timeIn: string;
+      seconds: string;
+      units: string;
+      lowerIsBetter: string;
+      oneOf: string;
+      aList: string;
+      number: string;
+      numberUnit: string;
+      yesNo: string;
+      universalCard: string;
+      plannedSuffix: string;
+      plannedCard: string;
+      sharingNote: string;
+    };
+    safety: {
+      trackerIllustration: string;
+      stepAt: string;
+      pickupIllustration: string;
+      collected: string;
+      residencyDiagram: string;
+      customersRegion: string;
+      noPersonalData: string;
+      livePickup: string;
+      pickedUpBy: string;
+      opaqueIds: string;
+      productAnalytics: string;
+      subProcessors: string;
+      securityContact: string;
+    };
+    nav: {
+      personas: {
+        owner: string;
+        coach: string;
+        parent: string;
+        athlete: string;
+      };
+      liveCard: string;
+      plannedCard: string;
+    };
+  };
 } | null;

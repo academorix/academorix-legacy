@@ -4,7 +4,7 @@ import { stegaClean } from "next-sanity";
 import { LOCALE_META, LOCALES, localePath, type Locale } from "@/lib/i18n/locale";
 import { urlFor } from "@/lib/sanity/image";
 
-import type { AnyDoc, SanityImageRef } from "./content";
+import type { AnyDoc, SanityImageRef, SiteSettingsDoc } from "./content";
 import { getSiteSettings, pathOf } from "./content";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
 
@@ -27,18 +27,13 @@ export function languageAlternates(path: string): Record<string, string> {
   return out;
 }
 
-const TITLE: Record<Locale, { default: string; template: string }> = {
-  en: { default: "Academorix — the operating system for sports academies", template: "%s | Academorix" },
-  ar: { default: "Academorix — نظام التشغيل للأكاديميات الرياضية", template: "%s | Academorix" },
-};
-
 /** Site-wide defaults for one locale's root layout; each page's own SEO overrides them. */
 export async function siteMetadata(locale: Locale): Promise<Metadata> {
   const settings = await getSiteSettings(locale);
   const image = shareImage(settings.ogImage);
   return {
     metadataBase: new URL(SITE_URL),
-    title: TITLE[locale],
+    title: { default: stegaClean(settings.seoDefaults.title), template: `%s | ${SITE_NAME}` },
     description: stegaClean(settings.description),
     openGraph: { locale: LOCALE_META[locale].ogLocale, ...(image ? { images: [image] } : {}) },
   };
@@ -81,23 +76,30 @@ export function docMetadata(doc: AnyDoc, opts?: { absoluteTitle?: boolean; local
   };
 }
 
-export const ORGANIZATION_LD = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: SITE_NAME,
-  url: SITE_URL,
-  logo: absoluteUrl("/brand/wordmark.light.svg"),
-  description: "The operating system for sports academies.",
-};
+/** Organization JSON-LD; the description is `siteSettings.seoDefaults`. */
+export function organizationLd(settings: SiteSettingsDoc) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: absoluteUrl("/brand/wordmark.light.svg"),
+    description: stegaClean(settings.seoDefaults.organizationDescription),
+    email: settings.contact.email,
+    ...(settings.social?.length ? { sameAs: settings.social.map((s) => s.url) } : {}),
+  };
+}
 
-export const SOFTWARE_LD = {
-  "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  name: SITE_NAME,
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "iOS, Android, Web",
-  url: SITE_URL,
-  description:
-    "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
-  offers: { "@type": "Offer", url: absoluteUrl("/pricing"), priceCurrency: "AED" },
-};
+/** SoftwareApplication JSON-LD for the home page; the description is `siteSettings.seoDefaults`. */
+export function softwareLd(settings: SiteSettingsDoc) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: SITE_NAME,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "iOS, Android, Web",
+    url: SITE_URL,
+    description: stegaClean(settings.seoDefaults.softwareDescription),
+    offers: { "@type": "Offer", url: absoluteUrl("/pricing"), priceCurrency: "AED" },
+  };
+}

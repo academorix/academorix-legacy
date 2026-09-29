@@ -14,20 +14,12 @@ import {
 } from "@heroui/react";
 import { useRef, useState, type FormEvent } from "react";
 
-import { submitForm } from "@/lib/forms/submit";
+import { localizeFieldErrors, submitForm } from "@/lib/forms/submit";
+import { fill, fillNodes } from "@/lib/marketing/copy";
+import type { FormsCopy } from "@/lib/marketing/content";
 
 import { Display } from "../display";
 import { FormAlert, Honeypot } from "../honeypot";
-
-const COUNTRIES = [
-  "United Arab Emirates",
-  "Saudi Arabia",
-  "Bahrain",
-  "Qatar",
-  "Kuwait",
-  "Oman",
-  "Somewhere else",
-] as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -42,13 +34,23 @@ type Errors = Partial<Record<keyof Values, string>>;
 
 const EMPTY: Values = { name: "", email: "", organisation: "", country: null, consent: false };
 
-function validate(v: Values): Errors {
+function messages({ common, dpa }: FormsCopy): Required<Errors> {
+  return {
+    name: common.errors.fullName,
+    email: common.errors.email,
+    organisation: dpa.errors.organisation,
+    country: common.errors.country,
+    consent: dpa.errors.consent,
+  };
+}
+
+function validate(v: Values, m: Required<Errors>): Errors {
   const e: Errors = {};
-  if (v.name.trim().length < 2) e.name = "Enter your full name.";
-  if (!EMAIL.test(v.email.trim())) e.email = "Enter a work email, like name@academy.com.";
-  if (v.organisation.trim().length < 2) e.organisation = "Enter your organisation's name.";
-  if (!v.country) e.country = "Choose a country.";
-  if (!v.consent) e.consent = "We need your permission to email you the DPA.";
+  if (v.name.trim().length < 2) e.name = m.name;
+  if (!EMAIL.test(v.email.trim())) e.email = m.email;
+  if (v.organisation.trim().length < 2) e.organisation = m.organisation;
+  if (!v.country) e.country = m.country;
+  if (!v.consent) e.consent = m.consent;
   return e;
 }
 
@@ -58,7 +60,9 @@ const fieldCls = "flex flex-col gap-1.5";
  * DPA request form. Validated here for inline errors, then posted to `/api/forms/dpa`
  * (same schema server-side, emailed to the team).
  */
-export function DpaForm() {
+export function DpaForm({ copy }: { copy: FormsCopy }) {
+  const { common, dpa } = copy;
+  const m = messages(copy);
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [submitted, setSubmitted] = useState(false);
@@ -71,7 +75,7 @@ export function DpaForm() {
   const set = <K extends keyof Values>(k: K, val: Values[K]) => {
     const next = { ...values, [k]: val };
     setValues(next);
-    if (submitted) setErrors(validate(next));
+    if (submitted) setErrors(validate(next, m));
   };
 
   const focusFirst = (form: HTMLFormElement, e: Errors) => {
@@ -90,16 +94,16 @@ export function DpaForm() {
     const form = ev.currentTarget;
     setSubmitted(true);
     setAlert(null);
-    const e = validate(values);
+    const e = validate(values, m);
     setErrors(e);
     if (focusFirst(form, e)) return;
     setPending(true);
     const res = await submitForm("dpa", { ...values, website: trap });
     setPending(false);
     if (!res.ok) {
-      const server = (res.errors ?? {}) as Errors;
+      const server = localizeFieldErrors<keyof Values>(res.errors, m);
       setErrors(server);
-      setAlert(res.message);
+      setAlert(common.server[res.failure]);
       focusFirst(form, server);
       return;
     }
@@ -120,11 +124,13 @@ export function DpaForm() {
           <CircleCheck aria-hidden className="size-6" />
         </span>
         <Display as="h3" size="title">
-          Request received
+          {dpa.successTitle}
         </Display>
         <p className="type-body text-muted">
-          We&apos;ll send the DPA for {done.organisation.trim()} to{" "}
-          <strong className="text-foreground">{done.email.trim()}</strong>.
+          {fillNodes(dpa.successBody, {
+            organisation: done.organisation.trim(),
+            email: <strong className="text-foreground">{done.email.trim()}</strong>,
+          })}
         </p>
         <Button
           className="self-start rounded-(--radius)"
@@ -136,7 +142,7 @@ export function DpaForm() {
             setSubmitted(false);
           }}
         >
-          Send another request
+          {common.sendAnother}
         </Button>
       </div>
     );
@@ -146,16 +152,18 @@ export function DpaForm() {
 
   return (
     <Form
-      aria-label="Request the data processing agreement"
+      aria-label={dpa.formLabel}
       className="relative flex flex-col gap-5 rounded-[6px] bg-surface p-6 shadow-(--surface-shadow) md:p-8"
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
-      <Honeypot value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
       <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0
-          ? `${errorCount} ${errorCount === 1 ? "field needs" : "fields need"} attention.`
+          ? errorCount === 1
+            ? common.attentionOne
+            : fill(common.attentionMany, { count: errorCount })
           : ""}
       </p>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -170,8 +178,8 @@ export function DpaForm() {
           variant="secondary"
           onChange={(v) => set("name", v)}
         >
-          <Label>Full name</Label>
-          <Input placeholder="Your name" />
+          <Label>{common.fullName}</Label>
+          <Input placeholder={common.namePlaceholder} />
           <FieldError>{errors.name}</FieldError>
         </TextField>
         <TextField
@@ -186,8 +194,8 @@ export function DpaForm() {
           variant="secondary"
           onChange={(v) => set("email", v)}
         >
-          <Label>Work email</Label>
-          <Input placeholder="name@academy.com" />
+          <Label>{common.email}</Label>
+          <Input placeholder={common.emailPlaceholder} />
           <FieldError>{errors.email}</FieldError>
         </TextField>
         <TextField
@@ -201,8 +209,8 @@ export function DpaForm() {
           variant="secondary"
           onChange={(v) => set("organisation", v)}
         >
-          <Label>Organisation</Label>
-          <Input placeholder="Your academy or club" />
+          <Label>{dpa.organisation}</Label>
+          <Input placeholder={dpa.organisationPlaceholder} />
           <FieldError>{errors.organisation}</FieldError>
         </TextField>
         <Select
@@ -210,12 +218,12 @@ export function DpaForm() {
           className={fieldCls}
           data-field="country"
           isInvalid={Boolean(errors.country)}
-          placeholder="Choose a country"
+          placeholder={common.countryPlaceholder}
           selectedKey={values.country}
           variant="secondary"
           onSelectionChange={(k) => set("country", k === null ? null : String(k))}
         >
-          <Label>Country</Label>
+          <Label>{common.country}</Label>
           <Select.Trigger>
             <Select.Value />
             <Select.Indicator />
@@ -223,9 +231,9 @@ export function DpaForm() {
           <FieldError>{errors.country}</FieldError>
           <Select.Popover>
             <ListBox>
-              {COUNTRIES.map((c) => (
-                <ListBox.Item key={c} id={c} textValue={c}>
-                  {c}
+              {common.countries.map((c) => (
+                <ListBox.Item key={c.id} id={c.id} textValue={c.label}>
+                  {c.label}
                   <ListBox.ItemIndicator />
                 </ListBox.Item>
               ))}
@@ -245,21 +253,21 @@ export function DpaForm() {
             <Checkbox.Control>
               <Checkbox.Indicator />
             </Checkbox.Control>
-            Academorix may email me the DPA and follow up about it.
+            {dpa.consent}
           </Checkbox.Content>
         </Checkbox>
         {errors.consent ? <p className="text-sm text-danger">{errors.consent}</p> : null}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="type-caption text-muted">All fields are required.</p>
+        <p className="type-caption text-muted">{common.allRequired}</p>
         <Button
           className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]"
           isPending={pending}
           size="lg"
           type="submit"
         >
-          Request the DPA
+          {dpa.submit}
         </Button>
       </div>
     </Form>

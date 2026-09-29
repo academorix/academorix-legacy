@@ -235,9 +235,29 @@ export const pricingTeaser = defineSection("pricingTeaser", "Pricing teaser", [
   typed("link", "linkRef", { required: true }),
 ]);
 
-export const appShowcase = defineSection("appShowcase", "App showcase", [], {
-  description: "Coded phone showcase; only the heading is content.",
-});
+export const appShowcase = defineSection(
+  "appShowcase",
+  "App showcase",
+  [
+    str("carouselLabel", { required: true, description: "Accessible name of the carousel." }),
+    objList(
+      "slides",
+      "appSlide",
+      [
+        str("persona", {
+          required: true,
+          list: ["coach", "family", "athlete"].map((v) => ({ title: v, value: v })),
+          description: "Which coded phone screen the slide shows.",
+        }),
+        str("title", { required: true }),
+        str("caption", { required: true }),
+        str("screenLabel", { required: true, description: "Accessible description of the screen." }),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "caption" } } },
+    ),
+  ],
+  { description: "Phone showcase: the screens are coded; headings and captions are content." },
+);
 
 export const CORE_SECTIONS = [
   hero,

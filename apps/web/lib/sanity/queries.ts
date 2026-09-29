@@ -47,7 +47,5 @@ export const NAVIGATION_QUERY =
 
 export const SITE_SETTINGS_QUERY =
   defineQuery(`*[_type == "siteSettings" && coalesce(language, "en") == $language][0]{
-  siteName,
-  description,
-  ogImage
+  ...
 }`);

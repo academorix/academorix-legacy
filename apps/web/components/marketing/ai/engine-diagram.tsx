@@ -4,7 +4,7 @@ import { cn } from "@heroui/styles";
 import { motion, useInView, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { AiEngineItem, AiEngineSection } from "@/lib/marketing/content";
+import type { AiEngineItem, AiEngineSection, UiLabels } from "@/lib/marketing/content";
 
 import { Badge } from "../badge";
 import { Icon } from "../icon";
@@ -85,9 +85,12 @@ function Column({
   step,
   items,
   active,
+  later,
   children,
 }: {
   label: string;
+  /** Badge text for items marked `later`. */
+  later: string;
   step: number;
   items: AiEngineItem[];
   active: number | null;
@@ -126,7 +129,7 @@ function Column({
                 <span className="text-sm font-medium">{item.label}</span>
                 {item.note ? <span className="type-caption text-muted">{item.note}</span> : null}
               </span>
-              {item.later ? <Badge tone="example">Later</Badge> : null}
+              {item.later ? <Badge tone="example">{later}</Badge> : null}
             </li>
           );
         })}
@@ -141,7 +144,7 @@ function Column({
  * connectors and one item per column lights up in turn, so a visitor can follow a record
  * becoming an insight. Three columns on desktop; a vertical stack below `lg`.
  */
-export function EngineDiagram({ section }: { section: AiEngineSection }) {
+export function EngineDiagram({ section, labels }: { section: AiEngineSection; labels: UiLabels["common"] }) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-10% 0px" });
   const reduce = useReducedMotion();
@@ -172,6 +175,7 @@ export function EngineDiagram({ section }: { section: AiEngineSection }) {
           active={at(section.inputs.length, 0)}
           items={section.inputs}
           label={section.inputsLabel}
+          later={labels.later}
           step={1}
         />
         <Flow animate={animate} vertical={false} />
@@ -180,6 +184,7 @@ export function EngineDiagram({ section }: { section: AiEngineSection }) {
           active={at(section.analysis.length, 1)}
           items={section.analysis}
           label={section.analysisLabel}
+          later={labels.later}
           step={2}
         >
           <p className="flex items-start gap-2 rounded-(--radius) bg-default px-3 py-2 text-sm">
@@ -193,16 +198,17 @@ export function EngineDiagram({ section }: { section: AiEngineSection }) {
           active={at(section.outputs.length, 2)}
           items={section.outputs}
           label={section.outputsLabel}
+          later={labels.later}
           step={3}
         />
       </div>
 
       <div className="flex flex-col gap-2 rounded-[6px] border border-separator bg-surface-secondary/60 p-4 sm:flex-row sm:items-start sm:gap-4">
-        <span className="type-label shrink-0 text-muted">Example insight</span>
+        <span className="type-label shrink-0 text-muted">{labels.exampleInsight}</span>
         <div className="flex flex-col gap-1">
           <p className="font-semibold">{section.example.insight}</p>
           <p className="text-sm text-muted">
-            <span className="font-semibold text-foreground">Based on:</span>{" "}
+            <span className="font-semibold text-foreground">{labels.basedOn}</span>{" "}
             {section.example.basedOn}
           </p>
         </div>

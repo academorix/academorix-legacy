@@ -6,6 +6,9 @@ import { cn } from "@heroui/styles";
 
 import type { PricingPlan, PricingPlansSection } from "@/lib/marketing/content";
 
+import { fill } from "@/lib/marketing/copy";
+
+import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
 import { BillingSwitch, CurrencySwitch, usePricingState } from "./pricing/controls";
@@ -22,12 +25,13 @@ export function PricingSwitches({
   annualMonthsCharged,
 }: Pick<PricingPlansSection, "regions" | "annualMonthsCharged">) {
   const s = usePricingState(regions[0]?.currency ?? "AED");
+  const t = useSiteCopy().settings.labels.pricing;
   const saved = monthsSaved(annualMonthsCharged);
   return (
     <div className="flex flex-wrap items-center gap-3">
       <BillingSwitch
         billing={s.billing}
-        savingLabel={saved > 0 ? `Save ${saved} month${saved === 1 ? "" : "s"}` : null}
+        savingLabel={saved > 0 ? (saved === 1 ? t.saveOneMonth : fill(t.saveMonths, { count: saved })) : null}
         onChange={s.setBilling}
       />
       <CurrencySwitch currency={s.currency} regions={regions} onChange={s.setCurrency} />
@@ -50,6 +54,7 @@ function PlanCard({
     ? billed(priceIn(plan.monthly, currency), billing, annualMonthsCharged)
     : null;
   const headingId = `plan-${plan.id}`;
+  const t = useSiteCopy().settings.labels.pricing;
   return (
     <li
       aria-labelledby={headingId}
@@ -74,23 +79,23 @@ function PlanCard({
               <span className="font-display text-[48px] leading-[0.9] font-black tabular-nums">
                 {formatMoney(p.perMonth)}
               </span>
-              <span className="text-sm text-muted">/ month</span>
+              <span className="text-sm text-muted">{t.perMonth}</span>
             </p>
             <p className="mt-2 text-sm text-muted tabular-nums">
               {p.year && p.saving
-                ? `Billed ${formatMoney(p.year)} a year · you save ${formatMoney(p.saving)}`
-                : "Billed monthly"}
+                ? fill(t.billedAnnually, { year: formatMoney(p.year), saving: formatMoney(p.saving) })
+                : t.billedMonthly}
             </p>
           </>
         ) : (
           <>
-            <p className="font-display text-[48px] leading-[0.9] font-black">Let’s talk</p>
-            <p className="mt-2 text-sm text-muted">Priced with your academy</p>
+            <p className="font-display text-[48px] leading-[0.9] font-black">{t.letsTalk}</p>
+            <p className="mt-2 text-sm text-muted">{t.pricedWithAcademy}</p>
           </>
         )}
       </div>
       <p className="type-data text-sm">{plan.limits}</p>
-      <ul className="flex flex-col gap-3 text-sm" aria-label={`Included in ${plan.name}`}>
+      <ul className="flex flex-col gap-3 text-sm" aria-label={fill(t.includedIn, { plan: plan.name })}>
         {plan.features.map((f) => (
           <li key={f} className="flex gap-2.5">
             <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-mark" />
@@ -105,7 +110,7 @@ function PlanCard({
         variant={plan.featured ? "primary" : "outline"}
       >
         {plan.cta.label}
-        <span className="sr-only"> — {plan.name} plan</span>
+        <span className="sr-only">{fill(t.planCta, { plan: plan.name })}</span>
       </CtaLink>
     </li>
   );
@@ -114,11 +119,15 @@ function PlanCard({
 /** The plan cards, reading the shared billing/currency selection. */
 export function PricingCards({ plans, regions, annualMonthsCharged, assurances, note }: Props) {
   const s = usePricingState(regions[0]?.currency ?? "AED");
+  const t = useSiteCopy().settings.labels.pricing;
   const region = regions.find((r) => r.currency === s.currency) ?? regions[0];
   return (
     <div className="flex flex-col gap-8">
       <p className="sr-only" role="status">
-        {`Showing ${s.billing} prices in ${region?.label ?? s.currency}.`}
+        {fill(t.showing, {
+          billing: s.billing === "annual" ? t.annual : t.monthly,
+          region: region?.label ?? s.currency,
+        })}
       </p>
       <ul className="grid gap-4 lg:grid-cols-3 lg:items-stretch">
         {plans.map((plan) => (

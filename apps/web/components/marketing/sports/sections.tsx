@@ -1,4 +1,4 @@
-import { TERMINOLOGY_KEYS, sport, type AttributeDef, type Terminology } from "@academorix/domain";
+import { TERMINOLOGY_KEYS, sport, type AttributeDef } from "@academorix/domain";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
@@ -13,7 +13,10 @@ import type {
   SportRolesSection,
   SportSection,
   SportTerminologySection,
+  UiLabels,
 } from "@/lib/marketing/content";
+import { localePath } from "@/lib/i18n/locale";
+import { fill } from "@/lib/marketing/copy";
 import { sportCard } from "@/lib/marketing/sport-cards";
 
 import { Pictogram } from "../pictogram";
@@ -22,57 +25,20 @@ import { SectionShell, cardCls } from "../sections/shell";
 import type { SectionProps, SectionRenderers } from "../sections/types";
 import { SportHeroView } from "./heroes";
 
-const ROLE: Record<
-  PersonaKey,
-  { label: string; plural: string; pictogram: PictogramName; href: string; where: string }
-> = {
-  owner: {
-    label: "Academy owner",
-    plural: "academy owners",
-    pictogram: "report",
-    href: "/solutions/academy-owners",
-    where: "Web console",
-  },
-  coach: {
-    label: "Coach",
-    plural: "coaches",
-    pictogram: "coach",
-    href: "/solutions/coaches",
-    where: "Mobile app",
-  },
-  parent: {
-    label: "Parent",
-    plural: "parents",
-    pictogram: "guardian",
-    href: "/solutions/parents",
-    where: "Mobile app",
-  },
-  athlete: {
-    label: "Athlete",
-    plural: "athletes",
-    pictogram: "athlete",
-    href: "/solutions/athletes",
-    where: "Mobile app",
-  },
+/** Where each role's page lives and its pictogram; the words are `siteSettings.labels.sports.roles`. */
+const ROLE: Record<PersonaKey, { pictogram: PictogramName; href: string }> = {
+  owner: { pictogram: "report", href: "/solutions/academy-owners" },
+  coach: { pictogram: "coach", href: "/solutions/coaches" },
+  parent: { pictogram: "guardian", href: "/solutions/parents" },
+  athlete: { pictogram: "athlete", href: "/solutions/athletes" },
 };
 
-/** Generic names for each relabelable term — the "before" column of the terminology table. */
-const TERM_LABEL: Record<keyof Terminology, string> = {
-  event: "Fixture",
-  events: "Fixtures",
-  training: "Training session",
-  venue: "Venue",
-  score: "Score",
-  mvp: "Top award",
-  squad: "Group",
-  position: "Position",
-};
-
-function SportHero({ section, doc }: SectionProps<SportHeroSection>) {
+function SportHero({ section, doc, site }: SectionProps<SportHeroSection>) {
   if (doc._type !== "sport") return null;
   return (
     <SportHeroView
       pictogram={doc.pictogram}
+      plannedLabel={site.settings.labels.sports.plannedCard}
       roadmap={doc.status === "roadmap"}
       section={section}
       theme={doc.theme}
@@ -80,12 +46,13 @@ function SportHero({ section, doc }: SectionProps<SportHeroSection>) {
   );
 }
 
-function SportRoles({ section }: SectionProps<SportRolesSection>) {
+function SportRoles({ section, site }: SectionProps<SportRolesSection>) {
+  const t = site.settings.labels.sports;
   return (
     <SectionShell section={section}>
       <ol className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {section.items.map((item, i) => {
-          const r = ROLE[item.role];
+          const r = { ...ROLE[item.role], ...t.roles[item.role] };
           return (
             <li
               key={item.role}
@@ -125,9 +92,9 @@ function SportRoles({ section }: SectionProps<SportRolesSection>) {
               </ul>
               <Link
                 className="mt-auto inline-flex items-center gap-1.5 text-sm font-semibold text-link after:absolute after:inset-0 hover:underline focus-visible:outline-none"
-                href={r.href}
+                href={localePath(r.href, site.locale)}
               >
-                Academorix for {r.plural}
+                {fill(t.forRole, { plural: r.plural })}
                 <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
               </Link>
             </li>
@@ -138,7 +105,7 @@ function SportRoles({ section }: SectionProps<SportRolesSection>) {
   );
 }
 
-function PlayerCardBlock({ section }: SectionProps<PlayerCardSection>) {
+function PlayerCardBlock({ section, site }: SectionProps<PlayerCardSection>) {
   const card = sportCard(section.sport);
   return (
     <SectionShell section={section}>
@@ -155,17 +122,15 @@ function PlayerCardBlock({ section }: SectionProps<PlayerCardSection>) {
               <p className="type-body-lg pt-1">{p}</p>
             </li>
           ))}
-          <li className="type-small text-muted">
-            Sharing a card needs guardian consent for under-18s, shows a first name only and never a
-            school or location.
-          </li>
+          <li className="type-small text-muted">{site.settings.labels.sports.sharingNote}</li>
         </ul>
       </div>
     </SectionShell>
   );
 }
 
-function SportTerminologyBlock({ section, doc }: SectionProps<SportTerminologySection>) {
+function SportTerminologyBlock({ section, doc, site }: SectionProps<SportTerminologySection>) {
+  const t = site.settings.labels.sports;
   const roadmap = doc._type === "sport" && doc.status === "roadmap";
   const words = sport(roadmap ? null : section.sport).terminology;
   return (
@@ -173,14 +138,14 @@ function SportTerminologyBlock({ section, doc }: SectionProps<SportTerminologySe
       <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className={cn(cardCls, "overflow-x-auto")}>
           <table className="w-full text-sm">
-            <caption className="sr-only">Generic term and the word {doc.title} uses</caption>
+            <caption className="sr-only">{fill(t.termCaption, { sport: doc.title })}</caption>
             <thead>
               <tr className="border-b border-separator">
                 <th className="type-label px-5 py-3 text-start text-muted" scope="col">
-                  Generic term
+                  {t.genericTerm}
                 </th>
                 <th className="type-label px-5 py-3 text-start text-muted" scope="col">
-                  {roadmap ? "Universal profile" : doc.title}
+                  {roadmap ? t.universalProfile : doc.title}
                 </th>
               </tr>
             </thead>
@@ -188,7 +153,7 @@ function SportTerminologyBlock({ section, doc }: SectionProps<SportTerminologySe
               {TERMINOLOGY_KEYS.map((k) => (
                 <tr key={k} className="border-b border-separator last:border-0">
                   <th className="px-5 py-3 text-start font-normal text-muted" scope="row">
-                    {TERM_LABEL[k]}
+                    {t.terms[k]}
                   </th>
                   <td className="px-5 py-3 text-lg font-semibold">{words[k]}</td>
                 </tr>
@@ -202,31 +167,30 @@ function SportTerminologyBlock({ section, doc }: SectionProps<SportTerminologySe
             className="h-1 w-10 bg-(--sport-tint,var(--mark)) [transform:skewX(var(--lean))]"
           />
           <blockquote className="type-h2">“{section.example}”</blockquote>
-          <figcaption className="text-sm text-muted">
-            How a reminder reads in the app — every word from the registry, relabelable per academy.
-          </figcaption>
+          <figcaption className="text-sm text-muted">{t.exampleCaption}</figcaption>
         </figure>
       </div>
     </SectionShell>
   );
 }
 
-function describe(a: AttributeDef): string {
+function describe(a: AttributeDef, t: UiLabels["sports"]): string {
   switch (a.type) {
     case "rating":
-      return `Rated ${a.min ?? 1}–${a.max ?? 99}`;
+      return fill(t.rated, { min: a.min ?? 1, max: a.max ?? 99 });
     case "duration":
-      return `Time in ${a.unit === "s" ? "seconds" : (a.unit ?? "units")}${a.lowerIsBetter ? ", lower is better" : ""}`;
+      return `${fill(t.timeIn, { unit: a.unit === "s" ? t.seconds : (a.unit ?? t.units) })}${a.lowerIsBetter ? t.lowerIsBetter : ""}`;
     case "select":
-      return `One of ${a.options?.join(", ") ?? "a list"}`;
+      return fill(t.oneOf, { options: a.options?.join(", ") ?? t.aList });
     case "number":
-      return a.unit ? `Number, ${a.unit}` : "Number";
+      return a.unit ? fill(t.numberUnit, { unit: a.unit }) : t.number;
     case "boolean":
-      return "Yes or no";
+      return t.yesNo;
   }
 }
 
-function SportAttributesBlock({ section, doc }: SectionProps<SportAttributesSection>) {
+function SportAttributesBlock({ section, doc, site }: SectionProps<SportAttributesSection>) {
+  const t = site.settings.labels.sports;
   const roadmap = doc._type === "sport" && doc.status === "roadmap";
   const set = sport(roadmap ? null : section.sport).attributeSet;
   const groups = Array.from(new Set(set.attributes.map((a) => a.group)));
@@ -243,7 +207,7 @@ function SportAttributesBlock({ section, doc }: SectionProps<SportAttributesSect
                   .map((a) => (
                     <li key={a.key} className="flex flex-col">
                       <span className="font-semibold">{a.label}</span>
-                      <span className="text-sm text-muted">{describe(a)}</span>
+                      <span className="text-sm text-muted">{describe(a, t)}</span>
                     </li>
                   ))}
               </ul>
@@ -251,7 +215,7 @@ function SportAttributesBlock({ section, doc }: SectionProps<SportAttributesSect
           ))}
         </div>
         <div className={cn(cardCls, "flex flex-col gap-4 p-6")}>
-          <p className="type-label text-mark">How it&apos;s assessed</p>
+          <p className="type-label text-mark">{t.howAssessed}</p>
           <ol className="flex flex-col gap-3">
             {section.howAssessed.map((h, i) => (
               <li key={h} className="flex gap-3">
@@ -262,16 +226,15 @@ function SportAttributesBlock({ section, doc }: SectionProps<SportAttributesSect
               </li>
             ))}
           </ol>
-          <p className="type-caption mt-auto text-muted">
-            Attribute set version {set.version}. A new version never rewrites past assessments.
-          </p>
+          <p className="type-caption mt-auto text-muted">{fill(t.attributeVersion, { version: set.version })}</p>
         </div>
       </div>
     </SectionShell>
   );
 }
 
-function CardGallery({ section }: SectionProps<CardGallerySection>) {
+function CardGallery({ section, site }: SectionProps<CardGallerySection>) {
+  const t = site.settings.labels.sports;
   return (
     <SectionShell section={section}>
       <ul className="-mx-4 flex snap-x snap-mandatory gap-8 overflow-x-auto px-4 pt-2 pb-8 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
@@ -282,9 +245,11 @@ function CardGallery({ section }: SectionProps<CardGallerySection>) {
               <PlayerCard card={card} />
               <Link
                 className="inline-flex items-center gap-1.5 text-sm font-semibold text-link hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-                href={slug === "generic" ? "/demo" : `/sports/${slug}`}
+                href={localePath(slug === "generic" ? "/demo" : `/sports/${slug}`, site.locale)}
               >
-                {slug === "generic" ? "Your sport, on the universal card" : `${card.name}${card.inRegistry ? "" : " · planned"}`}
+                {slug === "generic"
+                  ? t.universalCard
+                  : `${site.sportNames[slug] ?? card.name}${card.inRegistry ? "" : t.plannedSuffix}`}
                 <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
               </Link>
             </li>

@@ -233,6 +233,27 @@ const HOME: PageDoc = {
       eyebrow: "One app, three personas",
       title: "The academy in their pocket",
       lede: "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a parent switches in one tap.",
+      carouselLabel: "App screens",
+      slides: [
+        {
+          persona: "coach",
+          title: "Coach",
+          caption: "Next session, replies, attendance due.",
+          screenLabel: "Coach's Today screen",
+        },
+        {
+          persona: "family",
+          title: "Family",
+          caption: "Every child's week, RSVP and invoices.",
+          screenLabel: "Family home screen with two children and an invoice",
+        },
+        {
+          persona: "athlete",
+          title: "Athlete",
+          caption: "Progress card and attendance this term.",
+          screenLabel: "Athlete progress screen with a rating card",
+        },
+      ],
     },
     {
       _type: "faq",
@@ -575,6 +596,56 @@ const CONTACT: PageDoc = {
           icon: "shield",
         },
       ],
+    },
+  ],
+};
+
+/** `/solutions`: the index of role and organisation pages. */
+export const SOLUTIONS_INDEX: PageDoc = {
+  _type: "page",
+  _id: "page.solutions",
+  slug: "solutions",
+  path: "/solutions",
+  title: "Solutions",
+  seo: {
+    title: "Solutions by role and organisation",
+    description:
+      "Academorix for academy owners, coaches, parents and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.",
+  },
+  sections: [
+    {
+      _type: "hero",
+      _key: "hero",
+      eyebrow: "Solutions",
+      title: "Built for everyone on the team",
+      titleMark: "everyone",
+      body: "Start with who you are, or with the kind of organisation you run. Each page shows the jobs Academorix takes off your plate, with the screens you'll use.",
+      ctas: [
+        { label: "Book a demo", href: "/demo", variant: "primary" },
+        { label: "Browse by organisation", href: "#organisations", variant: "secondary" },
+      ],
+    },
+    {
+      _type: "solutionIndex",
+      _key: "roles",
+      anchor: "roles",
+      eyebrow: "By role",
+      title: "Find your role",
+      lede: "Owners run the console; coaches, families and athletes use the app.",
+      kind: "role",
+      large: true,
+      exploreLabel: "Explore",
+    },
+    {
+      _type: "solutionIndex",
+      _key: "organisations",
+      anchor: "organisations",
+      eyebrow: "By organisation",
+      title: "Find your organisation",
+      lede: "Schools, swim schools and clubs work differently. These pages cover terms, billing, procurement and integrations for each.",
+      kind: "organisation",
+      tone: "muted",
+      exploreLabel: "Explore",
     },
   ],
 };

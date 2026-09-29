@@ -22,11 +22,12 @@ env.ts                  project id, dataset, languages, preview origin
 structure.ts            desk: Pages · Sports · Solutions · Resources · Legal (per language) · Settings (singletons)
 presentation/resolve.ts document → landing URL (mirrors pathOf() in the landing)
 schemaTypes/
-  documents/            page, sport, solution, resource, legal, navigation, siteSettings (+ nav menu / featured rails)
+  documents/            page, sport, solution, resource, legal, navigation (+ nav menu / featured rails), site-settings.ts
   sections/             every page-builder section (core, home, sports, safety, ai, solutions, pricing)
   objects/              seo, accessibleImage (hotspot + alt), linkRef, ctaLink, priceTable, cells, navItem…
   helpers.ts, lists.ts  field builders; option lists mirroring the TS literal unions
-scripts/seed.ts         TS content → seed/landing.ndjson (for `sanity dataset import`)
+scripts/seed.ts         fallback snapshot → seed/*.ndjson (EN, EN changes, full AR) with offline validation
+scripts/validate.ts     Studio validation rules run offline (required, min/max, regex, custom)
 scripts/extract-schema.ts  offline schema.json for typegen
 ```
 
@@ -51,8 +52,9 @@ Document-level EN/AR via `@sanity/document-internationalization`: every document
 `language` field; the Translations menu creates the Arabic version. Slugs are unique per type
 **and** language. `navigation` and `siteSettings` are singletons with one fixed id per language
 (`navigation-en`, `navigation-ar`), pinned under **Settings**. The landing serves Arabic at `/ar`:
-an AR document when one exists, else the English one with a "translation pending" notice. The
-`translationPending` switch on a document shows that notice on a partial translation.
+an AR document when one exists, else the Arabic draft from the fallback dictionaries. The
+`translationPending` switch shows a notice: "translation pending" on a partial translation, and
+"draft translation — English prevails" on legal documents.
 
 ## Commands
 
@@ -61,7 +63,8 @@ pnpm --filter @academorix/studio dev        # Studio on :3333 (landing dev must 
 pnpm --filter @academorix/studio typecheck
 pnpm --filter @academorix/studio build      # static Studio in dist/
 pnpm --filter @academorix/studio typegen    # schema.json → apps/web/lib/sanity/sanity.types.ts
-pnpm --filter @academorix/studio seed       # writes seed/landing.ndjson + seed/landing-ar.ndjson (never touches the dataset)
+pnpm --filter @academorix/studio seed       # writes seed/landing*.ndjson (never touches the dataset)
+pnpm --filter @academorix/studio test       # seed checks only: schema, validation rules, Arabic completeness, round-trip
 ```
 
 `sanity dev` runs React in strict mode (v6), so effects run twice in development. The Studio
@@ -72,19 +75,51 @@ Re-run it after changing a schema or a query, and commit `sanity.types.ts`. Quer
 are named `<QUERY_NAME>_RESULT` (e.g. `DOC_BY_SLUG_QUERY_RESULT`) since TypeGen v5, and inline
 object shapes are hoisted into their own named types.
 
-## Seeding the dataset (a human runs this once)
+## Content lives in Sanity; the repo keeps a fallback snapshot
+
+Every word the landing renders — pages, sports, solutions, resources, legal, navigation and the
+site-wide copy in `siteSettings` (footer, contact, social links, chrome labels, notices, consent
+banner, 404 page, SEO defaults, form labels and messages, component labels) — is authored here.
+`apps/web/lib/marketing/content/{local.ts,docs/*,navigation.ts,ar/*}` is a **build-time
+fallback snapshot only**: the loader serves it when Sanity is unreachable, disabled or has no
+document yet (logging `[content] fallback` in production), and `pnpm seed` turns it into NDJSON.
+Editing the snapshot does not change the live site. A test
+(`apps/web/scripts/content-boundary.test.mjs`, run by `pnpm --filter @academorix/web test`) fails
+if anything outside `lib/marketing/content/` imports it.
+
+`siteSettings` strings may carry `{tokens}` (`From {price} / month`); each field's description in
+the Studio names them. Keep every token when editing or translating.
+
+## Seeding the dataset (a human runs this)
+
+`pnpm seed` writes three files (never touches the dataset) and fails on any schema, validation,
+translation or round-trip problem; `pnpm test` runs the same checks without writing:
+
+| File                          | Contents                                                                              | Import with  |
+| ----------------------------- | ------------------------------------------------------------------------------------- | ------------ |
+| `seed/landing.ndjson`         | every English document (45)                                                           | `--missing`  |
+| `seed/landing-en-replace.ndjson` | English documents changed since the first import (`siteSettings-en`, `page-home`)   | `--replace`  |
+| `seed/landing-ar-full.ndjson` | Arabic draft of every English document (45) + 43 `translation.metadata` (v6 shape)   | `--replace`  |
+
+Arabic comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English text →
+Arabic; titleMarks keyed by English title). Legal drafts are `translationPending` + noindex and
+show "Draft translation — the English version prevails"; other Arabic documents carry no notice.
 
 ```bash
 cd apps/studio
-npx sanity login                                      # once, in a browser
-pnpm seed                                             # → seed/landing.ndjson (44 documents)
+npx sanity login                                                          # once, in a browser
+pnpm seed
+npx sanity dataset export production production-backup.tar.gz --overwrite  # backup first
+npx sanity migration run translation-metadata-language-field --no-dry-run
 npx sanity dataset import seed/landing.ndjson production --missing
-npx sanity dataset import seed/landing-ar.ndjson production --missing   # AR stubs + translation links, after EN
+npx sanity dataset import seed/landing-en-replace.ndjson production --replace
+npx sanity dataset import seed/landing-ar-full.ndjson production --replace
 ```
 
-Ids are deterministic (`page-home`, `sport-football`, `navigation-en`…). To re-import after
-editing the TS content: `--missing` only creates documents that do not exist yet;
-`--replace` overwrites them (and **discards edits made in the Studio**).
+Ids are deterministic (`page-home`, `page-home-ar`, `sport-football-ar`, `navigation-ar`,
+`translation-metadata-page-home`…), so re-running an import updates in place. `--missing` only
+creates documents that do not exist yet; `--replace` overwrites them (and **discards edits made
+in the Studio** to those documents).
 
 `seed` runs under `jiti`, not `sanity exec`: since v6 `sanity exec` loads scripts through Vite's
 SSR module runner, which rejects named imports from CommonJS packages (`rrule`, via
@@ -94,18 +129,15 @@ SSR module runner, which rejects named imports from CommonJS packages (`rrule`, 
 
 `@sanity/document-internationalization` 6 stores `translation.metadata` links through
 `sanity-plugin-internationalized-array` 5, which reads the language from a `language` field
-instead of `_key`. The 4 metadata documents already in `production` are in the old shape, so
-the Studio's **Translations** menu does not see their EN↔AR links until this runs (the landing
-does not read `translation.metadata`; the site is unaffected). New seeds already write `language`.
+instead of `_key`. The 4 metadata documents already in `production` are in the old shape; the
+migration fixes them in place (the Arabic import then replaces them with the same v6 shape).
 
 ```bash
-cd apps/studio
-npx sanity dataset export production                                   # backup first
 npx sanity migration run translation-metadata-language-field           # dry run: 8 patches on 4 docs
 npx sanity migration run translation-metadata-language-field --no-dry-run
 ```
 
-Until a type has at least one document in the dataset, the landing serves its local TS content
+Until a type has at least one document in the dataset, the landing serves its local snapshot
 for that type, so the site never breaks mid-migration.
 
 ## Deploying the Studio (a human)

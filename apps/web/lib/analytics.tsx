@@ -20,6 +20,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { useSiteCopy } from "@/components/site/site-copy";
+import { localePath } from "@/lib/i18n/locale";
+
 /*
  * Landing analytics: GA4 (+ Search Console) is the landing's provider; PostHog only if its
  * key is set. Keys come from env NAMES — `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_POSTHOG_KEY` —
@@ -75,16 +78,19 @@ function CtaClicks() {
 
 export function LandingAnalytics({ children }: { children: ReactNode }) {
   const [analytics] = useState(buildAnalytics);
+  const { locale, settings } = useSiteCopy();
+  const { policyLabel, ...copy } = settings.consent;
   return (
     <AnalyticsProvider analytics={analytics}>
       <PageViews />
       <CtaClicks />
       {children}
       <ConsentBanner
+        copy={copy}
         offerReplay={false}
         policyLink={
-          <Link className="underline underline-offset-4" href="/legal/privacy">
-            Privacy notice
+          <Link className="underline underline-offset-4" href={localePath("/legal/privacy", locale)}>
+            {policyLabel}
           </Link>
         }
       />

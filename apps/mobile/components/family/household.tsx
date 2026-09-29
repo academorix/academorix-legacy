@@ -7,7 +7,6 @@ import { ChevronRight } from "lucide-react-native";
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
-import { Pictogram } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -15,6 +14,8 @@ import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 
 import { FamilyServices } from "./family-services";
+import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 const RELATIONSHIP: Record<Relationship, string> = {
   mother: "Mother",
@@ -100,11 +101,11 @@ function Guardians({
   guardians: readonly HouseholdGuardian[];
   single: boolean;
 }) {
+  const { t } = useI18n();
   if (guardians.length === 0)
     return (
-      <Card className="flex-row items-center gap-3">
-        <Pictogram name="guardian" size={24} color="muted" />
-        <Text className="flex-1 font-body text-sm text-muted">No guardians on record yet.</Text>
+      <Card>
+        <Empty compact pictogram="guardian" title={t("mobile.empty.guardians")} />
       </Card>
     );
   return (

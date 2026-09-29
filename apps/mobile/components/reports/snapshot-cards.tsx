@@ -5,8 +5,8 @@ import { useCan } from "@academorix/tenancy";
 import { Skeleton } from "heroui-native";
 import { Text, View } from "react-native";
 
-import { Card, Section } from "@/components/ui/section";
-import { DataNum, Eyebrow } from "@/components/ui/typography";
+import { Section } from "@/components/ui/section";
+import { KpiCard } from "@/components/viz/kpi-card";
 
 /**
  * The academy snapshot for owners and branch managers who also use the app: attendance,
@@ -16,30 +16,6 @@ import { DataNum, Eyebrow } from "@/components/ui/typography";
  */
 
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)}%`);
-
-function Tile({
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  label: string;
-  value: string;
-  detail: string;
-  tone?: "danger" | "warning";
-}) {
-  return (
-    <Card className="min-w-[46%] flex-1 gap-1">
-      <Eyebrow>{label}</Eyebrow>
-      <DataNum className="text-2xl">{value}</DataNum>
-      <Text
-        className={`font-body text-xs ${tone === "danger" ? "text-danger" : tone === "warning" ? "text-warning" : "text-muted"}`}
-      >
-        {detail}
-      </Text>
-    </Card>
-  );
-}
 
 export function snapshotTiles(s: OwnerSnapshot) {
   const a = s.attendance;
@@ -93,7 +69,7 @@ export function SnapshotCards() {
       {q.data ? (
         <View accessibilityLabel="Academy snapshot" className="flex-row flex-wrap gap-3">
           {snapshotTiles(q.data).map((t) => (
-            <Tile key={t.key} detail={t.detail} label={t.label} tone={t.tone} value={t.value} />
+            <KpiCard key={t.key} detail={t.detail} label={t.label} tone={t.tone} value={t.value} />
           ))}
         </View>
       ) : (

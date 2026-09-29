@@ -18,6 +18,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 import { AttendanceRing } from "@/components/viz/attendance-ring";
 import { SpeedMeter } from "@/components/viz/speed-meter";
 import { TeamLoadPanel } from "@/components/wearables/team-load-panel";
@@ -149,6 +150,7 @@ function Coaches({ d }: { d: TeamDetail }) {
  * lowest first so the athletes to check on lead. Built from the roster's own rates.
  */
 function SquadAttendance({ d }: { d: TeamDetail }) {
+  const t = useT();
   const rated = d.roster.filter((r) => r.attendanceRate !== null);
   if (rated.length === 0) return null;
   const avg = rated.reduce((n, r) => n + (r.attendanceRate ?? 0), 0) / rated.length;
@@ -157,7 +159,7 @@ function SquadAttendance({ d }: { d: TeamDetail }) {
     <Section title="Squad attendance" pictogram="attendance">
       <Card className="gap-4">
         <View className="flex-row items-center gap-4">
-          <AttendanceRing rate={avg} size={72} label="Squad average attendance" />
+          <AttendanceRing rate={avg} size={72} label={t("mobile.viz.squadAttendance")} />
           <View className="flex-1 gap-1">
             <Eyebrow>Squad average</Eyebrow>
             <Text className="font-body text-sm text-muted">

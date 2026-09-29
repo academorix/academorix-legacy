@@ -31,9 +31,12 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, shortDate, time } from "@/lib/format";
+import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 /** Who may collect a child, their one-time codes, and the pickup history. */
 export default function PickupScreen() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = usePickupOverview(athleteId);
   const issue = useIssuePickupCode();
@@ -134,7 +137,7 @@ export default function PickupScreen() {
                     ))}
                   </View>
                 ) : (
-                  <Text className="px-1 font-body text-muted">No pickups recorded yet.</Text>
+                  <Empty compact pictogram="attendance" title={t("mobile.empty.pickups")} />
                 )}
               </Section>
             </Screen>

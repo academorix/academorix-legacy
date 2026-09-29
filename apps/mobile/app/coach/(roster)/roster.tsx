@@ -12,7 +12,7 @@ import { TeamGoalsLink } from "@/components/goals/team-goals-link";
 import { TeamDetailPane } from "@/components/coach/team-detail";
 import { Pictogram } from "@/components/brand/pictogram";
 import { ProgrammeTag } from "@/components/brand/programme-tag";
-import { SplitView, useIsWide } from "@/components/ui/adaptive";
+import { MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
@@ -125,7 +125,7 @@ export default function CoachRoster() {
           );
         const shownId = selectedId ?? teams[0]!.team.id;
         return (
-          <SplitView
+          <MasterDetail
             master={
               <Screen onRefresh={q.refetch}>
                 {/* Goals across every team: proposals to decide, goals falling behind. */}

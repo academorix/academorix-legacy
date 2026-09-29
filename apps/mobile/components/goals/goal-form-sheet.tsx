@@ -9,20 +9,23 @@ import {
   type GoalType,
   type Id,
 } from "@academorix/domain";
+import { I18nProvider } from "@academorix/i18n/native";
+import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import * as Haptics from "expo-haptics";
-import { Button, Input, Label, TextArea, TextField, useToast } from "heroui-native";
-import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react-native";
-import { useMemo, useState, type ReactNode } from "react";
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from "react-native";
+  BottomSheet,
+  Button,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+  useBottomSheetAwareHandlers,
+  useToast,
+} from "heroui-native";
+import { NumberStepper, Segment, Stepper } from "heroui-native-pro";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Pressable, Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -33,15 +36,22 @@ import { useI18n } from "@/lib/i18n";
 import { GoalDateField } from "./goal-date-field";
 import { todayIso, TYPE_HINT_KEY, TYPE_ICON, TYPE_KEY } from "./labels";
 
+type Toast = ReturnType<typeof useToast>["toast"];
+type CreateGoal = ReturnType<typeof useCreateGoal>;
+
 /**
  * "Propose a goal" (athlete, guardian of an under-12) / "New goal" (coach) — one stepped
- * page sheet: type → target → details. What it offers comes from `useGoalOptions` (the
+ * HeroUI `BottomSheet`: type → target → details. What it offers comes from `useGoalOptions` (the
  * athlete's card skills, their test metrics, the commitments, the default due date) and
  * whether it proposes or creates is the server's `startsAs`.
  *
  * Junior privacy: when the options arrive with `numbersHidden`, the sheet offers only the
  * goal types that need no number of the athlete's (commitment, milestone) — a skill level or
  * a time to beat would put a figure in front of the family that the academy hides.
+ *
+ * HeroUI's portal host sits above the app's providers, so everything that reads app context
+ * (query client, API, toast, i18n) is called here, outside the portal, and passed in; the
+ * i18n context is re-provided inside the portal for `t()` in the children.
  */
 export function GoalFormSheet({
   athleteId,
@@ -52,15 +62,67 @@ export function GoalFormSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const i18n = useI18n();
+  const { t } = i18n;
+  const { toast } = useToast();
+  const create = useCreateGoal();
+  // Fetched only while the sheet is open, as before (the page sheet mounted its form on open).
+  const q = useGoalOptions(open ? athleteId : null);
+  // A fresh form every time the sheet opens; the old one stays mounted through the close animation.
+  const [session, setSession] = useState(0);
+  useEffect(() => {
+    if (open) setSession((n) => n + 1);
+  }, [open]);
+  const title =
+    q.data?.startsAs === "active" ? t("mobile.goals.create") : t("mobile.goals.propose");
+
   return (
-    <Modal
-      visible={open}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={onClose}
-    >
-      {open ? <Form athleteId={athleteId} onClose={onClose} /> : null}
-    </Modal>
+    <BottomSheet isOpen={open} onOpenChange={(next) => (next ? undefined : onClose())}>
+      <BottomSheet.Portal>
+        <I18nProvider {...i18n.options} overrides={i18n.overrides} onLocaleChange={i18n.setLocale}>
+          <BottomSheet.Overlay />
+          <BottomSheet.Content
+            snapPoints={["92%"]}
+            enableDynamicSizing={false}
+            enableOverDrag={false}
+            keyboardBehavior="extend"
+            keyboardBlurBehavior="restore"
+            contentContainerClassName="h-full"
+          >
+            <View className="flex-1">
+              <View className="flex-row items-center justify-between gap-3 border-b border-border pb-3">
+                <BottomSheet.Title className="flex-1 font-heading-semibold text-xl">
+                  {title}
+                </BottomSheet.Title>
+                <BottomSheet.Close accessibilityLabel={t("mobile.goals.form.close")} />
+              </View>
+              {q.data ? (
+                <Steps
+                  key={session}
+                  options={q.data}
+                  onClose={onClose}
+                  create={create}
+                  toast={toast}
+                />
+              ) : q.isError ? (
+                <View className="gap-3 py-4">
+                  <Text className="font-body text-sm text-danger">
+                    {q.error instanceof Error ? q.error.message : t("mobile.goals.error")}
+                  </Text>
+                  <Button variant="secondary" onPress={() => void q.refetch()}>
+                    <Button.Label className="font-body-semibold">
+                      {t("mobile.goals.retry")}
+                    </Button.Label>
+                  </Button>
+                </View>
+              ) : (
+                <ListSkeleton rows={3} />
+              )}
+            </View>
+          </BottomSheet.Content>
+        </I18nProvider>
+      </BottomSheet.Portal>
+    </BottomSheet>
   );
 }
 
@@ -80,51 +142,20 @@ interface Draft {
 
 const STEPS = 3;
 
-function Form({ athleteId, onClose }: { athleteId: Id<"athlete">; onClose: () => void }) {
+function Steps({
+  options,
+  onClose,
+  create,
+  toast,
+}: {
+  options: GoalOptions;
+  onClose: () => void;
+  create: CreateGoal;
+  toast: Toast;
+}) {
   const { t } = useI18n();
-  const q = useGoalOptions(athleteId);
-  const title =
-    q.data?.startsAs === "active" ? t("mobile.goals.create") : t("mobile.goals.propose");
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      className="flex-1 bg-background"
-    >
-      <View className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
-        <Text accessibilityRole="header" className="font-heading-semibold text-xl text-foreground">
-          {title}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.goals.form.close")}
-          hitSlop={10}
-          onPress={onClose}
-        >
-          <Icon as={X} size={22} />
-        </Pressable>
-      </View>
-      {q.data ? (
-        <Steps options={q.data} onClose={onClose} />
-      ) : q.isError ? (
-        <View className="gap-3 p-4">
-          <Text className="font-body text-sm text-danger">
-            {q.error instanceof Error ? q.error.message : t("mobile.goals.error")}
-          </Text>
-          <Button variant="secondary" onPress={() => void q.refetch()}>
-            <Button.Label className="font-body-semibold">{t("mobile.goals.retry")}</Button.Label>
-          </Button>
-        </View>
-      ) : (
-        <ListSkeleton rows={3} />
-      )}
-    </KeyboardAvoidingView>
-  );
-}
-
-function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void }) {
-  const { t } = useI18n();
-  const { toast } = useToast();
-  const create = useCreateGoal();
+  // Lifts the sheet over the keyboard for whichever field has focus.
+  const keyboard = useBottomSheetAwareHandlers();
   const [step, setStep] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   // Only what this athlete can have: no card skills (a timed sport) → no skill goal; no test
@@ -253,7 +284,7 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
 
   return (
     <View className="flex-1">
-      <View className="px-4 pt-4">
+      <View className="pt-4">
         <Stepper
           orientation="horizontal"
           currentStep={step}
@@ -271,9 +302,9 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
         </Stepper>
       </View>
 
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="gap-4 p-4 pb-10"
+      <BottomSheetScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ gap: 16, paddingVertical: 16, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"
       >
         {step === 0 ? (
@@ -373,6 +404,8 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
                   value={d.metricTarget}
                   onChangeText={(v) => set({ metricTarget: v })}
                   keyboardType="decimal-pad"
+                  onFocus={keyboard.onFocus}
+                  onBlur={keyboard.onBlur}
                   placeholder={metric.latest === null ? "" : String(metric.latest)}
                   className="font-body"
                 />
@@ -446,6 +479,8 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
               <Input
                 value={d.title}
                 onChangeText={(v) => set({ title: v })}
+                onFocus={keyboard.onFocus}
+                onBlur={keyboard.onBlur}
                 placeholder={suggestedTitle || t("mobile.goals.form.titlePlaceholder")}
                 maxLength={GOAL_TITLE_MAX}
                 className="font-body"
@@ -456,6 +491,8 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
               <TextArea
                 value={d.description}
                 onChangeText={(v) => set({ description: v })}
+                onFocus={keyboard.onFocus}
+                onBlur={keyboard.onBlur}
                 numberOfLines={3}
                 maxLength={500}
                 className="font-body"
@@ -481,9 +518,9 @@ function Steps({ options, onClose }: { options: GoalOptions; onClose: () => void
             {problem}
           </Text>
         ) : null}
-      </ScrollView>
+      </BottomSheetScrollView>
 
-      <View className="flex-row gap-3 border-t border-border px-4 pb-8 pt-3">
+      <View className="flex-row gap-3 border-t border-border pb-8 pt-3">
         {step > 0 ? (
           <Button variant="secondary" onPress={() => setStep(step - 1)} className="flex-1">
             <Icon as={ChevronLeft} mirror size={16} />

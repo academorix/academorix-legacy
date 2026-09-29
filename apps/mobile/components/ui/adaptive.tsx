@@ -24,8 +24,11 @@ export function useIsWide(): boolean {
  * Master/detail. Compact: only `master` (the phone screen, which pushes detail as a route).
  * Wide: `master` in a fixed-width column on the leading side, `detail` filling the rest,
  * separated by a hairline. Each pane owns its own scrolling.
+ *
+ * Not HeroUI Pro's `SplitView`, which stacks two panes vertically around a draggable divider;
+ * this is the iPad side-by-side layout Pro has no component for.
  */
-export function SplitView({ master, detail }: { master: ReactNode; detail: ReactNode }) {
+export function MasterDetail({ master, detail }: { master: ReactNode; detail: ReactNode }) {
   const { width } = useWindowDimensions();
   if (!isWideBreakpoint(breakpointFor(width))) return master;
   return (

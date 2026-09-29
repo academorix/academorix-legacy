@@ -17,9 +17,12 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel, shortDate, time } from "@/lib/format";
+import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 /** One toggle per consent kind (confirm + haptic on change) and the full decision history. */
 export default function ConsentCenter() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useConsentCenter(athleteId);
   const set = useSetConsent();
@@ -154,7 +157,7 @@ export default function ConsentCenter() {
                     ))}
                   </View>
                 ) : (
-                  <Text className="px-1 font-body text-muted">No decisions recorded yet.</Text>
+                  <Empty compact pictogram="report" title={t("mobile.empty.decisions")} />
                 )}
               </Section>
             </Screen>

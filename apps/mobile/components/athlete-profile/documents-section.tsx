@@ -12,6 +12,8 @@ import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 
 import { DOCUMENT_STATUS, documentStatusLabel } from "./labels";
+import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Document records with expiry status (valid / expiring ≤ 30 days / expired — icon + word).
@@ -31,6 +33,7 @@ export function DocumentsSection({
   canAdd: boolean;
   primary?: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <Section title="Documents" pictogram="report">
       {documents.length ? (
@@ -43,9 +46,8 @@ export function DocumentsSection({
           ))}
         </Card>
       ) : (
-        <Card className="flex-row items-center gap-3">
-          <Icon as={FileText} size={20} color="muted" />
-          <Text className="flex-1 font-body text-sm text-muted">No documents on file yet.</Text>
+        <Card>
+          <Empty compact icon={FileText} title={t("mobile.empty.documentsOnFile")} />
         </Card>
       )}
       {canAdd ? (

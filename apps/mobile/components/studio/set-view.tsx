@@ -12,9 +12,12 @@ import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
+import { Empty } from "@/components/ui/empty";
+import { useI18n } from "@/lib/i18n";
 
 /** A swim session as the set builder wrote it; the athlete's lane send-offs when known. */
 export function SwimSetView({ plan, laneName }: { plan: SwimPlan; laneName?: string | null }) {
+  const { t: tr } = useI18n();
   const lane = laneName ? plan.lanes.find((l) => l.name === laneName) : undefined;
   const offset = lane?.intervalOffsetSec ?? 0;
   const t = swimTotals(plan, offset);
@@ -46,7 +49,7 @@ export function SwimSetView({ plan, laneName }: { plan: SwimPlan; laneName?: str
             </View>
           ))}
           {!b.sets.length ? (
-            <Text className="font-body text-sm text-muted">No sets yet.</Text>
+            <Empty compact pictogram="session" title={tr("mobile.empty.sets")} />
           ) : null}
         </Card>
       ))}

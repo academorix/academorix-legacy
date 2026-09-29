@@ -16,7 +16,7 @@ import { EventDetailPane } from "@/components/event/event-detail";
 import { EventCard } from "@/components/event-card";
 import { FrontDeskEntry } from "@/components/front-desk/front-desk-entry";
 import { SnapshotCards } from "@/components/reports/snapshot-cards";
-import { DetailPlaceholder, SplitView, useIsWide } from "@/components/ui/adaptive";
+import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Empty } from "@/components/ui/empty";
@@ -342,7 +342,7 @@ export default function CoachToday() {
           </Screen>
         );
         return (
-          <SplitView
+          <MasterDetail
             master={master}
             detail={
               shownId ? (

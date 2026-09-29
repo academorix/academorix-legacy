@@ -5,7 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { PlanDetailPane } from "@/components/studio/plan-detail";
-import { DetailPlaceholder, SplitView, useIsWide } from "@/components/ui/adaptive";
+import { DetailPlaceholder, MasterDetail, useIsWide } from "@/components/ui/adaptive";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { ListSkeleton, Screen } from "@/components/ui/screen";
@@ -123,7 +123,7 @@ export default function CoachPlans() {
   );
 
   return (
-    <SplitView
+    <MasterDetail
       master={master}
       detail={
         shownPlanId ? (

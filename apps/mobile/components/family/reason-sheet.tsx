@@ -1,10 +1,15 @@
-import { BottomSheet, Button, TextArea } from "heroui-native";
+import { BottomSheet, Button, TextArea, useBottomSheetAwareHandlers } from "heroui-native";
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
+
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Asks for a short reason (e.g. cancelling a confirmed RSVP). Used where
  * `Alert.prompt` isn't available (Android); iOS uses the native prompt.
+ *
+ * Strings are resolved here, outside the portal: HeroUI's portal host sits above the app's
+ * i18n provider.
  */
 export function ReasonSheet({
   isOpen,
@@ -26,6 +31,7 @@ export function ReasonSheet({
     if (!isOpen) setReason("");
   }, [isOpen]);
   const valid = reason.trim().length > 0;
+  const { t } = useI18n();
 
   return (
     <BottomSheet isOpen={isOpen} onOpenChange={onOpenChange}>
@@ -42,14 +48,11 @@ export function ReasonSheet({
             {description ? (
               <Text className="font-body text-sm text-muted">{description}</Text>
             ) : null}
-            <TextArea
+            <ReasonField
               value={reason}
               onChangeText={setReason}
-              placeholder="Reason (shared with the coaches)"
-              accessibilityLabel="Reason"
-              numberOfLines={3}
-              autoFocus
-              className="font-body"
+              placeholder={t("mobile.ui.reason.sharedPlaceholder")}
+              label={t("mobile.ui.reason.label")}
             />
             <Button
               variant="danger"
@@ -66,5 +69,33 @@ export function ReasonSheet({
         </BottomSheet.Content>
       </BottomSheet.Portal>
     </BottomSheet>
+  );
+}
+
+/** The reason field, keyboard-aware: rendered inside the sheet so the sheet lifts above the keyboard. */
+function ReasonField({
+  value,
+  onChangeText,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChangeText: (v: string) => void;
+  placeholder: string;
+  label: string;
+}) {
+  const { onFocus, onBlur } = useBottomSheetAwareHandlers();
+  return (
+    <TextArea
+      value={value}
+      onChangeText={onChangeText}
+      onFocus={onFocus}
+      onBlur={onBlur}
+      placeholder={placeholder}
+      accessibilityLabel={label}
+      numberOfLines={3}
+      autoFocus
+      className="font-body"
+    />
   );
 }

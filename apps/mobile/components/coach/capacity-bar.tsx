@@ -1,12 +1,20 @@
-import { SpeedMeter } from "@/components/viz/speed-meter";
+import { ProgressBar } from "heroui-native-pro";
 
-/** Filled places vs team capacity, as a speed bar; the count is written beside it by callers. */
+import { useT } from "@/lib/i18n";
+
+/** Filled places vs team capacity (HeroUI Pro `ProgressBar`); the count is written beside it by callers. */
 export function CapacityBar({ count, capacity }: { count: number; capacity: number }) {
+  const t = useT();
+  const pct = capacity > 0 ? Math.min(100, Math.round((count / capacity) * 100)) : 0;
   return (
-    <SpeedMeter
-      value={capacity > 0 ? Math.min(1, count / capacity) : 0}
-      height={6}
-      accessibilityLabel={`${count} of ${capacity} places filled`}
-    />
+    <ProgressBar
+      value={pct}
+      size="sm"
+      accessibilityLabel={t("mobile.viz.capacity", { count, capacity })}
+    >
+      <ProgressBar.Track>
+        <ProgressBar.Fill className={pct >= 100 ? "bg-warning" : "bg-mark"} />
+      </ProgressBar.Track>
+    </ProgressBar>
   );
 }

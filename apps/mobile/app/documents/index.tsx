@@ -19,6 +19,7 @@ import { Pill, type Tone } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 /*
  * Documents & forms — families. Forms waiting for a signature first, then each child's
@@ -32,6 +33,7 @@ const STATE_TONE: Record<DocumentReviewState, Tone> = {
 };
 
 export default function FamilyDocuments() {
+  const { t } = useI18n();
   const q = useMyDocuments();
   return (
     <Screen onRefresh={() => q.refetch()}>
@@ -46,7 +48,7 @@ export default function FamilyDocuments() {
                   ))}
                 </RowGroup>
               ) : (
-                <Text className="px-1 font-body text-muted">Nothing to sign right now.</Text>
+                <Empty compact pictogram="report" title={t("mobile.empty.signatures")} />
               )}
             </Section>
             {d.children.map((c) => (

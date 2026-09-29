@@ -22,7 +22,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Card, Section } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
-import { Sparkline } from "@/components/viz/sparkline";
+import { TrendChart } from "@/components/viz/trend-chart";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 
@@ -109,7 +109,7 @@ export function GoalDetailBody({ goal }: { goal: GoalDetail }) {
       {goal.history.length > 1 ? (
         <Section title={t("mobile.goals.detail.history")} pictogram="report">
           <Card className="gap-2">
-            <Sparkline
+            <TrendChart
               values={goal.history.map((p) => Math.round(p.pct * 100))}
               height={72}
               accessibilityLabel={t("mobile.goals.detail.chartA11y", {

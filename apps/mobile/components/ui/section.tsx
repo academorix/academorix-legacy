@@ -1,3 +1,4 @@
+import { Card as HeroCard } from "heroui-native";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 
@@ -45,11 +46,19 @@ export function Section({
   );
 }
 
-/** Rounded surface card used for grouped content. */
+/**
+ * Rounded surface card used for grouped content. Rendered by HeroUI Native's `Card` (a Surface);
+ * the brand keeps the hairline border, the `rounded-md` radius and no shadow, so those override
+ * the Surface defaults (`rounded-3xl`, `shadow-surface`). Call-site classes still win (`p-0`, …).
+ */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <View className={`rounded-md border border-border bg-surface p-4 ${className}`}>
+    <HeroCard
+      variant="default"
+      background={null}
+      className={`rounded-md border border-border bg-surface p-4 shadow-none ${className}`}
+    >
       {children}
-    </View>
+    </HeroCard>
   );
 }

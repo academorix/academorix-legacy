@@ -1,18 +1,13 @@
-import { Button } from "heroui-native";
-import { useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Button, Dialog, TextArea } from "heroui-native";
+import { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Platform, View } from "react-native";
+
+import { useI18n } from "@/lib/i18n";
 
 /**
- * Android fallback for `Alert.prompt` (iOS-only): a small centred dialog with a
- * required free-text reason.
+ * Android fallback for `Alert.prompt` (iOS-only): a HeroUI `Dialog` with a required free-text
+ * reason. The strings are resolved here, outside the dialog's portal, because the portal host
+ * sits above the app's i18n provider.
  */
 export function ReasonPrompt({
   open,
@@ -29,48 +24,50 @@ export function ReasonPrompt({
   onCancel: () => void;
   onConfirm: (reason: string) => void;
 }) {
+  const { t } = useI18n();
   const [reason, setReason] = useState("");
+  useEffect(() => {
+    if (!open) setReason("");
+  }, [open]);
+  const reasonLabel = t("mobile.ui.reason.label");
+
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onCancel}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        className="flex-1 items-center justify-center bg-black/50 px-6"
-      >
-        <Pressable accessibilityLabel="Dismiss" className="absolute inset-0" onPress={onCancel} />
-        <View className="w-full gap-4 rounded-md bg-overlay p-5">
-          <View className="gap-1">
-            <Text
-              accessibilityRole="header"
-              className="font-heading-semibold text-lg text-overlay-foreground"
-            >
-              {title}
-            </Text>
-            <Text className="font-body text-sm text-muted">{message}</Text>
-          </View>
-          <TextInput
-            accessibilityLabel="Reason"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="Reason"
-            autoFocus
-            multiline
-            className="min-h-20 rounded-lg border border-field-border bg-field-background px-3 py-2.5 font-body text-base text-field-foreground"
-          />
-          <View className="flex-row gap-3">
-            <Button variant="secondary" className="flex-1" onPress={onCancel}>
-              <Button.Label className="font-body-semibold">Keep</Button.Label>
-            </Button>
-            <Button
-              variant="danger"
-              className="flex-1"
-              isDisabled={!reason.trim()}
-              onPress={() => onConfirm(reason.trim())}
-            >
-              <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
-            </Button>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <Dialog isOpen={open} onOpenChange={(next) => (next ? undefined : onCancel())}>
+      <Dialog.Portal>
+        <Dialog.Overlay />
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <Dialog.Content className="gap-4">
+            <View className="gap-1">
+              <Dialog.Title className="font-heading-semibold text-lg">{title}</Dialog.Title>
+              <Dialog.Description className="font-body text-sm">{message}</Dialog.Description>
+            </View>
+            <TextArea
+              accessibilityLabel={reasonLabel}
+              value={reason}
+              onChangeText={setReason}
+              placeholder={reasonLabel}
+              autoFocus
+              numberOfLines={3}
+              className="font-body"
+            />
+            <View className="flex-row gap-3">
+              <Button variant="secondary" className="flex-1" onPress={onCancel}>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.ui.reason.keep")}
+                </Button.Label>
+              </Button>
+              <Button
+                variant="danger"
+                className="flex-1"
+                isDisabled={!reason.trim()}
+                onPress={() => onConfirm(reason.trim())}
+              >
+                <Button.Label className="font-body-semibold">{confirmLabel}</Button.Label>
+              </Button>
+            </View>
+          </Dialog.Content>
+        </KeyboardAvoidingView>
+      </Dialog.Portal>
+    </Dialog>
   );
 }

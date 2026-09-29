@@ -3,8 +3,9 @@ import { Text, View } from "react-native";
 
 import { Card } from "@/components/ui/section";
 import { Eyebrow } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 import { AttendanceRing } from "@/components/viz/attendance-ring";
-import { Sparkline } from "@/components/viz/sparkline";
+import { TrendChart } from "@/components/viz/trend-chart";
 
 type Recent = AthleteDetail["recent"];
 
@@ -25,6 +26,7 @@ export function attendanceTrend(recent: Recent): number[] {
 
 /** Attendance ring + the trend across recent sessions, written out as well as drawn. */
 export function AttendancePanel({ rate, recent }: { rate: number | null; recent: Recent }) {
+  const t = useT();
   const trend = attendanceTrend(recent);
   const attended = recent.filter(
     (r) => r.attendance === "present" || r.attendance === "late",
@@ -34,12 +36,15 @@ export function AttendancePanel({ rate, recent }: { rate: number | null; recent:
     <Card className="flex-row items-center gap-4">
       <AttendanceRing rate={rate} size={76} />
       <View className="flex-1 gap-2">
-        <Eyebrow>Attendance</Eyebrow>
+        <Eyebrow>{t("mobile.viz.attendance")}</Eyebrow>
         {trend.length > 1 ? (
-          <Sparkline
+          <TrendChart
             values={trend}
             height={36}
-            accessibilityLabel={`Attendance across the last ${trend.length} sessions, now ${Math.round(trend[trend.length - 1] ?? 0)} percent`}
+            accessibilityLabel={t("mobile.viz.attendanceTrend", {
+              count: trend.length,
+              pct: Math.round(trend[trend.length - 1] ?? 0),
+            })}
           />
         ) : null}
         <Text className="font-body text-sm text-muted">

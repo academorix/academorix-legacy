@@ -134,3 +134,9 @@ contract tests green · console + mobile pilot screens make no fixture calls · 
 Monitor errors and slow endpoints daily · wire the hidden modules in priority order (competition,
 messaging, reports, studio, front desk, finance ops) · Arabic console translation · mobile UI
 streams B and D · settings rebuild · Apple TestFlight once the account is approved.
+
+## 9. Owner decisions (2026-09-30)
+
+- Plan and locked team approved; Day 1 wave starts on 2026-09-30 evening (ahead of schedule).
+- If Stripe Connect is not approved by Day 2: the pilot runs **pay by transfer/cash** (academies mark invoices paid); online card payments switch on when Connect is approved.
+- Legal: launch the pilot on the **"Pending legal review" drafts plus a signed pilot agreement** per academy; UAE lawyer review runs in parallel.

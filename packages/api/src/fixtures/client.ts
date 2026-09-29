@@ -212,7 +212,8 @@ export function createFixtureClient(
     if (personas.includes("family"))
       grants.push({ role: "parent_guardian", scopePath: world.tenant.slug, expiresAt: null });
     const consoleRole = world.consoleRoles.get(u.id) ?? null;
-    if (consoleRole) grants.push({ role: consoleRole, scopePath: world.tenant.slug, expiresAt: null });
+    if (consoleRole)
+      grants.push({ role: consoleRole, scopePath: world.tenant.slug, expiresAt: null });
     const self = selfAthleteId(u);
     if (self)
       for (const e of activeEnrollments(self))
@@ -366,16 +367,21 @@ export function createFixtureClient(
 
   const requireConsole = (u: User) => {
     const role = world.consoleRoles.get(u.id);
-    if (!role || !(CONSOLE_ROLES as readonly string[]).includes(role)) throw new ApiError("permission_denied", "This account has no console access");
+    if (!role || !(CONSOLE_ROLES as readonly string[]).includes(role))
+      throw new ApiError("permission_denied", "This account has no console access");
   };
   const canManageStructure = (u: User) =>
     (STRUCTURE_ADMIN_ROLES as readonly string[]).includes(world.consoleRoles.get(u.id) ?? "");
   const requireStructureAdmin = (u: User) => {
     requireConsole(u);
     if (!canManageStructure(u))
-      throw new ApiError("permission_denied", "Only the owner or an admin can change structure and seasons");
+      throw new ApiError(
+        "permission_denied",
+        "Only the owner or an admin can change structure and seasons",
+      );
   };
-  const isArchivedScope = (id: string) => world.scopes.find((x) => x.id === id)?.status === "archived";
+  const isArchivedScope = (id: string) =>
+    world.scopes.find((x) => x.id === id)?.status === "archived";
   const activeSeasonIds = () =>
     new Set(world.seasons.filter((s) => s.status === "active").map((s) => s.id as string));
   const seasonOr404 = (id: string): Season => {
@@ -462,7 +468,12 @@ export function createFixtureClient(
   };
   const adminInvoiceRow = (i: (typeof world.invoices)[number]): AdminInvoiceRow => {
     const en = activeEnrollments(i.athleteId)[0];
-    return { ...i, athleteName: userNameOfAthlete(i.athleteId), payerName: userName(i.payerUserId), teamName: en ? teamOr404(en.teamId).name : null };
+    return {
+      ...i,
+      athleteName: userNameOfAthlete(i.athleteId),
+      payerName: userName(i.payerUserId),
+      teamName: en ? teamOr404(en.teamId).name : null,
+    };
   };
   const userNameOfAthlete = (id: string) => {
     const a = world.athletes.find((x) => x.id === id);
@@ -555,7 +566,15 @@ export function createFixtureClient(
   });
 
   // --- guardian safety & compliance ------------------------------------------------
-  const safety = safetyModule({ world, now, currentUser, run, idempotent, emit: notify.emit, recordAudit });
+  const safety = safetyModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    emit: notify.emit,
+    recordAudit,
+  });
   ratioRules = safety.ratioRules;
 
   // --- Coach Studio: boards, drills, session plans, lineups ------------------------
@@ -582,7 +601,14 @@ export function createFixtureClient(
 
   // --- commerce: wallet, orders, refunds, returns, disputes, cases, tax ------------
   // --- account settings: the ONE business-entity store (commerce reads the same array) ---
-  const settings = settingsModule({ world, currentUser, run, idempotent, active: tenancy.active, recordAudit });
+  const settings = settingsModule({
+    world,
+    currentUser,
+    run,
+    idempotent,
+    active: tenancy.active,
+    recordAudit,
+  });
 
   const commerce = commerceModule({
     recordAudit,
@@ -626,7 +652,15 @@ export function createFixtureClient(
   // --- front desk (M9): reception, visitors, day passes, approvals inbox --------------
   // Late-bound client: check-in, pickup, day-pass orders and decisions run through the
   // owning modules' own methods (safety, commerce, athletes) and their rules.
-  const frontDesk = frontDeskModule({ world, now, currentUser, run, idempotent, recordAudit, client: () => client });
+  const frontDesk = frontDeskModule({
+    world,
+    now,
+    currentUser,
+    run,
+    idempotent,
+    recordAudit,
+    client: () => client,
+  });
 
   // --- reports & analytics: derived at read time from registers, the ledger, enrolments, leads ---
   const reports = reportsModule({
@@ -799,7 +833,8 @@ export function createFixtureClient(
 
     // --- archive: the console's only "delete" (see ../archive.ts) --------------------
     async archiveRecords({ idempotencyKey, resource, ids, reason }) {
-      if (!isArchivable(resource)) throw new ApiError("invalid_argument", `${resource} can't be archived`);
+      if (!isArchivable(resource))
+        throw new ApiError("invalid_argument", `${resource} can't be archived`);
       if (ids.length === 0) throw new ApiError("invalid_argument", "Select at least one record");
       if (ids.length > 200) throw new ApiError("invalid_argument", "At most 200 records at a time");
       if (ARCHIVE_REASON_REQUIRED.has(resource) && !reason?.trim())
@@ -813,7 +848,10 @@ export function createFixtureClient(
           athleteIds: ids as Id<"athlete">[],
           action: { kind: "status", action: "archive", reason: reason!.trim() },
         });
-        return { archived: r.updated, failed: r.failed.map((f) => ({ id: f.athleteId, reason: f.reason })) };
+        return {
+          archived: r.updated,
+          failed: r.failed.map((f) => ({ id: f.athleteId, reason: f.reason })),
+        };
       }
 
       // Per-record calls through the owning endpoint, each with a derived key (retry-safe).
@@ -833,13 +871,21 @@ export function createFixtureClient(
       };
       if (resource === "business-entities")
         return each((id, k) =>
-          client.setBusinessEntityStatus({ idempotencyKey: k, id: id as Id<"entity">, status: "archived" }),
+          client.setBusinessEntityStatus({
+            idempotencyKey: k,
+            id: id as Id<"entity">,
+            status: "archived",
+          }),
         );
       if (resource === "seasons")
         return each((id, k) =>
           world.seasons.find((x) => x.id === id)?.status === "archived"
             ? Promise.resolve()
-            : client.updateSeasonStatus({ idempotencyKey: k, seasonId: id as Id<"season">, status: "archived" }),
+            : client.updateSeasonStatus({
+                idempotencyKey: k,
+                seasonId: id as Id<"season">,
+                status: "archived",
+              }),
         );
 
       // teams / branches — structure admins; refuse while something live still hangs off them.
@@ -854,20 +900,36 @@ export function createFixtureClient(
         for (const id of ids) {
           if (resource === "teams") {
             const t = world.teams.find((x) => x.id === id);
-            if (!t) { failed.push({ id, reason: "Team not found" }); continue; }
-            const enrolled = world.enrollments.filter((e) => e.teamId === id && e.endedOn === null).length;
+            if (!t) {
+              failed.push({ id, reason: "Team not found" });
+              continue;
+            }
+            const enrolled = world.enrollments.filter(
+              (e) => e.teamId === id && e.endedOn === null,
+            ).length;
             if (enrolled > 0) {
-              failed.push({ id, reason: `${t.name} has ${enrolled} athlete${enrolled === 1 ? "" : "s"} enrolled — transfer them first` });
+              failed.push({
+                id,
+                reason: `${t.name} has ${enrolled} athlete${enrolled === 1 ? "" : "s"} enrolled — transfer them first`,
+              });
               continue;
             }
             t.status = "archived";
             archiveScope(t.scopeId);
           } else {
             const b = world.branches.find((x) => x.scopeId === id);
-            if (!b) { failed.push({ id, reason: "Branch not found" }); continue; }
-            const live = world.teams.filter((t) => t.branchScopeId === id && t.status === "active").length;
+            if (!b) {
+              failed.push({ id, reason: "Branch not found" });
+              continue;
+            }
+            const live = world.teams.filter(
+              (t) => t.branchScopeId === id && t.status === "active",
+            ).length;
             if (live > 0) {
-              failed.push({ id, reason: `${b.name} still has ${live} active team${live === 1 ? "" : "s"} — archive or move them first` });
+              failed.push({
+                id,
+                reason: `${b.name} still has ${live} active team${live === 1 ? "" : "s"} — archive or move them first`,
+              });
               continue;
             }
             archiveScope(id);
@@ -997,7 +1059,9 @@ export function createFixtureClient(
         if (!mayAnswer)
           throw new ApiError("permission_denied", "You can only respond for your own children");
         // Graduated autonomy: an athlete answers for themselves only from the region's self-RSVP age.
-        const selfBlocked = !childIds(u).has(input.athleteId) ? safety.selfRsvpBlocked(input.athleteId) : null;
+        const selfBlocked = !childIds(u).has(input.athleteId)
+          ? safety.selfRsvpBlocked(input.athleteId)
+          : null;
         if (selfBlocked) throw new ApiError("permission_denied", selfBlocked);
         if (e.status !== "scheduled")
           throw new ApiError("failed_precondition", "This event is no longer open for RSVPs");
@@ -1249,7 +1313,10 @@ export function createFixtureClient(
         if (!en) throw new ApiError("not_found", "Enrollment not found");
         const role = world.consoleRoles.get(u.id);
         if (!coachedTeamIds(u).has(en.teamId) && role !== "owner" && role !== "admin")
-          throw new ApiError("permission_denied", "Only owners, admins and this team's coaches can assess");
+          throw new ApiError(
+            "permission_denied",
+            "Only owners, admins and this team's coaches can assess",
+          );
         validateAttributes(en.sportKey, input.values);
         en.attributes = { ...en.attributes, ...input.values };
         return en;
@@ -1381,13 +1448,23 @@ export function createFixtureClient(
         requireConsole(currentUser());
         const n = now();
         const DAYS = 86_400_000;
-        const activeIds = new Set(world.enrollments.filter((e) => e.endedOn === null).map((e) => e.athleteId));
+        const activeIds = new Set(
+          world.enrollments.filter((e) => e.endedOn === null).map((e) => e.athleteId),
+        );
         const monthKey = (d: string) => d.slice(0, 7);
         const thisMonth = monthKey(n.toISOString());
         const aed = (minor: number) => money(minor, world.tenant.reportingCurrency);
-        const collectedIn = (m: string) => world.invoices.filter((i) => i.paidOn && monthKey(i.paidOn) === m).reduce((s, i) => s + i.total.amountMinor, 0);
-        const invoicedIn = (m: string) => world.invoices.filter((i) => monthKey(i.issuedOn) === m).reduce((s, i) => s + i.total.amountMinor, 0);
-        const open = world.invoices.filter((i) => ["issued", "overdue", "partially_paid"].includes(i.status));
+        const collectedIn = (m: string) =>
+          world.invoices
+            .filter((i) => i.paidOn && monthKey(i.paidOn) === m)
+            .reduce((s, i) => s + i.total.amountMinor, 0);
+        const invoicedIn = (m: string) =>
+          world.invoices
+            .filter((i) => monthKey(i.issuedOn) === m)
+            .reduce((s, i) => s + i.total.amountMinor, 0);
+        const open = world.invoices.filter((i) =>
+          ["issued", "overdue", "partially_paid"].includes(i.status),
+        );
         const rateBetween = (from: number, to: number): number | null => {
           let seen = 0;
           let present = 0;
@@ -1409,7 +1486,10 @@ export function createFixtureClient(
         weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
         const attendanceByWeek = Array.from({ length: 8 }, (_, i) => {
           const start = weekStart.getTime() - (7 - i) * 7 * DAYS;
-          return { weekStart: new Date(start + 12 * 3600_000).toISOString().slice(0, 10), rate: rateBetween(start, start + 7 * DAYS) };
+          return {
+            weekStart: new Date(start + 12 * 3600_000).toISOString().slice(0, 10),
+            rate: rateBetween(start, start + 7 * DAYS),
+          };
         });
         const revenueByMonth = Array.from({ length: 6 }, (_, i) => {
           const d = new Date(n.getFullYear(), n.getMonth() - (5 - i), 15);
@@ -1417,7 +1497,8 @@ export function createFixtureClient(
           return { month: m, collected: aed(collectedIn(m)), invoiced: aed(invoicedIn(m)) };
         });
         const bySport = new Map<string, number>();
-        for (const t of world.teams) bySport.set(t.sportKey, (bySport.get(t.sportKey) ?? 0) + rosterIds(t.id).length);
+        for (const t of world.teams)
+          bySport.set(t.sportKey, (bySport.get(t.sportKey) ?? 0) + rosterIds(t.id).length);
         const start = new Date(n);
         start.setHours(0, 0, 0, 0);
         const none = new Set<string>();
@@ -1425,21 +1506,41 @@ export function createFixtureClient(
           kpis: {
             activeAthletes: activeIds.size,
             // Teams of active seasons (upcoming seasons' squads aren't running yet).
-            activeTeams: world.teams.filter((t) => t.status === "active" && activeSeasonIds().has(t.seasonId)).length,
+            activeTeams: world.teams.filter(
+              (t) => t.status === "active" && activeSeasonIds().has(t.seasonId),
+            ).length,
             attendanceRate30d: rateBetween(n.getTime() - 30 * DAYS, n.getTime()),
             collectedThisMonth: aed(collectedIn(thisMonth)),
             outstanding: aed(open.reduce((s, i) => s + i.amountDue.amountMinor, 0)),
             overdueCount: open.filter((i) => i.status === "overdue").length,
             pendingRsvps: world.events
-              .filter((e) => e.status === "scheduled" && new Date(e.startsAt) > n && new Date(e.startsAt).getTime() < n.getTime() + 7 * DAYS)
-              .reduce((s, e) => s + eventRsvps(e.id, rosterIds(e.teamId)).filter((r) => r.status === "pending").length, 0),
+              .filter(
+                (e) =>
+                  e.status === "scheduled" &&
+                  new Date(e.startsAt) > n &&
+                  new Date(e.startsAt).getTime() < n.getTime() + 7 * DAYS,
+              )
+              .reduce(
+                (s, e) =>
+                  s +
+                  eventRsvps(e.id, rosterIds(e.teamId)).filter((r) => r.status === "pending")
+                    .length,
+                0,
+              ),
             trialists: world.memberships.filter((m) => m.status === "trialing").length,
           },
           attendanceByWeek,
           revenueByMonth,
-          athletesBySport: [...bySport].map(([sportKey, athletes]) => ({ sportKey: sportKey as Team["sportKey"], athletes })),
+          athletesBySport: [...bySport].map(([sportKey, athletes]) => ({
+            sportKey: sportKey as Team["sportKey"],
+            athletes,
+          })),
           today: world.events
-            .filter((e) => new Date(e.startsAt) >= start && new Date(e.startsAt).getTime() < start.getTime() + DAYS)
+            .filter(
+              (e) =>
+                new Date(e.startsAt) >= start &&
+                new Date(e.startsAt).getTime() < start.getTime() + DAYS,
+            )
             .map((e) => summarize(e, none)),
           recentPayments: world.invoices
             .filter((i) => i.paidOn)
@@ -1459,19 +1560,27 @@ export function createFixtureClient(
       run((): AdminTeamRow[] => {
         requireConsole(currentUser());
         const active = activeSeasonIds();
-        return world.teams.filter((t) => active.has(t.seasonId)).map((t) => {
-          const head = world.assignments.find((a) => a.teamId === t.id && a.role === "head_coach" && a.endedOn === null);
-          const ids = rosterIds(t.id);
-          const rates = ids.map(attendanceRate).filter((r): r is number => r !== null);
-          return {
-            team: t,
-            branchName: branchName(t.branchScopeId),
-            headCoach: head ? (world.staff.find((s) => s.id === head.staffId)?.displayName ?? null) : null,
-            athleteCount: ids.length,
-            attendanceRate: rates.length ? Math.round(rates.reduce((s, r) => s + r, 0) / rates.length) : null,
-            nextEvent: nextEventFor(new Set([t.id]), new Set()),
-          };
-        });
+        return world.teams
+          .filter((t) => active.has(t.seasonId))
+          .map((t) => {
+            const head = world.assignments.find(
+              (a) => a.teamId === t.id && a.role === "head_coach" && a.endedOn === null,
+            );
+            const ids = rosterIds(t.id);
+            const rates = ids.map(attendanceRate).filter((r): r is number => r !== null);
+            return {
+              team: t,
+              branchName: branchName(t.branchScopeId),
+              headCoach: head
+                ? (world.staff.find((s) => s.id === head.staffId)?.displayName ?? null)
+                : null,
+              athleteCount: ids.length,
+              attendanceRate: rates.length
+                ? Math.round(rates.reduce((s, r) => s + r, 0) / rates.length)
+                : null,
+              nextEvent: nextEventFor(new Set([t.id]), new Set()),
+            };
+          });
       }),
 
     adminInvoices: (q) =>
@@ -1490,7 +1599,12 @@ export function createFixtureClient(
         const to = new Date(q.to).getTime();
         const none = new Set<string>();
         return world.events
-          .filter((e) => (!q.teamId || e.teamId === q.teamId) && new Date(e.endsAt).getTime() >= from && new Date(e.startsAt).getTime() <= to)
+          .filter(
+            (e) =>
+              (!q.teamId || e.teamId === q.teamId) &&
+              new Date(e.endsAt).getTime() >= from &&
+              new Date(e.startsAt).getTime() <= to,
+          )
           .map((e) => summarize(e, none));
       }),
 
@@ -1503,7 +1617,9 @@ export function createFixtureClient(
             staff: s,
             email: u.email,
             phone: u.phone,
-            teams: world.assignments.filter((a) => a.staffId === s.id && a.endedOn === null).map((a) => ({ ...teamRef(teamOr404(a.teamId)), role: a.role })),
+            teams: world.assignments
+              .filter((a) => a.staffId === s.id && a.endedOn === null)
+              .map((a) => ({ ...teamRef(teamOr404(a.teamId)), role: a.role })),
           };
         });
       }),
@@ -1514,7 +1630,9 @@ export function createFixtureClient(
         const u = currentUser();
         requireConsole(u);
         const live = new Set(
-          world.seasons.filter((s) => s.status === "active" || s.status === "upcoming").map((s) => s.id as string),
+          world.seasons
+            .filter((s) => s.status === "active" || s.status === "upcoming")
+            .map((s) => s.id as string),
         );
         const active = activeSeasonIds();
         const teamNode = (t: Team): StructureTeam => ({
@@ -1534,7 +1652,9 @@ export function createFixtureClient(
               .map((b) => {
                 const teams = world.teams
                   .filter((t) => t.branchScopeId === b.scopeId && live.has(t.seasonId))
-                  .sort((x, y) => x.seasonId.localeCompare(y.seasonId) || x.name.localeCompare(y.name))
+                  .sort(
+                    (x, y) => x.seasonId.localeCompare(y.seasonId) || x.name.localeCompare(y.name),
+                  )
                   .map(teamNode);
                 const current = teams.filter((t) => active.has(t.team.seasonId));
                 return {
@@ -1557,7 +1677,9 @@ export function createFixtureClient(
               teamCount: branches.reduce((n, b) => n + b.teamCount, 0),
               athleteCount: new Set(
                 branches.flatMap((b) =>
-                  b.teams.filter((t) => active.has(t.team.seasonId)).flatMap((t) => rosterIds(t.team.id)),
+                  b.teams
+                    .filter((t) => active.has(t.team.seasonId))
+                    .flatMap((t) => rosterIds(t.team.id)),
                 ),
               ).size,
               branches,
@@ -1594,7 +1716,8 @@ export function createFixtureClient(
             .slice()
             .sort(
               (a, b) =>
-                Number(isDefaultOrg(b.organizationScopeId)) - Number(isDefaultOrg(a.organizationScopeId)) ||
+                Number(isDefaultOrg(b.organizationScopeId)) -
+                  Number(isDefaultOrg(a.organizationScopeId)) ||
                 orgName(a.organizationScopeId).localeCompare(orgName(b.organizationScopeId)) ||
                 ORDER[a.status] - ORDER[b.status] ||
                 b.startsOn.localeCompare(a.startsOn),
@@ -1625,18 +1748,30 @@ export function createFixtureClient(
           windows: world.windows
             .filter((w) => w.seasonId === s.id)
             .sort((a, b) => a.opensAt.localeCompare(b.opensAt))
-            .map((w) => ({ ...w, state: registrationState(w, now()), scopeLabel: windowScopeLabel(w) })),
+            .map((w) => ({
+              ...w,
+              state: registrationState(w, now()),
+              scopeLabel: windowScopeLabel(w),
+            })),
           ageRules: world.ageRules
             .filter((r) => r.seasonId === s.id)
             .sort((a, b) => a.maxAge - b.maxAge)
             .map((r) => {
               const list = athletes(r.ageGroup);
-              return { ...r, athletes: list.length, eligible: list.filter((a) => isEligible(a.dateOfBirth, r)).length };
+              return {
+                ...r,
+                athletes: list.length,
+                eligible: list.filter((a) => isEligible(a.dateOfBirth, r)).length,
+              };
             }),
           teams: teams
             .slice()
             .sort((a, b) => a.name.localeCompare(b.name))
-            .map((t) => ({ team: t, branchName: branchName(t.branchScopeId), athleteCount: rosterIds(t.id).length })),
+            .map((t) => ({
+              team: t,
+              branchName: branchName(t.branchScopeId),
+              athleteCount: rosterIds(t.id).length,
+            })),
           rolloverTargets: world.seasons
             .filter((t) => checkRollover(s, t) === null)
             .map((t) => ({ id: t.id, name: t.name, startsOn: t.startsOn })),
@@ -1677,7 +1812,8 @@ export function createFixtureClient(
             overrides: overlay.find((o) => o.sportKey === key)?.terminology ?? {},
             terminology: resolveTerminology(key, overlay),
             activeEnrollments: active,
-            teamCount: world.teams.filter((t) => t.sportKey === key && t.status === "active").length,
+            teamCount: world.teams.filter((t) => t.sportKey === key && t.status === "active")
+              .length,
             branches: world.branches.filter((b) => b.sports.includes(key)).map((b) => b.name),
             disableBlockedReason: enabled ? checkSportDisable(key, active) : null,
           };
@@ -1752,9 +1888,13 @@ export function createFixtureClient(
         const existing = input.windowId
           ? world.windows.find((w) => w.id === input.windowId && w.seasonId === s.id)
           : undefined;
-        if (input.windowId && !existing) throw new ApiError("not_found", "Registration window not found");
+        if (input.windowId && !existing)
+          throw new ApiError("not_found", "Registration window not found");
         const scope = input.scope;
-        if (scope.kind === "team" && !world.teams.some((t) => t.id === scope.teamId && t.seasonId === s.id))
+        if (
+          scope.kind === "team" &&
+          !world.teams.some((t) => t.id === scope.teamId && t.seasonId === s.id)
+        )
           throw new ApiError("invalid_argument", `That team isn't part of ${s.name}`);
         if (scope.kind === "programme" && !isSportEnabled(scope.sportKey, world.tenant.sports))
           throw new ApiError("invalid_argument", `${sport(scope.sportKey).name} isn't enabled`);
@@ -1769,7 +1909,9 @@ export function createFixtureClient(
         const why = validateRegistrationWindow(draft, s);
         if (why)
           throw new ApiError(
-            s.status === "closed" || s.status === "archived" ? "failed_precondition" : "invalid_argument",
+            s.status === "closed" || s.status === "archived"
+              ? "failed_precondition"
+              : "invalid_argument",
             why,
           );
         let w: RegistrationWindow;
@@ -1777,7 +1919,11 @@ export function createFixtureClient(
           Object.assign(existing, draft);
           w = existing;
         } else {
-          w = { id: `win_${world.windows.length + 1}_${s.id.slice(4)}` as Id<"window">, seasonId: s.id, ...draft };
+          w = {
+            id: `win_${world.windows.length + 1}_${s.id.slice(4)}` as Id<"window">,
+            seasonId: s.id,
+            ...draft,
+          };
           world.windows.push(w);
         }
         syncSeasonSpan(s.id);
@@ -1791,7 +1937,10 @@ export function createFixtureClient(
         requireStructureAdmin(u);
         const s = seasonOr404(input.seasonId);
         if (s.status === "closed" || s.status === "archived")
-          throw new ApiError("failed_precondition", `${s.name} is ${s.status} — its age rules are fixed`);
+          throw new ApiError(
+            "failed_precondition",
+            `${s.name} is ${s.status} — its age rules are fixed`,
+          );
         const existing = input.ruleId
           ? world.ageRules.find((r) => r.id === input.ruleId && r.seasonId === s.id)
           : undefined;
@@ -1812,7 +1961,11 @@ export function createFixtureClient(
           Object.assign(existing, draft);
           r = existing;
         } else {
-          r = { id: `agr_${world.ageRules.length + 1}_${s.id.slice(4)}` as Id<"ageRule">, seasonId: s.id, ...draft };
+          r = {
+            id: `agr_${world.ageRules.length + 1}_${s.id.slice(4)}` as Id<"ageRule">,
+            seasonId: s.id,
+            ...draft,
+          };
           world.ageRules.push(r);
         }
         return r;
@@ -1850,12 +2003,20 @@ export function createFixtureClient(
             status: "active",
           };
           world.teams.push(team);
-          world.scopes.push({ id: team.scopeId, type: "team", name: team.name, path: team.scopePath, parentId: branch.id });
+          world.scopes.push({
+            id: team.scopeId,
+            type: "team",
+            name: team.name,
+            path: team.scopePath,
+            parentId: branch.id,
+          });
           created.push(team);
         }
         return {
           created,
-          skipped: plan.filter((p) => p.action === "skip" || (wanted !== null && !wanted.has(p.sourceTeamId))),
+          skipped: plan.filter(
+            (p) => p.action === "skip" || (wanted !== null && !wanted.has(p.sourceTeamId)),
+          ),
         };
       });
     },
@@ -1908,7 +2069,9 @@ export function createFixtureClient(
       const u = currentUser();
       return idempotent("upsertBranch", input.idempotencyKey, () => {
         requireStructureAdmin(u);
-        const existing = input.scopeId ? world.branches.find((b) => b.scopeId === input.scopeId) : undefined;
+        const existing = input.scopeId
+          ? world.branches.find((b) => b.scopeId === input.scopeId)
+          : undefined;
         if (input.scopeId && !existing) throw new ApiError("not_found", "Branch not found");
         const draft = {
           organizationScopeId: input.organizationScopeId,
@@ -1927,17 +2090,29 @@ export function createFixtureClient(
         if (why) throw new ApiError("invalid_argument", why);
         if (existing) {
           if (existing.organizationScopeId !== draft.organizationScopeId)
-            throw new ApiError("failed_precondition", "Moving a branch to another organization re-homes its teams and grants — not supported yet");
+            throw new ApiError(
+              "failed_precondition",
+              "Moving a branch to another organization re-homes its teams and grants — not supported yet",
+            );
           const orphaned = world.teams.find(
-            (t) => t.branchScopeId === existing.scopeId && t.status === "active" && !draft.sports.includes(t.sportKey),
+            (t) =>
+              t.branchScopeId === existing.scopeId &&
+              t.status === "active" &&
+              !draft.sports.includes(t.sportKey),
           );
           if (orphaned)
-            throw new ApiError("failed_precondition", `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`);
+            throw new ApiError(
+              "failed_precondition",
+              `${orphaned.name} still plays ${sport(orphaned.sportKey).name} here — keep the sport or move the team first`,
+            );
           const inUse = world.teams
             .filter((t) => t.branchScopeId === existing.scopeId && t.status === "active")
             .flatMap((t) => rosterIds(t.id)).length;
           if (draft.capacity !== null && draft.capacity < inUse)
-            throw new ApiError("failed_precondition", `${inUse} athletes already train here — capacity can't be lower`);
+            throw new ApiError(
+              "failed_precondition",
+              `${inUse} athletes already train here — capacity can't be lower`,
+            );
           const branchBefore = auditSnapshot(existing);
           Object.assign(existing, draft);
           const node = world.scopes.find((x) => x.id === existing.scopeId);
@@ -1956,7 +2131,13 @@ export function createFixtureClient(
         let label = scopeLabel(draft.name);
         while (world.scopes.some((x) => x.path === `${org.path}.${label}`)) label += "_2";
         const scopeId = `scp_${label}` as Id<"scope">;
-        world.scopes.push({ id: scopeId, type: "branch", name: draft.name, path: `${org.path}.${label}`, parentId: org.id });
+        world.scopes.push({
+          id: scopeId,
+          type: "branch",
+          name: draft.name,
+          path: `${org.path}.${label}`,
+          parentId: org.id,
+        });
         const branch: Branch = { scopeId, ...draft };
         world.branches.push(branch);
         recordAudit({

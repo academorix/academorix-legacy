@@ -245,7 +245,10 @@ export function TermTimetable({ label }: MockProps) {
       </div>
       <div className="grid gap-1.5 sm:grid-cols-5">
         {days.map((d, i) => (
-          <div key={d} className="flex min-w-0 items-center gap-2 sm:flex-col sm:items-stretch sm:gap-1.5">
+          <div
+            key={d}
+            className="flex min-w-0 items-center gap-2 sm:flex-col sm:items-stretch sm:gap-1.5"
+          >
             <span className="type-label w-9 shrink-0 text-muted sm:w-auto sm:text-center">{d}</span>
             <div
               className={cn(
@@ -253,9 +256,7 @@ export function TermTimetable({ label }: MockProps) {
               )}
             >
               <span className={cn("absolute inset-y-0 start-0 w-1", slots[i]!.c)} />
-              <span className="block text-[10px] leading-tight font-semibold">
-                {slots[i]!.t}
-              </span>
+              <span className="block text-[10px] leading-tight font-semibold">{slots[i]!.t}</span>
               <span className="block text-[10px] text-muted">14:10</span>
             </div>
           </div>
@@ -301,7 +302,9 @@ export function SchoolInvoice({ label }: MockProps) {
       </div>
       <div className="flex items-center justify-between">
         <span className="text-muted">Total for term 2</span>
-        <span className="type-data text-[16px] font-semibold tabular-nums whitespace-nowrap">AED 19,200</span>
+        <span className="type-data text-[16px] font-semibold tabular-nums whitespace-nowrap">
+          AED 19,200
+        </span>
       </div>
       <p className="text-[11px] text-muted">After-school club is billed to families separately</p>
     </ConsoleFrame>
@@ -592,7 +595,9 @@ export function FamilyBundle({ label }: MockProps) {
       </div>
       <div className="mt-auto flex items-center justify-between border-t border-separator pt-3">
         <span className="text-[12px] text-muted">One payment</span>
-        <span className="type-data text-[18px] font-semibold tabular-nums whitespace-nowrap">AED 1,121</span>
+        <span className="type-data text-[18px] font-semibold tabular-nums whitespace-nowrap">
+          AED 1,121
+        </span>
       </div>
     </Phone>
   );
@@ -631,7 +636,9 @@ export function ClassTimetable({ label }: MockProps) {
           <span className={cn("absolute inset-y-0 start-0 w-1 rounded-s-[6px]", c.c)} />
           <span className="flex flex-col">
             <span className="text-[12px] font-semibold">{c.t}</span>
-            <span className="text-[11px] text-muted tabular-nums whitespace-nowrap">{c.time} · 45 min</span>
+            <span className="text-[11px] text-muted tabular-nums whitespace-nowrap">
+              {c.time} · 45 min
+            </span>
           </span>
           {c.left === 0 ? (
             <span className="text-[11px] font-semibold text-link">Join waitlist</span>
@@ -658,13 +665,17 @@ export function CapacityWaitlist({ label }: MockProps) {
           <span key={i} className="h-6 rounded-(--radius) bg-mark" />
         ))}
       </div>
-      <p className="text-[11px] text-muted tabular-nums whitespace-nowrap">12 of 12 places · 2 coaches · ratio 1:6</p>
+      <p className="text-[11px] text-muted tabular-nums whitespace-nowrap">
+        12 of 12 places · 2 coaches · ratio 1:6
+      </p>
       <div className={cn(tile, "flex flex-col gap-2")}>
         <p className="font-semibold">Waitlist</p>
         {["Rayan", "Mia", "Isa"].map((n, i) => (
           <div key={n} className="flex items-center justify-between">
             <span className="flex items-center gap-2">
-              <span className="type-data w-4 text-muted tabular-nums whitespace-nowrap">{i + 1}</span>
+              <span className="type-data w-4 text-muted tabular-nums whitespace-nowrap">
+                {i + 1}
+              </span>
               {n}
             </span>
             <span className="text-[11px] text-muted">
@@ -694,7 +705,9 @@ export function Passes({ label }: MockProps) {
             />
           ))}
         </div>
-        <span className="text-[12px] tabular-nums whitespace-nowrap">4 classes left · expires 30 Nov</span>
+        <span className="text-[12px] tabular-nums whitespace-nowrap">
+          4 classes left · expires 30 Nov
+        </span>
       </div>
       <div className="flex flex-col items-center gap-2 rounded-[6px] bg-surface p-4 shadow-(--surface-shadow)">
         <div className="grid size-24 grid-cols-6 gap-0.5 rounded-sm bg-surface p-1">

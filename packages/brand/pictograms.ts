@@ -7,341 +7,343 @@
  * 16px→2.25, 20px→2.4, 24px→2, 32px→1.875 (stroke-width in the 24 viewBox). Use
  * `strokeForSize(size)`. Icons are stroke-only in currentColor unless a shape sets its own fill.
  */
-export type PictogramShape = { tag: "path" | "circle" | "rect" | "line" | "polyline" | "polygon" } & Record<string, string>;
+export type PictogramShape = {
+  tag: "path" | "circle" | "rect" | "line" | "polyline" | "polygon";
+} & Record<string, string>;
 
 export const PICTOGRAMS = {
-  "symbol": [
+  symbol: [
     {
-      "tag": "path",
-      "d": "M4 56 L26 8 H38 L16 56 Z"
+      tag: "path",
+      d: "M4 56 L26 8 H38 L16 56 Z",
     },
     {
-      "tag": "path",
-      "d": "M26 8 H38 L50 56 H38 Z"
+      tag: "path",
+      d: "M26 8 H38 L50 56 H38 Z",
     },
     {
-      "tag": "path",
-      "d": "M0 42 L3.21 35 H40 V42 Z"
+      tag: "path",
+      d: "M0 42 L3.21 35 H40 V42 Z",
     },
     {
-      "tag": "path",
-      "d": "M44 18 L46.75 12 H62 L59.25 18 Z"
-    }
+      tag: "path",
+      d: "M44 18 L46.75 12 H62 L59.25 18 Z",
+    },
   ],
   "programme-aquatic": [
     {
-      "tag": "path",
-      "d": "M2 8l2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2M2 13l2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2M3 19h4M10 19h4M17 19h4"
-    }
+      tag: "path",
+      d: "M2 8l2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2M2 13l2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2 2.5-2 2.5 2M3 19h4M10 19h4M17 19h4",
+    },
   ],
   "programme-academic": [
     {
-      "tag": "path",
-      "d": "M12 7v13M12 7C10 5.5 6.5 5 3 5v13c3.5 0 7 .5 9 2M12 7c2-1.5 5.5-2 9-2v13c-3.5 0-7 .5-9 2"
-    }
+      tag: "path",
+      d: "M12 7v13M12 7C10 5.5 6.5 5 3 5v13c3.5 0 7 .5 9 2M12 7c2-1.5 5.5-2 9-2v13c-3.5 0-7 .5-9 2",
+    },
   ],
   "programme-elite": [
     {
-      "tag": "path",
-      "d": "M5 3v18M5 4h14l-3.5 4.5L19 13H5"
-    }
+      tag: "path",
+      d: "M5 3v18M5 4h14l-3.5 4.5L19 13H5",
+    },
   ],
   "programme-team": [
     {
-      "tag": "circle",
-      "cx": "6",
-      "cy": "8",
-      "r": "2"
+      tag: "circle",
+      cx: "6",
+      cy: "8",
+      r: "2",
     },
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "6",
-      "r": "2"
+      tag: "circle",
+      cx: "12",
+      cy: "6",
+      r: "2",
     },
     {
-      "tag": "circle",
-      "cx": "18",
-      "cy": "8",
-      "r": "2"
+      tag: "circle",
+      cx: "18",
+      cy: "8",
+      r: "2",
     },
     {
-      "tag": "path",
-      "d": "M3 20v-6h4M21 20v-6h-4M9 20v-8h6v8"
-    }
+      tag: "path",
+      d: "M3 20v-6h4M21 20v-6h-4M9 20v-8h6v8",
+    },
   ],
   "programme-individual": [
     {
-      "tag": "circle",
-      "cx": "16",
-      "cy": "5",
-      "r": "2"
+      tag: "circle",
+      cx: "16",
+      cy: "5",
+      r: "2",
     },
     {
-      "tag": "path",
-      "d": "M15.2 9.5L13.8 16M15 10.5l3.2 2.1L20 10M15 10.5l-3.4 1.6L10 15M13.8 16l3.6 1.6-.8 3.4M13.8 16l-3.2 2.4-3.6-1"
-    }
+      tag: "path",
+      d: "M15.2 9.5L13.8 16M15 10.5l3.2 2.1L20 10M15 10.5l-3.4 1.6L10 15M13.8 16l3.6 1.6-.8 3.4M13.8 16l-3.2 2.4-3.6-1",
+    },
   ],
   "programme-combat": [
     {
-      "tag": "path",
-      "d": "M9 8H3v4h6M15 8h6v4h-6M9 6h6v8H9zM10 14l-3.5 7M14 14l3.5 7"
-    }
+      tag: "path",
+      d: "M9 8H3v4h6M15 8h6v4h-6M9 6h6v8H9zM10 14l-3.5 7M14 14l3.5 7",
+    },
   ],
   "programme-youth": [
     {
-      "tag": "circle",
-      "cx": "8",
-      "cy": "5",
-      "r": "2"
+      tag: "circle",
+      cx: "8",
+      cy: "5",
+      r: "2",
     },
     {
-      "tag": "path",
-      "d": "M6 21V10h4v11"
+      tag: "path",
+      d: "M6 21V10h4v11",
     },
     {
-      "tag": "circle",
-      "cx": "16.5",
-      "cy": "11.5",
-      "r": "1.8"
+      tag: "circle",
+      cx: "16.5",
+      cy: "11.5",
+      r: "1.8",
     },
     {
-      "tag": "path",
-      "d": "M14.5 21v-6h4v6"
-    }
+      tag: "path",
+      d: "M14.5 21v-6h4v6",
+    },
   ],
   "programme-community": [
     {
-      "tag": "circle",
-      "cx": "5.2",
-      "cy": "7.6",
-      "r": "2"
+      tag: "circle",
+      cx: "5.2",
+      cy: "7.6",
+      r: "2",
     },
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "6",
-      "r": "2"
+      tag: "circle",
+      cx: "12",
+      cy: "6",
+      r: "2",
     },
     {
-      "tag": "circle",
-      "cx": "18.8",
-      "cy": "7.6",
-      "r": "2"
+      tag: "circle",
+      cx: "18.8",
+      cy: "7.6",
+      r: "2",
     },
     {
-      "tag": "path",
-      "d": "M3 21a9 9 0 0 1 18 0"
-    }
+      tag: "path",
+      d: "M3 21a9 9 0 0 1 18 0",
+    },
   ],
-  "session": [
+  session: [
     {
-      "tag": "path",
-      "d": "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"
-    }
+      tag: "path",
+      d: "M3 5h18v16H3zM3 10h18M8 3v4M16 3v4",
+    },
   ],
-  "attendance": [
+  attendance: [
     {
-      "tag": "path",
-      "d": "M5 4h14v17H5zM9 4V2h6v2M9 13l2.5 2.5L16 10"
-    }
+      tag: "path",
+      d: "M5 4h14v17H5zM9 4V2h6v2M9 13l2.5 2.5L16 10",
+    },
   ],
-  "athlete": [
+  athlete: [
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "6",
-      "r": "2.5"
+      tag: "circle",
+      cx: "12",
+      cy: "6",
+      r: "2.5",
     },
     {
-      "tag": "path",
-      "d": "M6 21v-4a6 6 0 0 1 12 0v4"
-    }
+      tag: "path",
+      d: "M6 21v-4a6 6 0 0 1 12 0v4",
+    },
   ],
-  "coach": [
+  coach: [
     {
-      "tag": "circle",
-      "cx": "9",
-      "cy": "14",
-      "r": "5"
+      tag: "circle",
+      cx: "9",
+      cy: "14",
+      r: "5",
     },
     {
-      "tag": "path",
-      "d": "M9 9h11v5h-6"
-    }
+      tag: "path",
+      d: "M9 9h11v5h-6",
+    },
   ],
-  "guardian": [
+  guardian: [
     {
-      "tag": "circle",
-      "cx": "7.5",
-      "cy": "6",
-      "r": "2.5"
+      tag: "circle",
+      cx: "7.5",
+      cy: "6",
+      r: "2.5",
     },
     {
-      "tag": "path",
-      "d": "M3 21v-6h9v6"
+      tag: "path",
+      d: "M3 21v-6h9v6",
     },
     {
-      "tag": "circle",
-      "cx": "18",
-      "cy": "12.5",
-      "r": "1.6"
+      tag: "circle",
+      cx: "18",
+      cy: "12.5",
+      r: "1.6",
     },
     {
-      "tag": "path",
-      "d": "M16 21v-4h4v4"
-    }
+      tag: "path",
+      d: "M16 21v-4h4v4",
+    },
   ],
-  "invoice": [
+  invoice: [
     {
-      "tag": "path",
-      "d": "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6"
-    }
+      tag: "path",
+      d: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6",
+    },
   ],
-  "schedule": [
+  schedule: [
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "12",
-      "r": "9"
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
     },
     {
-      "tag": "path",
-      "d": "M12 7v5l3 2"
-    }
+      tag: "path",
+      d: "M12 7v5l3 2",
+    },
   ],
-  "venue": [
+  venue: [
     {
-      "tag": "path",
-      "d": "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"
+      tag: "path",
+      d: "M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z",
     },
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "9",
-      "r": "2.5"
-    }
+      tag: "circle",
+      cx: "12",
+      cy: "9",
+      r: "2.5",
+    },
   ],
-  "report": [
+  report: [
     {
-      "tag": "path",
-      "d": "M4 20h16M7 20v-7M12 20V8M17 20v-4"
-    }
+      tag: "path",
+      d: "M4 20h16M7 20v-7M12 20V8M17 20v-4",
+    },
   ],
-  "message": [
+  message: [
     {
-      "tag": "path",
-      "d": "M3 5h18v12H10l-4 4v-4H3z"
-    }
+      tag: "path",
+      d: "M3 5h18v12H10l-4 4v-4H3z",
+    },
   ],
-  "payment": [
+  payment: [
     {
-      "tag": "path",
-      "d": "M2 6h20v13H2zM2 10h20M6 15h4"
-    }
+      tag: "path",
+      d: "M2 6h20v13H2zM2 10h20M6 15h4",
+    },
   ],
-  "next": [
+  next: [
     {
-      "tag": "path",
-      "d": "M5 12h13M13 7l5 5-5 5"
-    }
+      tag: "path",
+      d: "M5 12h13M13 7l5 5-5 5",
+    },
   ],
   "sport-football": [
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "12",
-      "r": "9"
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
     },
     {
-      "tag": "path",
-      "d": "M12 8.8l3 2.2-1.1 3.6h-3.8L9 11zM12 8.8V3.8M15 11l4.8-1.5M13.9 14.6l2.9 4M10.1 14.6l-2.9 4M9 11L4.2 9.5"
-    }
+      tag: "path",
+      d: "M12 8.8l3 2.2-1.1 3.6h-3.8L9 11zM12 8.8V3.8M15 11l4.8-1.5M13.9 14.6l2.9 4M10.1 14.6l-2.9 4M9 11L4.2 9.5",
+    },
   ],
   "sport-swimming": [
     {
-      "tag": "circle",
-      "cx": "18",
-      "cy": "7",
-      "r": "2"
+      tag: "circle",
+      cx: "18",
+      cy: "7",
+      r: "2",
     },
     {
-      "tag": "path",
-      "d": "M4 11.5l5-4.5 6 4.5M3 15.5l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5M3 20l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5"
-    }
+      tag: "path",
+      d: "M4 11.5l5-4.5 6 4.5M3 15.5l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5M3 20l2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5 2-1.5 2 1.5",
+    },
   ],
   "sport-basketball": [
     {
-      "tag": "circle",
-      "cx": "12",
-      "cy": "12",
-      "r": "9"
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
     },
     {
-      "tag": "path",
-      "d": "M12 3.8v16.4M3.8 12h16.4M5 6.3c2.5 3 2.5 8.4 0 11.4M19 6.3c-2.5 3-2.5 8.4 0 11.4"
-    }
+      tag: "path",
+      d: "M12 3.8v16.4M3.8 12h16.4M5 6.3c2.5 3 2.5 8.4 0 11.4M19 6.3c-2.5 3-2.5 8.4 0 11.4",
+    },
   ],
   "sport-martial-arts": [
     {
-      "tag": "path",
-      "d": "M9 8H3v4h6M15 8h6v4h-6M9 6h6v8H9zM10 14l-3.5 7M14 14l3.5 7"
-    }
+      tag: "path",
+      d: "M9 8H3v4h6M15 8h6v4h-6M9 6h6v8H9zM10 14l-3.5 7M14 14l3.5 7",
+    },
   ],
   "sport-tennis": [
     {
-      "tag": "path",
-      "d": "M10 3v13M4.5 9.5h11M10 16.5V21"
+      tag: "path",
+      d: "M10 3v13M4.5 9.5h11M10 16.5V21",
     },
     {
-      "tag": "circle",
-      "cx": "18",
-      "cy": "18.5",
-      "r": "2.5"
-    }
+      tag: "circle",
+      cx: "18",
+      cy: "18.5",
+      r: "2.5",
+    },
   ],
   "sport-gymnastics": [
     {
-      "tag": "circle",
-      "cx": "6.5",
-      "cy": "14",
-      "r": "3.5"
+      tag: "circle",
+      cx: "6.5",
+      cy: "14",
+      r: "3.5",
     },
     {
-      "tag": "circle",
-      "cx": "17.5",
-      "cy": "14",
-      "r": "3.5"
+      tag: "circle",
+      cx: "17.5",
+      cy: "14",
+      r: "3.5",
     },
     {
-      "tag": "path",
-      "d": "M6.5 3v7.5M17.5 3v7.5"
-    }
+      tag: "path",
+      d: "M6.5 3v7.5M17.5 3v7.5",
+    },
   ],
   "sport-athletics": [
     {
-      "tag": "path",
-      "d": "M8 6h13v4H8zM10 10v11M19 10v11M8 21h4M17 21h4M3 13h2M3 17h2"
-    }
+      tag: "path",
+      d: "M8 6h13v4H8zM10 10v11M19 10v11M8 21h4M17 21h4M3 13h2M3 17h2",
+    },
   ],
   "sport-other": [
     {
-      "tag": "path",
-      "d": "M12 4l5 15H7zM9.3 12h5.4M4 19h16"
-    }
+      tag: "path",
+      d: "M12 4l5 15H7zM9.3 12h5.4M4 19h16",
+    },
   ],
-  "class": [
+  class: [
     {
-      "tag": "path",
-      "d": "M3 4h18v12H3zM8 16l-1.5 5M16 16l1.5 5M7 12l3-3 2.5 2 4-4"
-    }
+      tag: "path",
+      d: "M3 4h18v12H3zM8 16l-1.5 5M16 16l1.5 5M7 12l3-3 2.5 2 4-4",
+    },
   ],
-  "exam": [
+  exam: [
     {
-      "tag": "path",
-      "d": "M5 3h10l4 4v14H5zM15 3v4h4M8.5 14l2.5 2.5 4.5-5"
-    }
-  ]
+      tag: "path",
+      d: "M5 3h10l4 4v14H5zM15 3v4h4M8.5 14l2.5 2.5 4.5-5",
+    },
+  ],
 } as const satisfies Record<string, readonly PictogramShape[]>;
 
 export type PictogramName = keyof typeof PICTOGRAMS;
@@ -356,9 +358,12 @@ export function strokeForSize(size: number): number {
 
 /** Full SVG markup (brand colours via CSS variables where the page used them). */
 export const ILLUSTRATIONS = {
-  "empty-week": "<svg class=\"spot icon-dir\" viewBox=\"0 0 560 320\" role=\"img\" aria-label=\"Spot illustration: an empty week of five day columns, today in volt, with the runner mid-stride into it and a whistle\"> <path d=\"M288 76h32M352 76h32M416 76h32M480 76h32\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <path d=\"M272 56v208M336 56v208M400 56v208M464 56v208\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <rect x=\"209.5\" y=\"57.5\" width=\"61\" height=\"37\" fill=\"var(--mark)\"/> <path d=\"M208 56h320v208H208zM208 96h320\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <g transform=\"translate(-20 74) scale(10)\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"0.3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"><circle cx=\"16\" cy=\"5\" r=\"2\"/><path d=\"M15.2 9.5L13.8 16M15 10.5l3.2 2.1L20 10M15 10.5l-3.4 1.6L10 15M13.8 16l3.6 1.6-.8 3.4M13.8 16l-3.2 2.4-3.6-1\"/></g> <circle cx=\"64\" cy=\"84\" r=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"64\" cy=\"84\" r=\"4\" fill=\"currentColor\"/><path d=\"M64 71h36v13H77\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <path d=\"M24 286h512\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/></svg>",
-  "team-pennant": "<svg class=\"spot\" viewBox=\"0 0 560 320\" role=\"img\" aria-label=\"Spot illustration: three figures from the team pictogram, the middle one raising a volt pennant on its pole\"> <path d=\"M110 290V170h60v120M390 290V170h60v120M210 290V140h140v150\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <circle cx=\"140\" cy=\"130\" r=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"420\" cy=\"130\" r=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/><circle cx=\"280\" cy=\"96\" r=\"26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\"/> <path d=\"M330 22h64l-14 18 14 18h-64z\" fill=\"var(--mark)\"/><path d=\"M330 140V20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"3\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/> <path d=\"M40 290h480\" fill=\"none\" stroke=\"var(--border)\" stroke-width=\"2\" stroke-linecap=\"square\" stroke-linejoin=\"miter\"/></svg>",
-  "app-icon": "<svg width=\"180\" height=\"180\" viewBox=\"0 0 64 64\" role=\"img\" aria-label=\"Academorix app icon, 180 px\"><rect width=\"64\" height=\"64\" rx=\"14.4\" fill=\"var(--volt)\"/><g transform=\"translate(12 12) scale(0.625)\" fill=\"var(--ink)\"><path d=\"M4 56 L26 8 H38 L16 56 Z\"/><path d=\"M26 8 H38 L50 56 H38 Z\"/><path d=\"M0 42 L3.21 35 H40 V42 Z\"/><path d=\"M44 18 L46.75 12 H62 L59.25 18 Z\"/></g></svg>"
+  "empty-week":
+    '<svg class="spot icon-dir" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: an empty week of five day columns, today in volt, with the runner mid-stride into it and a whistle"> <path d="M288 76h32M352 76h32M416 76h32M480 76h32" fill="none" stroke="var(--border)" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M272 56v208M336 56v208M400 56v208M464 56v208" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/> <rect x="209.5" y="57.5" width="61" height="37" fill="var(--mark)"/> <path d="M208 56h320v208H208zM208 96h320" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <g transform="translate(-20 74) scale(10)" fill="none" stroke="currentColor" stroke-width="0.3" stroke-linecap="square" stroke-linejoin="miter"><circle cx="16" cy="5" r="2"/><path d="M15.2 9.5L13.8 16M15 10.5l3.2 2.1L20 10M15 10.5l-3.4 1.6L10 15M13.8 16l3.6 1.6-.8 3.4M13.8 16l-3.2 2.4-3.6-1"/></g> <circle cx="64" cy="84" r="13" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="64" cy="84" r="4" fill="currentColor"/><path d="M64 71h36v13H77" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M24 286h512" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
+  "team-pennant":
+    '<svg class="spot" viewBox="0 0 560 320" role="img" aria-label="Spot illustration: three figures from the team pictogram, the middle one raising a volt pennant on its pole"> <path d="M110 290V170h60v120M390 290V170h60v120M210 290V140h140v150" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <circle cx="140" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="420" cy="130" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="280" cy="96" r="26" fill="none" stroke="currentColor" stroke-width="3"/> <path d="M330 22h64l-14 18 14 18h-64z" fill="var(--mark)"/><path d="M330 140V20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/> <path d="M40 290h480" fill="none" stroke="var(--border)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/></svg>',
+  "app-icon":
+    '<svg width="180" height="180" viewBox="0 0 64 64" role="img" aria-label="Academorix app icon, 180 px"><rect width="64" height="64" rx="14.4" fill="var(--volt)"/><g transform="translate(12 12) scale(0.625)" fill="var(--ink)"><path d="M4 56 L26 8 H38 L16 56 Z"/><path d="M26 8 H38 L50 56 H38 Z"/><path d="M0 42 L3.21 35 H40 V42 Z"/><path d="M44 18 L46.75 12 H62 L59.25 18 Z"/></g></svg>',
 } as const;
 
 export type IllustrationName = keyof typeof ILLUSTRATIONS;

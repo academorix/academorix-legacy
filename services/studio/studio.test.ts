@@ -428,14 +428,28 @@ describe("my role (athletes and guardians)", () => {
     athleteId = r.athlete.id;
     guardianId = r.guardians[0]!.userId;
     await scheduling.syncTeam(
-      { teamId, name: "Studio U10", sportKey: "football", ageGroup: "U10", branchScopeId: P.branch.id, branchName: "Branch" },
+      {
+        teamId,
+        name: "Studio U10",
+        sportKey: "football",
+        ageGroup: "U10",
+        branchScopeId: P.branch.id,
+        branchName: "Branch",
+      },
       { authData: P.owner },
     );
     await scheduling.syncRoster(
-      { teamId, members: [{ athleteId, firstName: r.athlete.firstName, lastName: r.athlete.lastName }] },
+      {
+        teamId,
+        members: [{ athleteId, firstName: r.athlete.firstName, lastName: r.athlete.lastName }],
+      },
       { authData: P.owner },
     );
-    coach = authAs({ tenantID: P.tenantId, grants: [grant("coach", node.path)], name: "Coach Studio" });
+    coach = authAs({
+      tenantID: P.tenantId,
+      grants: [grant("coach", node.path)],
+      name: "Coach Studio",
+    });
   });
 
   it("shows a guardian the shared board their child is on, and only that", async () => {

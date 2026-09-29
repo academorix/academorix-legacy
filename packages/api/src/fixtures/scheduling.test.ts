@@ -318,14 +318,18 @@ describe("new session flow", () => {
   it("checks supervision ratios with safety's RatioRules (a settings save applies at once)", async () => {
     const { c, b } = await board();
     const ratioOf = async () =>
-      (await c.previewSessionDraft(draft(b))).occurrences[0]!.conflicts.filter((x) => x.kind === "ratio");
+      (await c.previewSessionDraft(draft(b))).occurrences[0]!.conflicts.filter(
+        (x) => x.kind === "ratio",
+      );
     // Default rules: the tennis squad is in ratio with one coach.
     expect(await ratioOf()).toEqual([]);
 
     // Safety tightens every age group to 1 athlete per staff member.
     await c.saveRatioRules({
       idempotencyKey: key(),
-      rules: [{ id: "rto_all", label: "Everyone", underAge: null, athletesPerStaff: 1, minStaff: 1 }],
+      rules: [
+        { id: "rto_all", label: "Everyone", underAge: null, athletesPerStaff: 1, minStaff: 1 },
+      ],
     });
     const tight = await ratioOf();
     expect(tight).toHaveLength(1);
@@ -333,7 +337,8 @@ describe("new session flow", () => {
     expect(tight[0]!.message).toMatch(/Below ratio \(Everyone, 1:1\)/);
 
     // No coach at all still blocks.
-    const none = (await c.previewSessionDraft(draft(b, { coachStaffIds: [] }))).occurrences[0]!.conflicts;
+    const none = (await c.previewSessionDraft(draft(b, { coachStaffIds: [] }))).occurrences[0]!
+      .conflicts;
     expect(none.some((x) => x.kind === "ratio" && x.severity === "block")).toBe(true);
   });
 

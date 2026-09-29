@@ -1,5 +1,16 @@
-import { publicIdPk, publicIdRef, scopedColumns, scopedFilters, tenantFilters } from "@academorix/db";
-import type { FacilityPricing, FacilityQuote, PublicBookingRules, WeeklyHours } from "@academorix/domain";
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantFilters,
+} from "@academorix/db";
+import type {
+  FacilityPricing,
+  FacilityQuote,
+  PublicBookingRules,
+  WeeklyHours,
+} from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*

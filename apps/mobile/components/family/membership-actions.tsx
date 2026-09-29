@@ -23,7 +23,8 @@ const COPY: Record<MembershipAction, ActionCopy> = {
   pause: {
     menu: "Pause membership",
     title: "Pause membership?",
-    body: (n) => `${n}'s billing pauses until you resume. Their place in the team isn't guaranteed while paused.`,
+    body: (n) =>
+      `${n}'s billing pauses until you resume. Their place in the team isn't guaranteed while paused.`,
     confirm: "Pause",
     done: (n) => `${n}'s membership is paused`,
   },

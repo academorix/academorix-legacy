@@ -50,7 +50,8 @@ export async function validateDocument(
   const checkRules = async (value: unknown, t: SchemaType, parent: unknown, path: string) => {
     const rules = (t.validation ?? []) as unknown as CompiledRule[];
     for (const rule of rules) {
-      errors = rule._level === "warning" || rule._level === "info" ? report.warnings : report.errors;
+      errors =
+        rule._level === "warning" || rule._level === "info" ? report.warnings : report.errors;
       if (rule._required === "required" && isEmpty(value)) {
         errors.push(`${path}: required`);
         continue;

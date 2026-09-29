@@ -35,7 +35,9 @@ export default function Cases() {
                     icon={MessageCircle}
                     title={c.subject}
                     detail={`${c.number} · ${CASE_CATEGORY_LABELS[c.category]} · ${shortDate(c.openedAt)}`}
-                    trailing={<Pill label={CASE_STATUS[c.status].label} tone={CASE_STATUS[c.status].tone} />}
+                    trailing={
+                      <Pill label={CASE_STATUS[c.status].label} tone={CASE_STATUS[c.status].tone} />
+                    }
                     onPress={() => router.push({ pathname: "/cases/[id]", params: { id: c.id } })}
                     accessibilityLabel={`${c.subject}, ${c.number}, ${CASE_STATUS[c.status].label}`}
                   />
@@ -59,7 +61,11 @@ export default function Cases() {
                 </Button>
               </Card>
               {cases.length === 0 ? (
-                <Empty icon={MessageCircle} title="No requests yet" description="Anything you raise shows up here with its replies." />
+                <Empty
+                  icon={MessageCircle}
+                  title="No requests yet"
+                  description="Anything you raise shows up here with its replies."
+                />
               ) : null}
               {open.length > 0 ? <Section title="Open">{list(open)}</Section> : null}
               {done.length > 0 ? <Section title="Resolved">{list(done)}</Section> : null}

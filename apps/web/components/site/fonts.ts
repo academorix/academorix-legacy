@@ -24,7 +24,11 @@ const barlowCondensed = Barlow_Condensed({
   display: "swap",
 });
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
+  display: "swap",
+});
 
 /** Brand Arabic families (`@academorix/brand/tokens.css`): Tajawal text, Changa display, IBM Plex Sans Arabic endorse. */
 const tajawal = Tajawal({
@@ -33,7 +37,12 @@ const tajawal = Tajawal({
   variable: "--font-tajawal",
   display: "swap",
 });
-const changa = Changa({ subsets: ["arabic", "latin"], weight: ["700", "800"], variable: "--font-changa", display: "swap" });
+const changa = Changa({
+  subsets: ["arabic", "latin"],
+  weight: ["700", "800"],
+  variable: "--font-changa",
+  display: "swap",
+});
 const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
   weight: ["500", "600"],

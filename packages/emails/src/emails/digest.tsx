@@ -27,14 +27,31 @@ export interface DigestEmailProps {
 export default function DigestEmail(p: DigestEmailProps) {
   const count = p.sections.reduce((n, s) => n + s.items.length, 0);
   return (
-    <Layout academy={p.academy} preview={`${count} update${count === 1 ? "" : "s"} for ${p.dateLabel}`} locale={p.locale} preferencesUrl={p.preferencesUrl} eyebrow={{ label: "Daily digest", tone: "neutral" }}>
+    <Layout
+      academy={p.academy}
+      preview={`${count} update${count === 1 ? "" : "s"} for ${p.dateLabel}`}
+      locale={p.locale}
+      preferencesUrl={p.preferencesUrl}
+      eyebrow={{ label: "Daily digest", tone: "neutral" }}
+    >
       <Title>Your day at {p.academy.name}</Title>
       <Paragraph muted>
-        Hi {p.recipientFirstName}, here {count === 1 ? "is 1 update" : `are ${count} updates`} from {p.dateLabel}.
+        Hi {p.recipientFirstName}, here {count === 1 ? "is 1 update" : `are ${count} updates`} from{" "}
+        {p.dateLabel}.
       </Paragraph>
       {p.sections.map((s) => (
         <Section key={s.label} style={{ margin: "16px 0 0" }}>
-          <Text style={{ margin: "0 0 6px", fontFamily: font.display, fontWeight: 800, fontSize: 14, letterSpacing: "0.06em", textTransform: "uppercase", color: color.muted }}>
+          <Text
+            style={{
+              margin: "0 0 6px",
+              fontFamily: font.display,
+              fontWeight: 800,
+              fontSize: 14,
+              letterSpacing: "0.06em",
+              textTransform: "uppercase",
+              color: color.muted,
+            }}
+          >
             {s.label}
           </Text>
           {s.items.map((it, i) => (
@@ -44,7 +61,9 @@ export default function DigestEmail(p: DigestEmailProps) {
                   {it.title}
                 </Link>
               </Text>
-              <Text style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: color.muted }}>
+              <Text
+                style={{ margin: "2px 0 0", fontSize: 14, lineHeight: "20px", color: color.muted }}
+              >
                 {it.body} · {it.at}
               </Text>
             </Section>
@@ -64,14 +83,29 @@ DigestEmail.PreviewProps = {
     {
       label: "Progress & assessments",
       items: [
-        { title: "New assessment for Adam", body: "Coach shared this month's skills assessment", url: "https://app.academorix.com/players/ath_adam", at: "11:20" },
+        {
+          title: "New assessment for Adam",
+          body: "Coach shared this month's skills assessment",
+          url: "https://app.academorix.com/players/ath_adam",
+          at: "11:20",
+        },
       ],
     },
     {
       label: "RSVP reminders",
       items: [
-        { title: "Is Layla coming?", body: "Squad training, Wed 30 Sep", url: "https://app.academorix.com/events/evt_2", at: "09:05" },
-        { title: "Is Adam coming?", body: "U10 Boys match, Sat 3 Oct", url: "https://app.academorix.com/events/evt_3", at: "08:40" },
+        {
+          title: "Is Layla coming?",
+          body: "Squad training, Wed 30 Sep",
+          url: "https://app.academorix.com/events/evt_2",
+          at: "09:05",
+        },
+        {
+          title: "Is Adam coming?",
+          body: "U10 Boys match, Sat 3 Oct",
+          url: "https://app.academorix.com/events/evt_3",
+          at: "08:40",
+        },
       ],
     },
   ],

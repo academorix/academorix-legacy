@@ -3,7 +3,14 @@ import { notFound } from "next/navigation";
 
 import { TranslationNotice } from "@/components/site/translation-notice";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
-import { getAll, getPage, getSiteSettings, type AnyDoc, type DocType, type SiteSettingsDoc } from "@/lib/marketing/content";
+import {
+  getAll,
+  getPage,
+  getSiteSettings,
+  type AnyDoc,
+  type DocType,
+  type SiteSettingsDoc,
+} from "@/lib/marketing/content";
 import { docMetadata } from "@/lib/marketing/seo";
 
 import { DocPage } from "./doc-page";
@@ -17,7 +24,12 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
   const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
   return (
     <>
-      {notice ? <TranslationNotice kind={doc._type === "legal" ? "legalDraft" : "pending"} locale={locale} /> : null}
+      {notice ? (
+        <TranslationNotice
+          kind={doc._type === "legal" ? "legalDraft" : "pending"}
+          locale={locale}
+        />
+      ) : null}
       <DocPage doc={doc} locale={locale} />
     </>
   );
@@ -30,7 +42,10 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
 export function pageRoute(
   slug: string,
   locale: Locale = DEFAULT_LOCALE,
-  opts: { absoluteTitle?: boolean; jsonLd?: (settings: SiteSettingsDoc) => Record<string, unknown> } = {},
+  opts: {
+    absoluteTitle?: boolean;
+    jsonLd?: (settings: SiteSettingsDoc) => Record<string, unknown>;
+  } = {},
 ) {
   return {
     async generateMetadata(): Promise<Metadata> {

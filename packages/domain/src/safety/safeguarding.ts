@@ -93,7 +93,11 @@ export function canReadCase(
   );
 }
 
-export function checkSafeguardingTransition(from: SafeguardingStatus, to: SafeguardingStatus, note: string): string | null {
+export function checkSafeguardingTransition(
+  from: SafeguardingStatus,
+  to: SafeguardingStatus,
+  note: string,
+): string | null {
   if (!SAFEGUARDING_TRANSITIONS[from].includes(to)) return `A ${from} case can't move to ${to}`;
   if ((to === "closed" || to === "referred") && note.trim().length < 10)
     return to === "closed" ? "Record the outcome before closing" : "Record who it was referred to";

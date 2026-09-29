@@ -76,7 +76,11 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   staff: { module: "M8" },
   leave: { module: "M8" },
   // agent-care — messages (M10) and medical (M11); both pages also gate themselves
-  messages: { module: "M10", read: "messages.send", readDeniedReason: "Academy staff who message families." },
+  messages: {
+    module: "M10",
+    read: "messages.send",
+    readDeniedReason: "Academy staff who message families.",
+  },
   medical: {
     module: "M11",
     read: "medical.status.read",

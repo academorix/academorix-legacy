@@ -40,7 +40,9 @@ export function formHandler(kind: FormKind) {
     }
     const limit = rateLimit(clientKey(req, kind));
     if (!limit.ok) {
-      return json({ ok: false, error: "rate_limited" }, 429, { "Retry-After": String(limit.retryAfter) });
+      return json({ ok: false, error: "rate_limited" }, 429, {
+        "Retry-After": String(limit.retryAfter),
+      });
     }
 
     const raw = await req.text();
@@ -53,13 +55,21 @@ export function formHandler(kind: FormKind) {
     }
 
     const ref = randomUUID().slice(0, 8);
-    if (body && typeof body === "object" && String((body as Record<string, unknown>)[HONEYPOT] ?? "") !== "") {
+    if (
+      body &&
+      typeof body === "object" &&
+      String((body as Record<string, unknown>)[HONEYPOT] ?? "") !== ""
+    ) {
       console.warn(`[forms] ${kind} ${ref}: dropped (honeypot)`);
       return json({ ok: true });
     }
 
     const parsed = FORM_SCHEMAS[kind].safeParse(body);
-    if (!parsed.success) return json({ ok: false, error: "invalid", errors: zodIssuesToFieldErrors(parsed.error.issues) }, 400);
+    if (!parsed.success)
+      return json(
+        { ok: false, error: "invalid", errors: zodIssuesToFieldErrors(parsed.error.issues) },
+        400,
+      );
 
     const result = await deliver(kind, parsed.data as FormValues<typeof kind>, ref);
     if (result === "failed") return json({ ok: false, error: "delivery_failed" }, 502);

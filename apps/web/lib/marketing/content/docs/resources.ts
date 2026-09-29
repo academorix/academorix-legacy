@@ -110,9 +110,17 @@ export const RESOURCES: ResourceDoc[] = STUBS.map((s) => ({
       badge: "Coming soon",
       visual: "none",
     },
-    { _type: "comingSoon", _key: "soon", title: `${s.title} is on its way`, body: s.body, links: s.links },
+    {
+      _type: "comingSoon",
+      _key: "soon",
+      title: `${s.title} is on its way`,
+      body: s.body,
+      links: s.links,
+    },
   ],
 }));
 
 /** Icon per resource, for the hub page. */
-export const RESOURCE_ICONS: Record<string, IconKey> = Object.fromEntries(STUBS.map((s) => [s.slug, s.icon]));
+export const RESOURCE_ICONS: Record<string, IconKey> = Object.fromEntries(
+  STUBS.map((s) => [s.slug, s.icon]),
+);

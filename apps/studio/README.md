@@ -95,11 +95,11 @@ the Studio names them. Keep every token when editing or translating.
 `pnpm seed` writes three files (never touches the dataset) and fails on any schema, validation,
 translation or round-trip problem; `pnpm test` runs the same checks without writing:
 
-| File                          | Contents                                                                              | Import with  |
-| ----------------------------- | ------------------------------------------------------------------------------------- | ------------ |
-| `seed/landing.ndjson`         | every English document (45)                                                           | `--missing`  |
-| `seed/landing-en-replace.ndjson` | English documents changed since the first import (`siteSettings-en`, `page-home`)   | `--replace`  |
-| `seed/landing-ar-full.ndjson` | Arabic draft of every English document (45) + 43 `translation.metadata` (v6 shape)   | `--replace`  |
+| File                             | Contents                                                                           | Import with |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ----------- |
+| `seed/landing.ndjson`            | every English document (45)                                                        | `--missing` |
+| `seed/landing-en-replace.ndjson` | English documents changed since the first import (`siteSettings-en`, `page-home`)  | `--replace` |
+| `seed/landing-ar-full.ndjson`    | Arabic draft of every English document (45) + 43 `translation.metadata` (v6 shape) | `--replace` |
 
 Arabic comes from the dictionaries in `apps/web/lib/marketing/content/ar/*` (English text →
 Arabic; titleMarks keyed by English title). Legal drafts are `translationPending` + noindex and

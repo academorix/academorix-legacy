@@ -134,7 +134,9 @@ export function DemoForm({
     if (!first) return false;
     // Move focus to the first field that needs attention.
     form
-      .querySelector<HTMLElement>(`[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] textarea`)
+      .querySelector<HTMLElement>(
+        `[data-field="${first}"] input, [data-field="${first}"] button, [data-field="${first}"] textarea`,
+      )
       ?.focus();
     return true;
   };
@@ -391,7 +393,10 @@ export function DemoForm({
               isSelected={values.sports.includes(s.id)}
               value={s.id}
               onChange={(on) =>
-                set("sports", on ? [...values.sports, s.id] : values.sports.filter((x) => x !== s.id))
+                set(
+                  "sports",
+                  on ? [...values.sports, s.id] : values.sports.filter((x) => x !== s.id),
+                )
               }
             >
               <Checkbox.Content className="text-sm">
@@ -444,7 +449,12 @@ export function DemoForm({
         <p className="type-caption text-muted" id="demo-form-note">
           {common.requiredUnlessOptional}
         </p>
-        <Button className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]" isPending={pending} size="lg" type="submit">
+        <Button
+          className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]"
+          isPending={pending}
+          size="lg"
+          type="submit"
+        >
           {demo.submit}
         </Button>
       </div>

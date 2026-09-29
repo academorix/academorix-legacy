@@ -11,8 +11,8 @@
 
 ## PII
 
-| Data                                         | Table                | Class | Notes                                                       |
-| -------------------------------------------- | -------------------- | ----- | ----------------------------------------------------------- |
-| External hirer name, email, phone            | `facility_bookings`  | pii   | external hires only; shown to `facilities.view` holders      |
-| Member hirer name + user id                  | `facility_bookings`  | pii   | the member sees their own; staff with `facilities.view`      |
-| Booking / block creator ids                  | `facility_bookings`, `facility_blocks` | internal | user ids only                           |
+| Data                              | Table                                  | Class    | Notes                                                   |
+| --------------------------------- | -------------------------------------- | -------- | ------------------------------------------------------- |
+| External hirer name, email, phone | `facility_bookings`                    | pii      | external hires only; shown to `facilities.view` holders |
+| Member hirer name + user id       | `facility_bookings`                    | pii      | the member sees their own; staff with `facilities.view` |
+| Booking / block creator ids       | `facility_bookings`, `facility_blocks` | internal | user ids only                                           |

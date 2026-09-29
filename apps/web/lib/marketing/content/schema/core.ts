@@ -201,7 +201,12 @@ export interface AppShowcaseSection extends SectionBase {
   /** Accessible name of the carousel. */
   carouselLabel: string;
   /** One slide per persona; the phone screen for each persona is coded. */
-  slides: { persona: "coach" | "family" | "athlete"; title: string; caption: string; screenLabel: string }[];
+  slides: {
+    persona: "coach" | "family" | "athlete";
+    title: string;
+    caption: string;
+    screenLabel: string;
+  }[];
 }
 
 /** A row of chips linking to anchors further down the page (`href: "#schedule"`). */

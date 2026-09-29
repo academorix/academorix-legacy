@@ -251,7 +251,10 @@ export const appShowcase = defineSection(
         }),
         str("title", { required: true }),
         str("caption", { required: true }),
-        str("screenLabel", { required: true, description: "Accessible description of the screen." }),
+        str("screenLabel", {
+          required: true,
+          description: "Accessible description of the screen.",
+        }),
       ],
       { required: true, preview: { select: { title: "title", subtitle: "caption" } } },
     ),

@@ -442,7 +442,11 @@ export async function publishEnrollment(
     transferId: (e.transferId as string | null) ?? null,
     occurredAt: new Date().toISOString(),
     athlete: athlete
-      ? { firstName: athlete.firstName, lastName: athlete.lastName, dateOfBirth: athlete.dateOfBirth }
+      ? {
+          firstName: athlete.firstName,
+          lastName: athlete.lastName,
+          dateOfBirth: athlete.dateOfBirth,
+        }
       : null,
     jerseyNumber: e.jerseyNumber ?? null,
     squadRole: e.squadRole,
@@ -452,7 +456,11 @@ export async function publishEnrollment(
 /** `athlete-updated` with the athlete's current facts (after-commit; redelivery-safe). */
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const x = await em.findOne(AthleteRow, { id: athleteId as never }, { filters: { scope: false } });
+    const x = await em.findOne(
+      AthleteRow,
+      { id: athleteId as never },
+      { filters: { scope: false } },
+    );
     if (!x) return null;
     const links = await em.find(GuardianLinkRow, { athleteId: athleteId as never });
     return { x, photoConsent: links.length > 0 && links.every((l) => l.consents.photo === true) };

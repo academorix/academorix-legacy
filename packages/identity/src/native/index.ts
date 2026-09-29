@@ -182,7 +182,10 @@ export function jwtExpiry(jwt: string): number | null {
   try {
     const part = jwt.split(".")[1];
     if (!part) return null;
-    const b64 = part.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(part.length / 4) * 4, "=");
+    const b64 = part
+      .replace(/-/g, "+")
+      .replace(/_/g, "/")
+      .padEnd(Math.ceil(part.length / 4) * 4, "=");
     const payload = JSON.parse(globalThis.atob(b64)) as { exp?: unknown };
     return typeof payload.exp === "number" ? payload.exp * 1000 : null;
   } catch {

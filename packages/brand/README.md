@@ -8,12 +8,12 @@ Source: `basalt-brand/apps/academorix/brand` (`dist/tokens.css`, `dist/native.cs
 `resources/assets/logos/*`, `resources/assets/crest/*`, `resources/compliance/logo.md`),
 brand version 1.0.0. To update: regenerate there, then copy the same files over these.
 
-| File | Used by |
-| --- | --- |
-| `tokens.css` | `apps/web` — HeroUI React roles (`--accent`, `--surface`, …) + brand scales (`--volt-*`, `--amber-*`, `--programme-*`), type, spacing, radius, motion, elevation; light (`:root`) and dark (`.dark`) |
-| `native.css` | `apps/mobile` — the same roles as Uniwind `@variant light/dark` colour tokens |
-| `assets/wordmark.light.svg` / `.dark.svg` | logo lockups (paper ground / night ground) |
-| `assets/crest.placeholder.svg` | tenant-overridable crest slot |
+| File                                      | Used by                                                                                                                                                                                              |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tokens.css`                              | `apps/web` — HeroUI React roles (`--accent`, `--surface`, …) + brand scales (`--volt-*`, `--amber-*`, `--programme-*`), type, spacing, radius, motion, elevation; light (`:root`) and dark (`.dark`) |
+| `native.css`                              | `apps/mobile` — the same roles as Uniwind `@variant light/dark` colour tokens                                                                                                                        |
+| `assets/wordmark.light.svg` / `.dark.svg` | logo lockups (paper ground / night ground)                                                                                                                                                           |
+| `assets/crest.placeholder.svg`            | tenant-overridable crest slot                                                                                                                                                                        |
 
 ## The identity in one paragraph
 

@@ -411,10 +411,12 @@ function shiftRule(
 ): string | null {
   const o = parseRule(rrule);
   // Weekdays move by the number of midnights the start crosses (17:00 + 8h → next day).
-  const days = localMinutesBetween(
-    fromLocal.slice(0, 10) + "T00:00",
-    addLocalMinutes(fromLocal, minutes).slice(0, 10) + "T00:00",
-  ) / (24 * 60);
+  const days =
+    localMinutesBetween(
+      fromLocal.slice(0, 10) + "T00:00",
+      addLocalMinutes(fromLocal, minutes).slice(0, 10) + "T00:00",
+    ) /
+    (24 * 60);
   if (days !== 0) {
     if (o.bymonthday !== undefined && o.bymonthday !== null) return null;
     const wds = weekdaysOf(o);

@@ -89,7 +89,10 @@ export function LandingAnalytics({ children }: { children: ReactNode }) {
         copy={copy}
         offerReplay={false}
         policyLink={
-          <Link className="underline underline-offset-4" href={localePath("/legal/privacy", locale)}>
+          <Link
+            className="underline underline-offset-4"
+            href={localePath("/legal/privacy", locale)}
+          >
             {policyLabel}
           </Link>
         }

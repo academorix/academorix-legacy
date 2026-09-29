@@ -85,7 +85,12 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
             accessibilityLabel={`Academy: ${academy.name}`}
             className="flex-row items-center gap-3 rounded-md border border-border bg-surface p-4"
           >
-            <Crest name={academy.name} color={academy.brandColor} logoUrl={academy.logoUrl} height={44} />
+            <Crest
+              name={academy.name}
+              color={academy.brandColor}
+              logoUrl={academy.logoUrl}
+              height={44}
+            />
             <View className="flex-1">
               <Text className="font-heading-semibold text-base text-foreground">
                 {academy.name}
@@ -124,7 +129,10 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
           icon={LifeBuoy}
           title="Help & support"
           onPress={() =>
-            toast.show({ label: "Help centre coming soon", description: "Ask your academy's front desk in the meantime." })
+            toast.show({
+              label: "Help centre coming soon",
+              description: "Ask your academy's front desk in the meantime.",
+            })
           }
         />
       </ListGroup>

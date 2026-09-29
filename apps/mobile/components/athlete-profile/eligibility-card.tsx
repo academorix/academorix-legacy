@@ -34,7 +34,9 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
               <View className="gap-3">
                 <View className="flex-row items-center justify-between gap-3">
                   <View className="flex-1">
-                    <Text className="font-body-semibold text-base text-foreground">{p.team.name}</Text>
+                    <Text className="font-body-semibold text-base text-foreground">
+                      {p.team.name}
+                    </Text>
                     <Text className="font-body text-xs text-muted">{p.seasonName}</Text>
                   </View>
                   <Pill label={s.label} tone={s.tone} />
@@ -51,7 +53,8 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     </View>
                     <View className="flex-1">
                       <Text className="font-body-semibold text-sm text-foreground">
-                        {c.label} · <Text className="font-body text-muted">{CHECK_WORD[c.state]}</Text>
+                        {c.label} ·{" "}
+                        <Text className="font-body text-muted">{CHECK_WORD[c.state]}</Text>
                       </Text>
                       <Text className="font-body text-xs text-muted">{c.detail}</Text>
                     </View>
@@ -84,11 +87,12 @@ export function EligibilityBadges({
     <>
       {s ? <Pill label={s.label} tone={s.tone} /> : null}
       {alerts.expired ? (
-        <Pill label={`${alerts.expired} document${alerts.expired > 1 ? "s" : ""} expired`} tone="danger" />
+        <Pill
+          label={`${alerts.expired} document${alerts.expired > 1 ? "s" : ""} expired`}
+          tone="danger"
+        />
       ) : null}
-      {alerts.expiring ? (
-        <Pill label={`${alerts.expiring} expiring`} tone="warning" />
-      ) : null}
+      {alerts.expiring ? <Pill label={`${alerts.expiring} expiring`} tone="warning" /> : null}
     </>
   );
 }

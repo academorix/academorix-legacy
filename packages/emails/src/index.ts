@@ -29,7 +29,15 @@ export type {
   ReportDigestEmailProps,
   SessionChangeEmailProps,
 };
-export { AnnouncementEmail, DigestEmail, PaymentDueEmail, PaymentFailedEmail, PickupNoticeEmail, ReportDigestEmail, SessionChangeEmail };
+export {
+  AnnouncementEmail,
+  DigestEmail,
+  PaymentDueEmail,
+  PaymentFailedEmail,
+  PickupNoticeEmail,
+  ReportDigestEmail,
+  SessionChangeEmail,
+};
 
 export interface EmailTemplates {
   announcement: AnnouncementEmailProps;
@@ -55,7 +63,8 @@ export const EMAIL_TEMPLATES = {
 
 const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => string } = {
   announcement: (p) => p.title,
-  "session-change": (p) => (p.change === "cancelled" ? `Cancelled: ${p.sessionTitle}` : `Moved: ${p.sessionTitle}`),
+  "session-change": (p) =>
+    p.change === "cancelled" ? `Cancelled: ${p.sessionTitle}` : `Moved: ${p.sessionTitle}`,
   "payment-due": (p) => `Invoice ${p.invoiceNumber} is due on ${p.dueOn}`,
   "payment-failed": (p) => `Action needed: payment for ${p.invoiceNumber} failed`,
   "pickup-notice": (p) => `${p.athleteName} was collected at ${p.at}`,
@@ -68,7 +77,9 @@ export async function renderEmail<K extends EmailTemplateName>(
   name: K,
   props: EmailTemplates[K],
 ): Promise<{ subject: string; html: string; text: string }> {
-  const component = EMAIL_TEMPLATES[name] as unknown as (p: EmailTemplates[K]) => ReturnType<typeof AnnouncementEmail>;
+  const component = EMAIL_TEMPLATES[name] as unknown as (
+    p: EmailTemplates[K],
+  ) => ReturnType<typeof AnnouncementEmail>;
   const element = createElement(component, props);
   const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
   return { subject: (SUBJECTS[name] as (p: EmailTemplates[K]) => string)(props), html, text };

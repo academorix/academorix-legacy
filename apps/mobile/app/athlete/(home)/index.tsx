@@ -34,7 +34,13 @@ export default function AthleteHome() {
   return <AthleteHomeBody athleteId={me.athleteId} firstName={me.user.firstName} />;
 }
 
-function AthleteHomeBody({ athleteId, firstName }: { athleteId: Id<"athlete">; firstName: string }) {
+function AthleteHomeBody({
+  athleteId,
+  firstName,
+}: {
+  athleteId: Id<"athlete">;
+  firstName: string;
+}) {
   const athlete = useAthlete(athleteId);
   const news = useAnnouncements();
   const day = new Date().toDateString();
@@ -67,7 +73,12 @@ function AthleteHomeBody({ athleteId, firstName }: { athleteId: Id<"athlete">; f
         >
           <AcademyHeader title={`Hi, ${firstName}`} />
 
-          <Section title="Next up" pictogram="session" action="Schedule" onAction={() => router.push("/athlete/schedule")}>
+          <Section
+            title="Next up"
+            pictogram="session"
+            action="Schedule"
+            onAction={() => router.push("/athlete/schedule")}
+          >
             {next ? (
               <NextUp summary={next} mode="athlete" selfAthleteId={athleteId} emphasis="primary" />
             ) : (
@@ -107,7 +118,12 @@ function AthleteHomeBody({ athleteId, firstName }: { athleteId: Id<"athlete">; f
           <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
 
           {announcement ? (
-            <Section title="News" pictogram="message" action="See all" onAction={() => router.push("/announcements")}>
+            <Section
+              title="News"
+              pictogram="message"
+              action="See all"
+              onAction={() => router.push("/announcements")}
+            >
               <AnnouncementPreview announcement={announcement} />
             </Section>
           ) : null}

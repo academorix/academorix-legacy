@@ -6,7 +6,11 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       // Don't retry what a retry can't fix.
-      retry: (count, error) => count < 2 && !isApiError(error, "not_found") && !isApiError(error, "permission_denied") && !isApiError(error, "unauthenticated"),
+      retry: (count, error) =>
+        count < 2 &&
+        !isApiError(error, "not_found") &&
+        !isApiError(error, "permission_denied") &&
+        !isApiError(error, "unauthenticated"),
     },
   },
 });

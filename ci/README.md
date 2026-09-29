@@ -4,11 +4,11 @@ The CI host is not decided yet (STATUS.md §6, 🔒). The pipeline is written as
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
-| Workflow      | Trigger            | Does                                                                                                                                                                                |
-| ------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify.yml`  | PR, push to `main` | `format:check` → `turbo run lint typecheck test build --affected` → boundaries → console budget → changeset status; `pnpm audit`; `expo-doctor`; `gen:client:check` (generated Encore client is current)                                     |
-| `preview.yml` | PR                 | landing (OpenNext) + console Worker **preview versions** (`pr-<n>` alias), EAS Update → `preview` channel, one sticky PR comment                                                    |
-| `release.yml` | push to `main`     | changesets "Version Packages" PR; after it merges: deploy landing, console, Studio (env `production`); EAS Build production (env `mobile-production`, manual approval) → EAS Submit |
+| Workflow      | Trigger            | Does                                                                                                                                                                                                     |
+| ------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify.yml`  | PR, push to `main` | `format:check` → `turbo run lint typecheck test build --affected` → boundaries → console budget → changeset status; `pnpm audit`; `expo-doctor`; `gen:client:check` (generated Encore client is current) |
+| `preview.yml` | PR                 | landing (OpenNext) + console Worker **preview versions** (`pr-<n>` alias), EAS Update → `preview` channel, one sticky PR comment                                                                         |
+| `release.yml` | push to `main`     | changesets "Version Packages" PR; after it merges: deploy landing, console, Studio (env `production`); EAS Build production (env `mobile-production`, manual approval) → EAS Submit                      |
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.

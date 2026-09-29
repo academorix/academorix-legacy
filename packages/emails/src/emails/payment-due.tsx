@@ -16,10 +16,25 @@ export interface PaymentDueEmailProps {
 
 export default function PaymentDueEmail(p: PaymentDueEmailProps) {
   return (
-    <Layout academy={p.academy} preview={`${p.amount} due on ${p.dueOn}`} locale={p.locale} preferencesUrl={p.preferencesUrl} eyebrow={{ label: "Payment due", tone: "neutral" }}>
+    <Layout
+      academy={p.academy}
+      preview={`${p.amount} due on ${p.dueOn}`}
+      locale={p.locale}
+      preferencesUrl={p.preferencesUrl}
+      eyebrow={{ label: "Payment due", tone: "neutral" }}
+    >
       <Title>Invoice {p.invoiceNumber} is due soon</Title>
-      <Paragraph>Hi {p.payerFirstName}, a friendly reminder that this invoice is due on {p.dueOn}.</Paragraph>
-      <Facts rows={[["Athlete", p.athleteName], ["Invoice", p.invoiceNumber], ["Amount due", p.amount], ["Due", p.dueOn]]} />
+      <Paragraph>
+        Hi {p.payerFirstName}, a friendly reminder that this invoice is due on {p.dueOn}.
+      </Paragraph>
+      <Facts
+        rows={[
+          ["Athlete", p.athleteName],
+          ["Invoice", p.invoiceNumber],
+          ["Amount due", p.amount],
+          ["Due", p.dueOn],
+        ]}
+      />
       <Cta href={p.payUrl}>Pay {p.amount}</Cta>
     </Layout>
   );

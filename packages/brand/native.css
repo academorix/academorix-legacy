@@ -15,18 +15,18 @@
       --color-muted: oklch(0.4599110158 0.0113821294 119.8338209356);
       --color-default: oklch(0.9308151158 0.0082769017 121.6359709889);
       --color-default-foreground: oklch(0.2001609691 0.0120160378 122.4753184477);
-      --color-accent: oklch(0.9198973880 0.2093408756 130.0648673580);
+      --color-accent: oklch(0.919897388 0.2093408756 130.064867358);
       --color-accent-foreground: oklch(0.2001609691 0.0120160378 122.4753184477);
       --color-success: oklch(0.3698885264 0.0671012111 180.0168760446);
       --color-success-foreground: oklch(0.9999999935 0.0000000373 89.8755630959);
-      --color-warning: oklch(0.6449488782 0.1482336166 61.7800722020);
+      --color-warning: oklch(0.6449488782 0.1482336166 61.780072202);
       --color-warning-foreground: oklch(0.2001609691 0.0120160378 122.4753184477);
-      --color-danger: oklch(0.5296981560 0.1995400574 25.0539605466);
+      --color-danger: oklch(0.529698156 0.1995400574 25.0539605466);
       --color-danger-foreground: oklch(0.9999999935 0.0000000373 89.8755630959);
       --color-field-background: oklch(0.9999999935 0.0000000373 89.8755630959);
       --color-field-foreground: oklch(0.2001609691 0.0120160378 122.4753184477);
       --color-field-placeholder: oklch(0.4995191667 0.0096542059 121.8047918753);
-      --color-field-border: oklch(0.5796320811 0.0078717341 124.5402158910);
+      --color-field-border: oklch(0.5796320811 0.0078717341 124.540215891);
       --color-border: oklch(0.8697589046 0.0084175086 121.6486659553);
       --color-separator: oklch(0.9197325278 0.0067741122 115.7134595702);
       --color-focus: oklch(0.5001277681 0.1399751424 136.0374605275);
@@ -35,35 +35,35 @@
     }
     @variant dark {
       --color-background: oklch(0.1458750514 0.0074390904 134.4533156256);
-      --color-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
-      --color-surface: oklch(0.1889182000 0.0061395832 122.0191780723);
-      --color-surface-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
+      --color-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
+      --color-surface: oklch(0.1889182 0.0061395832 122.0191780723);
+      --color-surface-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
       --color-surface-secondary: oklch(0.2285096751 0.0058625975 121.9075795684);
-      --color-surface-secondary-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
+      --color-surface-secondary-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
       --color-surface-tertiary: oklch(0.2705819408 0.0056251875 121.8285083449);
-      --color-surface-tertiary-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
+      --color-surface-tertiary-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
       --color-overlay: oklch(0.2111433431 0.0059764538 121.9507256407);
-      --color-overlay-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
-      --color-muted: oklch(0.7448235731 0.0060707110 128.5514837709);
-      --color-default: oklch(0.2990727560 0.0054885065 121.7889834328);
-      --color-default-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
-      --color-accent: oklch(0.9198973880 0.2093408756 130.0648673580);
+      --color-overlay-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
+      --color-muted: oklch(0.7448235731 0.006070711 128.5514837709);
+      --color-default: oklch(0.299072756 0.0054885065 121.7889834328);
+      --color-default-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
+      --color-accent: oklch(0.919897388 0.2093408756 130.064867358);
       --color-accent-foreground: oklch(0.1369662226 0.0078345054 121.3584996853);
       --color-success: oklch(0.7399169644 0.1297450105 178.1618898791);
       --color-success-foreground: oklch(0.1369662226 0.0078345054 121.3584996853);
       --color-warning: oklch(0.8195747936 0.1300558799 69.5238441262);
       --color-warning-foreground: oklch(0.1369662226 0.0078345054 121.3584996853);
-      --color-danger: oklch(0.7008042630 0.1901721145 25.1100724025);
+      --color-danger: oklch(0.700804263 0.1901721145 25.1100724025);
       --color-danger-foreground: oklch(0.1369662226 0.0078345054 121.3584996853);
-      --color-field-background: oklch(0.1889182000 0.0061395832 122.0191780723);
-      --color-field-foreground: oklch(0.9698713113 0.0013240950 106.4238207448);
-      --color-field-placeholder: oklch(0.6603685270 0.0062554478 128.5663425111);
+      --color-field-background: oklch(0.1889182 0.0061395832 122.0191780723);
+      --color-field-foreground: oklch(0.9698713113 0.001324095 106.4238207448);
+      --color-field-placeholder: oklch(0.660368527 0.0062554478 128.5663425111);
       --color-field-border: oklch(0.5594027245 0.0065191514 128.5908770556);
       --color-border: oklch(0.3386449606 0.0053229891 121.7463354319);
       --color-separator: oklch(0.2609121224 0.0078722376 128.8010295594);
-      --color-focus: oklch(0.9198973880 0.2093408756 130.0648673580);
-      --color-link: oklch(0.9198973880 0.2093408756 130.0648673580);
-      --color-backdrop: oklch(0.0833342400 0.0072344725 107.8719238131);
+      --color-focus: oklch(0.919897388 0.2093408756 130.064867358);
+      --color-link: oklch(0.919897388 0.2093408756 130.064867358);
+      --color-backdrop: oklch(0.08333424 0.0072344725 107.8719238131);
     }
   }
 }

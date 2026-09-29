@@ -42,7 +42,10 @@ function TabBar({ items, active }: { items: string[]; active: number }) {
       {items.map((i, idx) => (
         <span
           key={i}
-          className={cn("flex flex-1 flex-col items-center gap-1", idx === active ? "text-foreground" : "text-muted")}
+          className={cn(
+            "flex flex-1 flex-col items-center gap-1",
+            idx === active ? "text-foreground" : "text-muted",
+          )}
         >
           <span
             className={cn(
@@ -101,8 +104,18 @@ export function FamilyScreen() {
       <p className="type-label text-muted">Family</p>
       <p className="type-title text-[24px] italic">Hi, Mariam</p>
       {[
-        { name: "Omar", what: "Football · Match", when: "Sat 09:00 · Pitch 1", tab: "bg-programme-team" },
-        { name: "Lina", what: "Swimming · Training", when: "Tue 16:00 · Pool A", tab: "bg-programme-aquatic" },
+        {
+          name: "Omar",
+          what: "Football · Match",
+          when: "Sat 09:00 · Pitch 1",
+          tab: "bg-programme-team",
+        },
+        {
+          name: "Lina",
+          what: "Swimming · Training",
+          when: "Tue 16:00 · Pool A",
+          tab: "bg-programme-aquatic",
+        },
       ].map((c) => (
         <div key={c.name} className={cn(card, "relative ps-4")}>
           <span className={cn("absolute inset-y-0 start-0 w-1 rounded-s-[6px]", c.tab)} />
@@ -145,7 +158,9 @@ export function AthleteScreen() {
       <p className="type-label text-muted">Progress</p>
       <div className="rounded-[6px] bg-night p-4 text-chalk">
         <div className="flex items-end gap-3">
-          <span className="font-display text-[72px] leading-[0.85] font-black italic tabular-nums">72</span>
+          <span className="font-display text-[72px] leading-[0.85] font-black italic tabular-nums">
+            72
+          </span>
           <span className="mb-1 flex flex-col">
             <span className="type-label text-volt">Silver</span>
             <span className="text-[12px] text-chalk/70">Overall · Term 2</span>

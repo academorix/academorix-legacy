@@ -39,9 +39,16 @@ export async function makeWorld(label = "w"): Promise<World> {
     flags: {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
-  const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)], name: "Olivia Owner" });
+  const owner = authAs({
+    tenantID: t.tenantId,
+    grants: [grant("owner", t.rootPath)],
+    name: "Olivia Owner",
+  });
   const node = (name: string) =>
-    tenancy.saveScopeNode({ idempotencyKey: idem(), type: "branch", parentId: t.rootScopeId, name }, { authData: owner });
+    tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "branch", parentId: t.rootScopeId, name },
+      { authData: owner },
+    );
   const dubai = await node("Dubai Marina");
   const riyadh = await node("Riyadh North");
   const ae = await tenancy.createBusinessEntity(

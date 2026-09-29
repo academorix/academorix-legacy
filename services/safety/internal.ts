@@ -87,7 +87,11 @@ export interface SyncAthleteRequest {
   teams?: { teamId: string; teamName: string; teamPath: string }[];
 }
 
-export async function upsertAthlete(em: Em, tenantId: string, req: SyncAthleteRequest): Promise<Athlete> {
+export async function upsertAthlete(
+  em: Em,
+  tenantId: string,
+  req: SyncAthleteRequest,
+): Promise<Athlete> {
   fromPublicId("athlete", req.athleteId);
   const now = new Date();
   let x = await em.findOne(AthleteRow, { id: req.athleteId as never });
@@ -536,7 +540,11 @@ export interface RatioCheckResult {
  */
 export const ratioCheck = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/ratio-check" },
-  async (req: { ageGroup: string | null; staffCount: number; athleteIds: string[] }): Promise<RatioCheckResult> =>
+  async (req: {
+    ageGroup: string | null;
+    staffCount: number;
+    athleteIds: string[];
+  }): Promise<RatioCheckResult> =>
     guard(async () => {
       const a = tenantCaller();
       return withTenant(await getOrm(), a, async (em) => {

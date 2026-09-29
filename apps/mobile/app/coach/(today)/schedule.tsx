@@ -39,7 +39,12 @@ export default function CoachSchedule() {
   const [day, setDay] = useState<string | null>(null);
 
   const query = useMemo(
-    () => ({ view: "coach" as const, from: range.from, to: range.to, ...(teamId ? { teamId } : {}) }),
+    () => ({
+      view: "coach" as const,
+      from: range.from,
+      to: range.to,
+      ...(teamId ? { teamId } : {}),
+    }),
     [range, teamId],
   );
   const eventsQ = useEvents(query);
@@ -57,9 +62,7 @@ export default function CoachSchedule() {
   }, [eventsQ.data]);
 
   return (
-    <Screen
-      onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}
-    >
+    <Screen onRefresh={() => Promise.all([eventsQ.refetch(), teamsQ.refetch()])}>
       <DayStrip
         days={range.days}
         selected={day}
@@ -74,7 +77,11 @@ export default function CoachSchedule() {
           className="-mx-4"
           contentContainerClassName="gap-2 px-4"
         >
-          <FilterChip label="All teams" selected={teamId === null} onPress={() => setTeamId(null)} />
+          <FilterChip
+            label="All teams"
+            selected={teamId === null}
+            onPress={() => setTeamId(null)}
+          />
           {teamsQ.data.map((t) => (
             <FilterChip
               key={t.team.id}
@@ -99,7 +106,9 @@ export default function CoachSchedule() {
                   illustration="empty-week"
                   title={day ? "Nothing this day" : "Nothing scheduled"}
                   description={
-                    day ? "Pick another day or clear the selection." : "No sessions in the next two weeks."
+                    day
+                      ? "Pick another day or clear the selection."
+                      : "No sessions in the next two weeks."
                   }
                   actionLabel={day ? "Show all days" : undefined}
                   onAction={day ? () => setDay(null) : undefined}

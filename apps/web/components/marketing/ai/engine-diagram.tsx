@@ -144,7 +144,13 @@ function Column({
  * connectors and one item per column lights up in turn, so a visitor can follow a record
  * becoming an insight. Three columns on desktop; a vertical stack below `lg`.
  */
-export function EngineDiagram({ section, labels }: { section: AiEngineSection; labels: UiLabels["common"] }) {
+export function EngineDiagram({
+  section,
+  labels,
+}: {
+  section: AiEngineSection;
+  labels: UiLabels["common"];
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: "-10% 0px" });
   const reduce = useReducedMotion();

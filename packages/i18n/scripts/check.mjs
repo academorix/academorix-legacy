@@ -34,9 +34,14 @@ console.log(`Catalogs (source ${config.source}, ${Object.keys(source).length} ke
 for (const target of config.targets) {
   const r = compareCatalogs(source, readJson(target), { allowIdentical: config.allowIdentical });
   for (const k of r.missing) error(`${target}: missing "${k}"`);
-  for (const i of r.invalid) error(`${i.side === "source" ? config.source : target}: "${i.key}" is not valid ICU — ${i.error}`);
+  for (const i of r.invalid)
+    error(
+      `${i.side === "source" ? config.source : target}: "${i.key}" is not valid ICU — ${i.error}`,
+    );
   for (const m of r.argumentMismatch)
-    error(`${target}: "${m.key}" uses {${m.target.join(", ")}}, the source uses {${m.source.join(", ")}}`);
+    error(
+      `${target}: "${m.key}" uses {${m.target.join(", ")}}, the source uses {${m.source.join(", ")}}`,
+    );
   for (const k of r.extra) warn(`${target}: "${k}" is not in the source (stale?)`);
   for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
 }
@@ -51,8 +56,11 @@ for (const file of config.shellFiles) {
   const text = readFileSync(path, "utf8");
   for (const hit of findHardcodedStrings(text, { allow: config.allow }))
     error(`${relative(root, path)}:${hit.line} hard-coded ${hit.kind}: "${hit.text}"`);
-  for (const key of usedKeys(text)) if (!(key in source)) error(`${file}: t("${key}") is not in ${config.source}`);
+  for (const key of usedKeys(text))
+    if (!(key in source)) error(`${file}: t("${key}") is not in ${config.source}`);
 }
 
-console.log(errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK — ${warnings} warning(s)`);
+console.log(
+  errors ? `\n${errors} error(s), ${warnings} warning(s)` : `\nOK — ${warnings} warning(s)`,
+);
 process.exit(errors ? 1 : 0);

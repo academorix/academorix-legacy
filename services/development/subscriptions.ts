@@ -131,35 +131,40 @@ export const _wearables = new Subscription(
 export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   const t = msg.team;
-  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
-    applyTeam(em, msg.tenantId, {
-      id: t.teamId,
-      scopePath: t.scopePath,
-      name: t.name,
-      sportKey: t.sportKey,
-      ageGroup: t.ageGroup,
-      level: t.level,
-      seasonId: t.season?.id ?? null,
-      seasonName: t.season?.name ?? null,
-      seasonStartsOn: t.season?.startsOn ?? null,
-      status: t.status,
-    }),
-  ));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) =>
+      applyTeam(em, msg.tenantId, {
+        id: t.teamId,
+        scopePath: t.scopePath,
+        name: t.name,
+        sportKey: t.sportKey,
+        ageGroup: t.ageGroup,
+        level: t.level,
+        seasonId: t.season?.id ?? null,
+        seasonName: t.season?.name ?? null,
+        seasonStartsOn: t.season?.startsOn ?? null,
+        status: t.status,
+      }),
+    ),
+  );
 }
 
 export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
-    await em.execute(`UPDATE dev_teams SET season_name = ?, season_starts_on = ?, updated_at = now() WHERE season_id = ?`, [
-      msg.season.name,
-      msg.season.startsOn,
-      msg.season.id,
-    ]);
+    await em.execute(
+      `UPDATE dev_teams SET season_name = ?, season_starts_on = ?, updated_at = now() WHERE season_id = ?`,
+      [msg.season.name, msg.season.startsOn, msg.season.id],
+    );
   });
 }
 
-export const _teams = new Subscription(teamChanged, "development-teams", { handler: onTeamChanged });
-export const _seasons = new Subscription(seasonChanged, "development-seasons", { handler: onSeasonChanged });
+export const _teams = new Subscription(teamChanged, "development-teams", {
+  handler: onTeamChanged,
+});
+export const _seasons = new Subscription(seasonChanged, "development-seasons", {
+  handler: onSeasonChanged,
+});
 
 /**
  * people.athlete-updated → gender, the guardians' photo consent (awards' sharing rule) and the
@@ -167,18 +172,20 @@ export const _seasons = new Subscription(seasonChanged, "development-seasons", {
  */
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
-  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
-    applyAthlete(em, msg.tenantId, {
-      id: msg.athleteId,
-      firstName: msg.firstName,
-      lastName: msg.lastName,
-      dateOfBirth: msg.dateOfBirth,
-      gender: msg.gender || null,
-      photoConsent: msg.photoConsent,
-      selfUserId: msg.selfUserId,
-      status: msg.status,
-    }),
-  ));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) =>
+      applyAthlete(em, msg.tenantId, {
+        id: msg.athleteId,
+        firstName: msg.firstName,
+        lastName: msg.lastName,
+        dateOfBirth: msg.dateOfBirth,
+        gender: msg.gender || null,
+        photoConsent: msg.photoConsent,
+        selfUserId: msg.selfUserId,
+        status: msg.status,
+      }),
+    ),
+  );
 }
 
 export const _athleteFacts = new Subscription(athleteUpdated, "development-athlete-facts", {

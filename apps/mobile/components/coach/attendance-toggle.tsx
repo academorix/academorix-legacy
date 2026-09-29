@@ -56,9 +56,7 @@ export function AttendanceToggle({
               disabled && !on ? "opacity-40" : ""
             }`}
           >
-            <Text
-              className={`font-body-bold text-sm ${on ? SELECTED_TEXT[s] : "text-muted"}`}
-            >
+            <Text className={`font-body-bold text-sm ${on ? SELECTED_TEXT[s] : "text-muted"}`}>
               {ATTENDANCE[s].short}
             </Text>
           </Pressable>

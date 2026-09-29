@@ -59,15 +59,18 @@ export function EnrollmentCard({
   const history = useMemo(() => {
     const bySeason = new Map<string, EnrollmentOf<AthleteDetail>>();
     for (const e of detail.enrollments)
-      if (e.sportKey === enrollment.sportKey && (!bySeason.has(e.seasonId) || e.id === enrollment.id))
+      if (
+        e.sportKey === enrollment.sportKey &&
+        (!bySeason.has(e.seasonId) || e.id === enrollment.id)
+      )
         bySeason.set(e.seasonId, e);
     const sources: CardHistorySource[] = [...bySeason.values()].map((e) => ({
-        seasonId: e.seasonId,
-        seasonName: seasonLabel(e),
-        startsOn: e.startedOn,
-        values: e.attributes,
-        group: e.team.name,
-      }));
+      seasonId: e.seasonId,
+      seasonName: seasonLabel(e),
+      startsOn: e.startedOn,
+      values: e.attributes,
+      group: e.team.name,
+    }));
     return cardHistory(
       enrollment.sportKey,
       { firstName: a.firstName, lastName: a.lastName },
@@ -92,7 +95,9 @@ export function EnrollmentCard({
       </View>
       {Object.keys(enrollment.attributes).length === 0 ? (
         <View className="gap-0.5 px-1">
-          <Text className="font-body-semibold text-sm text-foreground">{theme.empty.card.title}</Text>
+          <Text className="font-body-semibold text-sm text-foreground">
+            {theme.empty.card.title}
+          </Text>
           <Text className="font-body text-sm text-muted">{theme.empty.card.description}</Text>
         </View>
       ) : null}

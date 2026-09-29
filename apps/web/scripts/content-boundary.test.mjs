@@ -20,13 +20,23 @@ import { fileURLToPath } from "node:url";
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const APPS = resolve(WEB, "..");
 const SCAN = [WEB, resolve(APPS, "studio")];
-const SKIP_DIRS = new Set(["node_modules", ".next", ".next-e2e", ".open-next", "dist", ".sanity", "seed"]);
+const SKIP_DIRS = new Set([
+  "node_modules",
+  ".next",
+  ".next-e2e",
+  ".open-next",
+  "dist",
+  ".sanity",
+  "seed",
+]);
 const CONTENT_DIR = join(WEB, "lib", "marketing", "content") + sep;
 const ALLOWED = new Set([resolve(APPS, "studio", "scripts", "seed.ts")]);
 
 /** `content/local`, `content/docs/…`, `content/navigation`, `content/ar/…` — by alias or relative path. */
-const SNAPSHOT = /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
-const IMPORT = /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
+const SNAPSHOT =
+  /(?:^|\/)content\/(?:local|docs(?:\/[\w-]+)?|navigation|ar(?:\/[\w-]+)?)(?:\.[jt]sx?)?$/;
+const IMPORT =
+  /(?:import|export)\s[^'"]*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)|require\(\s*["']([^"']+)["']\s*\)/g;
 
 function* files(dir) {
   for (const name of readdirSync(dir)) {
@@ -40,7 +50,10 @@ function* files(dir) {
 /** The module a specifier points at, normalised to a `…/content/…` path when it is one. */
 function target(from, spec) {
   if (spec.startsWith("@/")) return spec.slice(2);
-  if (spec.startsWith(".")) return relative(WEB, resolve(dirname(from), spec)).split(sep).join("/");
+  if (spec.startsWith("."))
+    return relative(WEB, resolve(dirname(from), spec))
+      .split(sep)
+      .join("/");
   return spec;
 }
 
@@ -52,7 +65,8 @@ test("nothing outside lib/marketing/content imports the fallback snapshot", () =
       const src = readFileSync(file, "utf8");
       for (const m of src.matchAll(IMPORT)) {
         const spec = m[1] ?? m[2] ?? m[3];
-        if (spec && SNAPSHOT.test(target(file, spec))) offenders.push(`${relative(APPS, file)} → ${spec}`);
+        if (spec && SNAPSHOT.test(target(file, spec)))
+          offenders.push(`${relative(APPS, file)} → ${spec}`);
       }
     }
   }
@@ -73,7 +87,11 @@ test("the guard recognises snapshot imports", () => {
   ]) {
     assert.ok(SNAPSHOT.test(target(file, spec)), spec);
   }
-  for (const spec of ["@/lib/marketing/content", "@/lib/marketing/content/schema", "@/lib/sanity/queries"]) {
+  for (const spec of [
+    "@/lib/marketing/content",
+    "@/lib/marketing/content/schema",
+    "@/lib/sanity/queries",
+  ]) {
     assert.ok(!SNAPSHOT.test(target(file, spec)), spec);
   }
 });

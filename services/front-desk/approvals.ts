@@ -124,7 +124,9 @@ export const approvals = api(
       const now = new Date();
       return withTenant(orm, a, async (em) => {
         const rows = sortApprovals(
-          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & { priority: "high" | "normal" })[],
+          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
+            priority: "high" | "normal";
+          })[],
         );
         const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
         return {

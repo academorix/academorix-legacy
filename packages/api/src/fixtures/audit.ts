@@ -117,7 +117,12 @@ export function auditModule(ctx: AuditModuleContext) {
     if (!isAuditAction(input.action)) throw new Error(`Unknown audit action "${input.action}"`);
     const changes =
       input.changes ??
-      diffRecords(input.target.type, input.before ?? null, input.after ?? null, input.ignore ? { ignore: input.ignore } : {});
+      diffRecords(
+        input.target.type,
+        input.before ?? null,
+        input.after ?? null,
+        input.ignore ? { ignore: input.ignore } : {},
+      );
     return log.append({
       tenantId: world.tenant.id,
       // A child's record sits under the child's team; everything else at the tenant root.

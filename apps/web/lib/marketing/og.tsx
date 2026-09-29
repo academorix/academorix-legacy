@@ -157,7 +157,9 @@ export function renderDocOg(
   doc: AnyDoc | null,
   opts: { eyebrow?: string; badge?: string; tint?: string } = {},
 ) {
-  const first = doc?.sections[0] as { eyebrow?: string; title?: string; badge?: unknown } | undefined;
+  const first = doc?.sections[0] as
+    | { eyebrow?: string; title?: string; badge?: unknown }
+    | undefined;
   return renderOg({
     eyebrow: stegaClean(opts.eyebrow ?? first?.eyebrow ?? doc?.title ?? SITE_NAME),
     title: stegaClean(first?.title ?? doc?.title ?? SITE_NAME),
@@ -169,5 +171,12 @@ export function renderDocOg(
 
 /** `generateImageMetadata` result for a document's OG card: the alt text is the document's SEO title. */
 export function docOgMetadata(doc: AnyDoc | null) {
-  return [{ id: "card", alt: stegaClean(doc?.seo.title ?? SITE_NAME), size: OG_SIZE, contentType: OG_CONTENT_TYPE }];
+  return [
+    {
+      id: "card",
+      alt: stegaClean(doc?.seo.title ?? SITE_NAME),
+      size: OG_SIZE,
+      contentType: OG_CONTENT_TYPE,
+    },
+  ];
 }

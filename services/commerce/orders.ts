@@ -108,7 +108,11 @@ export async function redemptionCount(em: EntityManager, discountId: string, pay
   const rows = await em.execute<{ n: string }[]>(
     `SELECT COUNT(*)::text AS n FROM discount_redemptions WHERE discount_id = ?::uuid
        AND (?::uuid IS NULL OR payer_user_id = ?::uuid)`,
-    [uuid(discountId, "discount"), payerUserId ? uuid(payerUserId, "user") : null, payerUserId ? uuid(payerUserId, "user") : null],
+    [
+      uuid(discountId, "discount"),
+      payerUserId ? uuid(payerUserId, "user") : null,
+      payerUserId ? uuid(payerUserId, "user") : null,
+    ],
   );
   return Number(rows[0]?.n ?? 0);
 }
@@ -127,11 +131,15 @@ export async function priceDraft(
   const rateBps = issuer.regime.rateBps;
   if (d.lines.length === 0) problems.push({ field: "lines", message: "Add at least one item" });
   const productIds = d.lines.map((l) => l.productId).filter((x): x is string => !!x);
-  const products = productIds.length ? await em.find(ProductRow, { id: { $in: productIds as never[] } }) : [];
+  const products = productIds.length
+    ? await em.find(ProductRow, { id: { $in: productIds as never[] } })
+    : [];
   const base = d.lines.map((l, idx) => {
     const p = l.productId ? (products.find((x) => x.id === l.productId) ?? null) : null;
-    if (l.productId && !p) problems.push({ field: `lines.${idx}.productId`, message: "Unknown product" });
-    if (p && !p.active) problems.push({ field: `lines.${idx}.productId`, message: `${p.name} isn't on sale` });
+    if (l.productId && !p)
+      problems.push({ field: `lines.${idx}.productId`, message: "Unknown product" });
+    if (p && !p.active)
+      problems.push({ field: `lines.${idx}.productId`, message: `${p.name} isn't on sale` });
     if (p && p.currency !== currency)
       problems.push({
         field: `lines.${idx}.productId`,
@@ -140,8 +148,16 @@ export async function priceDraft(
     if (!Number.isInteger(l.quantity) || l.quantity < 1)
       problems.push({ field: `lines.${idx}.quantity`, message: "Quantity must be at least 1" });
     const kind = (p?.kind ?? l.kind ?? "event") as OrderKind;
-    if (!p && (!l.description?.trim() || !Number.isSafeInteger(l.unitMinor ?? NaN) || (l.unitMinor ?? 0) <= 0))
-      problems.push({ field: `lines.${idx}`, message: "A custom item needs a description and a price" });
+    if (
+      !p &&
+      (!l.description?.trim() ||
+        !Number.isSafeInteger(l.unitMinor ?? NaN) ||
+        (l.unitMinor ?? 0) <= 0)
+    )
+      problems.push({
+        field: `lines.${idx}`,
+        message: "A custom item needs a description and a price",
+      });
     if (p && p.variants.length > 0 && !l.variant)
       problems.push({ field: `lines.${idx}.variant`, message: "Choose a size" });
     let unit = p?.priceMinor ?? l.unitMinor ?? 0;
@@ -160,7 +176,9 @@ export async function priceDraft(
   // Sibling discount on memberships / packs: the nth distinct child in this order.
   const kids = [...new Set(d.lines.map((l) => l.athleteId).filter((x): x is string => !!x))];
   const sibling = base.map((b) =>
-    d.applySiblingDiscount && (b.kind === "membership" || b.kind === "session_pack") && b.l.athleteId
+    d.applySiblingDiscount &&
+    (b.kind === "membership" || b.kind === "session_pack") &&
+    b.l.athleteId
       ? bpsOf(b.gross, siblingDiscountBps(kids.indexOf(b.l.athleteId), settings.sibling))
       : 0,
   );
@@ -170,7 +188,9 @@ export async function priceDraft(
   if (d.promoCode?.trim()) {
     const code = normalizePromoCode(d.promoCode);
     const disc = await em.findOne(DiscountRow, { code });
-    const eligibleIdx = base.map((b, i) => (disc?.appliesTo.includes(b.kind) ? i : -1)).filter((i) => i >= 0);
+    const eligibleIdx = base
+      .map((b, i) => (disc?.appliesTo.includes(b.kind) ? i : -1))
+      .filter((i) => i >= 0);
     const eligibleAmounts = eligibleIdx.map((i) => base[i]!.gross - sibling[i]!);
     const eligibleSum = eligibleAmounts.reduce((s, a) => s + a, 0);
     const msg = !disc
@@ -193,7 +213,11 @@ export async function priceDraft(
     promo = { discount: msg ? null : disc, code, message: msg };
   }
   const tax = computeTax(
-    base.map((b, i) => ({ quantity: b.q, unitMinor: b.unit, discountMinor: sibling[i]! + promoShare[i]! })),
+    base.map((b, i) => ({
+      quantity: b.q,
+      unitMinor: b.unit,
+      discountMinor: sibling[i]! + promoShare[i]!,
+    })),
     rateBps,
   );
   return {
@@ -286,7 +310,11 @@ export async function createOrder(
 }
 
 export async function submitOrder(tx: Tx, o: Order, issuer: Issuer, settings: Settings) {
-  applyTransition(o, "pending_payment", { at: tx.now.toISOString(), byUserId: actorUserId(tx.actor), note: null });
+  applyTransition(o, "pending_payment", {
+    at: tx.now.toISOString(),
+    byUserId: actorUserId(tx.actor),
+    note: null,
+  });
   const inv = await issueInvoice(tx, {
     issuer,
     scopeId: o.scopeId,
@@ -305,16 +333,21 @@ export async function submitOrder(tx: Tx, o: Order, issuer: Issuer, settings: Se
   });
   o.invoiceId = inv.id as never;
   if (inv.status === "paid")
-    applyTransition(o, "paid", { at: tx.now.toISOString(), byUserId: actorUserId(tx.actor), note: "nothing to pay" });
+    applyTransition(o, "paid", {
+      at: tx.now.toISOString(),
+      byUserId: actorUserId(tx.actor),
+      note: "nothing to pay",
+    });
 }
 
 export async function orderWire(em: EntityManager, o: Order): Promise<OrderWire> {
   const c = o.currency;
-  const pays = o.invoiceId ? await invoicePayments(em, o.invoiceId) : { wallet: 0, card: 0, desk: 0, total: 0 };
-  const refunded = (await em.find(RefundRow, { orderId: o.id as never, status: "processed" })).reduce(
-    (s, r) => s + r.amountMinor,
-    0,
-  );
+  const pays = o.invoiceId
+    ? await invoicePayments(em, o.invoiceId)
+    : { wallet: 0, card: 0, desk: 0, total: 0 };
+  const refunded = (
+    await em.find(RefundRow, { orderId: o.id as never, status: "processed" })
+  ).reduce((s, r) => s + r.amountMinor, 0);
   return {
     id: o.id,
     number: o.number,
@@ -358,16 +391,26 @@ export async function orderWire(em: EntityManager, o: Order): Promise<OrderWire>
 export async function orderView(
   em: EntityManager,
   o: Order,
-  viewer: { userId: string; staff: boolean; canRefund: boolean; canDesk: boolean; canManage: boolean },
+  viewer: {
+    userId: string;
+    staff: boolean;
+    canRefund: boolean;
+    canDesk: boolean;
+    canManage: boolean;
+  },
   today: string,
 ): Promise<OrderViewWire> {
   const w = await orderWire(em, o);
   const inv = o.invoiceId ? await em.findOne(InvoiceRow, { id: o.invoiceId as never }) : null;
-  const paid = w.paidFromWallet.amountMinor + w.paidByCard.amountMinor + (w.paidAtDesk?.amountMinor ?? 0);
+  const paid =
+    w.paidFromWallet.amountMinor + w.paidByCard.amountMinor + (w.paidAtDesk?.amountMinor ?? 0);
   const refunds = await em.find(RefundRow, { orderId: o.id as never });
   const left = refundableMinor(
     paid,
-    refunds.map((r) => ({ status: r.status as "processed", amount: money(r.amountMinor, r.currency) })),
+    refunds.map((r) => ({
+      status: r.status as "processed",
+      amount: money(r.amountMinor, r.currency),
+    })),
   );
   const invW = inv ? await invoiceWire(em, inv) : null;
   const isPayer = viewer.userId === o.payerUserId;
@@ -382,24 +425,30 @@ export async function orderView(
         today,
         quantity: 1,
         lineQuantity: l.quantity,
-        alreadyReturning: returns.filter((r) => r.lineId === l.id).reduce((s, r) => s + r.quantity, 0),
+        alreadyReturning: returns
+          .filter((r) => r.lineId === l.id)
+          .reduce((s, r) => s + r.quantity, 0),
       }),
   );
   return {
     ...w,
     refundable: money(left, o.currency),
-    timeline: orderTimeline({ status: o.status as OrderStatus, history: o.history as never }).map((s) => ({
-      status: s.status,
-      state: s.state,
-      at: s.at,
-    })),
+    timeline: orderTimeline({ status: o.status as OrderStatus, history: o.history as never }).map(
+      (s) => ({
+        status: s.status,
+        state: s.state,
+        at: s.at,
+      }),
+    ),
     invoice: invW,
     can: {
       pay: isPayer && payable,
       requestRefund: isPayer && left > 0,
       requestReturn: isPayer && anyReturnable,
       transitions: viewer.canManage
-        ? nextOrderStatuses(o.status as OrderStatus).filter((s) => MANUAL_ORDER_TRANSITIONS.includes(s))
+        ? nextOrderStatuses(o.status as OrderStatus).filter((s) =>
+            MANUAL_ORDER_TRANSITIONS.includes(s),
+          )
         : [],
       issueRefund: viewer.canRefund && left > 0,
       takePayment: viewer.canDesk && payable,

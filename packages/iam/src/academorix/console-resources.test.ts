@@ -66,7 +66,11 @@ const LEGACY: Readonly<Record<string, LegacyPolicy>> = {
   trials: { module: "M3" },
   // M4 shipped (agent-enrollment-crm, 2026-09-28): the owner decided registrations are
   // reviewed by the roles that may create athletes, since accepting one creates the athlete.
-  registrations: { module: "M4", writers: ATHLETE_WRITE_ROLES, writes: ["create", "edit", "approve"] },
+  registrations: {
+    module: "M4",
+    writers: ATHLETE_WRITE_ROLES,
+    writes: ["create", "edit", "approve"],
+  },
   events: { module: "M5", writers: SCHEDULE_ADMIN_ROLES, writes: ["create", "edit", "delete"] },
   invoices: { module: "M6" },
   refunds: { module: "M6" },

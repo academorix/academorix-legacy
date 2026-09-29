@@ -13,9 +13,18 @@ export interface AnnouncementEmailProps {
 }
 
 export default function AnnouncementEmail(p: AnnouncementEmailProps) {
-  const paragraphs = p.body.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+  const paragraphs = p.body
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
   return (
-    <Layout academy={p.academy} preview={p.title} locale={p.locale} preferencesUrl={p.preferencesUrl} eyebrow={{ label: "Announcement", tone: "neutral" }}>
+    <Layout
+      academy={p.academy}
+      preview={p.title}
+      locale={p.locale}
+      preferencesUrl={p.preferencesUrl}
+      eyebrow={{ label: "Announcement", tone: "neutral" }}
+    >
       <Title>{p.title}</Title>
       {paragraphs.map((t, i) => (
         <Paragraph key={i}>{t}</Paragraph>

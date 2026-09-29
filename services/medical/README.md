@@ -3,17 +3,17 @@
 Special-category health data in its **own database** (`SQLDatabase("medical")`) — nothing joins
 to it; other services get status words and an alert flag through events / `statusFor` only.
 
-| Endpoint | Method | Path | Access |
-| --- | --- | --- | --- |
-| `medicalCard` | GET | `/medical/cards/:athleteId` | guardian; medical staff; a coach of the athlete's team inside the session window (30 min before → 30 min after) |
-| `updateMedicalCard` | PUT | `/medical/cards/:athleteId` | guardian |
-| `medicalProfile` | GET | `/medical/profiles/:athleteId` | full (guardian / medical staff), emergency (on-duty coach), status (`medical.status.read`) |
-| `updateMedicalProfile` | PUT | `/medical/profiles/:athleteId` | `medical.profile.edit` (restricted) |
-| `recordClearance` | POST | `/medical/clearances` | `medical.clearance.manage` (restricted) |
-| `recordInjury` | POST | `/medical/injuries` | `medical.clearance.manage` |
-| `medicalRoster` | GET | `/medical/roster` | status holders; clinical columns for medical staff |
-| `teamMedicalStatus` | GET | `/medical/teams/:teamId/status` | coaches of the team / console |
-| `statusFor` | POST | `/internal/medical/status` | internal |
+| Endpoint               | Method | Path                            | Access                                                                                                          |
+| ---------------------- | ------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `medicalCard`          | GET    | `/medical/cards/:athleteId`     | guardian; medical staff; a coach of the athlete's team inside the session window (30 min before → 30 min after) |
+| `updateMedicalCard`    | PUT    | `/medical/cards/:athleteId`     | guardian                                                                                                        |
+| `medicalProfile`       | GET    | `/medical/profiles/:athleteId`  | full (guardian / medical staff), emergency (on-duty coach), status (`medical.status.read`)                      |
+| `updateMedicalProfile` | PUT    | `/medical/profiles/:athleteId`  | `medical.profile.edit` (restricted)                                                                             |
+| `recordClearance`      | POST   | `/medical/clearances`           | `medical.clearance.manage` (restricted)                                                                         |
+| `recordInjury`         | POST   | `/medical/injuries`             | `medical.clearance.manage`                                                                                      |
+| `medicalRoster`        | GET    | `/medical/roster`               | status holders; clinical columns for medical staff                                                              |
+| `teamMedicalStatus`    | GET    | `/medical/teams/:teamId/status` | coaches of the team / console                                                                                   |
+| `statusFor`            | POST   | `/internal/medical/status`      | internal                                                                                                        |
 
 - **Every read is audited** (`record.viewed` on the chain); non-guardian content reads also
   publish `medical-accessed`, which safety appends to the family's access log.

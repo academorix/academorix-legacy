@@ -1,4 +1,10 @@
-import { publicIdPk, publicIdRef, scopedColumns, scopedFilters, tenantFilters } from "@academorix/db";
+import {
+  publicIdPk,
+  publicIdRef,
+  scopedColumns,
+  scopedFilters,
+  tenantFilters,
+} from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 const ts = () => p.datetime().columnType("timestamptz");

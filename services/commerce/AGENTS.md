@@ -13,11 +13,11 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| Saved cards: brand, last 4, expiry, `pm_…` ref | `payment_methods` | pii (card metadata) | never a PAN / CVC; the device's SetupIntent talks to Stripe |
-| Stripe client secret of an intent | `payment_intents.client_secret` | secret-ish | handed to the payer's device once; not logged |
-| Payer / athlete ids on invoices, orders, refunds | most tables | internal | public ids at the API |
-| Case notes, return / refund notes | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family |
-| Business entity VAT / CR numbers (via tenancy) | `invoices.zatca` | public on the invoice | masked in settings views |
-| Stripe event ids | `stripe_events` | none | ids + type only; no payload stored |
+| Data                                             | Table                                         | Class                      | Notes                                                       |
+| ------------------------------------------------ | --------------------------------------------- | -------------------------- | ----------------------------------------------------------- |
+| Saved cards: brand, last 4, expiry, `pm_…` ref   | `payment_methods`                             | pii (card metadata)        | never a PAN / CVC; the device's SetupIntent talks to Stripe |
+| Stripe client secret of an intent                | `payment_intents.client_secret`               | secret-ish                 | handed to the payer's device once; not logged               |
+| Payer / athlete ids on invoices, orders, refunds | most tables                                   | internal                   | public ids at the API                                       |
+| Case notes, return / refund notes                | `cases.notes`, `returns.note`, `refunds.note` | internal / may contain PII | internal case notes never reach the family                  |
+| Business entity VAT / CR numbers (via tenancy)   | `invoices.zatca`                              | public on the invoice      | masked in settings views                                    |
+| Stripe event ids                                 | `stripe_events`                               | none                       | ids + type only; no payload stored                          |

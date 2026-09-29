@@ -103,7 +103,12 @@ export default function PlayerDetail() {
               {d.canEditAttributes ? (
                 <Button
                   variant="danger-soft"
-                  onPress={() => router.push({ pathname: "/safety/concern", params: { athleteId: d.athlete.id } })}
+                  onPress={() =>
+                    router.push({
+                      pathname: "/safety/concern",
+                      params: { athleteId: d.athlete.id },
+                    })
+                  }
                   accessibilityLabel={`I'm concerned about ${name}. Confidential, goes to the safeguarding lead`}
                 >
                   <Icon as={MessageSquareWarning} size={16} color="danger" />
@@ -159,9 +164,7 @@ function Header({ d }: { d: AthleteDetail }) {
                 {en.jerseyNumber != null ? `#${en.jerseyNumber} · ` : ""}
                 {en.team.name}
               </Text>
-              {role ? (
-                <Text className="font-body text-xs text-muted">· {role.label}</Text>
-              ) : null}
+              {role ? <Text className="font-body text-xs text-muted">· {role.label}</Text> : null}
             </PressableFeedback>
           );
         })}

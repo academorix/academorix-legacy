@@ -6,7 +6,13 @@
  */
 
 /** Resources the console can archive. */
-export const ARCHIVABLE_RESOURCES = ["athletes", "teams", "branches", "seasons", "business-entities"] as const;
+export const ARCHIVABLE_RESOURCES = [
+  "athletes",
+  "teams",
+  "branches",
+  "seasons",
+  "business-entities",
+] as const;
 export type ArchivableResource = (typeof ARCHIVABLE_RESOURCES)[number];
 
 /** Where the domain needs a reason on record (an athlete leaving is safeguarding-relevant). */

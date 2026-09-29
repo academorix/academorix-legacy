@@ -5,7 +5,7 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| File names, uploader | `files` | pii | the bytes (scans, photos, attachments) are in the bucket and may be special category |
-| Readers (user ids) | `files` | internal | |
+| Data                 | Table   | Class    | Notes                                                                                |
+| -------------------- | ------- | -------- | ------------------------------------------------------------------------------------ |
+| File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
+| Readers (user ids)   | `files` | internal |                                                                                      |

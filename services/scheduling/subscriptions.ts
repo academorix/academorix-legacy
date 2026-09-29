@@ -51,30 +51,36 @@ const inTenant = async <T>(tenantId: string, fn: (em: EntityManager) => Promise<
 export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   const t = msg.team;
-  await retryOnConflict(() => inTenant(msg.tenantId, async (em) => {
-    const row = await em.findOne(TeamRow, { id: t.teamId as never }, { filters: { scope: false } });
-    if (row && row.structureRevision > msg.revision) return; // stale redelivery
-    const data = {
-      scopeId: t.scopeId as never,
-      scopePath: t.scopePath,
-      name: t.name,
-      sportKey: t.sportKey,
-      ageGroup: t.ageGroup || null,
-      branchScopeId: (t.branch?.scopeId ?? null) as never,
-      branchName: t.branch?.name ?? "",
-      coachStaffIds: [
-        ...t.coaches.filter((c) => c.role === "head_coach"),
-        ...t.coaches.filter((c) => c.role !== "head_coach"),
-      ].map((c) => c.staffId),
-      status: t.status,
-      level: t.level,
-      structureRevision: msg.revision,
-      updatedAt: new Date(),
-    };
-    if (row) em.assign(row, data);
-    else em.create(TeamRow, { id: t.teamId as never, tenantId: msg.tenantId as never, ...data });
-    await em.flush();
-  }));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, async (em) => {
+      const row = await em.findOne(
+        TeamRow,
+        { id: t.teamId as never },
+        { filters: { scope: false } },
+      );
+      if (row && row.structureRevision > msg.revision) return; // stale redelivery
+      const data = {
+        scopeId: t.scopeId as never,
+        scopePath: t.scopePath,
+        name: t.name,
+        sportKey: t.sportKey,
+        ageGroup: t.ageGroup || null,
+        branchScopeId: (t.branch?.scopeId ?? null) as never,
+        branchName: t.branch?.name ?? "",
+        coachStaffIds: [
+          ...t.coaches.filter((c) => c.role === "head_coach"),
+          ...t.coaches.filter((c) => c.role !== "head_coach"),
+        ].map((c) => c.staffId),
+        status: t.status,
+        level: t.level,
+        structureRevision: msg.revision,
+        updatedAt: new Date(),
+      };
+      if (row) em.assign(row, data);
+      else em.create(TeamRow, { id: t.teamId as never, tenantId: msg.tenantId as never, ...data });
+      await em.flush();
+    }),
+  );
 }
 
 // --- person links -------------------------------------------------------------------------------
@@ -143,79 +149,85 @@ export async function applyRosterMember(
   },
   present: boolean,
 ): Promise<"joined" | "left" | "updated" | "unchanged" | "no_team"> {
-  const out = await retryOnConflict(() => inTenant(tenantId, async (em) => {
-    const team = await em.findOne(TeamRow, { id: teamId as never }, { filters: { scope: false } });
-    if (!team) return { r: "no_team" as const, team: null };
-    const cur = await em.findOne(RosterRow, {
-      teamId: teamId as never,
-      athleteId: member.athleteId as never,
-    });
-    const now = new Date();
-    const upcoming = await em.find(
-      EventRow,
-      { teamId: teamId as never, status: "scheduled", startsAt: { $gt: now } },
-      { filters: { scope: false } },
-    );
-    if (!present) {
-      if (!cur) return { r: "unchanged" as const, team };
-      em.remove(cur);
-      for (const e of upcoming)
-        await em.nativeDelete(RsvpRow, {
-          eventId: e.id as never,
-          athleteId: member.athleteId as never,
-          status: "pending",
-        });
-      await em.flush();
-      return { r: "left" as const, team };
-    }
-    if (cur) {
-      Object.assign(cur, {
-        firstName: member.firstName,
-        lastName: member.lastName,
-        dateOfBirth: member.dateOfBirth ?? cur.dateOfBirth,
-        enrollmentId: member.enrollmentId ?? cur.enrollmentId,
-        jerseyNumber: member.jerseyNumber === undefined ? cur.jerseyNumber : member.jerseyNumber,
-        position: member.position === undefined ? cur.position : member.position,
-        updatedAt: now,
-      });
-      await em.flush();
-      return { r: "updated" as const, team };
-    }
-    em.create(RosterRow, {
-      teamId: teamId as never,
-      athleteId: member.athleteId as never,
-      tenantId: tenantId as never,
-      firstName: member.firstName,
-      lastName: member.lastName,
-      dateOfBirth: member.dateOfBirth,
-      enrollmentId: member.enrollmentId ?? null,
-      jerseyNumber: member.jerseyNumber ?? null,
-      position: member.position ?? null,
-      eligibility: null,
-      updatedAt: now,
-    });
-    for (const e of upcoming) {
-      const has = await em.findOne(RsvpRow, {
-        eventId: e.id as never,
+  const out = await retryOnConflict(() =>
+    inTenant(tenantId, async (em) => {
+      const team = await em.findOne(
+        TeamRow,
+        { id: teamId as never },
+        { filters: { scope: false } },
+      );
+      if (!team) return { r: "no_team" as const, team: null };
+      const cur = await em.findOne(RosterRow, {
+        teamId: teamId as never,
         athleteId: member.athleteId as never,
       });
-      if (!has)
-        em.create(RsvpRow, {
-          eventId: e.id,
-          athleteId: member.athleteId as never,
-          tenantId: tenantId as never,
-          scopeId: e.scopeId,
-          scopePath: e.scopePath,
-          status: "pending",
-          note: null,
-          respondedBy: null,
-          respondedAt: null,
-          version: 1,
+      const now = new Date();
+      const upcoming = await em.find(
+        EventRow,
+        { teamId: teamId as never, status: "scheduled", startsAt: { $gt: now } },
+        { filters: { scope: false } },
+      );
+      if (!present) {
+        if (!cur) return { r: "unchanged" as const, team };
+        em.remove(cur);
+        for (const e of upcoming)
+          await em.nativeDelete(RsvpRow, {
+            eventId: e.id as never,
+            athleteId: member.athleteId as never,
+            status: "pending",
+          });
+        await em.flush();
+        return { r: "left" as const, team };
+      }
+      if (cur) {
+        Object.assign(cur, {
+          firstName: member.firstName,
+          lastName: member.lastName,
+          dateOfBirth: member.dateOfBirth ?? cur.dateOfBirth,
+          enrollmentId: member.enrollmentId ?? cur.enrollmentId,
+          jerseyNumber: member.jerseyNumber === undefined ? cur.jerseyNumber : member.jerseyNumber,
+          position: member.position === undefined ? cur.position : member.position,
+          updatedAt: now,
         });
-    }
-    await em.flush();
-    return { r: "joined" as const, team };
-  }));
+        await em.flush();
+        return { r: "updated" as const, team };
+      }
+      em.create(RosterRow, {
+        teamId: teamId as never,
+        athleteId: member.athleteId as never,
+        tenantId: tenantId as never,
+        firstName: member.firstName,
+        lastName: member.lastName,
+        dateOfBirth: member.dateOfBirth,
+        enrollmentId: member.enrollmentId ?? null,
+        jerseyNumber: member.jerseyNumber ?? null,
+        position: member.position ?? null,
+        eligibility: null,
+        updatedAt: now,
+      });
+      for (const e of upcoming) {
+        const has = await em.findOne(RsvpRow, {
+          eventId: e.id as never,
+          athleteId: member.athleteId as never,
+        });
+        if (!has)
+          em.create(RsvpRow, {
+            eventId: e.id,
+            athleteId: member.athleteId as never,
+            tenantId: tenantId as never,
+            scopeId: e.scopeId,
+            scopePath: e.scopePath,
+            status: "pending",
+            note: null,
+            respondedBy: null,
+            respondedAt: null,
+            version: 1,
+          });
+      }
+      await em.flush();
+      return { r: "joined" as const, team };
+    }),
+  );
   if (out.team && (out.r === "joined" || out.r === "left"))
     await rosterChanged.publish({
       version: 1,

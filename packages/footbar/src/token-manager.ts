@@ -99,7 +99,8 @@ export function createTokenManager(o: TokenManagerOptions): TokenManager {
         const current = await o.store.get(connectionId);
         if (!current) throw new FootbarReconnectRequired(connectionId);
         // Another worker rotated while we waited for the lock.
-        if (stale === null ? fresh(current) : current.accessToken !== stale && fresh(current)) return current.accessToken;
+        if (stale === null ? fresh(current) : current.accessToken !== stale && fresh(current))
+          return current.accessToken;
         let next: TokenResponse;
         try {
           next = await o.refresh(current.refreshToken);

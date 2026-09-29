@@ -37,7 +37,14 @@ import {
   sendDigests,
   type AcademyDefaults,
 } from "./core";
-import { AnnouncementRow, DeliveryRow, NotificationRow, PushDeviceRow, type DeliveryE, type NotificationE } from "./entities";
+import {
+  AnnouncementRow,
+  DeliveryRow,
+  NotificationRow,
+  PushDeviceRow,
+  type DeliveryE,
+  type NotificationE,
+} from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -48,8 +55,10 @@ import { getOrm } from "./orm";
 type Caller = AuthData & { tenantID: string };
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 const me = (): Caller => tenantCaller();
-const read = async <T>(a: Caller, fn: (em: import("@mikro-orm/postgresql").EntityManager) => Promise<T>) =>
-  withTenant(await getOrm(), a, fn);
+const read = async <T>(
+  a: Caller,
+  fn: (em: import("@mikro-orm/postgresql").EntityManager) => Promise<T>,
+) => withTenant(await getOrm(), a, fn);
 const rootOf = (a: Caller) => a.grantedPaths[0]?.split(".")[0] ?? "unknown";
 
 // --- inbox -----------------------------------------------------------------------------------------
@@ -97,8 +106,13 @@ export interface NotificationCountsWire {
   unreadByCategory: Record<string, number>;
 }
 
-async function counts(em: import("@mikro-orm/postgresql").EntityManager, userId: string): Promise<NotificationCountsWire> {
-  const rows = await em.execute<{ category: string; unread: string; read: string; archived: string }[]>(
+async function counts(
+  em: import("@mikro-orm/postgresql").EntityManager,
+  userId: string,
+): Promise<NotificationCountsWire> {
+  const rows = await em.execute<
+    { category: string; unread: string; read: string; archived: string }[]
+  >(
     `SELECT category,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
@@ -106,7 +120,10 @@ async function counts(em: import("@mikro-orm/postgresql").EntityManager, userId:
        FROM notifications WHERE recipient_user_id = ? AND in_inbox GROUP BY category`,
     [fromPublicId("user", userId)],
   );
-  const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<string, number>;
+  const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
+    string,
+    number
+  >;
   let unread = 0;
   let readN = 0;
   let archived = 0;
@@ -128,7 +145,11 @@ export const notifications = api(
     athleteId?: Query<"athleteId">;
     cursor?: Query<"cursor">;
     limit?: Query<number, "limit">;
-  }): Promise<{ items: NotificationWire[]; nextCursor: string | null; counts: NotificationCountsWire }> =>
+  }): Promise<{
+    items: NotificationWire[];
+    nextCursor: string | null;
+    counts: NotificationCountsWire;
+  }> =>
     guard(async () => {
       const a = me();
       const folder = (req.folder ?? "all") as InboxFolder;
@@ -138,8 +159,19 @@ export const notifications = api(
         if (req.category) where.category = req.category;
         if (req.athleteId) where.athleteId = req.athleteId;
         if (req.cursor) where.createdAt = { $lt: new Date(req.cursor) };
-        const rows = (await em.find(NotificationRow, where, { orderBy: { createdAt: "desc" }, limit: limit * 3 + 1 })).filter((n) =>
-          inFolder({ readAt: n.readAt?.toISOString() ?? null, archivedAt: n.archivedAt?.toISOString() ?? null }, folder),
+        const rows = (
+          await em.find(NotificationRow, where, {
+            orderBy: { createdAt: "desc" },
+            limit: limit * 3 + 1,
+          })
+        ).filter((n) =>
+          inFolder(
+            {
+              readAt: n.readAt?.toISOString() ?? null,
+              archivedAt: n.archivedAt?.toISOString() ?? null,
+            },
+            folder,
+          ),
         );
         const page = rows.slice(0, limit);
         return {
@@ -164,24 +196,29 @@ export const notificationCounts = api(
 /** `POST /notifications/mark` — read / unread / archive / unarchive (ids or "all"). Own rows only. */
 export const markNotifications = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/mark" },
-  async (req: Idem & { ids: string[] | "all"; action: "read" | "unread" | "archive" | "unarchive" }): Promise<{ updated: number }> =>
+  async (
+    req: Idem & { ids: string[] | "all"; action: "read" | "unread" | "archive" | "unarchive" },
+  ): Promise<{ updated: number }> =>
     guard(async () => {
       const a = me();
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "markNotifications", key: req.idempotencyKey }, () =>
-        read(a, async (em) => {
-          const where: Record<string, unknown> = { recipientUserId: a.userID };
-          if (req.ids !== "all") where.id = { $in: req.ids };
-          const rows = await em.find(NotificationRow, where);
-          const now = new Date();
-          for (const n of rows) {
-            if (req.action === "read") n.readAt ??= now;
-            if (req.action === "unread") n.readAt = null;
-            if (req.action === "archive") n.archivedAt ??= now;
-            if (req.action === "unarchive") n.archivedAt = null;
-          }
-          await em.flush();
-          return { updated: rows.length };
-        }),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "markNotifications", key: req.idempotencyKey },
+        () =>
+          read(a, async (em) => {
+            const where: Record<string, unknown> = { recipientUserId: a.userID };
+            if (req.ids !== "all") where.id = { $in: req.ids };
+            const rows = await em.find(NotificationRow, where);
+            const now = new Date();
+            for (const n of rows) {
+              if (req.action === "read") n.readAt ??= now;
+              if (req.action === "unread") n.readAt = null;
+              if (req.action === "archive") n.archivedAt ??= now;
+              if (req.action === "unarchive") n.archivedAt = null;
+            }
+            await em.flush();
+            return { updated: rows.length };
+          }),
       );
     }),
 );
@@ -195,17 +232,24 @@ export const actOnNotification = api(
   async (req: Idem & { id: string; action: string }): Promise<NotificationWire> =>
     guard(async () => {
       const a = me();
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "actOnNotification", key: req.idempotencyKey }, () =>
-        read(a, async (em) => {
-          fromPublicId("notification", req.id);
-          const n = await em.findOne(NotificationRow, { id: req.id as never, recipientUserId: a.userID as never });
-          if (!n) throw APIError.notFound("notification not found");
-          if (!n.actions.some((x) => x.kind === req.action)) throw APIError.invalidArgument("That action isn't offered here");
-          n.actedWith = req.action;
-          n.readAt ??= new Date();
-          await em.flush();
-          return noteWire(n);
-        }),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "actOnNotification", key: req.idempotencyKey },
+        () =>
+          read(a, async (em) => {
+            fromPublicId("notification", req.id);
+            const n = await em.findOne(NotificationRow, {
+              id: req.id as never,
+              recipientUserId: a.userID as never,
+            });
+            if (!n) throw APIError.notFound("notification not found");
+            if (!n.actions.some((x) => x.kind === req.action))
+              throw APIError.invalidArgument("That action isn't offered here");
+            n.actedWith = req.action;
+            n.readAt ??= new Date();
+            await em.flush();
+            return noteWire(n);
+          }),
       );
     }),
 );
@@ -229,7 +273,12 @@ const categoryViews = (): CategoryViewWire[] =>
     mandatoryReason: (CATEGORY_INFO[c] as { mandatoryReason?: string }).mandatoryReason ?? null,
     locked: NOTIFICATION_CHANNELS.filter((ch) => isLockedCell(c, ch)),
   }));
-const channelViews = () => NOTIFICATION_CHANNELS.map((c) => ({ channel: c as string, label: CHANNEL_INFO[c].label, available: CHANNEL_INFO[c].available }));
+const channelViews = () =>
+  NOTIFICATION_CHANNELS.map((c) => ({
+    channel: c as string,
+    label: CHANNEL_INFO[c].label,
+    available: CHANNEL_INFO[c].available,
+  }));
 
 export interface PreferenceWire {
   userId: string;
@@ -244,13 +293,23 @@ export interface PreferenceWire {
 async function preferencesView(em: import("@mikro-orm/postgresql").EntityManager, a: Caller) {
   const preference = (await preferenceOf(em, a.userID)) as unknown as PreferenceWire;
   const devices = await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null });
-  return { preference, categories: categoryViews(), channels: channelViews(), pushDevices: devices };
+  return {
+    preference,
+    categories: categoryViews(),
+    channels: channelViews(),
+    pushDevices: devices,
+  };
 }
 
 /** `GET /notifications/preferences` */
 export const notificationPreferences = api(
   { expose: true, auth: true, method: "GET", path: "/notifications/preferences" },
-  async (): Promise<{ preference: PreferenceWire; categories: CategoryViewWire[]; channels: { channel: string; label: string; available: boolean }[]; pushDevices: number }> =>
+  async (): Promise<{
+    preference: PreferenceWire;
+    categories: CategoryViewWire[];
+    channels: { channel: string; label: string; available: boolean }[];
+    pushDevices: number;
+  }> =>
     guard(async () => {
       const a = me();
       return read(a, (em) => preferencesView(em, a));
@@ -263,15 +322,21 @@ interface PreferencePatchWire {
   digestAt?: string;
   mode?: Record<string, string>;
   matrix?: Record<string, Record<string, boolean>>;
-  children?: Record<string, { paused?: boolean; matrix?: Record<string, Record<string, boolean>> } | null>;
+  children?: Record<
+    string,
+    { paused?: boolean; matrix?: Record<string, Record<string, boolean>> } | null
+  >;
 }
 
 function checkPatch(p: PreferencePatchWire) {
   for (const [c, row] of Object.entries(p.matrix ?? {})) {
-    if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c)) throw APIError.invalidArgument(`unknown category ${c}`);
+    if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(c))
+      throw APIError.invalidArgument(`unknown category ${c}`);
     for (const [ch, on] of Object.entries(row))
       if (!on && isLockedCell(c as NotificationCategory, ch as NotificationChannel))
-        throw APIError.invalidArgument(`${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`);
+        throw APIError.invalidArgument(
+          `${CATEGORY_INFO[c as NotificationCategory].label} can't be turned off on ${ch}`,
+        );
   }
   for (const hhmm of [p.quietHours?.start, p.quietHours?.end, p.digestAt])
     if (hhmm !== undefined)
@@ -291,38 +356,48 @@ function checkPatch(p: PreferencePatchWire) {
 /** `PATCH /notifications/preferences` — locked mandatory cells refuse to turn off (invalid_argument). */
 export const updateNotificationPreferences = api(
   { expose: true, auth: true, method: "PATCH", path: "/notifications/preferences" },
-  async (req: Idem & { patch: PreferencePatchWire }): Promise<{ preference: PreferenceWire; categories: CategoryViewWire[]; channels: { channel: string; label: string; available: boolean }[]; pushDevices: number }> =>
+  async (
+    req: Idem & { patch: PreferencePatchWire },
+  ): Promise<{
+    preference: PreferenceWire;
+    categories: CategoryViewWire[];
+    channels: { channel: string; label: string; available: boolean }[];
+    pushDevices: number;
+  }> =>
     guard(async () => {
       const a = me();
       checkPatch(req.patch);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey }, () =>
-        read(a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          const cur = await preferenceOf(em, a.userID);
-          const matrix = { ...cur.matrix };
-          for (const [c, row] of Object.entries(req.patch.matrix ?? {}))
-            matrix[c as NotificationCategory] = { ...matrix[c as NotificationCategory], ...row };
-          const children = { ...cur.children };
-          for (const [id, v] of Object.entries(req.patch.children ?? {})) {
-            if (v === null) delete children[id];
-            else children[id] = v as Preference["children"][string];
-          }
-          const next: Omit<Preference, "userId"> = {
-            timezone: req.patch.timezone ?? cur.timezone,
-            matrix,
-            quietHours: req.patch.quietHours ?? cur.quietHours,
-            mode: { ...cur.mode, ...(req.patch.mode as Preference["mode"]) },
-            digestAt: req.patch.digestAt ?? cur.digestAt,
-            children,
-          };
-          await em.execute(
-            `INSERT INTO preferences (tenant_id, user_id, preference, updated_at)
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updatePreferences", key: req.idempotencyKey },
+        () =>
+          read(a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const cur = await preferenceOf(em, a.userID);
+            const matrix = { ...cur.matrix };
+            for (const [c, row] of Object.entries(req.patch.matrix ?? {}))
+              matrix[c as NotificationCategory] = { ...matrix[c as NotificationCategory], ...row };
+            const children = { ...cur.children };
+            for (const [id, v] of Object.entries(req.patch.children ?? {})) {
+              if (v === null) delete children[id];
+              else children[id] = v as Preference["children"][string];
+            }
+            const next: Omit<Preference, "userId"> = {
+              timezone: req.patch.timezone ?? cur.timezone,
+              matrix,
+              quietHours: req.patch.quietHours ?? cur.quietHours,
+              mode: { ...cur.mode, ...(req.patch.mode as Preference["mode"]) },
+              digestAt: req.patch.digestAt ?? cur.digestAt,
+              children,
+            };
+            await em.execute(
+              `INSERT INTO preferences (tenant_id, user_id, preference, updated_at)
              VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, now())
              ON CONFLICT (tenant_id, user_id) DO UPDATE SET preference = EXCLUDED.preference, updated_at = now()`,
-            [fromPublicId("user", a.userID), JSON.stringify(next)],
-          );
-          return preferencesView(em, a);
-        }),
+              [fromPublicId("user", a.userID), JSON.stringify(next)],
+            );
+            return preferencesView(em, a);
+          }),
       );
     }),
 );
@@ -330,32 +405,42 @@ export const updateNotificationPreferences = api(
 /** `POST /notifications/push-devices` — register an Expo push token for the caller. */
 export const registerPushDevice = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/push-devices" },
-  async (req: Idem & { platform: "ios" | "android" | "web"; token: string }): Promise<{ devices: number }> =>
+  async (
+    req: Idem & { platform: "ios" | "android" | "web"; token: string },
+  ): Promise<{ devices: number }> =>
     guard(async () => {
       const a = me();
       if (!/^(ExponentPushToken|ExpoPushToken)\[[A-Za-z0-9_-]{10,}\]$/.test(req.token))
         throw APIError.invalidArgument("Not an Expo push token");
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey }, () =>
-        read(a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          const existing = await em.findOne(PushDeviceRow, { token: req.token });
-          if (existing) {
-            existing.userId = a.userID as never;
-            existing.platform = req.platform;
-            existing.revokedAt = null;
-          } else
-            em.create(PushDeviceRow, {
-              id: newPublicId("pushDevice"),
-              tenantId: a.tenantID as never,
-              userId: a.userID as never,
-              platform: req.platform,
-              token: req.token,
-              createdAt: new Date(),
-              revokedAt: null,
-            });
-          await em.flush();
-          return { devices: await em.count(PushDeviceRow, { userId: a.userID as never, revokedAt: null }) };
-        }),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "registerPushDevice", key: req.idempotencyKey },
+        () =>
+          read(a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const existing = await em.findOne(PushDeviceRow, { token: req.token });
+            if (existing) {
+              existing.userId = a.userID as never;
+              existing.platform = req.platform;
+              existing.revokedAt = null;
+            } else
+              em.create(PushDeviceRow, {
+                id: newPublicId("pushDevice"),
+                tenantId: a.tenantID as never,
+                userId: a.userID as never,
+                platform: req.platform,
+                token: req.token,
+                createdAt: new Date(),
+                revokedAt: null,
+              });
+            await em.flush();
+            return {
+              devices: await em.count(PushDeviceRow, {
+                userId: a.userID as never,
+                revokedAt: null,
+              }),
+            };
+          }),
       );
     }),
 );
@@ -391,7 +476,9 @@ export const adminNotificationSettings = api(
     guard(async () => {
       const a = me();
       requirePermission(a, "console.access", null);
-      return read(a, async (em) => adminView(await loadDefaults(em), can(a, "notifications.settings.edit", null)));
+      return read(a, async (em) =>
+        adminView(await loadDefaults(em), can(a, "notifications.settings.edit", null)),
+      );
     }),
 );
 
@@ -403,36 +490,46 @@ export const updateNotificationDefaults = api(
       const a = me();
       requirePermission(a, "notifications.settings.edit", null);
       checkPatch(req);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey }, async () => {
-        const next = await read(a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          const cur = await loadDefaults(em);
-          const matrix = { ...cur.matrix };
-          for (const [c, row] of Object.entries(req.matrix ?? {}))
-            matrix[c as NotificationCategory] = { ...matrix[c as NotificationCategory], ...row };
-          const d = defaultsFrom({
-            matrix,
-            mode: { ...cur.mode, ...(req.mode as AcademyDefaults["mode"]) },
-            quietHours: req.quietHours ?? cur.quietHours,
-            digestAt: req.digestAt ?? cur.digestAt,
-            timezone: req.timezone ?? cur.timezone,
-          });
-          await em.execute(
-            `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "updateDefaults", key: req.idempotencyKey },
+        async () => {
+          const next = await read(a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const cur = await loadDefaults(em);
+            const matrix = { ...cur.matrix };
+            for (const [c, row] of Object.entries(req.matrix ?? {}))
+              matrix[c as NotificationCategory] = { ...matrix[c as NotificationCategory], ...row };
+            const d = defaultsFrom({
+              matrix,
+              mode: { ...cur.mode, ...(req.mode as AcademyDefaults["mode"]) },
+              quietHours: req.quietHours ?? cur.quietHours,
+              digestAt: req.digestAt ?? cur.digestAt,
+              timezone: req.timezone ?? cur.timezone,
+            });
+            await em.execute(
+              `INSERT INTO academy_defaults (tenant_id, settings, updated_at) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?::jsonb, now())
              ON CONFLICT (tenant_id) DO UPDATE SET settings = EXCLUDED.settings, updated_at = now()`,
-            [JSON.stringify(d)],
-          );
-          return d;
-        });
-        await recordAudit(a, a.tenantID, {
-          action: "settings.updated",
-          scopePath: rootOf(a),
-          target: { type: "settings", id: "notifications", label: "Notification defaults" },
-          changes: [{ field: "defaults", after: Object.keys(req).filter((k) => k !== "idempotencyKey"), class: "public" }],
-          idempotencyKey: req.idempotencyKey,
-        });
-        return adminView(next, true);
-      });
+              [JSON.stringify(d)],
+            );
+            return d;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: rootOf(a),
+            target: { type: "settings", id: "notifications", label: "Notification defaults" },
+            changes: [
+              {
+                field: "defaults",
+                after: Object.keys(req).filter((k) => k !== "idempotencyKey"),
+                class: "public",
+              },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return adminView(next, true);
+        },
+      );
     }),
 );
 
@@ -458,9 +555,18 @@ interface AudienceWire {
  * athlete grants sit on the academy root, so they count for "whole academy"); team audiences go
  * through the roster (people) and the guardian links this service keeps.
  */
-async function resolveAudience(a: Caller, audience: AudienceWire): Promise<{ userIds: string[]; byPersona: Record<string, number> }> {
-  const personas = new Set((audience.personas.length ? audience.personas : ["guardian", "athlete", "coach", "staff"]) as AnnouncementPersona[]);
-  const paths = await Promise.all(audience.scopeIds.map(async (id) => (await tenancy.resolveScope({ scopeId: id })).path));
+async function resolveAudience(
+  a: Caller,
+  audience: AudienceWire,
+): Promise<{ userIds: string[]; byPersona: Record<string, number> }> {
+  const personas = new Set(
+    (audience.personas.length
+      ? audience.personas
+      : ["guardian", "athlete", "coach", "staff"]) as AnnouncementPersona[],
+  );
+  const paths = await Promise.all(
+    audience.scopeIds.map(async (id) => (await tenancy.resolveScope({ scopeId: id })).path),
+  );
   const users = new Map<string, AnnouncementPersona>();
   if (audience.teamIds.length === 0) {
     let cursor: string | undefined;
@@ -469,7 +575,9 @@ async function resolveAudience(a: Caller, audience: AudienceWire): Promise<{ use
       for (const g of r.items) {
         const p = personaOf(g.role);
         if (!p || !personas.has(p)) continue;
-        const under = paths.length === 0 || paths.some((x) => g.scopePath === x || g.scopePath.startsWith(`${x}.`));
+        const under =
+          paths.length === 0 ||
+          paths.some((x) => g.scopePath === x || g.scopePath.startsWith(`${x}.`));
         const familyAtRoot = (p === "guardian" || p === "athlete") && paths.length === 0;
         if (under || familyAtRoot) users.set(g.subjectUserId, p);
       }
@@ -478,7 +586,8 @@ async function resolveAudience(a: Caller, audience: AudienceWire): Promise<{ use
     }
   } else if (personas.has("guardian")) {
     const athleteIds: string[] = [];
-    for (const teamId of audience.teamIds) athleteIds.push(...(await people.teamRoster({ teamId })).roster.map((x) => x.athleteId));
+    for (const teamId of audience.teamIds)
+      athleteIds.push(...(await people.teamRoster({ teamId })).roster.map((x) => x.athleteId));
     if (athleteIds.length)
       await read(a, async (em) => {
         const rows = await em.execute<{ user_id: string }[]>(
@@ -496,12 +605,18 @@ async function resolveAudience(a: Caller, audience: AudienceWire): Promise<{ use
 /** `POST /notifications/admin/audience/preview` — recipient count by persona. */
 export const previewAudience = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/admin/audience/preview" },
-  async (req: AudienceWire): Promise<{ recipients: number; byPersona: Record<string, number>; description: string }> =>
+  async (
+    req: AudienceWire,
+  ): Promise<{ recipients: number; byPersona: Record<string, number>; description: string }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "announcements.send", null);
       const r = await resolveAudience(a, req);
-      return { recipients: r.userIds.length, byPersona: r.byPersona, description: describeAudience(req as never) };
+      return {
+        recipients: r.userIds.length,
+        byPersona: r.byPersona,
+        description: describeAudience(req as never),
+      };
     }),
 );
 
@@ -514,7 +629,11 @@ interface AnnouncementInputWire extends Idem {
   sendAt: string | null;
 }
 
-async function fanOut(tenantId: string, ann: { id: string; title: string; body: string; channels: string[]; createdAt: Date }, userIds: string[]) {
+async function fanOut(
+  tenantId: string,
+  ann: { id: string; title: string; body: string; channels: string[]; createdAt: Date },
+  userIds: string[],
+) {
   let deliveries = 0;
   for (const userId of userIds) {
     const intent = notificationIntent("announcements", "announcement", {
@@ -535,52 +654,74 @@ async function fanOut(tenantId: string, ann: { id: string; title: string; body: 
 /** `POST /notifications/admin/announcements` — send now or schedule (announcements.send). */
 export const sendAnnouncement = api(
   { expose: true, auth: true, method: "POST", path: "/notifications/admin/announcements" },
-  async (req: AnnouncementInputWire): Promise<{ announcementId: string; status: string; recipients: number; deliveries: number; sendAt: string }> =>
+  async (
+    req: AnnouncementInputWire,
+  ): Promise<{
+    announcementId: string;
+    status: string;
+    recipients: number;
+    deliveries: number;
+    sendAt: string;
+  }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "announcements.send", null);
       if (req.title.trim().length < 3) throw APIError.invalidArgument("Add a title");
       if (req.body.trim().length < 3) throw APIError.invalidArgument("Write the message");
-      for (const c of req.channels) if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c)) throw APIError.invalidArgument(`unknown channel ${c}`);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey }, async () => {
-        const { userIds } = await resolveAudience(a, req.audience);
-        const now = new Date();
-        const sendAt = req.sendAt ? new Date(req.sendAt) : now;
-        const scheduled = sendAt.getTime() > now.getTime() + 60_000;
-        const ann = await read(a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          const row = em.create(AnnouncementRow, {
-            id: newPublicId("announcement"),
-            tenantId: a.tenantID as never,
-            audience: req.audience,
-            channels: req.channels,
-            title: req.title.trim(),
-            body: req.body.trim(),
-            pinned: req.pinned ?? false,
-            sendAt,
-            status: scheduled ? "scheduled" : "sent",
-            recipients: userIds.length,
-            recipientIds: userIds.map((u) => fromPublicId("user", u)),
-            createdBy: a.userID as never,
-            createdAt: now,
+      for (const c of req.channels)
+        if (!(NOTIFICATION_CHANNELS as readonly string[]).includes(c))
+          throw APIError.invalidArgument(`unknown channel ${c}`);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "sendAnnouncement", key: req.idempotencyKey },
+        async () => {
+          const { userIds } = await resolveAudience(a, req.audience);
+          const now = new Date();
+          const sendAt = req.sendAt ? new Date(req.sendAt) : now;
+          const scheduled = sendAt.getTime() > now.getTime() + 60_000;
+          const ann = await read(a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const row = em.create(AnnouncementRow, {
+              id: newPublicId("announcement"),
+              tenantId: a.tenantID as never,
+              audience: req.audience,
+              channels: req.channels,
+              title: req.title.trim(),
+              body: req.body.trim(),
+              pinned: req.pinned ?? false,
+              sendAt,
+              status: scheduled ? "scheduled" : "sent",
+              recipients: userIds.length,
+              recipientIds: userIds.map((u) => fromPublicId("user", u)),
+              createdBy: a.userID as never,
+              createdAt: now,
+            });
+            await em.flush();
+            return row;
           });
-          await em.flush();
-          return row;
-        });
-        const deliveries = scheduled ? 0 : await fanOut(a.tenantID, { ...ann, channels: [...ann.channels] }, userIds);
-        await recordAudit(a, a.tenantID, {
-          action: "announcement.sent",
-          scopePath: rootOf(a),
-          target: { type: "announcement", id: ann.id, label: ann.title },
-          changes: [
-            { field: "recipients", after: userIds.length, class: "public" },
-            { field: "channels", after: req.channels, class: "public" },
-            { field: "sendAt", after: sendAt.toISOString(), class: "public" },
-          ],
-          idempotencyKey: req.idempotencyKey,
-        });
-        return { announcementId: ann.id, status: ann.status, recipients: userIds.length, deliveries, sendAt: sendAt.toISOString() };
-      });
+          const deliveries = scheduled
+            ? 0
+            : await fanOut(a.tenantID, { ...ann, channels: [...ann.channels] }, userIds);
+          await recordAudit(a, a.tenantID, {
+            action: "announcement.sent",
+            scopePath: rootOf(a),
+            target: { type: "announcement", id: ann.id, label: ann.title },
+            changes: [
+              { field: "recipients", after: userIds.length, class: "public" },
+              { field: "channels", after: req.channels, class: "public" },
+              { field: "sendAt", after: sendAt.toISOString(), class: "public" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return {
+            announcementId: ann.id,
+            status: ann.status,
+            recipients: userIds.length,
+            deliveries,
+            sendAt: sendAt.toISOString(),
+          };
+        },
+      );
     }),
 );
 
@@ -625,7 +766,13 @@ const logRow = (d: DeliveryE, n: NotificationE | undefined): DeliveryLogRowWire 
 /** `GET /notifications/admin/deliveries` — the delivery log with totals by status. */
 export const adminDeliveryLog = api(
   { expose: true, auth: true, method: "GET", path: "/notifications/admin/deliveries" },
-  async (req: { status?: Query<"status">; channel?: Query<"channel">; category?: Query<"category">; cursor?: Query<"cursor">; limit?: Query<number, "limit"> }): Promise<{
+  async (req: {
+    status?: Query<"status">;
+    channel?: Query<"channel">;
+    category?: Query<"category">;
+    cursor?: Query<"cursor">;
+    limit?: Query<number, "limit">;
+  }): Promise<{
     items: DeliveryLogRowWire[];
     nextCursor: string | null;
     totals: Record<string, number>;
@@ -639,13 +786,31 @@ export const adminDeliveryLog = api(
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
         if (req.cursor) where.createdAt = { $lt: new Date(req.cursor) };
-        let rows = await em.find(DeliveryRow, where, { orderBy: { createdAt: "desc" }, limit: limit + 1 });
+        let rows = await em.find(DeliveryRow, where, {
+          orderBy: { createdAt: "desc" },
+          limit: limit + 1,
+        });
         const notes = new Map(
-          (rows.length ? await em.find(NotificationRow, { id: { $in: rows.map((r) => r.notificationId) as never[] } }) : []).map((n) => [n.id as string, n]),
+          (rows.length
+            ? await em.find(NotificationRow, {
+                id: { $in: rows.map((r) => r.notificationId) as never[] },
+              })
+            : []
+          ).map((n) => [n.id as string, n]),
         );
-        if (req.category) rows = rows.filter((r) => notes.get(r.notificationId)?.category === req.category);
-        const t = await em.execute<{ status: string; n: string }[]>(`SELECT status, COUNT(*)::text AS n FROM deliveries GROUP BY status`);
-        const totals: Record<string, number> = { queued: 0, sent: 0, delivered: 0, failed: 0, bounced: 0, skipped: 0 };
+        if (req.category)
+          rows = rows.filter((r) => notes.get(r.notificationId)?.category === req.category);
+        const t = await em.execute<{ status: string; n: string }[]>(
+          `SELECT status, COUNT(*)::text AS n FROM deliveries GROUP BY status`,
+        );
+        const totals: Record<string, number> = {
+          queued: 0,
+          sent: 0,
+          delivered: 0,
+          failed: 0,
+          bounced: 0,
+          skipped: 0,
+        };
         for (const x of t) totals[x.status] = Number(x.n);
         const page = rows.slice(0, limit);
         return {
@@ -665,16 +830,24 @@ export const retryDelivery = api(
       const a = me();
       requirePermission(a, "notifications.deliveries.retry", null);
       fromPublicId("delivery", req.id);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey }, async () => {
-        const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
-        if (!d0) throw APIError.notFound("delivery not found");
-        if (d0.status !== "failed") throw APIError.failedPrecondition("Only a failed delivery can be retried");
-        await dispatchDue(a.tenantID, { deliveryId: d0.id });
-        return read(a, async (em) => {
-          const d = (await em.findOne(DeliveryRow, { id: req.id as never }))!;
-          return logRow(d, (await em.findOne(NotificationRow, { id: d.notificationId as never })) ?? undefined);
-        });
-      });
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "retryDelivery", key: req.idempotencyKey },
+        async () => {
+          const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
+          if (!d0) throw APIError.notFound("delivery not found");
+          if (d0.status !== "failed")
+            throw APIError.failedPrecondition("Only a failed delivery can be retried");
+          await dispatchDue(a.tenantID, { deliveryId: d0.id });
+          return read(a, async (em) => {
+            const d = (await em.findOne(DeliveryRow, { id: req.id as never }))!;
+            return logRow(
+              d,
+              (await em.findOne(NotificationRow, { id: d.notificationId as never })) ?? undefined,
+            );
+          });
+        },
+      );
     }),
 );
 
@@ -705,8 +878,12 @@ export const emitIntents = api(
       let delivered = 0;
       let duplicates = 0;
       for (const i of req.intents.slice(0, 500)) {
-        if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category)) throw APIError.invalidArgument(`unknown category ${i.category}`);
-        const r = await deliverIntent(a.tenantID, { ...i, createdAt: i.createdAt ?? new Date().toISOString() } as unknown as NotificationIntent);
+        if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
+          throw APIError.invalidArgument(`unknown category ${i.category}`);
+        const r = await deliverIntent(a.tenantID, {
+          ...i,
+          createdAt: i.createdAt ?? new Date().toISOString(),
+        } as unknown as NotificationIntent);
         if (r.duplicate) duplicates++;
         else delivered++;
       }
@@ -723,13 +900,20 @@ export const runDeliveries = api(
     let announcements = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
       const due = await withTenant(await getOrm(), { tenantID: t }, async (em) => {
-        const rows = await em.find(AnnouncementRow, { status: "scheduled", sendAt: { $lte: new Date() } });
+        const rows = await em.find(AnnouncementRow, {
+          status: "scheduled",
+          sendAt: { $lte: new Date() },
+        });
         for (const r of rows) r.status = "sent";
         await em.flush();
         return rows;
       });
       for (const ann of due) {
-        await fanOut(t, { ...ann, channels: [...ann.channels] }, ann.recipientIds.map((u) => toPublicId("user", u)));
+        await fanOut(
+          t,
+          { ...ann, channels: [...ann.channels] },
+          ann.recipientIds.map((u) => toPublicId("user", u)),
+        );
         announcements++;
       }
       return dispatchDue(t);
@@ -739,7 +923,8 @@ export const runDeliveries = api(
 );
 
 export const _deliveries = new CronJob("notifications-deliveries", {
-  title: "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
+  title:
+    "Send due / deferred notifications, retry failed deliveries, release scheduled announcements",
   every: "1m",
   endpoint: runDeliveries,
 });
@@ -747,7 +932,9 @@ export const _deliveries = new CronJob("notifications-deliveries", {
 /** Internal: send every digest whose time has come. */
 export const runDigests = api(
   { expose: false, method: "POST", path: "/internal/notifications/digests/run" },
-  async (): Promise<{ digests: number }> => ({ digests: await forEachTenant("digests", (t) => sendDigests(t)) }),
+  async (): Promise<{ digests: number }> => ({
+    digests: await forEachTenant("digests", (t) => sendDigests(t)),
+  }),
 );
 
 export const _digests = new CronJob("notifications-digests", {

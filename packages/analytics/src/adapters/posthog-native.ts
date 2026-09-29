@@ -16,7 +16,9 @@ export interface PostHogNativeLike {
   optOut(): void;
 }
 
-export function posthogNativeAdapter({ client }: { client?: PostHogNativeLike | null } = {}): AnalyticsAdapter {
+export function posthogNativeAdapter({
+  client,
+}: { client?: PostHogNativeLike | null } = {}): AnalyticsAdapter {
   let allowed = false;
   const run = (fn: (c: PostHogNativeLike) => void) => {
     if (client && allowed) fn(client);

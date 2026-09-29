@@ -61,7 +61,8 @@ export async function writeOp<T>(
   fn: (tx: Tx) => Promise<T>,
 ): Promise<T> {
   if (!spec.key) throw APIError.invalidArgument("Idempotency-Key header is required");
-  if (!KEY.test(spec.key)) throw APIError.invalidArgument("Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]");
+  if (!KEY.test(spec.key))
+    throw APIError.invalidArgument("Idempotency-Key must be 8–160 characters [A-Za-z0-9_.:-]");
   const key = spec.key;
   const hash = createHash("sha256").update(canonical(spec.request)).digest("hex");
   const out = await withTenant(await getOrm(), a, async (em) => {
@@ -69,13 +70,16 @@ export async function writeOp<T>(
       `INSERT INTO known_tenants (tenant_id, root_path, first_seen_at) VALUES (?, ?::ltree, now()) ON CONFLICT DO NOTHING`,
       [fromPublicId("tenant", a.tenantID), a.grantedPaths[0]?.split(".")[0] ?? null],
     );
-    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [`${a.tenantID}|${spec.op}|${key}`]);
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+      `${a.tenantID}|${spec.op}|${key}`,
+    ]);
     const hit = await em.execute<{ request_hash: string; response: unknown }[]>(
       `SELECT request_hash, response FROM financial_idempotency WHERE op = ? AND key = ?`,
       [spec.op, key],
     );
     if (hit[0]) {
-      if (hit[0].request_hash !== hash) throw APIError.failedPrecondition("This Idempotency-Key was used for a different request");
+      if (hit[0].request_hash !== hash)
+        throw APIError.failedPrecondition("This Idempotency-Key was used for a different request");
       return { replay: true, value: hit[0].response as T };
     }
     const now = new Date();
@@ -157,13 +161,19 @@ export async function deliver(a: Caller): Promise<{ published: number; posted: n
         { authData: a },
       );
       await withTenant(orm, a, (em) =>
-        em.execute(`UPDATE ledger_postings SET state = 'posted', posted_at = now(), attempts = attempts + 1 WHERE key = ?`, [p.key]),
+        em.execute(
+          `UPDATE ledger_postings SET state = 'posted', posted_at = now(), attempts = attempts + 1 WHERE key = ?`,
+          [p.key],
+        ),
       );
       posted++;
     } catch (e) {
       const msg = e instanceof Error ? e.message.slice(0, 300) : "failed";
       await withTenant(orm, a, (em) =>
-        em.execute(`UPDATE ledger_postings SET attempts = attempts + 1, last_error = ? WHERE key = ?`, [msg, p.key]),
+        em.execute(
+          `UPDATE ledger_postings SET attempts = attempts + 1, last_error = ? WHERE key = ?`,
+          [msg, p.key],
+        ),
       );
       log.warn("ledger posting deferred", { key: p.key, error: msg });
     }
@@ -175,7 +185,9 @@ async function deliverSoon(a: Caller) {
   try {
     await deliver(a);
   } catch (e) {
-    log.warn("finance delivery deferred to the cron", { error: e instanceof Error ? e.message : "unknown" });
+    log.warn("finance delivery deferred to the cron", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
   }
 }
 
@@ -187,13 +199,18 @@ export const deliverPending = api(
     const tenants = await orm.em
       .fork()
       .getConnection()
-      .execute<{ tenant_id: string; root_path: string | null }[]>(`SELECT tenant_id::text AS tenant_id, root_path::text AS root_path FROM known_tenants`);
+      .execute<{ tenant_id: string; root_path: string | null }[]>(
+        `SELECT tenant_id::text AS tenant_id, root_path::text AS root_path FROM known_tenants`,
+      );
     let published = 0;
     let posted = 0;
     for (const t of tenants) {
       const tenantID = toPublicId("tenant", t.tenant_id);
       // A server-built system caller: enough for commerce's tenant context, no grants.
-      const r = await deliver({ ...authAs({ tenantID, name: "Finance delivery" }), tenantID } as Caller);
+      const r = await deliver({
+        ...authAs({ tenantID, name: "Finance delivery" }),
+        tenantID,
+      } as Caller);
       published += r.published;
       posted += r.posted;
     }

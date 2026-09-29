@@ -451,11 +451,16 @@ export function applySuggestion(
  * superseded by a manual assessment).
  */
 export function approvedSuggestionValues(
-  suggestions: readonly Pick<AttributeSuggestion, "status" | "attribute" | "from" | "to" | "enrollmentId" | "decidedAt">[],
+  suggestions: readonly Pick<
+    AttributeSuggestion,
+    "status" | "attribute" | "from" | "to" | "enrollmentId" | "decidedAt"
+  >[],
   enrollment: { id: string; attributes: AttributeValues },
 ): AttributeValues {
   let out: AttributeValues = {};
-  const latestFirst = [...suggestions].sort((a, b) => (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""));
+  const latestFirst = [...suggestions].sort((a, b) =>
+    (b.decidedAt ?? "").localeCompare(a.decidedAt ?? ""),
+  );
   for (const s of latestFirst) {
     if (s.enrollmentId !== enrollment.id || s.status !== "approved" || s.attribute in out) continue;
     if (enrollment.attributes[s.attribute] !== s.from) continue;

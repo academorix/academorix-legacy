@@ -289,9 +289,7 @@ export function WaitlistForm({ section, copy }: { section: AiWaitlistSection; co
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="type-caption text-muted">
-          {common.allRequired}
-        </p>
+        <p className="type-caption text-muted">{common.allRequired}</p>
         <Button
           className="rounded-(--radius) shadow-[0_0_0_1.5px_var(--keyline)]"
           isPending={pending}

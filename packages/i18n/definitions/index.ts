@@ -14,8 +14,20 @@ export const ACADEMORIX_LOCALES = defineLocales(
   {
     en: { label: "English", nativeLabel: "English" },
     ar: { label: "Arabic", nativeLabel: "العربية" },
-    "en-XA": { label: "Pseudo (accented)", nativeLabel: "[Þšéûðö]", catalog: "en", pseudo: "accent", qa: true },
-    "ar-XB": { label: "Pseudo (RTL)", nativeLabel: "Pseudo RTL", catalog: "en", pseudo: "bidi", qa: true },
+    "en-XA": {
+      label: "Pseudo (accented)",
+      nativeLabel: "[Þšéûðö]",
+      catalog: "en",
+      pseudo: "accent",
+      qa: true,
+    },
+    "ar-XB": {
+      label: "Pseudo (RTL)",
+      nativeLabel: "Pseudo RTL",
+      catalog: "en",
+      pseudo: "bidi",
+      qa: true,
+    },
   },
   { defaultLocale: "en" },
 );

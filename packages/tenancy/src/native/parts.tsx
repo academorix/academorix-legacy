@@ -1,9 +1,25 @@
 import { Image, Text, View } from "react-native";
 
 /** Initials on the tenant's brand colour, or its logo — the app's Crest has the shield frame. */
-export function TenantMark({ name, color, logoUrl, size = 36 }: { name: string; color: string; logoUrl: string | null; size?: number }) {
+export function TenantMark({
+  name,
+  color,
+  logoUrl,
+  size = 36,
+}: {
+  name: string;
+  color: string;
+  logoUrl: string | null;
+  size?: number;
+}) {
   if (logoUrl)
-    return <Image accessibilityIgnoresInvertColors source={{ uri: logoUrl }} style={{ width: size, height: size, borderRadius: 8 }} />;
+    return (
+      <Image
+        accessibilityIgnoresInvertColors
+        source={{ uri: logoUrl }}
+        style={{ width: size, height: size, borderRadius: 8 }}
+      />
+    );
   const initials = name
     .split(/\s+/)
     .filter(Boolean)

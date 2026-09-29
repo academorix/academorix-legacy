@@ -8,7 +8,11 @@ import { currencyExponent } from "@academorix/domain";
 /** "12.50" → 1250 (AED); null when it isn't a valid amount for the currency. */
 export function parseMinor(text: string, currency: string): number | null {
   const exp = currencyExponent(currency);
-  const t = text.trim().replace(/[\s ]/g, "").replace(/,(?=\d{1,3}$)/, ".").replace(/,/g, "");
+  const t = text
+    .trim()
+    .replace(/[\s ]/g, "")
+    .replace(/,(?=\d{1,3}$)/, ".")
+    .replace(/,/g, "");
   const m = /^(\d*)(?:\.(\d*))?$/.exec(t);
   if (!m || (m[1] === "" && (m[2] ?? "") === "")) return null;
   const whole = m[1] ?? "";

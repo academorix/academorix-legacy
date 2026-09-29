@@ -380,7 +380,10 @@ async function writeCard(em: Em, a: Caller, athleteId: string, c: CardInput): Pr
     em.create(CardRow, {
       athleteId: athleteId as never,
       tenantId: a.tenantID as never,
-      ...(c as unknown as Pick<Card, "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType">),
+      ...(c as unknown as Pick<
+        Card,
+        "allergies" | "conditions" | "medications" | "emergencyContacts" | "bloodType"
+      >),
       updatedAt: new Date(),
       updatedBy: a.userID as never,
     });

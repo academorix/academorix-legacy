@@ -45,7 +45,10 @@ export async function sendEmail(input: {
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
-    log.info("email not sent: ResendApiKey is not set", { to: redact(input.to), subject: input.subject });
+    log.info("email not sent: ResendApiKey is not set", {
+      to: redact(input.to),
+      subject: input.subject,
+    });
     return { status: "skipped", error: "email provider not configured" };
   }
   try {
@@ -56,7 +59,13 @@ export async function sendEmail(input: {
         "content-type": "application/json",
         "idempotency-key": input.idempotencyKey,
       },
-      body: JSON.stringify({ from: EMAIL_FROM, to: [input.to], subject: input.subject, html: input.html, text: input.text }),
+      body: JSON.stringify({
+        from: EMAIL_FROM,
+        to: [input.to],
+        subject: input.subject,
+        html: input.html,
+        text: input.text,
+      }),
     });
     const body = (await r.json().catch(() => ({}))) as { id?: string; name?: string };
     if (r.ok && body.id) return { status: "sent", providerRef: body.id };
@@ -74,7 +83,8 @@ export async function sendPush(input: {
   body: string;
   data: Record<string, string | number | boolean | null>;
 }): Promise<SendOutcome & { deadTokens: string[] }> {
-  if (input.tokens.length === 0) return { status: "skipped", error: "no registered device", deadTokens: [] };
+  if (input.tokens.length === 0)
+    return { status: "skipped", error: "no registered device", deadTokens: [] };
   if (isTest())
     return {
       status: "sent",
@@ -90,17 +100,32 @@ export async function sendPush(input: {
         accept: "application/json",
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(input.tokens.map((to) => ({ to, title: input.title, body: input.body, data: input.data, sound: "default" }))),
+      body: JSON.stringify(
+        input.tokens.map((to) => ({
+          to,
+          title: input.title,
+          body: input.body,
+          data: input.data,
+          sound: "default",
+        })),
+      ),
     });
     const json = (await r.json().catch(() => ({}))) as {
       data?: { status: string; id?: string; details?: { error?: string } }[];
     };
     const tickets = json.data ?? [];
-    const dead = input.tokens.filter((_, i) => tickets[i]?.details?.error === "DeviceNotRegistered");
+    const dead = input.tokens.filter(
+      (_, i) => tickets[i]?.details?.error === "DeviceNotRegistered",
+    );
     const ok = tickets.find((t) => t.status === "ok" && t.id);
     if (ok) return { status: "sent", providerRef: ok.id!, deadTokens: dead };
-    if (dead.length === input.tokens.length) return { status: "bounced", error: "expo:DeviceNotRegistered", deadTokens: dead };
-    return { status: "failed", error: `expo:${tickets[0]?.details?.error ?? `http_${r.status}`}`, deadTokens: dead };
+    if (dead.length === input.tokens.length)
+      return { status: "bounced", error: "expo:DeviceNotRegistered", deadTokens: dead };
+    return {
+      status: "failed",
+      error: `expo:${tickets[0]?.details?.error ?? `http_${r.status}`}`,
+      deadTokens: dead,
+    };
   } catch {
     return { status: "failed", error: "expo:network", deadTokens: [] };
   }

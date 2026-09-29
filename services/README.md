@@ -119,19 +119,19 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 
 ## Secrets (names only — a human sets every value)
 
-| Name                    | Service  | Required             | Purpose                                        |
-| ----------------------- | -------- | -------------------- | ---------------------------------------------- |
-| `BetterAuthSecret`      | identity | outside local / test | signs sessions, cookies and tokens             |
-| `GoogleClientSecret`    | identity | optional             | Google sign-in (with `GOOGLE_CLIENT_ID`)       |
-| `AppleClientSecret`     | identity | optional             | Sign in with Apple (with `APPLE_CLIENT_ID`)    |
-| `MicrosoftClientSecret` | identity | optional             | Microsoft sign-in (with `MICROSOFT_CLIENT_ID`) |
-| `FootbarClientSecret`            | wearables       | optional (Footbar)   | server-side OAuth code exchange + refresh                  |
-| `FootbarTokenEncryptionKey`      | wearables       | outside local / test | token keyring `<kid>:<base64 32 bytes>[,…]` (first encrypts) |
-| `FootbarWebhookPathToken`        | wearables       | optional (Footbar)   | unguessable path segment of the unsigned webhook           |
-| `GoogleCalendarClientSecret`     | calendar-sync   | optional             | Google Calendar OAuth                                      |
-| `MicrosoftCalendarClientSecret`  | calendar-sync   | optional             | Microsoft Graph calendar OAuth                             |
-| `CalendarTokenEncryptionKey`     | calendar-sync   | outside local / test | calendar token keyring                                     |
-| `PickupCodePepper`               | safety          | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored) |
+| Name                            | Service       | Required             | Purpose                                                           |
+| ------------------------------- | ------------- | -------------------- | ----------------------------------------------------------------- |
+| `BetterAuthSecret`              | identity      | outside local / test | signs sessions, cookies and tokens                                |
+| `GoogleClientSecret`            | identity      | optional             | Google sign-in (with `GOOGLE_CLIENT_ID`)                          |
+| `AppleClientSecret`             | identity      | optional             | Sign in with Apple (with `APPLE_CLIENT_ID`)                       |
+| `MicrosoftClientSecret`         | identity      | optional             | Microsoft sign-in (with `MICROSOFT_CLIENT_ID`)                    |
+| `FootbarClientSecret`           | wearables     | optional (Footbar)   | server-side OAuth code exchange + refresh                         |
+| `FootbarTokenEncryptionKey`     | wearables     | outside local / test | token keyring `<kid>:<base64 32 bytes>[,…]` (first encrypts)      |
+| `FootbarWebhookPathToken`       | wearables     | optional (Footbar)   | unguessable path segment of the unsigned webhook                  |
+| `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                             |
+| `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                    |
+| `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                            |
+| `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored) |
 
 `encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
 

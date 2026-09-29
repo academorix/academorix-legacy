@@ -15,10 +15,22 @@ import {
 type Labels = UiLabels["sportsGrid"];
 
 function cardLabel(card: SportConfig["attributeSet"]["card"], t: Labels): string {
-  return card === "rating_card" ? t.ratingCard : card === "time_trial" ? t.timeTrials : t.beltGrading;
+  return card === "rating_card"
+    ? t.ratingCard
+    : card === "time_trial"
+      ? t.timeTrials
+      : t.beltGrading;
 }
 
-export function ProgrammeTag({ sport, labels, className }: { sport: SportConfig; labels: Labels; className?: string }) {
+export function ProgrammeTag({
+  sport,
+  labels,
+  className,
+}: {
+  sport: SportConfig;
+  labels: Labels;
+  className?: string;
+}) {
   const p = programmeOf(sport);
   return (
     <span
@@ -34,7 +46,15 @@ export function ProgrammeTag({ sport, labels, className }: { sport: SportConfig;
   );
 }
 
-function SportTile({ sport, labels: t, name }: { sport: SportConfig; labels: Labels; name: string }) {
+function SportTile({
+  sport,
+  labels: t,
+  name,
+}: {
+  sport: SportConfig;
+  labels: Labels;
+  name: string;
+}) {
   const fallback = sport.key === FALLBACK_SPORT.key;
   const words = sport.terminology;
   const p = programmeOf(sport);
@@ -81,7 +101,13 @@ function SportTile({ sport, labels: t, name }: { sport: SportConfig; labels: Lab
  * come from `siteSettings.labels.sportsGrid`, names from the sport documents (registry name as
  * a fallback); terminology is the registry's.
  */
-export function SportGrid({ labels, sportNames }: { labels: Labels; sportNames: Readonly<Record<string, string>> }) {
+export function SportGrid({
+  labels,
+  sportNames,
+}: {
+  labels: Labels;
+  sportNames: Readonly<Record<string, string>>;
+}) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {REGISTRY_SPORTS.map((s) => (

@@ -7,7 +7,10 @@ export default function Layout() {
   const tabTitle = useTabTitle();
   return (
     <Stack screenOptions={useTabHeaderOptions()}>
-      <Stack.Screen name="family" options={{ title: tabTitle("mobile.tab.family"), headerRight: () => <ProfileButton /> }} />
+      <Stack.Screen
+        name="family"
+        options={{ title: tabTitle("mobile.tab.family"), headerRight: () => <ProfileButton /> }}
+      />
     </Stack>
   );
 }

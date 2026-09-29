@@ -43,6 +43,7 @@ export function streamFromChunks(chunks: readonly string[]): ReadableStream<Uint
  * split on `:` and let the caller re-join the timestamp.
  */
 export function splitRow(line: string): { parts: string[]; colon: boolean } {
-  for (const d of [",", ";", "\t"]) if (line.includes(d)) return { parts: line.split(d).map((s) => s.trim()), colon: false };
+  for (const d of [",", ";", "\t"])
+    if (line.includes(d)) return { parts: line.split(d).map((s) => s.trim()), colon: false };
   return { parts: line.split(":").map((s) => s.trim()), colon: true };
 }

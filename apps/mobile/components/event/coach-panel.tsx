@@ -5,7 +5,14 @@ import { sport, type RsvpStatus } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button, Spinner, useToast } from "heroui-native";
-import { Ban, BellRing, ChevronDown, ChevronRight, ClipboardCheck, ShieldCheck } from "lucide-react-native";
+import {
+  Ban,
+  BellRing,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  ShieldCheck,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Platform, Pressable, Text, View } from "react-native";
 
@@ -23,11 +30,17 @@ import { useSignedIn } from "@/lib/session";
 
 type Rsvps = EventDetail["rsvps"];
 
-const BUCKETS: readonly { key: string; title: string; tone: Tone; match: readonly RsvpStatus[] }[] = [
-  { key: "going", title: RSVP.confirmed.label, tone: RSVP.confirmed.tone, match: ["confirmed"] },
-  { key: "awaiting", title: RSVP.pending.label, tone: RSVP.pending.tone, match: ["pending"] },
-  { key: "not", title: RSVP.declined.label, tone: RSVP.declined.tone, match: ["declined", "cancelled"] },
-];
+const BUCKETS: readonly { key: string; title: string; tone: Tone; match: readonly RsvpStatus[] }[] =
+  [
+    { key: "going", title: RSVP.confirmed.label, tone: RSVP.confirmed.tone, match: ["confirmed"] },
+    { key: "awaiting", title: RSVP.pending.label, tone: RSVP.pending.tone, match: ["pending"] },
+    {
+      key: "not",
+      title: RSVP.declined.label,
+      tone: RSVP.declined.tone,
+      match: ["declined", "cancelled"],
+    },
+  ];
 
 /**
  * Coach actions on the event screen (C7): RSVP buckets, chase reminders, cancel,
@@ -113,7 +126,11 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         message,
         [
           { text: "Keep", style: "cancel" },
-          { text: `Cancel ${kind}`, style: "destructive", onPress: (v?: string) => doCancel(v ?? "") },
+          {
+            text: `Cancel ${kind}`,
+            style: "destructive",
+            onPress: (v?: string) => doCancel(v ?? ""),
+          },
         ],
         "plain-text",
       );
@@ -162,14 +179,19 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
           </View>
         ) : null}
 
-        {event.status !== "cancelled" && (attendanceTaken || attendanceOpen(event.startsAt, now)) ? (
+        {event.status !== "cancelled" &&
+        (attendanceTaken || attendanceOpen(event.startsAt, now)) ? (
           <Button
             variant={attendanceTaken ? "secondary" : "primary"}
             onPress={() =>
               router.push({ pathname: "/attendance/[eventId]", params: { eventId: event.id } })
             }
           >
-            <Icon as={ClipboardCheck} size={16} color={attendanceTaken ? "foreground" : "accent-foreground"} />
+            <Icon
+              as={ClipboardCheck}
+              size={16}
+              color={attendanceTaken ? "foreground" : "accent-foreground"}
+            />
             <Button.Label className="font-body-semibold">
               {attendanceTaken ? "View attendance" : "Take attendance"}
             </Button.Label>
@@ -179,7 +201,9 @@ export function CoachPanel({ detail }: { detail: EventDetail }) {
         {event.status !== "cancelled" ? (
           <Button
             variant="secondary"
-            onPress={() => router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })}
+            onPress={() =>
+              router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })
+            }
             accessibilityLabel="Session safety: ratio, check-in, pickup, incidents"
           >
             <Icon as={ShieldCheck} size={16} />
@@ -241,7 +265,9 @@ function Bucket({
       >
         <Pill label={String(rsvps.length)} tone={tone} />
         <Text className="flex-1 font-body-semibold text-base text-foreground">{title}</Text>
-        {rsvps.length ? <Icon as={open ? ChevronDown : ChevronRight} size={16} color="muted" /> : null}
+        {rsvps.length ? (
+          <Icon as={open ? ChevronDown : ChevronRight} size={16} color="muted" />
+        ) : null}
       </Pressable>
       {open && rsvps.length ? (
         <View className="gap-2 px-4 pb-3">
@@ -264,7 +290,9 @@ function Bucket({
                   </Text>
                 ) : null}
               </View>
-              {r.status === "cancelled" ? <Pill label={RSVP.cancelled.label} tone="danger" /> : null}
+              {r.status === "cancelled" ? (
+                <Pill label={RSVP.cancelled.label} tone="danger" />
+              ) : null}
             </View>
           ))}
         </View>

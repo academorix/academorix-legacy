@@ -17,7 +17,10 @@ export const toActivity = (t: FootbarMatchType | null | undefined): WearableActi
 export const isGameSession = (t: FootbarMatchType | null | undefined) => t === "11" || t === "ss";
 
 export function toWearableMetrics(s: FootbarSessionDetail): WearableMetrics {
-  const durationS = Math.max(0, Math.round((Date.parse(s.stop_date) - Date.parse(s.start_date)) / 1000));
+  const durationS = Math.max(
+    0,
+    Math.round((Date.parse(s.stop_date) - Date.parse(s.start_date)) / 1000),
+  );
   const positive = (v: number | null) => (v !== null && v > 0 ? v : null);
   return {
     durationS,
@@ -37,6 +40,11 @@ export function toWearableMetrics(s: FootbarSessionDetail): WearableMetrics {
     activityPct: s.activity,
     // score_stars is only meaningful for matches
     rating: isGameSession(s.match_type) ? s.score_stars : null,
-    splits: s.distance_5min.map((d) => ({ startsAt: d.index, walkM: d.low, runM: d.normal, sprintM: d.high })),
+    splits: s.distance_5min.map((d) => ({
+      startsAt: d.index,
+      walkM: d.low,
+      runM: d.normal,
+      sprintM: d.high,
+    })),
   };
 }

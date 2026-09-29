@@ -85,12 +85,20 @@ describe("attendance", () => {
       { authData: w.coach },
     );
     expect(sub.state).toBe("submitted");
-    expect(await code(attendance.lockAttendance({ idempotencyKey: idem(), eventId: id }, { authData: w.coach }))).toBe(
-      "permission_denied",
+    expect(
+      await code(
+        attendance.lockAttendance({ idempotencyKey: idem(), eventId: id }, { authData: w.coach }),
+      ),
+    ).toBe("permission_denied");
+    const locked = await attendance.lockAttendance(
+      { idempotencyKey: idem(), eventId: id },
+      { authData: w.headCoach },
     );
-    const locked = await attendance.lockAttendance({ idempotencyKey: idem(), eventId: id }, { authData: w.headCoach });
     expect(locked.state).toBe("confirmed");
-    const again = await attendance.lockAttendance({ idempotencyKey: idem(), eventId: id }, { authData: w.headCoach });
+    const again = await attendance.lockAttendance(
+      { idempotencyKey: idem(), eventId: id },
+      { authData: w.headCoach },
+    );
     expect(again.version).toBe(locked.version);
   });
 
@@ -116,7 +124,9 @@ describe("attendance", () => {
     const orm = await getOrm();
     const { withTenant } = await import("@academorix/db");
     const { IdempotencyRow } = await import("./entities");
-    const rows = await withTenant(orm, { tenantID: w.tenantId }, (em) => em.find(IdempotencyRow, { key }));
+    const rows = await withTenant(orm, { tenantID: w.tenantId }, (em) =>
+      em.find(IdempotencyRow, { key }),
+    );
     expect(rows).toHaveLength(1);
   });
 
@@ -152,7 +162,9 @@ describe("attendance", () => {
 
   it("families can't read the register; front desk reads but can't take", async () => {
     const id = await soonSession(w, 28);
-    expect(await code(attendance.attendance({ eventId: id }, { authData: w.guardian }))).toBe("not_found");
+    expect(await code(attendance.attendance({ eventId: id }, { authData: w.guardian }))).toBe(
+      "not_found",
+    );
     const desk = await attendance.attendance({ eventId: id }, { authData: w.frontDesk });
     expect(desk.canTake).toBe(false);
     expect(
@@ -166,7 +178,10 @@ describe("attendance", () => {
   });
 
   it("rates count present + late over confirmed registers", async () => {
-    const r = await attendance.athleteAttendance({ athleteId: w.u10.athletes[2]! }, { authData: w.owner });
+    const r = await attendance.athleteAttendance(
+      { athleteId: w.u10.athletes[2]! },
+      { authData: w.owner },
+    );
     // Late in the first (confirmed) register, absent in the assistant's (locked) one.
     expect(r.counts).toMatchObject({ late: 1, absent: 1 });
     expect(r.rate).toBe(50);
@@ -186,7 +201,9 @@ describe("attendance isolation", () => {
   });
 
   it("get / update / lock: B on A's register is not_found", async () => {
-    expect(await code(attendance.attendance({ eventId: eventA }, { authData: B.owner }))).toBe("not_found");
+    expect(await code(attendance.attendance({ eventId: eventA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
     expect(
       await code(
         attendance.saveAttendance(
@@ -195,19 +212,29 @@ describe("attendance isolation", () => {
         ),
       ),
     ).toBe("not_found");
-    expect(await code(attendance.lockAttendance({ idempotencyKey: idem(), eventId: eventA }, { authData: B.owner }))).toBe(
-      "not_found",
-    );
+    expect(
+      await code(
+        attendance.lockAttendance(
+          { idempotencyKey: idem(), eventId: eventA },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
   });
 
   it("list: B's rates see none of A's marks", async () => {
-    const r = await attendance.athleteAttendance({ athleteId: w.u10.athletes[2]! }, { authData: B.owner });
+    const r = await attendance.athleteAttendance(
+      { athleteId: w.u10.athletes[2]! },
+      { authData: B.owner },
+    );
     expect(r.rate).toBeNull();
   });
 
   it("a coach of another team can't read the register", async () => {
     const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
-    expect(await code(attendance.attendance({ eventId: eventA }, { authData: u12Coach }))).toBe("not_found");
+    expect(await code(attendance.attendance({ eventId: eventA }, { authData: u12Coach }))).toBe(
+      "not_found",
+    );
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {

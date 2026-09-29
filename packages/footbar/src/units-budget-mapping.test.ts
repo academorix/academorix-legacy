@@ -35,8 +35,14 @@ describe("request budget", () => {
     expect(await b.canSpend(26)).toBe(false);
     expect((await b.record(25)).level).toBe("exhausted");
     now = new Date("2026-09-28T00:00:01Z");
-    expect(await b.status()).toMatchObject({ used: 0, level: "ok", weekStart: "2026-09-28T00:00:00.000Z" });
-    expect(isoWeekStart(new Date("2026-09-27T23:59:59Z")).toISOString()).toBe("2026-09-21T00:00:00.000Z");
+    expect(await b.status()).toMatchObject({
+      used: 0,
+      level: "ok",
+      weekStart: "2026-09-28T00:00:00.000Z",
+    });
+    expect(isoWeekStart(new Date("2026-09-27T23:59:59Z")).toISOString()).toBe(
+      "2026-09-21T00:00:00.000Z",
+    );
   });
 
   it("is uncapped on Starter", async () => {
@@ -62,7 +68,12 @@ describe("mapping", () => {
       maxShotSpeedMps: 24.6,
       rating: 3.8,
     });
-    expect(m.splits[1]).toEqual({ startsAt: "2026-09-21T09:50:00Z", walkM: 180, runM: 240, sprintM: 61 });
+    expect(m.splits[1]).toEqual({
+      startsAt: "2026-09-21T09:50:00Z",
+      walkM: 180,
+      runM: 240,
+      sprintM: 61,
+    });
   });
 
   it("drops the rating outside matches and tolerates missing fields", () => {

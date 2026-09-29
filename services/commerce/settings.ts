@@ -12,7 +12,10 @@ export type Settings = Omit<CommerceSettingsWire, "can">;
 
 export const DEFAULT_SETTINGS: Settings = {
   currency: "AED",
-  refundApprovalThreshold: { amountMinor: DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR, currency: "AED" },
+  refundApprovalThreshold: {
+    amountMinor: DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
+    currency: "AED",
+  },
   sibling: { ...DEFAULT_SIBLING_RULE },
   freeze: { ...DEFAULT_FREEZE_POLICY },
   dunning: {

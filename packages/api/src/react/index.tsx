@@ -37,7 +37,8 @@ export const queryKeys = {
   adminAthletes: (q?: AdminAthleteQuery) => ["admin", "athletes", q ?? {}] as const,
   adminTeams: ["admin", "teams"] as const,
   adminInvoices: (status?: InvoiceStatus) => ["admin", "invoices", status ?? "all"] as const,
-  adminEvents: (q: { from: string; to: string; teamId?: string }) => ["admin", "events", q] as const,
+  adminEvents: (q: { from: string; to: string; teamId?: string }) =>
+    ["admin", "events", q] as const,
   adminStaff: ["admin", "staff"] as const,
   adminStructure: ["admin", "structure"] as const,
   adminSeasons: ["admin", "seasons"] as const,
@@ -49,8 +50,10 @@ export const queryKeys = {
   adminAthletePage: (q?: AdminAthleteQuery) => ["admin", "athletePage", q ?? {}] as const,
   adminAthlete: (id: string) => ["admin", "athlete", id] as const,
   athleteTimeline: (id: string) => ["athlete", id, "timeline"] as const,
-  adminTransfers: (q?: { status?: string; athleteId?: string }) => ["admin", "transfers", q ?? {}] as const,
-  adminEligibilityPreview: (q: EligibilityPreviewQuery) => ["admin", "eligibilityPreview", q] as const,
+  adminTransfers: (q?: { status?: string; athleteId?: string }) =>
+    ["admin", "transfers", q ?? {}] as const,
+  adminEligibilityPreview: (q: EligibilityPreviewQuery) =>
+    ["admin", "eligibilityPreview", q] as const,
   adminTransferPreview: (q: { enrollmentId: string; toTeamId: string; effectiveOn: string }) =>
     ["admin", "transferPreview", q] as const,
   adminPlans: ["admin", "plans"] as const,
@@ -197,7 +200,10 @@ export const useAdminTeams = () => {
 };
 export const useAdminInvoices = (status?: InvoiceStatus) => {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminInvoices(status), queryFn: () => api.adminInvoices(status ? { status } : undefined) });
+  return useQuery({
+    queryKey: queryKeys.adminInvoices(status),
+    queryFn: () => api.adminInvoices(status ? { status } : undefined),
+  });
 };
 export const useAdminEvents = (q: { from: string; to: string; teamId?: Id<"team"> }) => {
   const api = useApi();
@@ -276,7 +282,10 @@ export const useAdminAthlete = (id: Id<"athlete"> | null) => {
 };
 export const useAthleteTimeline = (id: Id<"athlete">) => {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.athleteTimeline(id), queryFn: () => api.athleteTimeline(id) });
+  return useQuery({
+    queryKey: queryKeys.athleteTimeline(id),
+    queryFn: () => api.athleteTimeline(id),
+  });
 };
 export const useAdminTransfers = (q?: Parameters<AcademorixClient["adminTransfers"]>[0]) => {
   const api = useApi();
@@ -297,7 +306,9 @@ export const useAdminTransferPreview = (
 ) => {
   const api = useApi();
   return useQuery({
-    queryKey: queryKeys.adminTransferPreview(q ?? { enrollmentId: "", toTeamId: "", effectiveOn: "" }),
+    queryKey: queryKeys.adminTransferPreview(
+      q ?? { enrollmentId: "", toTeamId: "", effectiveOn: "" },
+    ),
     queryFn: () => api.adminTransferPreview(q!),
     enabled: q !== null,
     retry: false,
@@ -305,13 +316,25 @@ export const useAdminTransferPreview = (
 };
 export const useAdminPlans = () => {
   const api = useApi();
-  return useQuery({ queryKey: queryKeys.adminPlans, queryFn: () => api.adminPlans(), staleTime: 5 * 60_000 });
+  return useQuery({
+    queryKey: queryKeys.adminPlans,
+    queryFn: () => api.adminPlans(),
+    staleTime: 5 * 60_000,
+  });
 };
 
 /** Athlete writes refresh console reads, athlete profiles/timelines and the family overview. */
 const ATHLETE_ROOTS = () => ["admin", "athlete", "family"];
 /** …and rosters, when placements change. */
-const PLACEMENT_ROOTS = () => ["admin", "athlete", "family", "team", "myTeams", "coachToday", "events"];
+const PLACEMENT_ROOTS = () => [
+  "admin",
+  "athlete",
+  "family",
+  "team",
+  "myTeams",
+  "coachToday",
+  "events",
+];
 export const useCreateAthlete = () =>
   useWrite("createAthlete", () => [...PLACEMENT_ROOTS(), "invoices"]);
 export const useUpdateAthlete = () => useWrite("updateAthlete", PLACEMENT_ROOTS);

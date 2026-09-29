@@ -99,7 +99,8 @@ describe("reception board", () => {
     const [a1, a2] = w.u10.athletes;
     // Safety learns this scheduling-only roster from `scheduling.roster-changed`, and the
     // guardian from `people.guardian-linked` (encore test doesn't deliver Pub/Sub: handlers direct).
-    const team = (await scheduling.teamsInfo({ teamIds: [w.u10.id] }, { authData: w.owner })).teams[0]!;
+    const team = (await scheduling.teamsInfo({ teamIds: [w.u10.id] }, { authData: w.owner }))
+      .teams[0]!;
     await onRosterChanged({
       version: 1,
       dedupeKey: `roster:${w.u10.id}:test`,
@@ -107,7 +108,12 @@ describe("reception board", () => {
       teamId: team.id,
       teamName: team.name,
       teamPath: team.scopePath,
-      joined: team.roster.map((r) => ({ athleteId: r.athleteId, firstName: r.firstName, lastName: r.lastName, dateOfBirth: "2016-03-01" })),
+      joined: team.roster.map((r) => ({
+        athleteId: r.athleteId,
+        firstName: r.firstName,
+        lastName: r.lastName,
+        dateOfBirth: "2016-03-01",
+      })),
       left: [],
       occurredAt: new Date().toISOString(),
     });
@@ -168,7 +174,12 @@ describe("reception board", () => {
     expect(
       await code(
         frontdesk.deskVerifyPickup(
-          { idempotencyKey: idem(), eventId: session, athleteId: a1!, presented: { kind: "unknown", description: "x" } },
+          {
+            idempotencyKey: idem(),
+            eventId: session,
+            athleteId: a1!,
+            presented: { kind: "unknown", description: "x" },
+          },
           { authData: w.guardian },
         ),
       ),
@@ -180,7 +191,13 @@ describe("reception board", () => {
     const s = b.sessions.find((x) => x.eventId === session)!;
     for (const r of s.arrivals) {
       expect(typeof r.hasMedicalAlert).toBe("boolean");
-      for (const p of r.pickupList) expect(Object.keys(p).sort()).toEqual(["authorisationId", "isGuardian", "name", "relationship"]);
+      for (const p of r.pickupList)
+        expect(Object.keys(p).sort()).toEqual([
+          "authorisationId",
+          "isGuardian",
+          "name",
+          "relationship",
+        ]);
     }
   });
 });
@@ -214,9 +231,17 @@ describe("walk-in lookup (people)", () => {
   });
 
   it("lists a requested transfer and decides it through people (note needed to decline)", async () => {
-    const r = await people.createAthlete(draft(P.teams.u10.id, { documents: [] }) as never, { authData: P.owner });
+    const r = await people.createAthlete(draft(P.teams.u10.id, { documents: [] }) as never, {
+      authData: P.owner,
+    });
     const t = await people.requestTransfer(
-      { idempotencyKey: idem(), enrollmentId: r.enrollment!.id, toTeamId: P.teams.u10b.id, effectiveOn: "2099-01-01", reason: "Moving house" },
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        toTeamId: P.teams.u10b.id,
+        effectiveOn: "2099-01-01",
+        reason: "Moving house",
+      },
       { authData: P.owner },
     );
     const id = `transfer:${t.id}`;
@@ -224,10 +249,19 @@ describe("walk-in lookup (people)", () => {
       () => frontdesk.approvals({}, { authData: P.owner }),
       (x) => x.rows.some((row) => row.id === id),
     );
-    expect(inbox.rows.find((row) => row.id === id)).toMatchObject({ kind: "transfer", noteRequiredToReject: true });
-    const noNote = await frontdesk.decideApprovals({ idempotencyKey: idem(), approvalIds: [id], approve: false }, { authData: P.owner });
+    expect(inbox.rows.find((row) => row.id === id)).toMatchObject({
+      kind: "transfer",
+      noteRequiredToReject: true,
+    });
+    const noNote = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [id], approve: false },
+      { authData: P.owner },
+    );
     expect(noNote.failed).toHaveLength(1);
-    const ok = await frontdesk.decideApprovals({ idempotencyKey: idem(), approvalIds: [id], approve: true }, { authData: P.owner });
+    const ok = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [id], approve: true },
+      { authData: P.owner },
+    );
     expect(ok).toEqual({ ok: [id], failed: [] });
     const list = await people.listTransfers({}, { authData: P.owner });
     expect(list.transfers.find((x) => x.id === t.id)?.status).toBe("approved");

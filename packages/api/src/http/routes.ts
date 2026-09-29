@@ -130,7 +130,14 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "PATCH /settings/:key",
     impl: (c) => async (input) =>
-      wire((await c.enc.tenancy.saveScopeSettings(input.key, { idempotencyKey: input.idempotencyKey, values: w(input.values) as never })).values),
+      wire(
+        (
+          await c.enc.tenancy.saveScopeSettings(input.key, {
+            idempotencyKey: input.idempotencyKey,
+            values: w(input.values) as never,
+          })
+        ).values,
+      ),
   },
   accountAcademies: {
     service: "tenancy",

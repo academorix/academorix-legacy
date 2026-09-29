@@ -106,16 +106,16 @@ function SafetyTracker({ section, site }: SectionProps<SafetyTrackerSection>) {
             childName={section.childName}
             label={fill(t.trackerIllustration, {
               child: section.childName,
-              steps: section.steps.map((s) => fill(t.stepAt, { label: s.label, time: s.time })).join(", "),
+              steps: section.steps
+                .map((s) => fill(t.stepAt, { label: s.label, time: s.time }))
+                .join(", "),
               toast: section.toast.body,
             })}
             sessionLabel={section.sessionLabel}
             steps={section.steps}
             toast={section.toast}
           />
-          <p className="type-caption text-center text-muted">
-            {section.caption}
-          </p>
+          <p className="type-caption text-center text-muted">{section.caption}</p>
         </div>
       </div>
     </section>
@@ -327,90 +327,90 @@ function SafetyHighlight({ section, site }: SectionProps<SafetyHighlightSection>
       id={id}
     >
       <div className="mx-auto max-w-7xl">
-      <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-        <div className="flex flex-col gap-6">
-          {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
-          {section.title ? (
-            <Display id={`${id}-heading`}>
-              <MarkedTitle mark={section.titleMark} title={section.title} />
-            </Display>
-          ) : null}
-          {section.lede ? <p className="type-body-lg text-muted">{section.lede}</p> : null}
-          <p>
-            <Link className={textLinkCls} href={section.link.href}>
-              {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Link>
-          </p>
-        </div>
-        <div className="flex flex-col gap-4">
-          <MockFrame
-            label={fill(t.pickupIllustration, {
-              child: p.childName,
-              stages: section.stages.join(", "),
-              by: p.by,
-              time: p.time,
-              method: p.method,
-            })}
-            plain
-          >
-            <div className={cn(cardCls, "overflow-hidden")}>
-              <div className="flex items-center gap-2 bg-night px-4 py-3 text-chalk">
-                <span className="relative flex size-2">
-                  <span className="absolute inset-0 animate-ping rounded-full bg-volt/70 motion-reduce:hidden" />
-                  <span className="relative size-2 rounded-full bg-volt" />
-                </span>
-                <span className="type-label">{t.livePickup}</span>
-                <span className="ms-auto text-xs text-chalk/70 tabular-nums">{p.time}</span>
-              </div>
-              <div className="flex flex-col gap-5 p-4 sm:p-5">
-                <ol className="flex items-center">
-                  {section.stages.map((s, i) => (
-                    <li key={s} className="flex flex-1 items-center last:flex-none">
-                      <span className="flex flex-col items-center gap-1.5">
-                        <span className="flex size-7 items-center justify-center rounded-full bg-volt text-ink shadow-[0_0_0_1.5px_var(--keyline)]">
-                          <CircleCheck className="size-4" />
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+          <div className="flex flex-col gap-6">
+            {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+            {section.title ? (
+              <Display id={`${id}-heading`}>
+                <MarkedTitle mark={section.titleMark} title={section.title} />
+              </Display>
+            ) : null}
+            {section.lede ? <p className="type-body-lg text-muted">{section.lede}</p> : null}
+            <p>
+              <Link className={textLinkCls} href={section.link.href}>
+                {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+              </Link>
+            </p>
+          </div>
+          <div className="flex flex-col gap-4">
+            <MockFrame
+              label={fill(t.pickupIllustration, {
+                child: p.childName,
+                stages: section.stages.join(", "),
+                by: p.by,
+                time: p.time,
+                method: p.method,
+              })}
+              plain
+            >
+              <div className={cn(cardCls, "overflow-hidden")}>
+                <div className="flex items-center gap-2 bg-night px-4 py-3 text-chalk">
+                  <span className="relative flex size-2">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-volt/70 motion-reduce:hidden" />
+                    <span className="relative size-2 rounded-full bg-volt" />
+                  </span>
+                  <span className="type-label">{t.livePickup}</span>
+                  <span className="ms-auto text-xs text-chalk/70 tabular-nums">{p.time}</span>
+                </div>
+                <div className="flex flex-col gap-5 p-4 sm:p-5">
+                  <ol className="flex items-center">
+                    {section.stages.map((s, i) => (
+                      <li key={s} className="flex flex-1 items-center last:flex-none">
+                        <span className="flex flex-col items-center gap-1.5">
+                          <span className="flex size-7 items-center justify-center rounded-full bg-volt text-ink shadow-[0_0_0_1.5px_var(--keyline)]">
+                            <CircleCheck className="size-4" />
+                          </span>
+                          <span className="text-[11px] font-semibold">{s}</span>
                         </span>
-                        <span className="text-[11px] font-semibold">{s}</span>
-                      </span>
-                      {i < section.stages.length - 1 ? (
-                        <span className="mx-1 mb-5 h-0.5 flex-1 bg-mark" />
-                      ) : null}
-                    </li>
-                  ))}
-                </ol>
-                <div className="flex items-center gap-4 rounded-[6px] bg-surface-secondary/70 p-4">
-                  <PersonTile name={p.by} pictogram="guardian" size="lg" />
-                  <div className="min-w-0">
-                    <p className="font-display text-[28px] leading-none font-black italic">
-                      {fill(t.collected, { child: p.childName })}
-                    </p>
-                    <p className="mt-1 text-sm">
-                      {fillNodes(t.pickedUpBy, {
-                        by: <strong>{p.by}</strong>,
-                        time: <span className="tabular-nums">{p.time}</span>,
-                      })}
-                    </p>
-                    <p className="text-xs text-muted">{p.method}</p>
+                        {i < section.stages.length - 1 ? (
+                          <span className="mx-1 mb-5 h-0.5 flex-1 bg-mark" />
+                        ) : null}
+                      </li>
+                    ))}
+                  </ol>
+                  <div className="flex items-center gap-4 rounded-[6px] bg-surface-secondary/70 p-4">
+                    <PersonTile name={p.by} pictogram="guardian" size="lg" />
+                    <div className="min-w-0">
+                      <p className="font-display text-[28px] leading-none font-black italic">
+                        {fill(t.collected, { child: p.childName })}
+                      </p>
+                      <p className="mt-1 text-sm">
+                        {fillNodes(t.pickedUpBy, {
+                          by: <strong>{p.by}</strong>,
+                          time: <span className="tabular-nums">{p.time}</span>,
+                        })}
+                      </p>
+                      <p className="text-xs text-muted">{p.method}</p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          </MockFrame>
-          <ul className="grid gap-3 sm:grid-cols-3">
-            {section.points.map((pt) => (
-              <li
-                key={pt.title}
-                className="flex flex-col gap-2 rounded-[6px] border border-separator p-4"
-              >
-                <Icon className="size-5 text-mark" name={pt.icon ?? "check"} />
-                <p className="text-sm font-semibold">{pt.title}</p>
-                <p className="text-xs text-muted">{pt.body}</p>
-              </li>
-            ))}
-          </ul>
+            </MockFrame>
+            <ul className="grid gap-3 sm:grid-cols-3">
+              {section.points.map((pt) => (
+                <li
+                  key={pt.title}
+                  className="flex flex-col gap-2 rounded-[6px] border border-separator p-4"
+                >
+                  <Icon className="size-5 text-mark" name={pt.icon ?? "check"} />
+                  <p className="text-sm font-semibold">{pt.title}</p>
+                  <p className="text-xs text-muted">{pt.body}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
-    </div>
     </section>
   );
 }
@@ -449,10 +449,7 @@ function DataResidency({ section, site }: SectionProps<DataResidencySection>) {
         </div>
       }
       mockup={
-        <MockFrame
-          label={fill(t.residencyDiagram, { stores: section.stores.join(", ") })}
-          plain
-        >
+        <MockFrame label={fill(t.residencyDiagram, { stores: section.stores.join(", ") })} plain>
           <div className="flex flex-col gap-3">
             <div className="relative rounded-[6px] border-2 border-dashed border-mark/60 p-4 pt-7">
               <span className="type-label absolute -top-3 start-3 rounded-full bg-accent-soft px-2 py-0.5 text-accent-soft-foreground">

@@ -296,7 +296,6 @@ describe("person-registry migrations", () => {
   it("platform-level: no table carries tenant RLS; exactly the known tables", async () => {
     const s = await rlsState(await getOrm());
     expect([...s.keys()].sort()).toEqual(["link_requests", "lookup_log", "persons"]);
-    for (const t of s.values())
-      expect(t).toMatchObject({ enabled: false, has_policy: false });
+    for (const t of s.values()) expect(t).toMatchObject({ enabled: false, has_policy: false });
   });
 });

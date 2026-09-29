@@ -14,7 +14,10 @@ export const REPLAY_BLOCKED_ROUTES: readonly RegExp[] = [
   /(^|\/)(rtp|return-to-play)(\/|$)/i,
 ];
 
-export function replayAllowedOn(path: string, blocked: readonly RegExp[] = REPLAY_BLOCKED_ROUTES): boolean {
+export function replayAllowedOn(
+  path: string,
+  blocked: readonly RegExp[] = REPLAY_BLOCKED_ROUTES,
+): boolean {
   const clean = path.split(/[?#]/)[0] ?? "";
   return !blocked.some((r) => r.test(clean));
 }

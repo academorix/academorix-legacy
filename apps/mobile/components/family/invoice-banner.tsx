@@ -42,7 +42,11 @@ export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
       <View className="flex-1 gap-0.5">
         <Eyebrow>{label}</Eyebrow>
         <DisplayNum className="text-3xl leading-8">{total}</DisplayNum>
-        <Text className={`font-body-medium text-sm ${overdue ? "text-danger-soft-foreground" : "text-muted"}`}>{due}</Text>
+        <Text
+          className={`font-body-medium text-sm ${overdue ? "text-danger-soft-foreground" : "text-muted"}`}
+        >
+          {due}
+        </Text>
       </View>
       <Icon as={ChevronRight} size={20} color="muted" />
     </PressableFeedback>

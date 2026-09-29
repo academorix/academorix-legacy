@@ -66,7 +66,11 @@ async function patchTeam(
   patch: (row: TeamRef) => void,
 ) {
   await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const row = await em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } });
+    const row = await em.findOne(
+      TeamRefRow,
+      { id: teamId as never },
+      { filters: { scope: false } },
+    );
     if (!row || row.structureRevision > revision) return;
     patch(row);
     row.structureRevision = revision;
@@ -92,7 +96,11 @@ export async function onWindowChanged(msg: WindowChangedV1): Promise<void> {
 export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    const rows = await em.find(TeamRefRow, { seasonId: msg.season.id as never }, { filters: { scope: false } });
+    const rows = await em.find(
+      TeamRefRow,
+      { seasonId: msg.season.id as never },
+      { filters: { scope: false } },
+    );
     for (const r of rows) {
       r.seasonName = msg.season.name;
       r.seasonStatus = msg.season.status;
@@ -103,6 +111,12 @@ export async function onSeasonChanged(msg: SeasonChangedV1): Promise<void> {
 }
 
 export const _teams = new Subscription(teamChanged, "people-teams", { handler: onTeamChanged });
-export const _seasons = new Subscription(seasonChanged, "people-seasons", { handler: onSeasonChanged });
-export const _ageRules = new Subscription(ageRuleChanged, "people-age-rules", { handler: onAgeRuleChanged });
-export const _windows = new Subscription(windowChanged, "people-windows", { handler: onWindowChanged });
+export const _seasons = new Subscription(seasonChanged, "people-seasons", {
+  handler: onSeasonChanged,
+});
+export const _ageRules = new Subscription(ageRuleChanged, "people-age-rules", {
+  handler: onAgeRuleChanged,
+});
+export const _windows = new Subscription(windowChanged, "people-windows", {
+  handler: onWindowChanged,
+});

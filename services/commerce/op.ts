@@ -54,7 +54,13 @@ export function auditFor(actor: Actor, input: AuditInput): AuditRecordedV1 {
     dedupeKey: input.dedupeKey ?? newPublicId("event"),
     tenantId: actor.tenantID,
     scopePath: input.scopePath,
-    actor: { userId: null, personId: null, name: actor.system ?? "System", role: "system", onBehalfOf: null },
+    actor: {
+      userId: null,
+      personId: null,
+      name: actor.system ?? "System",
+      role: "system",
+      onBehalfOf: null,
+    },
     action: input.action,
     target: {
       type: input.target.type,

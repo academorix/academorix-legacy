@@ -66,7 +66,11 @@ export async function docWorld(label: string): Promise<DocWorld> {
       uploadedAt: new Date().toISOString(),
       occurredAt: new Date().toISOString(),
     });
-    return { athleteId: r.athlete.id, documentId: d.id, guardian: W.guardianAuth(g, "Mona Nasser") };
+    return {
+      athleteId: r.athlete.id,
+      documentId: d.id,
+      guardian: W.guardianAuth(g, "Mona Nasser"),
+    };
   };
   const a = await make();
   const b = await make();
@@ -84,12 +88,23 @@ describe("review queue", () => {
     const q = await documents.documentQueue({}, desk);
     expect(q.rows.map((r) => r.id)).toContain(w.documentId);
     expect(q.counts.expiring).toBeGreaterThanOrEqual(1);
-    expect(await code(documents.documentQueue({}, { authData: w.guardian }))).toBe("permission_denied");
+    expect(await code(documents.documentQueue({}, { authData: w.guardian }))).toBe(
+      "permission_denied",
+    );
     expect(
-      await code(documents.rejectDocument({ idempotencyKey: idem(), documentId: w.documentId, reason: "x" }, desk)),
+      await code(
+        documents.rejectDocument(
+          { idempotencyKey: idem(), documentId: w.documentId, reason: "x" },
+          desk,
+        ),
+      ),
     ).toBe("invalid_argument");
     const r = await documents.rejectDocument(
-      { idempotencyKey: idem(), documentId: w.documentId, reason: "The photo is blurred or cut off" },
+      {
+        idempotencyKey: idem(),
+        documentId: w.documentId,
+        reason: "The photo is blurred or cut off",
+      },
       desk,
     );
     expect(r.state).toBe("rejected");
@@ -101,12 +116,21 @@ describe("review queue", () => {
 
   it("a new file from the guardian puts the record back in the queue; another family can't", async () => {
     const up = await files.requestUpload(
-      { idempotencyKey: idem(), purpose: "document", name: "passport.jpg", mime: "image/jpeg", sizeBytes: 5 },
+      {
+        idempotencyKey: idem(),
+        purpose: "document",
+        name: "passport.jpg",
+        mime: "image/jpeg",
+        sizeBytes: 5,
+      },
       { authData: w.guardian },
     );
     const key = `${fromPublicId("tenant", w.W.tenantId)}/${fromPublicId("file", up.file.id)}`;
     await careFiles.upload(key, Buffer.from("12345"), { contentType: "image/jpeg" });
-    await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: w.guardian });
+    await files.completeUpload(
+      { idempotencyKey: idem(), fileId: up.file.id },
+      { authData: w.guardian },
+    );
     await onFileUploaded({
       version: 1,
       dedupeKey: "x",
@@ -120,7 +144,10 @@ describe("review queue", () => {
     });
     expect(
       await code(
-        documents.attachDocumentFile({ idempotencyKey: idem(), documentId: w.documentId, fileId: up.file.id }, { authData: w.other }),
+        documents.attachDocumentFile(
+          { idempotencyKey: idem(), documentId: w.documentId, fileId: up.file.id },
+          { authData: w.other },
+        ),
       ),
     ).toBe("not_found");
     const d = await documents.attachDocumentFile(
@@ -132,9 +159,15 @@ describe("review queue", () => {
   });
 
   it("expiry reminders go once per threshold", async () => {
-    const first = await documents.runExpiryReminders({ idempotencyKey: idem() }, { authData: w.W.frontDesk });
+    const first = await documents.runExpiryReminders(
+      { idempotencyKey: idem() },
+      { authData: w.W.frontDesk },
+    );
     expect(first.documents).toBeGreaterThanOrEqual(1);
-    const again = await documents.runExpiryReminders({ idempotencyKey: idem() }, { authData: w.W.frontDesk });
+    const again = await documents.runExpiryReminders(
+      { idempotencyKey: idem() },
+      { authData: w.W.frontDesk },
+    );
     expect(again.documents).toBe(0);
     // (w's own record now carries people's real expiry — people's document-changed was delivered.)
     const all = await withTenant(await getOrm(), w.W.owner, (em) => em.find(DocRow, {}));
@@ -149,16 +182,37 @@ describe("templates + e-signature", () => {
   it("versions the text; a signature binds to the exact version and is immutable", async () => {
     const o = { authData: w.W.owner };
     const t = await documents.saveDocumentTemplate(
-      { idempotencyKey: idem(), kind: "waiver", title: "Participation waiver", body, validForMonths: 12, requiredForRegistration: true },
+      {
+        idempotencyKey: idem(),
+        kind: "waiver",
+        title: "Participation waiver",
+        body,
+        validForMonths: 12,
+        requiredForRegistration: true,
+      },
       o,
     );
     expect(t.version).toBe(1);
-    const sent = await documents.sendForSignature({ idempotencyKey: idem(), templateId: t.id, athleteIds: [w.athleteId] }, o);
+    const sent = await documents.sendForSignature(
+      { idempotencyKey: idem(), templateId: t.id, athleteIds: [w.athleteId] },
+      o,
+    );
     expect(sent.sent).toHaveLength(1);
-    const again = await documents.sendForSignature({ idempotencyKey: idem(), templateId: t.id, athleteIds: [w.athleteId] }, o);
+    const again = await documents.sendForSignature(
+      { idempotencyKey: idem(), templateId: t.id, athleteIds: [w.athleteId] },
+      o,
+    );
     expect(again.skipped[0]?.reason).toBe("Already waiting for a signature");
     const t2 = await documents.saveDocumentTemplate(
-      { idempotencyKey: idem(), templateId: t.id, kind: "waiver", title: "Participation waiver", body: `${body} Updated.`, validForMonths: 12, requiredForRegistration: true },
+      {
+        idempotencyKey: idem(),
+        templateId: t.id,
+        kind: "waiver",
+        title: "Participation waiver",
+        body: `${body} Updated.`,
+        validForMonths: 12,
+        requiredForRegistration: true,
+      },
       o,
     );
     expect(t2.version).toBe(2);
@@ -169,25 +223,60 @@ describe("templates + e-signature", () => {
     expect(doc.templateVersion).toBe(1);
     expect(doc.text).not.toContain("Updated.");
     expect(doc.documentHash).toMatch(/^[0-9a-f]{64}$/);
-    expect(await code(documents.signatureRequest({ id: reqId }, { authData: w.other }))).toBe("not_found");
+    expect(await code(documents.signatureRequest({ id: reqId }, { authData: w.other }))).toBe(
+      "not_found",
+    );
     const svg = "M10 10 L20 20 L30 15 L40 30 L50 20";
     expect(
-      await code(documents.signDocument({ idempotencyKey: idem(), requestId: reqId, typedName: "Someone Else", drawnSvgPath: svg, agreed: true }, g)),
+      await code(
+        documents.signDocument(
+          {
+            idempotencyKey: idem(),
+            requestId: reqId,
+            typedName: "Someone Else",
+            drawnSvgPath: svg,
+            agreed: true,
+          },
+          g,
+        ),
+      ),
     ).toBe("invalid_argument");
     const signed = await documents.signDocument(
-      { idempotencyKey: idem(), requestId: reqId, typedName: "Mona Nasser", drawnSvgPath: svg, agreed: true, deviceHint: "iOS 26" },
+      {
+        idempotencyKey: idem(),
+        requestId: reqId,
+        typedName: "Mona Nasser",
+        drawnSvgPath: svg,
+        agreed: true,
+        deviceHint: "iOS 26",
+      },
       g,
     );
     expect(signed.status).toBe("signed");
     expect(signed.signature?.documentHash).toBe(doc.documentHash);
     expect(signed.validUntil).toBeTruthy();
     expect(
-      await code(documents.signDocument({ idempotencyKey: idem(), requestId: reqId, typedName: "Mona Nasser", drawnSvgPath: svg, agreed: true }, g)),
+      await code(
+        documents.signDocument(
+          {
+            idempotencyKey: idem(),
+            requestId: reqId,
+            typedName: "Mona Nasser",
+            drawnSvgPath: svg,
+            agreed: true,
+          },
+          g,
+        ),
+      ),
     ).toBe("failed_precondition");
-    expect(await code(documents.cancelSignatureRequest({ idempotencyKey: idem(), requestId: reqId }, o))).toBe("failed_precondition");
+    expect(
+      await code(documents.cancelSignatureRequest({ idempotencyKey: idem(), requestId: reqId }, o)),
+    ).toBe("failed_precondition");
     // The database refuses to change a signature (append-only).
     await expect(
-      withTenant(await getOrm(), w.W.owner, (em) => em.execute("UPDATE signatures SET typed_name = 'x'")),
+      withTenant(await getOrm(), w.W.owner, (em) =>
+        em.execute("UPDATE signatures SET typed_name = 'x'"),
+      ),
     ).rejects.toThrow(/append-only/);
     const n = await withTenant(await getOrm(), w.W.owner, (em) => em.count(SignatureRow, {}));
     expect(n).toBe(1);
@@ -204,7 +293,12 @@ describe("documents isolation", () => {
     const q = await documents.documentQueue({}, { authData: B.W.frontDesk });
     expect(q.rows.map((r) => r.id)).not.toContain(w.documentId);
     expect(
-      await code(documents.rejectDocument({ idempotencyKey: idem(), documentId: w.documentId, reason: "Blurred photo" }, { authData: B.W.frontDesk })),
+      await code(
+        documents.rejectDocument(
+          { idempotencyKey: idem(), documentId: w.documentId, reason: "Blurred photo" },
+          { authData: B.W.frontDesk },
+        ),
+      ),
     ).toBe("not_found");
     const reqs = await documents.signatureRequests({}, { authData: B.W.owner });
     expect(reqs.requests).toHaveLength(0);
@@ -212,7 +306,13 @@ describe("documents isolation", () => {
 
   it("RLS fail-closed + ORM guard", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["doc_records", "templates", "template_versions", "signature_requests", "signatures"])
+    for (const t of [
+      "doc_records",
+      "templates",
+      "template_versions",
+      "signature_requests",
+      "signatures",
+    ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
     await expect((await getOrm()).em.fork().find(DocRow, {})).rejects.toThrow(/filter 'tenant'/);
   });

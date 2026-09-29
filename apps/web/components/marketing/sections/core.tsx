@@ -469,7 +469,13 @@ const VERDICT = {
   no: { Icon: CircleXmark, word: "no", cls: "text-muted" },
 } as const;
 
-function Verdict({ cell, words }: { cell: ComparisonCell; words: Record<"yes" | "partly" | "no", string> }) {
+function Verdict({
+  cell,
+  words,
+}: {
+  cell: ComparisonCell;
+  words: Record<"yes" | "partly" | "no", string>;
+}) {
   if (typeof cell === "object") return <span className="text-sm">{cell.text}</span>;
   const v = VERDICT[cell];
   return (
@@ -580,7 +586,9 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
             <h3 className="type-title italic">{p.name}</h3>
             <p className="text-sm text-muted">{p.limits}</p>
             <p className="type-data mt-2 text-lg">
-              {p.monthly ? fill(t.fromPerMonth, { price: formatMoney(p.monthly) }) : t.pricedWithYou}
+              {p.monthly
+                ? fill(t.fromPerMonth, { price: formatMoney(p.monthly) })
+                : t.pricedWithYou}
             </p>
           </li>
         ))}
@@ -600,7 +608,10 @@ const SCREENS = { coach: CoachScreen, family: FamilyScreen, athlete: AthleteScre
 function AppShowcase({ section, site }: SectionProps<AppShowcaseSection>) {
   const { common, store } = site.settings.labels;
   return (
-    <SectionShell headerAside={<StoreBadges labels={store} />} section={{ ...section, tone: section.tone ?? "night" }}>
+    <SectionShell
+      headerAside={<StoreBadges labels={store} />}
+      section={{ ...section, tone: section.tone ?? "night" }}
+    >
       <PhoneCarousel
         label={section.carouselLabel ?? common.appScreens}
         slides={(section.slides ?? []).map((p) => {
@@ -610,7 +621,10 @@ function AppShowcase({ section, site }: SectionProps<AppShowcaseSection>) {
             title: p.title,
             caption: p.caption,
             phone: (
-              <Phone className="light w-full max-w-[260px]" label={fill(common.appScreenPrefix, { screen: p.screenLabel })}>
+              <Phone
+                className="light w-full max-w-[260px]"
+                label={fill(common.appScreenPrefix, { screen: p.screenLabel })}
+              >
                 <Screen />
               </Phone>
             ),
@@ -626,12 +640,7 @@ const chipCls =
 
 function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
   return (
-    <div
-      className={cn(
-        "px-4 pb-12 sm:px-6 md:pb-16 lg:px-10",
-        TONE[section.tone ?? "night"],
-      )}
-    >
+    <div className={cn("px-4 pb-12 sm:px-6 md:pb-16 lg:px-10", TONE[section.tone ?? "night"])}>
       <nav aria-label={section.label} className="mx-auto max-w-7xl">
         <ul className="flex flex-wrap gap-2">
           {section.items.map((l) => (
@@ -650,7 +659,11 @@ function AnchorNav({ section }: SectionProps<AnchorNavSection>) {
 function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <section aria-labelledby={`${id}-heading`} className="px-4 py-14 sm:px-6 md:py-20 lg:px-10" id={id}>
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="px-4 py-14 sm:px-6 md:py-20 lg:px-10"
+      id={id}
+    >
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.35fr]">
         <div className="flex flex-col gap-6">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
@@ -673,7 +686,9 @@ function DemoBooking({ section, site }: SectionProps<DemoBookingSection>) {
         </div>
         <DemoForm
           copy={site.settings.forms}
-          plans={site.plans.length ? site.plans.map((p) => ({ id: p.id, label: p.name })) : undefined}
+          plans={
+            site.plans.length ? site.plans.map((p) => ({ id: p.id, label: p.name })) : undefined
+          }
           sports={Object.entries(site.sportNames).map(([id, label]) => ({ id, label }))}
         />
       </div>

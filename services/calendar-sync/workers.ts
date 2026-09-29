@@ -326,4 +326,3 @@ export const _renew = new CronJob("calendar-sync-renew-channels", {
   every: "1h",
   endpoint: renewCalendarChannels,
 });
-

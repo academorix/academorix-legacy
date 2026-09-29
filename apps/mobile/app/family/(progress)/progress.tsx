@@ -86,9 +86,13 @@ function ProfileLink({ detail }: { detail: AthleteDetail }) {
     >
       <View className="flex-1 gap-1">
         <Text className="font-body-semibold text-base text-foreground">Profile & documents</Text>
-        <Text className="font-body text-sm text-muted">Consents, guardians and career timeline</Text>
+        <Text className="font-body text-sm text-muted">
+          Consents, guardians and career timeline
+        </Text>
       </View>
-      {status && status.tone !== "success" ? <Pill label={status.label} tone={status.tone} /> : null}
+      {status && status.tone !== "success" ? (
+        <Pill label={status.label} tone={status.tone} />
+      ) : null}
       <Icon as={ChevronRight} size={18} color="muted" />
     </PressableFeedback>
   );

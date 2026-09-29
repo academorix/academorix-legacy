@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAuthorizeUrl, codeChallengeS256, createCodeVerifier, createState, startAuthorization, statesMatch } from "./pkce";
+import {
+  buildAuthorizeUrl,
+  codeChallengeS256,
+  createCodeVerifier,
+  createState,
+  startAuthorization,
+  statesMatch,
+} from "./pkce";
 
 describe("PKCE", () => {
   it("matches the RFC 7636 appendix B vector", async () => {
@@ -17,7 +24,11 @@ describe("PKCE", () => {
   });
 
   it("builds the authorize URL with S256 + state and compares state in constant time", async () => {
-    const start = await startAuthorization({ clientId: "client-fixture", redirectUri: "https://api.academorix.test/integrations/footbar/callback/", scope: "read_from_trackers" });
+    const start = await startAuthorization({
+      clientId: "client-fixture",
+      redirectUri: "https://api.academorix.test/integrations/footbar/callback/",
+      scope: "read_from_trackers",
+    });
     const u = new URL(start.url);
     expect(u.origin + u.pathname).toBe("https://api.footbar.com/oauth/authorize/");
     expect(u.searchParams.get("code_challenge_method")).toBe("S256");
@@ -27,6 +38,13 @@ describe("PKCE", () => {
     expect(statesMatch(start.state, start.state)).toBe(true);
     expect(statesMatch(start.state, `${start.state}x`)).toBe(false);
     expect(statesMatch(start.state, null)).toBe(false);
-    expect(buildAuthorizeUrl({ clientId: "c", redirectUri: "https://x.test/cb", codeChallenge: "cc", state: "s" })).not.toContain("scope=");
+    expect(
+      buildAuthorizeUrl({
+        clientId: "c",
+        redirectUri: "https://x.test/cb",
+        codeChallenge: "cc",
+        state: "s",
+      }),
+    ).not.toContain("scope=");
   });
 });

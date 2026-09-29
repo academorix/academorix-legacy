@@ -63,8 +63,8 @@ export default function WalletScreen() {
                     : "All of it can be used at checkout"}
                 </Text>
                 <Text className="pt-2 font-body text-xs text-muted">
-                  Credit comes off your next payment automatically if you choose — the soonest-expiring
-                  credit is used first.
+                  Credit comes off your next payment automatically if you choose — the
+                  soonest-expiring credit is used first.
                 </Text>
               </Card>
 
@@ -151,7 +151,9 @@ export default function WalletScreen() {
                   <Card className="p-0">
                     {w.history.map((h, i) => {
                       const inbound = h.amount.amountMinor > 0;
-                      const abs = formatMoney(money(Math.abs(h.amount.amountMinor), h.amount.currency));
+                      const abs = formatMoney(
+                        money(Math.abs(h.amount.amountMinor), h.amount.currency),
+                      );
                       const signed = `${inbound ? "+" : "−"}${abs}`;
                       return (
                         <Fragment key={h.id}>
@@ -162,12 +164,16 @@ export default function WalletScreen() {
                             className="flex-row items-start gap-3 px-4 py-3"
                           >
                             <View className="flex-1 gap-0.5">
-                              <Text numberOfLines={2} className="font-body-semibold text-sm text-foreground">
+                              <Text
+                                numberOfLines={2}
+                                className="font-body-semibold text-sm text-foreground"
+                              >
                                 {h.description}
                               </Text>
                               <Text className="font-body text-xs text-muted">
                                 {LEDGER_KIND[h.kind]}
-                                {h.source ? ` · ${CREDIT_SOURCE[h.source]}` : ""} · {shortDate(h.at)}
+                                {h.source ? ` · ${CREDIT_SOURCE[h.source]}` : ""} ·{" "}
+                                {shortDate(h.at)}
                               </Text>
                               {h.expiresOn && inbound ? (
                                 <Text className="font-body text-xs text-muted">

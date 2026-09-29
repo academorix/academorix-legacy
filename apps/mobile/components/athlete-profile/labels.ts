@@ -19,7 +19,9 @@ export const DOCUMENT_STATUS: Record<DocumentStatus, { label: string; tone: Tone
 
 export function documentStatusLabel(status: DocumentStatus, daysToExpiry: number | null): string {
   if (status === "expiring" && daysToExpiry !== null)
-    return daysToExpiry === 0 ? "Expires today" : `Expires in ${daysToExpiry} day${daysToExpiry === 1 ? "" : "s"}`;
+    return daysToExpiry === 0
+      ? "Expires today"
+      : `Expires in ${daysToExpiry} day${daysToExpiry === 1 ? "" : "s"}`;
   return DOCUMENT_STATUS[status].label;
 }
 
@@ -36,9 +38,21 @@ export const CHECK: Record<CheckState, { label: string; tone: Tone }> = {
 };
 
 export const CONSENTS: readonly { kind: ConsentKind; title: string; description: string }[] = [
-  { kind: "photo", title: "Photos & video", description: "Team photos and match footage the academy shares" },
-  { kind: "medical", title: "Emergency medical care", description: "Staff may arrange first aid and emergency treatment" },
-  { kind: "transport", title: "Academy transport", description: "Travel to away fixtures and events with staff" },
+  {
+    kind: "photo",
+    title: "Photos & video",
+    description: "Team photos and match footage the academy shares",
+  },
+  {
+    kind: "medical",
+    title: "Emergency medical care",
+    description: "Staff may arrange first aid and emergency treatment",
+  },
+  {
+    kind: "transport",
+    title: "Academy transport",
+    description: "Travel to away fixtures and events with staff",
+  },
 ];
 
 export const CHANNELS: readonly { key: CommunicationChannel; label: string }[] = [

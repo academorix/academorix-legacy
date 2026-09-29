@@ -1437,7 +1437,12 @@ export function safetyModule(deps: SafetyModuleDeps) {
           Object.assign(cur, draft, { photoRef: input.photoRef });
           audit({
             action: "pickup_person.saved",
-            target: { type: "pickup_person", id: cur.id, label: cur.name, athleteId: cur.athleteId },
+            target: {
+              type: "pickup_person",
+              id: cur.id,
+              label: cur.name,
+              athleteId: cur.athleteId,
+            },
             before: personBefore,
             after: cur,
             idempotencyKey: input.idempotencyKey,
@@ -1617,7 +1622,12 @@ export function safetyModule(deps: SafetyModuleDeps) {
         });
         audit({
           action: "medical_card.updated",
-          target: { type: "medical_card", id: input.athleteId, label: childLabel(input.athleteId), athleteId: input.athleteId },
+          target: {
+            type: "medical_card",
+            id: input.athleteId,
+            label: childLabel(input.athleteId),
+            athleteId: input.athleteId,
+          },
           before: cardBefore,
           after: medical.get(input.athleteId) ?? null,
           ignore: ["updatedBy", "athleteId"],
@@ -1996,8 +2006,18 @@ export function safetyModule(deps: SafetyModuleDeps) {
         // No child name on the event label: the audit log is wider than the DSL rota.
         audit({
           action: "safeguarding_case.raised",
-          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: c.athleteId },
-          after: { category: c.category, severity: c.severity, summary: c.summary, status: c.status },
+          target: {
+            type: "safeguarding_case",
+            id: c.id,
+            label: c.reference,
+            athleteId: c.athleteId,
+          },
+          after: {
+            category: c.category,
+            severity: c.severity,
+            summary: c.summary,
+            status: c.status,
+          },
           idempotencyKey: input.idempotencyKey,
         });
         send(
@@ -2052,7 +2072,11 @@ export function safetyModule(deps: SafetyModuleDeps) {
       const u = currentUser();
       return idempotent("updateSafeguardingCase", input.idempotencyKey, () => {
         const c = caseOr404(u, input.caseId);
-        const caseBefore = { status: c.status, assignedTo: c.assignedTo, readers: c.restrictedTo.length };
+        const caseBefore = {
+          status: c.status,
+          assignedTo: c.assignedTo,
+          readers: c.restrictedTo.length,
+        };
         const note = input.note.trim();
         if (input.status && input.status !== c.status) {
           const why = checkSafeguardingTransition(c.status, input.status, note);
@@ -2085,7 +2109,12 @@ export function safetyModule(deps: SafetyModuleDeps) {
           ];
         audit({
           action: "safeguarding_case.updated",
-          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: c.athleteId },
+          target: {
+            type: "safeguarding_case",
+            id: c.id,
+            label: c.reference,
+            athleteId: c.athleteId,
+          },
           before: caseBefore,
           after: { status: c.status, assignedTo: c.assignedTo, readers: c.restrictedTo.length },
           reason: note || null,
@@ -2205,7 +2234,11 @@ export function safetyModule(deps: SafetyModuleDeps) {
         if (why) throw new ApiError("invalid_argument", why);
         audit({
           action: "policy.updated",
-          target: { type: "policy", id: `autonomy:${input.policy.region}`, label: "Independent pickup" },
+          target: {
+            type: "policy",
+            id: `autonomy:${input.policy.region}`,
+            label: "Independent pickup",
+          },
           before: autonomy.find((p) => p.region === input.policy.region) ?? null,
           after: input.policy,
           idempotencyKey: input.idempotencyKey,
@@ -2393,7 +2426,12 @@ export function safetyModule(deps: SafetyModuleDeps) {
     /** Medical staff write the card part of the profile (validated + audited by the caller). */
     setMedicalCard: (next: MedicalCard) => void medical.set(next.athleteId, next),
     /** A family-visible access-log line for a read the caller already audited. */
-    appendAccessLog: (u: User, athleteId: Id<"athlete">, reason: string, eventId: Id<"event"> | null) =>
+    appendAccessLog: (
+      u: User,
+      athleteId: Id<"athlete">,
+      reason: string,
+      eventId: Id<"event"> | null,
+    ) =>
       void access.push({
         id: nextId("acc"),
         athleteId,

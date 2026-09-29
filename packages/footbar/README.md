@@ -91,12 +91,12 @@ sequenceDiagram
 
 ## Secrets
 
-| Name                  | Kind                                                               | Set by                |
-| --------------------- | ------------------------------------------------------------------ | --------------------- |
-| `FootbarClientId`     | config (not secret, but kept with the app config)                  | a human               |
-| `FootbarClientSecret` | application secret: `secret("FootbarClientSecret")` in the backend | a human, in the vault |
-| `FootbarWebhookPathToken` | application secret: the unguessable webhook path segment       | a human               |
-| `FootbarTokenEncryptionKey` | application secret: keyring for tokens at rest (backend)     | a human, in the vault |
+| Name                        | Kind                                                               | Set by                |
+| --------------------------- | ------------------------------------------------------------------ | --------------------- |
+| `FootbarClientId`           | config (not secret, but kept with the app config)                  | a human               |
+| `FootbarClientSecret`       | application secret: `secret("FootbarClientSecret")` in the backend | a human, in the vault |
+| `FootbarWebhookPathToken`   | application secret: the unguessable webhook path segment           | a human               |
+| `FootbarTokenEncryptionKey` | application secret: keyring for tokens at rest (backend)           | a human, in the vault |
 
 Footbar shows the client secret **once**. Store it straight into the vault, never in chat, a file, a test
 or a log. This package only ever receives it as the `clientSecret` argument to `exchangeCode` or

@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { invoicingEntityFor, maskTaxNumber, missingTaxDetails, type BusinessEntity } from "./entities";
+import {
+  invoicingEntityFor,
+  maskTaxNumber,
+  missingTaxDetails,
+  type BusinessEntity,
+} from "./entities";
 
 const entity = (over: Partial<BusinessEntity>): BusinessEntity => ({
   id: "ent_a",
@@ -35,8 +40,14 @@ describe("business entities", () => {
   it("inherits the invoicing entity from the nearest ancestor", () => {
     const org = entity({ id: "ent_org", assignedScopeIds: ["scp_org"] });
     const branch = entity({ id: "ent_branch", assignedScopeIds: ["scp_b1"] });
-    expect(invoicingEntityFor("scp_b1", ["scp_org"], [org, branch])).toEqual({ entity: branch, inheritedFrom: null });
-    expect(invoicingEntityFor("scp_b2", ["scp_org"], [org, branch])).toEqual({ entity: org, inheritedFrom: "scp_org" });
+    expect(invoicingEntityFor("scp_b1", ["scp_org"], [org, branch])).toEqual({
+      entity: branch,
+      inheritedFrom: null,
+    });
+    expect(invoicingEntityFor("scp_b2", ["scp_org"], [org, branch])).toEqual({
+      entity: org,
+      inheritedFrom: "scp_org",
+    });
     expect(invoicingEntityFor("scp_b2", ["scp_org"], [{ ...org, status: "archived" }])).toBeNull();
   });
 });

@@ -47,7 +47,10 @@ export function createCodeVerifier(length = 64, random: RandomFill = defaultRand
 }
 
 /** BASE64URL(SHA256(verifier)) without padding. */
-export async function codeChallengeS256(verifier: string, sha256: Sha256 = defaultSha256): Promise<string> {
+export async function codeChallengeS256(
+  verifier: string,
+  sha256: Sha256 = defaultSha256,
+): Promise<string> {
   const digest = await sha256(new TextEncoder().encode(verifier));
   return base64Url(digest instanceof Uint8Array ? digest : new Uint8Array(digest));
 }

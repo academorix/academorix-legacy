@@ -5,7 +5,12 @@ import { REFRESHED_TOKEN_RESPONSE, TOKEN_RESPONSE, INVALID_GRANT } from "./fixtu
 import { fakeFetch, json } from "./fixtures/fake-fetch";
 import { exchangeCode, refreshTokens } from "./oauth";
 import { tokenResponseSchema } from "./schemas";
-import { createTokenManager, toStoredTokens, type StoredTokens, type TokenStore } from "./token-manager";
+import {
+  createTokenManager,
+  toStoredTokens,
+  type StoredTokens,
+  type TokenStore,
+} from "./token-manager";
 
 function memoryStore(initial: StoredTokens | null) {
   const data = new Map<string, StoredTokens>();
@@ -28,7 +33,14 @@ const expired = toStoredTokens(tokenResponseSchema.parse(TOKEN_RESPONSE), NOW - 
 describe("oauth", () => {
   it("exchanges a code with the caller's secret and verifier (form-encoded)", async () => {
     const { fetch, calls } = fakeFetch(() => json(TOKEN_RESPONSE));
-    const t = await exchangeCode({ fetch, clientId: "client-fixture", clientSecret: "secret-from-caller", code: "c0de", codeVerifier: "v".repeat(64), redirectUri: "https://x.test/cb/" });
+    const t = await exchangeCode({
+      fetch,
+      clientId: "client-fixture",
+      clientSecret: "secret-from-caller",
+      code: "c0de",
+      codeVerifier: "v".repeat(64),
+      redirectUri: "https://x.test/cb/",
+    });
     expect(t.user.id).toBe(4812);
     const body = new URLSearchParams(String(calls[0]!.init!.body));
     expect(calls[0]!.url.pathname).toBe("/oauth/token/");
@@ -39,7 +51,9 @@ describe("oauth", () => {
 
   it("maps an OAuth error body to FootbarOAuthError", async () => {
     const { fetch } = fakeFetch(() => json(INVALID_GRANT, 400));
-    await expect(refreshTokens({ fetch, clientId: "c", refreshToken: "r" })).rejects.toMatchObject({ error: "invalid_grant" });
+    await expect(refreshTokens({ fetch, clientId: "c", refreshToken: "r" })).rejects.toMatchObject({
+      error: "invalid_grant",
+    });
   });
 });
 
@@ -83,7 +97,13 @@ describe("token manager", () => {
 
   it("invalid_grant → needs_reconnect, tokens discarded", async () => {
     const { store, flagged, data } = memoryStore(expired);
-    const tm = createTokenManager({ store, now: () => NOW, refresh: async () => { throw new FootbarOAuthError("invalid_grant", "Invalid refresh token"); } });
+    const tm = createTokenManager({
+      store,
+      now: () => NOW,
+      refresh: async () => {
+        throw new FootbarOAuthError("invalid_grant", "Invalid refresh token");
+      },
+    });
     await expect(tm.getAccessToken("xcn_1")).rejects.toBeInstanceOf(FootbarReconnectRequired);
     expect(flagged).toEqual(["xcn_1"]);
     expect(data.has("xcn_1")).toBe(false);

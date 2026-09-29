@@ -30,6 +30,11 @@ describe("development ← people.athlete-updated", () => {
     const row = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.findOne(DevAthleteRow, { id: athleteId as never }),
     );
-    expect(row).toMatchObject({ gender: "female", photoConsent: true, selfUserId, firstName: "Layla" });
+    expect(row).toMatchObject({
+      gender: "female",
+      photoConsent: true,
+      selfUserId,
+      firstName: "Layla",
+    });
   });
 });

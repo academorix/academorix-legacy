@@ -38,9 +38,7 @@ export default function CaseDetail() {
   return (
     <>
       <Stack.Screen options={{ title: q.data ? q.data.number : "Request" }} />
-      <QueryState query={q}>
-        {(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}
-      </QueryState>
+      <QueryState query={q}>{(c) => <CaseBody c={c} onRefresh={() => q.refetch()} />}</QueryState>
     </>
   );
 }
@@ -67,7 +65,13 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
   };
 
   const thread = [
-    { key: "opening", mine: c.payer.userId === me.user.id, byName: c.payer.name, at: c.openedAt, body: c.description },
+    {
+      key: "opening",
+      mine: c.payer.userId === me.user.id,
+      byName: c.payer.name,
+      at: c.openedAt,
+      body: c.description,
+    },
     ...c.notes.map((n, i) => ({
       key: `${n.at}-${i}`,
       mine: n.byUserId === me.user.id,
@@ -143,7 +147,9 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
                 accessible
                 accessibilityLabel={`${m.mine ? "You" : m.byName}, ${when(m.at)}: ${m.body}`}
                 className={`max-w-[85%] gap-1 rounded-md border p-3 ${
-                  m.mine ? "self-end border-border bg-surface-secondary" : "self-start border-border bg-surface"
+                  m.mine
+                    ? "self-end border-border bg-surface-secondary"
+                    : "self-start border-border bg-surface"
                 }`}
               >
                 <Text className="font-body-semibold text-xs text-muted">
@@ -171,7 +177,9 @@ function CaseBody({ c, onRefresh }: { c: CaseView; onRefresh: () => Promise<unkn
               accessibilityLabel="Send reply"
             >
               {reply.isPending ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">{reply.isPending ? "Sending…" : "Send"}</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {reply.isPending ? "Sending…" : "Send"}
+              </Button.Label>
             </Button>
           </View>
         ) : (

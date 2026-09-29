@@ -8,7 +8,10 @@ import { Title } from "@/components/ui/typography";
 /** The scope sheet behind the header chip: which of your teams / branches to show. */
 export default function SwitchScope() {
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+    >
       <Title>Show</Title>
       <ScopeList
         onPicked={() => {

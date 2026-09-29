@@ -1,4 +1,16 @@
-import { Body, Container, Font, Head, Hr, Html, Img, Link, Preview, Section, Text } from "@react-email/components";
+import {
+  Body,
+  Container,
+  Font,
+  Head,
+  Hr,
+  Html,
+  Img,
+  Link,
+  Preview,
+  Section,
+  Text,
+} from "@react-email/components";
 import type { ReactNode } from "react";
 
 import { color, font, radius } from "../tokens";
@@ -30,7 +42,15 @@ const tones = {
 } as const;
 
 /** The shared shell: paper ground, white card, academy header, footer with preferences. */
-export function Layout({ academy, preview, locale = "en", preferencesUrl, mandatoryReason, eyebrow, children }: LayoutProps) {
+export function Layout({
+  academy,
+  preview,
+  locale = "en",
+  preferencesUrl,
+  mandatoryReason,
+  eyebrow,
+  children,
+}: LayoutProps) {
   const rtl = locale === "ar";
   const bodyFont = rtl ? font.arabic : font.body;
   return (
@@ -39,18 +59,38 @@ export function Layout({ academy, preview, locale = "en", preferencesUrl, mandat
         <Font
           fontFamily="Barlow"
           fallbackFontFamily="Helvetica"
-          webFont={{ url: "https://fonts.gstatic.com/s/barlow/v12/7cHpv4kjgoGqM7EPC8E46HsxnA.woff2", format: "woff2" }}
+          webFont={{
+            url: "https://fonts.gstatic.com/s/barlow/v12/7cHpv4kjgoGqM7EPC8E46HsxnA.woff2",
+            format: "woff2",
+          }}
         />
         <meta name="color-scheme" content="light only" />
       </Head>
       <Preview>{preview}</Preview>
-      <Body style={{ backgroundColor: color.paper, margin: 0, padding: "24px 0", fontFamily: bodyFont, color: color.ink }}>
+      <Body
+        style={{
+          backgroundColor: color.paper,
+          margin: 0,
+          padding: "24px 0",
+          fontFamily: bodyFont,
+          color: color.ink,
+        }}
+      >
         <Container style={{ maxWidth: 560, margin: "0 auto", padding: "0 16px" }}>
           <Section style={{ padding: "8px 0 16px" }}>
             {academy.logoUrl ? (
               <Img src={academy.logoUrl} alt={academy.name} height={36} />
             ) : (
-              <Text style={{ margin: 0, fontFamily: font.display, fontWeight: 800, fontSize: 20, letterSpacing: "0.01em", textTransform: "uppercase" }}>
+              <Text
+                style={{
+                  margin: 0,
+                  fontFamily: font.display,
+                  fontWeight: 800,
+                  fontSize: 20,
+                  letterSpacing: "0.01em",
+                  textTransform: "uppercase",
+                }}
+              >
                 {academy.name}
               </Text>
             )}
@@ -85,11 +125,15 @@ export function Layout({ academy, preview, locale = "en", preferencesUrl, mandat
             {children}
           </Section>
           <Section style={{ padding: "16px 4px", textAlign: rtl ? "right" : "left" }}>
-            <Text style={{ margin: "0 0 6px", fontSize: 12, lineHeight: "18px", color: color.muted }}>
-              {mandatoryReason ??
-                "You're getting this because of your notification settings."}{" "}
+            <Text
+              style={{ margin: "0 0 6px", fontSize: 12, lineHeight: "18px", color: color.muted }}
+            >
+              {mandatoryReason ?? "You're getting this because of your notification settings."}{" "}
               {mandatoryReason ? null : (
-                <Link href={preferencesUrl} style={{ color: color.volt700, textDecoration: "underline" }}>
+                <Link
+                  href={preferencesUrl}
+                  style={{ color: color.volt700, textDecoration: "underline" }}
+                >
                   Manage notifications
                 </Link>
               )}

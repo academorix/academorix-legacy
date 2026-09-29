@@ -5,7 +5,6 @@ import type { ArrowType, BoardToken, Ground } from "@academorix/domain";
  * types and data, not components. A pitch keeps its colours in light and dark themes.
  */
 
-
 export const GROUND_PAINT: Readonly<
   Record<Ground, { fill: string; stripe: string; line: string }>
 > = {

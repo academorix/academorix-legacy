@@ -46,18 +46,32 @@ export function MarketingFooter({
               {contact.email}
             </a>
             {contact.phone ? (
-              <a className="self-start hover:text-foreground" dir="ltr" href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}>
+              <a
+                className="self-start hover:text-foreground"
+                dir="ltr"
+                href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`}
+              >
                 {contact.phone}
               </a>
             ) : null}
-            {contact.address ? <span className="whitespace-pre-line">{contact.address}</span> : null}
+            {contact.address ? (
+              <span className="whitespace-pre-line">{contact.address}</span>
+            ) : null}
           </address>
           {social?.length ? (
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
               {social.map((s) => (
                 <li key={s.url}>
-                  <a aria-label={s.label} className="text-muted hover:text-foreground" href={s.url} rel="noopener noreferrer" target="_blank">
-                    {s.platform === "x" ? "X" : s.platform.charAt(0).toUpperCase() + s.platform.slice(1)}
+                  <a
+                    aria-label={s.label}
+                    className="text-muted hover:text-foreground"
+                    href={s.url}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                  >
+                    {s.platform === "x"
+                      ? "X"
+                      : s.platform.charAt(0).toUpperCase() + s.platform.slice(1)}
                   </a>
                 </li>
               ))}
@@ -66,7 +80,12 @@ export function MarketingFooter({
         </div>
         <nav aria-label={chrome.footerNavLabel} className="grid md:grid-cols-5 md:gap-8">
           {nav.footer.map((col) => (
-            <FooterColumn key={col.heading} heading={col.heading} items={col.items} newBadge={chrome.newBadge} />
+            <FooterColumn
+              key={col.heading}
+              heading={col.heading}
+              items={col.items}
+              newBadge={chrome.newBadge}
+            />
           ))}
         </nav>
       </div>

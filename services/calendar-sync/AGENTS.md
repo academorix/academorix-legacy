@@ -11,10 +11,10 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| OAuth tokens | `calendar_connections.token_blob` | secret | AES-256-GCM, AAD = connection id; purged on disconnect / `invalid_grant` |
-| Busy intervals | `busy_items` | internal | times only; provider event id stored as SHA-256 |
-| Sync token / channel ids | `calendar_connections`, `calendar_channels` | internal | channel token stored as SHA-256 |
-| Our sessions in a user's calendar | `pushed_events` | internal | our event id ↔ provider event id |
-| User ↔ staff | `staff_links` | internal | read model |
+| Data                              | Table                                       | Class    | Notes                                                                    |
+| --------------------------------- | ------------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| OAuth tokens                      | `calendar_connections.token_blob`           | secret   | AES-256-GCM, AAD = connection id; purged on disconnect / `invalid_grant` |
+| Busy intervals                    | `busy_items`                                | internal | times only; provider event id stored as SHA-256                          |
+| Sync token / channel ids          | `calendar_connections`, `calendar_channels` | internal | channel token stored as SHA-256                                          |
+| Our sessions in a user's calendar | `pushed_events`                             | internal | our event id ↔ provider event id                                         |
+| User ↔ staff                      | `staff_links`                               | internal | read model                                                               |

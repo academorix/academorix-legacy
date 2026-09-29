@@ -113,7 +113,9 @@ export default function InvoiceDetail() {
                     <Button
                       size="lg"
                       variant={overdue ? "danger" : "primary"}
-                      onPress={() => router.push({ pathname: "/pay/[invoiceId]", params: { invoiceId: inv.id } })}
+                      onPress={() =>
+                        router.push({ pathname: "/pay/[invoiceId]", params: { invoiceId: inv.id } })
+                      }
                       accessibilityLabel={`Pay ${formatMoney(inv.amountDue)}`}
                     >
                       <Button.Label className="font-body-semibold">
@@ -158,13 +160,16 @@ function Row({
     tone === "danger" ? "text-danger" : tone === "success" ? "text-success" : "text-foreground";
   return (
     <View className="flex-row justify-between">
-      <Text className={`text-sm ${strong ? "font-body-semibold text-foreground" : "font-body text-muted"}`}>
+      <Text
+        className={`text-sm ${strong ? "font-body-semibold text-foreground" : "font-body text-muted"}`}
+      >
         {label}
       </Text>
-      <Text className={`text-sm ${strong ? "font-heading-semibold text-base" : "font-body-medium"} ${color}`}>
+      <Text
+        className={`text-sm ${strong ? "font-heading-semibold text-base" : "font-body-medium"} ${color}`}
+      >
         {value}
       </Text>
     </View>
   );
 }
-

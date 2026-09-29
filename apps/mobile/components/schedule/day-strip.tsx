@@ -59,13 +59,20 @@ export function DayStrip({
               isSelected ? "bg-foreground" : "border border-border bg-surface"
             }`}
           >
-            <Text className={`font-body-semibold text-xs uppercase ${isSelected ? "text-background" : "text-muted"}`}>
+            <Text
+              className={`font-body-semibold text-xs uppercase ${isSelected ? "text-background" : "text-muted"}`}
+            >
               {weekday}
             </Text>
-            <DataNum className={`text-lg ${isSelected ? "text-background" : "text-foreground"}`}>{d.getDate()}</DataNum>
+            <DataNum className={`text-lg ${isSelected ? "text-background" : "text-foreground"}`}>
+              {d.getDate()}
+            </DataNum>
             <View className="h-1.5 flex-row gap-0.5">
               {Array.from({ length: Math.min(count, 3) }, (_, i) => (
-                <View key={i} className={`size-1.5 rounded-full ${isSelected ? "bg-background" : "bg-muted"}`} />
+                <View
+                  key={i}
+                  className={`size-1.5 rounded-full ${isSelected ? "bg-background" : "bg-muted"}`}
+                />
               ))}
             </View>
           </Pressable>

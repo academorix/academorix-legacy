@@ -9,7 +9,13 @@ import { Icon } from "@/components/ui/icon";
  * their synced calendar says busy… Blocking conflicts are red, warnings amber, and the
  * icon + words carry the meaning (colour is never the only signal). The console fixes them.
  */
-export function ConflictBanner({ conflicts, compact = false }: { conflicts: readonly Conflict[] | undefined; compact?: boolean }) {
+export function ConflictBanner({
+  conflicts,
+  compact = false,
+}: {
+  conflicts: readonly Conflict[] | undefined;
+  compact?: boolean;
+}) {
   if (!conflicts?.length) return null;
   const block = conflicts.some((c) => c.severity === "block");
   const first = conflicts[0]!;
@@ -26,7 +32,9 @@ export function ConflictBanner({ conflicts, compact = false }: { conflicts: read
         color={block ? "danger-soft-foreground" : "warning-soft-foreground"}
       />
       <View className="flex-1 gap-0.5">
-        <Text className={`font-body-semibold text-xs ${block ? "text-danger-soft-foreground" : "text-warning-soft-foreground"}`}>
+        <Text
+          className={`font-body-semibold text-xs ${block ? "text-danger-soft-foreground" : "text-warning-soft-foreground"}`}
+        >
           {block ? "Conflict" : "Heads up"}
           {more ? ` · +${more} more` : ""}
         </Text>

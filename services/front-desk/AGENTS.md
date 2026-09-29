@@ -11,11 +11,11 @@
 
 ## PII
 
-| Data                                   | Table                          | Class | Notes                                                           |
-| -------------------------------------- | ------------------------------ | ----- | --------------------------------------------------------------- |
-| Visitor display name, company          | `visitors`                     | pii   | redacted 30 days after sign-out (cron); never in audit payloads |
-| Host / escort / desk user names        | `visitors`                     | pii   | staff names                                                     |
-| Day-pass holder name                   | `day_passes`                   | pii   | display name only (digits refused)                              |
-| Athlete / requester names in the inbox | `approvals.title`, `.athlete`  | pii   | copied from owners' events; shown to `approvals.view` holders   |
-| Walk-in candidates (names, email, phone digits) | — (people, per request) | pii | read from people per lookup, never stored                       |
-| Open invoice amounts per payer         | `desk_invoices`                | internal | from `invoice-changed`; shown only as a balance              |
+| Data                                            | Table                         | Class    | Notes                                                           |
+| ----------------------------------------------- | ----------------------------- | -------- | --------------------------------------------------------------- |
+| Visitor display name, company                   | `visitors`                    | pii      | redacted 30 days after sign-out (cron); never in audit payloads |
+| Host / escort / desk user names                 | `visitors`                    | pii      | staff names                                                     |
+| Day-pass holder name                            | `day_passes`                  | pii      | display name only (digits refused)                              |
+| Athlete / requester names in the inbox          | `approvals.title`, `.athlete` | pii      | copied from owners' events; shown to `approvals.view` holders   |
+| Walk-in candidates (names, email, phone digits) | — (people, per request)       | pii      | read from people per lookup, never stored                       |
+| Open invoice amounts per payer                  | `desk_invoices`               | internal | from `invoice-changed`; shown only as a balance                 |

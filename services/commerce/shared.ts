@@ -11,7 +11,11 @@ export type Caller = AuthData & { tenantID: string };
 export const me = (): Caller => tenantCaller();
 
 /** Staff gate: the permission anywhere in the caller's grants (the row's scope is checked too). */
-export function staff(a: Caller, perm: AcademorixPermission, scopePath: string | null = null): void {
+export function staff(
+  a: Caller,
+  perm: AcademorixPermission,
+  scopePath: string | null = null,
+): void {
   requirePermission(a, perm, scopePath);
 }
 

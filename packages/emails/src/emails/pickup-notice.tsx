@@ -27,7 +27,14 @@ export default function PickupNoticeEmail(p: PickupNoticeEmailProps) {
       eyebrow={{ label: "Safeguarding", tone: "warning" }}
     >
       <Title>{p.athleteName} was collected</Title>
-      <Facts rows={[["Collected by", p.collectedBy], ["Time", p.at], ["Where", p.location], ["Recorded by", p.recordedBy]]} />
+      <Facts
+        rows={[
+          ["Collected by", p.collectedBy],
+          ["Time", p.at],
+          ["Where", p.location],
+          ["Recorded by", p.recordedBy],
+        ]}
+      />
       <Paragraph muted>If you didn't expect this, call the academy straight away.</Paragraph>
       <Cta href={p.url}>View in the app</Cta>
     </Layout>

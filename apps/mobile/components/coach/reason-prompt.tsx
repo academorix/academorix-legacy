@@ -1,6 +1,14 @@
 import { Button } from "heroui-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, TextInput, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 
 /**
  * Android fallback for `Alert.prompt` (iOS-only): a small centred dialog with a
@@ -28,14 +36,13 @@ export function ReasonPrompt({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1 items-center justify-center bg-black/50 px-6"
       >
-        <Pressable
-          accessibilityLabel="Dismiss"
-          className="absolute inset-0"
-          onPress={onCancel}
-        />
+        <Pressable accessibilityLabel="Dismiss" className="absolute inset-0" onPress={onCancel} />
         <View className="w-full gap-4 rounded-md bg-overlay p-5">
           <View className="gap-1">
-            <Text accessibilityRole="header" className="font-heading-semibold text-lg text-overlay-foreground">
+            <Text
+              accessibilityRole="header"
+              className="font-heading-semibold text-lg text-overlay-foreground"
+            >
               {title}
             </Text>
             <Text className="font-body text-sm text-muted">{message}</Text>

@@ -12,7 +12,11 @@ export async function publishLeadChanged(tenantId: string, leadId: string): Prom
   const facts = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
     const l = await em.findOne(LeadRow, { id: leadId as never }, { filters: { scope: false } });
     if (!l) return null;
-    const trials = await em.count(TrialBookingRow, { leadId: leadId as never }, { filters: { scope: false } });
+    const trials = await em.count(
+      TrialBookingRow,
+      { leadId: leadId as never },
+      { filters: { scope: false } },
+    );
     return { l, trials };
   });
   if (!facts) return;

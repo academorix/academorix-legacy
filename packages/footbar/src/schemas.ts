@@ -27,7 +27,21 @@ export const matchTypeSchema = z.enum(["11", "ss", "tr", "ru"]);
 export type FootbarMatchType = z.infer<typeof matchTypeSchema>;
 
 export const positionSchema = z.enum([
-  "gk", "rb", "cb", "lb", "rwb", "lwb", "cdm", "cm", "cam", "rm", "lm", "rw", "lw", "cf", "st",
+  "gk",
+  "rb",
+  "cb",
+  "lb",
+  "rwb",
+  "lwb",
+  "cdm",
+  "cm",
+  "cam",
+  "rm",
+  "lm",
+  "rw",
+  "lw",
+  "cf",
+  "st",
 ]);
 
 const location = z
@@ -37,7 +51,10 @@ const location = z
   .optional();
 
 const tracker = z
-  .object({ tracker_mac: z.union([z.number(), z.string()]).nullable().optional(), tracker_name: z.string().nullable().optional() })
+  .object({
+    tracker_mac: z.union([z.number(), z.string()]).nullable().optional(),
+    tracker_name: z.string().nullable().optional(),
+  })
   .passthrough()
   .nullable()
   .optional();
@@ -161,7 +178,11 @@ export const webhookBodySchema = z
 // --- helpers ------------------------------------------------------------------------
 
 /** Parse or throw a {@link FootbarParseError} naming what was being read. */
-export function parseWith<S extends z.ZodType>(schema: S, value: unknown, what: string): z.output<S> {
+export function parseWith<S extends z.ZodType>(
+  schema: S,
+  value: unknown,
+  what: string,
+): z.output<S> {
   const r = schema.safeParse(value);
   if (!r.success)
     throw new FootbarParseError(

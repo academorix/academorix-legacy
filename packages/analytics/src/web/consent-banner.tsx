@@ -120,7 +120,9 @@ export function ConsentBanner({
 
       <div className="flex flex-wrap gap-2">
         {choosing ? (
-          <Button onPress={() => consent.save(analytics, offerReplay && replay)}>{copy.save}</Button>
+          <Button onPress={() => consent.save(analytics, offerReplay && replay)}>
+            {copy.save}
+          </Button>
         ) : (
           <Button onPress={consent.acceptAll}>{copy.acceptAll}</Button>
         )}

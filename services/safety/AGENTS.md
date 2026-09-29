@@ -11,16 +11,16 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| Athlete names, date of birth, photo | `athletes` | pii | read model from people |
-| Guardian / staff / athlete names | `directory`, `staff`, `dsl_rota` | pii | display names only |
-| Pickup people: name, phone, photo reference | `pickup_authorisations` | pii | phone never shown to coaches |
-| Pickup code hash + last 2 digits | `pickup_codes` | internal | the code itself is never stored |
-| Collector name / description at the gate | `pickup_events` | pii | append-only (trigger) |
-| Consent decisions | `consents` | pii | append-only |
-| Who viewed a child's data | `access_log` | pii | append-only |
-| Safeguarding cases (summary, notes, readers) | `safeguarding_cases` | **special** | DSL rota only; restrictive RLS |
-| Incident reports, return-to-play plans | `incidents` | **special** (health) | guardian, coaches of the athlete, console |
-| Credential issuer + last 4 of the reference | `credentials` | internal | the certificate stays in documents |
-| Emergency recipients + acknowledgements | `emergency_recipients` | pii | |
+| Data                                         | Table                            | Class                | Notes                                     |
+| -------------------------------------------- | -------------------------------- | -------------------- | ----------------------------------------- |
+| Athlete names, date of birth, photo          | `athletes`                       | pii                  | read model from people                    |
+| Guardian / staff / athlete names             | `directory`, `staff`, `dsl_rota` | pii                  | display names only                        |
+| Pickup people: name, phone, photo reference  | `pickup_authorisations`          | pii                  | phone never shown to coaches              |
+| Pickup code hash + last 2 digits             | `pickup_codes`                   | internal             | the code itself is never stored           |
+| Collector name / description at the gate     | `pickup_events`                  | pii                  | append-only (trigger)                     |
+| Consent decisions                            | `consents`                       | pii                  | append-only                               |
+| Who viewed a child's data                    | `access_log`                     | pii                  | append-only                               |
+| Safeguarding cases (summary, notes, readers) | `safeguarding_cases`             | **special**          | DSL rota only; restrictive RLS            |
+| Incident reports, return-to-play plans       | `incidents`                      | **special** (health) | guardian, coaches of the athlete, console |
+| Credential issuer + last 4 of the reference  | `credentials`                    | internal             | the certificate stays in documents        |
+| Emergency recipients + acknowledgements      | `emergency_recipients`           | pii                  |                                           |

@@ -33,6 +33,12 @@ export const contacts = api(
           [`{${ids.join(",")}}`],
         ),
       );
-      return { contacts: rows.map((r) => ({ userId: toPublicId("user", r.id), email: r.email, name: r.name })) };
+      return {
+        contacts: rows.map((r) => ({
+          userId: toPublicId("user", r.id),
+          email: r.email,
+          name: r.name,
+        })),
+      };
     }),
 );

@@ -44,18 +44,27 @@ export interface FootbarClient {
   eptsEvents(id: number): Promise<ReadableStream<Uint8Array>>;
 }
 
-const EPTS: readonly FootbarPath[] = ["/v1/session/epts-metadata/", "/v1/session/epts-tracking/", "/v1/session/epts-events/"];
+const EPTS: readonly FootbarPath[] = [
+  "/v1/session/epts-metadata/",
+  "/v1/session/epts-tracking/",
+  "/v1/session/epts-events/",
+];
 
 export function createFootbarClient(o: FootbarClientOptions): FootbarClient {
   const base = o.baseUrl ?? FOOTBAR_BASE_URL;
 
-  async function request(path: FootbarPath, query: Record<string, string | number>, accept: string): Promise<Response> {
+  async function request(
+    path: FootbarPath,
+    query: Record<string, string | number>,
+    accept: string,
+  ): Promise<Response> {
     const url = new URL(path, base);
     for (const [k, v] of Object.entries(query)) url.searchParams.set(k, String(v));
     const kind = EPTS.includes(path) ? "epts" : "database";
     return withRetry(async () => {
       let token = await o.getAccessToken();
-      const go = () => o.fetch(url.toString(), { headers: { Authorization: `Bearer ${token}`, Accept: accept } });
+      const go = () =>
+        o.fetch(url.toString(), { headers: { Authorization: `Bearer ${token}`, Accept: accept } });
       await o.onRequest?.(kind);
       let res = await go();
       if (res.status === 401) {
@@ -66,7 +75,11 @@ export function createFootbarClient(o: FootbarClientOptions): FootbarClient {
       }
       if (!res.ok) {
         await res.body?.cancel().catch(() => undefined);
-        throw new FootbarHttpError(res.status, `Footbar ${path} returned ${res.status}`, parseRetryAfter(res.headers.get("Retry-After")));
+        throw new FootbarHttpError(
+          res.status,
+          `Footbar ${path} returned ${res.status}`,
+          parseRetryAfter(res.headers.get("Retry-After")),
+        );
       }
       return res;
     }, o.retry);
@@ -82,11 +95,18 @@ export function createFootbarClient(o: FootbarClientOptions): FootbarClient {
   };
 
   return {
-    profile: async (userId) => parseWith(profileSchema, await json("/v1/profile/detail/", { user_id: userId }), "profile"),
+    profile: async (userId) =>
+      parseWith(profileSchema, await json("/v1/profile/detail/", { user_id: userId }), "profile"),
     sessions: async (page = 1) =>
-      parseWith(sessionListPageSchema, await json("/v1/session/list/", page > 1 ? { page } : {}), "session list"),
-    session: async (id) => parseWith(sessionDetailSchema, await json("/v1/session/detail/", { id }), "session detail"),
-    eptsMetadata: async (id) => (await request("/v1/session/epts-metadata/", { id }, "application/xml")).text(),
+      parseWith(
+        sessionListPageSchema,
+        await json("/v1/session/list/", page > 1 ? { page } : {}),
+        "session list",
+      ),
+    session: async (id) =>
+      parseWith(sessionDetailSchema, await json("/v1/session/detail/", { id }), "session detail"),
+    eptsMetadata: async (id) =>
+      (await request("/v1/session/epts-metadata/", { id }, "application/xml")).text(),
     eptsTracking: (id) => stream("/v1/session/epts-tracking/", id),
     eptsEvents: (id) => stream("/v1/session/epts-events/", id),
   };

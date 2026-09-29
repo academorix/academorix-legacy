@@ -37,8 +37,7 @@ export type BoardCommand =
   /** Replace the whole board (formation applied, template loaded, frames edited…). */
   | { type: "replace"; content: BoardContent };
 
-const tagged = (el: BoardElement["el"], e: object): BoardElement =>
-  ({ el, ...e }) as BoardElement;
+const tagged = (el: BoardElement["el"], e: object): BoardElement => ({ el, ...e }) as BoardElement;
 
 function strip(e: BoardElement): BoardToken | BoardArrow | BoardZone | BoardEquipment | BoardNote {
   const { el: _el, ...rest } = e;

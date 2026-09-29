@@ -11,7 +11,12 @@ import {
   type RefundChangedV1,
   type WalletCreditedV1,
 } from "../commerce/events";
-import { guardianLinked, offerChanged, type GuardianLinkedV1, type OfferChangedV1 } from "../people/events";
+import {
+  guardianLinked,
+  offerChanged,
+  type GuardianLinkedV1,
+  type OfferChangedV1,
+} from "../people/events";
 import { sessionChanged, type SessionChangedV1 } from "../scheduling/events";
 import { deliverIntent } from "./core";
 import { getOrm } from "./orm";
@@ -32,7 +37,10 @@ import { getOrm } from "./orm";
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 
-export async function guardiansOf(tenantId: string, athleteIds: string[]): Promise<Map<string, string[]>> {
+export async function guardiansOf(
+  tenantId: string,
+  athleteIds: string[],
+): Promise<Map<string, string[]>> {
   if (athleteIds.length === 0) return new Map();
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ athlete_id: string; user_id: string }[]>(
@@ -50,184 +58,249 @@ export async function guardiansOf(tenantId: string, athleteIds: string[]): Promi
 
 /** Handler of `notifications-guardian-links` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onGuardianLinks(msg: GuardianLinkedV1): Promise<void> {
-    await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
-      msg.kind === "linked"
-        ? em.execute(
-            `INSERT INTO guardian_links (tenant_id, athlete_id, user_id, updated_at)
+  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+    msg.kind === "linked"
+      ? em.execute(
+          `INSERT INTO guardian_links (tenant_id, athlete_id, user_id, updated_at)
              VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now()) ON CONFLICT DO NOTHING`,
-            [fromPublicId("athlete", msg.athleteId), fromPublicId("user", msg.userId)],
-          )
-        : em.execute(`DELETE FROM guardian_links WHERE athlete_id = ? AND user_id = ?`, [
-            fromPublicId("athlete", msg.athleteId),
-            fromPublicId("user", msg.userId),
-          ]),
-    );
+          [fromPublicId("athlete", msg.athleteId), fromPublicId("user", msg.userId)],
+        )
+      : em.execute(`DELETE FROM guardian_links WHERE athlete_id = ? AND user_id = ?`, [
+          fromPublicId("athlete", msg.athleteId),
+          fromPublicId("user", msg.userId),
+        ]),
+  );
 }
 
-export const _guardianLinks = new Subscription(guardianLinked, "notifications-guardian-links", { handler: onGuardianLinks });
+export const _guardianLinks = new Subscription(guardianLinked, "notifications-guardian-links", {
+  handler: onGuardianLinks,
+});
 
 /** Handler of `notifications-invoices` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
-    const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
-    const data = { invoiceId: m.invoiceId, amountMinor: m.amountDue.amountMinor, currency: m.amountDue.currency, dueOn: m.dueOn };
-    let intent: NotificationIntent | null = null;
-    if (m.kind === "issued" && m.total.amountMinor > 0)
-      intent = notificationIntent("payments", "invoice_issued", {
-        ...base,
-        dedupeKey: `invoice_issued:${m.invoiceId}`,
-        title: `Invoice ${m.number}`,
-        body: `${money(m.total)} — due ${m.dueOn}.`,
-        data,
-      });
-    else if (m.kind === "paid")
-      intent = notificationIntent("payments", "payment_received", {
-        ...base,
-        dedupeKey: `payment_received:${m.invoiceId}`,
-        title: "Payment received",
-        body: `Thanks — ${m.number} is paid.`,
-        data: { invoiceId: m.invoiceId, paymentId: m.invoiceId, amountMinor: m.total.amountMinor, currency: m.total.currency },
-      });
-    else if (m.kind === "payment_failed")
-      intent = notificationIntent("payments", "payment_failed", {
-        ...base,
-        dedupeKey: m.dedupeKey,
-        title: "Payment failed",
-        body: `We couldn't take ${money(m.amountDue)} for ${m.number}. Update your card to keep the membership active.`,
-        data: { invoiceId: m.invoiceId, amountMinor: m.amountDue.amountMinor, currency: m.amountDue.currency },
-      });
-    else if (m.kind === "reminder" || m.kind === "overdue")
-      intent = notificationIntent("payments", "payment_due", {
-        ...base,
-        dedupeKey: m.dedupeKey,
-        title: m.dayOffset > 0 || m.kind === "overdue" ? `${m.number} is overdue` : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
-        body: `${money(m.amountDue)} due on ${m.dueOn}.`,
-        data,
-      });
-    if (intent) await deliverIntent(m.tenantId, intent);
+  const base = { recipientUserId: m.payerUserId, athleteId: m.athleteId, createdAt: m.occurredAt };
+  const data = {
+    invoiceId: m.invoiceId,
+    amountMinor: m.amountDue.amountMinor,
+    currency: m.amountDue.currency,
+    dueOn: m.dueOn,
+  };
+  let intent: NotificationIntent | null = null;
+  if (m.kind === "issued" && m.total.amountMinor > 0)
+    intent = notificationIntent("payments", "invoice_issued", {
+      ...base,
+      dedupeKey: `invoice_issued:${m.invoiceId}`,
+      title: `Invoice ${m.number}`,
+      body: `${money(m.total)} — due ${m.dueOn}.`,
+      data,
+    });
+  else if (m.kind === "paid")
+    intent = notificationIntent("payments", "payment_received", {
+      ...base,
+      dedupeKey: `payment_received:${m.invoiceId}`,
+      title: "Payment received",
+      body: `Thanks — ${m.number} is paid.`,
+      data: {
+        invoiceId: m.invoiceId,
+        paymentId: m.invoiceId,
+        amountMinor: m.total.amountMinor,
+        currency: m.total.currency,
+      },
+    });
+  else if (m.kind === "payment_failed")
+    intent = notificationIntent("payments", "payment_failed", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title: "Payment failed",
+      body: `We couldn't take ${money(m.amountDue)} for ${m.number}. Update your card to keep the membership active.`,
+      data: {
+        invoiceId: m.invoiceId,
+        amountMinor: m.amountDue.amountMinor,
+        currency: m.amountDue.currency,
+      },
+    });
+  else if (m.kind === "reminder" || m.kind === "overdue")
+    intent = notificationIntent("payments", "payment_due", {
+      ...base,
+      dedupeKey: m.dedupeKey,
+      title:
+        m.dayOffset > 0 || m.kind === "overdue"
+          ? `${m.number} is overdue`
+          : `${m.number} is due ${m.dayOffset === 0 ? "today" : "soon"}`,
+      body: `${money(m.amountDue)} due on ${m.dueOn}.`,
+      data,
+    });
+  if (intent) await deliverIntent(m.tenantId, intent);
 }
 
-export const _invoices = new Subscription(invoiceChanged, "notifications-invoices", { handler: onInvoices });
+export const _invoices = new Subscription(invoiceChanged, "notifications-invoices", {
+  handler: onInvoices,
+});
 
 /** Handler of `notifications-refunds` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onRefunds(m: RefundChangedV1): Promise<void> {
-    const base = { recipientUserId: m.payerUserId, createdAt: m.occurredAt };
-    const data = { refundId: m.refundId, amountMinor: m.amount.amountMinor, currency: m.amount.currency };
-    const intent =
-      m.kind === "requested"
-        ? notificationIntent("payments", "refund_requested", {
-            ...base,
-            dedupeKey: m.dedupeKey,
-            title: "Refund request received",
-            body: `We've received your refund request for ${money(m.amount)}. We'll let you know once it's reviewed.`,
-            data: { ...data, ...(m.orderId ? { orderId: m.orderId } : {}) },
-          })
-        : notificationIntent("payments", "refund_decided", {
-            ...base,
-            dedupeKey: m.dedupeKey,
-            title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
-            body:
-              m.kind === "processed"
-                ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
-                : "Your refund request was declined. Open the order for details.",
-            data: { ...data, approved: m.kind === "processed" },
-          });
-    await deliverIntent(m.tenantId, intent);
+  const base = { recipientUserId: m.payerUserId, createdAt: m.occurredAt };
+  const data = {
+    refundId: m.refundId,
+    amountMinor: m.amount.amountMinor,
+    currency: m.amount.currency,
+  };
+  const intent =
+    m.kind === "requested"
+      ? notificationIntent("payments", "refund_requested", {
+          ...base,
+          dedupeKey: m.dedupeKey,
+          title: "Refund request received",
+          body: `We've received your refund request for ${money(m.amount)}. We'll let you know once it's reviewed.`,
+          data: { ...data, ...(m.orderId ? { orderId: m.orderId } : {}) },
+        })
+      : notificationIntent("payments", "refund_decided", {
+          ...base,
+          dedupeKey: m.dedupeKey,
+          title: m.kind === "processed" ? "Refund issued" : "Refund request declined",
+          body:
+            m.kind === "processed"
+              ? `${money(m.amount)} is on its way ${m.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
+              : "Your refund request was declined. Open the order for details.",
+          data: { ...data, approved: m.kind === "processed" },
+        });
+  await deliverIntent(m.tenantId, intent);
 }
 
-export const _refunds = new Subscription(refundChanged, "notifications-refunds", { handler: onRefunds });
+export const _refunds = new Subscription(refundChanged, "notifications-refunds", {
+  handler: onRefunds,
+});
 
 /** Handler of `notifications-wallet` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onWallet(m: WalletCreditedV1): Promise<void> {
-    if (m.source === "refund") return; // the refund notice already says where the money went
-    await deliverIntent(
-      m.tenantId,
-      notificationIntent("payments", "wallet_credit_added", {
-        recipientUserId: m.payerUserId,
-        createdAt: m.occurredAt,
-        dedupeKey: m.dedupeKey,
-        title: `${money(m.amount)} added to your wallet`,
-        body: m.expiresOn ? `${m.reason}. Use it by ${m.expiresOn}.` : `${m.reason}.`,
-        data: { grantId: m.grantId, amountMinor: m.amount.amountMinor, currency: m.amount.currency, ...(m.expiresOn ? { expiresOn: m.expiresOn } : {}) },
-      }),
-    );
+  if (m.source === "refund") return; // the refund notice already says where the money went
+  await deliverIntent(
+    m.tenantId,
+    notificationIntent("payments", "wallet_credit_added", {
+      recipientUserId: m.payerUserId,
+      createdAt: m.occurredAt,
+      dedupeKey: m.dedupeKey,
+      title: `${money(m.amount)} added to your wallet`,
+      body: m.expiresOn ? `${m.reason}. Use it by ${m.expiresOn}.` : `${m.reason}.`,
+      data: {
+        grantId: m.grantId,
+        amountMinor: m.amount.amountMinor,
+        currency: m.amount.currency,
+        ...(m.expiresOn ? { expiresOn: m.expiresOn } : {}),
+      },
+    }),
+  );
 }
 
-export const _wallet = new Subscription(walletCredited, "notifications-wallet", { handler: onWallet });
+export const _wallet = new Subscription(walletCredited, "notifications-wallet", {
+  handler: onWallet,
+});
 
 /** Handler of `notifications-sessions` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onSessions(m: SessionChangedV1): Promise<void> {
-    const guardians = await guardiansOf(m.tenantId, m.athleteIds);
-    for (const [athleteId, users] of guardians)
-      for (const userId of users) {
-        const base = { recipientUserId: userId, athleteId, createdAt: m.occurredAt };
-        const key = `${m.dedupeKey}:${userId}:${athleteId}`;
-        const intent =
-          m.kind === "created"
-            ? notificationIntent("schedule", "session_created", { ...base, dedupeKey: key, title: `New session: ${m.title}`, body: `${m.startsAt.slice(0, 16).replace("T", " ")}`, data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title } })
-            : m.kind === "moved"
-              ? notificationIntent("schedule", "session_changed", {
+  const guardians = await guardiansOf(m.tenantId, m.athleteIds);
+  for (const [athleteId, users] of guardians)
+    for (const userId of users) {
+      const base = { recipientUserId: userId, athleteId, createdAt: m.occurredAt };
+      const key = `${m.dedupeKey}:${userId}:${athleteId}`;
+      const intent =
+        m.kind === "created"
+          ? notificationIntent("schedule", "session_created", {
+              ...base,
+              dedupeKey: key,
+              title: `New session: ${m.title}`,
+              body: `${m.startsAt.slice(0, 16).replace("T", " ")}`,
+              data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title },
+            })
+          : m.kind === "moved"
+            ? notificationIntent("schedule", "session_changed", {
+                ...base,
+                dedupeKey: key,
+                title: `Moved: ${m.title}`,
+                body: `Now ${m.startsAt.slice(0, 16).replace("T", " ")}${m.previousStartsAt ? ` (was ${m.previousStartsAt.slice(0, 16).replace("T", " ")})` : ""}.`,
+                data: {
+                  eventId: m.eventId,
+                  startsAt: m.startsAt,
+                  title: m.title,
+                  ...(m.previousStartsAt ? { previousStartsAt: m.previousStartsAt } : {}),
+                },
+              })
+            : m.kind === "cancelled"
+              ? notificationIntent("schedule", "session_cancelled", {
                   ...base,
                   dedupeKey: key,
-                  title: `Moved: ${m.title}`,
-                  body: `Now ${m.startsAt.slice(0, 16).replace("T", " ")}${m.previousStartsAt ? ` (was ${m.previousStartsAt.slice(0, 16).replace("T", " ")})` : ""}.`,
-                  data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title, ...(m.previousStartsAt ? { previousStartsAt: m.previousStartsAt } : {}) },
+                  title: `Cancelled: ${m.title}`,
+                  body: m.reason ?? "This session won't go ahead.",
+                  data: {
+                    eventId: m.eventId,
+                    startsAt: m.startsAt,
+                    title: m.title,
+                    ...(m.reason ? { reason: m.reason } : {}),
+                  },
                 })
-              : m.kind === "cancelled"
-                ? notificationIntent("schedule", "session_cancelled", {
-                    ...base,
-                    dedupeKey: key,
-                    title: `Cancelled: ${m.title}`,
-                    body: m.reason ?? "This session won't go ahead.",
-                    data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title, ...(m.reason ? { reason: m.reason } : {}) },
-                  })
-                : notificationIntent("rsvp", "rsvp_reminder", { ...base, dedupeKey: key, title: `Going to ${m.title}?`, body: "Let the coach know if your child is coming.", data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title } });
-        await deliverIntent(m.tenantId, intent);
-      }
+              : notificationIntent("rsvp", "rsvp_reminder", {
+                  ...base,
+                  dedupeKey: key,
+                  title: `Going to ${m.title}?`,
+                  body: "Let the coach know if your child is coming.",
+                  data: { eventId: m.eventId, startsAt: m.startsAt, title: m.title },
+                });
+      await deliverIntent(m.tenantId, intent);
+    }
 }
 
-export const _sessions = new Subscription(sessionChanged, "notifications-sessions", { handler: onSessions });
+export const _sessions = new Subscription(sessionChanged, "notifications-sessions", {
+  handler: onSessions,
+});
 
 /** Handler of `notifications-absences` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onAbsences(m: AttendanceSubmittedV1): Promise<void> {
-    const guardians = await guardiansOf(m.tenantId, m.absentAthleteIds);
-    for (const [athleteId, users] of guardians)
-      for (const userId of users)
-        await deliverIntent(
-          m.tenantId,
-          notificationIntent("attendance", "marked_absent", {
-            recipientUserId: userId,
-            athleteId,
-            createdAt: m.occurredAt,
-            dedupeKey: `absent:${m.eventId}:${athleteId}:${userId}`,
-            title: "Marked absent",
-            body: "Your child was marked absent today. Let the coach know if that's wrong.",
-            data: { eventId: m.eventId, title: "Session" },
-          }),
-        );
+  const guardians = await guardiansOf(m.tenantId, m.absentAthleteIds);
+  for (const [athleteId, users] of guardians)
+    for (const userId of users)
+      await deliverIntent(
+        m.tenantId,
+        notificationIntent("attendance", "marked_absent", {
+          recipientUserId: userId,
+          athleteId,
+          createdAt: m.occurredAt,
+          dedupeKey: `absent:${m.eventId}:${athleteId}:${userId}`,
+          title: "Marked absent",
+          body: "Your child was marked absent today. Let the coach know if that's wrong.",
+          data: { eventId: m.eventId, title: "Session" },
+        }),
+      );
 }
 
-export const _absences = new Subscription(attendanceSubmitted, "notifications-absences", { handler: onAbsences });
+export const _absences = new Subscription(attendanceSubmitted, "notifications-absences", {
+  handler: onAbsences,
+});
 
 /** Handler of `notifications-offers` (exported for tests: `encore test` doesn't deliver Pub/Sub). */
 export async function onOffers(m: OfferChangedV1): Promise<void> {
-    if (!["sent", "extended", "expired", "withdrawn"].includes(m.kind)) return;
-    const title =
-      m.kind === "sent" || m.kind === "extended"
-        ? `A place for ${m.childFirstName} in ${m.teamName}`
-        : m.kind === "expired"
-          ? `The offer for ${m.childFirstName} has expired`
-          : `The offer for ${m.childFirstName} was withdrawn`;
-    await deliverIntent(
-      m.tenantId,
-      notificationIntent("announcements", "place_offer", {
-        recipientUserId: m.guardianUserId,
-        createdAt: m.occurredAt,
-        dedupeKey: m.dedupeKey,
-        title,
-        body: m.kind === "sent" || m.kind === "extended" ? `Accept by ${m.expiresAt.slice(0, 10)} to keep the place.` : "Contact the academy if you still want a place.",
-        data: { offerId: m.offerId, teamName: m.teamName, status: m.kind, expiresAt: m.expiresAt },
-      }),
-    );
+  if (!["sent", "extended", "expired", "withdrawn"].includes(m.kind)) return;
+  const title =
+    m.kind === "sent" || m.kind === "extended"
+      ? `A place for ${m.childFirstName} in ${m.teamName}`
+      : m.kind === "expired"
+        ? `The offer for ${m.childFirstName} has expired`
+        : `The offer for ${m.childFirstName} was withdrawn`;
+  await deliverIntent(
+    m.tenantId,
+    notificationIntent("announcements", "place_offer", {
+      recipientUserId: m.guardianUserId,
+      createdAt: m.occurredAt,
+      dedupeKey: m.dedupeKey,
+      title,
+      body:
+        m.kind === "sent" || m.kind === "extended"
+          ? `Accept by ${m.expiresAt.slice(0, 10)} to keep the place.`
+          : "Contact the academy if you still want a place.",
+      data: { offerId: m.offerId, teamName: m.teamName, status: m.kind, expiresAt: m.expiresAt },
+    }),
+  );
 }
 
-export const _offers = new Subscription(offerChanged, "notifications-offers", { handler: onOffers });
+export const _offers = new Subscription(offerChanged, "notifications-offers", {
+  handler: onOffers,
+});

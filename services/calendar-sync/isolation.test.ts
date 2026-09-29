@@ -29,7 +29,10 @@ beforeAll(async () => {
   A = authAs({ tenantID: ta, grants: [grant("coach", `${testSlug("cia")}.t`)] });
   B = authAs({ tenantID: newPublicId("tenant"), grants: [grant("coach", `${testSlug("cib")}.t`)] });
   sameUserOtherTenant = { ...A, tenantID: B.tenantID };
-  const r = await calendar_sync.connectCalendar({ idempotencyKey: idem(), provider: "google" }, { authData: A });
+  const r = await calendar_sync.connectCalendar(
+    { idempotencyKey: idem(), provider: "google" },
+    { authData: A },
+  );
   await handleCalendarCallback("google", { code: "c", state: r.state }, async () => {});
 });
 afterAll(() => setCalendarFetchForTests(null));
@@ -38,23 +41,40 @@ describe("calendar-sync isolation", () => {
   it("list: another tenant (even the same user) sees none of A's connections", async () => {
     expect((await calendar_sync.myCalendars({ authData: A })).connections).toHaveLength(1);
     expect((await calendar_sync.myCalendars({ authData: B })).connections).toHaveLength(0);
-    expect((await calendar_sync.myCalendars({ authData: sameUserOtherTenant })).connections).toHaveLength(0);
+    expect(
+      (await calendar_sync.myCalendars({ authData: sameUserOtherTenant })).connections,
+    ).toHaveLength(0);
   });
 
   it("update / delete: B on A's calendar is not_found", async () => {
     expect(
-      await code(calendar_sync.calendarSettings({ idempotencyKey: idem(), provider: "google", pushEnabled: false }, { authData: sameUserOtherTenant })),
+      await code(
+        calendar_sync.calendarSettings(
+          { idempotencyKey: idem(), provider: "google", pushEnabled: false },
+          { authData: sameUserOtherTenant },
+        ),
+      ),
     ).toBe("not_found");
     expect(
-      await code(calendar_sync.disconnectCalendar({ idempotencyKey: idem(), provider: "google" }, { authData: sameUserOtherTenant })),
+      await code(
+        calendar_sync.disconnectCalendar(
+          { idempotencyKey: idem(), provider: "google" },
+          { authData: sameUserOtherTenant },
+        ),
+      ),
     ).toBe("not_found");
-    expect(await code(calendar_sync.syncCalendarNow({ provider: "google" }, { authData: B }))).toBe("not_found");
+    expect(await code(calendar_sync.syncCalendarNow({ provider: "google" }, { authData: B }))).toBe(
+      "not_found",
+    );
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
     for (const t of ["calendar_connections", "busy_items", "pushed_events", "staff_links"])
-      expect({ table: t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({ table: t, n: 0 });
+      expect({
+        table: t,
+        n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n,
+      }).toEqual({ table: t, n: 0 });
   });
 
   it("ORM guard: a tenant entity query outside withTenant is refused", async () => {

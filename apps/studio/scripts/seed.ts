@@ -256,7 +256,10 @@ const arabic: Built[] = [];
 const metadata: Json[] = [];
 
 const conflicts = conflictingEntries();
-if (conflicts.length) errors.push(`content/ar: conflicting translations for ${conflicts.map((c) => `"${c}"`).join(", ")}`);
+if (conflicts.length)
+  errors.push(
+    `content/ar: conflicting translations for ${conflicts.map((c) => `"${c}"`).join(", ")}`,
+  );
 
 function reportMissing(id: string, missing: { path: string; text: string }[]) {
   for (const m of missing) errors.push(`${id}.${m.path}: no Arabic for "${m.text}"`);
@@ -315,12 +318,20 @@ for (const docs of Object.values(LOCAL_DOCS)) {
 {
   const { value, missing } = arabicNavigation(LOCAL_NAVIGATION);
   reportMissing("navigation-ar", missing);
-  arabic.push({ doc: toDocument(value, "navigation-ar", stamp(), "ar") as Doc, source: value, kind: "navigation" });
+  arabic.push({
+    doc: toDocument(value, "navigation-ar", stamp(), "ar") as Doc,
+    source: value,
+    kind: "navigation",
+  });
 }
 {
   const { value, missing } = arabicSiteSettings(LOCAL_SITE_SETTINGS);
   reportMissing("siteSettings-ar", missing);
-  arabic.push({ doc: toDocument(value, "siteSettings-ar", stamp(), "ar") as Doc, source: value, kind: "siteSettings" });
+  arabic.push({
+    doc: toDocument(value, "siteSettings-ar", stamp(), "ar") as Doc,
+    source: value,
+    kind: "siteSettings",
+  });
 }
 
 const all = [...english, ...arabic];
@@ -374,9 +385,12 @@ for (const b of all) {
   const got = JSON.stringify(comparable(project(b)));
   const want = JSON.stringify(comparable(b.source));
   if (got !== want) {
-    const a = got.split(""), w = want.split("");
+    const a = got.split(""),
+      w = want.split("");
     const i = a.findIndex((c, k) => c !== w[k]);
-    errors.push(`${b.doc._id}: round-trip differs at …${got.slice(Math.max(0, i - 60), i + 60)}… vs …${want.slice(Math.max(0, i - 60), i + 60)}…`);
+    errors.push(
+      `${b.doc._id}: round-trip differs at …${got.slice(Math.max(0, i - 60), i + 60)}… vs …${want.slice(Math.max(0, i - 60), i + 60)}…`,
+    );
   }
 }
 
@@ -396,7 +410,10 @@ if (CHECK_ONLY) {
 } else {
   mkdirSync(SEED_DIR, { recursive: true });
   writeFileSync(OUT, ndjson(english.map((b) => b.doc)));
-  writeFileSync(OUT_EN_REPLACE, ndjson(english.filter((b) => REPLACE_EN.has(b.doc._id)).map((b) => b.doc)));
+  writeFileSync(
+    OUT_EN_REPLACE,
+    ndjson(english.filter((b) => REPLACE_EN.has(b.doc._id)).map((b) => b.doc)),
+  );
   writeFileSync(OUT_AR, ndjson([...arabic.map((b) => b.doc), ...metadata]));
   rmSync(OLD_AR, { force: true });
   console.log(`Wrote ${english.length} documents to ${OUT}`);

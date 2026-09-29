@@ -22,13 +22,43 @@ let unregistered: string;
 
 beforeAll(async () => {
   W = await makeWorld("fin");
-  cat = (await finance.saveCategory({ idempotencyKey: idem(), code: "pitch_hire", name: "Pitch hire", vatReclaimable: true }, { authData: W.owner })).id;
-  entertainment = (await finance.saveCategory({ idempotencyKey: idem(), code: "entertainment", name: "Entertainment", vatReclaimable: false }, { authData: W.owner })).id;
-  vendor = (await finance.saveVendor({ idempotencyKey: idem(), name: "Marina Sports Fields LLC", taxNumber: "100222333400003" }, { authData: W.owner })).id;
-  unregistered = (await finance.saveVendor({ idempotencyKey: idem(), name: "Corner Café", taxNumber: null }, { authData: W.owner })).id;
+  cat = (
+    await finance.saveCategory(
+      { idempotencyKey: idem(), code: "pitch_hire", name: "Pitch hire", vatReclaimable: true },
+      { authData: W.owner },
+    )
+  ).id;
+  entertainment = (
+    await finance.saveCategory(
+      {
+        idempotencyKey: idem(),
+        code: "entertainment",
+        name: "Entertainment",
+        vatReclaimable: false,
+      },
+      { authData: W.owner },
+    )
+  ).id;
+  vendor = (
+    await finance.saveVendor(
+      { idempotencyKey: idem(), name: "Marina Sports Fields LLC", taxNumber: "100222333400003" },
+      { authData: W.owner },
+    )
+  ).id;
+  unregistered = (
+    await finance.saveVendor(
+      { idempotencyKey: idem(), name: "Corner Café", taxNumber: null },
+      { authData: W.owner },
+    )
+  ).id;
 });
 
-const receipt = { fileId: "fil_receipt", name: "invoice.pdf", contentType: "application/pdf", sizeBytes: 1234 };
+const receipt = {
+  fileId: "fil_receipt",
+  name: "invoice.pdf",
+  contentType: "application/pdf",
+  sizeBytes: 1234,
+};
 const today = () => new Date().toISOString().slice(0, 10);
 
 async function submit(by = W.finance, over: Record<string, unknown> = {}) {
@@ -52,7 +82,8 @@ async function submit(by = W.finance, over: Record<string, unknown> = {}) {
 }
 
 async function ledger() {
-  return (await commerce.ledgerTransactions({ from: null, to: null }, { authData: W.owner })).transactions;
+  return (await commerce.ledgerTransactions({ from: null, to: null }, { authData: W.owner }))
+    .transactions;
 }
 
 describe("expenses", () => {
@@ -65,16 +96,27 @@ describe("expenses", () => {
 
   it("no reclaim for a non-reclaimable category or an unregistered supplier", async () => {
     expect((await submit(W.finance, { categoryId: entertainment })).vatReclaimable).toBe(false);
-    expect((await submit(W.finance, { payee: { kind: "vendor", vendorId: unregistered } })).vatReclaimable).toBe(false);
+    expect(
+      (await submit(W.finance, { payee: { kind: "vendor", vendorId: unregistered } }))
+        .vatReclaimable,
+    ).toBe(false);
   });
 
   it("four eyes: the submitter can't approve; another approver accrues it to the ledger", async () => {
     const e = await submit(W.finance);
-    const self = await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: true }, { authData: W.finance });
+    const self = await finance.decideExpenses(
+      { idempotencyKey: idem(), ids: [e.id], approve: true },
+      { authData: W.finance },
+    );
     expect(self.failed[0]?.message).toMatch(/someone else must approve/);
-    const ok = await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: true }, { authData: W.owner });
+    const ok = await finance.decideExpenses(
+      { idempotencyKey: idem(), ids: [e.id], approve: true },
+      { authData: W.owner },
+    );
     expect(ok.ok).toEqual([e.id]);
-    const accrual = (await ledger()).find((t) => t.expenseId === e.id && t.kind === "expense_accrued");
+    const accrual = (await ledger()).find(
+      (t) => t.expenseId === e.id && t.kind === "expense_accrued",
+    );
     expect(accrual?.entries).toEqual(
       expect.arrayContaining([
         { account: "expense:pitch_hire", amountMinor: 100_000, currency: "AED" },
@@ -83,27 +125,51 @@ describe("expenses", () => {
       ]),
     );
     expect(accrual?.costCentre).toBe(W.dubai.path);
-    const paid = await finance.payExpenses({ idempotencyKey: idem(), ids: [e.id] }, { authData: W.finance });
+    const paid = await finance.payExpenses(
+      { idempotencyKey: idem(), ids: [e.id] },
+      { authData: W.finance },
+    );
     expect(paid.ok).toEqual([e.id]);
-    expect((await ledger()).some((t) => t.expenseId === e.id && t.kind === "expense_paid")).toBe(true);
+    expect((await ledger()).some((t) => t.expenseId === e.id && t.kind === "expense_paid")).toBe(
+      true,
+    );
   });
 
   it("over the threshold only expenses.approve_large (owner / admin) may approve", async () => {
     const e = await submit(W.admin, { totalMinor: 630_000 });
-    const byFinance = await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: true }, { authData: W.finance });
+    const byFinance = await finance.decideExpenses(
+      { idempotencyKey: idem(), ids: [e.id], approve: true },
+      { authData: W.finance },
+    );
     expect(byFinance.failed[0]?.message).toMatch(/threshold/);
-    expect((await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: true }, { authData: W.owner })).ok).toEqual([e.id]);
+    expect(
+      (
+        await finance.decideExpenses(
+          { idempotencyKey: idem(), ids: [e.id], approve: true },
+          { authData: W.owner },
+        )
+      ).ok,
+    ).toEqual([e.id]);
   });
 
   it("you can't approve your own reimbursement", async () => {
-    const e = await submit(W.admin, { payee: { kind: "staff", staffId: newPublicId("staff"), userId: W.finance.userID }, totalMinor: 5_000 });
-    const r = await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: true }, { authData: W.finance });
+    const e = await submit(W.admin, {
+      payee: { kind: "staff", staffId: newPublicId("staff"), userId: W.finance.userID },
+      totalMinor: 5_000,
+    });
+    const r = await finance.decideExpenses(
+      { idempotencyKey: idem(), ids: [e.id], approve: true },
+      { authData: W.finance },
+    );
     expect(r.failed[0]?.message).toMatch(/own reimbursement/);
   });
 
   it("a rejection needs a reason", async () => {
     const e = await submit(W.admin);
-    const r = await finance.decideExpenses({ idempotencyKey: idem(), ids: [e.id], approve: false }, { authData: W.owner });
+    const r = await finance.decideExpenses(
+      { idempotencyKey: idem(), ids: [e.id], approve: false },
+      { authData: W.owner },
+    );
     expect(r.failed[0]?.message).toMatch(/why/);
   });
 });
@@ -128,43 +194,77 @@ describe("payroll", () => {
         perMatchMinor: null,
         assistantRateBps: 10_000,
         commissionBps: 0,
-        bank: { bankName: "Emirates NBD", accountName: "Omar Coach", iban: IBAN, routingCode: "302620122" },
+        bank: {
+          bankName: "Emirates NBD",
+          accountName: "Omar Coach",
+          iban: IBAN,
+          routingCode: "302620122",
+        },
         wpsPersonId: "10020030040050",
         active: true,
       },
       { authData: W.finance },
     );
     await finance.updateFinanceSettings(
-      { idempotencyKey: idem(), patch: { wpsEmployerId: "1000000000123", wpsEmployerRoutingCode: "302620122" } },
+      {
+        idempotencyKey: idem(),
+        patch: { wpsEmployerId: "1000000000123", wpsEmployerRoutingCode: "302620122" },
+      },
       { authData: W.owner },
     );
   });
 
   it("reads mask the IBAN and the MOL id", async () => {
-    const p = (await finance.payProfiles({ authData: W.finance })).profiles.find((x) => x.staffId === coach)!;
+    const p = (await finance.payProfiles({ authData: W.finance })).profiles.find(
+      (x) => x.staffId === coach,
+    )!;
     expect(p.bank?.ibanMasked).toBe("AE07 •••• 3456");
     expect(JSON.stringify(p)).not.toContain(IBAN);
     expect(p.wpsPersonIdMasked).toMatch(/•+ ?0050$/);
   });
 
   it("prepare → four-eyes approve → export (bank CSV + WPS SIF) → paid; ledger postings per branch", async () => {
-    const run = await finance.preparePayRun({ idempotencyKey: idem(), month: "2026-08", currency: "AED" }, { authData: W.finance });
+    const run = await finance.preparePayRun(
+      { idempotencyKey: idem(), month: "2026-08", currency: "AED" },
+      { authData: W.finance },
+    );
     const slip = run.payslips.find((s) => s.staffId === coach)!;
     expect(slip.grossMinor).toBe(1_250_000);
     expect(slip.fixedMinor).toBe(1_250_000);
-    await finance.adjustPayRun({ idempotencyKey: idem(), id: run.id, add: { staffId: coach, kind: "bonus", label: "Tournament bonus", amountMinor: 100_000 } }, { authData: W.finance });
-    await expect(finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.finance })).rejects.toMatchObject({ code: "permission_denied" });
-    const approved = await finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner });
+    await finance.adjustPayRun(
+      {
+        idempotencyKey: idem(),
+        id: run.id,
+        add: { staffId: coach, kind: "bonus", label: "Tournament bonus", amountMinor: 100_000 },
+      },
+      { authData: W.finance },
+    );
+    await expect(
+      finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.finance }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    const approved = await finance.approvePayRun(
+      { idempotencyKey: idem(), id: run.id },
+      { authData: W.owner },
+    );
     expect(approved.status).toBe("approved");
     expect(approved.totals.netMinor).toBeGreaterThanOrEqual(1_350_000);
-    const csv = await finance.exportPayRun({ idempotencyKey: idem(), id: run.id, format: "bank_csv" }, { authData: W.finance });
+    const csv = await finance.exportPayRun(
+      { idempotencyKey: idem(), id: run.id, format: "bank_csv" },
+      { authData: W.finance },
+    );
     expect(csv.problems).toEqual([]);
     expect(csv.body).toContain(IBAN);
-    const sif = await finance.exportPayRun({ idempotencyKey: idem(), id: run.id, format: "wps_sif" }, { authData: W.finance });
+    const sif = await finance.exportPayRun(
+      { idempotencyKey: idem(), id: run.id, format: "wps_sif" },
+      { authData: W.finance },
+    );
     expect(sif.problems).toEqual([]);
     expect(sif.body).toMatch(/^EDR,10020030040050,302620122,AE070331234567890123456/m);
     expect(sif.body).toMatch(/^SCR,1000000000123,/m);
-    const paid = await finance.markPayRunPaid({ idempotencyKey: idem(), id: run.id }, { authData: W.finance });
+    const paid = await finance.markPayRunPaid(
+      { idempotencyKey: idem(), id: run.id },
+      { authData: W.finance },
+    );
     expect(paid.status).toBe("paid");
     const txns = (await ledger()).filter((t) => t.payRunId === run.id);
     expect(txns.map((t) => t.kind).sort()).toEqual(["payroll_accrued", "payroll_paid"]);
@@ -172,8 +272,13 @@ describe("payroll", () => {
   });
 
   it("the preparer can't approve their own run (four eyes)", async () => {
-    const run = await finance.preparePayRun({ idempotencyKey: idem(), month: "2026-07", currency: "AED" }, { authData: W.owner });
-    await expect(finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner })).rejects.toMatchObject({ code: "failed_precondition" });
+    const run = await finance.preparePayRun(
+      { idempotencyKey: idem(), month: "2026-07", currency: "AED" },
+      { authData: W.owner },
+    );
+    await expect(
+      finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 });
 
@@ -184,7 +289,9 @@ describe("P&L from the ledger", () => {
     const r = await finance.pnl({ from, to, currency: "AED" }, { authData: W.owner });
     expect(r.total.expensesMinor).toBeGreaterThan(0);
     expect(r.total.payrollMinor).toBeGreaterThanOrEqual(1_350_000);
-    expect(r.total.netMinor).toBe(r.total.revenueMinor - r.total.refundsMinor - r.total.expensesMinor - r.total.payrollMinor);
+    expect(r.total.netMinor).toBe(
+      r.total.revenueMinor - r.total.refundsMinor - r.total.expensesMinor - r.total.payrollMinor,
+    );
     expect(r.branches.some((b) => b.branchId === W.dubai.path)).toBe(true);
     const s = await commerce.adminLedgerSummary({ authData: W.owner });
     for (const x of s.summaries) expect(x.net.amountMinor).toBe(0);

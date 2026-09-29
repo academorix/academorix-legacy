@@ -34,7 +34,13 @@ export interface SwitcherItem {
  * pattern, pictogram, tint) with a card-flip transition (a cross-fade under reduced
  * motion). Palette stays the brand's — the sport changes pattern, pictogram and wording.
  */
-export function SportSwitcher({ items, labels }: { items: SwitcherItem[]; labels: UiLabels["switcher"] }) {
+export function SportSwitcher({
+  items,
+  labels,
+}: {
+  items: SwitcherItem[];
+  labels: UiLabels["switcher"];
+}) {
   const [index, setIndex] = useState(0);
   const reduce = useReducedMotion();
   const base = useId();

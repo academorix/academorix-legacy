@@ -35,7 +35,10 @@ export function AnalyticsProvider({
   children: ReactNode;
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const value = useMemo(() => ({ analytics, settingsOpen, setSettingsOpen }), [analytics, settingsOpen]);
+  const value = useMemo(
+    () => ({ analytics, settingsOpen, setSettingsOpen }),
+    [analytics, settingsOpen],
+  );
   return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;
 }
 
@@ -88,7 +91,10 @@ export function useConsent() {
   );
   const record = useCallback(
     (s: ConsentState) =>
-      ctx?.analytics.track("consent_updated", { analytics: s.choices.analytics, replay: s.choices.replay }),
+      ctx?.analytics.track("consent_updated", {
+        analytics: s.choices.analytics,
+        replay: s.choices.replay,
+      }),
     [ctx],
   );
   return {
@@ -98,10 +104,13 @@ export function useConsent() {
     settingsOpen: Boolean(ctx?.settingsOpen),
     openSettings: () => ctx?.setSettingsOpen(true),
     closeSettings: () => ctx?.setSettingsOpen(false),
-    acceptAll: () => store && (record(store.dispatch({ type: "accept_all" })), ctx?.setSettingsOpen(false)),
-    rejectAll: () => store && (record(store.dispatch({ type: "reject_all" })), ctx?.setSettingsOpen(false)),
+    acceptAll: () =>
+      store && (record(store.dispatch({ type: "accept_all" })), ctx?.setSettingsOpen(false)),
+    rejectAll: () =>
+      store && (record(store.dispatch({ type: "reject_all" })), ctx?.setSettingsOpen(false)),
     save: (analytics: boolean, replay: boolean) =>
-      store && (record(store.dispatch({ type: "save", analytics, replay })), ctx?.setSettingsOpen(false)),
+      store &&
+      (record(store.dispatch({ type: "save", analytics, replay })), ctx?.setSettingsOpen(false)),
     withdraw: () => store && record(store.dispatch({ type: "withdraw" })),
   };
 }

@@ -153,4 +153,3 @@ export const useRunWaitlist = () => useEnrollmentWrite("runWaitlist");
 export const useWithdrawOffer = () => useEnrollmentWrite("withdrawOffer");
 export const useExtendOffer = () => useEnrollmentWrite("extendOffer");
 export const useRespondOffer = () => useEnrollmentWrite("respondOffer");
-

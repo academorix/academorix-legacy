@@ -9,7 +9,11 @@ import { recordSystemAudit } from "./audit-publish";
 import { footbarWebhookToken } from "./config";
 import { purgeConnection } from "./connect";
 import { ConnectionRow, EptsRow, SessionRow } from "./entities";
-import { footbarWebhookReceived, wearableConnectionChanged, type FootbarWebhookReceived } from "./events";
+import {
+  footbarWebhookReceived,
+  wearableConnectionChanged,
+  type FootbarWebhookReceived,
+} from "./events";
 import { budget, clientFor } from "./footbar";
 import { getOrm } from "./orm";
 import { importSession, schedulingEvents, type EventSource } from "./sessions";
@@ -22,7 +26,10 @@ import { importSession, schedulingEvents, type EventSource } from "./sessions";
  * `authorized: "false"` revokes the connection and purges its tokens.
  */
 
-export type IntakeResult = { status: 200 | 404; outcome: "queued" | "duplicate" | "ignored" | "not_found" };
+export type IntakeResult = {
+  status: 200 | 404;
+  outcome: "queued" | "duplicate" | "ignored" | "not_found";
+};
 
 /** The intake's logic (exported for tests: the configured token is passed in). */
 export async function acceptFootbarWebhook(
@@ -30,7 +37,8 @@ export async function acceptFootbarWebhook(
   configured: string | null,
   body: string,
 ): Promise<IntakeResult> {
-  if (!configured || !safeEqual(pathToken, configured)) return { status: 404, outcome: "not_found" };
+  if (!configured || !safeEqual(pathToken, configured))
+    return { status: 404, outcome: "not_found" };
   const parsed = parseWebhook(body);
   if (!parsed.ok) {
     log.info("footbar webhook ignored", { reason: parsed.reason.slice(0, 200) });
@@ -79,7 +87,9 @@ export const footbarWebhook = api.raw(
       const token = decodeURIComponent(url.pathname.split("/").pop() ?? "");
       r = await acceptFootbarWebhook(token, footbarWebhookToken(), await readBody(req));
     } catch (e) {
-      log.error("footbar webhook intake failed", { error: e instanceof Error ? e.name : "unknown" });
+      log.error("footbar webhook intake failed", {
+        error: e instanceof Error ? e.name : "unknown",
+      });
       r = { status: 200, outcome: "ignored" };
     }
     resp.statusCode = r.status;
@@ -119,7 +129,10 @@ export async function processFootbarWebhook(
     if (msg.kind !== "session" || msg.sessionId === null) continue;
     if (msg.aspect === "destroy") {
       await withTenant(orm, { tenantID: tenantId }, async (em) => {
-        const s = await em.findOne(SessionRow, { connectionId: connectionId as never, externalId: String(msg.sessionId) });
+        const s = await em.findOne(SessionRow, {
+          connectionId: connectionId as never,
+          externalId: String(msg.sessionId),
+        });
         if (!s) return;
         await em.nativeDelete(EptsRow, { wearableSessionId: s.id as never });
         await em.nativeDelete(SessionRow, { id: s.id as never });
@@ -139,10 +152,10 @@ export async function processFootbarWebhook(
     );
   }
   await withGlobal(orm, (em) =>
-    em.execute("UPDATE webhook_deliveries SET processed_at = now(), outcome = ? WHERE idempotency_key = ?", [
-      outcome,
-      msg.idempotencyKey,
-    ]),
+    em.execute(
+      "UPDATE webhook_deliveries SET processed_at = now(), outcome = ? WHERE idempotency_key = ?",
+      [outcome, msg.idempotencyKey],
+    ),
   );
   return outcome;
 }
@@ -157,7 +170,9 @@ async function revokeFromWebhook(tenantId: string, connectionId: string) {
     return row;
   });
   await withGlobal(orm, (em) =>
-    em.execute("DELETE FROM footbar_users WHERE connection_id = ?", [fromPublicId("connection", connectionId)]),
+    em.execute("DELETE FROM footbar_users WHERE connection_id = ?", [
+      fromPublicId("connection", connectionId),
+    ]),
   );
   await wearableConnectionChanged.publish({
     version: 1,
@@ -174,7 +189,12 @@ async function revokeFromWebhook(tenantId: string, connectionId: string) {
   await recordSystemAudit(tenantId, "Footbar webhook", {
     action: "wearable_connection.revoked",
     scopePath: "root",
-    target: { type: "wearable_connection", id: connectionId, athleteId: c.athleteId, label: "Footbar" },
+    target: {
+      type: "wearable_connection",
+      id: connectionId,
+      athleteId: c.athleteId,
+      label: "Footbar",
+    },
     reason: c.statusReason ?? null,
   });
 }

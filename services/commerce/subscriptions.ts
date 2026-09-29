@@ -103,39 +103,45 @@ export async function onBookingCreated(msg: BookingCreatedV1): Promise<void> {
   if (root === "unknown") root = (await tenancy.rootScope({ authData: system(msg.tenantId) })).path;
   const s = await withTenant(orm, { tenantID: msg.tenantId }, (em) => loadSettings(em));
   const issuer = await resolveIssuer(actor, { path: root }, msg.quote.currency);
-  const order = await writeOp(actor, { op: "bookingOrder", key: `booking:${msg.bookingId}`, request: { id: msg.bookingId } }, async (tx) => {
-    const existing = await tx.em.findOne(OrderRow, { externalRef: `booking:${msg.bookingId}` });
-    const o =
-      existing ??
-      (await createOrder(
-        tx,
-        {
-          payerUserId: msg.customerUserId!,
-          scopeId: issuer.scopeId,
-          lines: [
-            {
-              kind: "event",
-              description: `Facility hire · ${msg.title} · ${msg.startsAt.slice(0, 16).replace("T", " ")}`,
-              unitMinor: msg.quote!.totalMinor,
-              quantity: 1,
-            },
-          ],
-          submit: true,
-          note: `booking ${msg.bookingId}`,
-          externalRef: `booking:${msg.bookingId}`,
-        },
-        issuer,
-        s,
-      ));
-    return { id: o.id, number: o.number };
-  });
+  const order = await writeOp(
+    actor,
+    { op: "bookingOrder", key: `booking:${msg.bookingId}`, request: { id: msg.bookingId } },
+    async (tx) => {
+      const existing = await tx.em.findOne(OrderRow, { externalRef: `booking:${msg.bookingId}` });
+      const o =
+        existing ??
+        (await createOrder(
+          tx,
+          {
+            payerUserId: msg.customerUserId!,
+            scopeId: issuer.scopeId,
+            lines: [
+              {
+                kind: "event",
+                description: `Facility hire · ${msg.title} · ${msg.startsAt.slice(0, 16).replace("T", " ")}`,
+                unitMinor: msg.quote!.totalMinor,
+                quantity: 1,
+              },
+            ],
+            submit: true,
+            note: `booking ${msg.bookingId}`,
+            externalRef: `booking:${msg.bookingId}`,
+          },
+          issuer,
+          s,
+        ));
+      return { id: o.id, number: o.number };
+    },
+  );
   await facilities.attachBookingOrder(
     { bookingId: msg.bookingId, orderId: order.id, orderNumber: order.number },
     { authData: system(msg.tenantId) },
   );
 }
 
-export const _bookingCreated = new Subscription(bookingCreated, "commerce-booking-order", { handler: onBookingCreated });
+export const _bookingCreated = new Subscription(bookingCreated, "commerce-booking-order", {
+  handler: onBookingCreated,
+});
 
 export async function onHirePaid(msg: InvoiceChangedV1): Promise<void> {
   if (msg.kind !== "paid") return;
@@ -145,42 +151,68 @@ export async function onHirePaid(msg: InvoiceChangedV1): Promise<void> {
     return o?.externalRef ?? null;
   });
   if (!ref?.startsWith("booking:")) return;
-  await facilities.confirmBookingPayment({ bookingId: ref.slice("booking:".length) }, { authData: system(msg.tenantId) });
+  await facilities.confirmBookingPayment(
+    { bookingId: ref.slice("booking:".length) },
+    { authData: system(msg.tenantId) },
+  );
 }
 
-export const _hirePaid = new Subscription(invoiceChanged, "commerce-confirm-booking", { handler: onHirePaid });
+export const _hirePaid = new Subscription(invoiceChanged, "commerce-confirm-booking", {
+  handler: onHirePaid,
+});
 
 export async function onBookingCancelled(msg: BookingCancelledV1): Promise<void> {
   const actor = systemActor(msg.tenantId, "Facility booking");
-  await writeOp(actor, { op: "voidBookingOrder", key: `booking-cancelled:${msg.bookingId}`, request: { id: msg.bookingId } }, async (tx) => {
-    const o = await tx.em.findOne(OrderRow, { externalRef: `booking:${msg.bookingId}` });
-    if (!o || o.status !== "pending_payment") return; // paid hires are refunded by staff, not voided
-    const inv = o.invoiceId ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never }) : null;
-    if (inv && (await invoicePayments(tx.em, inv.id)).total === 0 && inv.status !== "void") {
-      // Reverse the issue posting (Dr revenue + vat, Cr receivable); the original stays.
-      await post(tx.em, {
-        kind: "invoice_issued",
-        memo: `Void ${inv.number} (booking cancelled)`,
-        entries: invoiceIssuedEntries(inv.payerUserId, inv.subtotalMinor - inv.discountMinor, inv.taxMinor, inv.currency).map((e) => ({
-          ...e,
-          amountMinor: -e.amountMinor,
-        })),
-        ref: { invoiceId: inv.id, orderId: o.id },
-        costCentre: inv.scopePath,
-        key: `invoice_voided:${inv.id}`,
-        at: tx.now,
+  await writeOp(
+    actor,
+    {
+      op: "voidBookingOrder",
+      key: `booking-cancelled:${msg.bookingId}`,
+      request: { id: msg.bookingId },
+    },
+    async (tx) => {
+      const o = await tx.em.findOne(OrderRow, { externalRef: `booking:${msg.bookingId}` });
+      if (!o || o.status !== "pending_payment") return; // paid hires are refunded by staff, not voided
+      const inv = o.invoiceId
+        ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never })
+        : null;
+      if (inv && (await invoicePayments(tx.em, inv.id)).total === 0 && inv.status !== "void") {
+        // Reverse the issue posting (Dr revenue + vat, Cr receivable); the original stays.
+        await post(tx.em, {
+          kind: "invoice_issued",
+          memo: `Void ${inv.number} (booking cancelled)`,
+          entries: invoiceIssuedEntries(
+            inv.payerUserId,
+            inv.subtotalMinor - inv.discountMinor,
+            inv.taxMinor,
+            inv.currency,
+          ).map((e) => ({
+            ...e,
+            amountMinor: -e.amountMinor,
+          })),
+          ref: { invoiceId: inv.id, orderId: o.id },
+          costCentre: inv.scopePath,
+          key: `invoice_voided:${inv.id}`,
+          at: tx.now,
+        });
+        inv.status = "void";
+        await tx.audit({
+          action: "invoice.voided",
+          scopePath: inv.scopePath,
+          target: { type: "invoice", id: inv.id, label: inv.number },
+          reason: msg.reason,
+          dedupeKey: `invoice.voided:${inv.id}`,
+        });
+      }
+      applyTransition(o, "cancelled", {
+        at: tx.now.toISOString(),
+        byUserId: null,
+        note: `booking cancelled: ${msg.reason}`,
       });
-      inv.status = "void";
-      await tx.audit({
-        action: "invoice.voided",
-        scopePath: inv.scopePath,
-        target: { type: "invoice", id: inv.id, label: inv.number },
-        reason: msg.reason,
-        dedupeKey: `invoice.voided:${inv.id}`,
-      });
-    }
-    applyTransition(o, "cancelled", { at: tx.now.toISOString(), byUserId: null, note: `booking cancelled: ${msg.reason}` });
-  });
+    },
+  );
 }
 
-export const _bookingCancelled = new Subscription(bookingCancelled, "commerce-void-booking-order", { handler: onBookingCancelled });
+export const _bookingCancelled = new Subscription(bookingCancelled, "commerce-void-booking-order", {
+  handler: onBookingCancelled,
+});

@@ -1,4 +1,9 @@
-import { buildZatcaInvoice, zatcaReadiness, ZATCA_FIRST_PIH, type ZatcaAddress } from "@academorix/domain";
+import {
+  buildZatcaInvoice,
+  zatcaReadiness,
+  ZATCA_FIRST_PIH,
+  type ZatcaAddress,
+} from "@academorix/domain";
 import { fromPublicId } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
@@ -21,7 +26,10 @@ import type { ZatcaDataWire, ZatcaPreviewWire } from "./wire";
 /** `GET /commerce/admin/zatca/preview` — the stored ZATCA data for an invoice, or a fresh build. */
 export const zatcaPreview = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/zatca/preview" },
-  async (req: { invoiceId?: Query<"invoiceId">; orderId?: Query<"orderId"> }): Promise<ZatcaPreviewWire> =>
+  async (req: {
+    invoiceId?: Query<"invoiceId">;
+    orderId?: Query<"orderId">;
+  }): Promise<ZatcaPreviewWire> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
@@ -38,7 +46,11 @@ export const zatcaPreview = api(
         const s = await loadSettings(em);
         const issuer = await resolveIssuer(userActor(a), inv.scopeId, s.currency);
         if (issuer.regime.eInvoicing !== "zatca" || !issuer.entity)
-          return { ready: false, missing: ["The issuing entity isn't a Saudi (ZATCA) entity"], data: null };
+          return {
+            ready: false,
+            missing: ["The issuing entity isn't a Saudi (ZATCA) entity"],
+            data: null,
+          };
         const found = await zatcaProfile(em, issuer.entity.id);
         const seller = zatcaSeller(issuer, found?.profile ?? null);
         const stored = inv.zatca as unknown as (ZatcaDataWire & { readiness?: string[] }) | null;
@@ -56,7 +68,12 @@ export const zatcaPreview = api(
             seller,
             buyer: null,
             rateBps: inv.rateBps,
-            lines: inv.lines.map((l) => ({ name: l.description, quantity: l.quantity, unitMinor: l.unitMinor, discountMinor: l.discountMinor })),
+            lines: inv.lines.map((l) => ({
+              name: l.description,
+              quantity: l.quantity,
+              unitMinor: l.unitMinor,
+              discountMinor: l.discountMinor,
+            })),
           }) as unknown as ZatcaDataWire);
         const missing = zatcaReadiness(seller);
         const { readiness: _r, ...clean } = data as ZatcaDataWire & { readiness?: string[] };
@@ -78,41 +95,52 @@ interface ZatcaProfileRequest {
 /** `PUT /commerce/admin/zatca/profiles/:entityId` — tax.manage. The counter + hash chain are server-owned. */
 export const updateZatcaProfile = api(
   { expose: true, auth: true, method: "PUT", path: "/commerce/admin/zatca/profiles/:entityId" },
-  async (req: ZatcaProfileRequest): Promise<{ entityId: string; profile: ZatcaProfileJson; nextIcv: number; missing: string[] }> =>
+  async (
+    req: ZatcaProfileRequest,
+  ): Promise<{ entityId: string; profile: ZatcaProfileJson; nextIcv: number; missing: string[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "tax.manage");
       fromPublicId("entity", req.entityId);
-      return writeOp(userActor(a), { op: "updateZatcaProfile", key: req.idempotencyKey, request: req }, async (tx) => {
-        const profile: ZatcaProfileJson = {
-          enabled: req.enabled,
-          defaultKind: req.defaultKind,
-          address: req.address,
-          invoicePrefix: req.invoicePrefix,
-          onboarding: req.onboarding,
-        };
-        await tx.em.execute(
-          `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
+      return writeOp(
+        userActor(a),
+        { op: "updateZatcaProfile", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const profile: ZatcaProfileJson = {
+            enabled: req.enabled,
+            defaultKind: req.defaultKind,
+            address: req.address,
+            invoicePrefix: req.invoicePrefix,
+            onboarding: req.onboarding,
+          };
+          await tx.em.execute(
+            `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
            VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, 1, ?, now())
            ON CONFLICT (tenant_id, entity_id) DO UPDATE SET profile = EXCLUDED.profile, updated_at = now()`,
-          [fromPublicId("entity", req.entityId), JSON.stringify(profile), ZATCA_FIRST_PIH],
-        );
-        const found = await zatcaProfile(tx.em, req.entityId);
-        await tx.audit({
-          action: "settings.updated",
-          scopePath: await tenantRoot(tx),
-          target: { type: "settings", id: req.entityId, label: "ZATCA profile" },
-          changes: [
-            { field: "enabled", after: req.enabled, class: "public" },
-            { field: "onboarding", after: req.onboarding, class: "public" },
-          ],
-        });
-        return {
-          entityId: req.entityId,
-          profile,
-          nextIcv: found?.icv ?? 1,
-          missing: zatcaReadiness({ name: "x", vatNumber: "300000000000003", crNumber: "x", address: req.address }),
-        };
-      });
+            [fromPublicId("entity", req.entityId), JSON.stringify(profile), ZATCA_FIRST_PIH],
+          );
+          const found = await zatcaProfile(tx.em, req.entityId);
+          await tx.audit({
+            action: "settings.updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "settings", id: req.entityId, label: "ZATCA profile" },
+            changes: [
+              { field: "enabled", after: req.enabled, class: "public" },
+              { field: "onboarding", after: req.onboarding, class: "public" },
+            ],
+          });
+          return {
+            entityId: req.entityId,
+            profile,
+            nextIcv: found?.icv ?? 1,
+            missing: zatcaReadiness({
+              name: "x",
+              vatNumber: "300000000000003",
+              crNumber: "x",
+              address: req.address,
+            }),
+          };
+        },
+      );
     }),
 );

@@ -62,7 +62,9 @@ function TeamCard({ s }: { s: TeamSummary }) {
             <DataNum className="text-sm">
               {s.athleteCount}/{team.capacity}
             </DataNum>
-            <Text className="font-body text-sm text-muted">{cfg.terminology.squad.toLowerCase()}</Text>
+            <Text className="font-body text-sm text-muted">
+              {cfg.terminology.squad.toLowerCase()}
+            </Text>
           </View>
           <View className="flex-row items-center gap-1">
             <Icon as={MapPin} size={13} color="muted" />

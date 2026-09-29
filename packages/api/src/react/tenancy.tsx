@@ -29,7 +29,10 @@ export const useSwitchTenant = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: { tenantId: string; idempotencyKey?: string }) =>
-      api.switchTenant({ tenantId: input.tenantId, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+      api.switchTenant({
+        tenantId: input.tenantId,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
     onSuccess: async (snapshot) => {
       qc.setQueryData(tenancyKeys.snapshot, snapshot);
       await qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== tenancyKeys.snapshot[0] });

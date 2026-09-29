@@ -4,12 +4,10 @@
  * every English string has one. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  "Draft — not yet in force":
-    "مسوّدة — غير سارية بعد",
+  "Draft — not yet in force": "مسوّدة — غير سارية بعد",
   "The final terms of service will be published here after legal review. Until then, this page describes the principles we build to; it is not a contract.":
     "ستُنشر شروط الخدمة النهائية هنا بعد المراجعة القانونية. وحتى ذلك الحين، تصف هذه الصفحة المبادئ التي نبني عليها؛ وهي ليست عقداً.",
-  "What the terms will cover":
-    "ما ستغطيه الشروط",
+  "What the terms will cover": "ما ستغطيه الشروط",
   "Accounts and access, acceptable use, fees and billing, data ownership, availability and support, and ending the service.":
     "الحسابات والوصول، والاستخدام المقبول، والرسوم والفوترة، وملكية البيانات، والتوافر والدعم، وإنهاء الخدمة.",
   "The academy owns its data; Academorix processes it on the academy's behalf":
@@ -18,16 +16,14 @@ export const STRINGS: Record<string, string> = {
     "العائلات تُدعى من أكاديميتها ولا تدفع أبداً لـ Academorix مقابل استخدام التطبيق",
   "The final privacy policy will be published here after legal review. Until then, this page describes the principles we build to; it is not a contract.":
     "ستُنشر سياسة الخصوصية النهائية هنا بعد المراجعة القانونية. وحتى ذلك الحين، تصف هذه الصفحة المبادئ التي نبني عليها؛ وهي ليست عقداً.",
-  "Principles we build to":
-    "المبادئ التي نبني عليها",
+  "Principles we build to": "المبادئ التي نبني عليها",
   "These describe how the product works today; the policy will set them out formally.":
     "تصف هذه المبادئ طريقة عمل المنتج اليوم؛ وستعرضها السياسة بشكل رسمي.",
   "Children's data is minimised: we collect what running the session needs":
     "بيانات الأطفال بالحد الأدنى: نجمع ما تحتاجه إدارة الحصة فقط",
   "Medical notes are visible only to the athlete's coaches and guardians":
     "الملاحظات الطبية لا يراها إلا مدرّبو الرياضي وأولياء أمره",
-  "No child personal data in product analytics":
-    "لا بيانات شخصية للأطفال في تحليلات المنتج",
+  "No child personal data in product analytics": "لا بيانات شخصية للأطفال في تحليلات المنتج",
   "Data is hosted in-region; the region is confirmed in each academy's contract":
     "البيانات مستضافة داخل المنطقة؛ وتُحدَّد المنطقة في عقد كل أكاديمية",
   "Guardians can ask their academy to export or delete their child's data":
@@ -45,6 +41,4 @@ export const STRINGS: Record<string, string> = {
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
-export const MARKS: Record<string, string> = {
-
-};
+export const MARKS: Record<string, string> = {};

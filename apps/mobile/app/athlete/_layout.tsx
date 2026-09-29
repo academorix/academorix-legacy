@@ -10,7 +10,11 @@ export default function AthleteTabs() {
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
   return (
-    <NativeTabs minimizeBehavior="never" tintColor={tint} iconColor={{ default: idle, selected: tint }}>
+    <NativeTabs
+      minimizeBehavior="never"
+      tintColor={tint}
+      iconColor={{ default: idle, selected: tint }}
+    >
       <NativeTabs.Trigger name="(home)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.home")}</NativeTabs.Trigger.Label>

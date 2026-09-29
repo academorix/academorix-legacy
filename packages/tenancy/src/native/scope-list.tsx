@@ -18,7 +18,10 @@ export function ScopeList({ onPicked }: { onPicked?: (id: string | null) => void
       {groups.map((g, i) => (
         <View key={`${g.title ?? "all"}-${i}`} className="gap-2">
           {g.title ? (
-            <Text accessibilityRole="header" className="font-body-semibold text-xs uppercase tracking-wider text-muted">
+            <Text
+              accessibilityRole="header"
+              className="font-body-semibold text-xs uppercase tracking-wider text-muted"
+            >
               {g.title}
             </Text>
           ) : null}
@@ -38,7 +41,10 @@ export function ScopeList({ onPicked }: { onPicked?: (id: string | null) => void
                   }}
                 >
                   <View className="flex-1">
-                    <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
+                    <Text
+                      numberOfLines={1}
+                      className="font-body-semibold text-base text-foreground"
+                    >
                       {o.label}
                     </Text>
                     {o.context ? (

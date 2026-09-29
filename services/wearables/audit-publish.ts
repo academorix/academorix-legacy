@@ -9,6 +9,10 @@ export async function recordAudit(a: AuthData, tenantId: string, input: AuditInp
 }
 
 /** The same for the webhook worker, the EPTS job and the crons. */
-export async function recordSystemAudit(tenantId: string, system: string, input: AuditInput): Promise<void> {
+export async function recordSystemAudit(
+  tenantId: string,
+  system: string,
+  input: AuditInput,
+): Promise<void> {
   await auditRecorded.publish(systemAuditMessage(tenantId, system, input));
 }

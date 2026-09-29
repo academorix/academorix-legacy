@@ -13,8 +13,7 @@ export default function Announcements() {
   const sorted = useMemo(() => {
     const list = [...(query.data ?? [])];
     list.sort(
-      (a, b) =>
-        Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt),
+      (a, b) => Number(b.pinned) - Number(a.pinned) || b.publishedAt.localeCompare(a.publishedAt),
     );
     return list;
   }, [query.data]);

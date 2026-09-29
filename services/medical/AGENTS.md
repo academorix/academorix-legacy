@@ -8,10 +8,10 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| Allergies, conditions, medication, blood type | `cards` | **special** | guardian, medical staff, on-duty coach (window) |
-| Emergency contacts (name, phone) | `cards` | pii | |
-| Immunisations, emergency plan | `profiles` | **special** | |
-| Clinical notes | `clinical_notes` | **special** | medical staff only; restrictive RLS |
+| Data                                                         | Table                    | Class       | Notes                                                               |
+| ------------------------------------------------------------ | ------------------------ | ----------- | ------------------------------------------------------------------- |
+| Allergies, conditions, medication, blood type                | `cards`                  | **special** | guardian, medical staff, on-duty coach (window)                     |
+| Emergency contacts (name, phone)                             | `cards`                  | pii         |                                                                     |
+| Immunisations, emergency plan                                | `profiles`               | **special** |                                                                     |
+| Clinical notes                                               | `clinical_notes`         | **special** | medical staff only; restrictive RLS                                 |
 | Injuries (coach-safe label), clearances (+ clinic reference) | `injuries`, `clearances` | **special** | references hidden from status-level viewers; clearances append-only |

@@ -76,27 +76,35 @@ export const _scopeMoves = new Subscription(scopeChanged, "reports-follow-scopes
 export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   const t = msg.team;
-  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
-    applyTeam(em, msg.tenantId, {
-      id: t.teamId,
-      scopePath: t.scopePath,
-      name: t.name,
-      sportKey: t.sportKey,
-      branchScopeId: t.branch?.scopeId ?? t.scopeId,
-      branchName: t.branch?.name ?? "",
-      capacity: t.capacity,
-      coaches: t.coaches.map((c) => ({ id: c.staffId, name: c.name, title: c.title })),
-      status: t.status,
-    }),
-  ));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) =>
+      applyTeam(em, msg.tenantId, {
+        id: t.teamId,
+        scopePath: t.scopePath,
+        name: t.name,
+        sportKey: t.sportKey,
+        branchScopeId: t.branch?.scopeId ?? t.scopeId,
+        branchName: t.branch?.name ?? "",
+        capacity: t.capacity,
+        coaches: t.coaches.map((c) => ({ id: c.staffId, name: c.name, title: c.title })),
+        status: t.status,
+      }),
+    ),
+  );
 }
 
 /** Staff names + work e-mail (schedule recipients); staff without a login or e-mail are skipped. */
 export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
   if (msg.version !== 1 || !msg.staff.userId || !msg.staff.email) return;
-  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
-    applyPerson(em, msg.tenantId, { userId: msg.staff.userId!, name: msg.staff.name, email: msg.staff.email! }),
-  ));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) =>
+      applyPerson(em, msg.tenantId, {
+        userId: msg.staff.userId!,
+        name: msg.staff.name,
+        email: msg.staff.email!,
+      }),
+    ),
+  );
 }
 
 export const _teams = new Subscription(teamChanged, "reports-teams", { handler: onTeamChanged });

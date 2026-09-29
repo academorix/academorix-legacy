@@ -70,15 +70,7 @@ const DIGEST: Record<Lang, Digest> = {
   },
 };
 
-function Row({
-  icon,
-  label,
-  children,
-}: {
-  icon: IconKey;
-  label: string;
-  children: ReactNode;
-}) {
+function Row({ icon, label, children }: { icon: IconKey; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 border-t border-separator pt-3">
       <span className="flex size-7 shrink-0 items-center justify-center rounded-(--radius) bg-default">

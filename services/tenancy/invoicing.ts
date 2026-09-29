@@ -1,4 +1,8 @@
-import { invoicingEntityFor, type BusinessEntity as DomainEntity, type Id } from "@academorix/domain";
+import {
+  invoicingEntityFor,
+  type BusinessEntity as DomainEntity,
+  type Id,
+} from "@academorix/domain";
 import { toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
@@ -40,7 +44,8 @@ export const invoicingEntity = api(
       const a = tenantCaller();
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
-        if (!req.scopeId && !req.scopePath) throw APIError.invalidArgument("give scopeId or scopePath");
+        if (!req.scopeId && !req.scopePath)
+          throw APIError.invalidArgument("give scopeId or scopePath");
         const node = req.scopeId
           ? await em.findOne(ScopeRow, { id: req.scopeId as never })
           : await em.findOne(ScopeRow, { path: req.scopePath! });

@@ -90,13 +90,7 @@ function useTierColors(): Record<Tier, string> {
 }
 
 /** Selects as chips (position, preferred foot, stroke…). */
-function Chips({
-  defs,
-  values,
-}: {
-  defs: readonly AttributeDef[];
-  values: AttributeValues;
-}) {
+function Chips({ defs, values }: { defs: readonly AttributeDef[]; values: AttributeValues }) {
   if (defs.length === 0) return null;
   return (
     <View className="flex-row flex-wrap gap-2">
@@ -107,9 +101,7 @@ function Chips({
           accessibilityLabel={`${d.label}: ${display(d, values[d.key])}`}
           className="flex-row items-center gap-1.5 rounded-full bg-surface-secondary px-3 py-1"
         >
-          <Text className="font-body text-xs text-muted">
-            {d.label}
-          </Text>
+          <Text className="font-body text-xs text-muted">{d.label}</Text>
           <Text className="font-body-bold text-xs text-foreground">
             {display(d, values[d.key])}
           </Text>
@@ -146,7 +138,13 @@ function RatingBar({
   );
 }
 
-function RatingGroups({ defs, values }: { defs: readonly AttributeDef[]; values: AttributeValues }) {
+function RatingGroups({
+  defs,
+  values,
+}: {
+  defs: readonly AttributeDef[];
+  values: AttributeValues;
+}) {
   return (
     <View className="gap-4">
       {groupBy(defs).map(([group, items]) => (

@@ -120,9 +120,21 @@ export interface NavGroup {
 
 /** The right-hand "Explore / featured" rail of a menu. */
 export type NavFeatured =
-  | { kind: "ai"; eyebrow: string; title: string; body: string; badge: string; href: string; cta: string }
+  | {
+      kind: "ai";
+      eyebrow: string;
+      title: string;
+      body: string;
+      badge: string;
+      href: string;
+      cta: string;
+    }
   | { kind: "preview"; eyebrow: string; defaultPreview: NavPreview; note: string }
-  | { kind: "whatsNew"; eyebrow: string; items: { label: string; title: string; body: string; href: string; badge?: string }[] }
+  | {
+      kind: "whatsNew";
+      eyebrow: string;
+      items: { label: string; title: string; body: string; href: string; badge?: string }[];
+    }
   | { kind: "trust"; eyebrow: string; title: string; body: string; links: LinkRef[] }
   | { kind: "engine"; eyebrow: string; steps: string[]; body: string; cta: LinkRef };
 

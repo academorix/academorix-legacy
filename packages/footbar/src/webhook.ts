@@ -35,10 +35,14 @@ export type WebhookParseResult =
   | { ok: true; event: FootbarWebhookEvent }
   | { ok: false; reason: string };
 
-export const webhookIdempotencyKey = (objectId: number | string, aspect: string, eventTime: string) =>
-  `footbar:${objectId}:${aspect}:${eventTime}`;
+export const webhookIdempotencyKey = (
+  objectId: number | string,
+  aspect: string,
+  eventTime: string,
+) => `footbar:${objectId}:${aspect}:${eventTime}`;
 
-const isFalse = (v: unknown) => v === false || (typeof v === "string" && v.trim().toLowerCase() === "false");
+const isFalse = (v: unknown) =>
+  v === false || (typeof v === "string" && v.trim().toLowerCase() === "false");
 
 /**
  * Parse a delivery body (string or already-parsed JSON). Never throws — a bad
@@ -54,15 +58,32 @@ export function parseWebhook(body: unknown): WebhookParseResult {
     }
   }
   const r = webhookBodySchema.safeParse(value);
-  if (!r.success) return { ok: false, reason: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") };
+  if (!r.success)
+    return {
+      ok: false,
+      reason: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "),
+    };
   const b = r.data;
   const idempotencyKey = webhookIdempotencyKey(b.object_id, b.aspect_type, b.event_time);
   if (b.object_type === "session")
     return {
       ok: true,
-      event: { kind: "session", aspect: b.aspect_type, sessionId: b.object_id, userId: b.user_id, eventTime: b.event_time, idempotencyKey },
+      event: {
+        kind: "session",
+        aspect: b.aspect_type,
+        sessionId: b.object_id,
+        userId: b.user_id,
+        eventTime: b.event_time,
+        idempotencyKey,
+      },
     };
   if (b.updates && "authorized" in b.updates && isFalse(b.updates.authorized))
-    return { ok: true, event: { kind: "deauthorized", userId: b.user_id, eventTime: b.event_time, idempotencyKey } };
-  return { ok: true, event: { kind: "user_update", userId: b.user_id, eventTime: b.event_time, idempotencyKey } };
+    return {
+      ok: true,
+      event: { kind: "deauthorized", userId: b.user_id, eventTime: b.event_time, idempotencyKey },
+    };
+  return {
+    ok: true,
+    event: { kind: "user_update", userId: b.user_id, eventTime: b.event_time, idempotencyKey },
+  };
 }

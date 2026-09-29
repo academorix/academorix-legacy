@@ -63,14 +63,20 @@ export const fakeProvider: PaymentProvider = {
   name: "fake",
   async createPaymentIntent(p) {
     const id = fakeId("pi", p.idempotencyKey);
-    return { id, clientSecret: `${id}_secret_fake`, status: p.paymentMethodRef ? "processing" : "requires_payment_method" };
+    return {
+      id,
+      clientSecret: `${id}_secret_fake`,
+      status: p.paymentMethodRef ? "processing" : "requires_payment_method",
+    };
   },
   async refund(p) {
     return { id: fakeId("re", p.idempotencyKey), status: "succeeded" };
   },
 };
 
-function form(o: Record<string, string | number | boolean | undefined | Record<string, string>>): string {
+function form(
+  o: Record<string, string | number | boolean | undefined | Record<string, string>>,
+): string {
   const parts: string[] = [];
   for (const [k, v] of Object.entries(o)) {
     if (v === undefined) continue;
@@ -135,7 +141,9 @@ export function paymentProvider(): PaymentProvider {
   }
   const live = key.startsWith("sk_live_") || key.startsWith("rk_live_");
   if (live && !isProduction())
-    throw APIError.failedPrecondition("a live Stripe key is refused outside production (test mode only)");
+    throw APIError.failedPrecondition(
+      "a live Stripe key is refused outside production (test mode only)",
+    );
   return stripeProvider(key);
 }
 
@@ -163,7 +171,8 @@ export function verifyStripeSignature(
     else if (k === "v1" && v && /^[0-9a-f]{64}$/.test(v)) v1.push(v);
   }
   if (t === null || v1.length === 0) return "malformed signature";
-  if (Math.abs(now.getTime() / 1000 - t) > SIGNATURE_TOLERANCE_SECONDS) return "timestamp outside tolerance";
+  if (Math.abs(now.getTime() / 1000 - t) > SIGNATURE_TOLERANCE_SECONDS)
+    return "timestamp outside tolerance";
   const expected = createHmac("sha256", secretValue).update(`${t}.${rawBody}`).digest();
   const ok = v1.some((sig) => {
     const got = Buffer.from(sig, "hex");
@@ -173,7 +182,11 @@ export function verifyStripeSignature(
 }
 
 /** Build a Stripe-Signature header (used by tests' fake signer; Stripe's own format). */
-export function signStripePayload(rawBody: string, secretValue: string, at: Date = new Date()): string {
+export function signStripePayload(
+  rawBody: string,
+  secretValue: string,
+  at: Date = new Date(),
+): string {
   const t = Math.floor(at.getTime() / 1000);
   const sig = createHmac("sha256", secretValue).update(`${t}.${rawBody}`).digest("hex");
   return `t=${t},v1=${sig}`;

@@ -1,4 +1,10 @@
-import { addMonthsIso, dunningSchedule, refreshPlan, type LedgerAccount, type LedgerTxnKind } from "@academorix/domain";
+import {
+  addMonthsIso,
+  dunningSchedule,
+  refreshPlan,
+  type LedgerAccount,
+  type LedgerTxnKind,
+} from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -7,7 +13,13 @@ import log from "encore.dev/log";
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { invoiceEvent, invoiceWire, issueInvoice } from "./billing";
-import { InvoiceRow, MembershipRow, PaymentIntentRow, PaymentMethodRow, PaymentPlanRow } from "./entities";
+import {
+  InvoiceRow,
+  MembershipRow,
+  PaymentIntentRow,
+  PaymentMethodRow,
+  PaymentPlanRow,
+} from "./entities";
 import { resolveIssuer } from "./issuer";
 import { post, transactions, type LedgerTxnRow } from "./ledger";
 import { systemActor, userActor, writeOp, type Actor, type Tx } from "./op";
@@ -29,8 +41,14 @@ import { membershipWire } from "./api-family";
 
 // --- ledger access for finance ------------------------------------------------------------------
 
-const FINANCE_KINDS = new Set<LedgerTxnKind>(["expense_accrued", "expense_paid", "payroll_accrued", "payroll_paid"]);
-const FINANCE_ACCOUNT = /^(expense:[a-z_]+|vat_input|payable:(ven|stf)_[0-9a-z]+|payroll_expense|wages_payable:stf_[0-9a-z]+|payroll_withholdings|bank)$/;
+const FINANCE_KINDS = new Set<LedgerTxnKind>([
+  "expense_accrued",
+  "expense_paid",
+  "payroll_accrued",
+  "payroll_paid",
+]);
+const FINANCE_ACCOUNT =
+  /^(expense:[a-z_]+|vat_input|payable:(ven|stf)_[0-9a-z]+|payroll_expense|wages_payable:stf_[0-9a-z]+|payroll_withholdings|bank)$/;
 
 export interface PostLedgerRequest {
   kind: string;
@@ -53,9 +71,11 @@ export const postLedger = api(
   async (req: PostLedgerRequest): Promise<{ id: string; created: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!FINANCE_KINDS.has(req.kind as LedgerTxnKind)) throw APIError.invalidArgument("not a finance posting kind");
+      if (!FINANCE_KINDS.has(req.kind as LedgerTxnKind))
+        throw APIError.invalidArgument("not a finance posting kind");
       for (const e of req.entries)
-        if (!FINANCE_ACCOUNT.test(e.account)) throw APIError.invalidArgument(`account ${e.account} is not a finance account`);
+        if (!FINANCE_ACCOUNT.test(e.account))
+          throw APIError.invalidArgument(`account ${e.account} is not a finance account`);
       return writeOp(userActor(a), { op: "postLedger", key: req.key, request: req }, async (tx) =>
         post(tx.em, {
           kind: req.kind as LedgerTxnKind,
@@ -74,10 +94,15 @@ export const postLedger = api(
 /** Internal: ledger transactions (with entries) in [from, to) — finance's P&L reads this. */
 export const ledgerTransactions = api(
   { expose: false, auth: true, method: "POST", path: "/internal/commerce/ledger/transactions" },
-  async (req: { from?: string | null; to?: string | null }): Promise<{ transactions: LedgerTxnRow[] }> =>
+  async (req: {
+    from?: string | null;
+    to?: string | null;
+  }): Promise<{ transactions: LedgerTxnRow[] }> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => ({ transactions: await transactions(em, req) }));
+      return withTenant(await getOrm(), a, async (em) => ({
+        transactions: await transactions(em, req),
+      }));
     }),
 );
 
@@ -99,68 +124,82 @@ export interface StartMembershipRequest {
 
 const PERIOD_MONTHS = { monthly: 1, termly: 4, annual: 12 } as const;
 
-export async function startMembershipCore(actor: Actor, req: StartMembershipRequest): Promise<MembershipWire> {
+export async function startMembershipCore(
+  actor: Actor,
+  req: StartMembershipRequest,
+): Promise<MembershipWire> {
   fromPublicId("athlete", req.athleteId);
   fromPublicId("user", req.payerUserId);
-  if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0) throw APIError.invalidArgument("price is whole minor units");
-  const s0 = await withTenant(await getOrm(), { tenantID: actor.tenantID }, (em) => loadSettings(em));
+  if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
+    throw APIError.invalidArgument("price is whole minor units");
+  const s0 = await withTenant(await getOrm(), { tenantID: actor.tenantID }, (em) =>
+    loadSettings(em),
+  );
   const issuer = await resolveIssuer(actor, req.scopeId, s0.currency);
-  return writeOp(actor, { op: "startMembership", key: `membership:${req.sourceKey}`.slice(0, 160), request: req }, async (tx) => {
-    const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
-    if (existing) return membershipWire(existing);
-    const months = PERIOD_MONTHS[req.cadence];
-    const periodEnd = new Date(Date.parse(`${addMonthsIso(req.startsOn, months)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-    const m = tx.em.create(MembershipRow, {
-      id: newPublicId("membership"),
-      tenantId: tx.tenantID as never,
-      scopeId: req.scopeId as never,
-      scopePath: issuer.scopePath,
-      athleteId: req.athleteId as never,
-      payerUserId: req.payerUserId as never,
-      planName: req.planName,
-      priceMinor: req.priceMinor,
-      currency: issuer.currency,
-      cadence: req.cadence,
-      status: "active",
-      currentPeriodStart: req.startsOn,
-      currentPeriodEnd: periodEnd,
-      nextBillOn: addMonthsIso(req.startsOn, months),
-      siblingDiscountBps: req.siblingDiscountBps ?? 0,
-      sourceKey: req.sourceKey,
-      createdAt: tx.now,
-      updatedAt: tx.now,
-    });
-    await tx.em.flush();
-    const s = await loadSettings(tx.em);
-    await issueInvoice(tx, {
-      issuer,
-      scopeId: req.scopeId,
-      payerUserId: req.payerUserId,
-      athleteId: req.athleteId,
-      membershipId: m.id,
-      orderId: null,
-      settings: s,
-      lines: [
-        {
-          description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
-          quantity: 1,
-          unitMinor: req.priceMinor,
-          discountMinor: Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000),
-        },
-      ],
-    });
-    await tx.audit({
-      action: "membership.created",
-      scopePath: m.scopePath,
-      target: { type: "membership", id: m.id, label: req.planName, athleteId: req.athleteId },
-      changes: [
-        { field: "priceMinor", after: req.priceMinor, class: "public" },
-        { field: "cadence", after: req.cadence, class: "public" },
-      ],
-      dedupeKey: `membership.created:${req.sourceKey}`,
-    });
-    return membershipWire(m);
-  });
+  return writeOp(
+    actor,
+    { op: "startMembership", key: `membership:${req.sourceKey}`.slice(0, 160), request: req },
+    async (tx) => {
+      const existing = await tx.em.findOne(MembershipRow, { sourceKey: req.sourceKey });
+      if (existing) return membershipWire(existing);
+      const months = PERIOD_MONTHS[req.cadence];
+      const periodEnd = new Date(
+        Date.parse(`${addMonthsIso(req.startsOn, months)}T00:00:00Z`) - 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10);
+      const m = tx.em.create(MembershipRow, {
+        id: newPublicId("membership"),
+        tenantId: tx.tenantID as never,
+        scopeId: req.scopeId as never,
+        scopePath: issuer.scopePath,
+        athleteId: req.athleteId as never,
+        payerUserId: req.payerUserId as never,
+        planName: req.planName,
+        priceMinor: req.priceMinor,
+        currency: issuer.currency,
+        cadence: req.cadence,
+        status: "active",
+        currentPeriodStart: req.startsOn,
+        currentPeriodEnd: periodEnd,
+        nextBillOn: addMonthsIso(req.startsOn, months),
+        siblingDiscountBps: req.siblingDiscountBps ?? 0,
+        sourceKey: req.sourceKey,
+        createdAt: tx.now,
+        updatedAt: tx.now,
+      });
+      await tx.em.flush();
+      const s = await loadSettings(tx.em);
+      await issueInvoice(tx, {
+        issuer,
+        scopeId: req.scopeId,
+        payerUserId: req.payerUserId,
+        athleteId: req.athleteId,
+        membershipId: m.id,
+        orderId: null,
+        settings: s,
+        lines: [
+          {
+            description: `${req.planName} · ${req.startsOn} → ${periodEnd}`,
+            quantity: 1,
+            unitMinor: req.priceMinor,
+            discountMinor: Math.round((req.priceMinor * (req.siblingDiscountBps ?? 0)) / 10_000),
+          },
+        ],
+      });
+      await tx.audit({
+        action: "membership.created",
+        scopePath: m.scopePath,
+        target: { type: "membership", id: m.id, label: req.planName, athleteId: req.athleteId },
+        changes: [
+          { field: "priceMinor", after: req.priceMinor, class: "public" },
+          { field: "cadence", after: req.cadence, class: "public" },
+        ],
+        dedupeKey: `membership.created:${req.sourceKey}`,
+      });
+      return membershipWire(m);
+    },
+  );
 }
 
 /** Internal: start a membership and issue its first invoice (athlete-registered flow). */
@@ -172,13 +211,19 @@ export const startMembership = api(
 
 // --- crons -----------------------------------------------------------------------------------------
 
-async function forEachTenant(name: string, fn: (tenantId: string) => Promise<number>): Promise<number> {
+async function forEachTenant(
+  name: string,
+  fn: (tenantId: string) => Promise<number>,
+): Promise<number> {
   let n = 0;
   for (const t of await knownTenants())
     try {
       n += await fn(t);
     } catch (e) {
-      log.error(`${name} failed for a tenant`, { tenant: t, error: e instanceof Error ? e.message : "unknown" });
+      log.error(`${name} failed for a tenant`, {
+        tenant: t,
+        error: e instanceof Error ? e.message : "unknown",
+      });
     }
   return n;
 }
@@ -193,36 +238,46 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
   for (const m of due) {
     const s = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSettings(em));
     const issuer = await resolveIssuer(actor, m.scopeId, s.currency);
-    await writeOp(actor, { op: "billMembership", key: `bill:${m.id}:${m.nextBillOn}`, request: { m: m.id, on: m.nextBillOn } }, async (tx) => {
-      const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
-      if (!row || !row.nextBillOn || row.nextBillOn > day) return;
-      const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
-      const start = row.nextBillOn;
-      const next = addMonthsIso(start, months);
-      const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
-      await issueInvoice(tx, {
-        issuer,
-        scopeId: row.scopeId,
-        payerUserId: row.payerUserId,
-        athleteId: row.athleteId,
-        membershipId: row.id,
-        orderId: null,
-        settings: s,
-        lines: [
-          {
-            description: `${row.planName} · ${start} → ${end}`,
-            quantity: 1,
-            unitMinor: row.priceMinor,
-            discountMinor: Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000),
-          },
-        ],
-      });
-      row.currentPeriodStart = start;
-      row.currentPeriodEnd = end;
-      row.nextBillOn = next;
-      row.updatedAt = tx.now;
-      n++;
-    });
+    await writeOp(
+      actor,
+      {
+        op: "billMembership",
+        key: `bill:${m.id}:${m.nextBillOn}`,
+        request: { m: m.id, on: m.nextBillOn },
+      },
+      async (tx) => {
+        const row = await tx.em.findOne(MembershipRow, { id: m.id as never });
+        if (!row || !row.nextBillOn || row.nextBillOn > day) return;
+        const months = PERIOD_MONTHS[row.cadence as keyof typeof PERIOD_MONTHS] ?? 1;
+        const start = row.nextBillOn;
+        const next = addMonthsIso(start, months);
+        const end = new Date(Date.parse(`${next}T00:00:00Z`) - 86_400_000)
+          .toISOString()
+          .slice(0, 10);
+        await issueInvoice(tx, {
+          issuer,
+          scopeId: row.scopeId,
+          payerUserId: row.payerUserId,
+          athleteId: row.athleteId,
+          membershipId: row.id,
+          orderId: null,
+          settings: s,
+          lines: [
+            {
+              description: `${row.planName} · ${start} → ${end}`,
+              quantity: 1,
+              unitMinor: row.priceMinor,
+              discountMinor: Math.round((row.priceMinor * row.siblingDiscountBps) / 10_000),
+            },
+          ],
+        });
+        row.currentPeriodStart = start;
+        row.currentPeriodEnd = end;
+        row.nextBillOn = next;
+        row.updatedAt = tx.now;
+        n++;
+      },
+    );
   }
   return n;
 }
@@ -236,93 +291,117 @@ export async function billMemberships(tenantId: string, day: string): Promise<nu
 export async function runDunningFor(tenantId: string, day: string): Promise<number> {
   const actor = systemActor(tenantId, "Dunning");
   // A fresh key per run: each step is deduplicated by dunning_steps, each posting by its own key.
-  return writeOp(actor, { op: "dunning", key: `dunning:${day}:${newPublicId("event")}`, request: { day } }, async (tx: Tx) => {
-    const { em } = tx;
-    const s = await loadSettings(em);
-    let n = 0;
-    const open = await em.find(InvoiceRow, { status: { $in: ["issued", "partially_paid", "overdue"] } });
-    const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
-    for (const inv of open) {
-      if (inv.payerUserId === walkIn) continue;
-      const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
-      if (due === 0) continue;
-      if (inv.dueOn < day && inv.status !== "overdue") {
-        inv.status = "overdue";
-        await tx.emit({ topic: "invoice-changed", message: invoiceEvent(tx, inv, "overdue", due) });
-        if (inv.membershipId) {
-          const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
-          if (m && m.status === "active") m.status = "past_due";
-        }
-      }
-      const card = await em.findOne(PaymentMethodRow, { userId: inv.payerUserId as never, autopay: true, removedAt: null });
-      const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
-      const latest = dueSteps.at(-1);
-      for (const step of dueSteps) {
-        const taken = await em.execute<{ n: number }[]>(
-          `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
-           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::date)
-           ON CONFLICT DO NOTHING RETURNING 1 AS n`,
-          [fromPublicId("invoice", inv.id), step.action, step.dayOffset, day],
-        );
-        if (taken.length === 0) continue;
-        // Only the latest due step acts (a missed older step is recorded, not replayed late),
-        // except suspension, which always applies once reached.
-        if (step !== latest && step.action !== "suspend") continue;
-        n++;
-        if (step.action === "reminder" || step.action === "final_notice")
+  return writeOp(
+    actor,
+    { op: "dunning", key: `dunning:${day}:${newPublicId("event")}`, request: { day } },
+    async (tx: Tx) => {
+      const { em } = tx;
+      const s = await loadSettings(em);
+      let n = 0;
+      const open = await em.find(InvoiceRow, {
+        status: { $in: ["issued", "partially_paid", "overdue"] },
+      });
+      const walkIn = await walkInPayerOf(em); // the desk's walk-in payer is never chased
+      for (const inv of open) {
+        if (inv.payerUserId === walkIn) continue;
+        const due = (await invoiceWire(em, inv)).amountDue.amountMinor;
+        if (due === 0) continue;
+        if (inv.dueOn < day && inv.status !== "overdue") {
+          inv.status = "overdue";
           await tx.emit({
             topic: "invoice-changed",
-            message: invoiceEvent(tx, inv, "reminder", due, step.dayOffset, `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`),
+            message: invoiceEvent(tx, inv, "overdue", due),
           });
-        else if (step.action === "retry" && card) {
-          const created = await paymentProvider().createPaymentIntent({
-            amountMinor: due,
-            currency: inv.currency,
-            paymentMethodRef: card.providerRef,
-            metadata: { tenant_id: tenantId, invoice_id: inv.id, dunning: String(step.dayOffset) },
-            idempotencyKey: `${tenantId}:dunning:${inv.id}:${step.dayOffset}`,
-          });
-          em.create(PaymentIntentRow, {
-            id: newPublicId("paymentIntent"),
-            tenantId: tenantId as never,
-            invoiceId: inv.id as never,
-            payerUserId: inv.payerUserId as never,
-            providerRef: created.id,
-            clientSecret: null,
-            amountMinor: due,
-            currency: inv.currency,
-            status: created.status,
-            paymentMethodId: card.id as never,
-            createdAt: tx.now,
-            updatedAt: tx.now,
-          });
-          await em.execute(
-            `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
-            [created.id, fromPublicId("tenant", tenantId)],
+          if (inv.membershipId) {
+            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+            if (m && m.status === "active") m.status = "past_due";
+          }
+        }
+        const card = await em.findOne(PaymentMethodRow, {
+          userId: inv.payerUserId as never,
+          autopay: true,
+          removedAt: null,
+        });
+        const dueSteps = dunningSchedule(inv.dueOn, s.dunning, !!card).filter((x) => x.on <= day);
+        const latest = dueSteps.at(-1);
+        for (const step of dueSteps) {
+          const taken = await em.execute<{ n: number }[]>(
+            `INSERT INTO dunning_steps (tenant_id, invoice_id, action, day_offset, taken_on)
+           VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?::date)
+           ON CONFLICT DO NOTHING RETURNING 1 AS n`,
+            [fromPublicId("invoice", inv.id), step.action, step.dayOffset, day],
           );
-        } else if (step.action === "suspend" && inv.membershipId) {
-          const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
-          if (m && m.status !== "cancelled" && m.status !== "paused") {
-            m.status = "paused";
-            await tx.audit({
-              action: "membership.suspended",
-              scopePath: m.scopePath,
-              target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
-              changes: [{ field: "status", after: "paused", class: "public" }],
-              reason: `Invoice ${inv.number} unpaid ${step.dayOffset} days`,
-              dedupeKey: `membership.suspended:${m.id}:${inv.id}`,
+          if (taken.length === 0) continue;
+          // Only the latest due step acts (a missed older step is recorded, not replayed late),
+          // except suspension, which always applies once reached.
+          if (step !== latest && step.action !== "suspend") continue;
+          n++;
+          if (step.action === "reminder" || step.action === "final_notice")
+            await tx.emit({
+              topic: "invoice-changed",
+              message: invoiceEvent(
+                tx,
+                inv,
+                "reminder",
+                due,
+                step.dayOffset,
+                `invoice-reminder:${inv.id}:${step.action}:${step.dayOffset}`,
+              ),
             });
+          else if (step.action === "retry" && card) {
+            const created = await paymentProvider().createPaymentIntent({
+              amountMinor: due,
+              currency: inv.currency,
+              paymentMethodRef: card.providerRef,
+              metadata: {
+                tenant_id: tenantId,
+                invoice_id: inv.id,
+                dunning: String(step.dayOffset),
+              },
+              idempotencyKey: `${tenantId}:dunning:${inv.id}:${step.dayOffset}`,
+            });
+            em.create(PaymentIntentRow, {
+              id: newPublicId("paymentIntent"),
+              tenantId: tenantId as never,
+              invoiceId: inv.id as never,
+              payerUserId: inv.payerUserId as never,
+              providerRef: created.id,
+              clientSecret: null,
+              amountMinor: due,
+              currency: inv.currency,
+              status: created.status,
+              paymentMethodId: card.id as never,
+              createdAt: tx.now,
+              updatedAt: tx.now,
+            });
+            await em.execute(
+              `INSERT INTO provider_refs (provider_ref, tenant_id, kind, created_at) VALUES (?, ?, 'payment_intent', now()) ON CONFLICT DO NOTHING`,
+              [created.id, fromPublicId("tenant", tenantId)],
+            );
+          } else if (step.action === "suspend" && inv.membershipId) {
+            const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
+            if (m && m.status !== "cancelled" && m.status !== "paused") {
+              m.status = "paused";
+              await tx.audit({
+                action: "membership.suspended",
+                scopePath: m.scopePath,
+                target: { type: "membership", id: m.id, athleteId: m.athleteId, label: m.planName },
+                changes: [{ field: "status", after: "paused", class: "public" }],
+                reason: `Invoice ${inv.number} unpaid ${step.dayOffset} days`,
+                dedupeKey: `membership.suspended:${m.id}:${inv.id}`,
+              });
+            }
           }
         }
       }
-    }
-    for (const p of await em.find(PaymentPlanRow, { status: "active" })) {
-      const fresh = refreshPlan(planWire(p) as never, day);
-      p.instalments = fresh.instalments.map((i) => ({ ...i, amount: { ...i.amount } }));
-      p.status = fresh.status;
-    }
-    return n;
-  });
+      for (const p of await em.find(PaymentPlanRow, { status: "active" })) {
+        const fresh = refreshPlan(planWire(p) as never, day);
+        p.instalments = fresh.instalments.map((i) => ({ ...i, amount: { ...i.amount } }));
+        p.status = fresh.status;
+      }
+      return n;
+    },
+  );
 }
 
 /** Internal: run membership billing + dunning for every tenant (the daily cron's body). */
@@ -330,7 +409,9 @@ export const runDunning = api(
   { expose: false, method: "POST", path: "/internal/commerce/dunning/run" },
   async (req: { day?: string }): Promise<{ invoicesBilled: number; stepsTaken: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
-    const invoicesBilled = await forEachTenant("membership billing", (t) => billMemberships(t, day));
+    const invoicesBilled = await forEachTenant("membership billing", (t) =>
+      billMemberships(t, day),
+    );
     const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
     return { invoicesBilled, stepsTaken };
   },
@@ -354,8 +435,14 @@ export const runCreditExpiry = api(
   async (req: { day?: string }): Promise<{ expired: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
     const expired = await forEachTenant("credit expiry", (t) =>
-      writeOp(systemActor(t, "Credit expiry"), { op: "creditExpiry", key: `credit-expiry:${day}:${newPublicId("event")}`, request: { day } }, (tx) =>
-        expireCredit({ ...tx, today: day }),
+      writeOp(
+        systemActor(t, "Credit expiry"),
+        {
+          op: "creditExpiry",
+          key: `credit-expiry:${day}:${newPublicId("event")}`,
+          request: { day },
+        },
+        (tx) => expireCredit({ ...tx, today: day }),
       ),
     );
     return { expired };

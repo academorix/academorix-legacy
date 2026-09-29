@@ -22,7 +22,13 @@ import { identity, tenancy } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
 import { sendEmail, sendPush, sendStub, type SendOutcome } from "./channels";
-import { DeliveryRow, NotificationRow, PushDeviceRow, type DeliveryE, type NotificationE } from "./entities";
+import {
+  DeliveryRow,
+  NotificationRow,
+  PushDeviceRow,
+  type DeliveryE,
+  type NotificationE,
+} from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -46,7 +52,8 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
   const base = defaultPreference("usr_default");
   const matrix = { ...defaultMatrix(), ...(stored?.matrix ?? {}) } as Preference["matrix"];
   // Categories added after the defaults were saved start from the product defaults.
-  for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...defaultMatrix()[c], ...(matrix[c] ?? {}) };
+  for (const c of NOTIFICATION_CATEGORIES)
+    matrix[c] = { ...defaultMatrix()[c], ...(matrix[c] ?? {}) };
   return {
     matrix,
     mode: { ...base.mode, ...(stored?.mode ?? {}) },
@@ -57,7 +64,9 @@ export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDe
 }
 
 export async function loadDefaults(em: EntityManager): Promise<AcademyDefaults> {
-  const rows = await em.execute<{ settings: Partial<AcademyDefaults> }[]>(`SELECT settings FROM academy_defaults`);
+  const rows = await em.execute<{ settings: Partial<AcademyDefaults> }[]>(
+    `SELECT settings FROM academy_defaults`,
+  );
   return defaultsFrom(rows[0]?.settings ?? null);
 }
 
@@ -70,7 +79,8 @@ export async function preferenceOf(em: EntityManager, userId: string): Promise<P
   );
   const own = rows[0]?.preference;
   const matrix = { ...d.matrix } as Preference["matrix"];
-  for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...d.matrix[c], ...(own?.matrix?.[c] ?? {}) };
+  for (const c of NOTIFICATION_CATEGORIES)
+    matrix[c] = { ...d.matrix[c], ...(own?.matrix?.[c] ?? {}) };
   return {
     userId,
     timezone: own?.timezone ?? d.timezone,
@@ -83,9 +93,10 @@ export async function preferenceOf(em: EntityManager, userId: string): Promise<P
 }
 
 export async function rememberTenant(em: EntityManager, tenantId: string) {
-  await em.execute(`INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING`, [
-    fromPublicId("tenant", tenantId),
-  ]);
+  await em.execute(
+    `INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING`,
+    [fromPublicId("tenant", tenantId)],
+  );
 }
 
 export interface DeliverResult {
@@ -95,13 +106,20 @@ export interface DeliverResult {
 }
 
 /** Record an intent for its recipient (inbox + delivery rows) and dispatch what is due now. */
-export async function deliverIntent(tenantId: string, intent: NotificationIntent, now = new Date()): Promise<DeliverResult> {
+export async function deliverIntent(
+  tenantId: string,
+  intent: NotificationIntent,
+  now = new Date(),
+): Promise<DeliverResult> {
   fromPublicId("user", intent.recipientUserId);
   const orm = await getOrm();
   const r = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     await rememberTenant(em, tenantId);
     const prefs = await preferenceOf(em, intent.recipientUserId);
-    const devices = await em.count(PushDeviceRow, { userId: intent.recipientUserId as never, revokedAt: null });
+    const devices = await em.count(PushDeviceRow, {
+      userId: intent.recipientUserId as never,
+      revokedAt: null,
+    });
     const plan = shouldDeliver(intent, prefs, now, { pushPermitted: devices > 0 });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
@@ -127,7 +145,11 @@ export async function deliverIntent(tenantId: string, intent: NotificationIntent
         now.toISOString(),
       ],
     );
-    const decisions = plan.decisions.map((d) => ({ channel: d.channel, action: d.action, reason: d.reason }));
+    const decisions = plan.decisions.map((d) => ({
+      channel: d.channel,
+      action: d.action,
+      reason: d.reason,
+    }));
     if (inserted.length === 0) return { notificationId: null, duplicate: true, decisions };
     for (const d of plan.decisions) {
       if (d.action === "skip") continue;
@@ -185,7 +207,8 @@ export async function emailFor(
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
   const first = recipientName.split(/\s+/)[0] ?? recipientName;
   const d = n.data as Record<string, unknown>;
-  const pick = <K extends EmailTemplateName>(name: K, props: EmailTemplates[K]) => renderEmail(name, props);
+  const pick = <K extends EmailTemplateName>(name: K, props: EmailTemplates[K]) =>
+    renderEmail(name, props);
   if (n.category === "payments" && (n.kind === "invoice_issued" || n.kind === "payment_due"))
     return pick("payment-due", {
       academy,
@@ -222,12 +245,28 @@ export async function emailFor(
       url,
       preferencesUrl,
     });
-  return pick("announcement", { academy, title: n.title, body: n.body, author: academy.name, url, preferencesUrl });
+  return pick("announcement", {
+    academy,
+    title: n.title,
+    body: n.body,
+    author: academy.name,
+    url,
+    preferencesUrl,
+  });
 }
 
-async function attempt(em: EntityManager, tenantId: string, dl: DeliveryE, n: NotificationE, now: Date): Promise<SendOutcome> {
+async function attempt(
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+  now: Date,
+): Promise<SendOutcome> {
   if (dl.channel === "push") {
-    const devices = await em.find(PushDeviceRow, { userId: dl.recipientUserId as never, revokedAt: null });
+    const devices = await em.find(PushDeviceRow, {
+      userId: dl.recipientUserId as never,
+      revokedAt: null,
+    });
     const out = await sendPush({
       tokens: devices.map((x) => x.token),
       title: n.title,
@@ -238,9 +277,13 @@ async function attempt(em: EntityManager, tenantId: string, dl: DeliveryE, n: No
     return out;
   }
   if (dl.channel === "email") {
-    const contacts = await identity.contacts({ userIds: [dl.recipientUserId] }, { authData: system(tenantId) });
+    const contacts = await identity.contacts(
+      { userIds: [dl.recipientUserId] },
+      { authData: system(tenantId) },
+    );
     const c = contacts.contacts[0];
-    if (!c) return { status: "bounced", error: "no email address for the recipient in this academy" };
+    if (!c)
+      return { status: "bounced", error: "no email address for the recipient in this academy" };
     const mail = await emailFor(n, await academyOf(tenantId), c.name);
     return sendEmail({ to: c.email, ...mail, idempotencyKey: dl.id });
   }
@@ -262,13 +305,22 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
       recipientUserId: dl.recipientUserId,
       channel: dl.channel as DeliveryRecord["channel"],
       status: dl.status as DeliveryStatus,
-      attempts: dl.attempts.map((a) => ({ at: a.at, status: a.status as DeliveryStatus, ...(a.error ? { error: a.error } : {}) })),
+      attempts: dl.attempts.map((a) => ({
+        at: a.at,
+        status: a.status as DeliveryStatus,
+        ...(a.error ? { error: a.error } : {}),
+      })),
       providerRef: dl.providerRef ?? null,
       nextRetryAt: null,
       lastError: dl.lastError ?? null,
       createdAt: dl.createdAt.toISOString(),
     };
-    const next = recordDelivery(rec, out.status, now, out.status === "sent" ? { providerRef: out.providerRef } : { error: out.error });
+    const next = recordDelivery(
+      rec,
+      out.status,
+      now,
+      out.status === "sent" ? { providerRef: out.providerRef } : { error: out.error },
+    );
     dl.status = next.status;
     dl.attempts = next.attempts.map((a) => ({ ...a }));
     dl.providerRef = next.providerRef;
@@ -282,7 +334,10 @@ export function applyOutcome(dl: DeliveryE, out: SendOutcome, now: Date) {
  * Send what is due for a tenant: queued instant / deferred deliveries whose time has come, and
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
  */
-export async function dispatchDue(tenantId: string, opts: { notificationId?: string; now?: Date; deliveryId?: string } = {}): Promise<number> {
+export async function dispatchDue(
+  tenantId: string,
+  opts: { notificationId?: string; now?: Date; deliveryId?: string } = {},
+): Promise<number> {
   const now = opts.now ?? new Date();
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
@@ -323,10 +378,16 @@ export async function dispatchDue(tenantId: string, opts: { notificationId?: str
 export async function sendDigests(tenantId: string, now = new Date()): Promise<number> {
   const orm = await getOrm();
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const due = await em.find(DeliveryRow, { status: "queued", mode: "digest", sendAt: { $lte: now } }, { limit: 500 });
+    const due = await em.find(
+      DeliveryRow,
+      { status: "queued", mode: "digest", sendAt: { $lte: now } },
+      { limit: 500 },
+    );
     if (due.length === 0) return 0;
     const notes = new Map(
-      (await em.find(NotificationRow, { id: { $in: due.map((d) => d.notificationId) as never[] } })).map((x) => [x.id as string, x]),
+      (
+        await em.find(NotificationRow, { id: { $in: due.map((d) => d.notificationId) as never[] } })
+      ).map((x) => [x.id as string, x]),
     );
     const entries = due.flatMap((d) => {
       const n = notes.get(d.notificationId);
@@ -352,12 +413,21 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
     let sent = 0;
     for (const batch of batchDigests(entries)) {
       const rows = due.filter(
-        (d) => d.recipientUserId === batch.recipientUserId && d.channel === batch.channel && d.sendAt.toISOString() === batch.sendAt,
+        (d) =>
+          d.recipientUserId === batch.recipientUserId &&
+          d.channel === batch.channel &&
+          d.sendAt.toISOString() === batch.sendAt,
       );
       let out: SendOutcome;
       if (batch.channel === "email") {
-        const c = (await identity.contacts({ userIds: [batch.recipientUserId] }, { authData: system(tenantId) })).contacts[0];
-        if (!c) out = { status: "bounced", error: "no email address for the recipient in this academy" };
+        const c = (
+          await identity.contacts(
+            { userIds: [batch.recipientUserId] },
+            { authData: system(tenantId) },
+          )
+        ).contacts[0];
+        if (!c)
+          out = { status: "bounced", error: "no email address for the recipient in this academy" };
         else {
           const mail = await renderEmail("digest", {
             academy,
@@ -365,15 +435,27 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
             dateLabel: now.toISOString().slice(0, 10),
             sections: batch.sections.map((s) => ({
               label: s.label,
-              items: s.items.map((i) => ({ title: i.title, body: i.body, url: `${APP_URL}/notifications`, at: i.createdAt.slice(11, 16) })),
+              items: s.items.map((i) => ({
+                title: i.title,
+                body: i.body,
+                url: `${APP_URL}/notifications`,
+                at: i.createdAt.slice(11, 16),
+              })),
             })),
             inboxUrl: `${APP_URL}/notifications`,
             preferencesUrl: `${APP_URL}/notifications/preferences`,
           });
-          out = await sendEmail({ to: c.email, ...mail, idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}` });
+          out = await sendEmail({
+            to: c.email,
+            ...mail,
+            idempotencyKey: `digest:${batch.recipientUserId}:${batch.sendAt}`,
+          });
         }
       } else if (batch.channel === "push") {
-        const devices = await em.find(PushDeviceRow, { userId: batch.recipientUserId as never, revokedAt: null });
+        const devices = await em.find(PushDeviceRow, {
+          userId: batch.recipientUserId as never,
+          revokedAt: null,
+        });
         out = await sendPush({
           tokens: devices.map((x) => x.token),
           title: `${batch.count} update${batch.count === 1 ? "" : "s"} from ${academy.name}`,
@@ -391,17 +473,26 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
 
 export async function knownTenants(): Promise<string[]> {
   const orm = await getOrm();
-  const rows = await orm.em.fork().getConnection().execute<{ tenant_id: string }[]>(`SELECT tenant_id::text AS tenant_id FROM known_tenants`);
+  const rows = await orm.em
+    .fork()
+    .getConnection()
+    .execute<{ tenant_id: string }[]>(`SELECT tenant_id::text AS tenant_id FROM known_tenants`);
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-export async function forEachTenant(name: string, fn: (t: string) => Promise<number>): Promise<number> {
+export async function forEachTenant(
+  name: string,
+  fn: (t: string) => Promise<number>,
+): Promise<number> {
   let n = 0;
   for (const t of await knownTenants())
     try {
       n += await fn(t);
     } catch (e) {
-      log.error(`${name} failed for a tenant`, { tenant: t, error: e instanceof Error ? e.message : "unknown" });
+      log.error(`${name} failed for a tenant`, {
+        tenant: t,
+        error: e instanceof Error ? e.message : "unknown",
+      });
     }
   return n;
 }

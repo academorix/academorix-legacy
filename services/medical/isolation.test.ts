@@ -27,8 +27,12 @@ describe("medical isolation", () => {
   });
 
   it("get / update: B on A's athlete is not_found", async () => {
-    expect(await code(medical.medicalProfile({ athleteId: adam }, { authData: B.medic }))).toBe("not_found");
-    expect(await code(medical.medicalCard({ athleteId: adam }, { authData: B.guardian }))).toBe("not_found");
+    expect(await code(medical.medicalProfile({ athleteId: adam }, { authData: B.medic }))).toBe(
+      "not_found",
+    );
+    expect(await code(medical.medicalCard({ athleteId: adam }, { authData: B.guardian }))).toBe(
+      "not_found",
+    );
     expect(
       await code(
         medical.recordInjury(

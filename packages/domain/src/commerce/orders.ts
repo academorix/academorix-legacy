@@ -164,7 +164,9 @@ export function transitionOrder(
   };
 }
 
-export const amountPaid = (o: Pick<Order, "paidFromWallet" | "paidByCard" | "paidAtDesk">): number =>
+export const amountPaid = (
+  o: Pick<Order, "paidFromWallet" | "paidByCard" | "paidAtDesk">,
+): number =>
   o.paidFromWallet.amountMinor + o.paidByCard.amountMinor + (o.paidAtDesk?.amountMinor ?? 0);
 
 /** Status an order lands in after refunds totalling `refundedMinor`. */

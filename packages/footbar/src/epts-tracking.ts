@@ -23,11 +23,19 @@ export function parseTrackingLine(line: string): TrackingFrame | null {
   const timestamp = colon ? parts.slice(1, -3).join(":") : (parts[1] ?? "");
   const speed = Number(tail[0]);
   if (!Number.isFinite(speed) || !timestamp) return null;
-  return { frameId, timestamp, speedMps: Math.max(0, speed), highAcc: tail[1] === "1", highDec: tail[2] === "1" };
+  return {
+    frameId,
+    timestamp,
+    speedMps: Math.max(0, speed),
+    highAcc: tail[1] === "1",
+    highDec: tail[2] === "1",
+  };
 }
 
 /** Frames as they arrive from the stream. */
-export async function* readTrackingFrames(stream: ReadableStream<Uint8Array>): AsyncGenerator<TrackingFrame> {
+export async function* readTrackingFrames(
+  stream: ReadableStream<Uint8Array>,
+): AsyncGenerator<TrackingFrame> {
   for await (const line of readLines(stream)) {
     const f = parseTrackingLine(line);
     if (f) yield f;
@@ -67,10 +75,18 @@ export function bandOf(speedMps: number): SpeedBandKey {
 /** Incremental aggregator — `push` each frame, `result()` at the end. */
 export function createTrackingAggregator(opts: { maxGapS?: number } = {}) {
   const maxGap = opts.maxGapS ?? 1;
-  const bands = Object.fromEntries(SPEED_BANDS.map((b) => [b.key, { seconds: 0, meters: 0 }])) as TrackingAggregate["bands"];
-  let frames = 0, distance = 0, maxSpeed = 0, acc = 0, dec = 0, duration = 0;
+  const bands = Object.fromEntries(
+    SPEED_BANDS.map((b) => [b.key, { seconds: 0, meters: 0 }]),
+  ) as TrackingAggregate["bands"];
+  let frames = 0,
+    distance = 0,
+    maxSpeed = 0,
+    acc = 0,
+    dec = 0,
+    duration = 0;
   let prev: { t: number; f: TrackingFrame } | null = null;
-  let first: string | null = null, last: string | null = null;
+  let first: string | null = null,
+    last: string | null = null;
   return {
     push(f: TrackingFrame) {
       const t = Date.parse(f.timestamp);
@@ -100,7 +116,12 @@ export function createTrackingAggregator(opts: { maxGapS?: number } = {}) {
         durationS: r2(duration),
         distanceM: r2(distance),
         maxSpeedMps: r2(maxSpeed),
-        bands: Object.fromEntries(Object.entries(bands).map(([k, v]) => [k, { seconds: r2(v.seconds), meters: r2(v.meters) }])) as TrackingAggregate["bands"],
+        bands: Object.fromEntries(
+          Object.entries(bands).map(([k, v]) => [
+            k,
+            { seconds: r2(v.seconds), meters: r2(v.meters) },
+          ]),
+        ) as TrackingAggregate["bands"],
         highAccCount: acc,
         highDecCount: dec,
         startedAt: first,
@@ -111,7 +132,10 @@ export function createTrackingAggregator(opts: { maxGapS?: number } = {}) {
 }
 
 /** Stream → aggregate, constant memory. */
-export async function aggregateTracking(stream: ReadableStream<Uint8Array>, opts?: { maxGapS?: number }): Promise<TrackingAggregate> {
+export async function aggregateTracking(
+  stream: ReadableStream<Uint8Array>,
+  opts?: { maxGapS?: number },
+): Promise<TrackingAggregate> {
   const agg = createTrackingAggregator(opts);
   for await (const f of readTrackingFrames(stream)) agg.push(f);
   return agg.result();

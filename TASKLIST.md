@@ -2,7 +2,6 @@
 
 > Roll-up status, gap analysis, identity/IAM/audit decision, CI/CD and the master checklist: see `STATUS.md`.
 
-
 Snapshot of everything open, as of 2026-09-28. Detailed history and agent notes live in `TASKS.md`.
 
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[?]` needs a decision
@@ -65,6 +64,7 @@ services/  Encore backend (Docker image per environment)
 ## Tenancy, scopes, notifications, commerce (confirmed 2026-09-28 — "add all")
 
 ### Configurable scope tree
+
 - A scope is `{ id: scp_…, tenantId, type, parentId, path (ltree), name, status }`. Grants attach to a path and cover everything under it.
 - Scope **types** are defined in config, not hard-coded: `defineScopeTypes()` in `packages/tenancy` (the factory) and the Academorix preset in the app (the definition). Each type declares `key`, `label` / `pluralLabel` (i18n), `allowedParents`, `icon`, `optional`.
 - Academorix preset: `academy (root) → organization? → region? → branch? → team`. Each tenant chooses which optional levels it uses. A single-venue academy is `academy → team`; a chain is `academy → organization → branch → team`.
@@ -83,13 +83,13 @@ services/  Encore backend (Docker image per environment)
 
 - **Borrowed from Shopify's Organization model (decided 2026-09-28):**
   - **Account → Tenant(s) → scope tree.**
-    - An *account* is the paying customer (our billing, owners, SSO).
-    - It can hold several *tenants* when a group wants hard separation (different brands / franchisees, no shared data).
+    - An _account_ is the paying customer (our billing, owners, SSO).
+    - It can hold several _tenants_ when a group wants hard separation (different brands / franchisees, no shared data).
     - Inside a tenant, the scope tree is soft separation: shared athletes, transfers, roll-up reports, grants that cascade.
     - Shopify stores are flat, hard-walled silos. That's right for shops, wrong for one academy with branches, so that part stays ours.
   - **Business entities** are separate from structure:
     - an entity holds the legal name, country, CR / VAT / tax number, invoice issuer details and payout account (Stripe connected account);
-    - each organization / branch is *assigned* an entity (inheritable);
+    - each organization / branch is _assigned_ an entity (inheritable);
     - this drives who issues the invoice, the VAT and ZATCA, and where money lands;
     - a Region stays commercial defaults (currency, locale, tax rate, time zone).
   - **Settings:** an "Organization" page with the account name, a business entities table (active / archived, add) and an academies (tenants) table (type, status, create academy). Tenant-level and scope-level items follow, as in the settings shell.
@@ -97,6 +97,7 @@ services/  Encore backend (Docker image per environment)
   - [ ] Console: Settings → Organization (entities + academies tables), entity drawer, assign entity on the branch General page
 
 ### `packages/tenancy`: tenant context + switcher
+
 - `TenantProvider` holds the active tenant, active scope, the tenant's scope types, branding (logo, colour) and flags/entitlements.
 - `useTenant()`, `useActiveScope()`, `useCan(permission, scope)` (with `packages/iam`).
 - **Tenant switcher**, for anyone belonging to more than one academy (a parent with kids at two academies, a coach working at two):
@@ -107,6 +108,7 @@ services/  Encore backend (Docker image per environment)
 - [x] Package + web and native switcher components + tests; replace the hard-coded academy in the mobile header and console sidebar (`packages/tenancy`, agent-scopes 2026-09-28)
 
 ### i18n (EN / AR)
+
 - [x] `packages/i18n` (agent-i18n, 2026-09-28; shell-level adoption in console + mobile — screens beyond the shell still to migrate):
   - ICU messages, EN + AR;
   - RTL on web (`dir`, logical CSS) and native (`I18nManager`, reload);
@@ -116,6 +118,7 @@ services/  Encore backend (Docker image per environment)
   - tenant label overrides go through the same catalog.
 
 ### Notification center
+
 - **Categories:**
   - Schedule and changes;
   - RSVP reminders;
@@ -144,6 +147,7 @@ services/  Encore backend (Docker image per environment)
 - [x] Email: `packages/emails` React Email templates (announcement, session change, payment due/failed, pickup notice, digest) + preview; Resend wiring later via `secret("ResendApiKey")`
 
 ### Commerce: wallet, orders, refunds, returns, disputes, saved cards
+
 - **Wallet / credit:**
   - a double-entry ledger per payer; the balance is derived, never stored;
   - credit sources: refund-to-credit, make-up credit for cancelled sessions, promo, manual adjustment (reason + audit, needs `wallet.adjust`);
@@ -165,6 +169,7 @@ services/  Encore backend (Docker image per environment)
 - [x] Console: Orders, Refunds, Returns, Disputes, Resolution cases, Wallet adjustments — tables + stepped creates + bulk actions (+ Discounts, Payment plans/Dunning, Settings → Invoicing & tax, Memberships & discounts) — agent-commerce
 
 ### Also recommended
+
 - **Billing extras:**
   - discounts, promo codes and sibling discounts;
   - instalment / payment plans;
@@ -184,7 +189,7 @@ services/  Encore backend (Docker image per environment)
 
 ## Guardian safety & compliance: the "whoa" set (confirmed 2026-09-28)
 
-Positioning: *"The safest place your child trains."* Every item is enforced by the system, not just policy text.
+Positioning: _"The safest place your child trains."_ Every item is enforced by the system, not just policy text.
 
 - **Safe pickup:**
   - an authorised pickup list with photos;
@@ -233,15 +238,15 @@ Positioning: *"The safest place your child trains."* Every item is enforced by t
 
 One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, stats, tiers }`. There is no per-sport screen code.
 
-| Sport              | Card layout                                                  | Headline stat                         |
-| ------------------ | ------------------------------------------------------------ | ------------------------------------- |
-| Football           | FIFA-style rating card: PAC · SHO · PAS · DRI · DEF · PHY    | Overall rating, position              |
-| Swimming           | Lane card: PBs per stroke × distance, splits, points score   | Best event time + improvement         |
-| Tennis             | Ladder card: serve · return · forehand · backhand · movement | Rating + ladder rank                  |
-| Basketball         | Stat line: PTS · REB · AST · FG%, skill ratings              | Overall + position                    |
-| Athletics          | PB board per event                                           | Best event                            |
-| Martial arts       | Belt card: belt / stripes, techniques passed, next grading   | Belt rank                             |
-| Gymnastics         | Level card: apparatus skills, level                          | Level                                 |
+| Sport        | Card layout                                                  | Headline stat                 |
+| ------------ | ------------------------------------------------------------ | ----------------------------- |
+| Football     | FIFA-style rating card: PAC · SHO · PAS · DRI · DEF · PHY    | Overall rating, position      |
+| Swimming     | Lane card: PBs per stroke × distance, splits, points score   | Best event time + improvement |
+| Tennis       | Ladder card: serve · return · forehand · backhand · movement | Rating + ladder rank          |
+| Basketball   | Stat line: PTS · REB · AST · FG%, skill ratings              | Overall + position            |
+| Athletics    | PB board per event                                           | Best event                    |
+| Martial arts | Belt card: belt / stripes, techniques passed, next grading   | Belt rank                     |
+| Gymnastics   | Level card: apparatus skills, level                          | Level                         |
 
 - **Tiers:** bronze / silver / gold / elite from `ratingTier`, with an "evolved" card when a new assessment raises the tier (Lottie moment + haptic).
 - **Sharing:** export the card as an image. For minors it needs guardian consent, shows the first name only, and has no school or location.
@@ -262,6 +267,7 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
 **Decision: Solutions by role first, plus a "by organisation" column. Industry pages are secondary, mainly for SEO.** The product is persona-shaped, so buyers self-identify fastest by role; schools and swim schools differ enough (terms, procurement, lanes) to deserve their own pages.
 
 **Top navigation**
+
 - **Product ▾:**
   - Scheduling & attendance;
   - Player development & cards;
@@ -272,8 +278,8 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
   - Mobile apps;
   - Console.
 - **Solutions ▾:**
-  - *By role:* Academy owners · Coaches · Parents · Athletes;
-  - *By organisation:* Sports academies · Clubs · Schools · Swim schools · Multi-sport centres · Gyms & activity centres.
+  - _By role:_ Academy owners · Coaches · Parents · Athletes;
+  - _By organisation:_ Sports academies · Clubs · Schools · Swim schools · Multi-sport centres · Gyms & activity centres.
 - **Sports ▾:** Football · Swimming · Tennis · Basketball · Martial arts · Gymnastics · Athletics. Each page has its live card, terminology and assessment example.
 - **Pricing**
 - **Resources ▾:**
@@ -290,6 +296,7 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
 - **CTAs:** Book a demo (primary) · Sign in.
 
 **Role pages** (owners, coaches, parents, athletes) each have:
+
 - the pain → outcome;
 - the top 3 jobs with product shots;
 - benefits in numbers;
@@ -297,10 +304,12 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
 - a CTA.
 
 **Organisation pages** add:
+
 - procurement notes (schools: terms, invoices to the school, multi-coach);
 - relevant integrations.
 
 **Visualisation & interaction ideas**
+
 - A hero persona switcher (Owner / Coach / Parent / Athlete) that swaps the phone + console mockups.
 - A live sport switcher on the player card.
 - An animated "a day at the academy" timeline (registration → session → attendance → progress → payment).
@@ -312,6 +321,7 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
 - Testimonials + logos (only real ones).
 
 **System & SEO**
+
 - The status page (e.g. `status.` subdomain) and a public changelog.
 - Sitemap, JSON-LD (SoftwareApplication, FAQ, Organization), per-page OG images.
 - Sanity schemas for pages, solutions, sports, posts, case studies, FAQs, changelog.
@@ -369,12 +379,12 @@ One `PlayerCard` driven by the sport registry: `SportConfig.card = { layout, sta
   - `<slug>.academorix.app` pre-brands the login, but only as a hint: the tenant always comes from the session after a membership check.
   - Cloudflare: wildcard DNS `*.academorix.app` → the same static console, custom domains later.
 
-
 ## Academorix AI: marketed as "Coming soon" (confirmed 2026-09-28)
 
 Shown on landing + console with a **Coming soon** / **New** badge and a full description. No live AI until the backend exists.
 
 **The engine: Academorix Intelligence**
+
 - **Inputs** (only what the academy already records):
   - assessments;
   - attendance and RSVP history;
@@ -399,6 +409,7 @@ Shown on landing + console with a **Coming soon** / **New** badge and a full des
   - drafts a human approves.
 
 **Assistants**
+
 - **Coach assistant:**
   - session plans from the curriculum + the team's weakest attributes;
   - drill suggestions;
@@ -417,6 +428,7 @@ Shown on landing + console with a **Coming soon** / **New** badge and a full des
 - **Video analysis (later):** highlights, pose / technique metrics, swim stroke rate. Only for consented athletes.
 
 **Principles (put on the page)**
+
 - Humans decide: no automated selection, grading or pricing decisions about children.
 - Explainable: every insight shows the data it used.
 - Permission-scoped: an assistant only sees what its user may see (IAM).
@@ -508,9 +520,10 @@ Shown on landing + console with a **Coming soon** / **New** badge and a full des
 
 ## Coach Studio: tactics board, formations, session planner (confirmed 2026-09-28)
 
-**Separate from the Agenda.** The Agenda answers *when / where / who*; Coach Studio answers *what happens inside* a session or match. The only link is that a session can have a Studio plan or lineup attached (`sessionPlanId`, `lineupId`), which the coach opens from the session.
+**Separate from the Agenda.** The Agenda answers _when / where / who_; Coach Studio answers _what happens inside_ a session or match. The only link is that a session can have a Studio plan or lineup attached (`sessionPlanId`, `lineupId`), which the coach opens from the session.
 
 **Libraries: both, each for its own job.**
+
 - **`react-konva`** (canvas) for the board itself: free positioning, drawing arrows / zones, zoom / pan, snapping, hit-testing hundreds of shapes, keyframe animation, PNG / PDF export.
 - **`@dnd-kit`** (DOM) for list / grid drag:
   - roster sidebar → board (on drop, convert the pointer to stage coordinates);
@@ -571,6 +584,7 @@ What coaching tools call it: **tactics board / session planner / drill designer*
 ## Footbar integration: football wearable data (decided 2026-09-28)
 
 Source: `Footbar API Reference (v1).yaml`.
+
 - **What it is:** the Footbar Meteor leg tracker; football only (their policy forbids other sports).
 - **Auth:** OAuth2 authorization code + PKCE. The access token lives 8h; the refresh token is **single-use and rotates**.
 - **Webhooks:** session create / update / destroy and user deauthorised. They must be acked with 200 within 2s and are retried 3×. **No signature.**
@@ -580,6 +594,7 @@ Source: `Footbar API Reference (v1).yaml`.
 - **Limits:** Discovery tier is free for ≤100 players but capped at **100 requests / week**; Starter is €2,500 / yr for ≤500 players.
 
 **Design**
+
 - **Package `packages/footbar`:** a typed client generated from the OpenAPI file (openapi-typescript), plus:
   - zod parsing of every response (the spec has loose types, e.g. `run_count` is a string);
   - an SI → display units helper;
@@ -593,7 +608,7 @@ Source: `Footbar API Reference (v1).yaml`.
     - the auth code expires in 60s, so the exchange happens immediately.
   - **Tokens:** per-connection access / refresh tokens are stored **encrypted at rest**, never sent to a client. Refresh is **single-flight per connection** (a lock), because the refresh token is one-time; a race would burn it and force re-consent. `invalid_grant` → the connection is marked "needs reconnect" and the guardian / athlete is notified.
   - **Webhooks:**
-    - they are unsigned, so treat the body as a *hint only*;
+    - they are unsigned, so treat the body as a _hint only_;
     - the callback URL carries an unguessable path token;
     - ack 200 immediately, enqueue, then **re-fetch the session through the API** with the stored token (never trust the payload);
     - idempotent on `(object_id, aspect_type, event_time)`;

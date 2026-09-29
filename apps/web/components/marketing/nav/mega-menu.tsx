@@ -227,7 +227,8 @@ export function MegaMenu({
           if (e.pointerType === "mouse" && open) clear();
         }}
         onPointerLeave={(e) => {
-          if (e.pointerType === "mouse" && !sticky.current) schedule(() => setOpen(null), CLOSE_DELAY);
+          if (e.pointerType === "mouse" && !sticky.current)
+            schedule(() => setOpen(null), CLOSE_DELAY);
         }}
         onPointerMove={onPointerMove}
         onBlur={(e) => {

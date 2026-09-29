@@ -19,7 +19,9 @@ const storage: ScopeStorage = {
   get: (key) => SecureStore.getItemAsync(key.replace(/[^\w.-]/g, "_")).catch(() => null),
   set: (key, value) => {
     const k = key.replace(/[^\w.-]/g, "_");
-    return (value ? SecureStore.setItemAsync(k, value) : SecureStore.deleteItemAsync(k)).catch(() => undefined);
+    return (value ? SecureStore.setItemAsync(k, value) : SecureStore.deleteItemAsync(k)).catch(
+      () => undefined,
+    );
   },
 };
 
@@ -28,7 +30,10 @@ export function AppTenancy({ children }: { children: ReactNode }) {
   // `useCan(permission, scope)` answered by @academorix/iam over the session's grants
   // (presentation only — the server re-checks every request).
   const can = useMemo(
-    () => tenancyPermissionCheck(() => (me ? { grants: grantsFromMe(me), subject: subjectFromMe(me) } : null)),
+    () =>
+      tenancyPermissionCheck(() =>
+        me ? { grants: grantsFromMe(me), subject: subjectFromMe(me) } : null,
+      ),
     [me],
   );
   const tenancy = useTenancy(status === "signedIn");

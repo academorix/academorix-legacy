@@ -247,7 +247,11 @@ function SolutionIntegrations({ section, site }: SectionProps<SolutionIntegratio
               <span className="flex size-10 items-center justify-center rounded-(--radius) bg-surface-secondary">
                 <Icon className="size-5" name={it.icon} />
               </span>
-              {it.status === "live" ? <Status kind="ok">{t.live}</Status> : <Badge>{t.planned}</Badge>}
+              {it.status === "live" ? (
+                <Status kind="ok">{t.live}</Status>
+              ) : (
+                <Badge>{t.planned}</Badge>
+              )}
             </div>
             <h3 className="type-h3">{it.name}</h3>
             <p className="text-sm text-muted">{it.body}</p>
@@ -265,7 +269,12 @@ async function SolutionIndex({ section, site }: SectionProps<SolutionIndexSectio
   const large = section.large === true;
   return (
     <SectionShell section={section}>
-      <ul className={cn("grid gap-4", large ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3")}>
+      <ul
+        className={cn(
+          "grid gap-4",
+          large ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-2 lg:grid-cols-3",
+        )}
+      >
         {docs.map((d) => (
           <li
             key={d._id}
@@ -278,7 +287,9 @@ async function SolutionIndex({ section, site }: SectionProps<SolutionIndexSectio
               <span
                 className={cn(
                   "flex items-center justify-center rounded-(--radius)",
-                  large ? "size-16 bg-night text-volt" : "size-12 bg-accent-soft text-accent-soft-foreground",
+                  large
+                    ? "size-16 bg-night text-volt"
+                    : "size-12 bg-accent-soft text-accent-soft-foreground",
                 )}
               >
                 <Pictogram name={d.pictogram} size={large ? 32 : 24} />

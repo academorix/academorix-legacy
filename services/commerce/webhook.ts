@@ -71,7 +71,8 @@ export async function handleStripeWebhook(
   } catch {
     return { status: 400, error: "invalid json" };
   }
-  if (!event?.id || !event.type || !event.data?.object) return { status: 400, error: "not an event" };
+  if (!event?.id || !event.type || !event.data?.object)
+    return { status: 400, error: "not an event" };
 
   const tenant = await tenantFor(event.data.object);
   const orm = await getOrm();
@@ -84,7 +85,10 @@ export async function handleStripeWebhook(
   );
   if (fresh.length === 0) {
     const done = await withGlobal(orm, (em) =>
-      em.execute<{ processed_at: Date | null }[]>(`SELECT processed_at FROM stripe_events WHERE event_id = ?`, [event.id]),
+      em.execute<{ processed_at: Date | null }[]>(
+        `SELECT processed_at FROM stripe_events WHERE event_id = ?`,
+        [event.id],
+      ),
     );
     if (done[0]?.processed_at) return { status: 200, outcome: "duplicate" };
     // received before but not processed (crashed mid-way): process again — writeOp dedupes.
@@ -101,95 +105,130 @@ export async function handleStripeWebhook(
 async function mark(eventId: string, outcome: string) {
   const orm = await getOrm();
   await withGlobal(orm, (em) =>
-    em.execute(`UPDATE stripe_events SET processed_at = now(), outcome = ? WHERE event_id = ?`, [outcome, eventId]),
+    em.execute(`UPDATE stripe_events SET processed_at = now(), outcome = ? WHERE event_id = ?`, [
+      outcome,
+      eventId,
+    ]),
   );
 }
 
 async function apply(tenant: string, event: StripeEvent): Promise<"applied" | "ignored"> {
   const obj = event.data.object;
   const actor = systemActor(tenant, "Stripe webhook");
-  return writeOp(actor, { op: "stripeWebhook", key: `stripe:${event.id}`, request: { id: event.id } }, async (tx) => {
-    const { em } = tx;
-    switch (event.type) {
-      case "payment_intent.succeeded": {
-        const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
-        const invoiceId = pi?.invoiceId ?? obj.metadata?.invoice_id;
-        if (!invoiceId) return "ignored";
-        const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
-        if (!inv) return "ignored";
-        const amount = obj.amount ?? pi?.amountMinor ?? 0;
-        if (pi) {
-          pi.status = "succeeded";
-          pi.updatedAt = tx.now;
+  return writeOp(
+    actor,
+    { op: "stripeWebhook", key: `stripe:${event.id}`, request: { id: event.id } },
+    async (tx) => {
+      const { em } = tx;
+      switch (event.type) {
+        case "payment_intent.succeeded": {
+          const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+          const invoiceId = pi?.invoiceId ?? obj.metadata?.invoice_id;
+          if (!invoiceId) return "ignored";
+          const inv = await em.findOne(InvoiceRow, { id: invoiceId as never });
+          if (!inv) return "ignored";
+          const amount = obj.amount ?? pi?.amountMinor ?? 0;
+          if (pi) {
+            pi.status = "succeeded";
+            pi.updatedAt = tx.now;
+          }
+          await applyPayment(
+            tx,
+            inv,
+            amount,
+            { kind: "card", providerRef: obj.id },
+            `card_payment:${obj.id}`,
+          );
+          return "applied";
         }
-        await applyPayment(tx, inv, amount, { kind: "card", providerRef: obj.id }, `card_payment:${obj.id}`);
-        return "applied";
+        case "payment_intent.payment_failed": {
+          const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
+          if (!pi) return "ignored";
+          pi.status = "failed";
+          pi.updatedAt = tx.now;
+          const inv = await em.findOne(InvoiceRow, { id: pi.invoiceId as never });
+          if (!inv) return "ignored";
+          const code =
+            obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
+          await tx.emit({
+            topic: "invoice-changed",
+            message: invoiceEvent(
+              tx,
+              inv,
+              "payment_failed",
+              pi.amountMinor,
+              0,
+              `invoice-payment_failed:${obj.id}`,
+            ),
+          });
+          await tx.audit({
+            action: "invoice.payment_failed",
+            scopePath: inv.scopePath,
+            target: {
+              type: "invoice",
+              id: inv.id,
+              label: inv.number,
+              athleteId: inv.athleteId ?? null,
+            },
+            changes: [{ field: "declineCode", after: code, class: "internal" }],
+            dedupeKey: `invoice.payment_failed:${obj.id}`,
+          });
+          return "applied";
+        }
+        case "charge.dispute.created": {
+          const pi = obj.payment_intent
+            ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent })
+            : null;
+          const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
+          if (!pi || !inv) return "ignored";
+          const existing = await em.findOne(DisputeRow, { providerRef: obj.id });
+          if (existing) return "ignored";
+          const due = obj.evidence_details?.due_by
+            ? new Date(obj.evidence_details.due_by * 1000)
+            : new Date(tx.now.getTime() + 7 * 86_400_000);
+          const d = em.create(DisputeRow, {
+            id: newPublicId("dispute"),
+            tenantId: tenant as never,
+            providerRef: obj.id,
+            orderId: (inv.orderId ?? null) as never,
+            invoiceId: inv.id as never,
+            payerUserId: inv.payerUserId as never,
+            amountMinor: obj.amount ?? pi.amountMinor,
+            currency: (obj.currency ?? inv.currency).toUpperCase(),
+            reason: obj.reason ?? "general",
+            status: "needs_response",
+            openedAt: tx.now,
+            evidenceDueBy: due,
+            evidence: [],
+            submittedAt: null,
+            closedAt: null,
+          });
+          await tx.audit({
+            action: "dispute.opened",
+            scopePath: inv.scopePath,
+            target: {
+              type: "dispute",
+              id: d.id,
+              label: inv.number,
+              parent: { type: "invoice", id: inv.id },
+            },
+            changes: [{ field: "amountMinor", after: d.amountMinor, class: "public" }],
+            dedupeKey: `dispute.opened:${obj.id}`,
+          });
+          return "applied";
+        }
+        case "charge.dispute.closed": {
+          const d = await em.findOne(DisputeRow, { providerRef: obj.id });
+          if (!d) return "ignored";
+          d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
+          d.closedAt = tx.now;
+          return "applied";
+        }
+        default:
+          return "ignored";
       }
-      case "payment_intent.payment_failed": {
-        const pi = await em.findOne(PaymentIntentRow, { providerRef: obj.id });
-        if (!pi) return "ignored";
-        pi.status = "failed";
-        pi.updatedAt = tx.now;
-        const inv = await em.findOne(InvoiceRow, { id: pi.invoiceId as never });
-        if (!inv) return "ignored";
-        const code = obj.last_payment_error?.decline_code ?? obj.last_payment_error?.code ?? "declined";
-        await tx.emit({
-          topic: "invoice-changed",
-          message: invoiceEvent(tx, inv, "payment_failed", pi.amountMinor, 0, `invoice-payment_failed:${obj.id}`),
-        });
-        await tx.audit({
-          action: "invoice.payment_failed",
-          scopePath: inv.scopePath,
-          target: { type: "invoice", id: inv.id, label: inv.number, athleteId: inv.athleteId ?? null },
-          changes: [{ field: "declineCode", after: code, class: "internal" }],
-          dedupeKey: `invoice.payment_failed:${obj.id}`,
-        });
-        return "applied";
-      }
-      case "charge.dispute.created": {
-        const pi = obj.payment_intent ? await em.findOne(PaymentIntentRow, { providerRef: obj.payment_intent }) : null;
-        const inv = pi ? await em.findOne(InvoiceRow, { id: pi.invoiceId as never }) : null;
-        if (!pi || !inv) return "ignored";
-        const existing = await em.findOne(DisputeRow, { providerRef: obj.id });
-        if (existing) return "ignored";
-        const due = obj.evidence_details?.due_by ? new Date(obj.evidence_details.due_by * 1000) : new Date(tx.now.getTime() + 7 * 86_400_000);
-        const d = em.create(DisputeRow, {
-          id: newPublicId("dispute"),
-          tenantId: tenant as never,
-          providerRef: obj.id,
-          orderId: (inv.orderId ?? null) as never,
-          invoiceId: inv.id as never,
-          payerUserId: inv.payerUserId as never,
-          amountMinor: obj.amount ?? pi.amountMinor,
-          currency: (obj.currency ?? inv.currency).toUpperCase(),
-          reason: obj.reason ?? "general",
-          status: "needs_response",
-          openedAt: tx.now,
-          evidenceDueBy: due,
-          evidence: [],
-          submittedAt: null,
-          closedAt: null,
-        });
-        await tx.audit({
-          action: "dispute.opened",
-          scopePath: inv.scopePath,
-          target: { type: "dispute", id: d.id, label: inv.number, parent: { type: "invoice", id: inv.id } },
-          changes: [{ field: "amountMinor", after: d.amountMinor, class: "public" }],
-          dedupeKey: `dispute.opened:${obj.id}`,
-        });
-        return "applied";
-      }
-      case "charge.dispute.closed": {
-        const d = await em.findOne(DisputeRow, { providerRef: obj.id });
-        if (!d) return "ignored";
-        d.status = obj.status === "won" ? "won" : obj.status === "lost" ? "lost" : d.status;
-        d.closedAt = tx.now;
-        return "applied";
-      }
-      default:
-        return "ignored";
-    }
-  });
+    },
+  );
 }
 
 async function readBody(req: import("node:http").IncomingMessage): Promise<string> {
@@ -217,7 +256,10 @@ export const stripeWebhook = api.raw(
       log.error("stripe webhook failed", { error: e instanceof Error ? e.message : "unknown" });
       result = { status: 503, error: "temporarily unavailable" };
     }
-    resp.statusCode = result.status === 503 && "error" in result && result.error === "temporarily unavailable" ? 500 : result.status;
+    resp.statusCode =
+      result.status === 503 && "error" in result && result.error === "temporarily unavailable"
+        ? 500
+        : result.status;
     resp.setHeader("content-type", "application/json");
     resp.end(JSON.stringify(result));
   },

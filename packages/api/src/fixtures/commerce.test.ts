@@ -287,7 +287,9 @@ describe("refunds", () => {
 describe("returns, disputes, cases", () => {
   it("kit returns follow request → approved → received → refunded", async () => {
     const c = await client("reem@elite.academy");
-    const approved = (await c.adminReturns({ status: "approved" })).find((r) => r.resolution === "refund")!;
+    const approved = (await c.adminReturns({ status: "approved" })).find(
+      (r) => r.resolution === "refund",
+    )!;
     expect(
       await code(
         c.advanceReturns({ idempotencyKey: key(), returnIds: [approved.id], to: "refunded" }),

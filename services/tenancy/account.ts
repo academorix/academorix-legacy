@@ -239,26 +239,35 @@ export const renameAccount = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       const name = req.name.trim();
-      if (!name || name.length > 120) throw APIError.invalidArgument("give the account a name (up to 120 characters)");
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "renameAccount", key: req.idempotencyKey }, async () => {
-        const orm = await getOrm();
-        const out = await withTenant(orm, a, async (em) => {
-          const acc = await accountOf(em, a.tenantID);
-          const before = acc.name;
-          acc.name = name;
-          await em.flush();
-          const tenants = await em.find(TenantRow, { accountId: acc.id as never }, { fields: ["id"] });
-          return { acc, before, tenantIds: tenants.map((t) => t.id as string) };
-        });
-        await recordAudit(a, a.tenantID, {
-          action: "settings.updated",
-          scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-          target: { type: "settings", id: out.acc.id, label: "Account name" },
-          changes: [{ field: "name", before: out.before, after: name, class: "public" }],
-          idempotencyKey: req.idempotencyKey,
-        });
-        return { id: out.acc.id, name: out.acc.name, tenantIds: out.tenantIds };
-      });
+      if (!name || name.length > 120)
+        throw APIError.invalidArgument("give the account a name (up to 120 characters)");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "renameAccount", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const acc = await accountOf(em, a.tenantID);
+            const before = acc.name;
+            acc.name = name;
+            await em.flush();
+            const tenants = await em.find(
+              TenantRow,
+              { accountId: acc.id as never },
+              { fields: ["id"] },
+            );
+            return { acc, before, tenantIds: tenants.map((t) => t.id as string) };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+            target: { type: "settings", id: out.acc.id, label: "Account name" },
+            changes: [{ field: "name", before: out.before, after: name, class: "public" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { id: out.acc.id, name: out.acc.name, tenantIds: out.tenantIds };
+        },
+      );
     }),
 );
 
@@ -284,7 +293,10 @@ export const scopeSettings = api(
       requirePermission(a, "settings.tenant.view", null);
       checkKey(key);
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ values: Record<string, SettingsValue> }[]>(`SELECT values FROM scope_settings WHERE key = ?`, [key]),
+        em.execute<{ values: Record<string, SettingsValue> }[]>(
+          `SELECT values FROM scope_settings WHERE key = ?`,
+          [key],
+        ),
       );
       return { key, values: rows[0]?.values ?? {} };
     }),
@@ -302,36 +314,41 @@ export const saveScopeSettings = api(
       const a = tenantCaller();
       requirePermission(a, "settings.tenant.edit", null);
       checkKey(req.key);
-      if (Object.keys(req.values).length > 200) throw APIError.invalidArgument("too many settings in one save");
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey }, async () => {
-        const out = await withTenant(await getOrm(), a, async (em) => {
-          const [prev] = await em.execute<{ values: Record<string, SettingsValue> }[]>(
-            `SELECT values FROM scope_settings WHERE key = ? FOR UPDATE`,
-            [req.key],
-          );
-          const before = prev?.values ?? {};
-          const next = { ...before, ...req.values };
-          await em.execute(
-            `INSERT INTO scope_settings (tenant_id, key, values, updated_at)
+      if (Object.keys(req.values).length > 200)
+        throw APIError.invalidArgument("too many settings in one save");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveScopeSettings", key: req.idempotencyKey },
+        async () => {
+          const out = await withTenant(await getOrm(), a, async (em) => {
+            const [prev] = await em.execute<{ values: Record<string, SettingsValue> }[]>(
+              `SELECT values FROM scope_settings WHERE key = ? FOR UPDATE`,
+              [req.key],
+            );
+            const before = prev?.values ?? {};
+            const next = { ...before, ...req.values };
+            await em.execute(
+              `INSERT INTO scope_settings (tenant_id, key, values, updated_at)
              VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, now())
              ON CONFLICT (tenant_id, key) DO UPDATE SET values = EXCLUDED.values, updated_at = now()`,
-            [req.key, JSON.stringify(next)],
-          );
-          return { before, next };
-        });
-        await recordAudit(a, a.tenantID, {
-          action: "settings.updated",
-          scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
-          target: { type: "settings", id: req.key, label: req.key },
-          changes: Object.keys(req.values).map((k) => ({
-            field: k,
-            before: (out.before[k] ?? null) as never,
-            after: (out.next[k] ?? null) as never,
-            class: "public" as const,
-          })),
-          idempotencyKey: req.idempotencyKey,
-        });
-        return { key: req.key, values: out.next };
-      });
+              [req.key, JSON.stringify(next)],
+            );
+            return { before, next };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "root",
+            target: { type: "settings", id: req.key, label: req.key },
+            changes: Object.keys(req.values).map((k) => ({
+              field: k,
+              before: (out.before[k] ?? null) as never,
+              after: (out.next[k] ?? null) as never,
+              class: "public" as const,
+            })),
+            idempotencyKey: req.idempotencyKey,
+          });
+          return { key: req.key, values: out.next };
+        },
+      );
     }),
 );

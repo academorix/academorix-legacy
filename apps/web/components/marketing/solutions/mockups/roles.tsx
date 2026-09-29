@@ -56,7 +56,9 @@ export function ArrearsBoard({ label }: MockProps) {
               {c.kind === "info" ? "Due" : c.kind === "warning" ? "Late" : "Overdue"}
             </Status>
             <p className="text-[11px] text-muted">{c.head}</p>
-            <p className="type-data text-[15px] font-semibold tabular-nums whitespace-nowrap">{c.total}</p>
+            <p className="type-data text-[15px] font-semibold tabular-nums whitespace-nowrap">
+              {c.total}
+            </p>
             {c.rows.map(([who, amt]) => (
               <div
                 key={who}
@@ -296,7 +298,9 @@ export function SessionPlan({ label }: MockProps) {
         {blocks.map((b, i) => (
           <li key={b.t} className={cn(tile, "flex items-center justify-between gap-2")}>
             <span className="flex items-center gap-2">
-              <span className="type-data w-4 text-muted tabular-nums whitespace-nowrap">{i + 1}</span>
+              <span className="type-data w-4 text-muted tabular-nums whitespace-nowrap">
+                {i + 1}
+              </span>
               <span className="font-semibold">{b.t}</span>
             </span>
             <span className="tabular-nums whitespace-nowrap text-muted">{b.m} min</span>
@@ -421,7 +425,9 @@ export function FamilyWallet({ label }: MockProps) {
       <p className="type-label text-muted">Payments</p>
       <div className="rounded-[6px] bg-night p-3 text-chalk">
         <p className="type-label text-volt">Family wallet</p>
-        <p className="type-data mt-1 text-[24px] font-semibold tabular-nums whitespace-nowrap">AED 120.00</p>
+        <p className="type-data mt-1 text-[24px] font-semibold tabular-nums whitespace-nowrap">
+          AED 120.00
+        </p>
         <p className="text-[11px] text-chalk/70">Credit from a cancelled session</p>
       </div>
       {[

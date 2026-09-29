@@ -32,7 +32,9 @@ export function PushPrimerCard() {
       <Icon as={BellRing} size={22} />
       <View className="flex-1">
         <Text className="font-body-semibold text-sm text-foreground">Never miss a change</Text>
-        <Text className="font-body text-xs text-muted">Get session changes and safety notices instantly.</Text>
+        <Text className="font-body text-xs text-muted">
+          Get session changes and safety notices instantly.
+        </Text>
       </View>
       <Text className="font-body-semibold text-sm text-link">Turn on</Text>
     </Pressable>

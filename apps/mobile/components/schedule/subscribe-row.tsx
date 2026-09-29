@@ -18,7 +18,9 @@ export function SubscribeRow() {
       <Icon as={CalendarPlus} size={18} color="muted" />
       <View className="flex-1">
         <Text className="font-body-semibold text-sm text-foreground">Subscribe to calendar</Text>
-        <Text className="font-body text-xs text-muted">Sessions show up in your phone's calendar and stay up to date</Text>
+        <Text className="font-body text-xs text-muted">
+          Sessions show up in your phone's calendar and stay up to date
+        </Text>
       </View>
       <Icon as={ChevronRight} size={16} color="muted" />
     </PressableFeedback>

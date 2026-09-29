@@ -33,7 +33,13 @@ export function CtaLink({
     className,
   );
   return (
-    <Link className={String(cls ?? "")} data-cta={track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`} data-volt={variant === "primary" ? "" : undefined} href={href} onClick={onClick}>
+    <Link
+      className={String(cls ?? "")}
+      data-cta={track ?? `cta${href.replace(/[^a-z0-9]+/gi, ".").replace(/\.$/, "")}`}
+      data-volt={variant === "primary" ? "" : undefined}
+      href={href}
+      onClick={onClick}
+    >
       {children}
     </Link>
   );

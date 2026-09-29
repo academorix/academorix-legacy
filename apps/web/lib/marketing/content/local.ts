@@ -27,7 +27,14 @@ import { NAVIGATION } from "./navigation";
 import type { DocType, DocTypeMap, NavigationDoc, SiteSettingsDoc } from "./schema";
 
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: [...CORE_PAGES, ...PRODUCT_PAGES, ...SAFETY_PAGES, ...AI_PAGES, ...PRICING_PAGES, SOLUTIONS_INDEX],
+  page: [
+    ...CORE_PAGES,
+    ...PRODUCT_PAGES,
+    ...SAFETY_PAGES,
+    ...AI_PAGES,
+    ...PRICING_PAGES,
+    SOLUTIONS_INDEX,
+  ],
   sport: SPORT_DOCS,
   solution: SOLUTIONS,
   resource: RESOURCES,

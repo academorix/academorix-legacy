@@ -21,7 +21,10 @@ export interface RetryOptions {
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** `Retry-After` as seconds: delta-seconds or an HTTP date. Null when absent/garbled. */
-export function parseRetryAfter(value: string | null | undefined, now: Date = new Date()): number | null {
+export function parseRetryAfter(
+  value: string | null | undefined,
+  now: Date = new Date(),
+): number | null {
   if (!value) return null;
   const t = value.trim();
   if (/^\d+$/.test(t)) return Number(t);
@@ -32,7 +35,10 @@ export function parseRetryAfter(value: string | null | undefined, now: Date = ne
 
 export const isRetryable = (status: number) => status === 429 || status === 503;
 
-export async function withRetry<T>(fn: (attempt: number) => Promise<T>, o: RetryOptions = {}): Promise<T> {
+export async function withRetry<T>(
+  fn: (attempt: number) => Promise<T>,
+  o: RetryOptions = {},
+): Promise<T> {
   const max = o.maxAttempts ?? 5;
   const base = o.baseDelayMs ?? 1000;
   const cap = o.maxDelayMs ?? 300_000;
@@ -45,7 +51,12 @@ export async function withRetry<T>(fn: (attempt: number) => Promise<T>, o: Retry
       if (!(e instanceof FootbarHttpError) || !isRetryable(e.status) || attempt >= max) throw e;
       const backoff = base * 2 ** (attempt - 1) * (0.8 + random() * 0.4);
       // With Retry-After: wait at least that long; on later attempts keep growing.
-      const waitMs = Math.min(cap, e.retryAfterS !== null ? Math.max(e.retryAfterS * 1000, attempt > 1 ? backoff : 0) : backoff);
+      const waitMs = Math.min(
+        cap,
+        e.retryAfterS !== null
+          ? Math.max(e.retryAfterS * 1000, attempt > 1 ? backoff : 0)
+          : backoff,
+      );
       o.onRetry?.({ attempt, waitMs, status: e.status });
       await sleep(waitMs);
     }

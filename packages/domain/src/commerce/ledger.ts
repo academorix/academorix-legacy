@@ -162,21 +162,33 @@ export function accountBalance(
 }
 
 /** Wallet credit the academy owes the payer (a liability, so credit-normal). */
-export function walletBalance(txns: readonly LedgerTransaction[], userId: string, currency?: string): number {
+export function walletBalance(
+  txns: readonly LedgerTransaction[],
+  userId: string,
+  currency?: string,
+): number {
   return -accountBalance(txns, walletAccount(userId), currency);
 }
 
 /** What the payer owes on issued invoices. */
-export function receivableBalance(txns: readonly LedgerTransaction[], userId: string, currency?: string): number {
+export function receivableBalance(
+  txns: readonly LedgerTransaction[],
+  userId: string,
+  currency?: string,
+): number {
   return accountBalance(txns, receivableAccount(userId), currency);
 }
 
 /** Every account's balance (optionally one currency); the values always sum to zero per currency. */
-export function trialBalance(txns: readonly LedgerTransaction[], currency?: string): Map<LedgerAccount, number> {
+export function trialBalance(
+  txns: readonly LedgerTransaction[],
+  currency?: string,
+): Map<LedgerAccount, number> {
   const out = new Map<LedgerAccount, number>();
   for (const t of txns)
     for (const e of t.entries)
-      if (!currency || e.currency === currency) out.set(e.account, (out.get(e.account) ?? 0) + e.amountMinor);
+      if (!currency || e.currency === currency)
+        out.set(e.account, (out.get(e.account) ?? 0) + e.amountMinor);
   return out;
 }
 

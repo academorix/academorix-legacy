@@ -25,42 +25,42 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 
 ## Endpoints
 
-| Endpoint | Method | Path | Gate |
-| --- | --- | --- | --- |
-| `wallet` | GET | `/commerce/wallet` | payer (self) |
-| `savedPaymentMethods` / `addPaymentMethod` | GET / POST | `/commerce/payment-methods` | self; brand, last4, expiry, `pm_…` ref only |
-| `setDefaultPaymentMethod` / `setAutopay` / `removePaymentMethod` | PUT | `/commerce/payment-methods/:id/{default,autopay,remove}` | self |
-| `myInvoices` / `invoice` | GET | `/commerce/invoices[/:id]` | payer |
-| `myOrders` / `order` | GET | `/commerce/orders[/:id]` | payer |
-| `paymentQuote` | GET | `/commerce/payment-quote` | payer |
-| `payWithSplit` | POST | `/commerce/pay` | payer; wallet FIFO by expiry, rest → Stripe PaymentIntent |
-| `requestRefund` | POST | `/commerce/refunds/request` | payer; always pending approval |
-| `requestReturn` | POST | `/commerce/returns` | payer; kit, inside its window |
-| `myCases` / `openCase` / `replyToCase` | GET / POST | `/commerce/cases[/:id/reply]` | payer |
-| `myMemberships` / `freezeMembership` | GET / PUT | `/commerce/memberships[/:id/freeze]` | payer; freeze policy |
-| `membershipPlans` | GET | `/commerce/plans` | any member |
-| `adminProducts` / `upsertProduct` | GET / POST | `/commerce/admin/products` | orders.manage / discounts.manage |
-| `upsertPlan` | POST | `/commerce/admin/plans` | discounts.manage |
-| `quoteOrder` / `createOrderEndpoint` | POST | `/commerce/admin/orders[/quote]` | orders.manage at the scope |
-| `adminOrders` / `adminOrder` | GET | `/commerce/admin/orders[/:id]` | orders.manage; withScope |
-| `transitionOrders` | POST | `/commerce/admin/orders/transition` | orders.manage (bulk) |
-| `recordDeskPayment` | POST | `/commerce/admin/orders/:id/desk-payment` | payments.record_desk |
-| `adminInvoices` | GET | `/commerce/admin/invoices` | finance.manage; withScope |
-| `adminRefunds` / `issueRefund` / `decideRefunds` | GET / POST | `/commerce/admin/refunds[/decide]` | refunds.request / invoices.refund |
-| `adminReturns` / `advanceReturns` | GET / POST | `/commerce/admin/returns[/advance]` | returns.manage |
-| `adminDisputes` / `addDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST | `/commerce/admin/disputes…` | disputes.manage |
-| `adminCases` / `createCase` / `updateCase` | GET / POST / PATCH | `/commerce/admin/cases[/:id]` | cases.manage (credit outcome needs wallet.adjust) |
-| `adminWallet` / `adjustWallet` | GET / POST | `/commerce/admin/wallets/…` | finance.manage / wallet.adjust |
-| `adminLedgerSummary` | GET | `/commerce/admin/ledger/summary` | finance.manage |
-| `adminDiscounts` / `upsertDiscount` / `setDiscountsActive` | GET / POST / PUT | `/commerce/admin/discounts…` | discounts.manage |
-| `adminPaymentPlans` / `createPaymentPlan` / `cancelPaymentPlans` | GET / POST | `/commerce/admin/payment-plans…` | payment_plans.manage |
-| `adminDunning` | GET | `/commerce/admin/dunning` | finance.manage |
-| `commerceSettings` / `updateCommerceSettings` | GET / PATCH | `/commerce/admin/settings` | finance.manage / tax.manage |
-| `zatcaPreview` / `updateZatcaProfile` | GET / PUT | `/commerce/admin/zatca/…` | finance.manage / tax.manage |
-| `stripeWebhook` | POST (raw) | `/webhooks/stripe` | **public**: untrusted until the Stripe-Signature verifies (`StripeWebhookSecret`); idempotent on event id |
-| `postLedger` / `ledgerTransactions` | POST | `/internal/commerce/ledger/…` | internal (finance) |
-| `startMembership` | POST | `/internal/commerce/memberships/start` | internal |
-| `runDunning` / `runCreditExpiry` / `relayOutbox` | POST | `/internal/commerce/…` | internal (crons; tests pass a day) |
+| Endpoint                                                                            | Method             | Path                                                     | Gate                                                                                                      |
+| ----------------------------------------------------------------------------------- | ------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `wallet`                                                                            | GET                | `/commerce/wallet`                                       | payer (self)                                                                                              |
+| `savedPaymentMethods` / `addPaymentMethod`                                          | GET / POST         | `/commerce/payment-methods`                              | self; brand, last4, expiry, `pm_…` ref only                                                               |
+| `setDefaultPaymentMethod` / `setAutopay` / `removePaymentMethod`                    | PUT                | `/commerce/payment-methods/:id/{default,autopay,remove}` | self                                                                                                      |
+| `myInvoices` / `invoice`                                                            | GET                | `/commerce/invoices[/:id]`                               | payer                                                                                                     |
+| `myOrders` / `order`                                                                | GET                | `/commerce/orders[/:id]`                                 | payer                                                                                                     |
+| `paymentQuote`                                                                      | GET                | `/commerce/payment-quote`                                | payer                                                                                                     |
+| `payWithSplit`                                                                      | POST               | `/commerce/pay`                                          | payer; wallet FIFO by expiry, rest → Stripe PaymentIntent                                                 |
+| `requestRefund`                                                                     | POST               | `/commerce/refunds/request`                              | payer; always pending approval                                                                            |
+| `requestReturn`                                                                     | POST               | `/commerce/returns`                                      | payer; kit, inside its window                                                                             |
+| `myCases` / `openCase` / `replyToCase`                                              | GET / POST         | `/commerce/cases[/:id/reply]`                            | payer                                                                                                     |
+| `myMemberships` / `freezeMembership`                                                | GET / PUT          | `/commerce/memberships[/:id/freeze]`                     | payer; freeze policy                                                                                      |
+| `membershipPlans`                                                                   | GET                | `/commerce/plans`                                        | any member                                                                                                |
+| `adminProducts` / `upsertProduct`                                                   | GET / POST         | `/commerce/admin/products`                               | orders.manage / discounts.manage                                                                          |
+| `upsertPlan`                                                                        | POST               | `/commerce/admin/plans`                                  | discounts.manage                                                                                          |
+| `quoteOrder` / `createOrderEndpoint`                                                | POST               | `/commerce/admin/orders[/quote]`                         | orders.manage at the scope                                                                                |
+| `adminOrders` / `adminOrder`                                                        | GET                | `/commerce/admin/orders[/:id]`                           | orders.manage; withScope                                                                                  |
+| `transitionOrders`                                                                  | POST               | `/commerce/admin/orders/transition`                      | orders.manage (bulk)                                                                                      |
+| `recordDeskPayment`                                                                 | POST               | `/commerce/admin/orders/:id/desk-payment`                | payments.record_desk                                                                                      |
+| `adminInvoices`                                                                     | GET                | `/commerce/admin/invoices`                               | finance.manage; withScope                                                                                 |
+| `adminRefunds` / `issueRefund` / `decideRefunds`                                    | GET / POST         | `/commerce/admin/refunds[/decide]`                       | refunds.request / invoices.refund                                                                         |
+| `adminReturns` / `advanceReturns`                                                   | GET / POST         | `/commerce/admin/returns[/advance]`                      | returns.manage                                                                                            |
+| `adminDisputes` / `addDisputeEvidence` / `submitDisputeEvidence` / `acceptDisputes` | GET / POST         | `/commerce/admin/disputes…`                              | disputes.manage                                                                                           |
+| `adminCases` / `createCase` / `updateCase`                                          | GET / POST / PATCH | `/commerce/admin/cases[/:id]`                            | cases.manage (credit outcome needs wallet.adjust)                                                         |
+| `adminWallet` / `adjustWallet`                                                      | GET / POST         | `/commerce/admin/wallets/…`                              | finance.manage / wallet.adjust                                                                            |
+| `adminLedgerSummary`                                                                | GET                | `/commerce/admin/ledger/summary`                         | finance.manage                                                                                            |
+| `adminDiscounts` / `upsertDiscount` / `setDiscountsActive`                          | GET / POST / PUT   | `/commerce/admin/discounts…`                             | discounts.manage                                                                                          |
+| `adminPaymentPlans` / `createPaymentPlan` / `cancelPaymentPlans`                    | GET / POST         | `/commerce/admin/payment-plans…`                         | payment_plans.manage                                                                                      |
+| `adminDunning`                                                                      | GET                | `/commerce/admin/dunning`                                | finance.manage                                                                                            |
+| `commerceSettings` / `updateCommerceSettings`                                       | GET / PATCH        | `/commerce/admin/settings`                               | finance.manage / tax.manage                                                                               |
+| `zatcaPreview` / `updateZatcaProfile`                                               | GET / PUT          | `/commerce/admin/zatca/…`                                | finance.manage / tax.manage                                                                               |
+| `stripeWebhook`                                                                     | POST (raw)         | `/webhooks/stripe`                                       | **public**: untrusted until the Stripe-Signature verifies (`StripeWebhookSecret`); idempotent on event id |
+| `postLedger` / `ledgerTransactions`                                                 | POST               | `/internal/commerce/ledger/…`                            | internal (finance)                                                                                        |
+| `startMembership`                                                                   | POST               | `/internal/commerce/memberships/start`                   | internal                                                                                                  |
+| `runDunning` / `runCreditExpiry` / `relayOutbox`                                    | POST               | `/internal/commerce/…`                                   | internal (crons; tests pass a day)                                                                        |
 
 ## Events
 

@@ -73,8 +73,12 @@ describe("safety isolation", () => {
   });
 
   it("get / update / delete: B on A's records is not_found", async () => {
-    expect(await code(safety.incident({ id: incidentId }, { authData: B.owner }))).toBe("not_found");
-    expect(await code(safety.pickupOverview({ athleteId: adam }, { authData: B.guardian }))).toBe("not_found");
+    expect(await code(safety.incident({ id: incidentId }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(await code(safety.pickupOverview({ athleteId: adam }, { authData: B.guardian }))).toBe(
+      "not_found",
+    );
     expect(
       await code(
         safety.signOffIncident(
@@ -84,15 +88,29 @@ describe("safety isolation", () => {
       ),
     ).toBe("not_found");
     expect(
-      await code(safety.revokePickupPerson({ idempotencyKey: idem(), id: personId }, { authData: B.guardian })),
+      await code(
+        safety.revokePickupPerson(
+          { idempotencyKey: idem(), id: personId },
+          { authData: B.guardian },
+        ),
+      ),
     ).toBe("not_found");
     const aCase = (await safety.safeguardingCases({ authData: A.dsl })).queue[0]!.id;
-    expect(await code(safety.safeguardingCase({ id: aCase }, { authData: B.dsl }))).toBe("not_found");
+    expect(await code(safety.safeguardingCase({ id: aCase }, { authData: B.dsl }))).toBe(
+      "not_found",
+    );
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["athletes", "pickup_authorisations", "incidents", "safeguarding_cases", "access_log", "consents"])
+    for (const t of [
+      "athletes",
+      "pickup_authorisations",
+      "incidents",
+      "safeguarding_cases",
+      "access_log",
+      "consents",
+    ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
 

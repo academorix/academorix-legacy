@@ -147,11 +147,7 @@ function Revenue() {
         </span>
         <Badge tone="example">{settings.labels.common.demoData}</Badge>
       </figcaption>
-      <div
-        aria-label={t.revenueLabel}
-        className="h-[240px] w-full"
-        role="img"
-      >
+      <div aria-label={t.revenueLabel} className="h-[240px] w-full" role="img">
         <ResponsiveContainer height="100%" width="100%">
           <ComposedChart data={months} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
             <CartesianGrid stroke="var(--separator)" strokeDasharray="3 3" vertical={false} />
@@ -184,7 +180,10 @@ function Revenue() {
                 fontSize: 12,
               }}
               cursor={{ fill: "var(--surface-secondary)" }}
-              formatter={(v, name) => [fill(t.thousands, { value: String(v) }), name === "collected" ? t.collected : t.overdue]}
+              formatter={(v, name) => [
+                fill(t.thousands, { value: String(v) }),
+                name === "collected" ? t.collected : t.overdue,
+              ]}
             />
             <Bar dataKey="collected" fill="var(--mark)" radius={[3, 3, 0, 0]} yAxisId="l" />
             <Line

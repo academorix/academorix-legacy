@@ -61,7 +61,7 @@ describe("findHardcodedStrings", () => {
     "      <span>Academorix</span>",
     "      <em>Ignored text</em> {/* i18n-ignore */}",
     "      <Kbd>K</Kbd>",
-    '      <Item textValue={`${a.nativeLabel} ${a.label}`} />',
+    "      <Item textValue={`${a.nativeLabel} ${a.label}`} />",
     "    </Button>",
     "  );",
     "}",

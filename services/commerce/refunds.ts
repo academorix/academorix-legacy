@@ -39,7 +39,11 @@ import type { CreditNoteWire, RefundViewWire, RefundWire } from "./wire";
  * effective rate), posts the ledger, and either credits the wallet or refunds the card.
  */
 
-export async function targetOf(em: EntityManager, orderId: string | null, invoiceId: string | null) {
+export async function targetOf(
+  em: EntityManager,
+  orderId: string | null,
+  invoiceId: string | null,
+) {
   const o = orderId ? await em.findOne(OrderRow, { id: orderId as never }) : null;
   if (orderId && !o) throw APIError.notFound("order not found");
   const invId = o?.invoiceId ?? invoiceId;
@@ -49,7 +53,12 @@ export async function targetOf(em: EntityManager, orderId: string | null, invoic
 }
 
 /** Paid on the order's invoice (or the invoice), and what is still refundable. */
-export async function refundable(em: EntityManager, o: Order | null, inv: Invoice | null, exceptId?: string) {
+export async function refundable(
+  em: EntityManager,
+  o: Order | null,
+  inv: Invoice | null,
+  exceptId?: string,
+) {
   const paid = inv ? (await invoicePayments(em, inv.id)).total : 0;
   const where = o ? { orderId: o.id as never } : { invoiceId: inv!.id as never, orderId: null };
   const others = (await em.find(RefundRow, where)).filter((r) => r.id !== exceptId);
@@ -57,7 +66,10 @@ export async function refundable(em: EntityManager, o: Order | null, inv: Invoic
     paid,
     left: refundableMinor(
       paid,
-      others.map((r) => ({ status: r.status as "processed", amount: money(r.amountMinor, r.currency) })),
+      others.map((r) => ({
+        status: r.status as "processed",
+        amount: money(r.amountMinor, r.currency),
+      })),
     ),
   };
 }
@@ -92,7 +104,9 @@ export async function refundView(
   viewerUserId: string | null,
   canDecide: boolean,
 ): Promise<RefundViewWire> {
-  const cn = r.creditNoteId ? await em.findOne(CreditNoteRow, { id: r.creditNoteId as never }) : null;
+  const cn = r.creditNoteId
+    ? await em.findOne(CreditNoteRow, { id: r.creditNoteId as never })
+    : null;
   const inv = cn ? await em.findOne(InvoiceRow, { id: cn.invoiceId as never }) : null;
   const blocker = viewerUserId
     ? refundDecisionBlocker(
@@ -122,7 +136,10 @@ export async function refundView(
         }
       : null,
     overThreshold: r.amountMinor > settings.refundApprovalThreshold.amountMinor,
-    can: { decide: canDecide && !blocker, blocker: canDecide ? blocker : "missing permission invoices.refund" },
+    can: {
+      decide: canDecide && !blocker,
+      blocker: canDecide ? blocker : "missing permission invoices.refund",
+    },
   };
 }
 
@@ -139,7 +156,11 @@ export interface CreateRefundInput {
   preApproved?: boolean;
 }
 
-export async function createRefund(tx: Tx, settings: Settings, input: CreateRefundInput): Promise<Refund> {
+export async function createRefund(
+  tx: Tx,
+  settings: Settings,
+  input: CreateRefundInput,
+): Promise<Refund> {
   const { em } = tx;
   const { o, inv } = await targetOf(em, input.orderId, input.invoiceId);
   if (input.note.length > 500) throw APIError.invalidArgument("Keep the note under 500 characters");
@@ -174,7 +195,11 @@ export async function createRefund(tx: Tx, settings: Settings, input: CreateRefu
   await em.flush();
   const needsApproval =
     !input.preApproved &&
-    refundNeedsApproval(input.amountMinor, input.requestedBy, settings.refundApprovalThreshold.amountMinor);
+    refundNeedsApproval(
+      input.amountMinor,
+      input.requestedBy,
+      settings.refundApprovalThreshold.amountMinor,
+    );
   await tx.audit({
     action: input.requestedBy === "family" ? "refund.requested" : "refund.issued",
     scopePath: inv?.scopePath ?? o!.scopePath,
@@ -196,12 +221,15 @@ export async function createRefund(tx: Tx, settings: Settings, input: CreateRefu
     r.decidedByUserId = requester as never;
     r.decidedAt = tx.now;
     await processRefund(tx, r, o, inv!);
-  } else
-    await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "requested") });
+  } else await tx.emit({ topic: "refund-changed", message: refundEvent(tx, r, "requested") });
   return r;
 }
 
-export function refundEvent(tx: Pick<Tx, "tenantID" | "now">, r: Refund, kind: "requested" | "processed" | "rejected") {
+export function refundEvent(
+  tx: Pick<Tx, "tenantID" | "now">,
+  r: Refund,
+  kind: "requested" | "processed" | "rejected",
+) {
   return {
     version: 1 as const,
     dedupeKey: `refund-${kind}:${r.id}`,
@@ -218,7 +246,12 @@ export function refundEvent(tx: Pick<Tx, "tenantID" | "now">, r: Refund, kind: "
 }
 
 /** Credit note + ledger + wallet lot / card refund + order status — one transaction (the caller's). */
-export async function processRefund(tx: Tx, r: Refund, o: Order | null, inv: Invoice): Promise<void> {
+export async function processRefund(
+  tx: Tx,
+  r: Refund,
+  o: Order | null,
+  inv: Invoice,
+): Promise<void> {
   const { em } = tx;
   const s = await loadSettings(em);
   const credited = await em.find(CreditNoteRow, { invoiceId: inv.id as never });
@@ -268,7 +301,13 @@ export async function processRefund(tx: Tx, r: Refund, o: Order | null, inv: Inv
   await post(em, {
     kind: r.destination === "card" ? "refund_to_card" : "refund_to_wallet",
     memo: `Refund · ${cn.number}`,
-    entries: refundEntries(r.payerUserId, split.net, split.tax, r.currency, r.destination as "card"),
+    entries: refundEntries(
+      r.payerUserId,
+      split.net,
+      split.tax,
+      r.currency,
+      r.destination as "card",
+    ),
     ref: { invoiceId: inv.id, orderId: o?.id ?? null, refundId: r.id },
     costCentre: inv.scopePath,
     actorUserId: actorUserId(tx.actor),
@@ -305,7 +344,11 @@ export async function processRefund(tx: Tx, r: Refund, o: Order | null, inv: Inv
       done,
     );
     if (target !== o.status && canTransitionOrder(o.status as OrderStatus, target))
-      applyTransition(o, target, { at: tx.now.toISOString(), byUserId: actorUserId(tx.actor), note: cn.number });
+      applyTransition(o, target, {
+        at: tx.now.toISOString(),
+        byUserId: actorUserId(tx.actor),
+        note: cn.number,
+      });
   }
   await tx.audit({
     action: "credit_note.issued",
@@ -330,7 +373,11 @@ export async function decideRefund(
   const decider = actorUserId(tx.actor);
   if (!decider) throw APIError.failedPrecondition("a decision needs a user");
   const blocker = refundDecisionBlocker(
-    { status: r.status as "pending_approval", requestedByUserId: r.requestedByUserId as never, requestedBy: r.requestedBy as "staff" },
+    {
+      status: r.status as "pending_approval",
+      requestedByUserId: r.requestedByUserId as never,
+      requestedBy: r.requestedBy as "staff",
+    },
     decider,
   );
   if (blocker) throw APIError.failedPrecondition(blocker);
@@ -341,7 +388,9 @@ export async function decideRefund(
   if (approve) {
     const { left } = await refundable(tx.em, o, inv, r.id);
     if (r.amountMinor > left)
-      throw APIError.failedPrecondition("A refund can't exceed what was paid (less earlier refunds)");
+      throw APIError.failedPrecondition(
+        "A refund can't exceed what was paid (less earlier refunds)",
+      );
     await processRefund(tx, r, o, inv!);
   } else {
     r.status = "rejected";

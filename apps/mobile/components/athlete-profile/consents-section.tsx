@@ -48,7 +48,10 @@ export function ConsentsSection({
               {
                 onSuccess: () => {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                  toast.show({ variant: "success", label: next ? "Consent given" : "Consent withdrawn" });
+                  toast.show({
+                    variant: "success",
+                    label: next ? "Consent given" : "Consent withdrawn",
+                  });
                 },
                 onError: (e) =>
                   toast.show({
@@ -76,13 +79,19 @@ export function ConsentsSection({
               key={c.kind}
               accessibilityRole={editable ? "switch" : undefined}
               accessibilityLabel={`${c.title}: ${state}`}
-              accessibilityHint={editable ? `${c.description}. Double-tap to change.` : c.description}
-              accessibilityState={editable ? { checked: v.granted, disabled: set.isPending } : undefined}
+              accessibilityHint={
+                editable ? `${c.description}. Double-tap to change.` : c.description
+              }
+              accessibilityState={
+                editable ? { checked: v.granted, disabled: set.isPending } : undefined
+              }
               onPress={editable ? () => change(c.kind, c.title, !v.granted) : undefined}
             >
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle className="font-body-semibold">{c.title}</ListGroup.ItemTitle>
-                <ListGroup.ItemDescription className="font-body">{c.description}</ListGroup.ItemDescription>
+                <ListGroup.ItemDescription className="font-body">
+                  {c.description}
+                </ListGroup.ItemDescription>
                 <Text className="pt-1 font-body text-xs text-muted">{by}</Text>
               </ListGroup.ItemContent>
               <ListGroup.ItemSuffix>
@@ -94,7 +103,11 @@ export function ConsentsSection({
                     accessibilityLabel={c.title}
                   />
                 ) : (
-                  <Pill label={state} tone={v.granted ? "success" : "neutral"} icon={v.granted ? undefined : X} />
+                  <Pill
+                    label={state}
+                    tone={v.granted ? "success" : "neutral"}
+                    icon={v.granted ? undefined : X}
+                  />
                 )}
               </ListGroup.ItemSuffix>
             </ListGroup.Item>

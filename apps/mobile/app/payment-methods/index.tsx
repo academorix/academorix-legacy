@@ -176,7 +176,11 @@ function MethodItem({ method: m }: { method: SavedPaymentMethod }) {
         <View className="flex-1">
           <Text className="font-body-medium text-sm text-foreground">Autopay</Text>
           <Text className="font-body text-xs text-muted">
-            {expired ? "Not available on an expired card" : m.autopay ? "Pays new invoices automatically" : "Off"}
+            {expired
+              ? "Not available on an expired card"
+              : m.autopay
+                ? "Pays new invoices automatically"
+                : "Off"}
           </Text>
         </View>
         <Switch

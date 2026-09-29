@@ -17,7 +17,10 @@ export default function SwitchAcademy() {
   const { persona } = useSignedIn();
   const { toast } = useToast();
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+    >
       <Title>Academies</Title>
       <Eyebrow>Switch to</Eyebrow>
       <TenantList
@@ -28,7 +31,11 @@ export default function SwitchAcademy() {
         }
         onError={(message) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({ variant: "danger", label: "Warning: couldn't switch", description: message });
+          toast.show({
+            variant: "danger",
+            label: "Warning: couldn't switch",
+            description: message,
+          });
         }}
         onSwitched={() => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -37,7 +44,8 @@ export default function SwitchAcademy() {
         }}
       />
       <Text className="font-body text-sm text-muted">
-        Each academy keeps its own people, schedule and payments. You see what your role there allows.
+        Each academy keeps its own people, schedule and payments. You see what your role there
+        allows.
       </Text>
     </ScrollView>
   );

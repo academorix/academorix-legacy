@@ -10,9 +10,9 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| Date of birth | `persons.dob_hash` | pii (hashed) | SHA-256 salted with the ID; the plain DOB is never stored. Someone holding the ID could brute-force the ~36k plausible dates, so the ID + rate limit are the real guard |
-| Home pointer | `persons.home_tenant_id`, `home_athlete_id` | internal | never returned by a lookup |
-| Link request purpose (free text) | `link_requests.purpose` | pii | shown to the family verbatim |
-| Lookup log | `lookup_log` | internal | caller + last 4 characters of the queried id + outcome |
+| Data                             | Table                                       | Class        | Notes                                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Date of birth                    | `persons.dob_hash`                          | pii (hashed) | SHA-256 salted with the ID; the plain DOB is never stored. Someone holding the ID could brute-force the ~36k plausible dates, so the ID + rate limit are the real guard |
+| Home pointer                     | `persons.home_tenant_id`, `home_athlete_id` | internal     | never returned by a lookup                                                                                                                                              |
+| Link request purpose (free text) | `link_requests.purpose`                     | pii          | shown to the family verbatim                                                                                                                                            |
+| Lookup log                       | `lookup_log`                                | internal     | caller + last 4 characters of the queried id + outcome                                                                                                                  |

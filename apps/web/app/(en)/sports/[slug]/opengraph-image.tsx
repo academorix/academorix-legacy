@@ -15,7 +15,10 @@ export async function generateStaticParams() {
 }
 
 export default async function Image({ params }: Params) {
-  const [doc, settings] = await Promise.all([getPage("sport", (await params).slug), getSiteSettings("en")]);
+  const [doc, settings] = await Promise.all([
+    getPage("sport", (await params).slug),
+    getSiteSettings("en"),
+  ]);
   return renderDocOg(doc, {
     eyebrow: doc ? `${doc.title} · ${SITE_NAME}` : SITE_NAME,
     badge: doc?.status === "roadmap" ? settings.labels.sports.plannedCard : undefined,

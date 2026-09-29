@@ -514,7 +514,6 @@ export function cardHistory(
 
 // --- share safety ------------------------------------------------------------------------
 
-
 export interface ShareCheckInput {
   age: number;
   /**

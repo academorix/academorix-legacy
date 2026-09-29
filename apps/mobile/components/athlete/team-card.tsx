@@ -13,7 +13,11 @@ import { Pill } from "@/components/ui/pill";
 import { DisplayNum } from "@/components/ui/typography";
 import { sportPictogram } from "@/lib/programme";
 
-const ROLE: Record<SquadRole, string | null> = { player: null, captain: "Captain", trialist: "Trialist" };
+const ROLE: Record<SquadRole, string | null> = {
+  player: null,
+  captain: "Captain",
+  trialist: "Trialist",
+};
 
 /** The athlete's team: name, sport, age group; opens the team screen. Wording from the registry. */
 export function TeamCard({

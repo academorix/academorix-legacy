@@ -203,7 +203,12 @@ export interface PaymentResultWire {
   byCard: Money;
   walletBalance: Money;
   /** The card part: a Stripe PaymentIntent the device confirms; settled by the webhook. */
-  paymentIntent: { id: string; providerRef: string; clientSecret: string | null; status: string } | null;
+  paymentIntent: {
+    id: string;
+    providerRef: string;
+    clientSecret: string | null;
+    status: string;
+  } | null;
 }
 
 export interface ReturnWire {

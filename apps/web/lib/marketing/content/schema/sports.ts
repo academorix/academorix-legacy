@@ -3,7 +3,15 @@ import type { Cta, PatternKey, SectionBase } from "./core";
 import type { PersonaKey } from "./home";
 
 /** Brand programme colour used as a sport's tint (surfaces and illustrations only — volt stays the action colour). */
-export type SportTint = "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
+export type SportTint =
+  | "team"
+  | "aquatic"
+  | "individual"
+  | "combat"
+  | "community"
+  | "youth"
+  | "academic"
+  | "elite";
 
 export type SportHeroVariant =
   | "pitchDiagonal"

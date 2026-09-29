@@ -251,8 +251,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
   },
   medical: {
     label: "Medical staff",
-    description:
-      "Medical profiles, clearances and injuries in their scope; every read is audited.",
+    description: "Medical profiles, clearances and injuries in their scope; every read is audited.",
     permissions: [
       // agent-care: medical staff open the console's Medical page (M11).
       "console.access",
@@ -269,7 +268,13 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
   viewer: {
     label: "Viewer",
     description: "Read-only: structure, teams, athletes and attendance.",
-    permissions: ["structure.view", "teams.view", "athletes.view", "attendance.view", "reports.view"],
+    permissions: [
+      "structure.view",
+      "teams.view",
+      "athletes.view",
+      "attendance.view",
+      "reports.view",
+    ],
   },
 });
 

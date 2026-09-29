@@ -18,7 +18,15 @@ describe("notifications isolation", () => {
     await notifications.emitIntents(
       {
         intents: [
-          { category: "announcements", kind: "announcement", dedupeKey: "iso-1", recipientUserId: A.family.userID, title: "A only", body: "For A", data: { announcementId: "ann_x" } },
+          {
+            category: "announcements",
+            kind: "announcement",
+            dedupeKey: "iso-1",
+            recipientUserId: A.family.userID,
+            title: "A only",
+            body: "For A",
+            data: { announcementId: "ann_x" },
+          },
         ],
       },
       { authData: A.owner },
@@ -32,11 +40,19 @@ describe("notifications isolation", () => {
   });
 
   it("get / update: B acting on A's notification is not_found", async () => {
-    await expect(notifications.actOnNotification({ idempotencyKey: idem(), id: noteA, action: "acknowledge" }, { authData: B.family })).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      notifications.actOnNotification(
+        { idempotencyKey: idem(), id: noteA, action: "acknowledge" },
+        { authData: B.family },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
   });
 
   it("delete (archive): B archiving A's notification changes nothing", async () => {
-    const r = await notifications.markNotifications({ idempotencyKey: idem(), ids: [noteA], action: "archive" }, { authData: B.family });
+    const r = await notifications.markNotifications(
+      { idempotencyKey: idem(), ids: [noteA], action: "archive" },
+      { authData: B.family },
+    );
     expect(r.updated).toBe(0);
   });
 
@@ -46,9 +62,13 @@ describe("notifications isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    const n = await withGlobal(orm, (em) => em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM notifications`));
+    const n = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM notifications`),
+    );
     expect(n[0]!.n).toBe("0");
-    expect(await withTenant(orm, A.owner, (em) => em.count(NotificationRow, {}))).toBeGreaterThan(0);
+    expect(await withTenant(orm, A.owner, (em) => em.count(NotificationRow, {}))).toBeGreaterThan(
+      0,
+    );
   });
 
   it("an ORM query outside withTenant is refused", async () => {

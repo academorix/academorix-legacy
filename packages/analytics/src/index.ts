@@ -36,7 +36,13 @@ export {
   type ConsentStorage,
   type ConsentStore,
 } from "./core/consent";
-export { normalizePath, PERSON_ID_PREFIXES, REDACTED, sanitizeProps, scrubLabel } from "./core/redact";
+export {
+  normalizePath,
+  PERSON_ID_PREFIXES,
+  REDACTED,
+  sanitizeProps,
+  scrubLabel,
+} from "./core/redact";
 export { MASKED_REPLAY_CONFIG, REPLAY_BLOCKED_ROUTES, replayAllowedOn } from "./core/replay";
 export {
   createAnalytics,

@@ -18,7 +18,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getAll("resource"),
     getAll("legal"),
   ]);
-  const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter((d) => !d.seo.noIndex);
+  const docs = [...pages, ...sports, ...solutions, ...resources, ...legal].filter(
+    (d) => !d.seo.noIndex,
+  );
   const entries = docs.map((d) => ({
     path: pathOf(d),
     changeFrequency: "weekly" as const,

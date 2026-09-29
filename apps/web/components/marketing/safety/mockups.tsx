@@ -125,9 +125,7 @@ export function PickupMockup({ section }: { section: SafePickupSection }) {
           </div>
           <div className="mt-4 flex items-center gap-3 rounded-[6px] bg-success-soft p-3 text-success-soft-foreground">
             <PersonTile name={verified?.name ?? ""} size="sm" />
-            <p className="min-w-0 flex-1 text-xs font-semibold">
-              Verified: {verified?.name}
-            </p>
+            <p className="min-w-0 flex-1 text-xs font-semibold">Verified: {verified?.name}</p>
             <CircleCheck aria-hidden className="size-4" />
           </div>
         </div>

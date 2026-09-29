@@ -68,7 +68,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void (async () => {
       try {
-        const [session, preferred] = await Promise.all([identity.session(), store.get(PERSONA_KEY)]);
+        const [session, preferred] = await Promise.all([
+          identity.session(),
+          store.get(PERSONA_KEY),
+        ]);
         if (!session) return setStatus("signedOut");
         await load(preferred);
       } catch {
@@ -84,7 +87,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         ? await signInDemo(email)
         : await identity.signInPassword({ email, password: password ?? "" });
       if (outcome.status !== "signed_in")
-        throw new IdentityError("unknown", "This sign-in needs a step the app doesn't support yet.");
+        throw new IdentityError(
+          "unknown",
+          "This sign-in needs a step the app doesn't support yet.",
+        );
       if (!signInDemo) await api.signOut(); // http: drop the previous person's fixture shadow
       qc.clear();
       await load(await store.get(PERSONA_KEY));

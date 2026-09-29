@@ -21,9 +21,14 @@ export interface Ga4Options {
  * `denied` until analytics is allowed, and gtag.js itself is only fetched after that. No ad
  * signals, no Google signals; page_view is sent by us (catalogued, paths normalised).
  */
-export function ga4Adapter({ measurementId, win, loadScript = true }: Ga4Options): AnalyticsAdapter {
+export function ga4Adapter({
+  measurementId,
+  win,
+  loadScript = true,
+}: Ga4Options): AnalyticsAdapter {
   let ready = false;
-  const w = () => win ?? (typeof window === "undefined" ? undefined : (window as Window & GtagWindow));
+  const w = () =>
+    win ?? (typeof window === "undefined" ? undefined : (window as Window & GtagWindow));
 
   const boot = () => {
     const g = w();

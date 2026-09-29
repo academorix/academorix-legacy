@@ -43,7 +43,10 @@ export interface PostInput {
 const u = (kind: Parameters<typeof fromPublicId>[0], id: string | null | undefined) =>
   id ? fromPublicId(kind, id) : null;
 
-export async function post(em: EntityManager, input: PostInput): Promise<{ id: string; created: boolean }> {
+export async function post(
+  em: EntityManager,
+  input: PostInput,
+): Promise<{ id: string; created: boolean }> {
   const entries = input.entries.filter((e) => e.amountMinor !== 0);
   try {
     assertBalanced(entries);
@@ -192,7 +195,9 @@ export async function grantsRemaining(
       grantedAt: new Date(r.granted_at).toISOString(),
       expiresOn: r.expires_on,
       reason: r.reason,
-      grantedBy: r.granted_by ? (toPublicId("user", r.granted_by) as GrantRemaining["grantedBy"]) : null,
+      grantedBy: r.granted_by
+        ? (toPublicId("user", r.granted_by) as GrantRemaining["grantedBy"])
+        : null,
       remainingMinor: amount - num(r.used),
       expired: r.expires_on !== null && r.expires_on < today,
     };
@@ -272,7 +277,9 @@ export async function transactions(
   );
   if (txns.length === 0) return [];
   const ids = txns.map((t) => t.id);
-  const entries = await em.execute<{ txn_id: string; account: string; amount_minor: string; currency: string }[]>(
+  const entries = await em.execute<
+    { txn_id: string; account: string; amount_minor: string; currency: string }[]
+  >(
     `SELECT txn_id::text AS txn_id, account, amount_minor::text AS amount_minor, currency
        FROM ledger_entries WHERE txn_id = ANY(?::uuid[]) ORDER BY id`,
     [pgArray(ids)],
@@ -282,7 +289,8 @@ export async function transactions(
        FROM credit_allocations WHERE txn_id = ANY(?::uuid[]) ORDER BY id`,
     [pgArray(ids)],
   );
-  const pid = (kind: Parameters<typeof toPublicId>[0], v: string | null) => (v ? toPublicId(kind, v) : null);
+  const pid = (kind: Parameters<typeof toPublicId>[0], v: string | null) =>
+    v ? toPublicId(kind, v) : null;
   return txns.map((t) => ({
     id: toPublicId("ledgerTxn", t.id),
     kind: t.kind,
@@ -302,6 +310,9 @@ export async function transactions(
       .map((e) => ({ account: e.account, amountMinor: num(e.amount_minor), currency: e.currency })),
     allocations: allocs
       .filter((a) => a.txn_id === t.id)
-      .map((a) => ({ grantId: toPublicId("creditGrant", a.grant_id), amountMinor: num(a.amount_minor) })),
+      .map((a) => ({
+        grantId: toPublicId("creditGrant", a.grant_id),
+        amountMinor: num(a.amount_minor),
+      })),
   }));
 }

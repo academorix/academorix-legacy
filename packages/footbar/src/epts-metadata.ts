@@ -21,12 +21,19 @@ export interface EptsMetadata {
 }
 
 const decode = (s: string) =>
-  s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+  s
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
 
 /** Text of the first element named any of `names` (case-insensitive, namespace-agnostic). */
 function text(xml: string, names: readonly string[]): string | null {
   for (const n of names) {
-    const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`, "i").exec(xml);
+    const m = new RegExp(`<(?:\\w+:)?${n}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:\\w+:)?${n}>`, "i").exec(
+      xml,
+    );
     if (m?.[1] !== undefined) {
       const v = decode(m[1].replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")).trim();
       if (v) return v;
@@ -43,10 +50,17 @@ function attr(xml: string, element: string, name: string): string | null {
 /** Column ids inside the first block named `block` (e.g. `<DataFormatSpecification id="tracking">`). */
 function columns(xml: string, blockNames: readonly string[]): string[] {
   for (const b of blockNames) {
-    const m = new RegExp(`<(?:\\w+:)?[\\w]*\\b[^>]*id="${b}"[^>]*>([\\s\\S]*?)</(?:\\w+:)?DataFormatSpecification>`, "i").exec(xml);
+    const m = new RegExp(
+      `<(?:\\w+:)?[\\w]*\\b[^>]*id="${b}"[^>]*>([\\s\\S]*?)</(?:\\w+:)?DataFormatSpecification>`,
+      "i",
+    ).exec(xml);
     const body = m?.[1];
     if (!body) continue;
-    const ids = [...body.matchAll(/<(?:\w+:)?(?:Channel|Column|PlayerChannelRef|SplitRegister|StringRegister)\b[^>]*\b(?:id|name|channelId|playerChannelId)="([^"]+)"/gi)].map((x) => x[1]!);
+    const ids = [
+      ...body.matchAll(
+        /<(?:\w+:)?(?:Channel|Column|PlayerChannelRef|SplitRegister|StringRegister)\b[^>]*\b(?:id|name|channelId|playerChannelId)="([^"]+)"/gi,
+      ),
+    ].map((x) => x[1]!);
     if (ids.length) return ids;
   }
   return [];

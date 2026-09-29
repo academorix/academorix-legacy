@@ -182,7 +182,8 @@ export function studioModule(ctx: StudioModuleContext) {
     // Medical (M11): an open injury makes the player unavailable; a recent return-to-play
     // shows as available with the restriction in words.
     const med = ctx.medicalStatus?.(athleteId) ?? null;
-    if (med?.status === "injured") return { availability: "unavailable", note: med.note ?? "Injured" };
+    if (med?.status === "injured")
+      return { availability: "unavailable", note: med.note ?? "Injured" };
     const clearance = world.medicalClearance.get(athleteId);
     if (clearance === "expired")
       return { availability: "unavailable", note: "Medical clearance expired" };
@@ -208,7 +209,10 @@ export function studioModule(ctx: StudioModuleContext) {
           rsvp: eventId ? (world.rsvps.get(rsvpKey(eventId, athleteId))?.status ?? null) : null,
           availability: av.availability,
           availabilityNote:
-            av.note ?? (ctx.medicalStatus?.(athleteId)?.status === "cleared" ? ctx.medicalStatus(athleteId)!.note : null),
+            av.note ??
+            (ctx.medicalStatus?.(athleteId)?.status === "cleared"
+              ? ctx.medicalStatus(athleteId)!.note
+              : null),
           medicalStatus: ctx.medicalStatus?.(athleteId)?.status ?? null,
           eligibility: ctx.eligibilityOf(athleteId),
         };

@@ -51,7 +51,10 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
       toast.show({ variant: "success", label: ACTED_LABEL[kind] });
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: isApiError(e) ? e.message : "Something went wrong. Try again." });
+      toast.show({
+        variant: "danger",
+        label: isApiError(e) ? e.message : "Something went wrong. Try again.",
+      });
     }
   };
 
@@ -72,7 +75,9 @@ export function NotificationRow({ n, childName }: { n: Notification; childName?:
     .join(". ");
 
   return (
-    <View className={`gap-3 rounded-md border p-4 ${unread ? "border-foreground/20 bg-surface" : "border-border bg-surface"}`}>
+    <View
+      className={`gap-3 rounded-md border p-4 ${unread ? "border-foreground/20 bg-surface" : "border-border bg-surface"}`}
+    >
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={a11y}

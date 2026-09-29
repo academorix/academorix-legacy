@@ -13,14 +13,21 @@ interface Base {
   at: Iso;
 }
 
-export const refundRequestedIntent = (i: Base & { refundId: string; orderId?: string; amount: Money }): NotificationIntent =>
+export const refundRequestedIntent = (
+  i: Base & { refundId: string; orderId?: string; amount: Money },
+): NotificationIntent =>
   notificationIntent("payments", "refund_requested", {
     dedupeKey: `refund_requested:${i.refundId}:${i.recipientUserId}`,
     recipientUserId: i.recipientUserId,
     title: "Refund request received",
     body: `We've received your refund request for ${formatMoney(i.amount)}. We'll let you know once it's reviewed.`,
     createdAt: i.at,
-    data: { refundId: i.refundId, orderId: i.orderId, amountMinor: i.amount.amountMinor, currency: i.amount.currency },
+    data: {
+      refundId: i.refundId,
+      orderId: i.orderId,
+      amountMinor: i.amount.amountMinor,
+      currency: i.amount.currency,
+    },
   });
 
 export const refundDecidedIntent = (
@@ -34,10 +41,17 @@ export const refundDecidedIntent = (
       ? `${formatMoney(i.amount)} is on its way ${i.destination === "card" ? "to your card (5–10 days)" : "to your wallet"}.`
       : "Your refund request was declined. Open the order for details.",
     createdAt: i.at,
-    data: { refundId: i.refundId, approved: i.approved, amountMinor: i.amount.amountMinor, currency: i.amount.currency },
+    data: {
+      refundId: i.refundId,
+      approved: i.approved,
+      amountMinor: i.amount.amountMinor,
+      currency: i.amount.currency,
+    },
   });
 
-export const walletCreditIntent = (i: Base & { grantId: string; amount: Money; reason: string; expiresOn: string | null }): NotificationIntent =>
+export const walletCreditIntent = (
+  i: Base & { grantId: string; amount: Money; reason: string; expiresOn: string | null },
+): NotificationIntent =>
   notificationIntent("payments", "wallet_credit_added", {
     dedupeKey: `wallet_credit:${i.grantId}`,
     recipientUserId: i.recipientUserId,
@@ -52,7 +66,9 @@ export const walletCreditIntent = (i: Base & { grantId: string; amount: Money; r
     },
   });
 
-export const orderUpdatedIntent = (i: Base & { orderId: string; number: string; status: string }): NotificationIntent =>
+export const orderUpdatedIntent = (
+  i: Base & { orderId: string; number: string; status: string },
+): NotificationIntent =>
   notificationIntent("payments", "order_updated", {
     dedupeKey: `order:${i.orderId}:${i.status}`,
     recipientUserId: i.recipientUserId,
@@ -62,7 +78,9 @@ export const orderUpdatedIntent = (i: Base & { orderId: string; number: string; 
     data: { orderId: i.orderId, status: i.status },
   });
 
-export const returnUpdatedIntent = (i: Base & { returnId: string; orderId: string; status: string; item: string }): NotificationIntent =>
+export const returnUpdatedIntent = (
+  i: Base & { returnId: string; orderId: string; status: string; item: string },
+): NotificationIntent =>
   notificationIntent("payments", "return_updated", {
     dedupeKey: `return:${i.returnId}:${i.status}`,
     recipientUserId: i.recipientUserId,
@@ -72,7 +90,9 @@ export const returnUpdatedIntent = (i: Base & { returnId: string; orderId: strin
     data: { returnId: i.returnId, orderId: i.orderId, status: i.status },
   });
 
-export const caseUpdatedIntent = (i: Base & { caseId: string; number: string; status: string }): NotificationIntent =>
+export const caseUpdatedIntent = (
+  i: Base & { caseId: string; number: string; status: string },
+): NotificationIntent =>
   notificationIntent("payments", "case_updated", {
     dedupeKey: `case:${i.caseId}:${i.status}:${i.at}`,
     recipientUserId: i.recipientUserId,

@@ -19,7 +19,14 @@ import { fromPublicId, newPublicId, toPublicId } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 
-import { InvoiceRow, MembershipRow, OrderRow, PaymentPlanRow, type Invoice, type Order } from "./entities";
+import {
+  InvoiceRow,
+  MembershipRow,
+  OrderRow,
+  PaymentPlanRow,
+  type Invoice,
+  type Order,
+} from "./entities";
 import type { Issuer } from "./issuer";
 import { invoicePayments, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
@@ -215,7 +222,12 @@ export async function applyPayment(
         ? cardPaymentEntries(inv.payerUserId, amountMinor, c)
         : deskPaymentEntries(inv.payerUserId, amountMinor, c, how.method);
   const r = await post(em, {
-    kind: how.kind === "wallet" ? "wallet_payment" : how.kind === "card" ? "card_payment" : "desk_payment",
+    kind:
+      how.kind === "wallet"
+        ? "wallet_payment"
+        : how.kind === "card"
+          ? "card_payment"
+          : "desk_payment",
     memo:
       how.kind === "wallet"
         ? `Wallet credit · ${inv.number}`
@@ -249,7 +261,12 @@ export async function applyPayment(
         ...(how.kind === "desk"
           ? [{ field: "reference", after: how.reference, class: "internal" as const }]
           : []),
-        { field: "status", before: before.total === 0 ? "issued" : "partially_paid", after: inv.status, class: "public" },
+        {
+          field: "status",
+          before: before.total === 0 ? "issued" : "partially_paid",
+          after: inv.status,
+          class: "public",
+        },
       ],
     });
   return { posted: r.created, due: left };
@@ -261,18 +278,27 @@ async function settleDependents(tx: Tx, inv: Invoice) {
   if (inv.orderId) {
     const o = await em.findOne(OrderRow, { id: inv.orderId as never });
     if (o && o.status === "pending_payment") {
-      applyTransition(o, "paid", { at: tx.now.toISOString(), byUserId: actorUserId(tx.actor), note: null });
+      applyTransition(o, "paid", {
+        at: tx.now.toISOString(),
+        byUserId: actorUserId(tx.actor),
+        note: null,
+      });
       o.paidOn = tx.today;
     }
   }
   for (const p of await em.find(PaymentPlanRow, { invoiceId: inv.id as never, status: "active" })) {
-    p.instalments = p.instalments.map((i) => (i.status === "paid" ? i : { ...i, status: "paid", paidOn: tx.today }));
+    p.instalments = p.instalments.map((i) =>
+      i.status === "paid" ? i : { ...i, status: "paid", paidOn: tx.today },
+    );
     p.status = "completed";
   }
   if (inv.membershipId) {
     const m = await em.findOne(MembershipRow, { id: inv.membershipId as never });
     if (m?.status === "past_due") {
-      const overdue = await em.count(InvoiceRow, { membershipId: m.id as never, status: "overdue" });
+      const overdue = await em.count(InvoiceRow, {
+        membershipId: m.id as never,
+        status: "overdue",
+      });
       if (overdue === 0) m.status = "active";
     }
   }
@@ -286,17 +312,31 @@ export function applyTransition(
 ) {
   try {
     const next = transitionOrder(
-      { status: o.status, history: o.history, paidOn: o.paidOn ?? null, fulfilledOn: o.fulfilledOn ?? null } as unknown as DomainOrder,
+      {
+        status: o.status,
+        history: o.history,
+        paidOn: o.paidOn ?? null,
+        fulfilledOn: o.fulfilledOn ?? null,
+      } as unknown as DomainOrder,
       to as DomainOrder["status"],
-      { at: change.at, byUserId: change.byUserId as DomainOrder["createdByUserId"] | null, note: change.note },
+      {
+        at: change.at,
+        byUserId: change.byUserId as DomainOrder["createdByUserId"] | null,
+        note: change.note,
+      },
     );
     o.status = next.status;
-    o.history = next.history.map((h) => ({ ...h, byUserId: h.byUserId ?? null, note: h.note ?? null }));
+    o.history = next.history.map((h) => ({
+      ...h,
+      byUserId: h.byUserId ?? null,
+      note: h.note ?? null,
+    }));
     o.paidOn = next.paidOn;
     o.fulfilledOn = next.fulfilledOn;
     o.updatedAt = new Date(change.at);
   } catch (e) {
-    if (e instanceof Error && e.name === "OrderTransitionError") throw APIError.failedPrecondition(e.message);
+    if (e instanceof Error && e.name === "OrderTransitionError")
+      throw APIError.failedPrecondition(e.message);
     throw e;
   }
 }
@@ -316,7 +356,9 @@ export async function zatcaProfile(em: EntityManager, entityId: string) {
     `SELECT profile, icv::text AS icv, last_hash FROM zatca_profiles WHERE entity_id = ?`,
     [fromPublicId("entity", entityId)],
   );
-  return rows[0] ? { profile: rows[0].profile, icv: Number(rows[0].icv), lastHash: rows[0].last_hash } : null;
+  return rows[0]
+    ? { profile: rows[0].profile, icv: Number(rows[0].icv), lastHash: rows[0].last_hash }
+    : null;
 }
 
 export function zatcaSeller(issuer: Issuer, profile: ZatcaProfileJson | null): ZatcaParty {
@@ -363,7 +405,9 @@ async function zatcaFor(
       discountMinor: l.discountMinor,
     })),
   });
-  const hash = createHash("sha256").update(JSON.stringify({ ...data, qr: undefined })).digest("base64");
+  const hash = createHash("sha256")
+    .update(JSON.stringify({ ...data, qr: undefined }))
+    .digest("base64");
   await em.execute(
     `INSERT INTO zatca_profiles (tenant_id, entity_id, profile, icv, last_hash, updated_at)
      VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, ?, ?, now())
@@ -374,7 +418,14 @@ async function zatcaFor(
         found?.profile ?? {
           enabled: false,
           defaultKind: "simplified",
-          address: { street: "", buildingNumber: "", district: "", city: "", postalCode: "", country: "SA" },
+          address: {
+            street: "",
+            buildingNumber: "",
+            district: "",
+            city: "",
+            postalCode: "",
+            country: "SA",
+          },
           invoicePrefix: "",
           onboarding: "not_started",
         },

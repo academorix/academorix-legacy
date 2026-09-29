@@ -1,5 +1,11 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
-import type { Allergy, EmergencyContact, EmergencyPlan, Immunisation, MedicalCondition } from "@academorix/domain";
+import type {
+  Allergy,
+  EmergencyContact,
+  EmergencyPlan,
+  Immunisation,
+  MedicalCondition,
+} from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /* medical's tables — all tenant-owned, all special category (see AGENTS.md). */

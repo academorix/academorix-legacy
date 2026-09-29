@@ -550,48 +550,48 @@ export function buildWorld(now: Date = new Date()): World {
   guardians.push(
     ...(
       [
-    {
-      athleteId: "ath_adam",
-      userId: "usr_sara",
-      relationship: "mother",
-      isPrimary: true,
-      consents: { photo: true, medical: true, transport: true },
-    },
-    {
-      athleteId: "ath_adam",
-      userId: "usr_khalid",
-      relationship: "father",
-      isPrimary: false,
-      consents: { photo: true, medical: true, transport: true },
-    },
-    {
-      athleteId: "ath_layla",
-      userId: "usr_sara",
-      relationship: "mother",
-      isPrimary: true,
-      consents: { photo: false, medical: true, transport: true },
-    },
-    {
-      athleteId: "ath_layla",
-      userId: "usr_khalid",
-      relationship: "father",
-      isPrimary: false,
-      consents: { photo: false, medical: true, transport: true },
-    },
-    {
-      athleteId: "ath_yousef",
-      userId: "usr_omar",
-      relationship: "father",
-      isPrimary: true,
-      consents: { photo: true, medical: true, transport: false },
-    },
-    {
-      athleteId: "ath_zain",
-      userId: "usr_nadia",
-      relationship: "mother",
-      isPrimary: true,
-      consents: { photo: true, medical: true, transport: true },
-    },
+        {
+          athleteId: "ath_adam",
+          userId: "usr_sara",
+          relationship: "mother",
+          isPrimary: true,
+          consents: { photo: true, medical: true, transport: true },
+        },
+        {
+          athleteId: "ath_adam",
+          userId: "usr_khalid",
+          relationship: "father",
+          isPrimary: false,
+          consents: { photo: true, medical: true, transport: true },
+        },
+        {
+          athleteId: "ath_layla",
+          userId: "usr_sara",
+          relationship: "mother",
+          isPrimary: true,
+          consents: { photo: false, medical: true, transport: true },
+        },
+        {
+          athleteId: "ath_layla",
+          userId: "usr_khalid",
+          relationship: "father",
+          isPrimary: false,
+          consents: { photo: false, medical: true, transport: true },
+        },
+        {
+          athleteId: "ath_yousef",
+          userId: "usr_omar",
+          relationship: "father",
+          isPrimary: true,
+          consents: { photo: true, medical: true, transport: false },
+        },
+        {
+          athleteId: "ath_zain",
+          userId: "usr_nadia",
+          relationship: "mother",
+          isPrimary: true,
+          consents: { photo: true, medical: true, transport: true },
+        },
       ] as const
     ).map(link),
   );
@@ -1201,7 +1201,12 @@ export function buildWorld(now: Date = new Date()): World {
   // --- structure & seasons (M1) — after every rand() call so the rest stays stable ---
   const organizations: Organization[] = [
     { scopeId: "scp_org_sport", name: "Elite Sport", isDefault: true, brandColor: null },
-    { scopeId: "scp_org_aquatics", name: "Elite Aquatics", isDefault: false, brandColor: "#0B6FA4" },
+    {
+      scopeId: "scp_org_aquatics",
+      name: "Elite Aquatics",
+      isDefault: false,
+      brandColor: "#0B6FA4",
+    },
   ];
   scopes.push(
     {
@@ -1255,14 +1260,29 @@ export function buildWorld(now: Date = new Date()): World {
       capacity,
       status: "archived",
     };
-    scopes.push({ id: t.scopeId, type: "team", name, path: t.scopePath, parentId: branch, status: "archived" });
+    scopes.push({
+      id: t.scopeId,
+      type: "team",
+      name,
+      path: t.scopePath,
+      parentId: branch,
+      status: "archived",
+    });
     return t;
   };
   teams.push(
     prevTeam("tea_p_u9", "U9 Boys", "football", "scp_downtown", "U9", "development", 16),
     prevTeam("tea_p_u11g", "U11 Girls", "football", "scp_downtown", "U11", "development", 16),
     prevTeam("tea_p_swim", "Advanced Swim Squad", "swimming", "scp_marina", "U15", "advanced", 12),
-    prevTeam("tea_p_tennis", "Junior Tennis Group", "tennis", "scp_downtown", "U11", "foundation", 8),
+    prevTeam(
+      "tea_p_tennis",
+      "Junior Tennis Group",
+      "tennis",
+      "scp_downtown",
+      "U11",
+      "foundation",
+      8,
+    ),
   );
 
   // Windows open at 09:00 and close at 23:59 Gulf time (UTC+4).
@@ -1346,7 +1366,10 @@ export function buildWorld(now: Date = new Date()): World {
     const own = windows.filter((w) => w.seasonId === s.id);
     if (own.length === 0) continue;
     s.registrationOpensAt = own.map((w) => w.opensAt).sort()[0]!;
-    s.registrationClosesAt = own.map((w) => w.closesAt).sort().at(-1)!;
+    s.registrationClosesAt = own
+      .map((w) => w.closesAt)
+      .sort()
+      .at(-1)!;
   }
 
   const rule = (
@@ -1417,7 +1440,10 @@ export function buildWorld(now: Date = new Date()): World {
   // Khalid withdrew transport consent for Layla last week (the latest decision wins).
   const khalidLayla = linkOf("ath_layla", "usr_khalid");
   khalidLayla.consents = { ...khalidLayla.consents, transport: false };
-  khalidLayla.consentLog = { ...khalidLayla.consentLog, transport: { by: "usr_khalid", at: at(-6, 19) } };
+  khalidLayla.consentLog = {
+    ...khalidLayla.consentLog,
+    transport: { by: "usr_khalid", at: at(-6, 19) },
+  };
   linkOf("ath_zain", "usr_nadia").communication = { channels: ["sms", "push"], language: "en" };
 
   // Documents: identity + annual medical form for everyone, with a realistic spread
@@ -1427,7 +1453,13 @@ export function buildWorld(now: Date = new Date()): World {
   const addDoc = (
     athleteId: Id<"athlete">,
     type: AthleteDocument["type"],
-    o: { number?: string | null; issued?: number | null; expires?: number | null; verified?: boolean; label?: string } = {},
+    o: {
+      number?: string | null;
+      issued?: number | null;
+      expires?: number | null;
+      verified?: boolean;
+      label?: string;
+    } = {},
   ) => {
     const n = ++docNo;
     documents.push({
@@ -1446,14 +1478,31 @@ export function buildWorld(now: Date = new Date()): World {
     });
   };
   const passportNo = (i: number) => `N${String(1_000_000 + ((i * 7919) % 8_999_999))}`;
-  const idNo = (i: number) => `784-${2010 + (i % 9)}-${String(1_000_000 + ((i * 104_729) % 8_999_999))}-${i % 10}`;
+  const idNo = (i: number) =>
+    `784-${2010 + (i % 9)}-${String(1_000_000 + ((i * 104_729) % 8_999_999))}-${i % 10}`;
   const medicalClearance = new Map<string, MedicalClearance>();
   const demo = new Set(["ath_adam", "ath_layla", "ath_yousef", "ath_zain"]);
   athletes.forEach((a, i) => {
     if (demo.has(a.id)) return;
-    if (i % 5 === 0) addDoc(a.id, "national_id", { number: idNo(i), issued: -500 - i, expires: 700 + i * 11, verified: i % 3 !== 0 });
-    else if (i % 7 === 3) addDoc(a.id, "birth_certificate", { number: `BC ${passportNo(i).slice(1)}`, verified: i % 3 !== 0 });
-    else addDoc(a.id, "passport", { number: passportNo(i), issued: -700 - i, expires: i % 13 === 2 ? 12 + (i % 9) : 900 + i * 7, verified: i % 3 !== 0 });
+    if (i % 5 === 0)
+      addDoc(a.id, "national_id", {
+        number: idNo(i),
+        issued: -500 - i,
+        expires: 700 + i * 11,
+        verified: i % 3 !== 0,
+      });
+    else if (i % 7 === 3)
+      addDoc(a.id, "birth_certificate", {
+        number: `BC ${passportNo(i).slice(1)}`,
+        verified: i % 3 !== 0,
+      });
+    else
+      addDoc(a.id, "passport", {
+        number: passportNo(i),
+        issued: -700 - i,
+        expires: i % 13 === 2 ? 12 + (i % 9) : 900 + i * 7,
+        verified: i % 3 !== 0,
+      });
     if (i % 9 !== 4) {
       const expires = i % 11 === 6 ? -4 - (i % 20) : i % 8 === 5 ? 8 + (i % 17) : 150 + i * 3;
       addDoc(a.id, "medical_form", { issued: expires - 365, expires, verified: i % 4 !== 1 });
@@ -1468,7 +1517,11 @@ export function buildWorld(now: Date = new Date()): World {
   addDoc("ath_layla", "passport", { number: "N4821938", issued: -900, expires: 900 });
   addDoc("ath_layla", "medical_form", { issued: -375, expires: -10 });
   // Yousef: Emirates ID; the medical form Omar uploaded is still waiting for verification.
-  addDoc("ath_yousef", "national_id", { number: "784-2015-4417093-2", issued: -300, expires: 1500 });
+  addDoc("ath_yousef", "national_id", {
+    number: "784-2015-4417093-2",
+    issued: -300,
+    expires: 1500,
+  });
   addDoc("ath_yousef", "medical_form", { issued: -5, expires: 360, verified: false });
   documents[documents.length - 1]!.uploadedBy = "usr_omar";
   // Zain: everything on file and verified.
@@ -1599,9 +1652,33 @@ export function buildWorld(now: Date = new Date()): World {
 
   // Lifecycle: one athlete suspended now, one suspended and reactivated earlier.
   const statusChanges: AthleteStatusChange[] = [
-    { athleteId: "ath_u10_5", from: "active", to: "suspended", action: "suspend", reason: "Missed three sessions without notice", at: at(-30, 9), by: "usr_reem" },
-    { athleteId: "ath_u10_5", from: "suspended", to: "active", action: "reactivate", reason: "Met with parents", at: at(-24, 16), by: "usr_reem" },
-    { athleteId: "ath_tennis_4", from: "active", to: "suspended", action: "suspend", reason: "Behaviour review after the last group session", at: at(-3, 18), by: "usr_reem" },
+    {
+      athleteId: "ath_u10_5",
+      from: "active",
+      to: "suspended",
+      action: "suspend",
+      reason: "Missed three sessions without notice",
+      at: at(-30, 9),
+      by: "usr_reem",
+    },
+    {
+      athleteId: "ath_u10_5",
+      from: "suspended",
+      to: "active",
+      action: "reactivate",
+      reason: "Met with parents",
+      at: at(-24, 16),
+      by: "usr_reem",
+    },
+    {
+      athleteId: "ath_tennis_4",
+      from: "active",
+      to: "suspended",
+      action: "suspend",
+      reason: "Behaviour review after the last group session",
+      at: at(-3, 18),
+      by: "usr_reem",
+    },
   ];
   athletes.find((a) => a.id === "ath_tennis_4")!.status = "suspended";
 

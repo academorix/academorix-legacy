@@ -6,7 +6,13 @@
  * fonts and would fall back to a system face. Geometry is the brand file's
  * (`public/brand/wordmark.*.svg`), unchanged. Never render below 96px wide.
  */
-export function Wordmark({ className, title = "Academorix" }: { className?: string; title?: string }) {
+export function Wordmark({
+  className,
+  title = "Academorix",
+}: {
+  className?: string;
+  title?: string;
+}) {
   return (
     <svg
       aria-label={title}

@@ -68,7 +68,10 @@ export function EventCard({
             {event.title}
           </Text>
           <View className="flex-row items-center gap-1">
-            <Text className="font-body text-sm text-muted" style={{ fontVariant: ["tabular-nums"] }}>
+            <Text
+              className="font-body text-sm text-muted"
+              style={{ fontVariant: ["tabular-nums"] }}
+            >
               {timeRange(event.startsAt, event.endsAt)}
             </Text>
             <Text className="font-body text-sm text-muted">·</Text>
@@ -86,7 +89,9 @@ export function EventCard({
             </View>
           ) : null}
           <View className="mt-1 gap-2">
-            {mode === "coach" && !cancelled ? <ConflictBanner compact conflicts={summary.conflicts} /> : null}
+            {mode === "coach" && !cancelled ? (
+              <ConflictBanner compact conflicts={summary.conflicts} />
+            ) : null}
             {cancelled ? (
               <Pill label="Cancelled" tone="danger" />
             ) : event.result ? (

@@ -32,7 +32,10 @@ export default function SessionChangeEmail(p: SessionChangeEmailProps) {
       preview={heading}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      eyebrow={{ label: cancelled ? "Cancelled" : "Schedule change", tone: cancelled ? "danger" : "warning" }}
+      eyebrow={{
+        label: cancelled ? "Cancelled" : "Schedule change",
+        tone: cancelled ? "danger" : "warning",
+      }}
     >
       <Title>{heading}</Title>
       <Paragraph>

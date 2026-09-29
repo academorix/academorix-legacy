@@ -413,9 +413,7 @@ export function buildScopeTree(nodes: readonly ScopeNode[]): ScopeTreeItem[] {
     };
   };
   const seen = new Set<string>();
-  return nodes
-    .filter((n) => n.parentId === null)
-    .map((n) => make(n, 1, seen));
+  return nodes.filter((n) => n.parentId === null).map((n) => make(n, 1, seen));
 }
 
 // ---------------------------------------------------------------------------------------------

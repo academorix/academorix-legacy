@@ -342,4 +342,3 @@ export const _visitorRetention = new CronJob("frontdesk-visitor-retention", {
   schedule: "30 2 * * *",
   endpoint: redactVisitorsDaily,
 });
-

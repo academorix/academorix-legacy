@@ -49,7 +49,12 @@ export function TenantList({ describe, onSwitched, onError }: TenantListProps) {
               }
             }}
           >
-            <TenantMark name={m.tenant.name} color={m.tenant.brandColor} logoUrl={m.tenant.logoUrl} size={40} />
+            <TenantMark
+              name={m.tenant.name}
+              color={m.tenant.brandColor}
+              logoUrl={m.tenant.logoUrl}
+              size={40}
+            />
             <View className="flex-1">
               <Text numberOfLines={1} className="font-body-semibold text-base text-foreground">
                 {m.tenant.name}

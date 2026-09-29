@@ -1,4 +1,7 @@
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const sameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() &&
+  a.getMonth() === b.getMonth() &&
+  a.getDate() === b.getDate();
 
 /** "Today", "Tomorrow", "Yesterday", else "Sat 27 Sep". */
 export function dayLabel(iso: string, now = new Date()): string {
@@ -22,11 +25,18 @@ export function timeRange(startIso: string, endIso: string): string {
 }
 
 export function longDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  return new Date(iso).toLocaleDateString("en-GB", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
 }
 
 export function shortDate(isoDate: string): string {
-  return new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate).toLocaleDateString(
+    "en-GB",
+    { day: "numeric", month: "short", year: "numeric" },
+  );
 }
 
 /** Weekday + day number for a calendar tile. */
@@ -43,7 +53,8 @@ export function relativeFromNow(iso: string, now = new Date()): string {
   const mins = Math.round((new Date(iso).getTime() - now.getTime()) / 60_000);
   const abs = Math.abs(mins);
   if (abs < 1) return "just now";
-  const unit = abs < 60 ? `${abs}m` : abs < 1440 ? `${Math.round(abs / 60)}h` : `${Math.round(abs / 1440)}d`;
+  const unit =
+    abs < 60 ? `${abs}m` : abs < 1440 ? `${Math.round(abs / 60)}h` : `${Math.round(abs / 1440)}d`;
   return mins >= 0 ? `in ${unit}` : `${unit} ago`;
 }
 

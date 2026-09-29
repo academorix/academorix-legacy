@@ -46,7 +46,8 @@ function SportSwitcherBlock({ section, site }: SectionProps<SportSwitcherSection
     const card = sportCard(slug);
     const s = sport(card.inRegistry ? slug : null);
     const t = s.terminology;
-    const name = slug === "generic" ? labels.sportsGrid.yourSport : (site.sportNames[slug] ?? card.name);
+    const name =
+      slug === "generic" ? labels.sportsGrid.yourSport : (site.sportNames[slug] ?? card.name);
     const terms = {
       event: t.event.toLowerCase(),
       venue: t.venue.toLowerCase(),

@@ -130,7 +130,9 @@ export function RoiCalculator({ section }: { section: RoiCalculatorSection }) {
         <dl className="grid grid-cols-2 gap-3">
           <div className="rounded-[6px] bg-surface p-4">
             <dt className="text-sm text-muted">{t.adminHoursBack}</dt>
-            <dd className="type-data text-2xl font-semibold">{fill(t.hoursValue, { hours: hoursSaved })}</dd>
+            <dd className="type-data text-2xl font-semibold">
+              {fill(t.hoursValue, { hours: hoursSaved })}
+            </dd>
             <dd className="text-xs text-muted">≈ {m(adminSavedMinor)}</dd>
           </div>
           <div className="rounded-[6px] bg-surface p-4">

@@ -1,10 +1,5 @@
 import { useFamily, useMyOrders, useOpenCase } from "@academorix/api/react";
-import {
-  CASE_CATEGORY_LABELS,
-  type CaseCategory,
-  type Id,
-  type OrderId,
-} from "@academorix/domain";
+import { CASE_CATEGORY_LABELS, type CaseCategory, type Id, type OrderId } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, FieldError, Input, Label, TextArea, TextField, useToast } from "heroui-native";
 import { useState } from "react";
@@ -32,16 +27,19 @@ export default function NewCase() {
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(
     (params.athleteId as Id<"athlete"> | undefined) ?? null,
   );
-  const [orderId, setOrderId] = useState<OrderId | null>((params.orderId as OrderId | undefined) ?? null);
+  const [orderId, setOrderId] = useState<OrderId | null>(
+    (params.orderId as OrderId | undefined) ?? null,
+  );
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const children = family.data?.children ?? [];
   const recent = (orders.data ?? []).slice(0, RECENT_ORDERS);
-  const pinned = orderId && !recent.some((o) => o.id === orderId)
-    ? (orders.data ?? []).find((o) => o.id === orderId)
-    : undefined;
+  const pinned =
+    orderId && !recent.some((o) => o.id === orderId)
+      ? (orders.data ?? []).find((o) => o.id === orderId)
+      : undefined;
   const orderChoices = pinned ? [pinned, ...recent] : recent;
 
   const problem =
@@ -70,22 +68,39 @@ export default function NewCase() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
-      <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6" keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1"
+    >
+      <ScrollView
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="gap-1">
           <Title>Get help</Title>
-          <Text className="font-body text-sm text-muted">The academy team reads every request.</Text>
+          <Text className="font-body text-sm text-muted">
+            The academy team reads every request.
+          </Text>
         </View>
 
         <ChoiceGroup label="What's it about?">
           {CATEGORIES.map((c) => (
-            <ChoiceChip key={c} label={CASE_CATEGORY_LABELS[c]} selected={category === c} onPress={() => setCategory(c)} />
+            <ChoiceChip
+              key={c}
+              label={CASE_CATEGORY_LABELS[c]}
+              selected={category === c}
+              onPress={() => setCategory(c)}
+            />
           ))}
         </ChoiceGroup>
 
         {children.length > 0 ? (
           <ChoiceGroup label="Which child? (optional)">
-            <ChoiceChip label="Not about a child" selected={athleteId === null} onPress={() => setAthleteId(null)} />
+            <ChoiceChip
+              label="Not about a child"
+              selected={athleteId === null}
+              onPress={() => setAthleteId(null)}
+            />
             {children.map((c) => (
               <ChoiceChip
                 key={c.athlete.id}
@@ -113,7 +128,12 @@ export default function NewCase() {
 
         <TextField isRequired isInvalid={submitted && subject.trim().length < 4}>
           <Label>Subject</Label>
-          <Input value={subject} onChangeText={setSubject} placeholder="e.g. Charged twice for camp" maxLength={80} />
+          <Input
+            value={subject}
+            onChangeText={setSubject}
+            placeholder="e.g. Charged twice for camp"
+            maxLength={80}
+          />
         </TextField>
 
         <TextField isRequired isInvalid={submitted && description.trim().length < 10}>
@@ -133,9 +153,16 @@ export default function NewCase() {
           </TextField>
         ) : null}
 
-        <Button size="lg" isDisabled={open.isPending} onPress={() => void submit()} accessibilityLabel="Send request">
+        <Button
+          size="lg"
+          isDisabled={open.isPending}
+          onPress={() => void submit()}
+          accessibilityLabel="Send request"
+        >
           {open.isPending ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">{open.isPending ? "Sending…" : "Send request"}</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {open.isPending ? "Sending…" : "Send request"}
+          </Button.Label>
         </Button>
       </ScrollView>
     </KeyboardAvoidingView>

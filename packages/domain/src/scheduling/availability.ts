@@ -54,7 +54,8 @@ export function mergeBusy(blocks: readonly FreeBusyBlock[]): FreeBusyBlock[] {
     let cur: FreeBusyBlock | null = null;
     for (const b of sorted) {
       if (cur && b.start <= cur.end) {
-        if (b.end > cur.end) cur = { staffId: cur.staffId, provider: cur.provider, start: cur.start, end: b.end };
+        if (b.end > cur.end)
+          cur = { staffId: cur.staffId, provider: cur.provider, start: cur.start, end: b.end };
       } else {
         if (cur) out.push(cur);
         cur = { staffId: b.staffId, provider: b.provider, start: b.start, end: b.end };

@@ -255,7 +255,27 @@ interface Idempotent {
 }
 
 export interface AcademorixClient
-  extends NotificationsApi, TenancyApi, SettingsApi, ArchiveApi, SafetyApi, CommerceApi, WearablesClient, StudioApi, AuditApi, FrontDeskApi, EnrollmentApi, DevelopmentApi, CompetitionApi, FinanceApi, FacilitiesApi, PersonLinksApi, ReportsApi, MessagingApi, DocumentsApi, MedicalApi {
+  extends
+    NotificationsApi,
+    TenancyApi,
+    SettingsApi,
+    ArchiveApi,
+    SafetyApi,
+    CommerceApi,
+    WearablesClient,
+    StudioApi,
+    AuditApi,
+    FrontDeskApi,
+    EnrollmentApi,
+    DevelopmentApi,
+    CompetitionApi,
+    FinanceApi,
+    FacilitiesApi,
+    PersonLinksApi,
+    ReportsApi,
+    MessagingApi,
+    DocumentsApi,
+    MedicalApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;
@@ -353,7 +373,9 @@ export interface AcademorixClient
   connectCalendar(
     input: Idempotent & { provider: import("@academorix/domain").CalendarProvider },
   ): Promise<CalendarSyncState>;
-  disconnectCalendar(input: Idempotent & { linkId: Id<"calendarLink"> }): Promise<CalendarSyncState>;
+  disconnectCalendar(
+    input: Idempotent & { linkId: Id<"calendarLink"> },
+  ): Promise<CalendarSyncState>;
   setCalendarSyncPrefs(input: Idempotent & CalendarSyncPrefs): Promise<CalendarSyncState>;
 
   // console · structure & seasons (M1). Reads: any console role. Writes: owner/admin.

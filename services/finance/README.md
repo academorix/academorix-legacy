@@ -10,24 +10,24 @@ are delivered to `commerce.postLedger` (idempotent on the posting key: `expense_
 `payroll_paid:prn_…:<branch>`); the `finance-deliver` cron (5 min) retries anything pending. So
 an approval never exists without its accrual reaching the ledger, and a retry never posts twice.
 
-| Endpoint | Method | Path | Gate |
-| --- | --- | --- | --- |
-| `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings` | expenses.manage (policy, WPS employer ids) |
-| `categories` / `saveCategory` | GET / POST | `/finance/categories` | expenses.submit / expenses.manage |
-| `vendors` / `saveVendor` | GET / POST | `/finance/vendors` | expenses.submit / expenses.manage |
-| `expenses` / `expense` | GET | `/finance/expenses[/:id]` | expenses.view; withScope |
-| `submitExpense` | POST | `/finance/expenses` | expenses.submit at the branch; VAT split + reclaim decided now |
-| `decideExpenses` | POST | `/finance/expenses/decide` | expenses.approve; four eyes, own reimbursement, `approve_large` over AED 5,000 |
-| `payExpenses` | POST | `/finance/expenses/pay` | expenses.pay |
-| `payProfiles` / `savePayProfile` | GET / POST | `/finance/pay-profiles` | payroll.view / payroll.manage — IBAN + MOL id masked on read |
-| `payRuns` / `payRun` | GET | `/finance/pay-runs[/:id]` | payroll.view |
-| `preparePayRun` | POST | `/finance/pay-runs` | payroll.prepare; delivered sessions from scheduling + registers |
-| `adjustPayRun` | POST | `/finance/pay-runs/:id/adjustments` | payroll.prepare; draft only |
-| `approvePayRun` | PUT | `/finance/pay-runs/:id/approve` | payroll.approve; never the preparer |
-| `exportPayRun` | POST | `/finance/pay-runs/:id/export` | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves) |
-| `markPayRunPaid` | PUT | `/finance/pay-runs/:id/paid` | payroll.manage |
-| `pnl` | GET | `/finance/pnl` | reports.finance or finance.manage; from `commerce.ledgerTransactions` |
-| `deliverPending` | POST | `/internal/finance/deliver` | internal (cron) |
+| Endpoint                                    | Method      | Path                                | Gate                                                                           |
+| ------------------------------------------- | ----------- | ----------------------------------- | ------------------------------------------------------------------------------ |
+| `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings`                 | expenses.manage (policy, WPS employer ids)                                     |
+| `categories` / `saveCategory`               | GET / POST  | `/finance/categories`               | expenses.submit / expenses.manage                                              |
+| `vendors` / `saveVendor`                    | GET / POST  | `/finance/vendors`                  | expenses.submit / expenses.manage                                              |
+| `expenses` / `expense`                      | GET         | `/finance/expenses[/:id]`           | expenses.view; withScope                                                       |
+| `submitExpense`                             | POST        | `/finance/expenses`                 | expenses.submit at the branch; VAT split + reclaim decided now                 |
+| `decideExpenses`                            | POST        | `/finance/expenses/decide`          | expenses.approve; four eyes, own reimbursement, `approve_large` over AED 5,000 |
+| `payExpenses`                               | POST        | `/finance/expenses/pay`             | expenses.pay                                                                   |
+| `payProfiles` / `savePayProfile`            | GET / POST  | `/finance/pay-profiles`             | payroll.view / payroll.manage — IBAN + MOL id masked on read                   |
+| `payRuns` / `payRun`                        | GET         | `/finance/pay-runs[/:id]`           | payroll.view                                                                   |
+| `preparePayRun`                             | POST        | `/finance/pay-runs`                 | payroll.prepare; delivered sessions from scheduling + registers                |
+| `adjustPayRun`                              | POST        | `/finance/pay-runs/:id/adjustments` | payroll.prepare; draft only                                                    |
+| `approvePayRun`                             | PUT         | `/finance/pay-runs/:id/approve`     | payroll.approve; never the preparer                                            |
+| `exportPayRun`                              | POST        | `/finance/pay-runs/:id/export`      | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves) |
+| `markPayRunPaid`                            | PUT         | `/finance/pay-runs/:id/paid`        | payroll.manage                                                                 |
+| `pnl`                                       | GET         | `/finance/pnl`                      | reports.finance or finance.manage; from `commerce.ledgerTransactions`          |
+| `deliverPending`                            | POST        | `/internal/finance/deliver`         | internal (cron)                                                                |
 
 **Delivered sessions.** `preparePayRun` reads the period's sessions from
 `scheduling.sessionsBetween` (sessions listing the coach; first coach = head, others assistant)

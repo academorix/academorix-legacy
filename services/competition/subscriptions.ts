@@ -69,18 +69,22 @@ export const _scopeMoves = new Subscription(scopeChanged, "competition-follow-sc
 export async function onTeamChanged(msg: TeamChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   const t = msg.team;
-  await retryOnConflict(() => inTenant(msg.tenantId, (em) =>
-    applyTeam(em, msg.tenantId, {
-      id: t.teamId,
-      scopePath: t.scopePath,
-      name: t.name,
-      sportKey: t.sportKey,
-      ageGroup: t.ageGroup,
-      level: t.level,
-      seasonId: t.season?.id ?? null,
-      status: t.status,
-    }),
-  ));
+  await retryOnConflict(() =>
+    inTenant(msg.tenantId, (em) =>
+      applyTeam(em, msg.tenantId, {
+        id: t.teamId,
+        scopePath: t.scopePath,
+        name: t.name,
+        sportKey: t.sportKey,
+        ageGroup: t.ageGroup,
+        level: t.level,
+        seasonId: t.season?.id ?? null,
+        status: t.status,
+      }),
+    ),
+  );
 }
 
-export const _teams = new Subscription(teamChanged, "competition-teams", { handler: onTeamChanged });
+export const _teams = new Subscription(teamChanged, "competition-teams", {
+  handler: onTeamChanged,
+});

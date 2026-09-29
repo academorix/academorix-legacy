@@ -35,9 +35,7 @@ export function MembershipCard({ child }: { child: ChildSummary }) {
             {m ? m.plan.name : "No membership"}
           </Text>
         </View>
-        {m ? (
-          <Pill label={MEMBERSHIP[m.status].label} tone={MEMBERSHIP[m.status].tone} />
-        ) : null}
+        {m ? <Pill label={MEMBERSHIP[m.status].label} tone={MEMBERSHIP[m.status].tone} /> : null}
       </View>
 
       {m ? (

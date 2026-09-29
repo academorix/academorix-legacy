@@ -11,13 +11,23 @@ describe("studio migrations", () => {
     const s = await rlsState(await getOrm());
     for (const [t, st] of s) {
       if (GLOBAL.includes(t)) continue;
-      expect(st, t).toMatchObject({ enabled: true, forced: true, has_policy: true, has_tenant_id: true });
+      expect(st, t).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
     }
   });
 
   it("the global-by-design tables are exactly the known list", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table).sort()).toEqual(GLOBAL);
+    expect(
+      [...s.values()]
+        .filter((t) => !t.enabled)
+        .map((t) => t.table)
+        .sort(),
+    ).toEqual(GLOBAL);
   });
 
   it("entities and migrations agree", async () => {

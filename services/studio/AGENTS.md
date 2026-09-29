@@ -11,8 +11,8 @@
 
 ## PII
 
-| Data                                         | Table                          | Class   | Notes                                                    |
-| -------------------------------------------- | ------------------------------ | ------- | -------------------------------------------------------- |
-| Athlete ids on boards / lineups, token labels | `studio_boards`, `lineups`     | pii     | labels are short names ("Adam H."); shown to the team's staff and, when shared, to the athlete / guardian |
-| Coach notes to a player                       | `studio_boards.content`        | internal | shown to that athlete in "My role" when shared          |
-| Medical status + coach-safe note              | `athlete_medical_status`       | special | status words only (available / injured / cleared), from medical's event |
+| Data                                          | Table                      | Class    | Notes                                                                                                     |
+| --------------------------------------------- | -------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| Athlete ids on boards / lineups, token labels | `studio_boards`, `lineups` | pii      | labels are short names ("Adam H."); shown to the team's staff and, when shared, to the athlete / guardian |
+| Coach notes to a player                       | `studio_boards.content`    | internal | shown to that athlete in "My role" when shared                                                            |
+| Medical status + coach-safe note              | `athlete_medical_status`   | special  | status words only (available / injured / cleared), from medical's event                                   |

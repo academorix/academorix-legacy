@@ -6,8 +6,18 @@ import { getOrm } from "./orm";
 describe("facilities migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
-    for (const t of ["facility_profiles", "facility_blocks", "facility_bookings", "facility_settings"])
-      expect(s.get(t), t).toMatchObject({ enabled: true, forced: true, has_policy: true, has_tenant_id: true });
+    for (const t of [
+      "facility_profiles",
+      "facility_blocks",
+      "facility_bookings",
+      "facility_settings",
+    ])
+      expect(s.get(t), t).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
   });
 
   it("no table is left without RLS", async () => {

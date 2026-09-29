@@ -31,7 +31,9 @@ export function PricingSwitches({
     <div className="flex flex-wrap items-center gap-3">
       <BillingSwitch
         billing={s.billing}
-        savingLabel={saved > 0 ? (saved === 1 ? t.saveOneMonth : fill(t.saveMonths, { count: saved })) : null}
+        savingLabel={
+          saved > 0 ? (saved === 1 ? t.saveOneMonth : fill(t.saveMonths, { count: saved })) : null
+        }
         onChange={s.setBilling}
       />
       <CurrencySwitch currency={s.currency} regions={regions} onChange={s.setCurrency} />
@@ -83,7 +85,10 @@ function PlanCard({
             </p>
             <p className="mt-2 text-sm text-muted tabular-nums">
               {p.year && p.saving
-                ? fill(t.billedAnnually, { year: formatMoney(p.year), saving: formatMoney(p.saving) })
+                ? fill(t.billedAnnually, {
+                    year: formatMoney(p.year),
+                    saving: formatMoney(p.saving),
+                  })
                 : t.billedMonthly}
             </p>
           </>
@@ -95,7 +100,10 @@ function PlanCard({
         )}
       </div>
       <p className="type-data text-sm">{plan.limits}</p>
-      <ul className="flex flex-col gap-3 text-sm" aria-label={fill(t.includedIn, { plan: plan.name })}>
+      <ul
+        className="flex flex-col gap-3 text-sm"
+        aria-label={fill(t.includedIn, { plan: plan.name })}
+      >
         {plan.features.map((f) => (
           <li key={f} className="flex gap-2.5">
             <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-mark" />

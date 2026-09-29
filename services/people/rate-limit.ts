@@ -65,5 +65,7 @@ export async function limitPublic(
     return; // cache down: allow (best effort)
   }
   if (count > limit.max)
-    throw APIError.resourceExhausted("Too many requests from your network — please try again later");
+    throw APIError.resourceExhausted(
+      "Too many requests from your network — please try again later",
+    );
 }

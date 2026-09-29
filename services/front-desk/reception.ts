@@ -101,17 +101,20 @@ function sessionRow(
         }))
         .sort((x, y) => x.name.localeCompare(y.name))
     : s.roster
-    .map((r) => ({
-      athleteId: r.athleteId,
-      name: `${r.firstName} ${r.lastName}`,
-      photoUrl: null,
-      state: arrivalState(stages.get(`${e.id}:${r.athleteId}`) ?? null, declined.has(r.athleteId)),
-      // Safety didn't answer: the desk's own stages, no pickup / medical detail.
-      pickedUpBy: null,
-      hasMedicalAlert: false,
-      pickupList: [],
-    }))
-    .sort((x, y) => x.name.localeCompare(y.name));
+        .map((r) => ({
+          athleteId: r.athleteId,
+          name: `${r.firstName} ${r.lastName}`,
+          photoUrl: null,
+          state: arrivalState(
+            stages.get(`${e.id}:${r.athleteId}`) ?? null,
+            declined.has(r.athleteId),
+          ),
+          // Safety didn't answer: the desk's own stages, no pickup / medical detail.
+          pickedUpBy: null,
+          hasMedicalAlert: false,
+          pickupList: [],
+        }))
+        .sort((x, y) => x.name.localeCompare(y.name));
   const cancelled = e.status === "cancelled";
   return {
     eventId: e.id,
@@ -175,11 +178,14 @@ export const receptionBoard = api(
         visitorsOnSite: onSite.length,
         visitorAlerts: onSite.filter((v) =>
           visitorFlags(
-            { nearMinors: v.nearMinors, escortUserId: v.escortUserId ?? null, inAt: v.inAt.toISOString(), outAt: null },
+            {
+              nearMinors: v.nearMinors,
+              escortUserId: v.escortUserId ?? null,
+              inAt: v.inAt.toISOString(),
+              outAt: null,
+            },
             now,
-          ).includes(
-            "unescorted_with_minors",
-          ),
+          ).includes("unescorted_with_minors"),
         ).length,
         approvalsWaiting: can(a, "approvals.view", null) ? await pendingApprovalCount(a) : 0,
         can: {

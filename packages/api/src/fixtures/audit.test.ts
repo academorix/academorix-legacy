@@ -1,4 +1,11 @@
-import { MASK, projectAccessLog, redactEvent, REVEAL_NONE, verifyChain, viewAsEvent } from "@academorix/audit";
+import {
+  MASK,
+  projectAccessLog,
+  redactEvent,
+  REVEAL_NONE,
+  verifyChain,
+  viewAsEvent,
+} from "@academorix/audit";
 import { describe, expect, it } from "vitest";
 
 import { isApiError } from "../errors";
@@ -182,7 +189,10 @@ describe("audit log (fixtures)", () => {
     const events = structuredClone(all).reverse().map(viewAsEvent);
     expect(verifyChain(events).ok).toBe(true);
     events[1]!.actor.name = "Nobody";
-    expect(verifyChain(events)).toMatchObject({ ok: false, brokenAt: events[1]!.seq, reason: "hash_mismatch" });
+    expect(verifyChain(events)).toMatchObject({
+      ok: false,
+      brokenAt: events[1]!.seq,
+      reason: "hash_mismatch",
+    });
   });
 });
-

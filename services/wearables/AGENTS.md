@@ -12,11 +12,11 @@
 
 ## PII
 
-| Data | Table | Class | Notes |
-| --- | --- | --- | --- |
-| OAuth access / refresh tokens | `connections.token_blob` | secret | AES-256-GCM, AAD = connection id; key id in `token_key_id`; purged on disconnect / revoke / `invalid_grant` |
-| PKCE verifier | `oauth_states.verifier_blob` | secret | sealed; `state` stored as SHA-256 only; 10-minute TTL |
-| Footbar user id | `connections.external_user_id`, `footbar_users` | internal | not PII on its own; the profile (name, DOB, height, weight) is never stored |
-| Session metrics + title | `wearable_sessions` | pii (health-adjacent) | an athlete's performance data; the retention choice applies on disconnect |
-| EPTS aggregates | `epts_requests.summary` | pii (health-adjacent) | the raw tracking stream is never stored |
-| Consent | `data_consents` | internal | who granted it and when |
+| Data                          | Table                                           | Class                 | Notes                                                                                                       |
+| ----------------------------- | ----------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| OAuth access / refresh tokens | `connections.token_blob`                        | secret                | AES-256-GCM, AAD = connection id; key id in `token_key_id`; purged on disconnect / revoke / `invalid_grant` |
+| PKCE verifier                 | `oauth_states.verifier_blob`                    | secret                | sealed; `state` stored as SHA-256 only; 10-minute TTL                                                       |
+| Footbar user id               | `connections.external_user_id`, `footbar_users` | internal              | not PII on its own; the profile (name, DOB, height, weight) is never stored                                 |
+| Session metrics + title       | `wearable_sessions`                             | pii (health-adjacent) | an athlete's performance data; the retention choice applies on disconnect                                   |
+| EPTS aggregates               | `epts_requests.summary`                         | pii (health-adjacent) | the raw tracking stream is never stored                                                                     |
+| Consent                       | `data_consents`                                 | internal              | who granted it and when                                                                                     |

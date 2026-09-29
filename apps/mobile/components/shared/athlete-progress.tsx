@@ -45,7 +45,9 @@ export function AthleteProgress({
       {a.enrollments.length > 0 ? <FootbarCard athleteId={a.athlete.id} /> : null}
 
       {a.enrollments.length > 0 ? <DevelopmentCard athleteId={a.athlete.id} /> : null}
-      {a.enrollments.length > 0 ? <FixturesCard teamIds={a.enrollments.map((e) => e.teamId)} /> : null}
+      {a.enrollments.length > 0 ? (
+        <FixturesCard teamIds={a.enrollments.map((e) => e.teamId)} />
+      ) : null}
 
       <AttendancePanel rate={a.attendanceRate} recent={a.recent} />
 

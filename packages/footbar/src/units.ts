@@ -23,8 +23,11 @@ export function formatSpeed(mps: number | null, system: UnitSystem = "metric"): 
 /** "6.42 km" / "850 m" (metric) · "3.99 mi" / "930 yd" (imperial). */
 export function formatDistance(m: number | null, system: UnitSystem = "metric"): string {
   if (m === null) return "—";
-  if (system === "metric") return m >= 1000 ? `${fmt(metersToKm(m), 2)} km` : `${fmt(Math.round(m), 0)} m`;
-  return m >= 1609.344 ? `${fmt(metersToMiles(m), 2)} mi` : `${fmt(Math.round(metersToYards(m)), 0)} yd`;
+  if (system === "metric")
+    return m >= 1000 ? `${fmt(metersToKm(m), 2)} km` : `${fmt(Math.round(m), 0)} m`;
+  return m >= 1609.344
+    ? `${fmt(metersToMiles(m), 2)} mi`
+    : `${fmt(Math.round(metersToYards(m)), 0)} yd`;
 }
 
 /** "1:32:05" or "32:05". */

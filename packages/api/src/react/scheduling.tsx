@@ -19,9 +19,20 @@ export const scheduleKeys = {
   sync: ["schedule", "sync"] as const,
 };
 
-const SESSION_ROOTS = ["schedule", "events", "event", "coachToday", "team", "family", "myTeams", "admin"];
+const SESSION_ROOTS = [
+  "schedule",
+  "events",
+  "event",
+  "coachToday",
+  "team",
+  "family",
+  "myTeams",
+  "admin",
+];
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown ? A : never;
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (a: infer A) => unknown
+  ? A
+  : never;
 type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 
 function useScheduleWrite<K extends keyof AcademorixClient>(method: K, roots: readonly string[]) {
@@ -29,7 +40,10 @@ function useScheduleWrite<K extends keyof AcademorixClient>(method: K, roots: re
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = { ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() } as Arg<K>;
+      const full = {
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>;
       return (
         api[method] as (
           a: Arg<K>,
@@ -55,7 +69,9 @@ export const useScheduleBoard = (q: ScheduleBoardQuery | null) => {
 export const useSessionMovePreview = (q: SessionMoveInput | null) => {
   const api = useApi();
   return useQuery({
-    queryKey: scheduleKeys.movePreview(q ?? { eventId: "evt_" as SessionMoveInput["eventId"], start: "", end: "" }),
+    queryKey: scheduleKeys.movePreview(
+      q ?? { eventId: "evt_" as SessionMoveInput["eventId"], start: "", end: "" },
+    ),
     queryFn: () => api.previewSessionMove(q!),
     enabled: q !== null,
     retry: false,

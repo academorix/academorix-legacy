@@ -45,7 +45,9 @@ export default function ContactPreferences() {
     setError(null);
     setPrefs({
       ...prefs,
-      channels: on ? [...prefs.channels.filter((x) => x !== c), c] : prefs.channels.filter((x) => x !== c),
+      channels: on
+        ? [...prefs.channels.filter((x) => x !== c), c]
+        : prefs.channels.filter((x) => x !== c),
     });
   };
   const problem = validateCommunicationPrefs(prefs);
@@ -85,7 +87,9 @@ export default function ContactPreferences() {
                 onPress={() => toggle(c.key, !on)}
               >
                 <ListGroup.ItemContent>
-                  <ListGroup.ItemTitle className="font-body-semibold">{c.label}</ListGroup.ItemTitle>
+                  <ListGroup.ItemTitle className="font-body-semibold">
+                    {c.label}
+                  </ListGroup.ItemTitle>
                   {on ? (
                     <ListGroup.ItemDescription className="font-body">
                       {rank === 0 ? "First choice" : `Choice ${rank + 1}`}
@@ -93,14 +97,19 @@ export default function ContactPreferences() {
                   ) : null}
                 </ListGroup.ItemContent>
                 <ListGroup.ItemSuffix>
-                  <Switch isSelected={on} onSelectedChange={(v) => toggle(c.key, v)} accessibilityLabel={c.label} />
+                  <Switch
+                    isSelected={on}
+                    onSelectedChange={(v) => toggle(c.key, v)}
+                    accessibilityLabel={c.label}
+                  />
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
             );
           })}
         </ListGroup>
         <Text className="px-1 font-body text-xs text-muted">
-          Switch channels on in the order you prefer them. Urgent safety messages may use every channel.
+          Switch channels on in the order you prefer them. Urgent safety messages may use every
+          channel.
         </Text>
       </View>
 
@@ -133,9 +142,16 @@ export default function ContactPreferences() {
         </TextField>
       ) : null}
 
-      <Button size="lg" isDisabled={save.isPending} onPress={() => void submit()} accessibilityLabel="Save preferences">
+      <Button
+        size="lg"
+        isDisabled={save.isPending}
+        onPress={() => void submit()}
+        accessibilityLabel="Save preferences"
+      >
         {save.isPending ? <ButtonSpinner /> : null}
-        <Button.Label className="font-body-semibold">{save.isPending ? "Saving…" : "Save"}</Button.Label>
+        <Button.Label className="font-body-semibold">
+          {save.isPending ? "Saving…" : "Save"}
+        </Button.Label>
       </Button>
     </ScrollView>
   );

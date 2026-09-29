@@ -69,9 +69,10 @@ const daysBetween = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 async function rememberTenant(em: Em, tenantId: string) {
-  await em.execute("INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING", [
-    fromPublicId("tenant", tenantId),
-  ]);
+  await em.execute(
+    "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
+    [fromPublicId("tenant", tenantId)],
+  );
 }
 
 async function notify(intents: readonly NotificationIntent[], as?: AuthData) {
@@ -94,7 +95,9 @@ async function notify(intents: readonly NotificationIntent[], as?: AuthData) {
       as ? { authData: as } : undefined,
     );
   } catch (e) {
-    log.warn("documents: notification hand-off failed", { error: e instanceof Error ? e.message : String(e) });
+    log.warn("documents: notification hand-off failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
   }
 }
 
@@ -102,7 +105,10 @@ type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][nu
 
 async function careAthletes(ids: string[], as?: AuthData): Promise<Map<string, CareAthlete>> {
   if (ids.length === 0) return new Map();
-  const r = await safety.careContext({ athleteIds: [...new Set(ids)] }, as ? { authData: as } : undefined);
+  const r = await safety.careContext(
+    { athleteIds: [...new Set(ids)] },
+    as ? { authData: as } : undefined,
+  );
   return new Map(r.athletes.map((x) => [x.id, x]));
 }
 
@@ -123,13 +129,29 @@ export interface QueueDocumentWire {
   uploadedAt: string;
   rejection: { rejectedBy: string; rejectedAt: string; reason: string } | null;
   rejectedByName: string | null;
-  file: { id: string; name: string; mime: string; sizeBytes: number; sha256: string | null; storage: string; url: string | null; uploadedBy: string; uploadedAt: string } | null;
+  file: {
+    id: string;
+    name: string;
+    mime: string;
+    sizeBytes: number;
+    sha256: string | null;
+    storage: string;
+    url: string | null;
+    uploadedBy: string;
+    uploadedAt: string;
+  } | null;
   remindersSent: number[];
 }
 
 export interface DocumentQueueWire {
   rows: QueueDocumentWire[];
-  counts: { pending: number; rejected: number; verified: number; expiring: number; expired: number };
+  counts: {
+    pending: number;
+    rejected: number;
+    verified: number;
+    expiring: number;
+    expired: number;
+  };
   canReview: boolean;
 }
 
@@ -194,13 +216,25 @@ async function fileMeta(ids: string[]) {
   return new Map(
     r.files.map((f) => [
       f.id,
-      { id: f.id, name: f.name, mime: f.mime, sizeBytes: f.sizeBytes, sha256: f.sha256, storage: f.storage, url: null, uploadedBy: f.uploadedBy, uploadedAt: f.uploadedAt },
+      {
+        id: f.id,
+        name: f.name,
+        mime: f.mime,
+        sizeBytes: f.sizeBytes,
+        sha256: f.sha256,
+        storage: f.storage,
+        url: null,
+        uploadedBy: f.uploadedBy,
+        uploadedAt: f.uploadedAt,
+      },
     ]),
   );
 }
 
 async function queueRows(docs: Doc[]): Promise<QueueDocumentWire[]> {
-  const meta = await fileMeta(docs.map((d) => d.fileId).filter((x): x is NonNullable<typeof x> => !!x));
+  const meta = await fileMeta(
+    docs.map((d) => d.fileId).filter((x): x is NonNullable<typeof x> => !!x),
+  );
   const day = today();
   return docs.map((d) => {
     const left = d.expiresOn ? daysBetween(day, d.expiresOn) : null;
@@ -218,7 +252,11 @@ async function queueRows(docs: Doc[]): Promise<QueueDocumentWire[]> {
       uploadedByName: d.uploadedByName,
       uploadedAt: iso(d.uploadedAt)!,
       rejection: d.rejection
-        ? { rejectedBy: d.rejection.rejectedBy, rejectedAt: d.rejection.rejectedAt, reason: d.rejection.reason }
+        ? {
+            rejectedBy: d.rejection.rejectedBy,
+            rejectedAt: d.rejection.rejectedAt,
+            reason: d.rejection.reason,
+          }
         : null,
       rejectedByName: d.rejection?.rejectedByName ?? null,
       file: d.fileId ? (meta.get(d.fileId) ?? null) : null,
@@ -269,13 +307,19 @@ export async function onDocumentChanged(msg: DocumentChangedV1): Promise<void> {
   });
 }
 
-export const _records = new Subscription(documentChanged, "documents-records", { handler: onDocumentChanged });
+export const _records = new Subscription(documentChanged, "documents-records", {
+  handler: onDocumentChanged,
+});
 
 // --- review queue ----------------------------------------------------------------------------------
 
 export const documentQueue = api(
   { expose: true, auth: true, method: "GET", path: "/documents/queue" },
-  async (q: { state?: Query<string>; expiring?: Query<boolean>; athleteId?: Query<string> }): Promise<DocumentQueueWire> =>
+  async (q: {
+    state?: Query<string>;
+    expiring?: Query<boolean>;
+    athleteId?: Query<string>;
+  }): Promise<DocumentQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.manage", null);
@@ -307,84 +351,125 @@ export const documentQueue = api(
 
 export const rejectDocument = api(
   { expose: true, auth: true, method: "PUT", path: "/documents/:documentId/reject" },
-  async (req: { idempotencyKey: Header<"Idempotency-Key">; documentId: string; reason: string }): Promise<QueueDocumentWire> =>
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    documentId: string;
+    reason: string;
+  }): Promise<QueueDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("document", req.documentId);
       const why = validateRejectionReason(req.reason);
       if (why) throw APIError.invalidArgument(why);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey }, async () => {
-        const d0 = await withTenant(await getOrm(), a, (em) => em.findOne(DocRow, { id: req.documentId as never }));
-        if (!d0) throw APIError.notFound("document not found");
-        requirePermission(a, "documents.manage", d0.scopePath);
-        const block = checkReviewDecision({ verifiedAt: d0.state === "verified" ? "x" : null } as never, "reject");
-        if (block) throw APIError.failedPrecondition(block);
-        // people owns the record: the rejection is made there, then mirrored here.
-        await people.rejectDocument({ idempotencyKey: req.idempotencyKey, documentId: req.documentId, reason: req.reason.trim() });
-        const d = await withTenant(await getOrm(), a, async (em) => {
-          const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
-          d.state = "rejected";
-          d.rejection = { rejectedBy: a.userID, rejectedByName: a.displayName, rejectedAt: new Date().toISOString(), reason: req.reason.trim() };
-          d.updatedAt = new Date();
-          return d;
-        });
-        const guardians = (await careAthletes([d.athleteId])).get(d.athleteId)?.guardianUserIds ?? [];
-        await notify(
-          guardians.map((g) => ({
-            category: "documents",
-            kind: "document_rejected",
-            dedupeKey: `document_rejected:${d.id}:${d.rejection!.rejectedAt}:${g}`,
-            recipientUserId: g,
-            athleteId: d.athleteId,
-            title: `A new copy of ${d.athleteName.split(" ")[0]}'s ${d.type.replace(/_/g, " ")} is needed`,
-            body: d.rejection!.reason,
-            createdAt: new Date().toISOString(),
-            data: { documentId: d.id, athleteId: d.athleteId },
-          })) as NotificationIntent[],
-        );
-        return (await queueRows([d]))[0]!;
-      });
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "rejectDocument", key: req.idempotencyKey },
+        async () => {
+          const d0 = await withTenant(await getOrm(), a, (em) =>
+            em.findOne(DocRow, { id: req.documentId as never }),
+          );
+          if (!d0) throw APIError.notFound("document not found");
+          requirePermission(a, "documents.manage", d0.scopePath);
+          const block = checkReviewDecision(
+            { verifiedAt: d0.state === "verified" ? "x" : null } as never,
+            "reject",
+          );
+          if (block) throw APIError.failedPrecondition(block);
+          // people owns the record: the rejection is made there, then mirrored here.
+          await people.rejectDocument({
+            idempotencyKey: req.idempotencyKey,
+            documentId: req.documentId,
+            reason: req.reason.trim(),
+          });
+          const d = await withTenant(await getOrm(), a, async (em) => {
+            const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
+            d.state = "rejected";
+            d.rejection = {
+              rejectedBy: a.userID,
+              rejectedByName: a.displayName,
+              rejectedAt: new Date().toISOString(),
+              reason: req.reason.trim(),
+            };
+            d.updatedAt = new Date();
+            return d;
+          });
+          const guardians =
+            (await careAthletes([d.athleteId])).get(d.athleteId)?.guardianUserIds ?? [];
+          await notify(
+            guardians.map((g) => ({
+              category: "documents",
+              kind: "document_rejected",
+              dedupeKey: `document_rejected:${d.id}:${d.rejection!.rejectedAt}:${g}`,
+              recipientUserId: g,
+              athleteId: d.athleteId,
+              title: `A new copy of ${d.athleteName.split(" ")[0]}'s ${d.type.replace(/_/g, " ")} is needed`,
+              body: d.rejection!.reason,
+              createdAt: new Date().toISOString(),
+              data: { documentId: d.id, athleteId: d.athleteId },
+            })) as NotificationIntent[],
+          );
+          return (await queueRows([d]))[0]!;
+        },
+      );
     }),
 );
 
 export const attachDocumentFile = api(
   { expose: true, auth: true, method: "PUT", path: "/documents/:documentId/file" },
-  async (req: { idempotencyKey: Header<"Idempotency-Key">; documentId: string; fileId: string }): Promise<QueueDocumentWire> =>
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    documentId: string;
+    fileId: string;
+  }): Promise<QueueDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("document", req.documentId);
       fromPublicId("file", req.fileId);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "attachDocumentFile", key: req.idempotencyKey }, async () => {
-        const d0 = await withTenant(await getOrm(), a, (em) => em.findOne(DocRow, { id: req.documentId as never }));
-        if (!d0) throw APIError.notFound("document not found");
-        const x = (await careAthletes([d0.athleteId])).get(d0.athleteId);
-        const guardian = !!x?.guardianUserIds.includes(a.userID);
-        if (!guardian && !can(a, "documents.manage", d0.scopePath)) throw APIError.notFound("document not found");
-        await files.attachFiles({ fileIds: [req.fileId], ownerId: req.documentId, readers: x?.guardianUserIds ?? [] });
-        const d = await withTenant(await getOrm(), a, async (em) => {
-          const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
-          d.fileId = req.fileId as never;
-          // A new copy goes back to the review queue.
-          if (d.state === "rejected") d.state = "pending";
-          d.rejection = null;
-          d.updatedAt = new Date();
-          return d;
-        });
-        await recordAudit(a, a.tenantID, {
-          action: "document.file_attached",
-          scopePath: d.scopePath,
-          target: { type: "document", id: d.id, label: d.type, athleteId: d.athleteId },
-          changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
-          idempotencyKey: req.idempotencyKey,
-        });
-        return (await queueRows([d]))[0]!;
-      });
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "attachDocumentFile", key: req.idempotencyKey },
+        async () => {
+          const d0 = await withTenant(await getOrm(), a, (em) =>
+            em.findOne(DocRow, { id: req.documentId as never }),
+          );
+          if (!d0) throw APIError.notFound("document not found");
+          const x = (await careAthletes([d0.athleteId])).get(d0.athleteId);
+          const guardian = !!x?.guardianUserIds.includes(a.userID);
+          if (!guardian && !can(a, "documents.manage", d0.scopePath))
+            throw APIError.notFound("document not found");
+          await files.attachFiles({
+            fileIds: [req.fileId],
+            ownerId: req.documentId,
+            readers: x?.guardianUserIds ?? [],
+          });
+          const d = await withTenant(await getOrm(), a, async (em) => {
+            const d = await em.findOneOrFail(DocRow, { id: req.documentId as never });
+            d.fileId = req.fileId as never;
+            // A new copy goes back to the review queue.
+            if (d.state === "rejected") d.state = "pending";
+            d.rejection = null;
+            d.updatedAt = new Date();
+            return d;
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "document.file_attached",
+            scopePath: d.scopePath,
+            target: { type: "document", id: d.id, label: d.type, athleteId: d.athleteId },
+            changes: [{ field: "fileId", after: req.fileId, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return (await queueRows([d]))[0]!;
+        },
+      );
     }),
 );
 
 // --- expiry reminders --------------------------------------------------------------------------------
 
-async function remindTenant(tenantId: string, as: AuthData): Promise<{ sent: number; documents: number }> {
+async function remindTenant(
+  tenantId: string,
+  as: AuthData,
+): Promise<{ sent: number; documents: number }> {
   const intents: NotificationIntent[] = [];
   const docs = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.find(DocRow, { expiresOn: { $ne: null } }),
@@ -423,12 +508,16 @@ async function remindTenant(tenantId: string, as: AuthData): Promise<{ sent: num
 /** The daily job, run now for the caller's academy (staff). */
 export const runExpiryReminders = api(
   { expose: true, auth: true, method: "POST", path: "/documents/reminders/run" },
-  async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<{ sent: number; documents: number }> =>
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+  }): Promise<{ sent: number; documents: number }> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.manage", null);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "runExpiryReminders", key: req.idempotencyKey }, () =>
-        remindTenant(a.tenantID, a),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "runExpiryReminders", key: req.idempotencyKey },
+        () => remindTenant(a.tenantID, a),
       );
     }),
 );
@@ -437,19 +526,26 @@ export const expiryRemindersDaily = api(
   { expose: false, method: "POST", path: "/internal/documents/reminders/daily" },
   async (): Promise<{ tenants: number; sent: number }> => {
     const orm = await getOrm();
-    const rows = await orm.em.fork().getConnection().execute<{ tenant_id: string }[]>(
-      "SELECT tenant_id::text AS tenant_id FROM known_tenants",
-    );
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ tenant_id: string }[]>("SELECT tenant_id::text AS tenant_id FROM known_tenants");
     const out = { tenants: 0, sent: 0 };
     for (const r of rows) {
       const tenantId = toPublicId("tenant", r.tenant_id);
       try {
         // No user: the job speaks as the system (tenant from here, never from input).
-        const res = await remindTenant(tenantId, authAs({ tenantID: tenantId, name: "Document reminders" }));
+        const res = await remindTenant(
+          tenantId,
+          authAs({ tenantID: tenantId, name: "Document reminders" }),
+        );
         out.tenants++;
         out.sent += res.sent;
       } catch (e) {
-        log.error("document reminders failed for a tenant", { tenant: tenantId, error: e instanceof Error ? e.message : "unknown" });
+        log.error("document reminders failed for a tenant", {
+          tenant: tenantId,
+          error: e instanceof Error ? e.message : "unknown",
+        });
       }
     }
     return out;
@@ -465,7 +561,10 @@ export const _expiryReminders = new CronJob("documents-expiry-reminders", {
 // --- templates -----------------------------------------------------------------------------------------
 
 async function templateWire(em: Em, a: Caller, t: Template, v: Version): Promise<TemplateWire> {
-  const reqs = await em.find(RequestRow, { templateId: t.id as never, templateVersion: t.currentVersion });
+  const reqs = await em.find(RequestRow, {
+    templateId: t.id as never,
+    templateVersion: t.currentVersion,
+  });
   return {
     id: t.id,
     kind: t.kind,
@@ -499,9 +598,12 @@ export const documentTemplates = api(
       if (!can(a, "documents.templates.manage", null) && !can(a, "documents.signatures.send", null))
         throw APIError.permissionDenied("missing permission documents.templates.manage");
       return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(TemplateRow, q.includeArchived ? {} : { status: "active" }, { orderBy: { updatedAt: "desc" } });
+        const rows = await em.find(TemplateRow, q.includeArchived ? {} : { status: "active" }, {
+          orderBy: { updatedAt: "desc" },
+        });
         const out = [];
-        for (const t of rows) out.push(await templateWire(em, a, t, await versionOf(em, t, t.currentVersion)));
+        for (const t of rows)
+          out.push(await templateWire(em, a, t, await versionOf(em, t, t.currentVersion)));
         return { templates: out };
       });
     }),
@@ -524,75 +626,98 @@ export const saveDocumentTemplate = api(
       requirePermission(a, "documents.templates.manage", null);
       const why = validateTemplate(req as never);
       if (why) throw APIError.invalidArgument(why);
-      if (req.status && req.status !== "active" && req.status !== "archived") throw APIError.invalidArgument("unknown status");
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey }, async () =>
-        withTenant(await getOrm(), a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          let t: Template | null = null;
-          if (req.templateId) {
-            fromPublicId("documentTemplate", req.templateId);
-            t = await em.findOne(TemplateRow, { id: req.templateId as never });
-            if (!t) throw APIError.notFound("template not found");
-          }
-          const now = new Date();
-          const prev = t ? await versionOf(em, t, t.currentVersion) : null;
-          const changed =
-            !prev ||
-            prev.title !== req.title.trim() ||
-            prev.body !== req.body ||
-            (prev.validForMonths ?? null) !== req.validForMonths ||
-            prev.requiredForRegistration !== req.requiredForRegistration;
-          if (!t)
-            t = em.create(TemplateRow, {
-              id: newPublicId("documentTemplate") as never,
-              tenantId: a.tenantID as never,
-              kind: req.kind,
-              status: req.status ?? "active",
-              currentVersion: 1,
-              updatedBy: a.userID as never,
-              updatedByName: a.displayName,
-              updatedAt: now,
-            });
-          else {
-            if (changed) t.currentVersion += 1;
-            Object.assign(t, { kind: req.kind, status: req.status ?? t.status, updatedBy: a.userID, updatedByName: a.displayName, updatedAt: now });
-          }
-          // Text changes make a NEW version; requests already sent keep theirs.
-          const v = changed
-            ? em.create(VersionRow, {
-                templateId: t.id as never,
-                version: t.currentVersion,
+      if (req.status && req.status !== "active" && req.status !== "archived")
+        throw APIError.invalidArgument("unknown status");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "saveDocumentTemplate", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            let t: Template | null = null;
+            if (req.templateId) {
+              fromPublicId("documentTemplate", req.templateId);
+              t = await em.findOne(TemplateRow, { id: req.templateId as never });
+              if (!t) throw APIError.notFound("template not found");
+            }
+            const now = new Date();
+            const prev = t ? await versionOf(em, t, t.currentVersion) : null;
+            const changed =
+              !prev ||
+              prev.title !== req.title.trim() ||
+              prev.body !== req.body ||
+              (prev.validForMonths ?? null) !== req.validForMonths ||
+              prev.requiredForRegistration !== req.requiredForRegistration;
+            if (!t)
+              t = em.create(TemplateRow, {
+                id: newPublicId("documentTemplate") as never,
                 tenantId: a.tenantID as never,
-                title: req.title.trim(),
-                body: req.body,
-                validForMonths: req.validForMonths,
-                requiredForRegistration: req.requiredForRegistration,
-                createdBy: a.userID as never,
-                createdAt: now,
-              })
-            : prev!;
-          await em.flush();
-          await recordAudit(a, a.tenantID, {
-            action: "document_template.saved",
-            scopePath: a.grantedPaths[0] ?? "",
-            target: { type: "document_template", id: t.id, label: v.title },
-            changes: [
-              { field: "version", before: prev ? prev.version : null, after: t.currentVersion, class: "public" },
-              { field: "status", after: t.status, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return templateWire(em, a, t, v);
-        }),
+                kind: req.kind,
+                status: req.status ?? "active",
+                currentVersion: 1,
+                updatedBy: a.userID as never,
+                updatedByName: a.displayName,
+                updatedAt: now,
+              });
+            else {
+              if (changed) t.currentVersion += 1;
+              Object.assign(t, {
+                kind: req.kind,
+                status: req.status ?? t.status,
+                updatedBy: a.userID,
+                updatedByName: a.displayName,
+                updatedAt: now,
+              });
+            }
+            // Text changes make a NEW version; requests already sent keep theirs.
+            const v = changed
+              ? em.create(VersionRow, {
+                  templateId: t.id as never,
+                  version: t.currentVersion,
+                  tenantId: a.tenantID as never,
+                  title: req.title.trim(),
+                  body: req.body,
+                  validForMonths: req.validForMonths,
+                  requiredForRegistration: req.requiredForRegistration,
+                  createdBy: a.userID as never,
+                  createdAt: now,
+                })
+              : prev!;
+            await em.flush();
+            await recordAudit(a, a.tenantID, {
+              action: "document_template.saved",
+              scopePath: a.grantedPaths[0] ?? "",
+              target: { type: "document_template", id: t.id, label: v.title },
+              changes: [
+                {
+                  field: "version",
+                  before: prev ? prev.version : null,
+                  after: t.currentVersion,
+                  class: "public",
+                },
+                { field: "status", after: t.status, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return templateWire(em, a, t, v);
+          }),
       );
     }),
 );
 
 // --- signature requests ------------------------------------------------------------------------------
 
-async function requestWire(em: Em, a: Caller, r: Request_, names?: Map<string, string>): Promise<SignatureRequestWire> {
+async function requestWire(
+  em: Em,
+  a: Caller,
+  r: Request_,
+  names?: Map<string, string>,
+): Promise<SignatureRequestWire> {
   const t = await em.findOne(TemplateRow, { id: r.templateId as never });
-  const v = await em.findOne(VersionRow, { templateId: r.templateId as never, version: r.templateVersion });
+  const v = await em.findOne(VersionRow, {
+    templateId: r.templateId as never,
+    version: r.templateVersion,
+  });
   const s: SignatureEntity | null = await em.findOne(SignatureRow, { requestId: r.id as never });
   const day = today();
   const effective = effectiveSignatureStatus(
@@ -618,10 +743,20 @@ async function requestWire(em: Em, a: Caller, r: Request_, names?: Map<string, s
     requestedByName: r.requestedByName,
     effectiveStatus: effective,
     signature: s
-      ? { signerName: s.signerName, typedName: s.typedName, drawnSvgPath: s.drawnSvgPath, signedAt: iso(s.signedAt)!, documentHash: s.documentHash }
+      ? {
+          signerName: s.signerName,
+          typedName: s.typedName,
+          drawnSvgPath: s.drawnSvgPath,
+          signedAt: iso(s.signedAt)!,
+          documentHash: s.documentHash,
+        }
       : null,
     signBlocked: checkCanSign(
-      { status: effective as never, signerUserIds: r.signerUserIds as never, dueOn: r.dueOn ?? null },
+      {
+        status: effective as never,
+        signerUserIds: r.signerUserIds as never,
+        dueOn: r.dueOn ?? null,
+      },
       a.userID,
       day,
     ),
@@ -641,79 +776,87 @@ export const sendForSignature = api(
       const a = tenantCaller();
       requirePermission(a, "documents.signatures.send", null);
       fromPublicId("documentTemplate", req.templateId);
-      if (req.athleteIds.length === 0 || req.athleteIds.length > 200) throw APIError.invalidArgument("Choose 1–200 athletes");
+      if (req.athleteIds.length === 0 || req.athleteIds.length > 200)
+        throw APIError.invalidArgument("Choose 1–200 athletes");
       if (req.dueOn && (!/^\d{4}-\d{2}-\d{2}$/.test(req.dueOn) || req.dueOn < today()))
         throw APIError.invalidArgument("The due date must be today or later");
       const kids = await careAthletes(req.athleteIds);
       const intents: NotificationIntent[] = [];
-      const out = await idempotent(idempotencyStore, { tenant: a.tenantID, op: "sendForSignature", key: req.idempotencyKey }, async () =>
-        withTenant(await getOrm(), a, async (em) => {
-          await rememberTenant(em, a.tenantID);
-          const t = await em.findOne(TemplateRow, { id: req.templateId as never });
-          if (!t) throw APIError.notFound("template not found");
-          if (t.status !== "active") throw APIError.failedPrecondition("This form is archived");
-          const v = await versionOf(em, t, t.currentVersion);
-          const sent: Request_[] = [];
-          const skipped: { athleteId: string; reason: string }[] = [];
-          for (const id of req.athleteIds) {
-            const x = kids.get(id);
-            if (!x) {
-              skipped.push({ athleteId: id, reason: "Athlete not found" });
-              continue;
+      const out = await idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "sendForSignature", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            await rememberTenant(em, a.tenantID);
+            const t = await em.findOne(TemplateRow, { id: req.templateId as never });
+            if (!t) throw APIError.notFound("template not found");
+            if (t.status !== "active") throw APIError.failedPrecondition("This form is archived");
+            const v = await versionOf(em, t, t.currentVersion);
+            const sent: Request_[] = [];
+            const skipped: { athleteId: string; reason: string }[] = [];
+            for (const id of req.athleteIds) {
+              const x = kids.get(id);
+              if (!x) {
+                skipped.push({ athleteId: id, reason: "Athlete not found" });
+                continue;
+              }
+              if (x.guardianUserIds.length === 0 && !(x.athleteUserId && x.age >= 18)) {
+                skipped.push({ athleteId: id, reason: "No guardian on record to sign" });
+                continue;
+              }
+              const open = await em.findOne(RequestRow, {
+                templateId: t.id as never,
+                athleteId: id as never,
+                status: "pending",
+              });
+              if (open) {
+                skipped.push({ athleteId: id, reason: "Already waiting for a signature" });
+                continue;
+              }
+              const signers = x.guardianUserIds.length ? x.guardianUserIds : [x.athleteUserId!];
+              const r = em.create(RequestRow, {
+                id: newPublicId("signatureRequest") as never,
+                tenantId: a.tenantID as never,
+                templateId: t.id as never,
+                templateVersion: t.currentVersion,
+                athleteId: id as never,
+                athleteName: `${x.firstName} ${x.lastName}`,
+                signerUserIds: signers,
+                status: "pending",
+                requestedBy: a.userID as never,
+                requestedByName: a.displayName,
+                requestedAt: new Date(),
+                dueOn: req.dueOn ?? null,
+                declineReason: null,
+                validUntil: null,
+                updatedAt: new Date(),
+              });
+              sent.push(r);
+              for (const g of signers)
+                intents.push({
+                  category: "documents",
+                  kind: "signature_requested",
+                  dedupeKey: `signature_requested:${r.id}:${g}`,
+                  recipientUserId: g,
+                  athleteId: id,
+                  title: `Please sign: ${v.title}`,
+                  body: `For ${x.firstName}${req.dueOn ? ` — by ${req.dueOn}` : ""}.`,
+                  createdAt: new Date().toISOString(),
+                  data: { requestId: r.id, athleteId: id },
+                } as NotificationIntent);
+              await recordAudit(a, a.tenantID, {
+                action: "signature_request.sent",
+                scopePath: x.scopePath,
+                target: { type: "signature_request", id: r.id, label: v.title, athleteId: id },
+                changes: [{ field: "templateVersion", after: t.currentVersion, class: "public" }],
+                idempotencyKey: req.idempotencyKey,
+              });
             }
-            if (x.guardianUserIds.length === 0 && !(x.athleteUserId && x.age >= 18)) {
-              skipped.push({ athleteId: id, reason: "No guardian on record to sign" });
-              continue;
-            }
-            const open = await em.findOne(RequestRow, { templateId: t.id as never, athleteId: id as never, status: "pending" });
-            if (open) {
-              skipped.push({ athleteId: id, reason: "Already waiting for a signature" });
-              continue;
-            }
-            const signers = x.guardianUserIds.length ? x.guardianUserIds : [x.athleteUserId!];
-            const r = em.create(RequestRow, {
-              id: newPublicId("signatureRequest") as never,
-              tenantId: a.tenantID as never,
-              templateId: t.id as never,
-              templateVersion: t.currentVersion,
-              athleteId: id as never,
-              athleteName: `${x.firstName} ${x.lastName}`,
-              signerUserIds: signers,
-              status: "pending",
-              requestedBy: a.userID as never,
-              requestedByName: a.displayName,
-              requestedAt: new Date(),
-              dueOn: req.dueOn ?? null,
-              declineReason: null,
-              validUntil: null,
-              updatedAt: new Date(),
-            });
-            sent.push(r);
-            for (const g of signers)
-              intents.push({
-                category: "documents",
-                kind: "signature_requested",
-                dedupeKey: `signature_requested:${r.id}:${g}`,
-                recipientUserId: g,
-                athleteId: id,
-                title: `Please sign: ${v.title}`,
-                body: `For ${x.firstName}${req.dueOn ? ` — by ${req.dueOn}` : ""}.`,
-                createdAt: new Date().toISOString(),
-                data: { requestId: r.id, athleteId: id },
-              } as NotificationIntent);
-            await recordAudit(a, a.tenantID, {
-              action: "signature_request.sent",
-              scopePath: x.scopePath,
-              target: { type: "signature_request", id: r.id, label: v.title, athleteId: id },
-              changes: [{ field: "templateVersion", after: t.currentVersion, class: "public" }],
-              idempotencyKey: req.idempotencyKey,
-            });
-          }
-          await em.flush();
-          const views = [];
-          for (const r of sent) views.push(await requestWire(em, a, r));
-          return { sent: views, skipped };
-        }),
+            await em.flush();
+            const views = [];
+            for (const r of sent) views.push(await requestWire(em, a, r));
+            return { sent: views, skipped };
+          }),
       );
       await notify(intents);
       return out;
@@ -723,7 +866,11 @@ export const sendForSignature = api(
 /** Staff (`documents.signatures.send`): every request; guardians: the ones addressed to them. */
 export const signatureRequests = api(
   { expose: true, auth: true, method: "GET", path: "/documents/signature-requests" },
-  async (q: { status?: Query<string>; athleteId?: Query<string>; templateId?: Query<string> }): Promise<{ requests: SignatureRequestWire[] }> =>
+  async (q: {
+    status?: Query<string>;
+    athleteId?: Query<string>;
+    templateId?: Query<string>;
+  }): Promise<{ requests: SignatureRequestWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const staff = can(a, "documents.signatures.send", null);
@@ -732,10 +879,17 @@ export const signatureRequests = api(
         if (q.athleteId) where.athleteId = q.athleteId;
         if (q.templateId) where.templateId = q.templateId;
         if (!staff) where.signerUserIds = { $contains: [a.userID] };
-        const rows = await em.find(RequestRow, where as never, { orderBy: { requestedAt: "desc" }, limit: 500 });
+        const rows = await em.find(RequestRow, where as never, {
+          orderBy: { requestedAt: "desc" },
+          limit: 500,
+        });
         const out = [];
         for (const r of rows) out.push(await requestWire(em, a, r));
-        return { requests: out.filter((r) => !q.status || q.status === "all" || r.effectiveStatus === q.status) };
+        return {
+          requests: out.filter(
+            (r) => !q.status || q.status === "all" || r.effectiveStatus === q.status,
+          ),
+        };
       });
     }),
 );
@@ -761,7 +915,13 @@ async function signable(em: Em, a: Caller, r: Request_): Promise<SignableDocumen
     ...(await requestWire(em, a, r)),
     text,
     documentHash: sha256(
-      signingCanonical({ templateId: r.templateId, version: r.templateVersion, filledBody: text, athleteId: r.athleteId, signerUserId: signer }),
+      signingCanonical({
+        templateId: r.templateId,
+        version: r.templateVersion,
+        filledBody: text,
+        athleteId: r.athleteId,
+        signerUserId: signer,
+      }),
     ),
     signerName: r.signerUserIds.includes(a.userID) ? splitName(a.displayName) : null,
   };
@@ -772,12 +932,19 @@ export const signatureRequest = api(
   async ({ id }: { id: string }): Promise<SignableDocumentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return withTenant(await getOrm(), a, async (em) => signable(em, a, await requestOr404(em, a, id)));
+      return withTenant(await getOrm(), a, async (em) =>
+        signable(em, a, await requestOr404(em, a, id)),
+      );
     }),
 );
 
 export const signDocument = api(
-  { expose: true, auth: true, method: "PUT", path: "/documents/signature-requests/:requestId/sign" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/documents/signature-requests/:requestId/sign",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     requestId: string;
@@ -788,108 +955,153 @@ export const signDocument = api(
   }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey }, async () =>
-        withTenant(await getOrm(), a, async (em) => {
-          const r = await requestOr404(em, a, req.requestId);
-          if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
-            throw APIError.permissionDenied("missing permission documents.sign");
-          const doc = await signable(em, a, r);
-          const block = checkCanSign(
-            { status: doc.effectiveStatus as never, signerUserIds: r.signerUserIds as never, dueOn: r.dueOn ?? null },
-            a.userID,
-            today(),
-          );
-          if (block) throw APIError.failedPrecondition(block);
-          const why = validateSignature({
-            typedName: req.typedName,
-            drawnSvgPath: req.drawnSvgPath,
-            signerName: doc.signerName!,
-            agreed: req.agreed,
-          });
-          if (why) throw APIError.invalidArgument(why);
-          const v = await versionOf(em, { id: r.templateId as never }, r.templateVersion);
-          const signedAt = new Date();
-          em.create(SignatureRow, {
-            requestId: r.id as never,
-            tenantId: a.tenantID as never,
-            signerUserId: a.userID as never,
-            signerName: a.displayName,
-            typedName: req.typedName.trim(),
-            drawnSvgPath: req.drawnSvgPath.trim(),
-            signedAt,
-            documentHash: doc.documentHash,
-            deviceHash: req.deviceHint ? sha256(`device:${req.deviceHint}`) : null,
-            fileId: null,
-          });
-          r.status = "signed";
-          r.validUntil = signatureValidUntil(signedAt.toISOString(), v.validForMonths ?? null);
-          r.updatedAt = signedAt;
-          await em.flush();
-          await recordAudit(a, a.tenantID, {
-            action: "signature_request.signed",
-            scopePath: a.grantedPaths[0] ?? "",
-            target: { type: "signature_request", id: r.id, label: v.title, athleteId: r.athleteId },
-            changes: [
-              { field: "documentHash", after: doc.documentHash, class: "internal" },
-              { field: "templateVersion", after: r.templateVersion, class: "public" },
-            ],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return requestWire(em, a, r);
-        }),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "signDocument", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const r = await requestOr404(em, a, req.requestId);
+            if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
+              throw APIError.permissionDenied("missing permission documents.sign");
+            const doc = await signable(em, a, r);
+            const block = checkCanSign(
+              {
+                status: doc.effectiveStatus as never,
+                signerUserIds: r.signerUserIds as never,
+                dueOn: r.dueOn ?? null,
+              },
+              a.userID,
+              today(),
+            );
+            if (block) throw APIError.failedPrecondition(block);
+            const why = validateSignature({
+              typedName: req.typedName,
+              drawnSvgPath: req.drawnSvgPath,
+              signerName: doc.signerName!,
+              agreed: req.agreed,
+            });
+            if (why) throw APIError.invalidArgument(why);
+            const v = await versionOf(em, { id: r.templateId as never }, r.templateVersion);
+            const signedAt = new Date();
+            em.create(SignatureRow, {
+              requestId: r.id as never,
+              tenantId: a.tenantID as never,
+              signerUserId: a.userID as never,
+              signerName: a.displayName,
+              typedName: req.typedName.trim(),
+              drawnSvgPath: req.drawnSvgPath.trim(),
+              signedAt,
+              documentHash: doc.documentHash,
+              deviceHash: req.deviceHint ? sha256(`device:${req.deviceHint}`) : null,
+              fileId: null,
+            });
+            r.status = "signed";
+            r.validUntil = signatureValidUntil(signedAt.toISOString(), v.validForMonths ?? null);
+            r.updatedAt = signedAt;
+            await em.flush();
+            await recordAudit(a, a.tenantID, {
+              action: "signature_request.signed",
+              scopePath: a.grantedPaths[0] ?? "",
+              target: {
+                type: "signature_request",
+                id: r.id,
+                label: v.title,
+                athleteId: r.athleteId,
+              },
+              changes: [
+                { field: "documentHash", after: doc.documentHash, class: "internal" },
+                { field: "templateVersion", after: r.templateVersion, class: "public" },
+              ],
+              idempotencyKey: req.idempotencyKey,
+            });
+            return requestWire(em, a, r);
+          }),
       );
     }),
 );
 
 export const declineSignature = api(
-  { expose: true, auth: true, method: "PUT", path: "/documents/signature-requests/:requestId/decline" },
-  async (req: { idempotencyKey: Header<"Idempotency-Key">; requestId: string; reason: string }): Promise<SignatureRequestWire> =>
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/documents/signature-requests/:requestId/decline",
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    requestId: string;
+    reason: string;
+  }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (req.reason.trim().length < 5) throw APIError.invalidArgument("Tell the academy why (at least a few words)");
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey }, async () =>
-        withTenant(await getOrm(), a, async (em) => {
-          const r = await requestOr404(em, a, req.requestId);
-          const block = checkCanSign({ status: r.status as never, signerUserIds: r.signerUserIds as never, dueOn: r.dueOn ?? null }, a.userID, today());
-          if (block) throw APIError.failedPrecondition(block);
-          r.status = "declined";
-          r.declineReason = req.reason.trim();
-          r.updatedAt = new Date();
-          await recordAudit(a, a.tenantID, {
-            action: "signature_request.declined",
-            scopePath: a.grantedPaths[0] ?? "",
-            target: { type: "signature_request", id: r.id, athleteId: r.athleteId },
-            reason: r.declineReason,
-            idempotencyKey: req.idempotencyKey,
-          });
-          return requestWire(em, a, r);
-        }),
+      if (req.reason.trim().length < 5)
+        throw APIError.invalidArgument("Tell the academy why (at least a few words)");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "declineSignature", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const r = await requestOr404(em, a, req.requestId);
+            const block = checkCanSign(
+              {
+                status: r.status as never,
+                signerUserIds: r.signerUserIds as never,
+                dueOn: r.dueOn ?? null,
+              },
+              a.userID,
+              today(),
+            );
+            if (block) throw APIError.failedPrecondition(block);
+            r.status = "declined";
+            r.declineReason = req.reason.trim();
+            r.updatedAt = new Date();
+            await recordAudit(a, a.tenantID, {
+              action: "signature_request.declined",
+              scopePath: a.grantedPaths[0] ?? "",
+              target: { type: "signature_request", id: r.id, athleteId: r.athleteId },
+              reason: r.declineReason,
+              idempotencyKey: req.idempotencyKey,
+            });
+            return requestWire(em, a, r);
+          }),
       );
     }),
 );
 
 export const cancelSignatureRequest = api(
-  { expose: true, auth: true, method: "PUT", path: "/documents/signature-requests/:requestId/cancel" },
-  async (req: { idempotencyKey: Header<"Idempotency-Key">; requestId: string }): Promise<SignatureRequestWire> =>
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/documents/signature-requests/:requestId/cancel",
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    requestId: string;
+  }): Promise<SignatureRequestWire> =>
     guard(async () => {
       const a = tenantCaller();
       requirePermission(a, "documents.signatures.send", null);
-      return idempotent(idempotencyStore, { tenant: a.tenantID, op: "cancelSignatureRequest", key: req.idempotencyKey }, async () =>
-        withTenant(await getOrm(), a, async (em) => {
-          const r = await requestOr404(em, a, req.requestId);
-          if (r.status === "signed") throw APIError.failedPrecondition("A signed form can't be withdrawn — it's a record");
-          if (r.status === "pending") {
-            r.status = "cancelled";
-            r.updatedAt = new Date();
-            await recordAudit(a, a.tenantID, {
-              action: "signature_request.cancelled",
-              scopePath: a.grantedPaths[0] ?? "",
-              target: { type: "signature_request", id: r.id, athleteId: r.athleteId },
-              idempotencyKey: req.idempotencyKey,
-            });
-          }
-          return requestWire(em, a, r);
-        }),
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "cancelSignatureRequest", key: req.idempotencyKey },
+        async () =>
+          withTenant(await getOrm(), a, async (em) => {
+            const r = await requestOr404(em, a, req.requestId);
+            if (r.status === "signed")
+              throw APIError.failedPrecondition("A signed form can't be withdrawn — it's a record");
+            if (r.status === "pending") {
+              r.status = "cancelled";
+              r.updatedAt = new Date();
+              await recordAudit(a, a.tenantID, {
+                action: "signature_request.cancelled",
+                scopePath: a.grantedPaths[0] ?? "",
+                target: { type: "signature_request", id: r.id, athleteId: r.athleteId },
+                idempotencyKey: req.idempotencyKey,
+              });
+            }
+            return requestWire(em, a, r);
+          }),
       );
     }),
 );
@@ -908,21 +1120,31 @@ export const myDocuments = api(
       const rel = await safety.relations();
       const kids = await careAthletes(rel.childIds);
       return withTenant(await getOrm(), a, async (em) => {
-        const docs = rel.childIds.length ? await em.find(DocRow, { athleteId: { $in: rel.childIds as never[] } }) : [];
+        const docs = rel.childIds.length
+          ? await em.find(DocRow, { athleteId: { $in: rel.childIds as never[] } })
+          : [];
         const rows = await queueRows(docs);
-        const reqs = await em.find(RequestRow, { signerUserIds: { $contains: [a.userID] } }, { orderBy: { requestedAt: "desc" } });
+        const reqs = await em.find(
+          RequestRow,
+          { signerUserIds: { $contains: [a.userID] } },
+          { orderBy: { requestedAt: "desc" } },
+        );
         const signatures = [];
         for (const r of reqs) signatures.push(await requestWire(em, a, r));
         return {
           children: rel.childIds.map((id) => {
             const x = kids.get(id);
-            return { athleteId: id, name: x ? `${x.firstName} ${x.lastName}` : "Athlete", documents: rows.filter((d) => d.athleteId === id) };
+            return {
+              athleteId: id,
+              name: x ? `${x.firstName} ${x.lastName}` : "Athlete",
+              documents: rows.filter((d) => d.athleteId === id),
+            };
           }),
           signatures,
           actionCount:
-            rows.filter((d) => d.state === "rejected").length + signatures.filter((s) => s.signBlocked === null).length,
+            rows.filter((d) => d.state === "rejected").length +
+            signatures.filter((s) => s.signBlocked === null).length,
         };
       });
     }),
 );
-

@@ -49,11 +49,25 @@ export function isoWeekStart(at: Date): Date {
   return d;
 }
 
-export function budgetStatus(used: number, cap: number | null, weekStart: Date, alertRatio = 0.7): BudgetStatus {
-  const base = { used, cap, weekStart: weekStart.toISOString(), resetsAt: new Date(weekStart.getTime() + WEEK_MS).toISOString() };
+export function budgetStatus(
+  used: number,
+  cap: number | null,
+  weekStart: Date,
+  alertRatio = 0.7,
+): BudgetStatus {
+  const base = {
+    used,
+    cap,
+    weekStart: weekStart.toISOString(),
+    resetsAt: new Date(weekStart.getTime() + WEEK_MS).toISOString(),
+  };
   if (cap === null) return { ...base, ratio: null, level: "uncapped" };
   const ratio = cap === 0 ? 1 : used / cap;
-  return { ...base, ratio, level: ratio >= 1 ? "exhausted" : ratio >= alertRatio ? "warning" : "ok" };
+  return {
+    ...base,
+    ratio,
+    level: ratio >= 1 ? "exhausted" : ratio >= alertRatio ? "warning" : "ok",
+  };
 }
 
 export function createMemoryCounterStore(): BudgetCounterStore {

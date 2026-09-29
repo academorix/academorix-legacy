@@ -83,7 +83,12 @@ export default function FamilyHome() {
             )}
 
             {announcement ? (
-              <Section title="News" pictogram="message" action="See all" onAction={() => router.push("/announcements")}>
+              <Section
+                title="News"
+                pictogram="message"
+                action="See all"
+                onAction={() => router.push("/announcements")}
+              >
                 <AnnouncementPreview announcement={announcement} />
               </Section>
             ) : null}

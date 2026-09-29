@@ -16,14 +16,21 @@ const FAILURES: Record<string, SubmitFailure> = {
   delivery_failed: "deliveryFailed",
 };
 
-export async function submitForm(kind: FormKind, values: Record<string, unknown>): Promise<SubmitResult> {
+export async function submitForm(
+  kind: FormKind,
+  values: Record<string, unknown>,
+): Promise<SubmitResult> {
   try {
     const res = await fetch(`/api/forms/${kind}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(values),
     });
-    const body = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string; errors?: Record<string, string> };
+    const body = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      error?: string;
+      errors?: Record<string, string>;
+    };
     if (res.ok && body.ok) return { ok: true };
     return { ok: false, errors: body.errors, failure: FAILURES[body.error ?? ""] ?? "invalid" };
   } catch {

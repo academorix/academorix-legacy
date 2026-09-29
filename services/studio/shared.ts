@@ -73,7 +73,13 @@ export async function teamOr404(a: AuthData, teamId: string): Promise<TeamInfo> 
 }
 
 export function teamRef(t: TeamInfo): TeamRefWire {
-  return { id: t.id, name: t.name, sportKey: t.sportKey, ageGroup: t.ageGroup ?? "", level: t.level };
+  return {
+    id: t.id,
+    name: t.name,
+    sportKey: t.sportKey,
+    ageGroup: t.ageGroup ?? "",
+    level: t.level,
+  };
 }
 
 /** Team items: readable by the team's readers; personal ones by the owner and console staff. */

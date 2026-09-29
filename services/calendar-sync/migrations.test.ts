@@ -9,12 +9,21 @@ describe("calendar-sync migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
     for (const t of TENANT_TABLES)
-      expect({ table: t, ...s.get(t) }).toMatchObject({ table: t, enabled: true, forced: true, has_policy: true, has_tenant_id: true });
+      expect({ table: t, ...s.get(t) }).toMatchObject({
+        table: t,
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
   });
 
   it("global-by-design tables are exactly the known list", async () => {
     const s = await rlsState(await getOrm());
-    const global = [...s.values()].filter((t) => !t.enabled).map((t) => t.table).sort();
+    const global = [...s.values()]
+      .filter((t) => !t.enabled)
+      .map((t) => t.table)
+      .sort();
     expect(global).toEqual(["calendar_channels", "calendar_oauth_states"]);
   });
 

@@ -136,7 +136,11 @@ export async function applyTrialSession(tenantId: string, s: TrialSessionSyncWir
   fromPublicId("event", s.id);
   const orm = await getOrm();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    const row = await em.findOne(TrialSessionRow, { id: s.id as never }, { filters: { scope: false } });
+    const row = await em.findOne(
+      TrialSessionRow,
+      { id: s.id as never },
+      { filters: { scope: false } },
+    );
     const data = {
       scopeId: s.scopeId as never,
       scopePath: s.scopePath,

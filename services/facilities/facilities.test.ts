@@ -279,10 +279,7 @@ describe("facilities (console)", () => {
       },
       { authData: w.owner },
     );
-    expect(r.facilities.map((f) => f.label)).toEqual([
-      "Pitch 1 · Half A",
-      "Pitch 1 · Half B",
-    ]);
+    expect(r.facilities.map((f) => f.label)).toEqual(["Pitch 1 · Half A", "Pitch 1 · Half B"]);
     expect(r.facilities[0]!.resource.capacity).toBe(12);
     expect(
       await code(

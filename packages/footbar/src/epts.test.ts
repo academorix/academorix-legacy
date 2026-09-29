@@ -7,12 +7,14 @@ import { EPTS_EVENTS, EPTS_METADATA, EPTS_TRACKING } from "./fixtures/recorded";
 import { readLines, streamFromChunks } from "./lines";
 
 /** Split a text into awkward chunks (mid-line, mid-number) to prove the line reader. */
-const chunked = (s: string, size = 7) => streamFromChunks(s.match(new RegExp(`[\\s\\S]{1,${size}}`, "g")) ?? []);
+const chunked = (s: string, size = 7) =>
+  streamFromChunks(s.match(new RegExp(`[\\s\\S]{1,${size}}`, "g")) ?? []);
 
 describe("line streaming", () => {
   it("yields whole lines across chunk boundaries, including a final unterminated one", async () => {
     const out: string[] = [];
-    for await (const l of readLines(streamFromChunks(["a,b", "\nc", "d\r\n", "\n", "last"]))) out.push(l);
+    for await (const l of readLines(streamFromChunks(["a,b", "\nc", "d\r\n", "\n", "last"])))
+      out.push(l);
     expect(out).toEqual(["a,b", "cd", "last"]);
   });
 
@@ -20,15 +22,18 @@ describe("line streaming", () => {
     let closed = false;
     const enc = new TextEncoder();
     let sent = 0;
-    const stream = new ReadableStream<Uint8Array>({
-      pull(c) {
-        if (sent++ === 0) c.enqueue(enc.encode("1:2026-09-21T09:45:00.000Z:1.0:0:0\n"));
-        else {
-          closed = true;
-          c.close();
-        }
+    const stream = new ReadableStream<Uint8Array>(
+      {
+        pull(c) {
+          if (sent++ === 0) c.enqueue(enc.encode("1:2026-09-21T09:45:00.000Z:1.0:0:0\n"));
+          else {
+            closed = true;
+            c.close();
+          }
+        },
       },
-    }, { highWaterMark: 0 });
+      { highWaterMark: 0 },
+    );
     const it = readTrackingFrames(stream);
     const first = await it.next();
     expect(first.value).toMatchObject({ frameId: 1, speedMps: 1 });
@@ -39,7 +44,13 @@ describe("line streaming", () => {
 
 describe("EPTS tracking", () => {
   it("parses colon rows with ISO timestamps and comma rows alike", () => {
-    expect(parseTrackingLine("3:2026-09-21T09:45:02.000Z:3.0:1:0")).toEqual({ frameId: 3, timestamp: "2026-09-21T09:45:02.000Z", speedMps: 3, highAcc: true, highDec: false });
+    expect(parseTrackingLine("3:2026-09-21T09:45:02.000Z:3.0:1:0")).toEqual({
+      frameId: 3,
+      timestamp: "2026-09-21T09:45:02.000Z",
+      speedMps: 3,
+      highAcc: true,
+      highDec: false,
+    });
     expect(parseTrackingLine("3,2026-09-21T09:45:02Z,3.0,0,1")).toMatchObject({ highDec: true });
     expect(parseTrackingLine("frame_id:timestamp:speed:high_acc:high_dec")).toBeNull();
   });
@@ -61,12 +72,18 @@ describe("EPTS tracking", () => {
 
 describe("EPTS events", () => {
   it("parses gestures with probabilities, shots and game phases", () => {
-    expect(parseEventLine("2026-09-21T09:46:30.000Z,gesture,pass,0.0,0.9,0.05,0.05,0.0,0.0")).toMatchObject({
+    expect(
+      parseEventLine("2026-09-21T09:46:30.000Z,gesture,pass,0.0,0.9,0.05,0.05,0.0,0.0"),
+    ).toMatchObject({
       type: "gesture",
       gesture: "pass",
       probabilities: { gesture_pass: 0.9, gesture_walk: 0 },
     });
-    expect(parseEventLine("2026-09-21T09:47:10.000Z:shot:24.6")).toEqual({ type: "shot", at: "2026-09-21T09:47:10.000Z", speedMps: 24.6 });
+    expect(parseEventLine("2026-09-21T09:47:10.000Z:shot:24.6")).toEqual({
+      type: "shot",
+      at: "2026-09-21T09:47:10.000Z",
+      speedMps: 24.6,
+    });
     expect(parseEventLine("2026-09-21T09:47:10Z,gesture,stance")).toBeNull();
     expect(parseEventLine("timestamp,type,value")).toBeNull();
   });

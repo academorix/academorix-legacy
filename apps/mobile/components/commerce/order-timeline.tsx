@@ -38,7 +38,12 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
               ? "border-success bg-success-soft"
               : "border-border bg-surface";
         return (
-          <View key={`${s.status}-${i}`} accessible accessibilityLabel={label} className="flex-row gap-3">
+          <View
+            key={`${s.status}-${i}`}
+            accessible
+            accessibilityLabel={label}
+            className="flex-row gap-3"
+          >
             <View className="items-center">
               <View className={`size-7 items-center justify-center rounded-full border-2 ${dot}`}>
                 {s.state === "current" ? (
@@ -67,11 +72,15 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
                 />
               ) : null}
             </View>
-            <View className={`flex-1 flex-row items-baseline justify-between gap-2 ${last ? "" : "pb-4"}`}>
+            <View
+              className={`flex-1 flex-row items-baseline justify-between gap-2 ${last ? "" : "pb-4"}`}
+            >
               <View className="flex-1">
                 <Text
                   className={`font-body-semibold text-base ${
-                    s.state === "upcoming" || s.state === "skipped" ? "text-muted" : "text-foreground"
+                    s.state === "upcoming" || s.state === "skipped"
+                      ? "text-muted"
+                      : "text-foreground"
                   }`}
                 >
                   {title}
@@ -80,7 +89,10 @@ export function OrderTimeline({ steps }: { steps: readonly OrderTimelineStep[] }
                   <Text className="font-body-semibold text-xs text-muted">Where it is now</Text>
                 ) : null}
               </View>
-              <Text className="font-body text-sm text-muted" style={{ fontVariant: ["tabular-nums"] }}>
+              <Text
+                className="font-body text-sm text-muted"
+                style={{ fontVariant: ["tabular-nums"] }}
+              >
                 {s.at ? shortDate(s.at) : s.state === "skipped" ? "Skipped" : "—"}
               </Text>
             </View>

@@ -74,7 +74,8 @@ function NextUpHero({ summary, now }: { summary: EventSummary; now: Date }) {
                 {event.title}
               </Title>
               <Text className="font-body text-sm text-muted">
-                {team.name} · {dayLabel(event.startsAt, now)} {timeRange(event.startsAt, event.endsAt)}
+                {team.name} · {dayLabel(event.startsAt, now)}{" "}
+                {timeRange(event.startsAt, event.endsAt)}
                 {event.meetAt ? ` · meet ${time(event.meetAt)}` : ""}
               </Text>
               <View className="flex-row items-center gap-1">
@@ -101,7 +102,9 @@ function NextUpHero({ summary, now }: { summary: EventSummary; now: Date }) {
         {canTake ? (
           <Button
             variant="secondary"
-            onPress={() => router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })}
+            onPress={() =>
+              router.push({ pathname: "/safety/session/[eventId]", params: { eventId: event.id } })
+            }
             accessibilityLabel={`Session safety for ${event.title}: ratio, check-in and pickup`}
           >
             <Icon as={ShieldCheck} size={16} />
@@ -238,7 +241,9 @@ export default function CoachToday() {
             ) : null}
 
             <Section
-              title={next && d.today.some((s) => s.event.id === next.event.id) ? "Later today" : "Today"}
+              title={
+                next && d.today.some((s) => s.event.id === next.event.id) ? "Later today" : "Today"
+              }
               pictogram="session"
             >
               {restToday.length ? (

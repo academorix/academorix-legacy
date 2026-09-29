@@ -460,7 +460,12 @@ export const siteSettings = defineType({
               "cellTitle",
               "cellEmpty",
             ],
-            { heatmapLabel: "{avg}", thousands: "{value}", cellTitle: "{day}, {week}, {value}", cellEmpty: "{day}" },
+            {
+              heatmapLabel: "{avg}",
+              thousands: "{value}",
+              cellTitle: "{day}, {week}, {value}",
+              cellEmpty: "{day}",
+            },
             ["heatmapLabel", "revenueLabel"],
           ),
         ),

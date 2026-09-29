@@ -110,7 +110,14 @@ export async function walletView(
   const lots = await grantsRemaining(em, payerUserId, currency, today);
   const soon = addDaysIso(today, 30);
   const rows = await em.execute<
-    { id: string; at: Date | string; kind: string; memo: string; amount: string; grant_id: string | null }[]
+    {
+      id: string;
+      at: Date | string;
+      kind: string;
+      memo: string;
+      amount: string;
+      grant_id: string | null;
+    }[]
   >(
     `SELECT t.id::text AS id, t.at, t.kind, t.memo, (-SUM(e.amount_minor))::text AS amount, t.grant_id::text AS grant_id
        FROM ledger_transactions t JOIN ledger_entries e ON e.txn_id = t.id
@@ -147,7 +154,8 @@ export async function walletView(
       grantedBy: g.grantedBy,
       remainingMinor: g.remainingMinor,
       expired: g.expired,
-      expiringSoon: !g.expired && g.expiresOn !== null && g.expiresOn <= soon && g.remainingMinor > 0,
+      expiringSoon:
+        !g.expired && g.expiresOn !== null && g.expiresOn <= soon && g.remainingMinor > 0,
     })),
     history: history.reverse(),
   };

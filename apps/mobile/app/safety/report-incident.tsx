@@ -308,7 +308,12 @@ function Done({ incident: i }: { incident: IncidentView }) {
 }
 
 function AthleteName({ athleteId }: { athleteId: Id<"athlete"> | null }) {
-  if (!athleteId) return <Text className="px-1 font-body text-muted">Open this from a session to choose the athlete.</Text>;
+  if (!athleteId)
+    return (
+      <Text className="px-1 font-body text-muted">
+        Open this from a session to choose the athlete.
+      </Text>
+    );
   return <KnownAthlete athleteId={athleteId} />;
 }
 

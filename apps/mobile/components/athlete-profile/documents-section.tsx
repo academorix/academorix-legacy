@@ -68,7 +68,9 @@ function DocumentRow({ doc }: { doc: DocumentView }) {
   const title = doc.label ? `${doc.typeLabel} · ${doc.label}` : doc.typeLabel;
   const meta = [
     doc.numberMasked,
-    doc.expiresOn ? `${doc.status === "expired" ? "Expired" : "Expires"} ${shortDate(doc.expiresOn)}` : "No expiry",
+    doc.expiresOn
+      ? `${doc.status === "expired" ? "Expired" : "Expires"} ${shortDate(doc.expiresOn)}`
+      : "No expiry",
   ]
     .filter(Boolean)
     .join(" · ");

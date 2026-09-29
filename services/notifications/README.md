@@ -13,18 +13,18 @@ revoked) · SMS / WhatsApp stubs (`skipped`, unavailable in `CHANNEL_INFO`). Rec
 addresses come from `identity.contacts` (internal, added for this service) at send time and are
 never stored here.
 
-| Endpoint | Method | Path | Gate |
-| --- | --- | --- | --- |
-| `notifications` / `notificationCounts` | GET | `/notifications[/counts]` | self |
-| `markNotifications` | POST | `/notifications/mark` | self (ids or "all") |
-| `actOnNotification` | POST | `/notifications/:id/act` | self; Pay only navigates |
-| `notificationPreferences` / `updateNotificationPreferences` | GET / PATCH | `/notifications/preferences` | self; locked mandatory cells refuse |
-| `registerPushDevice` | POST | `/notifications/push-devices` | self; Expo token |
-| `adminNotificationSettings` / `updateNotificationDefaults` | GET / PATCH | `/notifications/admin/settings` | console.access / notifications.settings.edit |
-| `previewAudience` / `sendAnnouncement` | POST | `/notifications/admin/audience/preview`, `/notifications/admin/announcements` | announcements.send |
-| `adminDeliveryLog` / `retryDelivery` | GET / POST | `/notifications/admin/deliveries[/:id/retry]` | notifications.deliveries.retry |
-| `emitIntents` | POST | `/internal/notifications/intents` | internal: safety, identity (tenant from AuthData) |
-| `runDeliveries` / `runDigests` | POST | `/internal/notifications/…` | internal (crons) |
+| Endpoint                                                    | Method      | Path                                                                          | Gate                                              |
+| ----------------------------------------------------------- | ----------- | ----------------------------------------------------------------------------- | ------------------------------------------------- |
+| `notifications` / `notificationCounts`                      | GET         | `/notifications[/counts]`                                                     | self                                              |
+| `markNotifications`                                         | POST        | `/notifications/mark`                                                         | self (ids or "all")                               |
+| `actOnNotification`                                         | POST        | `/notifications/:id/act`                                                      | self; Pay only navigates                          |
+| `notificationPreferences` / `updateNotificationPreferences` | GET / PATCH | `/notifications/preferences`                                                  | self; locked mandatory cells refuse               |
+| `registerPushDevice`                                        | POST        | `/notifications/push-devices`                                                 | self; Expo token                                  |
+| `adminNotificationSettings` / `updateNotificationDefaults`  | GET / PATCH | `/notifications/admin/settings`                                               | console.access / notifications.settings.edit      |
+| `previewAudience` / `sendAnnouncement`                      | POST        | `/notifications/admin/audience/preview`, `/notifications/admin/announcements` | announcements.send                                |
+| `adminDeliveryLog` / `retryDelivery`                        | GET / POST  | `/notifications/admin/deliveries[/:id/retry]`                                 | notifications.deliveries.retry                    |
+| `emitIntents`                                               | POST        | `/internal/notifications/intents`                                             | internal: safety, identity (tenant from AuthData) |
+| `runDeliveries` / `runDigests`                              | POST        | `/internal/notifications/…`                                                   | internal (crons)                                  |
 
 **Events → intents.** `invoice-changed`, `refund-changed`, `wallet-credited` (commerce) →
 payments; `session-changed` (scheduling) → schedule / rsvp for the athletes' guardians;

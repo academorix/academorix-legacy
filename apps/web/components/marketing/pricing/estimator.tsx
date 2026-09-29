@@ -165,7 +165,10 @@ export function PricingEstimator({
               {q.extraBranches > 0 && q.extraBranchPrice ? (
                 <div className="flex justify-between gap-4">
                   <dt className="text-muted">
-                    {fill(t.extraBranches, { count: q.extraBranches, price: formatMoney(q.extraBranchPrice) })}
+                    {fill(t.extraBranches, {
+                      count: q.extraBranches,
+                      price: formatMoney(q.extraBranchPrice),
+                    })}
                   </dt>
                   <dd>
                     {formatMoney(

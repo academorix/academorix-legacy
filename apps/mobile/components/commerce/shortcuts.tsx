@@ -48,7 +48,11 @@ export function CommerceShortcuts() {
       <NavRow
         icon={LifeBuoy}
         title="Get help"
-        detail={openCases > 0 ? `${openCases} open request${openCases === 1 ? "" : "s"}` : "Billing questions, refunds, anything else"}
+        detail={
+          openCases > 0
+            ? `${openCases} open request${openCases === 1 ? "" : "s"}`
+            : "Billing questions, refunds, anything else"
+        }
         trailing={waiting > 0 ? <Pill label="Reply needed" tone="warning" /> : <View />}
         onPress={() => router.push("/cases")}
       />

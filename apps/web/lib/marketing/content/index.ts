@@ -100,7 +100,10 @@ function fallbackTranslation<D extends AnyDoc>(en: D, locale: Locale): D {
 }
 
 /** Every document of a type in `locale` (one per English document — every page exists in every locale). */
-export async function getAll<T extends DocType>(type: T, locale: Locale = DEFAULT_LOCALE): Promise<DocTypeMap[T][]> {
+export async function getAll<T extends DocType>(
+  type: T,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<DocTypeMap[T][]> {
   const en = await getAllEn(type);
   if (locale === DEFAULT_LOCALE) return en;
   const res = await sanityFetch<DOCS_BY_TYPE_QUERY_RESULT>({
@@ -109,7 +112,9 @@ export async function getAll<T extends DocType>(type: T, locale: Locale = DEFAUL
     tags: [`sanity:${type}`],
   });
   const translated = new Map((res?.docs ?? []).map((d) => [d.slug, toDoc(d) as DocTypeMap[T]]));
-  return en.map((doc) => localizeHrefs(translated.get(doc.slug) ?? fallbackTranslation(doc, locale), locale));
+  return en.map((doc) =>
+    localizeHrefs(translated.get(doc.slug) ?? fallbackTranslation(doc, locale), locale),
+  );
 }
 
 export async function getPage<T extends DocType>(
@@ -153,28 +158,33 @@ type Plain = Record<string, unknown>;
 /** Dataset values over the local defaults, field by field, so a field the dataset lacks still renders. */
 function mergeDefaults<T>(defaults: T, over: unknown): T {
   if (over === undefined || over === null) return defaults;
-  if (Array.isArray(defaults) || typeof defaults !== "object" || defaults === null) return over as T;
+  if (Array.isArray(defaults) || typeof defaults !== "object" || defaults === null)
+    return over as T;
   if (typeof over !== "object" || Array.isArray(over)) return defaults;
   const out: Plain = { ...(defaults as Plain) };
-  for (const [k, v] of Object.entries(over as Plain)) out[k] = mergeDefaults((defaults as Plain)[k], v);
+  for (const [k, v] of Object.entries(over as Plain))
+    out[k] = mergeDefaults((defaults as Plain)[k], v);
   return out as T;
 }
 
 /** Site-wide copy for `locale`. Cached per request: every section and the chrome read it. */
-export const getSiteSettings = cache(async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettingsDoc> => {
-  const res = await sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
-    query: SITE_SETTINGS_QUERY,
-    params: { language: locale },
-    tags: ["sanity:siteSettings"],
-  });
-  const local = locale === "ar" ? arabicSiteSettings(LOCAL_SITE_SETTINGS).value : LOCAL_SITE_SETTINGS;
-  if (!res) {
-    fallback(`siteSettings:${locale}`, "Sanity unavailable or no document");
-    return localizeHrefs(local, locale);
-  }
-  const settings = mergeDefaults(local, toSiteSettings(res));
-  return localizeHrefs(settings, locale);
-});
+export const getSiteSettings = cache(
+  async (locale: Locale = DEFAULT_LOCALE): Promise<SiteSettingsDoc> => {
+    const res = await sanityFetch<SITE_SETTINGS_QUERY_RESULT>({
+      query: SITE_SETTINGS_QUERY,
+      params: { language: locale },
+      tags: ["sanity:siteSettings"],
+    });
+    const local =
+      locale === "ar" ? arabicSiteSettings(LOCAL_SITE_SETTINGS).value : LOCAL_SITE_SETTINGS;
+    if (!res) {
+      fallback(`siteSettings:${locale}`, "Sanity unavailable or no document");
+      return localizeHrefs(local, locale);
+    }
+    const settings = mergeDefaults(local, toSiteSettings(res));
+    return localizeHrefs(settings, locale);
+  },
+);
 
 /** Public path of a document. */
 export function pathOf(doc: AnyDoc): string {

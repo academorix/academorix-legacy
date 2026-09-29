@@ -59,13 +59,19 @@ export async function providerVendor(
 export async function onWearableCost(msg: WearableCostIncurredV1): Promise<void> {
   if (msg.version !== 1) return;
   if (!Number.isSafeInteger(msg.amountMinor) || msg.amountMinor <= 0) {
-    log.warn("wearable-cost-incurred without a positive amount; nothing posted", { id: msg.eptsRequestId });
+    log.warn("wearable-cost-incurred without a positive amount; nothing posted", {
+      id: msg.eptsRequestId,
+    });
     return;
   }
   const a = authAs({ tenantID: msg.tenantId, name: "Wearables billing" }) as Caller;
   await writeOp(
     a,
-    { op: "wearableCost", key: `wearable_cost:${msg.eptsRequestId}`, request: { id: msg.eptsRequestId } },
+    {
+      op: "wearableCost",
+      key: `wearable_cost:${msg.eptsRequestId}`,
+      request: { id: msg.eptsRequestId },
+    },
     async (tx) => {
       const vendorId = await providerVendor(tx.em, msg.tenantId, msg.provider);
       await tx.post({
@@ -73,7 +79,11 @@ export async function onWearableCost(msg: WearableCostIncurredV1): Promise<void>
         kind: "expense_accrued",
         memo: `Footbar EPTS · ${msg.units} unit${msg.units === 1 ? "" : "s"} (${msg.tier})`,
         entries: [
-          { account: WEARABLES_EXPENSE_ACCOUNT, amountMinor: msg.amountMinor, currency: msg.currency },
+          {
+            account: WEARABLES_EXPENSE_ACCOUNT,
+            amountMinor: msg.amountMinor,
+            currency: msg.currency,
+          },
           { account: `payable:${vendorId}`, amountMinor: -msg.amountMinor, currency: msg.currency },
         ],
         costCentre: null,

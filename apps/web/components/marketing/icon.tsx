@@ -129,4 +129,3 @@ export function Icon({ name, className }: { name: IconKey; className?: string })
   const C = ICONS[name];
   return <C aria-hidden className={className} />;
 }
-

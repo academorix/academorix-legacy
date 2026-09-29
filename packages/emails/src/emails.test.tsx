@@ -3,13 +3,21 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { EMAIL_TEMPLATES, renderEmail, type AnnouncementEmailProps, type EmailTemplateName } from "./index";
+import {
+  EMAIL_TEMPLATES,
+  renderEmail,
+  type AnnouncementEmailProps,
+  type EmailTemplateName,
+} from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
 import { color, TOKEN_SOURCE } from "./tokens";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
-    const css = readFileSync(fileURLToPath(new URL("../../brand/tokens.css", import.meta.url)), "utf8");
+    const css = readFileSync(
+      fileURLToPath(new URL("../../brand/tokens.css", import.meta.url)),
+      "utf8",
+    );
     const light = css.split("}")[0]!;
     for (const [key, name] of Object.entries(TOKEN_SOURCE)) {
       const m = new RegExp(`--${name}:\\s*([^;]+);`).exec(light);
@@ -34,15 +42,23 @@ describe("templates", () => {
   }
 
   it("mandatory templates explain instead of offering to unsubscribe", async () => {
-    const pickup = await renderEmail("pickup-notice", (EMAIL_TEMPLATES["pickup-notice"] as unknown as { PreviewProps: never }).PreviewProps);
+    const pickup = await renderEmail(
+      "pickup-notice",
+      (EMAIL_TEMPLATES["pickup-notice"] as unknown as { PreviewProps: never }).PreviewProps,
+    );
     expect(pickup.html).toContain("can&#x27;t be turned off");
     expect(pickup.html).not.toContain("Manage notifications");
-    const ann = await renderEmail("announcement", (EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: never }).PreviewProps);
+    const ann = await renderEmail(
+      "announcement",
+      (EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: never }).PreviewProps,
+    );
     expect(ann.html).toContain("Manage notifications");
   });
 
   it("renders right-to-left for Arabic", async () => {
-    const base = (EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: AnnouncementEmailProps }).PreviewProps;
+    const base = (
+      EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: AnnouncementEmailProps }
+    ).PreviewProps;
     const out = await renderEmail("announcement", { ...base, locale: "ar" });
     expect(out.html).toContain('dir="rtl"');
   });

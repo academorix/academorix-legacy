@@ -144,7 +144,10 @@ function Editor({
     >
       <View className="flex-row items-center justify-between border-b border-border px-4 pb-3 pt-4">
         <View className="flex-1">
-          <Text accessibilityRole="header" className="font-heading-semibold text-lg text-foreground">
+          <Text
+            accessibilityRole="header"
+            className="font-heading-semibold text-lg text-foreground"
+          >
             Assess {athleteName}
           </Text>
           <Text className="font-body text-sm text-muted">
@@ -344,4 +347,3 @@ function RatingStepper({
     </View>
   );
 }
-

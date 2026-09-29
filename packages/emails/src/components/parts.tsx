@@ -7,7 +7,14 @@ export function Title({ children }: { children: ReactNode }) {
   return (
     <Heading
       as="h1"
-      style={{ margin: "0 0 12px", fontFamily: font.display, fontWeight: 800, fontSize: 28, lineHeight: "32px", color: color.ink }}
+      style={{
+        margin: "0 0 12px",
+        fontFamily: font.display,
+        fontWeight: 800,
+        fontSize: 28,
+        lineHeight: "32px",
+        color: color.ink,
+      }}
     >
       {children}
     </Heading>
@@ -15,11 +22,30 @@ export function Title({ children }: { children: ReactNode }) {
 }
 
 export function Paragraph({ children, muted }: { children: ReactNode; muted?: boolean }) {
-  return <Text style={{ margin: "0 0 14px", fontSize: 16, lineHeight: "24px", color: muted ? color.muted : color.ink }}>{children}</Text>;
+  return (
+    <Text
+      style={{
+        margin: "0 0 14px",
+        fontSize: 16,
+        lineHeight: "24px",
+        color: muted ? color.muted : color.ink,
+      }}
+    >
+      {children}
+    </Text>
+  );
 }
 
 /** Primary call to action — volt on ink text, per the brand. */
-export function Cta({ href, children, tone = "primary" }: { href: string; children: ReactNode; tone?: "primary" | "danger" }) {
+export function Cta({
+  href,
+  children,
+  tone = "primary",
+}: {
+  href: string;
+  children: ReactNode;
+  tone?: "primary" | "danger";
+}) {
   const danger = tone === "danger";
   return (
     <Section style={{ margin: "20px 0 8px" }}>
@@ -44,9 +70,19 @@ export function Cta({ href, children, tone = "primary" }: { href: string; childr
 /** A label/value list (session details, invoice summary). */
 export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
   return (
-    <Section style={{ backgroundColor: color.surfaceSecondary, borderRadius: radius, padding: "12px 16px", margin: "8px 0 4px" }}>
+    <Section
+      style={{
+        backgroundColor: color.surfaceSecondary,
+        borderRadius: radius,
+        padding: "12px 16px",
+        margin: "8px 0 4px",
+      }}
+    >
       {rows.map(([label, value]) => (
-        <Text key={label} style={{ margin: "4px 0", fontSize: 14, lineHeight: "20px", color: color.ink }}>
+        <Text
+          key={label}
+          style={{ margin: "4px 0", fontSize: 14, lineHeight: "20px", color: color.ink }}
+        >
           <span style={{ color: color.muted }}>{label}: </span>
           <strong>{value}</strong>
         </Text>

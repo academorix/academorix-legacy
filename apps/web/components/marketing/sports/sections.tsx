@@ -226,7 +226,9 @@ function SportAttributesBlock({ section, doc, site }: SectionProps<SportAttribut
               </li>
             ))}
           </ol>
-          <p className="type-caption mt-auto text-muted">{fill(t.attributeVersion, { version: set.version })}</p>
+          <p className="type-caption mt-auto text-muted">
+            {fill(t.attributeVersion, { version: set.version })}
+          </p>
         </div>
       </div>
     </SectionShell>

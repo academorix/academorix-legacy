@@ -50,19 +50,31 @@ export async function publishSessionChanges(
   }
   const trials = events.filter((e) => e.kind === "trial");
   if (!trials.length || kind === "rsvp_reminder") return;
-  const { teams, capacity } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
-    const teams = new Map(
-      (await em.find(TeamRow, { id: { $in: trials.map((t) => t.teamId) as never[] } }, { filters: { scope: false } })).map(
-        (t) => [t.id as string, t],
-      ),
-    );
-    const ids = [...new Set(trials.flatMap((t) => t.resourceIds))];
-    const res = ids.length ? await em.find(ResourceRow, { id: { $in: ids as never[] } }, { filters: { scope: false } }) : [];
-    const capacity = new Map(res.map((r) => [r.id as string, r.capacity ?? null]));
-    return { teams, capacity };
-  });
+  const { teams, capacity } = await withTenant(
+    await getOrm(),
+    { tenantID: tenantId },
+    async (em) => {
+      const teams = new Map(
+        (
+          await em.find(
+            TeamRow,
+            { id: { $in: trials.map((t) => t.teamId) as never[] } },
+            { filters: { scope: false } },
+          )
+        ).map((t) => [t.id as string, t]),
+      );
+      const ids = [...new Set(trials.flatMap((t) => t.resourceIds))];
+      const res = ids.length
+        ? await em.find(ResourceRow, { id: { $in: ids as never[] } }, { filters: { scope: false } })
+        : [];
+      const capacity = new Map(res.map((r) => [r.id as string, r.capacity ?? null]));
+      return { teams, capacity };
+    },
+  );
   for (const e of trials) {
-    const caps = e.resourceIds.map((r) => capacity.get(r)).filter((c): c is number => typeof c === "number");
+    const caps = e.resourceIds
+      .map((r) => capacity.get(r))
+      .filter((c): c is number => typeof c === "number");
     await trialSessionChanged.publish({
       version: 1,
       dedupeKey: `trial:${kind}:${e.id}:${e.version}`,

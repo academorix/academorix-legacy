@@ -8,7 +8,11 @@ import type { AuditInput } from "./audit";
  * The actor is `system` with a label ("Footbar webhook", "Link expiry"); the tenant is the one
  * the job resolved from its own records, never from a request body.
  */
-export function systemAuditMessage(tenantId: string, system: string, input: AuditInput): AuditRecordedV1 {
+export function systemAuditMessage(
+  tenantId: string,
+  system: string,
+  input: AuditInput,
+): AuditRecordedV1 {
   return {
     version: 1,
     dedupeKey: input.dedupeKey ?? newPublicId("event"),

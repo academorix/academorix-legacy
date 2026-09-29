@@ -39,7 +39,16 @@ import {
 import { issuerView, resolveIssuer, type IssuerViewWire } from "./issuer";
 import { allocate, grantsRemaining, post, trialBalance, walletBalance } from "./ledger";
 import { tenantRoot, userActor, writeOp, type Tx } from "./op";
-import { createOrder, discountWire, orderView, orderWire, priceDraft, redemptionCount, submitOrder, type DraftLine } from "./orders";
+import {
+  createOrder,
+  discountWire,
+  orderView,
+  orderWire,
+  priceDraft,
+  redemptionCount,
+  submitOrder,
+  type DraftLine,
+} from "./orders";
 import { createRefund, decideRefund, refundView, targetOf } from "./refunds";
 import { loadSettings, nextNumber, saveSettings } from "./settings";
 import { holds, me, read, readScoped, staff, today, type Caller } from "./shared";
@@ -73,7 +82,10 @@ import type {
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 
-async function bulk<T extends string>(ids: readonly T[], fn: (id: T) => Promise<void>): Promise<BulkResultWire> {
+async function bulk<T extends string>(
+  ids: readonly T[],
+  fn: (id: T) => Promise<void>,
+): Promise<BulkResultWire> {
   const ok: string[] = [];
   const failed: { id: string; message: string }[] = [];
   for (const id of ids)
@@ -131,32 +143,44 @@ export const upsertProduct = api(
       staff(a, "discounts.manage");
       if (!["membership", "session_pack", "camp", "event", "kit"].includes(req.kind))
         throw APIError.invalidArgument("Unknown product kind");
-      if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0) throw APIError.invalidArgument("Price must be whole minor units");
-      if (!/^[A-Z]{3}$/.test(req.currency)) throw APIError.invalidArgument("Currency is an ISO 4217 code");
-      return writeOp(userActor(a), { op: "upsertProduct", key: req.idempotencyKey, request: req }, async (tx) => {
-        const fields = {
-          kind: req.kind,
-          name: req.name.trim(),
-          description: req.description,
-          priceMinor: req.priceMinor,
-          currency: req.currency,
-          returnWindowDays: req.kind === "kit" ? req.returnWindowDays : null,
-          variants: req.variants,
-          sessions: req.sessions,
-          active: req.active,
-        };
-        let p = req.id ? await tx.em.findOne(ProductRow, { id: req.id as never }) : null;
-        if (req.id && !p) throw APIError.notFound("product not found");
-        if (p) Object.assign(p, fields);
-        else p = tx.em.create(ProductRow, { id: newPublicId("product"), tenantId: tx.tenantID as never, createdAt: tx.now, ...fields });
-        await tx.audit({
-          action: "settings.updated",
-          scopePath: await tenantRoot(tx),
-          target: { type: "settings", id: p.id, label: p.name },
-          changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
-        });
-        return productWire(p);
-      });
+      if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
+        throw APIError.invalidArgument("Price must be whole minor units");
+      if (!/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      return writeOp(
+        userActor(a),
+        { op: "upsertProduct", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const fields = {
+            kind: req.kind,
+            name: req.name.trim(),
+            description: req.description,
+            priceMinor: req.priceMinor,
+            currency: req.currency,
+            returnWindowDays: req.kind === "kit" ? req.returnWindowDays : null,
+            variants: req.variants,
+            sessions: req.sessions,
+            active: req.active,
+          };
+          let p = req.id ? await tx.em.findOne(ProductRow, { id: req.id as never }) : null;
+          if (req.id && !p) throw APIError.notFound("product not found");
+          if (p) Object.assign(p, fields);
+          else
+            p = tx.em.create(ProductRow, {
+              id: newPublicId("product"),
+              tenantId: tx.tenantID as never,
+              createdAt: tx.now,
+              ...fields,
+            });
+          await tx.audit({
+            action: "settings.updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "settings", id: p.id, label: p.name },
+            changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
+          });
+          return productWire(p);
+        },
+      );
     }),
 );
 
@@ -174,7 +198,9 @@ interface DraftRequest {
 /** `POST /commerce/admin/orders/quote` — price a draft without saving (VAT by the scope's entity). */
 export const quoteOrder = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/quote" },
-  async (req: DraftRequest): Promise<{
+  async (
+    req: DraftRequest,
+  ): Promise<{
     lines: QuotedLineWire[];
     subtotal: { amountMinor: number; currency: string };
     discount: { amountMinor: number; currency: string };
@@ -216,7 +242,9 @@ export const quoteOrder = api(
           total: money(p.total, c),
           currency: c,
           issuer: issuerView(issuer),
-          promo: p.promo ? { code: p.promo.code, applied: !p.promo.message, message: p.promo.message } : null,
+          promo: p.promo
+            ? { code: p.promo.code, applied: !p.promo.message, message: p.promo.message }
+            : null,
           problems: p.problems,
         };
       });
@@ -233,12 +261,16 @@ export const createOrderEndpoint = api(
       const s0 = await read(a, (em) => loadSettings(em));
       const issuer = await resolveIssuer(userActor(a), req.scopeId, s0.currency);
       staff(a, "orders.manage", issuer.scopePath);
-      return writeOp(userActor(a), { op: "createOrder", key: req.idempotencyKey, request: req }, async (tx) => {
-        const s = await loadSettings(tx.em);
-        const o = await createOrder(tx, req, issuer, s);
-        await tx.em.flush();
-        return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "createOrder", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const s = await loadSettings(tx.em);
+          const o = await createOrder(tx, req, issuer, s);
+          await tx.em.flush();
+          return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
+        },
+      );
     }),
 );
 
@@ -268,13 +300,19 @@ export const adminOrders = api(
             { createdAt: { $lt: new Date(String(cursor.k)) } },
             { createdAt: new Date(String(cursor.k)), id: { $lt: cursor.id } },
           ];
-        let rows = await em.find(OrderRow, where, { orderBy: { createdAt: "desc", id: "desc" }, limit: limit + 1 });
+        let rows = await em.find(OrderRow, where, {
+          orderBy: { createdAt: "desc", id: "desc" },
+          limit: limit + 1,
+        });
         if (req.kind) rows = rows.filter((o) => o.lines.some((l) => l.kind === req.kind));
         const page = rows.slice(0, limit);
         const last = page.at(-1);
         return {
           orders: await Promise.all(page.map((o) => orderWire(em, o))),
-          nextCursor: rows.length > limit && last ? encodeCursor({ k: last.createdAt.toISOString(), id: last.id }) : null,
+          nextCursor:
+            rows.length > limit && last
+              ? encodeCursor({ k: last.createdAt.toISOString(), id: last.id })
+              : null,
         };
       });
     }),
@@ -304,32 +342,52 @@ export const adminOrder = api(
 /** `POST /commerce/admin/orders/transition` — manual transitions (bulk). */
 export const transitionOrders = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/transition" },
-  async (req: Idem & { orderIds: string[]; to: string; note?: string | null }): Promise<BulkResultWire> =>
+  async (
+    req: Idem & { orderIds: string[]; to: string; note?: string | null },
+  ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       staff(a, "orders.manage");
       if (!["pending_payment", "fulfilled", "completed", "cancelled"].includes(req.to))
-        throw APIError.invalidArgument("That status follows payments or refunds, not a manual change");
+        throw APIError.invalidArgument(
+          "That status follows payments or refunds, not a manual change",
+        );
       return bulk(req.orderIds, (id) =>
-        writeOp(userActor(a), { op: "transitionOrder", key: `${req.idempotencyKey}.${id}`, request: { id, to: req.to } }, async (tx) => {
-          const o = await tx.em.findOne(OrderRow, { id: id as never });
-          if (!o || !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`)))
-            throw APIError.notFound("order not found");
-          staff(a, "orders.manage", o.scopePath);
-          const from = o.status;
-          if (req.to === "pending_payment" && !o.invoiceId) {
-            const s = await loadSettings(tx.em);
-            const issuer = await resolveIssuer(userActor(a), o.scopeId, s.currency);
-            await submitOrder(tx, o, issuer, s);
-          } else applyTransition(o, req.to, { at: tx.now.toISOString(), byUserId: a.userID, note: req.note ?? null });
-          await tx.audit({
-            action: "order.transitioned",
-            scopePath: o.scopePath,
-            target: { type: "order", id: o.id, label: o.number },
-            changes: [{ field: "status", before: from, after: o.status, class: "public" }],
-            reason: req.note ?? null,
-          });
-        }).then(() => undefined),
+        writeOp(
+          userActor(a),
+          {
+            op: "transitionOrder",
+            key: `${req.idempotencyKey}.${id}`,
+            request: { id, to: req.to },
+          },
+          async (tx) => {
+            const o = await tx.em.findOne(OrderRow, { id: id as never });
+            if (
+              !o ||
+              !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`))
+            )
+              throw APIError.notFound("order not found");
+            staff(a, "orders.manage", o.scopePath);
+            const from = o.status;
+            if (req.to === "pending_payment" && !o.invoiceId) {
+              const s = await loadSettings(tx.em);
+              const issuer = await resolveIssuer(userActor(a), o.scopeId, s.currency);
+              await submitOrder(tx, o, issuer, s);
+            } else
+              applyTransition(o, req.to, {
+                at: tx.now.toISOString(),
+                byUserId: a.userID,
+                note: req.note ?? null,
+              });
+            await tx.audit({
+              action: "order.transitioned",
+              scopePath: o.scopePath,
+              target: { type: "order", id: o.id, label: o.number },
+              changes: [{ field: "status", before: from, after: o.status, class: "public" }],
+              reason: req.note ?? null,
+            });
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -340,34 +398,57 @@ export const transitionOrders = api(
  */
 export const recordDeskPayment = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/orders/:id/desk-payment" },
-  async (req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string }): Promise<OrderViewWire> =>
+  async (
+    req: Idem & { id: string; method: "cash" | "card_terminal"; reference: string },
+  ): Promise<OrderViewWire> =>
     guard(async () => {
       const a = me();
-      if (req.method !== "cash" && req.method !== "card_terminal") throw APIError.invalidArgument("method is cash or card_terminal");
+      if (req.method !== "cash" && req.method !== "card_terminal")
+        throw APIError.invalidArgument("method is cash or card_terminal");
       const reference = req.reference.trim();
       if (reference.length < 2 || reference.length > 64)
         throw APIError.invalidArgument("Give the receipt / terminal reference (2–64 characters)");
       fromPublicId("order", req.id);
-      return writeOp(userActor(a), { op: "recordDeskPayment", key: req.idempotencyKey, request: req }, async (tx) => {
-        const o = await tx.em.findOne(OrderRow, { id: req.id as never });
-        if (!o || !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`)))
-          throw APIError.notFound("order not found");
-        staff(a, "payments.record_desk", o.scopePath);
-        if (!o.invoiceId) throw APIError.failedPrecondition("Submit the order first — there's no invoice to settle");
-        const inv = await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never });
-        if (!inv || !PAYABLE.has(inv.status)) throw APIError.failedPrecondition("This invoice is not payable");
-        const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
-        await applyPayment(tx, inv, due, { kind: "desk", method: req.method, reference }, `desk_payment:${tx.key}`);
-        await tx.em.flush();
-        return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "recordDeskPayment", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const o = await tx.em.findOne(OrderRow, { id: req.id as never });
+          if (
+            !o ||
+            !a.grantedPaths.some((p) => o.scopePath === p || o.scopePath.startsWith(`${p}.`))
+          )
+            throw APIError.notFound("order not found");
+          staff(a, "payments.record_desk", o.scopePath);
+          if (!o.invoiceId)
+            throw APIError.failedPrecondition(
+              "Submit the order first — there's no invoice to settle",
+            );
+          const inv = await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never });
+          if (!inv || !PAYABLE.has(inv.status))
+            throw APIError.failedPrecondition("This invoice is not payable");
+          const due = (await invoiceWire(tx.em, inv)).amountDue.amountMinor;
+          await applyPayment(
+            tx,
+            inv,
+            due,
+            { kind: "desk", method: req.method, reference },
+            `desk_payment:${tx.key}`,
+          );
+          await tx.em.flush();
+          return orderView(tx.em, o, viewer(a, o.scopePath), tx.today);
+        },
+      );
     }),
 );
 
 /** `GET /commerce/admin/invoices` — invoices under the caller's scopes (finance.manage). */
 export const adminInvoices = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoices" },
-  async (req: { status?: Query<"status">; payerUserId?: Query<"payerUserId"> }): Promise<{ invoices: InvoiceWire[] }> =>
+  async (req: {
+    status?: Query<"status">;
+    payerUserId?: Query<"payerUserId">;
+  }): Promise<{ invoices: InvoiceWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
@@ -375,7 +456,10 @@ export const adminInvoices = api(
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.payerUserId) where.payerUserId = req.payerUserId;
-        const rows = await em.find(InvoiceRow, where, { orderBy: { issuedOn: "desc" }, limit: 100 });
+        const rows = await em.find(InvoiceRow, where, {
+          orderBy: { issuedOn: "desc" },
+          limit: 100,
+        });
         return { invoices: await Promise.all(rows.map((i) => invoiceWire(em, i))) };
       });
     }),
@@ -392,8 +476,15 @@ export const adminRefunds = api(
       staff(a, "refunds.request");
       return read(a, async (em) => {
         const s = await loadSettings(em);
-        const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, { orderBy: { requestedAt: "desc" }, limit: 200 });
-        return { refunds: await Promise.all(rows.map((r) => refundView(em, r, s, a.userID, holds(a, "invoices.refund")))) };
+        const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, {
+          orderBy: { requestedAt: "desc" },
+          limit: 200,
+        });
+        return {
+          refunds: await Promise.all(
+            rows.map((r) => refundView(em, r, s, a.userID, holds(a, "invoices.refund"))),
+          ),
+        };
       });
     }),
 );
@@ -413,42 +504,58 @@ export const issueRefund = api(
   async (req: IssueRefundRequest): Promise<RefundViewWire> =>
     guard(async () => {
       const a = me();
-      if (req.destination !== "card" && req.destination !== "wallet") throw APIError.invalidArgument("destination is card or wallet");
-      return writeOp(userActor(a), { op: "issueRefund", key: req.idempotencyKey, request: req }, async (tx) => {
-        const { o, inv } = await targetOf(tx.em, req.orderId ?? null, req.invoiceId ?? null);
-        const path = (o ?? inv)!.scopePath;
-        if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`))) throw APIError.notFound("order not found");
-        staff(a, "refunds.request", path);
-        const s = await loadSettings(tx.em);
-        const r = await createRefund(tx, s, {
-          orderId: o?.id ?? null,
-          invoiceId: inv?.id ?? null,
-          amountMinor: req.amountMinor,
-          destination: req.destination,
-          reason: req.reason,
-          note: req.note,
-          requestedBy: "staff",
-        });
-        await tx.em.flush();
-        return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
-      });
+      if (req.destination !== "card" && req.destination !== "wallet")
+        throw APIError.invalidArgument("destination is card or wallet");
+      return writeOp(
+        userActor(a),
+        { op: "issueRefund", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const { o, inv } = await targetOf(tx.em, req.orderId ?? null, req.invoiceId ?? null);
+          const path = (o ?? inv)!.scopePath;
+          if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
+            throw APIError.notFound("order not found");
+          staff(a, "refunds.request", path);
+          const s = await loadSettings(tx.em);
+          const r = await createRefund(tx, s, {
+            orderId: o?.id ?? null,
+            invoiceId: inv?.id ?? null,
+            amountMinor: req.amountMinor,
+            destination: req.destination,
+            reason: req.reason,
+            note: req.note,
+            requestedBy: "staff",
+          });
+          await tx.em.flush();
+          return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
+        },
+      );
     }),
 );
 
 /** `POST /commerce/admin/refunds/decide` — approve / reject (four eyes; never over what was paid). */
 export const decideRefunds = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/refunds/decide" },
-  async (req: Idem & { refundIds: string[]; approve: boolean; note?: string | null }): Promise<BulkResultWire> =>
+  async (
+    req: Idem & { refundIds: string[]; approve: boolean; note?: string | null },
+  ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       staff(a, "invoices.refund");
       return bulk(req.refundIds, (id) =>
-        writeOp(userActor(a), { op: "decideRefund", key: `${req.idempotencyKey}.${id}`, request: { id, approve: req.approve } }, async (tx) => {
-          fromPublicId("refund", id);
-          const r = await tx.em.findOne(RefundRow, { id: id as never });
-          if (!r) throw APIError.notFound("refund not found");
-          await decideRefund(tx, r, req.approve, req.note ?? null);
-        }).then(() => undefined),
+        writeOp(
+          userActor(a),
+          {
+            op: "decideRefund",
+            key: `${req.idempotencyKey}.${id}`,
+            request: { id, approve: req.approve },
+          },
+          async (tx) => {
+            fromPublicId("refund", id);
+            const r = await tx.em.findOne(RefundRow, { id: id as never });
+            if (!r) throw APIError.notFound("refund not found");
+            await decideRefund(tx, r, req.approve, req.note ?? null);
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -463,7 +570,11 @@ export const adminReturns = api(
       const a = me();
       staff(a, "returns.manage");
       return read(a, async (em) => ({
-        returns: (await em.find(ReturnRow, req.status ? { status: req.status } : {}, { orderBy: { requestedAt: "desc" } })).map(returnWire),
+        returns: (
+          await em.find(ReturnRow, req.status ? { status: req.status } : {}, {
+            orderBy: { requestedAt: "desc" },
+          })
+        ).map(returnWire),
       }));
     }),
 );
@@ -474,47 +585,66 @@ export const adminReturns = api(
  */
 export const advanceReturns = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/returns/advance" },
-  async (req: Idem & { returnIds: string[]; to: string; note?: string | null }): Promise<BulkResultWire> =>
+  async (
+    req: Idem & { returnIds: string[]; to: string; note?: string | null },
+  ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       staff(a, "returns.manage");
       return bulk(req.returnIds, (id) =>
-        writeOp(userActor(a), { op: "advanceReturn", key: `${req.idempotencyKey}.${id}`, request: { id, to: req.to } }, async (tx) => {
-          fromPublicId("return", id);
-          const r = await tx.em.findOne(ReturnRow, { id: id as never });
-          if (!r) throw APIError.notFound("return not found");
-          if (!canTransitionReturn(r.status as never, req.to as never))
-            throw APIError.failedPrecondition(`A return can't go from ${r.status} to ${req.to}`);
-          const o = await tx.em.findOne(OrderRow, { id: r.orderId as never });
-          if (req.to === "refunded") {
-            const line = o?.lines.find((l) => l.id === r.lineId);
-            if (!o || !line) throw APIError.failedPrecondition("The order line is gone");
-            const perUnit = Math.round((line.netMinor + line.taxMinor) / line.quantity);
-            const s = await loadSettings(tx.em);
-            const refund = await createRefund(tx, s, {
-              orderId: o.id,
-              invoiceId: null,
-              amountMinor: perUnit * r.quantity,
-              destination: "card",
-              reason: "kit_return",
-              note: `Return of ${r.itemName}`,
-              requestedBy: "staff",
-              returnId: r.id,
-              preApproved: true,
+        writeOp(
+          userActor(a),
+          { op: "advanceReturn", key: `${req.idempotencyKey}.${id}`, request: { id, to: req.to } },
+          async (tx) => {
+            fromPublicId("return", id);
+            const r = await tx.em.findOne(ReturnRow, { id: id as never });
+            if (!r) throw APIError.notFound("return not found");
+            if (!canTransitionReturn(r.status as never, req.to as never))
+              throw APIError.failedPrecondition(`A return can't go from ${r.status} to ${req.to}`);
+            const o = await tx.em.findOne(OrderRow, { id: r.orderId as never });
+            if (req.to === "refunded") {
+              const line = o?.lines.find((l) => l.id === r.lineId);
+              if (!o || !line) throw APIError.failedPrecondition("The order line is gone");
+              const perUnit = Math.round((line.netMinor + line.taxMinor) / line.quantity);
+              const s = await loadSettings(tx.em);
+              const refund = await createRefund(tx, s, {
+                orderId: o.id,
+                invoiceId: null,
+                amountMinor: perUnit * r.quantity,
+                destination: "card",
+                reason: "kit_return",
+                note: `Return of ${r.itemName}`,
+                requestedBy: "staff",
+                returnId: r.id,
+                preApproved: true,
+              });
+              r.refundId = refund.id as never;
+            }
+            const from = r.status;
+            r.status = req.to;
+            r.history = [
+              ...r.history,
+              {
+                status: req.to,
+                at: tx.now.toISOString(),
+                byUserId: a.userID,
+                note: req.note ?? null,
+              },
+            ];
+            await tx.audit({
+              action: "return.advanced",
+              scopePath: o?.scopePath ?? (await tenantRoot(tx)),
+              target: {
+                type: "return",
+                id: r.id,
+                label: r.itemName,
+                parent: { type: "order", id: r.orderId },
+              },
+              changes: [{ field: "status", before: from, after: req.to, class: "public" }],
+              reason: req.note ?? null,
             });
-            r.refundId = refund.id as never;
-          }
-          const from = r.status;
-          r.status = req.to;
-          r.history = [...r.history, { status: req.to, at: tx.now.toISOString(), byUserId: a.userID, note: req.note ?? null }];
-          await tx.audit({
-            action: "return.advanced",
-            scopePath: o?.scopePath ?? (await tenantRoot(tx)),
-            target: { type: "return", id: r.id, label: r.itemName, parent: { type: "order", id: r.orderId } },
-            changes: [{ field: "status", before: from, after: req.to, class: "public" }],
-            reason: req.note ?? null,
-          });
-        }).then(() => undefined),
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -529,7 +659,9 @@ export const adminDisputes = api(
       const a = me();
       staff(a, "disputes.manage");
       return read(a, async (em) => ({
-        disputes: (await em.find(DisputeRow, {}, { orderBy: { openedAt: "desc" } })).map(disputeWire),
+        disputes: (await em.find(DisputeRow, {}, { orderBy: { openedAt: "desc" } })).map(
+          disputeWire,
+        ),
       }));
     }),
 );
@@ -541,13 +673,26 @@ export const addDisputeEvidence = api(
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      return writeOp(userActor(a), { op: "addDisputeEvidence", key: req.idempotencyKey, request: req }, async (tx) => {
-        const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-        if (!d) throw APIError.notFound("dispute not found");
-        if (d.status !== "needs_response") throw APIError.failedPrecondition("This dispute isn't awaiting a response");
-        d.evidence = [...d.evidence, { kind: req.kind, name: req.name.trim(), addedAt: tx.now.toISOString(), addedByUserId: a.userID }];
-        return disputeWire(d);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
+          if (!d) throw APIError.notFound("dispute not found");
+          if (d.status !== "needs_response")
+            throw APIError.failedPrecondition("This dispute isn't awaiting a response");
+          d.evidence = [
+            ...d.evidence,
+            {
+              kind: req.kind,
+              name: req.name.trim(),
+              addedAt: tx.now.toISOString(),
+              addedByUserId: a.userID,
+            },
+          ];
+          return disputeWire(d);
+        },
+      );
     }),
 );
 
@@ -558,24 +703,32 @@ export const submitDisputeEvidence = api(
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      return writeOp(userActor(a), { op: "submitDispute", key: req.idempotencyKey, request: req }, async (tx) => {
-        const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
-        if (!d) throw APIError.notFound("dispute not found");
-        const blocker = disputeSubmitBlocker(
-          { status: d.status as never, evidence: d.evidence as never, evidenceDueBy: d.evidenceDueBy.toISOString() },
-          tx.now,
-        );
-        if (blocker) throw APIError.failedPrecondition(blocker);
-        d.status = "under_review";
-        d.submittedAt = tx.now;
-        await tx.audit({
-          action: "dispute.evidence_submitted",
-          scopePath: await tenantRoot(tx),
-          target: { type: "dispute", id: d.id, label: d.providerRef },
-          changes: [{ field: "evidence", after: d.evidence.length, class: "public" }],
-        });
-        return disputeWire(d);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "submitDispute", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const d = await tx.em.findOne(DisputeRow, { id: req.id as never });
+          if (!d) throw APIError.notFound("dispute not found");
+          const blocker = disputeSubmitBlocker(
+            {
+              status: d.status as never,
+              evidence: d.evidence as never,
+              evidenceDueBy: d.evidenceDueBy.toISOString(),
+            },
+            tx.now,
+          );
+          if (blocker) throw APIError.failedPrecondition(blocker);
+          d.status = "under_review";
+          d.submittedAt = tx.now;
+          await tx.audit({
+            action: "dispute.evidence_submitted",
+            scopePath: await tenantRoot(tx),
+            target: { type: "dispute", id: d.id, label: d.providerRef },
+            changes: [{ field: "evidence", after: d.evidence.length, class: "public" }],
+          });
+          return disputeWire(d);
+        },
+      );
     }),
 );
 
@@ -587,18 +740,23 @@ export const acceptDisputes = api(
       const a = me();
       staff(a, "disputes.manage");
       return bulk(req.disputeIds, (id) =>
-        writeOp(userActor(a), { op: "acceptDispute", key: `${req.idempotencyKey}.${id}`, request: { id } }, async (tx) => {
-          const d = await tx.em.findOne(DisputeRow, { id: id as never });
-          if (!d) throw APIError.notFound("dispute not found");
-          if (!canTransitionDispute(d.status as never, "accepted")) throw APIError.failedPrecondition("This dispute can't be accepted now");
-          d.status = "accepted";
-          d.closedAt = tx.now;
-          await tx.audit({
-            action: "dispute.accepted",
-            scopePath: await tenantRoot(tx),
-            target: { type: "dispute", id: d.id, label: d.providerRef },
-          });
-        }).then(() => undefined),
+        writeOp(
+          userActor(a),
+          { op: "acceptDispute", key: `${req.idempotencyKey}.${id}`, request: { id } },
+          async (tx) => {
+            const d = await tx.em.findOne(DisputeRow, { id: id as never });
+            if (!d) throw APIError.notFound("dispute not found");
+            if (!canTransitionDispute(d.status as never, "accepted"))
+              throw APIError.failedPrecondition("This dispute can't be accepted now");
+            d.status = "accepted";
+            d.closedAt = tx.now;
+            await tx.audit({
+              action: "dispute.accepted",
+              scopePath: await tenantRoot(tx),
+              target: { type: "dispute", id: d.id, label: d.providerRef },
+            });
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -608,7 +766,10 @@ export const acceptDisputes = api(
 /** `GET /commerce/admin/cases` */
 export const adminCases = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/cases" },
-  async (req: { status?: Query<"status">; assigneeUserId?: Query<"assigneeUserId"> }): Promise<{ cases: CaseWire[] }> =>
+  async (req: {
+    status?: Query<"status">;
+    assigneeUserId?: Query<"assigneeUserId">;
+  }): Promise<{ cases: CaseWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
@@ -616,7 +777,11 @@ export const adminCases = api(
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.assigneeUserId) where.assigneeUserId = req.assigneeUserId;
-        return { cases: (await em.find(CaseRow, where, { orderBy: { slaDueAt: "asc" } })).map((c) => caseWire(c, true)) };
+        return {
+          cases: (await em.find(CaseRow, where, { orderBy: { slaDueAt: "asc" } })).map((c) =>
+            caseWire(c, true),
+          ),
+        };
       });
     }),
 );
@@ -640,35 +805,39 @@ export const createCase = api(
       const a = me();
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
-      return writeOp(userActor(a), { op: "createCase", key: req.idempotencyKey, request: req }, async (tx) => {
-        const priority = req.priority ?? defaultCasePriority(req.category as never);
-        const c = tx.em.create(CaseRow, {
-          id: newPublicId("case"),
-          tenantId: tx.tenantID as never,
-          number: await nextNumber(tx.em, "case", "CASE"),
-          payerUserId: req.payerUserId as never,
-          athleteId: (req.athleteId ?? null) as never,
-          orderId: (req.orderId ?? null) as never,
-          category: req.category,
-          priority,
-          subject: req.subject.trim(),
-          description: req.description.trim(),
-          status: "open",
-          openedAt: tx.now,
-          slaDueAt: new Date(caseSlaDue(tx.now.toISOString(), priority as never)),
-          assigneeUserId: (req.assigneeUserId ?? null) as never,
-          notes: [],
-          outcome: null,
-          resolvedAt: null,
-        });
-        await tx.audit({
-          action: "case.opened",
-          scopePath: await tenantRoot(tx),
-          target: { type: "case", id: c.id, label: c.number },
-          changes: [{ field: "category", after: c.category, class: "public" }],
-        });
-        return caseWire(c, true);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "createCase", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const priority = req.priority ?? defaultCasePriority(req.category as never);
+          const c = tx.em.create(CaseRow, {
+            id: newPublicId("case"),
+            tenantId: tx.tenantID as never,
+            number: await nextNumber(tx.em, "case", "CASE"),
+            payerUserId: req.payerUserId as never,
+            athleteId: (req.athleteId ?? null) as never,
+            orderId: (req.orderId ?? null) as never,
+            category: req.category,
+            priority,
+            subject: req.subject.trim(),
+            description: req.description.trim(),
+            status: "open",
+            openedAt: tx.now,
+            slaDueAt: new Date(caseSlaDue(tx.now.toISOString(), priority as never)),
+            assigneeUserId: (req.assigneeUserId ?? null) as never,
+            notes: [],
+            outcome: null,
+            resolvedAt: null,
+          });
+          await tx.audit({
+            action: "case.opened",
+            scopePath: await tenantRoot(tx),
+            target: { type: "case", id: c.id, label: c.number },
+            changes: [{ field: "category", after: c.category, class: "public" }],
+          });
+          return caseWire(c, true);
+        },
+      );
     }),
 );
 
@@ -689,39 +858,65 @@ export const updateCase = api(
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
-      return writeOp(userActor(a), { op: "updateCase", key: req.idempotencyKey, request: req }, async (tx) => {
-        const c = await tx.em.findOne(CaseRow, { id: req.id as never });
-        if (!c) throw APIError.notFound("case not found");
-        const changes: { field: string; before?: unknown; after?: unknown; class: string }[] = [];
-        if (req.priority && req.priority !== c.priority) {
-          changes.push({ field: "priority", before: c.priority, after: req.priority, class: "public" });
-          c.priority = req.priority;
-        }
-        if (req.assigneeUserId !== undefined) {
-          changes.push({ field: "assigneeUserId", before: c.assigneeUserId ?? null, after: req.assigneeUserId, class: "internal" });
-          c.assigneeUserId = req.assigneeUserId as never;
-        }
-        if (req.note?.body.trim())
-          c.notes = [...c.notes, { at: tx.now.toISOString(), byUserId: a.userID, body: req.note.body.trim().slice(0, 2000), internal: req.note.internal }];
-        if (req.status && req.status !== c.status) {
-          const blocker = caseTransitionBlocker({ status: c.status as never }, req.status as never, (req.outcome ?? null) as never);
-          if (blocker) throw APIError.failedPrecondition(blocker);
-          changes.push({ field: "status", before: c.status, after: req.status, class: "public" });
-          c.status = req.status;
-          if (req.status === "resolved" && req.outcome) {
-            c.outcome = { ...req.outcome };
-            c.resolvedAt = tx.now;
-            await caseOutcome(tx, c, req.outcome);
+      return writeOp(
+        userActor(a),
+        { op: "updateCase", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const c = await tx.em.findOne(CaseRow, { id: req.id as never });
+          if (!c) throw APIError.notFound("case not found");
+          const changes: { field: string; before?: unknown; after?: unknown; class: string }[] = [];
+          if (req.priority && req.priority !== c.priority) {
+            changes.push({
+              field: "priority",
+              before: c.priority,
+              after: req.priority,
+              class: "public",
+            });
+            c.priority = req.priority;
           }
-        }
-        await tx.audit({
-          action: "case.updated",
-          scopePath: await tenantRoot(tx),
-          target: { type: "case", id: c.id, label: c.number },
-          changes: changes as never,
-        });
-        return caseWire(c, true);
-      });
+          if (req.assigneeUserId !== undefined) {
+            changes.push({
+              field: "assigneeUserId",
+              before: c.assigneeUserId ?? null,
+              after: req.assigneeUserId,
+              class: "internal",
+            });
+            c.assigneeUserId = req.assigneeUserId as never;
+          }
+          if (req.note?.body.trim())
+            c.notes = [
+              ...c.notes,
+              {
+                at: tx.now.toISOString(),
+                byUserId: a.userID,
+                body: req.note.body.trim().slice(0, 2000),
+                internal: req.note.internal,
+              },
+            ];
+          if (req.status && req.status !== c.status) {
+            const blocker = caseTransitionBlocker(
+              { status: c.status as never },
+              req.status as never,
+              (req.outcome ?? null) as never,
+            );
+            if (blocker) throw APIError.failedPrecondition(blocker);
+            changes.push({ field: "status", before: c.status, after: req.status, class: "public" });
+            c.status = req.status;
+            if (req.status === "resolved" && req.outcome) {
+              c.outcome = { ...req.outcome };
+              c.resolvedAt = tx.now;
+              await caseOutcome(tx, c, req.outcome);
+            }
+          }
+          await tx.audit({
+            action: "case.updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "case", id: c.id, label: c.number },
+            changes: changes as never,
+          });
+          return caseWire(c, true);
+        },
+      );
     }),
 );
 
@@ -786,61 +981,72 @@ export const adjustWallet = api(
       const a = me();
       staff(a, "wallet.adjust");
       fromPublicId("user", req.payerUserId);
-      return writeOp(userActor(a), { op: "adjustWallet", key: req.idempotencyKey, request: req }, async (tx) => {
-        const s = await loadSettings(tx.em);
-        const currency = req.currency ?? s.currency;
-        const balance = await walletBalance(tx.em, req.payerUserId, currency);
-        const problem = checkWalletAdjustment({
-          amountMinor: req.amountMinor,
-          reason: req.reason,
-          balanceMinor: balance,
-          expiresOn: req.expiresOn ?? null,
-          today: tx.today,
-        });
-        if (problem) throw APIError.invalidArgument(problem);
-        if (req.amountMinor > 0) {
-          const expiresOn =
-            req.expiresOn ??
-            (req.source === "make_up" && s.makeUpCreditExpiryDays
-              ? new Date(tx.now.getTime() + s.makeUpCreditExpiryDays * 86_400_000).toISOString().slice(0, 10)
-              : null);
-          await grantCredit(tx, {
-            payerUserId: req.payerUserId,
+      return writeOp(
+        userActor(a),
+        { op: "adjustWallet", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const s = await loadSettings(tx.em);
+          const currency = req.currency ?? s.currency;
+          const balance = await walletBalance(tx.em, req.payerUserId, currency);
+          const problem = checkWalletAdjustment({
             amountMinor: req.amountMinor,
-            currency,
-            source: req.source as CreditSource,
-            reason: req.reason.trim(),
-            expiresOn,
+            reason: req.reason,
+            balanceMinor: balance,
+            expiresOn: req.expiresOn ?? null,
+            today: tx.today,
           });
-        } else {
-          // A debit consumes lots FIFO like a spend, so what's left per lot stays exact.
-          const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
-          if (-req.amountMinor > usableCredit(lots)) throw APIError.failedPrecondition("A debit can't take the wallet below zero");
-          await post(tx.em, {
-            kind: "wallet_adjustment",
-            memo: req.reason.trim(),
-            entries: [
-              { account: walletAccount(req.payerUserId), amountMinor: -req.amountMinor, currency },
-              { account: "adjustments", amountMinor: req.amountMinor, currency },
+          if (problem) throw APIError.invalidArgument(problem);
+          if (req.amountMinor > 0) {
+            const expiresOn =
+              req.expiresOn ??
+              (req.source === "make_up" && s.makeUpCreditExpiryDays
+                ? new Date(tx.now.getTime() + s.makeUpCreditExpiryDays * 86_400_000)
+                    .toISOString()
+                    .slice(0, 10)
+                : null);
+            await grantCredit(tx, {
+              payerUserId: req.payerUserId,
+              amountMinor: req.amountMinor,
+              currency,
+              source: req.source as CreditSource,
+              reason: req.reason.trim(),
+              expiresOn,
+            });
+          } else {
+            // A debit consumes lots FIFO like a spend, so what's left per lot stays exact.
+            const lots = await grantsRemaining(tx.em, req.payerUserId, currency, tx.today);
+            if (-req.amountMinor > usableCredit(lots))
+              throw APIError.failedPrecondition("A debit can't take the wallet below zero");
+            await post(tx.em, {
+              kind: "wallet_adjustment",
+              memo: req.reason.trim(),
+              entries: [
+                {
+                  account: walletAccount(req.payerUserId),
+                  amountMinor: -req.amountMinor,
+                  currency,
+                },
+                { account: "adjustments", amountMinor: req.amountMinor, currency },
+              ],
+              allocations: allocate(lots, -req.amountMinor),
+              actorUserId: a.userID,
+              key: `wallet_debit:${tx.key}`,
+              at: tx.now,
+            });
+          }
+          await tx.audit({
+            action: "wallet.adjusted",
+            scopePath: await tenantRoot(tx),
+            target: { type: "wallet", id: req.payerUserId },
+            changes: [
+              { field: "amountMinor", after: req.amountMinor, class: "public" },
+              { field: "source", after: req.source, class: "public" },
             ],
-            allocations: allocate(lots, -req.amountMinor),
-            actorUserId: a.userID,
-            key: `wallet_debit:${tx.key}`,
-            at: tx.now,
+            reason: req.reason,
           });
-        }
-        await tx.audit({
-          action: "wallet.adjusted",
-          scopePath: await tenantRoot(tx),
-          target: { type: "wallet", id: req.payerUserId },
-          changes: [
-            { field: "amountMinor", after: req.amountMinor, class: "public" },
-            { field: "source", after: req.source, class: "public" },
-          ],
-          reason: req.reason,
-        });
-        return walletView(tx.em, req.payerUserId, currency, tx.today);
-      });
+          return walletView(tx.em, req.payerUserId, currency, tx.today);
+        },
+      );
     }),
 );
 
@@ -863,7 +1069,10 @@ export const adminLedgerSummary = api(
             return {
               currency: c,
               accounts: acc.map((r) => ({ account: r.account, balance: money(r.balance, c) })),
-              net: money(acc.reduce((s, r) => s + r.balance, 0), c),
+              net: money(
+                acc.reduce((s, r) => s + r.balance, 0),
+                c,
+              ),
               transactions: Number(n.find((x) => x.currency === c)?.c ?? 0),
             };
           }),
@@ -883,7 +1092,11 @@ export const adminDiscounts = api(
       staff(a, "discounts.manage");
       return read(a, async (em) => {
         const rows = await em.find(DiscountRow, {}, { orderBy: { createdAt: "desc" } });
-        return { discounts: await Promise.all(rows.map(async (d) => discountWire(d, await redemptionCount(em, d.id)))) };
+        return {
+          discounts: await Promise.all(
+            rows.map(async (d) => discountWire(d, await redemptionCount(em, d.id))),
+          ),
+        };
       });
     }),
 );
@@ -927,28 +1140,39 @@ export const upsertDiscount = api(
       };
       const errs = validateDiscount(draft);
       if (errs.length) throw APIError.invalidArgument(errs[0]!.message);
-      return writeOp(userActor(a), { op: "upsertDiscount", key: req.idempotencyKey, request: req }, async (tx) => {
-        if (draft.code) {
-          const clash = await tx.em.findOne(DiscountRow, { code: draft.code });
-          if (clash && clash.id !== req.id) throw APIError.alreadyExists("That code is already in use");
-        }
-        let d = req.id ? await tx.em.findOne(DiscountRow, { id: req.id as never }) : null;
-        if (req.id && !d) throw APIError.notFound("discount not found");
-        const fields = { ...draft, appliesTo: [...draft.appliesTo] as string[] };
-        if (d) Object.assign(d, fields);
-        else d = tx.em.create(DiscountRow, { id: newPublicId("discount"), tenantId: tx.tenantID as never, createdAt: tx.now, ...fields });
-        await tx.audit({
-          action: "discount.saved",
-          scopePath: await tenantRoot(tx),
-          target: { type: "discount", id: d.id, label: d.code ?? d.name },
-          changes: [
-            { field: "kind", after: d.kind, class: "public" },
-            { field: "value", after: d.value, class: "public" },
-            { field: "active", after: d.active, class: "public" },
-          ],
-        });
-        return discountWire(d, await redemptionCount(tx.em, d.id));
-      });
+      return writeOp(
+        userActor(a),
+        { op: "upsertDiscount", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          if (draft.code) {
+            const clash = await tx.em.findOne(DiscountRow, { code: draft.code });
+            if (clash && clash.id !== req.id)
+              throw APIError.alreadyExists("That code is already in use");
+          }
+          let d = req.id ? await tx.em.findOne(DiscountRow, { id: req.id as never }) : null;
+          if (req.id && !d) throw APIError.notFound("discount not found");
+          const fields = { ...draft, appliesTo: [...draft.appliesTo] as string[] };
+          if (d) Object.assign(d, fields);
+          else
+            d = tx.em.create(DiscountRow, {
+              id: newPublicId("discount"),
+              tenantId: tx.tenantID as never,
+              createdAt: tx.now,
+              ...fields,
+            });
+          await tx.audit({
+            action: "discount.saved",
+            scopePath: await tenantRoot(tx),
+            target: { type: "discount", id: d.id, label: d.code ?? d.name },
+            changes: [
+              { field: "kind", after: d.kind, class: "public" },
+              { field: "value", after: d.value, class: "public" },
+              { field: "active", after: d.active, class: "public" },
+            ],
+          });
+          return discountWire(d, await redemptionCount(tx.em, d.id));
+        },
+      );
     }),
 );
 
@@ -960,17 +1184,25 @@ export const setDiscountsActive = api(
       const a = me();
       staff(a, "discounts.manage");
       return bulk(req.ids, (id) =>
-        writeOp(userActor(a), { op: "setDiscountActive", key: `${req.idempotencyKey}.${id}`, request: { id, active: req.active } }, async (tx) => {
-          const d = await tx.em.findOne(DiscountRow, { id: id as never });
-          if (!d) throw APIError.notFound("discount not found");
-          d.active = req.active;
-          await tx.audit({
-            action: "discount.saved",
-            scopePath: await tenantRoot(tx),
-            target: { type: "discount", id: d.id, label: d.code ?? d.name },
-            changes: [{ field: "active", after: req.active, class: "public" }],
-          });
-        }).then(() => undefined),
+        writeOp(
+          userActor(a),
+          {
+            op: "setDiscountActive",
+            key: `${req.idempotencyKey}.${id}`,
+            request: { id, active: req.active },
+          },
+          async (tx) => {
+            const d = await tx.em.findOne(DiscountRow, { id: id as never });
+            if (!d) throw APIError.notFound("discount not found");
+            d.active = req.active;
+            await tx.audit({
+              action: "discount.saved",
+              scopePath: await tenantRoot(tx),
+              target: { type: "discount", id: d.id, label: d.code ?? d.name },
+              changes: [{ field: "active", after: req.active, class: "public" }],
+            });
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -997,53 +1229,78 @@ export const adminPaymentPlans = api(
 export const createPaymentPlan = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/payment-plans" },
   async (
-    req: Idem & { invoiceId: string; count: number; firstDueOn: string; interval: "monthly" | "biweekly"; autopay: boolean },
+    req: Idem & {
+      invoiceId: string;
+      count: number;
+      firstDueOn: string;
+      interval: "monthly" | "biweekly";
+      autopay: boolean;
+    },
   ): Promise<PaymentPlanWire> =>
     guard(async () => {
       const a = me();
       staff(a, "payment_plans.manage");
       fromPublicId("invoice", req.invoiceId);
-      return writeOp(userActor(a), { op: "createPaymentPlan", key: req.idempotencyKey, request: req }, async (tx) => {
-        const s = await loadSettings(tx.em);
-        if (req.count > s.maxInstalments) throw APIError.invalidArgument(`At most ${s.maxInstalments} instalments`);
-        const inv = await tx.em.findOne(InvoiceRow, { id: req.invoiceId as never });
-        if (!inv) throw APIError.notFound("invoice not found");
-        if (!PAYABLE.has(inv.status)) throw APIError.failedPrecondition("Only an open invoice can go on a plan");
-        const open = await tx.em.count(PaymentPlanRow, { invoiceId: inv.id as never, status: "active" });
-        if (open) throw APIError.failedPrecondition("This invoice already has an active plan");
-        const due = (await invoiceWire(tx.em, inv)).amountDue;
-        let instalments;
-        try {
-          instalments = scheduleInstalments(due as never, req.count, req.firstDueOn, req.interval);
-        } catch (e) {
-          throw APIError.invalidArgument(e instanceof Error ? e.message : "invalid plan");
-        }
-        const p = tx.em.create(PaymentPlanRow, {
-          id: newPublicId("paymentPlan"),
-          tenantId: tx.tenantID as never,
-          payerUserId: inv.payerUserId as never,
-          invoiceId: inv.id as never,
-          orderId: (inv.orderId ?? null) as never,
-          description: `Instalments · ${inv.number}`,
-          totalMinor: due.amountMinor,
-          currency: due.currency,
-          instalments: instalments.map((i) => ({ ...i, amount: { ...i.amount } })),
-          autopay: req.autopay,
-          paymentMethodId: null,
-          status: "active",
-          createdAt: tx.now,
-        });
-        await tx.audit({
-          action: "payment_plan.created",
-          scopePath: inv.scopePath,
-          target: { type: "payment_plan", id: p.id, label: inv.number, parent: { type: "invoice", id: inv.id } },
-          changes: [
-            { field: "count", after: req.count, class: "public" },
-            { field: "totalMinor", after: due.amountMinor, class: "public" },
-          ],
-        });
-        return planWire(p);
-      });
+      return writeOp(
+        userActor(a),
+        { op: "createPaymentPlan", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const s = await loadSettings(tx.em);
+          if (req.count > s.maxInstalments)
+            throw APIError.invalidArgument(`At most ${s.maxInstalments} instalments`);
+          const inv = await tx.em.findOne(InvoiceRow, { id: req.invoiceId as never });
+          if (!inv) throw APIError.notFound("invoice not found");
+          if (!PAYABLE.has(inv.status))
+            throw APIError.failedPrecondition("Only an open invoice can go on a plan");
+          const open = await tx.em.count(PaymentPlanRow, {
+            invoiceId: inv.id as never,
+            status: "active",
+          });
+          if (open) throw APIError.failedPrecondition("This invoice already has an active plan");
+          const due = (await invoiceWire(tx.em, inv)).amountDue;
+          let instalments;
+          try {
+            instalments = scheduleInstalments(
+              due as never,
+              req.count,
+              req.firstDueOn,
+              req.interval,
+            );
+          } catch (e) {
+            throw APIError.invalidArgument(e instanceof Error ? e.message : "invalid plan");
+          }
+          const p = tx.em.create(PaymentPlanRow, {
+            id: newPublicId("paymentPlan"),
+            tenantId: tx.tenantID as never,
+            payerUserId: inv.payerUserId as never,
+            invoiceId: inv.id as never,
+            orderId: (inv.orderId ?? null) as never,
+            description: `Instalments · ${inv.number}`,
+            totalMinor: due.amountMinor,
+            currency: due.currency,
+            instalments: instalments.map((i) => ({ ...i, amount: { ...i.amount } })),
+            autopay: req.autopay,
+            paymentMethodId: null,
+            status: "active",
+            createdAt: tx.now,
+          });
+          await tx.audit({
+            action: "payment_plan.created",
+            scopePath: inv.scopePath,
+            target: {
+              type: "payment_plan",
+              id: p.id,
+              label: inv.number,
+              parent: { type: "invoice", id: inv.id },
+            },
+            changes: [
+              { field: "count", after: req.count, class: "public" },
+              { field: "totalMinor", after: due.amountMinor, class: "public" },
+            ],
+          });
+          return planWire(p);
+        },
+      );
     }),
 );
 
@@ -1055,17 +1312,22 @@ export const cancelPaymentPlans = api(
       const a = me();
       staff(a, "payment_plans.manage");
       return bulk(req.planIds, (id) =>
-        writeOp(userActor(a), { op: "cancelPaymentPlan", key: `${req.idempotencyKey}.${id}`, request: { id } }, async (tx) => {
-          const p = await tx.em.findOne(PaymentPlanRow, { id: id as never });
-          if (!p) throw APIError.notFound("plan not found");
-          if (p.status !== "active") throw APIError.failedPrecondition("Only an active plan can be cancelled");
-          p.status = "cancelled";
-          await tx.audit({
-            action: "payment_plan.cancelled",
-            scopePath: await tenantRoot(tx),
-            target: { type: "payment_plan", id: p.id, label: p.description },
-          });
-        }).then(() => undefined),
+        writeOp(
+          userActor(a),
+          { op: "cancelPaymentPlan", key: `${req.idempotencyKey}.${id}`, request: { id } },
+          async (tx) => {
+            const p = await tx.em.findOne(PaymentPlanRow, { id: id as never });
+            if (!p) throw APIError.notFound("plan not found");
+            if (p.status !== "active")
+              throw APIError.failedPrecondition("Only an active plan can be cancelled");
+            p.status = "cancelled";
+            await tx.audit({
+              action: "payment_plan.cancelled",
+              scopePath: await tenantRoot(tx),
+              target: { type: "payment_plan", id: p.id, label: p.description },
+            });
+          },
+        ).then(() => undefined),
       );
     }),
 );
@@ -1074,7 +1336,18 @@ export const cancelPaymentPlans = api(
 export const adminDunning = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/dunning" },
   async (): Promise<{
-    rows: { invoiceId: string; invoiceNumber: string; payerUserId: string; amountDue: { amountMinor: number; currency: string }; dueOn: string; autopay: boolean; stage: string; daysOverdue: number; nextAction: string | null; nextOn: string | null }[];
+    rows: {
+      invoiceId: string;
+      invoiceNumber: string;
+      payerUserId: string;
+      amountDue: { amountMinor: number; currency: string };
+      dueOn: string;
+      autopay: boolean;
+      stage: string;
+      daysOverdue: number;
+      nextAction: string | null;
+      nextOn: string | null;
+    }[];
   }> =>
     guard(async () => {
       const a = me();
@@ -1082,16 +1355,23 @@ export const adminDunning = api(
       return readScoped(a, async (em) => {
         const s = await loadSettings(em);
         const d = today();
-        const open = await em.find(InvoiceRow, { status: { $in: ["issued", "partially_paid", "overdue"] } }, { orderBy: { dueOn: "asc" } });
+        const open = await em.find(
+          InvoiceRow,
+          { status: { $in: ["issued", "partially_paid", "overdue"] } },
+          { orderBy: { dueOn: "asc" } },
+        );
         const walkIn = await walkInPayerOf(em);
         const rows = [];
         for (const inv of open) {
           if (inv.payerUserId === walkIn) continue; // walk-in sales are settled at the desk, never chased
           const w = await invoiceWire(em, inv);
-          const autopay = (await em.execute<{ n: string }[]>(
-            `SELECT COUNT(*)::text AS n FROM payment_methods WHERE user_id = ? AND autopay AND removed_at IS NULL`,
-            [fromPublicId("user", inv.payerUserId)],
-          ))[0]?.n !== "0";
+          const autopay =
+            (
+              await em.execute<{ n: string }[]>(
+                `SELECT COUNT(*)::text AS n FROM payment_methods WHERE user_id = ? AND autopay AND removed_at IS NULL`,
+                [fromPublicId("user", inv.payerUserId)],
+              )
+            )[0]?.n !== "0";
           const st = dunningState(inv.dueOn, d, s.dunning, autopay);
           if (st.stage === "current" && !st.last) continue;
           rows.push({
@@ -1121,44 +1401,56 @@ export const commerceSettings = api(
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      return read(a, async (em) => ({ ...(await loadSettings(em)), can: { edit: holds(a, "tax.manage") } }));
+      return read(a, async (em) => ({
+        ...(await loadSettings(em)),
+        can: { edit: holds(a, "tax.manage") },
+      }));
     }),
 );
 
 /** `PATCH /commerce/admin/settings` — tax.manage. */
 export const updateCommerceSettings = api(
   { expose: true, auth: true, method: "PATCH", path: "/commerce/admin/settings" },
-  async (req: Idem & { patch: Partial<Omit<CommerceSettingsWire, "can">> }): Promise<CommerceSettingsWire> =>
+  async (
+    req: Idem & { patch: Partial<Omit<CommerceSettingsWire, "can">> },
+  ): Promise<CommerceSettingsWire> =>
     guard(async () => {
       const a = me();
       staff(a, "tax.manage");
-      return writeOp(userActor(a), { op: "updateCommerceSettings", key: req.idempotencyKey, request: req }, async (tx) => {
-        const before = await loadSettings(tx.em);
-        const next = { ...before, ...req.patch };
-        if (!Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) || next.refundApprovalThreshold.amountMinor < 0)
-          throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
-        if (next.maxInstalments < 2 || next.maxInstalments > 12) throw APIError.invalidArgument("Instalments: 2–12");
-        await saveSettings(tx.em, next);
-        await tx.audit({
-          action: "settings.updated",
-          scopePath: await tenantRoot(tx),
-          target: { type: "settings", id: "commerce", label: "Invoicing & payments" },
-          changes: Object.keys(req.patch).map((k) => ({
-            field: k,
-            before: (before as unknown as Record<string, unknown>)[k],
-            after: (next as unknown as Record<string, unknown>)[k],
-            class: "public",
-          })),
-        });
-        return { ...next, can: { edit: true } };
-      });
+      return writeOp(
+        userActor(a),
+        { op: "updateCommerceSettings", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const before = await loadSettings(tx.em);
+          const next = { ...before, ...req.patch };
+          if (
+            !Number.isSafeInteger(next.refundApprovalThreshold.amountMinor) ||
+            next.refundApprovalThreshold.amountMinor < 0
+          )
+            throw APIError.invalidArgument("The refund threshold is whole minor units ≥ 0");
+          if (next.maxInstalments < 2 || next.maxInstalments > 12)
+            throw APIError.invalidArgument("Instalments: 2–12");
+          await saveSettings(tx.em, next);
+          await tx.audit({
+            action: "settings.updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "settings", id: "commerce", label: "Invoicing & payments" },
+            changes: Object.keys(req.patch).map((k) => ({
+              field: k,
+              before: (before as unknown as Record<string, unknown>)[k],
+              after: (next as unknown as Record<string, unknown>)[k],
+              class: "public",
+            })),
+          });
+          return { ...next, can: { edit: true } };
+        },
+      );
     }),
 );
 
 export type { InvoiceWire };
 
 // --- membership plans ------------------------------------------------------------------------------
-
 
 export interface PlanWire {
   id: string;
@@ -1186,7 +1478,9 @@ export const membershipPlans = api(
   async (): Promise<{ plans: PlanWire[] }> =>
     guard(async () => {
       const a = me();
-      return read(a, async (em) => ({ plans: (await em.find(PlanRow, {}, { orderBy: { name: "asc" } })).map(planOut) }));
+      return read(a, async (em) => ({
+        plans: (await em.find(PlanRow, {}, { orderBy: { name: "asc" } })).map(planOut),
+      }));
     }),
 );
 
@@ -1208,30 +1502,43 @@ export const upsertPlan = api(
     guard(async () => {
       const a = me();
       staff(a, "discounts.manage");
-      if (!["monthly", "termly", "annual"].includes(req.cadence)) throw APIError.invalidArgument("cadence is monthly, termly or annual");
-      if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0) throw APIError.invalidArgument("Price must be whole minor units");
-      if (!/^[A-Z]{3}$/.test(req.currency)) throw APIError.invalidArgument("Currency is an ISO 4217 code");
-      return writeOp(userActor(a), { op: "upsertPlan", key: req.idempotencyKey, request: req }, async (tx) => {
-        const fields = {
-          name: req.name.trim(),
-          cadence: req.cadence,
-          priceMinor: req.priceMinor,
-          currency: req.currency,
-          teamId: (req.teamId ?? null) as never,
-          description: req.description,
-          active: req.active,
-        };
-        let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
-        if (req.id && !p) throw APIError.notFound("plan not found");
-        if (p) Object.assign(p, fields);
-        else p = tx.em.create(PlanRow, { id: newPublicId("plan"), tenantId: tx.tenantID as never, createdAt: tx.now, ...fields });
-        await tx.audit({
-          action: "settings.updated",
-          scopePath: await tenantRoot(tx),
-          target: { type: "settings", id: p.id, label: p.name },
-          changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
-        });
-        return planOut(p);
-      });
+      if (!["monthly", "termly", "annual"].includes(req.cadence))
+        throw APIError.invalidArgument("cadence is monthly, termly or annual");
+      if (!Number.isSafeInteger(req.priceMinor) || req.priceMinor < 0)
+        throw APIError.invalidArgument("Price must be whole minor units");
+      if (!/^[A-Z]{3}$/.test(req.currency))
+        throw APIError.invalidArgument("Currency is an ISO 4217 code");
+      return writeOp(
+        userActor(a),
+        { op: "upsertPlan", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          const fields = {
+            name: req.name.trim(),
+            cadence: req.cadence,
+            priceMinor: req.priceMinor,
+            currency: req.currency,
+            teamId: (req.teamId ?? null) as never,
+            description: req.description,
+            active: req.active,
+          };
+          let p = req.id ? await tx.em.findOne(PlanRow, { id: req.id as never }) : null;
+          if (req.id && !p) throw APIError.notFound("plan not found");
+          if (p) Object.assign(p, fields);
+          else
+            p = tx.em.create(PlanRow, {
+              id: newPublicId("plan"),
+              tenantId: tx.tenantID as never,
+              createdAt: tx.now,
+              ...fields,
+            });
+          await tx.audit({
+            action: "settings.updated",
+            scopePath: await tenantRoot(tx),
+            target: { type: "settings", id: p.id, label: p.name },
+            changes: [{ field: "priceMinor", after: p.priceMinor, class: "public" }],
+          });
+          return planOut(p);
+        },
+      );
     }),
 );

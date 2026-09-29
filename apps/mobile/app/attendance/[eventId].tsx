@@ -29,7 +29,10 @@ import { dayLabel, timeRange } from "@/lib/format";
 
 type Athletes = Map<string, { firstName: string; lastName: string; photoUrl: string | null }>;
 
-const STATE_LABEL: Record<AttendanceSheet["state"], { label: string; tone: "neutral" | "warning" | "success" | "danger" }> = {
+const STATE_LABEL: Record<
+  AttendanceSheet["state"],
+  { label: string; tone: "neutral" | "warning" | "success" | "danger" }
+> = {
   draft: { label: "Draft", tone: "neutral" },
   submitted: { label: "Submitted — awaiting head coach", tone: "warning" },
   confirmed: { label: "Confirmed", tone: "success" },
@@ -205,7 +208,10 @@ function Register({
           className="flex-row gap-2"
         >
           {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
-            <View key={s} className="flex-1 items-center rounded-md border border-border bg-surface py-2.5">
+            <View
+              key={s}
+              className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
+            >
               <DataNum className="text-xl">{counts[s]}</DataNum>
               <Text className="font-body text-xs text-muted">{ATTENDANCE[s].label}</Text>
             </View>
@@ -237,7 +243,10 @@ function Register({
                       size="sm"
                     />
                     <View className="flex-1">
-                      <Text numberOfLines={1} className="font-body-semibold text-sm text-foreground">
+                      <Text
+                        numberOfLines={1}
+                        className="font-body-semibold text-sm text-foreground"
+                      >
                         {name}
                       </Text>
                       {jersey != null ? (

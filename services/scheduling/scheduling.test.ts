@@ -383,7 +383,13 @@ describe("new session flow", () => {
   it("previews every occurrence with conflicts, then creates a series", async () => {
     const d = draft({
       startLocal: `${dayFromNow(33)}T15:00`,
-      recurrence: { frequency: "weekly", interval: 1, weekdays: [weekdayOf(33)], until: null, count: 3 },
+      recurrence: {
+        frequency: "weekly",
+        interval: 1,
+        weekdays: [weekdayOf(33)],
+        until: null,
+        count: 3,
+      },
     });
     const p = await scheduling.previewSessionDraft(d, { authData: w.owner });
     expect(p.invalid).toBeNull();
@@ -432,7 +438,13 @@ describe("new session flow", () => {
       teamId: w.u12.id,
       coachStaffIds: [w.staff.u12],
       startLocal: `${dayFromNow(43)}T15:00`,
-      recurrence: { frequency: "weekly", interval: 1, weekdays: [weekdayOf(43)], until: null, count: 2 },
+      recurrence: {
+        frequency: "weekly",
+        interval: 1,
+        weekdays: [weekdayOf(43)],
+        until: null,
+        count: 2,
+      },
     });
     expect(
       await code(

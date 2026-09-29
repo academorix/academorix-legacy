@@ -51,7 +51,11 @@ export function ChoiceGroup({ label, children }: { label: string; children: Reac
   return (
     <View className="gap-2">
       <Text className="font-body-semibold text-sm text-foreground">{label}</Text>
-      <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel={label}>
+      <View
+        className="flex-row flex-wrap gap-2"
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+      >
         {children}
       </View>
     </View>

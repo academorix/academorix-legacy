@@ -13,7 +13,6 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 
-
 const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",
   family: "guardian",
@@ -47,7 +46,10 @@ export default function SwitchProfile() {
   };
 
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerClassName="gap-6 px-5 pb-10 pt-6">
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerClassName="gap-6 px-5 pb-10 pt-6"
+    >
       <Title>Profiles</Title>
       <View
         accessible
@@ -120,7 +122,12 @@ export default function SwitchProfile() {
               accessibilityLabel={`${m.tenant.name}${m.tenant.id === me.activeTenantId ? ", current academy" : ""}`}
             >
               <ListGroup.ItemPrefix>
-                <Crest name={m.tenant.name} color={m.tenant.brandColor} logoUrl={m.tenant.logoUrl} height={36} />
+                <Crest
+                  name={m.tenant.name}
+                  color={m.tenant.brandColor}
+                  logoUrl={m.tenant.logoUrl}
+                  height={36}
+                />
               </ListGroup.ItemPrefix>
               <ListGroup.ItemContent>
                 <ListGroup.ItemTitle className="font-body-semibold">

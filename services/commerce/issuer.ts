@@ -33,7 +33,13 @@ export interface IssuerViewWire {
   entityId: string;
   legalName: string;
   country: string;
-  regime: { country: string; name: string; rateBps: number; taxNumberLabel: string; eInvoicing: string | null };
+  regime: {
+    country: string;
+    name: string;
+    rateBps: number;
+    taxNumberLabel: string;
+    eInvoicing: string | null;
+  };
   vatNumberMasked: string;
   inheritedFrom: string | null;
   missing: string[];
@@ -44,10 +50,14 @@ export async function resolveIssuer(
   scope: string | { path: string },
   fallbackCurrency: string,
 ): Promise<Issuer & { scopeId: string }> {
-  const authData = actor.auth ?? authAs({ tenantID: actor.tenantID, name: actor.system ?? "System" });
-  const r = await tenancy.invoicingEntity(typeof scope === "string" ? { scopeId: scope } : { scopePath: scope.path }, {
-    authData,
-  });
+  const authData =
+    actor.auth ?? authAs({ tenantID: actor.tenantID, name: actor.system ?? "System" });
+  const r = await tenancy.invoicingEntity(
+    typeof scope === "string" ? { scopeId: scope } : { scopePath: scope.path },
+    {
+      authData,
+    },
+  );
   if (!r.entity)
     return {
       entity: null,

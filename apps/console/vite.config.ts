@@ -16,16 +16,36 @@ import { VitePWA } from "vite-plugin-pwa";
 const PRO_GROUP: Readonly<Record<string, string>> = {
   agenda: "pro-agenda",
   ...Object.fromEntries(
-    ["area-chart", "bar-chart", "composed-chart", "line-chart", "pie-chart", "radar-chart", "radial-chart", "chart-tooltip"].map(
-      (c) => [c, "pro-charts"],
-    ),
+    [
+      "area-chart",
+      "bar-chart",
+      "composed-chart",
+      "line-chart",
+      "pie-chart",
+      "radar-chart",
+      "radial-chart",
+      "chart-tooltip",
+    ].map((c) => [c, "pro-charts"]),
   ),
   ...Object.fromEntries(
-    ["chain-of-thought", "chat-attachment", "chat-conversation", "chat-list-view", "chat-loader", "chat-message", "chat-message-actions", "chat-source", "chat-tool", "prompt-input", "prompt-suggestion", "text-shimmer"].map(
-      (c) => [c, "pro-chat"],
-    ),
+    [
+      "chain-of-thought",
+      "chat-attachment",
+      "chat-conversation",
+      "chat-list-view",
+      "chat-loader",
+      "chat-message",
+      "chat-message-actions",
+      "chat-source",
+      "chat-tool",
+      "prompt-input",
+      "prompt-suggestion",
+      "text-shimmer",
+    ].map((c) => [c, "pro-chat"]),
   ),
-  ...Object.fromEntries(["rich-text-editor", "markdown", "code-block"].map((c) => [c, "pro-editor"])),
+  ...Object.fromEntries(
+    ["rich-text-editor", "markdown", "code-block"].map((c) => [c, "pro-editor"]),
+  ),
   "data-grid": "pro-data-grid",
   kanban: "pro-kanban",
   map: "pro-map",
@@ -42,7 +62,8 @@ export default defineConfig({
       manifest: {
         name: "Academorix Console",
         short_name: "Academorix",
-        description: "The academy console — structure, seasons, athletes, teams, schedule and finance.",
+        description:
+          "The academy console — structure, seasons, athletes, teams, schedule and finance.",
         start_url: "/",
         scope: "/",
         display: "standalone",
@@ -76,7 +97,13 @@ export default defineConfig({
     // so its hooks share the console's QueryClientProvider.
     // @academorix/forms and /analytics carry dev copies of HeroUI + @internationalized/date:
     // resolve one instance (React Aria contexts and CalendarDate must be shared).
-    dedupe: ["react", "react-dom", "@tanstack/react-query", "@heroui/react", "@internationalized/date"],
+    dedupe: [
+      "react",
+      "react-dom",
+      "@tanstack/react-query",
+      "@heroui/react",
+      "@internationalized/date",
+    ],
   },
   server: { port: 3200, strictPort: true },
   preview: { port: 3200, strictPort: true },
@@ -87,7 +114,8 @@ export default defineConfig({
       output: {
         // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
         manualChunks(id) {
-          if (!id.includes("node_modules")) return id.includes("packages/api/src/fixtures") ? "fixtures" : undefined;
+          if (!id.includes("node_modules"))
+            return id.includes("packages/api/src/fixtures") ? "fixtures" : undefined;
           // Match on the package path after the LAST node_modules/ — pnpm's store directory
           // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
           const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);
@@ -100,9 +128,11 @@ export default defineConfig({
           if (/^@heroui\/(react|styles)\/|^tailwind-(variants|merge)\//.test(pkg)) return "ui-kit";
           // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
           if (pkg.startsWith("react-aria-components/")) return "aria-components";
-          if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
+          if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg))
+            return "aria";
           if (pkg.startsWith("@internationalized/")) return "intl";
-          if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg)) return "refine";
+          if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
+            return "refine";
           if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
           return undefined;
         },

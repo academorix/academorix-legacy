@@ -48,7 +48,9 @@ export interface BusinessEntity {
 const VAT_REQUIRED = new Set(["AE", "SA", "BH", "OM"]);
 
 /** Tax details an invoice would need but the entity lacks, or [] when complete. */
-export function missingTaxDetails(e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber">): string[] {
+export function missingTaxDetails(
+  e: Pick<BusinessEntity, "country" | "type" | "vatNumber" | "crNumber">,
+): string[] {
   const missing: string[] = [];
   if (VAT_REQUIRED.has(e.country) && !e.vatNumber?.trim()) missing.push("VAT number");
   if (e.type === "company" && !e.crNumber?.trim()) missing.push("Commercial registration");

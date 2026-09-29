@@ -404,9 +404,10 @@ describe("lifecycle transitions", () => {
     expect(back.status).toBe("active");
     const d = await c.adminAthlete("ath_adam");
     expect(d.lastStatusChange).toMatchObject({ action: "reactivate", byName: "Reem Aziz" });
-    expect(d.timeline.filter((t) => t.kind === "status").map((t) => t.title)).toEqual(
-      ["Suspended", "Reactivated"],
-    );
+    expect(d.timeline.filter((t) => t.kind === "status").map((t) => t.title)).toEqual([
+      "Suspended",
+      "Reactivated",
+    ]);
   });
   it("archive ends active enrollments and hides the athlete from the default list; blocked by an open transfer", async () => {
     const c = await owner();
@@ -764,7 +765,9 @@ describe("create flow", () => {
     const a = await c.createAthlete({ idempotencyKey: k, ...draft() });
     const b = await c.createAthlete({ idempotencyKey: k, ...draft() });
     expect(b.athlete.id).toBe(a.athlete.id);
-    expect(c.world.athletes.filter((x) => x.firstName === "Tariq" && x.lastName === "Nasser")).toHaveLength(1);
+    expect(
+      c.world.athletes.filter((x) => x.firstName === "Tariq" && x.lastName === "Nasser"),
+    ).toHaveLength(1);
     expect(c.world.invoices.filter((i) => i.athleteId === a.athlete.id)).toHaveLength(1);
     // A new intent (new key) is a duplicate.
     expect(await code(c.createAthlete({ idempotencyKey: key(), ...draft() }))).toBe(

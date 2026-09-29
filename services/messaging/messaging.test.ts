@@ -25,7 +25,12 @@ describe("threads under the safeguarding rules", () => {
     expect(c.contacts.some((x) => x.name === "Sara Parent")).toBe(true);
     expect(c.contacts.some((x) => x.detail.startsWith("Girl"))).toBe(false); // not the U12 families
     const t = await messaging.startThread(
-      { idempotencyKey: idem(), subject: "Gala entries", userIds: [w.teen.userID], body: "You're entered for the 200m." },
+      {
+        idempotencyKey: idem(),
+        subject: "Gala entries",
+        userIds: [w.teen.userID],
+        body: "You're entered for the 200m.",
+      },
       { authData: w.headCoach },
     );
     expect(t.involvesMinor).toBe(true);
@@ -41,13 +46,23 @@ describe("threads under the safeguarding rules", () => {
     expect(
       await code(
         messaging.startThread(
-          { idempotencyKey: idem(), subject: "Carpool?", userIds: [w.otherGuardian.userID], body: "Hi!" },
+          {
+            idempotencyKey: idem(),
+            subject: "Carpool?",
+            userIds: [w.otherGuardian.userID],
+            body: "Hi!",
+          },
           { authData: w.guardian },
         ),
       ),
     ).toBe("not_found");
     const t = await messaging.startThread(
-      { idempotencyKey: idem(), subject: "Saturday", userIds: [w.headCoach.userID], body: "Is Adam playing?" },
+      {
+        idempotencyKey: idem(),
+        subject: "Saturday",
+        userIds: [w.headCoach.userID],
+        body: "Is Adam playing?",
+      },
       { authData: w.guardian },
     );
     threadId = t.id;
@@ -67,12 +82,28 @@ describe("threads under the safeguarding rules", () => {
     expect(c.messages.find((m) => m.id === reply.id)?.receiptSummary).toBe("Read");
     const guardianMsg = c.messages.find((m) => !m.mine)!;
     expect(guardianMsg.canHide).toBe(false);
-    expect(await code(messaging.hideMessage({ idempotencyKey: idem(), messageId: guardianMsg.id }, { authData: w.headCoach }))).toBe(
-      "permission_denied",
+    expect(
+      await code(
+        messaging.hideMessage(
+          { idempotencyKey: idem(), messageId: guardianMsg.id },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("permission_denied");
+    await messaging.hideMessage(
+      { idempotencyKey: idem(), messageId: reply.id },
+      { authData: w.guardian },
     );
-    await messaging.hideMessage({ idempotencyKey: idem(), messageId: reply.id }, { authData: w.guardian });
-    expect((await messaging.messageThread({ threadId }, { authData: w.guardian })).messages.some((m) => m.id === reply.id)).toBe(false);
-    expect((await messaging.messageThread({ threadId }, { authData: w.headCoach })).messages.some((m) => m.id === reply.id)).toBe(true);
+    expect(
+      (await messaging.messageThread({ threadId }, { authData: w.guardian })).messages.some(
+        (m) => m.id === reply.id,
+      ),
+    ).toBe(false);
+    expect(
+      (await messaging.messageThread({ threadId }, { authData: w.headCoach })).messages.some(
+        (m) => m.id === reply.id,
+      ),
+    ).toBe(true);
     // The database refuses to edit or delete a live message.
     await expect(
       withTenant(await getOrm(), w.owner, (em) => em.execute("UPDATE messages SET body = 'x'")),
@@ -81,24 +112,41 @@ describe("threads under the safeguarding rules", () => {
 
   it("broadcasts reach guardians of minors; replies go privately to the sender", async () => {
     const b = await messaging.sendBroadcast(
-      { idempotencyKey: idem(), subject: "Kit collection", teamId: w.u10.id, body: "New kit is at reception." },
+      {
+        idempotencyKey: idem(),
+        subject: "Kit collection",
+        teamId: w.u10.id,
+        body: "New kit is at reception.",
+      },
       { authData: w.headCoach },
     );
     const ids = b.members.map((m) => m.userId);
     expect(ids).toContain(w.guardian.userID);
     expect(ids).not.toContain(w.teen.userID); // a minor never receives a broadcast directly
     expect(
-      await code(messaging.sendMessage({ idempotencyKey: idem(), threadId: b.id, body: "Thanks!" }, { authData: w.guardian })),
+      await code(
+        messaging.sendMessage(
+          { idempotencyKey: idem(), threadId: b.id, body: "Thanks!" },
+          { authData: w.guardian },
+        ),
+      ),
     ).toBe("failed_precondition");
-    const r = await messaging.replyPrivately({ idempotencyKey: idem(), threadId: b.id, body: "Which sizes?" }, { authData: w.guardian });
+    const r = await messaging.replyPrivately(
+      { idempotencyKey: idem(), threadId: b.id, body: "Which sizes?" },
+      { authData: w.guardian },
+    );
     expect(r.kind).toBe("direct");
     expect(r.replyToThreadId).toBe(b.id);
-    expect(r.members.map((m) => m.userId).sort()).toEqual([w.guardian.userID, w.headCoach.userID].sort());
+    expect(r.members.map((m) => m.userId).sort()).toEqual(
+      [w.guardian.userID, w.headCoach.userID].sort(),
+    );
   });
 
   it("report → a safety concern for the DSL; oversight is DSL-only and logged", async () => {
     const t = await messaging.messageThread({ threadId }, { authData: w.guardian });
-    const coachMsg = (await messaging.messageThread({ threadId }, { authData: w.headCoach })).messages.find((m) => m.mine)!;
+    const coachMsg = (
+      await messaging.messageThread({ threadId }, { authData: w.headCoach })
+    ).messages.find((m) => m.mine)!;
     void t;
     const rep = await messaging.reportMessage(
       { idempotencyKey: idem(), messageId: coachMsg.id, note: "This made my son uncomfortable." },
@@ -112,23 +160,36 @@ describe("threads under the safeguarding rules", () => {
     const read = await messaging.messageThread({ threadId }, { authData: w.dsl });
     expect(read.oversight).toBe(true);
     expect(read.messages.find((m) => m.id === coachMsg.id)?.reportCount).toBe(1);
-    expect(await code(messaging.messageInbox({ scope: "oversight" }, { authData: w.owner }))).toBe("permission_denied");
-    expect(await code(messaging.messageThread({ threadId }, { authData: w.owner }))).toBe("not_found");
+    expect(await code(messaging.messageInbox({ scope: "oversight" }, { authData: w.owner }))).toBe(
+      "permission_denied",
+    );
+    expect(await code(messaging.messageThread({ threadId }, { authData: w.owner }))).toBe(
+      "not_found",
+    );
   });
 
   it("retention: the purge deletes only what is past retain_until", async () => {
-    const t = await withTenant(await getOrm(), w.owner, (em) => em.findOneOrFail(ThreadRow, { id: threadId as never }));
+    const t = await withTenant(await getOrm(), w.owner, (em) =>
+      em.findOneOrFail(ThreadRow, { id: threadId as never }),
+    );
     await withTenant(await getOrm(), w.owner, (em) =>
       em.execute(
         `INSERT INTO messages (id, tenant_id, thread_id, sender_user_id, sender_kind, sender_name, body, attachments, sent_at, retain_until)
          VALUES (?, ?, ?, ?, 'staff', 'Old', 'old', '[]', now() - interval '8 years', now() - interval '1 year')`,
-        [fromPublicId("message", newPublicId("message")), fromPublicId("tenant", w.tenantId), fromPublicId("thread", t.id), fromPublicId("user", w.headCoach.userID)],
+        [
+          fromPublicId("message", newPublicId("message")),
+          fromPublicId("tenant", w.tenantId),
+          fromPublicId("thread", t.id),
+          fromPublicId("user", w.headCoach.userID),
+        ],
       ),
     );
     const before = await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}));
     const r = await purgeTenant(w.tenantId);
     expect(r.messages).toBe(1);
-    expect(await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}))).toBe(before - 1);
+    expect(await withTenant(await getOrm(), w.owner, (em) => em.count(MessageRow, {}))).toBe(
+      before - 1,
+    );
   });
 });
 
@@ -146,10 +207,21 @@ describe("messaging isolation", () => {
   });
 
   it("tenant B gets not_found / nothing for A's threads", async () => {
-    expect(await code(messaging.messageThread({ threadId: aThread }, { authData: B.dsl }))).toBe("not_found");
-    expect((await messaging.messageInbox({ scope: "oversight" }, { authData: B.dsl })).threads.map((t) => t.id)).not.toContain(aThread);
+    expect(await code(messaging.messageThread({ threadId: aThread }, { authData: B.dsl }))).toBe(
+      "not_found",
+    );
     expect(
-      await code(messaging.sendMessage({ idempotencyKey: idem(), threadId: aThread, body: "x" }, { authData: B.headCoach })),
+      (await messaging.messageInbox({ scope: "oversight" }, { authData: B.dsl })).threads.map(
+        (t) => t.id,
+      ),
+    ).not.toContain(aThread);
+    expect(
+      await code(
+        messaging.sendMessage(
+          { idempotencyKey: idem(), threadId: aThread, body: "x" },
+          { authData: B.headCoach },
+        ),
+      ),
     ).toBe("not_found");
   });
 
@@ -157,6 +229,8 @@ describe("messaging isolation", () => {
     const conn = (await getOrm()).em.fork().getConnection();
     for (const t of ["threads", "thread_members", "messages", "message_hidden", "message_reports"])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
-    await expect((await getOrm()).em.fork().find(MessageRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect((await getOrm()).em.fork().find(MessageRow, {})).rejects.toThrow(
+      /filter 'tenant'/,
+    );
   });
 });

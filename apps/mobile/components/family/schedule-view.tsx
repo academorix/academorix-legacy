@@ -98,7 +98,11 @@ export function ScheduleView({
           className="-mx-4"
           contentContainerClassName="gap-2 px-4"
         >
-          <FilterChip label="Everyone" selected={athleteId === null} onPress={() => setAthleteId(null)} />
+          <FilterChip
+            label="Everyone"
+            selected={athleteId === null}
+            onPress={() => setAthleteId(null)}
+          />
           {filters!.map((f) => (
             <FilterChip
               key={f.id}
@@ -111,7 +115,12 @@ export function ScheduleView({
       ) : null}
 
       {when === "upcoming" ? (
-        <DayStrip days={days} selected={day} countFor={(k) => perDay.get(k) ?? 0} onSelect={setDay} />
+        <DayStrip
+          days={days}
+          selected={day}
+          countFor={(k) => perDay.get(k) ?? 0}
+          onSelect={setDay}
+        />
       ) : null}
 
       <QueryState query={q}>
@@ -128,7 +137,13 @@ export function ScheduleView({
             <View className="min-h-80">
               <Empty
                 illustration="empty-week"
-                title={when === "upcoming" ? (day ? "Nothing this day" : "Nothing scheduled") : "Nothing in the last two months"}
+                title={
+                  when === "upcoming"
+                    ? day
+                      ? "Nothing this day"
+                      : "Nothing scheduled"
+                    : "Nothing in the last two months"
+                }
                 description={
                   when === "upcoming"
                     ? `Nothing on the calendar for the next ${UPCOMING_DAYS} days.`

@@ -1633,4 +1633,3 @@ export const confirmBookingPayment = api(
       });
     }),
 );
-

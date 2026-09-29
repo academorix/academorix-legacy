@@ -17,7 +17,10 @@ export function fakeFetch(responder: Responder) {
 }
 
 export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
 
 export const text = (body: string, status = 200, headers: Record<string, string> = {}) =>
   new Response(body, { status, headers });

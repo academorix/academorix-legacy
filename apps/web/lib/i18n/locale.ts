@@ -10,7 +10,10 @@ export const LOCALES = ["en", "ar"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
 
-export const LOCALE_META: Record<Locale, { dir: "ltr" | "rtl"; label: string; htmlLang: string; ogLocale: string }> = {
+export const LOCALE_META: Record<
+  Locale,
+  { dir: "ltr" | "rtl"; label: string; htmlLang: string; ogLocale: string }
+> = {
   en: { dir: "ltr", label: "English", htmlLang: "en", ogLocale: "en_US" },
   ar: { dir: "rtl", label: "العربية", htmlLang: "ar", ogLocale: "ar_AE" },
 };
@@ -39,7 +42,8 @@ export function stripLocale(pathname: string): string {
  */
 export function localePath(href: string, locale: Locale): string {
   if (locale === DEFAULT_LOCALE || !href.startsWith("/") || href.startsWith("//")) return href;
-  if (href.startsWith("/api/") || href.startsWith(`/${locale}/`) || href === `/${locale}`) return href;
+  if (href.startsWith("/api/") || href.startsWith(`/${locale}/`) || href === `/${locale}`)
+    return href;
   // Static files (images, OG cards, feeds) are shared between locales.
   if (/\.[a-z0-9]{2,5}($|[?#])/i.test(href.split("/").pop() ?? "")) return href;
   if (href === "/") return `/${locale}`;

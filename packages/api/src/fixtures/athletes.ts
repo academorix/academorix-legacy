@@ -1191,7 +1191,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
         audit({
           action: "athlete.created",
           target: athleteTarget(a),
-          after: { ...a, guardians: links.length, documents: docs.length, teamId: team?.id ?? null },
+          after: {
+            ...a,
+            guardians: links.length,
+            documents: docs.length,
+            teamId: team?.id ?? null,
+          },
           idempotencyKey: input.idempotencyKey,
         });
         return {
@@ -1229,7 +1234,13 @@ export function athleteModule(ctx: AthleteModuleContext) {
           gender: next.gender,
           medicalNotes: next.medicalNotes?.trim() || null,
         });
-        audit({ action: "athlete.updated", target: athleteTarget(a), before, after: a, idempotencyKey: input.idempotencyKey });
+        audit({
+          action: "athlete.updated",
+          target: athleteTarget(a),
+          before,
+          after: a,
+          idempotencyKey: input.idempotencyKey,
+        });
         return a;
       }),
 
@@ -1329,7 +1340,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
         writeLinks(a.id, links, input.order ? { userId: g.id, toOrder: input.order } : undefined);
         audit({
           action: "guardian_link.saved",
-          target: { type: "guardian_link", id: `${a.id}:${g.id}`, label: `${g.firstName} ${g.lastName}`, athleteId: a.id },
+          target: {
+            type: "guardian_link",
+            id: `${a.id}:${g.id}`,
+            label: `${g.firstName} ${g.lastName}`,
+            athleteId: a.id,
+          },
           before: linkBefore,
           after: linkOf(a.id, g.id) ?? null,
           idempotencyKey: input.idempotencyKey,
@@ -1358,7 +1374,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
         );
         audit({
           action: "guardian_link.removed",
-          target: { type: "guardian_link", id: `${a.id}:${input.userId}`, label: null, athleteId: a.id },
+          target: {
+            type: "guardian_link",
+            id: `${a.id}:${input.userId}`,
+            label: null,
+            athleteId: a.id,
+          },
           before: removed,
           after: null,
           idempotencyKey: input.idempotencyKey,
@@ -1383,7 +1404,12 @@ export function athleteModule(ctx: AthleteModuleContext) {
         recordConsents(link, input.consents, u);
         audit({
           action: "consent.changed",
-          target: { type: "consent", id: `${input.athleteId}:${target}`, label: null, athleteId: input.athleteId },
+          target: {
+            type: "consent",
+            id: `${input.athleteId}:${target}`,
+            label: null,
+            athleteId: input.athleteId,
+          },
           before: consentsBefore,
           after: { consents: link.consents },
           idempotencyKey: input.idempotencyKey,

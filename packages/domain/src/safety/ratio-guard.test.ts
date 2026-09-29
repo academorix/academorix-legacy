@@ -21,14 +21,21 @@ describe("safetyRatioGuard (safety RatioRule → scheduling RatioGuard)", () => 
     const guard = safetyRatioGuard({
       rules: () => DEFAULT_RATIO_RULES,
       ageGroupOf: () => null, // would be the open 1:16 rule
-      athletesOf: () => [{ dateOfBirth: "2020-01-01" }, ...Array(9).fill({ dateOfBirth: "2012-01-01" })],
+      athletesOf: () => [
+        { dateOfBirth: "2020-01-01" },
+        ...Array(9).fill({ dateOfBirth: "2012-01-01" }),
+      ],
     });
-    expect(guard.evaluate({ teamId: team, athleteCount: 10, coachCount: 1 })?.severity).toBe("warn");
+    expect(guard.evaluate({ teamId: team, athleteCount: 10, coachCount: 1 })?.severity).toBe(
+      "warn",
+    );
   });
 
   it("blocks a session with athletes and no coach, ignores an empty one", () => {
     const guard = safetyRatioGuard({ rules: () => DEFAULT_RATIO_RULES, ageGroupOf: () => "U14" });
-    expect(guard.evaluate({ teamId: team, athleteCount: 3, coachCount: 0 })?.severity).toBe("block");
+    expect(guard.evaluate({ teamId: team, athleteCount: 3, coachCount: 0 })?.severity).toBe(
+      "block",
+    );
     expect(guard.evaluate({ teamId: team, athleteCount: 0, coachCount: 0 })).toBeNull();
   });
 
@@ -36,12 +43,18 @@ describe("safetyRatioGuard (safety RatioRule → scheduling RatioGuard)", () => 
     let rules: readonly RatioRule[] = DEFAULT_RATIO_RULES;
     const guard = safetyRatioGuard({ rules: () => rules, ageGroupOf: () => "U14" });
     expect(guard.evaluate({ teamId: team, athleteCount: 12, coachCount: 1 })).toBeNull();
-    rules = [{ id: "rto_all", label: "Everyone", underAge: null, athletesPerStaff: 6, minStaff: 1 }];
-    expect(guard.evaluate({ teamId: team, athleteCount: 12, coachCount: 1 })?.severity).toBe("warn");
+    rules = [
+      { id: "rto_all", label: "Everyone", underAge: null, athletesPerStaff: 6, minStaff: 1 },
+    ];
+    expect(guard.evaluate({ teamId: team, athleteCount: 12, coachCount: 1 })?.severity).toBe(
+      "warn",
+    );
   });
 
   it("plugs into scheduling as a ratio conflict check", () => {
-    const check = ratioCheck(safetyRatioGuard({ rules: () => DEFAULT_RATIO_RULES, ageGroupOf: () => "U8" }));
+    const check = ratioCheck(
+      safetyRatioGuard({ rules: () => DEFAULT_RATIO_RULES, ageGroupOf: () => "U8" }),
+    );
     const out = check(
       { teamId: team, coachStaffIds: [] } as never,
       { rosters: { [team]: ["a", "b"] } } as never,

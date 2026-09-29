@@ -17,7 +17,8 @@ export const wearableKeys = {
   session: (id: string) => ["wearables", "session", id] as const,
   teamLoad: (teamId: string, weeks: number) => ["wearables", "teamLoad", teamId, weeks] as const,
   eventLoad: (eventId: string) => ["wearables", "eventLoad", eventId] as const,
-  suggestions: (q?: { status?: SuggestionStatus; athleteId?: string }) => ["wearables", "suggestions", q ?? {}] as const,
+  suggestions: (q?: { status?: SuggestionStatus; athleteId?: string }) =>
+    ["wearables", "suggestions", q ?? {}] as const,
   epts: (sessionId: string) => ["wearables", "epts", sessionId] as const,
   integration: ["wearables", "integration"] as const,
 };
@@ -37,12 +38,20 @@ export const useFootbarStatus = (athleteId: Id<"athlete"> | undefined) => {
 
 export const useWearableSessions = (q: WearableSessionQuery, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: wearableKeys.sessions(q), queryFn: () => api.wearableSessions(q), enabled });
+  return useQuery({
+    queryKey: wearableKeys.sessions(q),
+    queryFn: () => api.wearableSessions(q),
+    enabled,
+  });
 };
 
 export const useWearableSession = (id: Id<"wearableSession"> | undefined) => {
   const api = useApi();
-  return useQuery({ queryKey: wearableKeys.session(id ?? ""), queryFn: () => api.wearableSession(id!), enabled: !!id });
+  return useQuery({
+    queryKey: wearableKeys.session(id ?? ""),
+    queryFn: () => api.wearableSession(id!),
+    enabled: !!id,
+  });
 };
 
 export const useTeamLoad = (teamId: Id<"team"> | undefined, weeks = 6) => {
@@ -56,12 +65,22 @@ export const useTeamLoad = (teamId: Id<"team"> | undefined, weeks = 6) => {
 
 export const useEventLoad = (eventId: Id<"event"> | undefined) => {
   const api = useApi();
-  return useQuery({ queryKey: wearableKeys.eventLoad(eventId ?? ""), queryFn: () => api.eventLoad(eventId!), enabled: !!eventId });
+  return useQuery({
+    queryKey: wearableKeys.eventLoad(eventId ?? ""),
+    queryFn: () => api.eventLoad(eventId!),
+    enabled: !!eventId,
+  });
 };
 
-export const useAttributeSuggestions = (q?: { status?: SuggestionStatus; athleteId?: Id<"athlete"> }) => {
+export const useAttributeSuggestions = (q?: {
+  status?: SuggestionStatus;
+  athleteId?: Id<"athlete">;
+}) => {
   const api = useApi();
-  return useQuery({ queryKey: wearableKeys.suggestions(q), queryFn: () => api.attributeSuggestions(q) });
+  return useQuery({
+    queryKey: wearableKeys.suggestions(q),
+    queryFn: () => api.attributeSuggestions(q),
+  });
 };
 
 /** Polls while Footbar prepares the timeline (it answered 503 + Retry-After). */
@@ -87,10 +106,14 @@ export const useFootbarIntegration = () => {
 type Keyed<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
 type Input<K extends keyof WearablesClient> = Parameters<WearablesClient[K]>[0];
 
-function useWearableWrite<K extends "connectFootbar" | "confirmFootbarConnect" | "disconnectFootbar" | "decideSuggestion" | "fetchEpts">(
-  method: K,
-  roots: readonly string[] = [],
-) {
+function useWearableWrite<
+  K extends
+    | "connectFootbar"
+    | "confirmFootbarConnect"
+    | "disconnectFootbar"
+    | "decideSuggestion"
+    | "fetchEpts",
+>(method: K, roots: readonly string[] = []) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
@@ -113,5 +136,7 @@ export const useFetchEpts = () => useWearableWrite("fetchEpts");
 /** A fresh cost quote each time the confirmation opens (not cached). */
 export const useQuoteEpts = () => {
   const api = useApi();
-  return useMutation({ mutationFn: (sessionId: Id<"wearableSession">) => api.quoteEpts(sessionId) });
+  return useMutation({
+    mutationFn: (sessionId: Id<"wearableSession">) => api.quoteEpts(sessionId),
+  });
 };

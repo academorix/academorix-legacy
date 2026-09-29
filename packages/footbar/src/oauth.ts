@@ -15,12 +15,22 @@ interface TokenCallBase {
   baseUrl?: string;
 }
 
-async function postToken(base: TokenCallBase, form: Record<string, string>): Promise<TokenResponse> {
-  const res = await base.fetch(new URL("/oauth/token/", base.baseUrl ?? FOOTBAR_BASE_URL).toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded", "Cache-Control": "no-cache", Accept: "application/json" },
-    body: new URLSearchParams({ client_id: base.clientId, ...form }).toString(),
-  });
+async function postToken(
+  base: TokenCallBase,
+  form: Record<string, string>,
+): Promise<TokenResponse> {
+  const res = await base.fetch(
+    new URL("/oauth/token/", base.baseUrl ?? FOOTBAR_BASE_URL).toString(),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Cache-Control": "no-cache",
+        Accept: "application/json",
+      },
+      body: new URLSearchParams({ client_id: base.clientId, ...form }).toString(),
+    },
+  );
   const text = await res.text();
   let body: unknown = null;
   try {
@@ -30,7 +40,8 @@ async function postToken(base: TokenCallBase, form: Record<string, string>): Pro
   }
   if (!res.ok) {
     const err = oauthErrorSchema.safeParse(body);
-    if (err.success) throw new FootbarOAuthError(err.data.error, err.data.error_description ?? err.data.error);
+    if (err.success)
+      throw new FootbarOAuthError(err.data.error, err.data.error_description ?? err.data.error);
     throw new FootbarHttpError(res.status, `Footbar token endpoint returned ${res.status}`);
   }
   return parseWith(tokenResponseSchema, body, "token response");
@@ -41,7 +52,13 @@ async function postToken(base: TokenCallBase, form: Record<string, string>): Pro
  * `redirectUri` must match the registered one exactly (trailing slash included).
  */
 export function exchangeCode(
-  i: TokenCallBase & { clientSecret: string; code: string; codeVerifier: string; redirectUri: string; scope?: string },
+  i: TokenCallBase & {
+    clientSecret: string;
+    code: string;
+    codeVerifier: string;
+    redirectUri: string;
+    scope?: string;
+  },
 ): Promise<TokenResponse> {
   return postToken(i, {
     grant_type: "authorization_code",
@@ -58,7 +75,9 @@ export function exchangeCode(
  * `refresh_token` before using the new access token. Call only through the
  * token manager, which serialises refreshes per connection.
  */
-export function refreshTokens(i: TokenCallBase & { refreshToken: string; clientSecret?: string }): Promise<TokenResponse> {
+export function refreshTokens(
+  i: TokenCallBase & { refreshToken: string; clientSecret?: string },
+): Promise<TokenResponse> {
   return postToken(i, {
     grant_type: "refresh_token",
     refresh_token: i.refreshToken,

@@ -41,7 +41,9 @@ export async function onGuardianLinked(msg: GuardianLinkedV1): Promise<void> {
   const userUuid = fromPublicId("user", msg.userId);
 
   if (want === "granted") {
-    const root = await tenancy.rootScope({ authData: authAs({ tenantID: msg.tenantId, name: SYSTEM }) });
+    const root = await tenancy.rootScope({
+      authData: authAs({ tenantID: msg.tenantId, name: SYSTEM }),
+    });
     const created = await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
       const rows = await em.find(
         GrantRow,

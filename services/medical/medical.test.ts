@@ -13,7 +13,9 @@ import { getOrm } from "./orm";
 let w: CareWorld;
 let adam: string;
 const card = {
-  allergies: [{ name: "Peanuts", severity: "anaphylaxis", action: "Adrenaline pen in the kit bag" }],
+  allergies: [
+    { name: "Peanuts", severity: "anaphylaxis", action: "Adrenaline pen in the kit bag" },
+  ],
   conditions: [{ name: "Asthma", notes: "Reliever before running" }],
   medications: ["Salbutamol"],
   emergencyContacts: [{ name: "Sara Parent", relationship: "Mother", phone: "+971 50 111 2222" }],
@@ -28,13 +30,23 @@ beforeAll(async () => {
 
 describe("the medical card", () => {
   it("a guardian keeps it current; another family can't see it", async () => {
-    const v = await medical.updateMedicalCard({ idempotencyKey: idem(), athleteId: adam, ...card }, { authData: w.guardian });
+    const v = await medical.updateMedicalCard(
+      { idempotencyKey: idem(), athleteId: adam, ...card },
+      { authData: w.guardian },
+    );
     expect(v.access.basis).toBe("guardian");
     expect(v.canEdit).toBe(true);
     expect(v.card?.allergies[0]?.name).toBe("Peanuts");
-    expect(await code(medical.medicalCard({ athleteId: adam }, { authData: w.otherGuardian }))).toBe("not_found");
     expect(
-      await code(medical.updateMedicalCard({ idempotencyKey: idem(), athleteId: adam, ...card, emergencyContacts: [] }, { authData: w.guardian })),
+      await code(medical.medicalCard({ athleteId: adam }, { authData: w.otherGuardian })),
+    ).toBe("not_found");
+    expect(
+      await code(
+        medical.updateMedicalCard(
+          { idempotencyKey: idem(), athleteId: adam, ...card, emergencyContacts: [] },
+          { authData: w.guardian },
+        ),
+      ),
     ).toBe("invalid_argument");
   });
 
@@ -47,7 +59,9 @@ describe("the medical card", () => {
     expect(open.access).toMatchObject({ allowed: true, basis: "on_duty", eventId });
     expect(open.card?.conditions[0]?.name).toBe("Asthma");
     const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
-    expect(await code(medical.medicalCard({ athleteId: adam }, { authData: u12Coach }))).toBe("not_found");
+    expect(await code(medical.medicalCard({ athleteId: adam }, { authData: u12Coach }))).toBe(
+      "not_found",
+    );
   });
 });
 
@@ -58,7 +72,11 @@ describe("profile, clinical notes and clearances", () => {
         idempotencyKey: idem(),
         athleteId: adam,
         immunisations: [{ name: "Tetanus", givenOn: "2022-01-10", dueOn: day(10) }],
-        emergencyPlan: { summary: "Asthma — reliever in the bag", steps: ["Sit upright", "Two puffs"], hospital: null },
+        emergencyPlan: {
+          summary: "Asthma — reliever in the bag",
+          steps: ["Sit upright", "Two puffs"],
+          hospital: null,
+        },
         clinicalNotes: "Mild exercise-induced bronchospasm; review in spring.",
       },
       { authData: w.medic },
@@ -79,7 +97,13 @@ describe("profile, clinical notes and clearances", () => {
       expect(
         await code(
           medical.updateMedicalProfile(
-            { idempotencyKey: idem(), athleteId: adam, immunisations: [], emergencyPlan: null, clinicalNotes: "x" },
+            {
+              idempotencyKey: idem(),
+              athleteId: adam,
+              immunisations: [],
+              emergencyPlan: null,
+              clinicalNotes: "x",
+            },
             { authData: who },
           ),
         ),
@@ -96,7 +120,14 @@ describe("profile, clinical notes and clearances", () => {
   it("clearances feed eligibility; an injury makes the athlete unavailable until RTP", async () => {
     const m = { authData: w.medic };
     const pre = await medical.recordClearance(
-      { idempotencyKey: idem(), athleteId: adam, kind: "pre_participation", outcome: "cleared", issuedOn: day(-5), reference: "CL-1" },
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        kind: "pre_participation",
+        outcome: "cleared",
+        issuedOn: day(-5),
+        reference: "CL-1",
+      },
       m,
     );
     expect(pre.clearance).toBe("valid");
@@ -111,7 +142,13 @@ describe("profile, clinical notes and clearances", () => {
     expect(
       await code(
         medical.recordClearance(
-          { idempotencyKey: idem(), athleteId: adam, kind: "return_to_play", outcome: "cleared", issuedOn: day(0) },
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            kind: "return_to_play",
+            outcome: "cleared",
+            issuedOn: day(0),
+          },
           m,
         ),
       ),
@@ -132,7 +169,13 @@ describe("profile, clinical notes and clearances", () => {
     expect(
       await code(
         medical.recordClearance(
-          { idempotencyKey: idem(), athleteId: adam, kind: "pre_participation", outcome: "cleared", issuedOn: day(0) },
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            kind: "pre_participation",
+            outcome: "cleared",
+            issuedOn: day(0),
+          },
           { authData: w.owner },
         ),
       ),
@@ -150,6 +193,8 @@ describe("profile, clinical notes and clearances", () => {
     expect(c.clinical).toBe(false);
     expect(c.rows.every((x) => x.severeAllergy === null)).toBe(true);
     expect(c.rows.map((x) => x.athleteId)).not.toContain(w.u12.athletes[0]);
-    expect(await code(medical.teamMedicalStatus({ teamId: w.u12.id }, { authData: w.headCoach }))).toBe("not_found");
+    expect(
+      await code(medical.teamMedicalStatus({ teamId: w.u12.id }, { authData: w.headCoach })),
+    ).toBe("not_found");
   });
 });

@@ -1,5 +1,13 @@
-import { useMarkNotifications, useNotificationPreferences, useNotifications } from "@academorix/api/react";
-import { NOTIFICATION_CATEGORIES, type InboxFolder, type NotificationCategory } from "@academorix/domain";
+import {
+  useMarkNotifications,
+  useNotificationPreferences,
+  useNotifications,
+} from "@academorix/api/react";
+import {
+  NOTIFICATION_CATEGORIES,
+  type InboxFolder,
+  type NotificationCategory,
+} from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
@@ -79,7 +87,9 @@ export default function NotificationsInbox() {
               {FOLDERS.map((f) => (
                 <Segment.Item key={f.value} value={f.value}>
                   <Segment.Label className="font-body-semibold">
-                    {f.value === "unread" && counts?.unread ? `${f.label} (${counts.unread})` : f.label}
+                    {f.value === "unread" && counts?.unread
+                      ? `${f.label} (${counts.unread})`
+                      : f.label}
                   </Segment.Label>
                 </Segment.Item>
               ))}
@@ -87,8 +97,16 @@ export default function NotificationsInbox() {
           </Segment.Group>
         </Segment>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 pr-4">
-          <FilterChip label="Everything" selected={category === null} onPress={() => setCategory(null)} />
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 pr-4"
+        >
+          <FilterChip
+            label="Everything"
+            selected={category === null}
+            onPress={() => setCategory(null)}
+          />
           {NOTIFICATION_CATEGORIES.map((c) => {
             const unread = counts?.unreadByCategory[c] ?? 0;
             return (
@@ -107,17 +125,31 @@ export default function NotificationsInbox() {
             page.items.length === 0 ? (
               <Empty
                 icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
-                title={folder === "unread" ? "You're all caught up" : folder === "archived" ? "Nothing archived" : "No notifications"}
+                title={
+                  folder === "unread"
+                    ? "You're all caught up"
+                    : folder === "archived"
+                      ? "Nothing archived"
+                      : "No notifications"
+                }
                 description={
-                  category ? `Nothing in ${CATEGORY_SHORT[category]} here.` : "Session changes, reminders and news will appear here."
+                  category
+                    ? `Nothing in ${CATEGORY_SHORT[category]} here.`
+                    : "Session changes, reminders and news will appear here."
                 }
               />
             ) : (
               <View className="gap-3">
                 {page.items.map((n) => (
-                  <NotificationRow key={n.id} n={n} childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null} />
+                  <NotificationRow
+                    key={n.id}
+                    n={n}
+                    childName={n.athleteId ? (childNames.get(n.athleteId) ?? null) : null}
+                  />
                 ))}
-                <Text className="px-1 pt-1 font-body text-xs text-muted">Long-press a notification to archive it.</Text>
+                <Text className="px-1 pt-1 font-body text-xs text-muted">
+                  Long-press a notification to archive it.
+                </Text>
               </View>
             )
           }

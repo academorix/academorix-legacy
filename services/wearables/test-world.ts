@@ -91,7 +91,11 @@ export function fakeFootbar(): FakeFootbar {
       if (url.pathname === "/oauth/token/") {
         const next = f.tokenAnswers.shift();
         if (next) return next();
-        return json(String(init?.body ?? "").includes("grant_type=refresh_token") ? REFRESHED_TOKEN_RESPONSE : TOKEN_RESPONSE);
+        return json(
+          String(init?.body ?? "").includes("grant_type=refresh_token")
+            ? REFRESHED_TOKEN_RESPONSE
+            : TOKEN_RESPONSE,
+        );
       }
       if (url.pathname === "/v1/session/list/") return json(SESSION_LIST);
       if (url.pathname === "/v1/session/detail/")

@@ -27,18 +27,26 @@ const SUBJECT: Record<FormKind, string> = {
 };
 
 function lines(kind: FormKind, v: FormValues<FormKind>): string {
-  const rows: [string, unknown][] = Object.entries(v).filter(([k]) => k !== "website" && k !== "consent");
+  const rows: [string, unknown][] = Object.entries(v).filter(
+    ([k]) => k !== "website" && k !== "consent",
+  );
   const body = rows
     .map(([k, val]) => `${k}: ${Array.isArray(val) ? val.join(", ") : String(val ?? "")}`)
     .join("\n");
   return `${SUBJECT[kind]} from the website.\n\n${body}\n\nConsent to contact: yes`;
 }
 
-export async function deliver<K extends FormKind>(kind: K, values: FormValues<K>, ref: string): Promise<DeliveryResult> {
+export async function deliver<K extends FormKind>(
+  kind: K,
+  values: FormValues<K>,
+  ref: string,
+): Promise<DeliveryResult> {
   const key = process.env.ResendApiKey;
   if (!key) {
     if (process.env.NODE_ENV !== "production") {
-      console.warn(`[forms] ${kind} ${ref}: accepted, not delivered (ResendApiKey unset in development)`);
+      console.warn(
+        `[forms] ${kind} ${ref}: accepted, not delivered (ResendApiKey unset in development)`,
+      );
       return "skipped";
     }
     console.error(`[forms] ${kind} ${ref}: rejected, ResendApiKey is not configured`);
@@ -81,7 +89,9 @@ export async function deliver<K extends FormKind>(kind: K, values: FormValues<K>
     console.warn(`[forms] ${kind} ${ref}: sent`);
     return "sent";
   } catch (error) {
-    console.error(`[forms] ${kind} ${ref}: send failed (${error instanceof Error ? error.name : "error"})`);
+    console.error(
+      `[forms] ${kind} ${ref}: send failed (${error instanceof Error ? error.name : "error"})`,
+    );
     return "failed";
   }
 }

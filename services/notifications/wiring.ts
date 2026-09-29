@@ -57,7 +57,9 @@ export async function onAward(m: AwardIssuedV1): Promise<void> {
         createdAt: m.occurredAt,
         dedupeKey: `award_issued:${m.awardId}`,
         title: `New award: ${m.templateName}`,
-        body: m.level ? `${m.templateName} (${m.level}) — see it on the player page.` : `${m.templateName} — see it on the player page.`,
+        body: m.level
+          ? `${m.templateName} (${m.level}) — see it on the player page.`
+          : `${m.templateName} — see it on the player page.`,
         data: { awardId: m.awardId, athleteId: m.athleteId, level: m.level ?? "" },
       }),
     );
@@ -92,24 +94,39 @@ export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOu
     attachmentName: m.csv?.filename ?? null,
     preferencesUrl: `${APP_URL}/notifications/preferences`,
   });
-  const out = await sendEmail({ to: m.recipient.email, ...mail, idempotencyKey: `report-digest:${m.dedupeKey}` });
+  const out = await sendEmail({
+    to: m.recipient.email,
+    ...mail,
+    idempotencyKey: `report-digest:${m.dedupeKey}`,
+  });
   await withTenant(orm, { tenantID: m.tenantId }, (em) =>
-    em.execute(`UPDATE digest_sends SET status = ?, provider_ref = ?, error = ? WHERE dedupe_key = ?`, [
-      out.status,
-      out.status === "sent" ? out.providerRef : null,
-      out.status === "sent" ? null : (out.error ?? null),
-      m.dedupeKey,
-    ]),
+    em.execute(
+      `UPDATE digest_sends SET status = ?, provider_ref = ?, error = ? WHERE dedupe_key = ?`,
+      [
+        out.status,
+        out.status === "sent" ? out.providerRef : null,
+        out.status === "sent" ? null : (out.error ?? null),
+        m.dedupeKey,
+      ],
+    ),
   );
   return out;
 }
 
-export const _wearableConnections = new Subscription(wearableConnectionChanged, "notifications-wearables", {
-  handler: onWearableConnection,
-});
-export const _awards = new Subscription(awardIssued, "notifications-awards", { handler: onAward });
-export const _reportDigests = new Subscription(reportDigestRequested, "notifications-report-digests", {
-  handler: async (m) => {
-    await onReportDigest(m);
+export const _wearableConnections = new Subscription(
+  wearableConnectionChanged,
+  "notifications-wearables",
+  {
+    handler: onWearableConnection,
   },
-});
+);
+export const _awards = new Subscription(awardIssued, "notifications-awards", { handler: onAward });
+export const _reportDigests = new Subscription(
+  reportDigestRequested,
+  "notifications-report-digests",
+  {
+    handler: async (m) => {
+      await onReportDigest(m);
+    },
+  },
+);

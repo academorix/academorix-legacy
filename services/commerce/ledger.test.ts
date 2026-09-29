@@ -21,22 +21,55 @@ let W: World;
 beforeAll(async () => {
   W = await makeWorld("led");
   const product = await commerce.upsertProduct(
-    { idempotencyKey: idem(), kind: "kit", name: "Bag", description: "Backpack", priceMinor: 12_000, currency: "AED", returnWindowDays: 30, variants: [], sessions: null, active: true },
+    {
+      idempotencyKey: idem(),
+      kind: "kit",
+      name: "Bag",
+      description: "Backpack",
+      priceMinor: 12_000,
+      currency: "AED",
+      returnWindowDays: 30,
+      variants: [],
+      sessions: null,
+      active: true,
+    },
     { authData: W.owner },
   );
   for (let i = 0; i < 3; i++) {
     const o = await commerce.createOrderEndpoint(
-      { idempotencyKey: idem(), payerUserId: W.family.userID, scopeId: W.dubai.id, lines: [{ productId: product.id, quantity: i + 1 }], submit: true },
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [{ productId: product.id, quantity: i + 1 }],
+        submit: true,
+      },
       { authData: W.owner },
     );
-    await commerce.recordDeskPayment({ idempotencyKey: idem(), id: o.id, method: "cash", reference: `C-${i}` }, { authData: W.frontDesk });
+    await commerce.recordDeskPayment(
+      { idempotencyKey: idem(), id: o.id, method: "cash", reference: `C-${i}` },
+      { authData: W.frontDesk },
+    );
     await commerce.issueRefund(
-      { idempotencyKey: idem(), orderId: o.id, amountMinor: 3_333 * (i + 1), destination: i % 2 ? "card" : "wallet", reason: "goodwill", note: "" },
+      {
+        idempotencyKey: idem(),
+        orderId: o.id,
+        amountMinor: 3_333 * (i + 1),
+        destination: i % 2 ? "card" : "wallet",
+        reason: "goodwill",
+        note: "",
+      },
       { authData: W.finance },
     );
   }
   await commerce.adjustWallet(
-    { idempotencyKey: idem(), payerUserId: W.family.userID, amountMinor: 777, source: "promo", reason: "Promo credit lot" },
+    {
+      idempotencyKey: idem(),
+      payerUserId: W.family.userID,
+      amountMinor: 777,
+      source: "promo",
+      reason: "Promo credit lot",
+    },
     { authData: W.finance },
   );
 });
@@ -88,7 +121,10 @@ describe("ledger invariants", () => {
            VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'wallet_adjustment', 'bad', now(), 'AED', ?)`,
           [id, `bad:${id}`],
         );
-        for (const [acct, amt] of [["cash", 100], ["revenue", -99]] as const)
+        for (const [acct, amt] of [
+          ["cash", 100],
+          ["revenue", -99],
+        ] as const)
           await em.execute(
             `INSERT INTO ledger_entries (tenant_id, txn_id, account, amount_minor, currency)
              VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, 'AED')`,
@@ -99,8 +135,12 @@ describe("ledger invariants", () => {
   });
 
   it("the ledger is append-only", async () => {
-    await expect(inTenant((em) => em.execute(`UPDATE ledger_entries SET amount_minor = amount_minor + 1`))).rejects.toThrow(/append-only/);
-    await expect(inTenant((em) => em.execute(`DELETE FROM ledger_transactions`))).rejects.toThrow(/append-only/);
+    await expect(
+      inTenant((em) => em.execute(`UPDATE ledger_entries SET amount_minor = amount_minor + 1`)),
+    ).rejects.toThrow(/append-only/);
+    await expect(inTenant((em) => em.execute(`DELETE FROM ledger_transactions`))).rejects.toThrow(
+      /append-only/,
+    );
   });
 
   it("no column stores a balance or an amount paid", async () => {

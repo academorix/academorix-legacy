@@ -32,8 +32,16 @@ import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 
 const DESTINATIONS: readonly { code: RefundDestination; label: string; hint: string }[] = [
-  { code: "wallet", label: "Wallet credit", hint: "Instant once approved — spend it on anything at the academy." },
-  { code: "card", label: "Original card", hint: "Back to the card you paid with; banks take 5–10 days." },
+  {
+    code: "wallet",
+    label: "Wallet credit",
+    hint: "Instant once approved — spend it on anything at the academy.",
+  },
+  {
+    code: "card",
+    label: "Original card",
+    hint: "Back to the card you paid with; banks take 5–10 days.",
+  },
 ];
 
 /**
@@ -61,17 +69,29 @@ export default function RequestRefund() {
   const refundable = o.refundable.amountMinor;
   const amountMinor = parseMinor(amountText, o.currency);
   const amountProblem =
-    amountMinor === null ? "Enter an amount like 25.00" : checkRefundAmount(amountMinor, refundable);
+    amountMinor === null
+      ? "Enter an amount like 25.00"
+      : checkRefundAmount(amountMinor, refundable);
   const problem =
     amountProblem ??
-    (!reason ? "Choose a reason" : !note.trim() ? "Tell us why — it helps the academy decide quickly" : null);
+    (!reason
+      ? "Choose a reason"
+      : !note.trim()
+        ? "Tell us why — it helps the academy decide quickly"
+        : null);
   const amountStr = amountMinor !== null ? formatMoney(money(amountMinor, o.currency)) : "";
 
   const submit = async () => {
     setSubmitted(true);
     if (problem || amountMinor === null || !reason) return;
     try {
-      await request.mutateAsync({ orderId: o.id, amountMinor, destination, reason, note: note.trim() });
+      await request.mutateAsync({
+        orderId: o.id,
+        amountMinor,
+        destination,
+        reason,
+        note: note.trim(),
+      });
       toastSuccess(toast, "Refund requested", `${amountStr} · the academy will review it`);
       router.back();
     } catch (e) {
@@ -80,8 +100,14 @@ export default function RequestRefund() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
-      <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6" keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1"
+    >
+      <ScrollView
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="gap-1">
           <Title>Request a refund</Title>
           <Text className="font-body text-sm text-muted">
@@ -144,8 +170,8 @@ export default function RequestRefund() {
         </TextField>
 
         <Callout tone="info" title="Needs approval" icon={Clock}>
-          The academy reviews every refund request. Nothing moves until it's approved — we'll
-          notify you either way.
+          The academy reviews every refund request. Nothing moves until it's approved — we'll notify
+          you either way.
         </Callout>
 
         {submitted && problem && problem !== amountProblem ? (

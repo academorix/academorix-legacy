@@ -64,7 +64,11 @@ export async function onRegistrationInvoiced(msg: InvoiceIssuedForRegistrationV1
   const orm = await getOrm();
   await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
     if (msg.source === "offer") {
-      const o = await em.findOne(OfferRow, { id: msg.sourceId as never }, { filters: { scope: false } });
+      const o = await em.findOne(
+        OfferRow,
+        { id: msg.sourceId as never },
+        { filters: { scope: false } },
+      );
       if (!o) return;
       o.invoiceId = msg.invoiceId as never;
       o.payLink = {
@@ -112,7 +116,11 @@ export async function onTrialSessionChanged(msg: TrialSessionChangedV1): Promise
 export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    const e = await em.findOne(EnrollmentRow, { id: msg.enrollmentId as never }, { filters: { scope: false } });
+    const e = await em.findOne(
+      EnrollmentRow,
+      { id: msg.enrollmentId as never },
+      { filters: { scope: false } },
+    );
     if (!e) return;
     e.attributes = { ...msg.values };
     e.updatedAt = new Date();
@@ -123,7 +131,11 @@ export async function onCardUpdated(msg: CardUpdatedV1): Promise<void> {
 /** `medical.medical-status-changed` → the athlete's clearance for eligibility. */
 export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void> {
   await withTenant(await getOrm(), { tenantID: msg.tenantId }, async (em) => {
-    const x = await em.findOne(AthleteRow, { id: msg.athleteId as never }, { filters: { scope: false } });
+    const x = await em.findOne(
+      AthleteRow,
+      { id: msg.athleteId as never },
+      { filters: { scope: false } },
+    );
     if (!x) return;
     x.medicalClearance = msg.clearance;
     await em.flush();
@@ -133,7 +145,9 @@ export async function onMedicalStatus(msg: MedicalStatusChangedV1): Promise<void
 export const _trialSessions = new Subscription(trialSessionChanged, "people-trial-sessions", {
   handler: onTrialSessionChanged,
 });
-export const _cards = new Subscription(cardUpdated, "people-card-mirror", { handler: onCardUpdated });
+export const _cards = new Subscription(cardUpdated, "people-card-mirror", {
+  handler: onCardUpdated,
+});
 export const _medical = new Subscription(medicalStatusChanged, "people-medical-clearance", {
   handler: onMedicalStatus,
 });

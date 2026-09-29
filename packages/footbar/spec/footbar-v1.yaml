@@ -4,7 +4,7 @@ info:
   version: 1.0.0 (v1)
   x-logo:
     url: https://footbarstorage.blob.core.windows.net/meteorclone-static/okocha_static/images/footbar_logo.png
-    backgroundColor: '#1A1F2C'
+    backgroundColor: "#1A1F2C"
     altText: Footbar
   description: "\n\nFootbar provides a public Web API that developers may use to retrieve\
     \ Footbar user data collected by the Footbar Meteor tracker. Anyone may use the\
@@ -393,74 +393,74 @@ paths:
       operationId: Get session detail
       description: Get a player's session detail from it's id.
       parameters:
-      - in: query
-        name: id
-        schema:
-          type: integer
-        description: Filter by id
-        required: true
+        - in: query
+          name: id
+          schema:
+            type: integer
+          description: Filter by id
+          required: true
       tags:
-      - Session
+        - Session
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionAPI'
+                $ref: "#/components/schemas/SessionAPI"
           description: Session retrieved
-        '400':
+        "400":
           description: Bad request (something invalid)
   /v1/session/list/:
     get:
       operationId: List sessions
       description: Get a list of a player's sessions.
       tags:
-      - Session
+        - Session
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedSessionListAPIList'
+                $ref: "#/components/schemas/PaginatedSessionListAPIList"
           description: List of sessions retrieved
-        '400':
+        "400":
           description: Bad request (something invalid)
   /v1/session/epts-metadata/:
     get:
       operationId: Get session EPTS metadata
       description: Return the EPTS metadata XML for this session.
       parameters:
-      - in: query
-        name: id
-        schema:
-          type: integer
-        description: Session id
-        required: true
+        - in: query
+          name: id
+          schema:
+            type: integer
+          description: Session id
+          required: true
       tags:
-      - EPTS Data
+        - EPTS Data
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/xml:
               schema:
@@ -475,52 +475,52 @@ paths:
             category, preferred foot, preferred position. Device — tracker MAC address.
             Data format declaration — column schema for the companion epts-tracking
             and epts-events streams.
-        '400':
+        "400":
           description: Bad request (something invalid)
-        '404':
+        "404":
           description: Session not found or no tracking data available.
   /v1/session/epts-tracking/:
     get:
       operationId: Get session EPTS tracking data
       description: Stream the EPTS continuous tracking data for this session.
       parameters:
-      - in: query
-        name: id
-        schema:
-          type: integer
-        description: Session id
-        required: true
+        - in: query
+          name: id
+          schema:
+            type: integer
+          description: Session id
+          required: true
       tags:
-      - EPTS Data
+        - EPTS Data
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             text/plain:
               schema:
                 type: string
                 format: binary
-          description: 'EPTS Common Data Format continuous tracking stream. Streamed
+          description: "EPTS Common Data Format continuous tracking stream. Streamed
             row-by-row; do not buffer the full response (up to ~150 MB for a two-hour
             session). Columns: frame_id (sequential integer), timestamp (ISO 8601
             UTC), speed (m/s), high_acc (1 when a high-acceleration event is active,
             else 0), high_dec (1 when a high-deceleration event is active, else 0).
             One row per sensor frame at the device recording frequency. x/y pitch
-            position is not available.'
-        '400':
+            position is not available."
+        "400":
           description: Bad request (something invalid)
-        '402':
+        "402":
           description: EPTS Data add-on not activated. Discovery-tier apps must subscribe
             to access this endpoint.
-        '404':
+        "404":
           description: Session not found or no tracking data available.
-        '503':
+        "503":
           description: Tracking data is not ready yet. The encoded session is missing
             or has not been fully computed, so a recompute has been scheduled asynchronously;
             retry after the delay (in seconds) given in the Retry-After response header
@@ -532,29 +532,29 @@ paths:
       operationId: Get session EPTS events
       description: Return the EPTS discrete events for this session.
       parameters:
-      - in: query
-        name: id
-        schema:
-          type: integer
-        description: Session id
-        required: true
+        - in: query
+          name: id
+          schema:
+            type: integer
+          description: Session id
+          required: true
       tags:
-      - EPTS Data
+        - EPTS Data
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             text/plain:
               schema:
                 type: string
                 format: binary
-          description: 'EPTS discrete event stream, one row per event. Columns: timestamp
+          description: "EPTS discrete event stream, one row per event. Columns: timestamp
             (ISO 8601 UTC), type, value, extra. Event types and values: gesture —
             value is the dominant gesture at transition (other / pass / rest / run
             / shot / walk); shot — value is shot speed in m/s. For game sessions (match_type
@@ -565,15 +565,15 @@ paths:
             event value. Only rows where the value changes from the previous frame
             are emitted, keeping the payload small. Gesture probabilities are available
             as extra columns: gesture_other, gesture_pass, gesture_run, gesture_shot,
-            gesture_stance, gesture_walk.'
-        '400':
+            gesture_stance, gesture_walk."
+        "400":
           description: Bad request (something invalid)
-        '402':
+        "402":
           description: EPTS Data add-on not activated. Discovery-tier apps must subscribe
             to access this endpoint.
-        '404':
+        "404":
           description: Session not found or no tracking data available.
-        '503':
+        "503":
           description: Event data is not ready yet. The encoded session is missing
             or has not been fully computed, so a recompute has been scheduled asynchronously;
             retry after the delay (in seconds) given in the Retry-After response header
@@ -585,57 +585,57 @@ paths:
       operationId: Get profile detail
       description: Get a player's profile detail from its user id.
       parameters:
-      - in: query
-        name: user_id
-        schema:
-          type: integer
-        description: Filter by user id
-        required: true
+        - in: query
+          name: user_id
+          schema:
+            type: integer
+          description: Filter by user id
+          required: true
       tags:
-      - Profile
+        - Profile
       security:
-      - tokenAuth: []
-      - oauth2:
-        - read
-      - oauth2:
-        - read_from_trackers
-      - cookieAuth: []
+        - tokenAuth: []
+        - oauth2:
+            - read
+        - oauth2:
+            - read_from_trackers
+        - cookieAuth: []
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ProfileAPI'
+                $ref: "#/components/schemas/ProfileAPI"
           description: Profile retrieved
-        '400':
+        "400":
           description: Bad request (something invalid)
 components:
   schemas:
     AgeCategoryEnum:
       enum:
-      - U6
-      - U7
-      - U8
-      - U9
-      - U10
-      - U11
-      - U12
-      - U13
-      - U14
-      - U15
-      - U16
-      - U17
-      - U18
-      - U19
-      - SNR
-      - VTR
+        - U6
+        - U7
+        - U8
+        - U9
+        - U10
+        - U11
+        - U12
+        - U13
+        - U14
+        - U15
+        - U16
+        - U17
+        - U18
+        - U19
+        - SNR
+        - VTR
       type: string
     FavFootEnum:
       enum:
-      - r
-      - l
-      - b
-      - n
+        - r
+        - l
+        - b
+        - n
       type: string
       description: |-
         * `r` - right
@@ -644,18 +644,18 @@ components:
         * `n` - none
     GenderEnum:
       enum:
-      - m
-      - f
+        - m
+        - f
       type: string
       description: |-
         * `m` - male
         * `f` - female
     MatchTypeEnum:
       enum:
-      - '11'
-      - ss
-      - tr
-      - ru
+        - "11"
+        - ss
+        - tr
+        - ru
       type: string
       description: |-
         * `11` - Game
@@ -681,24 +681,24 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/SessionListAPI'
+            $ref: "#/components/schemas/SessionListAPI"
     PositionEnum:
       enum:
-      - gk
-      - rb
-      - cb
-      - lb
-      - rwb
-      - lwb
-      - cdm
-      - cm
-      - cam
-      - rm
-      - lm
-      - rw
-      - lw
-      - cf
-      - st
+        - gk
+        - rb
+        - cb
+        - lb
+        - rwb
+        - lwb
+        - cdm
+        - cm
+        - cam
+        - rm
+        - lm
+        - rw
+        - lw
+        - cf
+        - st
       type: string
       description: |-
         * `gk` - goal keeper
@@ -730,7 +730,7 @@ components:
           readOnly: true
         fav_foot:
           allOf:
-          - $ref: '#/components/schemas/FavFootEnum'
+            - $ref: "#/components/schemas/FavFootEnum"
           nullable: true
           readOnly: true
         fav_position:
@@ -746,7 +746,7 @@ components:
           readOnly: true
         gender:
           allOf:
-          - $ref: '#/components/schemas/GenderEnum'
+            - $ref: "#/components/schemas/GenderEnum"
           readOnly: true
         d_o_b:
           type: string
@@ -759,7 +759,7 @@ components:
           readOnly: true
         age_category:
           allOf:
-          - $ref: '#/components/schemas/AgeCategoryEnum'
+            - $ref: "#/components/schemas/AgeCategoryEnum"
           description: Return the current season age category.
           readOnly: true
         height:
@@ -774,7 +774,7 @@ components:
           readOnly: true
         strength:
           allOf:
-          - $ref: '#/components/schemas/StrengthEnum'
+            - $ref: "#/components/schemas/StrengthEnum"
           readOnly: true
         country_flag:
           type: string
@@ -810,21 +810,21 @@ components:
             type:
               type: string
               enum:
-              - Point
+                - Point
             coordinates:
               type: array
               items:
                 type: number
                 format: float
               example:
-              - 12.9721
-              - 77.5933
+                - 12.9721
+                - 77.5933
               minItems: 2
               maxItems: 3
           description: Location in OpenStreetMap
         match_type:
           allOf:
-          - $ref: '#/components/schemas/MatchTypeEnum'
+            - $ref: "#/components/schemas/MatchTypeEnum"
           description: |-
             Match type
 
@@ -833,7 +833,7 @@ components:
             * `tr` - Training
             * `ru` - Running
         position:
-          $ref: '#/components/schemas/PositionEnum'
+          $ref: "#/components/schemas/PositionEnum"
         score_stars:
           type: number
           format: double
@@ -873,7 +873,7 @@ components:
         activity:
           type: number
           format: double
-          description: '% of activity (%)'
+          description: "% of activity (%)"
         time_running:
           type: number
           format: double
@@ -937,9 +937,9 @@ components:
           readOnly: true
           description: Tracker data (name and address)
       required:
-      - distance_5min
-      - location
-      - title
+        - distance_5min
+        - location
+        - title
     SessionListAPI:
       type: object
       description: Public serializer for a list of session.
@@ -965,21 +965,21 @@ components:
             type:
               type: string
               enum:
-              - Point
+                - Point
             coordinates:
               type: array
               items:
                 type: number
                 format: float
               example:
-              - 12.9721
-              - 77.5933
+                - 12.9721
+                - 77.5933
               minItems: 2
               maxItems: 3
           description: Location in OpenStreetMap
         match_type:
           allOf:
-          - $ref: '#/components/schemas/MatchTypeEnum'
+            - $ref: "#/components/schemas/MatchTypeEnum"
           description: |-
             Match type
 
@@ -988,7 +988,7 @@ components:
             * `tr` - Training
             * `ru` - Running
         position:
-          $ref: '#/components/schemas/PositionEnum'
+          $ref: "#/components/schemas/PositionEnum"
         score_stars:
           type: number
           format: double
@@ -1004,15 +1004,15 @@ components:
           readOnly: true
           description: Tracker data (name and address)
       required:
-      - location
-      - title
+        - location
+        - title
     StrengthEnum:
       enum:
-      - tec
-      - pac
-      - sta
-      - sho
-      - un
+        - tec
+        - pac
+        - sta
+        - sho
+        - un
       type: string
       description: |-
         * `tec` - technical
@@ -1034,5 +1034,5 @@ components:
       name: Authorization
       description: Token-based authentication with required prefix "Token"
 servers:
-- url: https://api.footbar.com
-  description: Default server
+  - url: https://api.footbar.com
+    description: Default server

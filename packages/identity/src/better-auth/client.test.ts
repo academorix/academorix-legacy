@@ -8,7 +8,11 @@ import { fromBetterAuthClient, type BetterAuthClientLike } from "./client";
 function fake(over: Partial<{ [K in keyof BetterAuthClientLike]: unknown }>): BetterAuthClientLike {
   const session = {
     data: {
-      session: { id: "s1", activeTenantId: "ten_elite", expiresAt: new Date("2026-10-01T00:00:00Z") },
+      session: {
+        id: "s1",
+        activeTenantId: "ten_elite",
+        expiresAt: new Date("2026-10-01T00:00:00Z"),
+      },
       user: { id: "u1", personId: "per_1" },
     },
     error: null,
@@ -53,14 +57,22 @@ describe("Better Auth adapter", () => {
     expect((await id.signInPassword({ email: "a@b.c", password: "ok" })).status).toBe(
       "two_factor_required",
     );
-    await expect(id.signInPassword({ email: "a@b.c", password: "bad" })).rejects.toSatisfy((e) => isIdentityError(e, "invalid_credentials"));
+    await expect(id.signInPassword({ email: "a@b.c", password: "bad" })).rejects.toSatisfy((e) =>
+      isIdentityError(e, "invalid_credentials"),
+    );
   });
 
   it("lookup and switch-tenant go to our identity service", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/identity/lookup"))
         return new Response(
-          JSON.stringify({ methods: ["password"], socialProviders: [], workspaces: [], audience: "unknown", firstName: null }),
+          JSON.stringify({
+            methods: ["password"],
+            socialProviders: [],
+            workspaces: [],
+            audience: "unknown",
+            firstName: null,
+          }),
         );
       expect(new Headers(init?.headers).get("idempotency-key")).toBeTruthy();
       return JSON.parse(String(init?.body)).tenantId === "ten_elite"
@@ -74,6 +86,8 @@ describe("Better Auth adapter", () => {
     expect((await id.lookup(" X@Y.Z ")).email).toBe("x@y.z");
     expect(fetchMock.mock.calls[0]![0]).toBe("https://api.test/identity/lookup");
     expect((await id.switchTenant("ten_elite")).activeTenantId).toBe("ten_elite");
-    await expect(id.switchTenant("ten_other")).rejects.toSatisfy((e) => isIdentityError(e, "not_a_member"));
+    await expect(id.switchTenant("ten_other")).rejects.toSatisfy((e) =>
+      isIdentityError(e, "not_a_member"),
+    );
   });
 });

@@ -391,7 +391,9 @@ export function commerceModule(ctx: CommerceModuleContext) {
       paidPosted.set(
         ref.invoiceId,
         (paidPosted.get(ref.invoiceId) ?? 0) -
-          t.entries.filter((e) => e.account.startsWith("receivable:")).reduce((x, e) => x + e.amountMinor, 0),
+          t.entries
+            .filter((e) => e.account.startsWith("receivable:"))
+            .reduce((x, e) => x + e.amountMinor, 0),
       );
     return t;
   }
@@ -2462,7 +2464,8 @@ export function commerceModule(ctx: CommerceModuleContext) {
         const u = currentUser();
         if (!roleCan(roleOf(u), "payments.record_desk"))
           throw new ApiError("permission_denied", "Your role can't take payments at reception");
-        if (method !== "cash" && method !== "card_terminal") throw invalid("Choose cash or card terminal");
+        if (method !== "cash" && method !== "card_terminal")
+          throw invalid("Choose cash or card terminal");
         const ref = reference.trim();
         if (method === "card_terminal" && ref.length < 4)
           throw new ApiError("invalid_argument", "Enter the terminal receipt / approval code", [
@@ -2471,8 +2474,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
         const o = orders.find((x) => x.id === orderId);
         if (!o) throw notFound("Order");
         const inv = invoiceOf(o.invoiceId);
-        if (o.status !== "pending_payment" || !inv) throw bad("Only an invoiced order awaiting payment can be paid");
-        if (!["issued", "overdue", "partially_paid"].includes(inv.status) || inv.amountDue.amountMinor <= 0)
+        if (o.status !== "pending_payment" || !inv)
+          throw bad("Only an invoiced order awaiting payment can be paid");
+        if (
+          !["issued", "overdue", "partially_paid"].includes(inv.status) ||
+          inv.amountDue.amountMinor <= 0
+        )
           throw bad("This invoice is not payable");
         const at = nowIso();
         const due = inv.amountDue.amountMinor;
@@ -2493,14 +2500,29 @@ export function commerceModule(ctx: CommerceModuleContext) {
           transitionOrder(
             { ...o, paidAtDesk: money((o.paidAtDesk?.amountMinor ?? 0) + due, cur) },
             "paid",
-            { at, byUserId: u.id, note: `${method === "cash" ? "Cash" : "Card terminal"} at reception${ref ? ` · ${ref}` : ""}` },
+            {
+              at,
+              byUserId: u.id,
+              note: `${method === "cash" ? "Cash" : "Card terminal"} at reception${ref ? ` · ${ref}` : ""}`,
+            },
           ),
         );
         audit({
           action: "invoice.paid",
-          target: { type: "invoice", id: inv.id, label: inv.number, parent: { type: "order", id: o.id } },
+          target: {
+            type: "invoice",
+            id: inv.id,
+            label: inv.number,
+            parent: { type: "order", id: o.id },
+          },
           before,
-          after: { status: "paid", amountDue: inv.amountDue, method, reference: ref || null, amount: money(due, cur) },
+          after: {
+            status: "paid",
+            amountDue: inv.amountDue,
+            method,
+            reference: ref || null,
+            amount: money(due, cur),
+          },
           idempotencyKey,
         });
         if (world.users.some((x) => x.id === inv.payerUserId))
@@ -2511,7 +2533,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
               title: "Payment received",
               body: `Thanks — ${inv.number} is paid.`,
               createdAt: at,
-              data: { invoiceId: inv.id, paymentId: `pay_${inv.id.slice(4)}`, amountMinor: due, currency: cur },
+              data: {
+                invoiceId: inv.id,
+                paymentId: `pay_${inv.id.slice(4)}`,
+                amountMinor: due,
+                currency: cur,
+              },
             }),
           );
         return orderView(paid, u);
@@ -2599,7 +2626,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
         audit({
           action: "refund.issued",
           target: auditRefundTarget(r),
-          after: { amount: r.amount, destination: r.destination, reason: r.reason, status: r.status },
+          after: {
+            amount: r.amount,
+            destination: r.destination,
+            reason: r.reason,
+            status: r.status,
+          },
           reason: input.note,
           idempotencyKey: input.idempotencyKey,
         });
@@ -3055,7 +3087,11 @@ export function commerceModule(ctx: CommerceModuleContext) {
         audit({
           action: "wallet.adjusted",
           target: { type: "wallet", id: input.payerUserId, label: nameOf(input.payerUserId) },
-          after: { amount: money(input.amountMinor, cur), source: input.source, expiresOn: g?.expiresOn ?? null },
+          after: {
+            amount: money(input.amountMinor, cur),
+            source: input.source,
+            expiresOn: g?.expiresOn ?? null,
+          },
           reason: input.reason,
           idempotencyKey: input.idempotencyKey,
         });
@@ -3438,7 +3474,12 @@ export function commerceModule(ctx: CommerceModuleContext) {
         inv.amountDue = money(0, inv.total.currency);
         post(
           "invoice_issued",
-          invoiceIssuedEntries(inv.payerUserId, -invoiceNet(inv), -inv.tax.amountMinor, inv.total.currency),
+          invoiceIssuedEntries(
+            inv.payerUserId,
+            -invoiceNet(inv),
+            -inv.tax.amountMinor,
+            inv.total.currency,
+          ),
           at,
           `Void ${inv.number}`,
           { invoiceId: inv.id, orderId: o.id },

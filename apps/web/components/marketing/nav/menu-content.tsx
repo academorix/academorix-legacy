@@ -265,7 +265,9 @@ function GroupView({ group, ...rest }: Omit<ItemProps, "item"> & { group: NavGro
   const heading = group.title ? (
     <p className="type-label mb-3 px-2 text-muted">{group.title}</p>
   ) : null;
-  const list = (children: ReactNode, cls: string | undefined) => <ul className={cls}>{children}</ul>;
+  const list = (children: ReactNode, cls: string | undefined) => (
+    <ul className={cls}>{children}</ul>
+  );
   let body: ReactNode;
   switch (group.layout) {
     case "feature":

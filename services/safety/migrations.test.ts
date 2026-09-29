@@ -30,12 +30,19 @@ describe("safety migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
     for (const t of TENANT_TABLES)
-      expect(s.get(t), t).toMatchObject({ enabled: true, forced: true, has_policy: true, has_tenant_id: true });
+      expect(s.get(t), t).toMatchObject({
+        enabled: true,
+        forced: true,
+        has_policy: true,
+        has_tenant_id: true,
+      });
   });
 
   it("global-by-design tables are exactly the known list", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual(["known_tenants"]);
+    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([
+      "known_tenants",
+    ]);
   });
 
   it("safeguarding cases carry the restrictive DSL policy", async () => {

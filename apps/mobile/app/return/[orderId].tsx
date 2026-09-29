@@ -94,8 +94,14 @@ export default function RequestReturn() {
   };
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} className="flex-1">
-      <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6" keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      className="flex-1"
+    >
+      <ScrollView
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <View className="gap-1">
           <Title>Return or exchange</Title>
           <Text className="font-body text-sm text-muted">{o.number} · kit only</Text>
@@ -106,7 +112,11 @@ export default function RequestReturn() {
           {kit.length === 0 ? (
             <Text className="font-body text-sm text-muted">This order has no kit to return.</Text>
           ) : (
-            <View className="gap-2" accessibilityRole="radiogroup" accessibilityLabel="Item to return">
+            <View
+              className="gap-2"
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Item to return"
+            >
               {kit.map((l) => {
                 const selected = l.id === lineId;
                 const disabled = l.returnBlocker !== null;
@@ -122,7 +132,9 @@ export default function RequestReturn() {
                       setQuantity(1);
                     }}
                     className={`gap-1 rounded-md border p-3 ${
-                      selected ? "border-foreground bg-surface-secondary" : "border-border bg-surface"
+                      selected
+                        ? "border-foreground bg-surface-secondary"
+                        : "border-border bg-surface"
                     } ${disabled ? "opacity-50" : ""}`}
                   >
                     <View className="flex-row items-center justify-between gap-2">
@@ -141,7 +153,9 @@ export default function RequestReturn() {
                     </Text>
                     <Text className="font-body text-xs text-muted">
                       {l.returnBlocker ??
-                        (l.returnWindowEndsOn ? `Return by ${shortDate(l.returnWindowEndsOn)}` : "")}
+                        (l.returnWindowEndsOn
+                          ? `Return by ${shortDate(l.returnWindowEndsOn)}`
+                          : "")}
                     </Text>
                   </Pressable>
                 );
@@ -184,12 +198,21 @@ export default function RequestReturn() {
 
         <ChoiceGroup label="Reason">
           {RETURN_REASONS.map((r) => (
-            <ChoiceChip key={r.code} label={r.label} selected={reason === r.code} onPress={() => setReason(r.code)} />
+            <ChoiceChip
+              key={r.code}
+              label={r.label}
+              selected={reason === r.code}
+              onPress={() => setReason(r.code)}
+            />
           ))}
         </ChoiceGroup>
 
         <ChoiceGroup label="What would you like?">
-          <ChoiceChip label="Refund" selected={resolution === "refund"} onPress={() => setResolution("refund")} />
+          <ChoiceChip
+            label="Refund"
+            selected={resolution === "refund"}
+            onPress={() => setResolution("refund")}
+          />
           <ChoiceChip
             label="Exchange for another size"
             selected={resolution === "exchange"}
@@ -199,9 +222,18 @@ export default function RequestReturn() {
 
         {resolution === "exchange" ? (
           <View className="gap-2">
-            <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup" accessibilityLabel="Size">
+            <View
+              className="flex-row flex-wrap gap-2"
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Size"
+            >
               {SIZES.map((s) => (
-                <ChoiceChip key={s} label={s} selected={variant === s} onPress={() => setVariant(s)} />
+                <ChoiceChip
+                  key={s}
+                  label={s}
+                  selected={variant === s}
+                  onPress={() => setVariant(s)}
+                />
               ))}
             </View>
             <TextField isRequired isInvalid={submitted && !variant.trim()}>
@@ -229,7 +261,11 @@ export default function RequestReturn() {
         </TextField>
 
         {line?.returnWindowEndsOn ? (
-          <Callout tone="info" title={`Return by ${shortDate(line.returnWindowEndsOn)}`} icon={CalendarClock}>
+          <Callout
+            tone="info"
+            title={`Return by ${shortDate(line.returnWindowEndsOn)}`}
+            icon={CalendarClock}
+          >
             {`Bring the item unworn with its tags. Once the academy receives it, your ${
               resolution === "exchange" ? "new size is handed over" : "refund is processed"
             }.`}
@@ -250,7 +286,11 @@ export default function RequestReturn() {
         >
           {request.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {request.isPending ? "Sending…" : resolution === "exchange" ? "Request exchange" : "Request return"}
+            {request.isPending
+              ? "Sending…"
+              : resolution === "exchange"
+                ? "Request exchange"
+                : "Request return"}
           </Button.Label>
         </Button>
       </ScrollView>

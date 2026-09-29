@@ -121,11 +121,19 @@ export const solutionIndex = defineSection(
   "solutionIndex",
   "Solution index",
   [
-    str("kind", { required: true, list: SOLUTION_KINDS, radio: true, description: "Which solution pages to list." }),
+    str("kind", {
+      required: true,
+      list: SOLUTION_KINDS,
+      radio: true,
+      description: "Which solution pages to list.",
+    }),
     bool("large", { description: "Large cards (the roles grid)." }),
     str("exploreLabel", { required: true, description: 'Visible "more" label on each card.' }),
   ],
-  { requireTitle: true, description: "Grid of every solution page of one kind (the /solutions index)." },
+  {
+    requireTitle: true,
+    description: "Grid of every solution page of one kind (the /solutions index).",
+  },
 );
 
 export const SOLUTION_SECTIONS = [

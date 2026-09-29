@@ -23,7 +23,17 @@ import { Wordmark } from "./wordmark";
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** One row: pictogram tile + title + description (the "Stay" pattern). */
-function Row({ item, pathname, onNavigate, index }: { item: NavItem; pathname: string; onNavigate: () => void; index?: number }) {
+function Row({
+  item,
+  pathname,
+  onNavigate,
+  index,
+}: {
+  item: NavItem;
+  pathname: string;
+  onNavigate: () => void;
+  index?: number;
+}) {
   const { chrome } = useSiteCopy().settings;
   const current = isActiveHref(pathname, item.href);
   return (
@@ -43,9 +53,16 @@ function Row({ item, pathname, onNavigate, index }: { item: NavItem; pathname: s
         </span>
       ) : null}
       <span className="flex min-w-0 flex-col">
-        <span className={cn("flex flex-wrap items-center gap-2 text-base font-semibold", current && "text-mark")}>
+        <span
+          className={cn(
+            "flex flex-wrap items-center gap-2 text-base font-semibold",
+            current && "text-mark",
+          )}
+        >
           {item.title}
-          {item.badge ? <Badge tone={item.badge === chrome.newBadge ? "new" : "soon"}>{item.badge}</Badge> : null}
+          {item.badge ? (
+            <Badge tone={item.badge === chrome.newBadge ? "new" : "soon"}>{item.badge}</Badge>
+          ) : null}
         </span>
         {item.description ? <span className="text-sm text-muted">{item.description}</span> : null}
       </span>
@@ -53,7 +70,15 @@ function Row({ item, pathname, onNavigate, index }: { item: NavItem; pathname: s
   );
 }
 
-function MobileGroup({ group, pathname, onNavigate }: { group: NavGroup; pathname: string; onNavigate: () => void }) {
+function MobileGroup({
+  group,
+  pathname,
+  onNavigate,
+}: {
+  group: NavGroup;
+  pathname: string;
+  onNavigate: () => void;
+}) {
   return (
     <div>
       {group.title ? <p className="type-label mb-2 text-muted">{group.title}</p> : null}
@@ -63,14 +88,26 @@ function MobileGroup({ group, pathname, onNavigate }: { group: NavGroup; pathnam
             <li key={item.href}>
               <Link
                 aria-current={isActiveHref(pathname, item.href) ? "page" : undefined}
-                className={cn("relative flex min-h-24 flex-col justify-end overflow-hidden rounded-[6px] bg-surface p-3", linkFocus)}
+                className={cn(
+                  "relative flex min-h-24 flex-col justify-end overflow-hidden rounded-[6px] bg-surface p-3",
+                  linkFocus,
+                )}
                 href={item.href}
                 onClick={onNavigate}
               >
-                {item.motif ? <SportPattern className="absolute inset-0 size-full text-foreground/10" kind={item.motif} /> : null}
-                {item.icon ? <Pictogram className="absolute end-3 top-3" name={item.icon} size={20} /> : null}
+                {item.motif ? (
+                  <SportPattern
+                    className="absolute inset-0 size-full text-foreground/10"
+                    kind={item.motif}
+                  />
+                ) : null}
+                {item.icon ? (
+                  <Pictogram className="absolute end-3 top-3" name={item.icon} size={20} />
+                ) : null}
                 <span className="relative font-semibold">{item.title}</span>
-                {item.description ? <span className="relative text-xs text-muted">{item.description}</span> : null}
+                {item.description ? (
+                  <span className="relative text-xs text-muted">{item.description}</span>
+                ) : null}
               </Link>
             </li>
           ))}
@@ -79,13 +116,22 @@ function MobileGroup({ group, pathname, onNavigate }: { group: NavGroup; pathnam
         <ul className="grid gap-0.5 min-[560px]:grid-cols-2 min-[560px]:gap-x-4">
           {group.items.map((item, i) => (
             <li key={item.href + item.title}>
-              <Row index={group.layout === "numbered" ? i : undefined} item={item} pathname={pathname} onNavigate={onNavigate} />
+              <Row
+                index={group.layout === "numbered" ? i : undefined}
+                item={item}
+                pathname={pathname}
+                onNavigate={onNavigate}
+              />
             </li>
           ))}
         </ul>
       )}
       {group.link ? (
-        <Link className={cn("mt-2 inline-flex text-sm font-semibold text-link", linkFocus)} href={group.link.href} onClick={onNavigate}>
+        <Link
+          className={cn("mt-2 inline-flex text-sm font-semibold text-link", linkFocus)}
+          href={group.link.href}
+          onClick={onNavigate}
+        >
           {group.link.label} →
         </Link>
       ) : null}
@@ -123,7 +169,11 @@ function Accordion({
         >
           <span className="flex items-center gap-3">
             {menu.title}
-            {menu.badge ? <Badge className="not-italic" tone="new">{menu.badge}</Badge> : null}
+            {menu.badge ? (
+              <Badge className="not-italic" tone="new">
+                {menu.badge}
+              </Badge>
+            ) : null}
           </span>
           <ChevronDown
             aria-hidden
@@ -245,7 +295,12 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
           transition={{ duration: reduce ? 0 : 0.18 }}
         >
           <div className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-separator px-4 sm:px-6">
-            <Link aria-label={chrome.homeLabel} className={linkFocus} href={localePath("/", locale)} onClick={close}>
+            <Link
+              aria-label={chrome.homeLabel}
+              className={linkFocus}
+              href={localePath("/", locale)}
+              onClick={close}
+            >
               <Wordmark className="h-6 w-auto" title="Academorix" />
             </Link>
             <div className="flex items-center gap-1">

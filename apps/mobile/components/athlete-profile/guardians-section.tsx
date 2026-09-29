@@ -60,7 +60,10 @@ function GuardianRow({
   canEditPreferences: boolean;
 }) {
   const name = `${g.user.firstName} ${g.user.lastName}`;
-  const role = [RELATIONSHIP[g.relationship], g.isPrimary ? "Primary contact" : `Contact ${g.order}`]
+  const role = [
+    RELATIONSHIP[g.relationship],
+    g.isPrimary ? "Primary contact" : `Contact ${g.order}`,
+  ]
     .filter(Boolean)
     .join(" · ");
   const prefs = `${g.communication.channels.map(channelLabel).join(", ")} · ${g.communication.language === "ar" ? "Arabic" : "English"}`;

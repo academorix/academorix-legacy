@@ -94,7 +94,11 @@ function Header({ d }: { d: TeamDetail }) {
 function Coaches({ d }: { d: TeamDetail }) {
   if (!d.coaches.length) return null;
   const sorted = [...d.coaches].sort((a, b) =>
-    a.role === b.role ? a.displayName.localeCompare(b.displayName) : a.role === "head_coach" ? -1 : 1,
+    a.role === b.role
+      ? a.displayName.localeCompare(b.displayName)
+      : a.role === "head_coach"
+        ? -1
+        : 1,
   );
   return (
     <Section title="Coaches" pictogram="coach">
@@ -115,7 +119,9 @@ function Coaches({ d }: { d: TeamDetail }) {
                 seed={c.id}
               />
               <View className="flex-1">
-                <Text className="font-body-semibold text-base text-foreground">{c.displayName}</Text>
+                <Text className="font-body-semibold text-base text-foreground">
+                  {c.displayName}
+                </Text>
                 <Text className="font-body text-sm text-muted">{COACH_ROLE[c.role]}</Text>
               </View>
             </View>
@@ -208,7 +214,10 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
           {r.enrollment.jerseyNumber != null ? (
             <Text className="font-body-bold text-sm text-muted">#{r.enrollment.jerseyNumber}</Text>
           ) : null}
-          <Text numberOfLines={1} className="flex-shrink font-body-semibold text-base text-foreground">
+          <Text
+            numberOfLines={1}
+            className="flex-shrink font-body-semibold text-base text-foreground"
+          >
             {name}
           </Text>
         </View>
@@ -222,9 +231,7 @@ function RosterRow({ r, first }: { r: RosterEntry; first: boolean }) {
         <View className="w-full">
           <SpeedMeter value={(r.attendanceRate ?? 0) / 100} height={5} />
         </View>
-        {rateTone(r.attendanceRate) === "danger" ? (
-          <Pill label="Low" tone="danger" />
-        ) : null}
+        {rateTone(r.attendanceRate) === "danger" ? <Pill label="Low" tone="danger" /> : null}
       </View>
       <Icon as={ChevronRight} size={16} color="muted" />
     </PressableFeedback>

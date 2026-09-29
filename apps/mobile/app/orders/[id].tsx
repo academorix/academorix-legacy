@@ -48,7 +48,13 @@ export default function OrderDetail() {
   );
 }
 
-function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () => Promise<unknown> }) {
+function OrderBody({
+  order: o,
+  onRefresh,
+}: {
+  order: OrderView;
+  onRefresh: () => Promise<unknown>;
+}) {
   const { me } = useSignedIn();
   const s = ORDER_STATUS[o.status];
   const toPay = o.status === "pending_payment";
@@ -76,9 +82,7 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
         {o.can.pay ? (
           <Button
             size="lg"
-            onPress={() =>
-              router.push({ pathname: "/pay-split", params: { orderId: o.id } })
-            }
+            onPress={() => router.push({ pathname: "/pay-split", params: { orderId: o.id } })}
             accessibilityLabel={`Pay ${formatMoney(due)}`}
           >
             <Button.Label className="font-body-semibold">Pay {formatMoney(due)}</Button.Label>
@@ -104,7 +108,9 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
               <View className="gap-1">
                 <View className="flex-row gap-3">
                   <View className="flex-1 gap-0.5">
-                    <Text className="font-body-semibold text-sm text-foreground">{l.description}</Text>
+                    <Text className="font-body-semibold text-sm text-foreground">
+                      {l.description}
+                    </Text>
                     <Text className="font-body text-xs text-muted">
                       {[ORDER_KIND[l.kind], l.athleteName, l.variant].filter(Boolean).join(" · ")}
                     </Text>
@@ -171,9 +177,14 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
                   : "Settled"
               }
               trailing={
-                <Pill label={INVOICE[o.invoice.status].label} tone={INVOICE[o.invoice.status].tone} />
+                <Pill
+                  label={INVOICE[o.invoice.status].label}
+                  tone={INVOICE[o.invoice.status].tone}
+                />
               }
-              onPress={() => router.push({ pathname: "/invoices/[id]", params: { id: o.invoice!.id } })}
+              onPress={() =>
+                router.push({ pathname: "/invoices/[id]", params: { id: o.invoice!.id } })
+              }
               accessibilityLabel={`Invoice ${o.invoice.number}, ${INVOICE[o.invoice.status].label}`}
             />
           </Card>
@@ -234,7 +245,8 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
                       </Text>
                       <Text className="font-body text-xs text-muted">
                         {RETURN_RESOLUTION[r.resolution]}
-                        {r.exchangeVariant ? ` for ${r.exchangeVariant}` : ""} · {returnReason(r.reason)}
+                        {r.exchangeVariant ? ` for ${r.exchangeVariant}` : ""} ·{" "}
+                        {returnReason(r.reason)}
                       </Text>
                     </View>
                     <Pill label={st.label} tone={st.tone} />
@@ -256,7 +268,9 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
                   icon={MessageCircle}
                   title={c.subject}
                   detail={c.number}
-                  trailing={<Pill label={CASE_STATUS[c.status].label} tone={CASE_STATUS[c.status].tone} />}
+                  trailing={
+                    <Pill label={CASE_STATUS[c.status].label} tone={CASE_STATUS[c.status].tone} />
+                  }
                   onPress={() => router.push({ pathname: "/cases/[id]", params: { id: c.id } })}
                 />
               </Fragment>
@@ -270,7 +284,9 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
           {o.can.requestReturn && kitLines.length > 0 ? (
             <Button
               variant="secondary"
-              onPress={() => router.push({ pathname: "/return/[orderId]", params: { orderId: o.id } })}
+              onPress={() =>
+                router.push({ pathname: "/return/[orderId]", params: { orderId: o.id } })
+              }
               accessibilityLabel="Return or exchange kit"
             >
               <Icon as={PackageOpen} size={18} />
@@ -280,7 +296,9 @@ function OrderBody({ order: o, onRefresh }: { order: OrderView; onRefresh: () =>
           {o.can.requestRefund ? (
             <Button
               variant="secondary"
-              onPress={() => router.push({ pathname: "/refund/[orderId]", params: { orderId: o.id } })}
+              onPress={() =>
+                router.push({ pathname: "/refund/[orderId]", params: { orderId: o.id } })
+              }
               accessibilityLabel={`Request a refund, up to ${formatMoney(o.refundable)}`}
             >
               <Icon as={Undo2} size={18} />

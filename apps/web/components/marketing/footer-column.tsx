@@ -16,7 +16,15 @@ const linkCls =
  * One footer column. Below 768px it is a disclosure (collapsed by default); from 768px up
  * the heading is plain text and the list is always shown.
  */
-export function FooterColumn({ heading, items, newBadge }: { heading: string; items: NavItem[]; newBadge: string }) {
+export function FooterColumn({
+  heading,
+  items,
+  newBadge,
+}: {
+  heading: string;
+  items: NavItem[];
+  newBadge: string;
+}) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
@@ -45,7 +53,9 @@ export function FooterColumn({ heading, items, newBadge }: { heading: string; it
           <li key={l.href + l.title}>
             <Link className={linkCls} href={l.href}>
               {l.title}
-              {l.badge ? <Badge tone={l.badge === newBadge ? "new" : "soon"}>{l.badge}</Badge> : null}
+              {l.badge ? (
+                <Badge tone={l.badge === newBadge ? "new" : "soon"}>{l.badge}</Badge>
+              ) : null}
             </Link>
           </li>
         ))}

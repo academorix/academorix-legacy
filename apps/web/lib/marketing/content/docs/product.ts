@@ -184,15 +184,13 @@ const FEATURES: PageDoc = {
         { label: "Every sport", href: "#every-sport" },
       ],
     },
-    ...GROUPS.map(
-      (g, i): FeatureGridSection => ({
-        _type: "featureGrid",
-        _key: g.anchor ?? `group-${i}`,
-        ...g,
-        columns: 3,
-        tone: i % 2 === 1 ? "muted" : "default",
-      }),
-    ),
+    ...GROUPS.map((g, i): FeatureGridSection => ({
+      _type: "featureGrid",
+      _key: g.anchor ?? `group-${i}`,
+      ...g,
+      columns: 3,
+      tone: i % 2 === 1 ? "muted" : "default",
+    })),
     {
       _type: "sportGrid",
       _key: "every-sport",
@@ -221,7 +219,8 @@ const DEMO: PageDoc = {
   title: "Book a demo",
   seo: {
     title: "Book a demo",
-    description: "See Academorix with your own sports, branches and squads in a 30-minute demo with our team.",
+    description:
+      "See Academorix with your own sports, branches and squads in a 30-minute demo with our team.",
   },
   sections: [
     {

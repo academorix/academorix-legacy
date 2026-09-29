@@ -128,7 +128,12 @@ describe("rsvp", () => {
     // Zain is 15: under the default region policy (self RSVP from 16) his guardian answers.
     expect(
       await code(
-        c.respondRsvp({ idempotencyKey: "z0", eventId: e.id, athleteId: "ath_zain", status: "declined" }),
+        c.respondRsvp({
+          idempotencyKey: "z0",
+          eventId: e.id,
+          athleteId: "ath_zain",
+          status: "declined",
+        }),
       ),
     ).toBe("permission_denied");
     await c.signIn({ email: "reem@elite.academy" });
@@ -318,7 +323,9 @@ describe("console (academy staff)", () => {
     const c = await signedIn("reem@elite.academy");
     const o = await c.adminOverview();
     const invoices = await c.adminInvoices();
-    const outstanding = invoices.filter((i) => ["issued", "overdue", "partially_paid"].includes(i.status)).reduce((s, i) => s + i.amountDue.amountMinor, 0);
+    const outstanding = invoices
+      .filter((i) => ["issued", "overdue", "partially_paid"].includes(i.status))
+      .reduce((s, i) => s + i.amountDue.amountMinor, 0);
     expect(o.kpis.outstanding.amountMinor).toBe(outstanding);
     expect(o.kpis.activeAthletes).toBeGreaterThan(35);
     expect(o.revenueByMonth).toHaveLength(6);
@@ -328,12 +335,28 @@ describe("console (academy staff)", () => {
   it("filters athletes by name, team and membership", async () => {
     const c = await signedIn("reem@elite.academy");
     expect((await c.adminAthletes({ q: "adam" })).map((r) => r.athlete.id)).toContain("ath_adam");
-    expect((await c.adminAthletes({ teamId: "tea_swim" })).every((r) => r.teams.some((t) => t.id === "tea_swim"))).toBe(true);
-    expect((await c.adminAthletes({ membership: "past_due" })).every((r) => r.membershipStatus === "past_due")).toBe(true);
+    expect(
+      (await c.adminAthletes({ teamId: "tea_swim" })).every((r) =>
+        r.teams.some((t) => t.id === "tea_swim"),
+      ),
+    ).toBe(true);
+    expect(
+      (await c.adminAthletes({ membership: "past_due" })).every(
+        (r) => r.membershipStatus === "past_due",
+      ),
+    ).toBe(true);
   });
   it("paying stamps paidOn", async () => {
     const c = await signedIn("omar@elite.academy");
     const inv = (await c.family()).openInvoices[0]!;
-    expect((await c.payInvoice({ idempotencyKey: "pp", invoiceId: inv.id, paymentMethodId: "pm_omar_visa" })).paidOn).not.toBeNull();
+    expect(
+      (
+        await c.payInvoice({
+          idempotencyKey: "pp",
+          invoiceId: inv.id,
+          paymentMethodId: "pm_omar_visa",
+        })
+      ).paidOn,
+    ).not.toBeNull();
   });
 });

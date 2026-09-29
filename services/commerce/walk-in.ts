@@ -64,7 +64,8 @@ export const payerLabels = api(
       const a = tenantCaller();
       const walkIn = await withTenant(await getOrm(), a, (em) => walkInPayerOf(em));
       return {
-        labels: walkIn && req.userIds.includes(walkIn) ? [{ userId: walkIn, label: WALK_IN_LABEL }] : [],
+        labels:
+          walkIn && req.userIds.includes(walkIn) ? [{ userId: walkIn, label: WALK_IN_LABEL }] : [],
       };
     }),
 );

@@ -90,7 +90,13 @@ function ChildRow({ child }: { child: ChildSummary }) {
  * Everyone linked to any of the family's children, one row per person — from the overview's
  * household list, so a guardian linked only to a second child is included.
  */
-function Guardians({ guardians, single }: { guardians: readonly HouseholdGuardian[]; single: boolean }) {
+function Guardians({
+  guardians,
+  single,
+}: {
+  guardians: readonly HouseholdGuardian[];
+  single: boolean;
+}) {
   if (guardians.length === 0)
     return (
       <Card className="flex-row items-center gap-3">

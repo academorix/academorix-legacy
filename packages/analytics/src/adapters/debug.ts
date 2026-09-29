@@ -30,7 +30,8 @@ export function debugAdapter({
       if (events.length > limit) events.shift();
       if (silent) return;
       log(`[analytics] ${e.name}`, e.props);
-      if (e.dropped.length) log(`[analytics] ${e.name}: dropped undeclared/invalid props`, e.dropped);
+      if (e.dropped.length)
+        log(`[analytics] ${e.name}: dropped undeclared/invalid props`, e.dropped);
     },
     setConsent(c) {
       if (!silent) log("[analytics] consent", c);

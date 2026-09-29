@@ -9,6 +9,10 @@ export async function recordAudit(a: AuthData, tenantId: string, input: AuditInp
 }
 
 /** The same for the link-expiry cron. */
-export async function recordSystemAudit(tenantId: string, system: string, input: AuditInput): Promise<void> {
+export async function recordSystemAudit(
+  tenantId: string,
+  system: string,
+  input: AuditInput,
+): Promise<void> {
   await auditRecorded.publish(systemAuditMessage(tenantId, system, input));
 }

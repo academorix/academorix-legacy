@@ -29,8 +29,8 @@ export default function PaymentFailedEmail(p: PaymentFailedEmailProps) {
     >
       <Title>We couldn't take your payment</Title>
       <Paragraph>
-        Hi {p.payerFirstName}, the payment for {p.athleteName}'s invoice didn't go through. Nothing has changed yet — update
-        your card or pay another way to keep the membership active.
+        Hi {p.payerFirstName}, the payment for {p.athleteName}'s invoice didn't go through. Nothing
+        has changed yet — update your card or pay another way to keep the membership active.
       </Paragraph>
       <Facts
         rows={[

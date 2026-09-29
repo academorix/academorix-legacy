@@ -27,7 +27,11 @@ export async function NotFoundPage({ locale }: { locale: Locale }) {
             {notFound.primary.label}
           </CtaLink>
           {notFound.secondary ? (
-            <CtaLink href={localePath(notFound.secondary.href, locale)} size="lg" variant="secondary">
+            <CtaLink
+              href={localePath(notFound.secondary.href, locale)}
+              size="lg"
+              variant="secondary"
+            >
               {notFound.secondary.label}
             </CtaLink>
           ) : null}

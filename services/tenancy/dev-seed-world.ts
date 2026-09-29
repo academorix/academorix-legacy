@@ -224,18 +224,18 @@ export async function seedDemoWorld(opts: {
     // An archived node is not resolvable any more; scheduling only needs live teams.
     if (snap.status === "active")
       await scheduling.syncTeam(
-      {
-        teamId,
-        name: snap.name,
-        sportKey: snap.sportKey,
-        ageGroup: snap.ageGroup,
-        branchScopeId: snap.branch?.scopeId ?? null,
-        branchName: snap.branch?.name ?? "",
-        coachStaffIds: snap.coaches.map((c) => c.staffId),
-        status: "active",
-      },
-      as,
-    );
+        {
+          teamId,
+          name: snap.name,
+          sportKey: snap.sportKey,
+          ageGroup: snap.ageGroup,
+          branchScopeId: snap.branch?.scopeId ?? null,
+          branchName: snap.branch?.name ?? "",
+          coachStaffIds: snap.coaches.map((c) => c.staffId),
+          status: "active",
+        },
+        as,
+      );
     out.teams++;
   }
 

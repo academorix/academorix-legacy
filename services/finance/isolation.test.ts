@@ -15,8 +15,18 @@ describe("finance isolation", () => {
   beforeAll(async () => {
     A = await makeWorld("fa");
     B = await makeWorld("fb");
-    const cat = (await finance.saveCategory({ idempotencyKey: idem(), code: "rent", name: "Rent", vatReclaimable: true }, { authData: A.owner })).id;
-    const ven = (await finance.saveVendor({ idempotencyKey: idem(), name: "Landlord", taxNumber: null }, { authData: A.owner })).id;
+    const cat = (
+      await finance.saveCategory(
+        { idempotencyKey: idem(), code: "rent", name: "Rent", vatReclaimable: true },
+        { authData: A.owner },
+      )
+    ).id;
+    const ven = (
+      await finance.saveVendor(
+        { idempotencyKey: idem(), name: "Landlord", taxNumber: null },
+        { authData: A.owner },
+      )
+    ).id;
     expenseA = (
       await finance.submitExpense(
         {
@@ -38,23 +48,47 @@ describe("finance isolation", () => {
   });
 
   it("list: B sees none of A's expenses", async () => {
-    expect((await finance.expenses({}, { authData: B.owner })).expenses.map((e) => e.id)).not.toContain(expenseA);
+    expect(
+      (await finance.expenses({}, { authData: B.owner })).expenses.map((e) => e.id),
+    ).not.toContain(expenseA);
   });
 
   it("get: B reading A's expense is not_found", async () => {
-    await expect(finance.expense({ id: expenseA }, { authData: B.owner })).rejects.toMatchObject({ code: "not_found" });
+    await expect(finance.expense({ id: expenseA }, { authData: B.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
   });
 
   it("update / delete (decide, pay): B acting on A's expense is not_found", async () => {
-    expect((await finance.decideExpenses({ idempotencyKey: idem(), ids: [expenseA], approve: true }, { authData: B.owner })).failed[0]?.message).toMatch(/not found/);
-    expect((await finance.payExpenses({ idempotencyKey: idem(), ids: [expenseA] }, { authData: B.owner })).failed[0]?.message).toMatch(/not found/);
+    expect(
+      (
+        await finance.decideExpenses(
+          { idempotencyKey: idem(), ids: [expenseA], approve: true },
+          { authData: B.owner },
+        )
+      ).failed[0]?.message,
+    ).toMatch(/not found/);
+    expect(
+      (
+        await finance.payExpenses(
+          { idempotencyKey: idem(), ids: [expenseA] },
+          { authData: B.owner },
+        )
+      ).failed[0]?.message,
+    ).toMatch(/not found/);
   });
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const orm = await getOrm();
-    const n = await withGlobal(orm, (em) => em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM expenses`));
+    const n = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(`SELECT COUNT(*)::text AS n FROM expenses`),
+    );
     expect(n[0]!.n).toBe("0");
-    expect(await withTenant(orm, A.owner, (em) => em.count(ExpenseRow, {}, { filters: { scope: false } }))).toBeGreaterThan(0);
+    expect(
+      await withTenant(orm, A.owner, (em) =>
+        em.count(ExpenseRow, {}, { filters: { scope: false } }),
+      ),
+    ).toBeGreaterThan(0);
   });
 
   it("an ORM query outside withTenant is refused", async () => {

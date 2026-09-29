@@ -1,14 +1,6 @@
 import { useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
-import {
-  Button,
-  FieldError,
-  Input,
-  Label,
-  ListGroup,
-  Spinner,
-  TextField,
-} from "heroui-native";
+import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -118,37 +110,39 @@ export default function SignIn() {
           <View className="gap-3">
             <Eyebrow>Demo accounts · Elite Sports Academy</Eyebrow>
             <ListGroup className="rounded-md">
-              {(demo.data ?? []).filter((a) => a.personas.length > 0).map((a) => {
-                const [first = "", last = ""] = a.name.split(" ");
-                return (
-                  <ListGroup.Item
-                    key={a.email}
-                    disabled={!!pending}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Sign in as ${a.name}, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
-                    onPress={() => void go(a.email)}
-                  >
-                    <ListGroup.ItemPrefix>
-                      <Avatar firstName={first} lastName={last} seed={a.email} />
-                    </ListGroup.ItemPrefix>
-                    <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle className="font-body-semibold">
-                        {a.name} · {a.personas.map((p) => PERSONAS[p].label).join(" + ")}
-                      </ListGroup.ItemTitle>
-                      <ListGroup.ItemDescription className="font-body">
-                        {a.description}
-                      </ListGroup.ItemDescription>
-                    </ListGroup.ItemContent>
-                    <ListGroup.ItemSuffix>
-                      {pending === a.email ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <Icon as={ChevronRight} size={18} color="muted" />
-                      )}
-                    </ListGroup.ItemSuffix>
-                  </ListGroup.Item>
-                );
-              })}
+              {(demo.data ?? [])
+                .filter((a) => a.personas.length > 0)
+                .map((a) => {
+                  const [first = "", last = ""] = a.name.split(" ");
+                  return (
+                    <ListGroup.Item
+                      key={a.email}
+                      disabled={!!pending}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sign in as ${a.name}, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
+                      onPress={() => void go(a.email)}
+                    >
+                      <ListGroup.ItemPrefix>
+                        <Avatar firstName={first} lastName={last} seed={a.email} />
+                      </ListGroup.ItemPrefix>
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle className="font-body-semibold">
+                          {a.name} · {a.personas.map((p) => PERSONAS[p].label).join(" + ")}
+                        </ListGroup.ItemTitle>
+                        <ListGroup.ItemDescription className="font-body">
+                          {a.description}
+                        </ListGroup.ItemDescription>
+                      </ListGroup.ItemContent>
+                      <ListGroup.ItemSuffix>
+                        {pending === a.email ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <Icon as={ChevronRight} size={18} color="muted" />
+                        )}
+                      </ListGroup.ItemSuffix>
+                    </ListGroup.Item>
+                  );
+                })}
             </ListGroup>
           </View>
         </ScrollView>

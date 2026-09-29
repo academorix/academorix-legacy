@@ -30,14 +30,21 @@ describe("GET /identity/me", () => {
       tenantID: t.tenantId,
       userID: u.userId,
       name: "Hessa Desk",
-      grants: [grant("front_desk", t.rootPath), grant("guardian", t.rootPath), grant("dsl", t.rootPath)],
+      grants: [
+        grant("front_desk", t.rootPath),
+        grant("guardian", t.rootPath),
+        grant("dsl", t.rootPath),
+      ],
     });
     const me = await identity.me({ authData: a });
     expect(me.user).toMatchObject({ id: u.userId, firstName: "Hessa", lastName: "Desk" });
     expect(me.user.email).toMatch(/@example\.test$/);
     expect(me.activeTenantId).toBe(t.tenantId);
     expect(me.memberships).toEqual([
-      { tenant: expect.objectContaining({ id: t.tenantId, name: "Me academy" }), personas: ["family"] },
+      {
+        tenant: expect.objectContaining({ id: t.tenantId, name: "Me academy" }),
+        personas: ["family"],
+      },
     ]);
     expect(me.personas).toEqual(["family"]);
     expect(me.grants.map((g) => g.role).sort()).toEqual(["front_desk", "parent_guardian"]); // dsl is iam-only

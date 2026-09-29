@@ -87,7 +87,9 @@ describe("notifications ← wearables / development / reports", () => {
     expect(await onReportDigest(msg)).toMatchObject({ status: "skipped" });
     expect(await onReportDigest(msg)).toBeNull();
     const rows = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
-      em.execute<{ status: string }[]>(`SELECT status FROM digest_sends WHERE dedupe_key = ?`, [msg.dedupeKey]),
+      em.execute<{ status: string }[]>(`SELECT status FROM digest_sends WHERE dedupe_key = ?`, [
+        msg.dedupeKey,
+      ]),
     );
     expect(rows).toEqual([{ status: "skipped" }]);
   });

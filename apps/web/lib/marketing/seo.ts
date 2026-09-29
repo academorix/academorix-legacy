@@ -50,7 +50,10 @@ export const siteViewport: Viewport = {
  * Per-document metadata: title, description, canonical + hreflang alternates, Open Graph,
  * robots. Values are `stegaClean`ed so visual-editing markers never reach `<head>`.
  */
-export function docMetadata(doc: AnyDoc, opts?: { absoluteTitle?: boolean; locale?: Locale }): Metadata {
+export function docMetadata(
+  doc: AnyDoc,
+  opts?: { absoluteTitle?: boolean; locale?: Locale },
+): Metadata {
   const locale = opts?.locale ?? "en";
   const base = pathOf(doc);
   const url = absoluteUrl(localePath(base, locale));
@@ -71,7 +74,12 @@ export function docMetadata(doc: AnyDoc, opts?: { absoluteTitle?: boolean; local
       alternateLocale: LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale),
       ...(image ? { images: [image] } : {}),
     },
-    twitter: { card: "summary_large_image", title, description, ...(image ? { images: [image.url] } : {}) },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      ...(image ? { images: [image.url] } : {}),
+    },
     robots: doc.seo.noIndex ? { index: false, follow: true } : undefined,
   };
 }

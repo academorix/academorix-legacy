@@ -15,7 +15,13 @@
  * strings the Studio lists allow, so the final cast only widens what validation already
  * guarantees.
  */
-import type { AnyDoc, NavigationDoc, PriceTable, Section, SiteSettingsDoc } from "../marketing/content/schema";
+import type {
+  AnyDoc,
+  NavigationDoc,
+  PriceTable,
+  Section,
+  SiteSettingsDoc,
+} from "../marketing/content/schema";
 
 import type {
   ComparisonCell as SanityComparisonCell,
@@ -91,7 +97,9 @@ export function toNavigation(raw: NonNullable<NAVIGATION_QUERY_RESULT>): Navigat
  * result is partial on purpose — the loader lays it over the local defaults, so a field added to
  * the model before the dataset has it still renders.
  */
-export function toSiteSettings(raw: NonNullable<SITE_SETTINGS_QUERY_RESULT>): Partial<SiteSettingsDoc> {
+export function toSiteSettings(
+  raw: NonNullable<SITE_SETTINGS_QUERY_RESULT>,
+): Partial<SiteSettingsDoc> {
   const { _id: _ignored, ...rest } = raw as unknown as SiteSettingsDoc;
   return rest;
 }

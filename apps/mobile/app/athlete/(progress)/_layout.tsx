@@ -7,7 +7,10 @@ export default function Layout() {
   const tabTitle = useTabTitle();
   return (
     <Stack screenOptions={useTabHeaderOptions()}>
-      <Stack.Screen name="progress" options={{ title: tabTitle("mobile.tab.progress"), headerRight: () => <ProfileButton /> }} />
+      <Stack.Screen
+        name="progress"
+        options={{ title: tabTitle("mobile.tab.progress"), headerRight: () => <ProfileButton /> }}
+      />
     </Stack>
   );
 }

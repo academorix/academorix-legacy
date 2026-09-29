@@ -6,8 +6,8 @@
 export const STRINGS: Record<string, string> = {
   "Guardian safety: the safest place your child trains":
     "سلامة الأطفال: أكثر مكان آمن يتدرّب فيه طفلك",
-  "Safe pickup with one-time codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families can read. Safety the system enforces, not a policy PDF.":
-    "استلام آمن برموز تُستخدم مرة واحدة، ومتابعة مباشرة للحصة، وموافقة إلزامية على الصور، ومدرّبون موثّقون، وحارس للنسب، وسجل وصول يقرؤه الأهل. سلامة يفرضها النظام، لا سياسة في ملف.",
+  "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.":
+    "رموز استلام آمن، ومتابعة مباشرة للحصة، وموافقة إلزامية على الصور، ومدرّبون موثّقون، وحارس للنسب، وسجل وصول يراه الأهل. سلامة يفرضها النظام، لا ملف.",
   "Built in, not bolted on": "مدمجة في الأساس، لا مضافة لاحقاً",
   "From the gate to the car door, you see every step. Pickup needs a code, photos need consent, and every look at your child's data is logged where you can read it.":
     "من البوابة حتى باب السيارة، ترى كل خطوة. الاستلام يتطلب رمزاً، والصور تتطلب موافقة، وكل اطلاع على بيانات طفلك يُسجَّل في مكان تستطيع قراءته.",
@@ -298,8 +298,8 @@ export const STRINGS: Record<string, string> = {
   "We'll walk you through pickup codes, consent and the access log with your own sessions in mind.":
     "سنعرض لك رموز الاستلام والموافقات وسجل الوصول مع مراعاة حصصك أنت.",
   "Trust center: security, residency and privacy": "مركز الثقة: الأمن وإقامة البيانات والخصوصية",
-  "How Academorix protects academy and family data: security practices, in-region hosting, sub-processors, data processing agreements, our certification roadmap and responsible disclosure.":
-    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الممارسات الأمنية، والاستضافة داخل المنطقة، والمعالِجون الفرعيون، واتفاقيات معالجة البيانات، وخارطة طريق الشهادات، والإفصاح المسؤول.",
+  "How Academorix protects academy and family data: security, in-region hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.":
+    "كيف يحمي Academorix بيانات الأكاديميات والعائلات: الأمن، والاستضافة داخل المنطقة، والمعالِجون الفرعيون، واتفاقيات المعالجة، وخارطة الشهادات، والإفصاح المسؤول.",
   "How we look after your data": "كيف نعتني ببياناتك",
   "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we're working towards. We'll keep it current as we grow.":
     "تأتمننا الأكاديميات على سجلات الأطفال. توضّح هذه الصفحة كيف نحميها، وأين تُحفظ، ومن يساعدنا في تشغيل الخدمة، وما الذي نعمل على تحقيقه. وسنبقيها محدّثة مع نموّنا.",

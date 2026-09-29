@@ -2479,14 +2479,24 @@ export type SiteSettings = {
     menuLabel: string;
     openMenu: string;
     closeMenu: string;
-    switchLanguage: string;
-    switchLanguageLabel: string;
     themeToLight: string;
     themeToDark: string;
     themeToggle: string;
     menuFooterLine: string;
     explorePlatform: string;
     newBadge: string;
+  };
+  preferences: {
+    languageLabel: string;
+    currencyLabel: string;
+    pricesIn: string;
+    changeCurrency: string;
+    currencies: Array<{
+      id: string;
+      label: string;
+      _type: "labeledOption";
+      _key: string;
+    }>;
   };
   notices: {
     pendingTitle: string;
@@ -2664,7 +2674,6 @@ export type SiteSettings = {
       monthly: string;
       annual: string;
       billingPeriod: string;
-      currencyRegion: string;
       currency: string;
       saveOneMonth: string;
       saveMonths: string;
@@ -6829,14 +6838,24 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     menuLabel: string;
     openMenu: string;
     closeMenu: string;
-    switchLanguage: string;
-    switchLanguageLabel: string;
     themeToLight: string;
     themeToDark: string;
     themeToggle: string;
     menuFooterLine: string;
     explorePlatform: string;
     newBadge: string;
+  };
+  preferences: {
+    languageLabel: string;
+    currencyLabel: string;
+    pricesIn: string;
+    changeCurrency: string;
+    currencies: Array<{
+      id: string;
+      label: string;
+      _type: "labeledOption";
+      _key: string;
+    }>;
   };
   notices: {
     pendingTitle: string;
@@ -7014,7 +7033,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       monthly: string;
       annual: string;
       billingPeriod: string;
-      currencyRegion: string;
       currency: string;
       saveOneMonth: string;
       saveMonths: string;

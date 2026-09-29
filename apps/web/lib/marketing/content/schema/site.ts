@@ -63,10 +63,6 @@ export interface ChromeCopy {
   menuLabel: string;
   openMenu: string;
   closeMenu: string;
-  /** The other language's name, shown on the language switch. */
-  switchLanguage: string;
-  /** Accessible name of the language switch. */
-  switchLanguageLabel: string;
   themeToLight: string;
   themeToDark: string;
   themeToggle: string;
@@ -278,7 +274,6 @@ export interface UiLabels {
     monthly: string;
     annual: string;
     billingPeriod: string;
-    currencyRegion: string;
     currency: string;
     saveOneMonth: string;
     /** `{count}`. */

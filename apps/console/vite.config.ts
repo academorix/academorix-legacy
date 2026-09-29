@@ -131,6 +131,11 @@ export default defineConfig({
           // HeroUI Pro is split by component group, not forced into the kit: the agenda, charts,
           // chat, data grid… each land in their own chunk and load with the route that uses
           // them (a Pro component imports the core kit; the kit never imports Pro).
+          // Pro's shared helpers (icons, utils) and the segment control are imported by the shell
+          // too: their own chunk, else Rollup folds them into a group chunk (data grid, agenda)
+          // and the entry has to load that whole chunk to reach them.
+          if (/^@heroui-pro\/react\/dist\/(utils\/|components\/(icons\.js|segment\/))/.test(pkg))
+            return "pro-core";
           const pro = /^@heroui-pro\/react\/dist\/components\/([^/]+)/.exec(pkg);
           if (pro) return PRO_GROUP[pro[1]!] ?? undefined;
           // The core kit and the React Aria layers under it: long-lived, separately cached chunks.
@@ -143,6 +148,10 @@ export default defineConfig({
           if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
             return "refine";
           if (/^recharts\/|^d3-|^victory-vendor\//.test(pkg)) return "charts";
+          // Motion is shared by the shell and several Pro components. Unassigned, Rollup puts it
+          // in the first Pro chunk that needs it (the agenda), and the entry then statically
+          // imports that whole chunk. Its own chunk keeps the agenda out of the initial load.
+          if (/^(framer-motion|motion-dom|motion-utils)\//.test(pkg)) return "motion";
           return undefined;
         },
       },

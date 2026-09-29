@@ -157,7 +157,7 @@ const FEATURES: PageDoc = {
   seo: {
     title: "Features",
     description:
-      "Scheduling and RSVP, offline attendance with NFC check-in, sport-specific progress cards, memberships and Stripe payments, safeguarding and medical records, multi-branch access and Arabic.",
+      "Scheduling and RSVP, offline attendance with NFC check-in, sport-specific progress cards, Stripe payments, safeguarding, multi-branch access and Arabic.",
   },
   sections: [
     {

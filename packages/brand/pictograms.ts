@@ -8,7 +8,7 @@
  * `strokeForSize(size)`. Icons are stroke-only in currentColor unless a shape sets its own fill.
  */
 export type PictogramShape = {
-  tag: "path" | "circle" | "rect" | "line" | "polyline" | "polygon";
+  tag: "path" | "circle" | "ellipse" | "rect" | "line" | "polyline" | "polygon";
 } & Record<string, string>;
 
 export const PICTOGRAMS = {
@@ -292,6 +292,13 @@ export const PICTOGRAMS = {
   ],
   "sport-tennis": [
     {
+      tag: "ellipse",
+      cx: "10",
+      cy: "9.5",
+      rx: "5.5",
+      ry: "6.5",
+    },
+    {
       tag: "path",
       d: "M10 3v13M4.5 9.5h11M10 16.5V21",
     },
@@ -347,6 +354,231 @@ export const PICTOGRAMS = {
 } as const satisfies Record<string, readonly PictogramShape[]>;
 
 export type PictogramName = keyof typeof PICTOGRAMS;
+
+/**
+ * The brand kit's remaining pictograms (assets/pictograms/{filled,ui,ui-additions}), kept
+ * apart from `PICTOGRAMS` on purpose: they use `polyline`/`polygon` and per-shape `fill`,
+ * which the native renderer (apps/mobile components/brand/pictogram.tsx) does not draw yet,
+ * and `PICTOGRAMS` feeds the CMS pictogram list. Render them with a renderer that maps every
+ * `PictogramShape.tag` (the web and console ones spread the attributes onto the element).
+ */
+export const UI_PICTOGRAMS = {
+  // ── Filled variants (Brand System pictogram system v2): the solid flag/belt/session marks for small or selected states.
+  "filled-combat": [
+    {
+      tag: "path",
+      d: "M9 6h6v8H9z",
+      fill: "currentColor",
+    },
+    {
+      tag: "path",
+      d: "M9 8H3v4h6M15 8h6v4h-6M10 14l-3.5 7M14 14l3.5 7",
+    },
+  ],
+  "filled-elite": [
+    {
+      tag: "path",
+      d: "M5 3v18",
+    },
+    {
+      tag: "path",
+      d: "M5 4h14l-3.5 4.5L19 13H5z",
+      fill: "currentColor",
+    },
+  ],
+  "filled-session": [
+    {
+      tag: "path",
+      d: "M3 5h18v16H3z",
+      fill: "currentColor",
+    },
+    {
+      tag: "path",
+      d: "M3 10h18M8 3v4M16 3v4",
+      style: "stroke: var(--g, #fff)",
+    },
+    {
+      tag: "path",
+      d: "M8 3v4M16 3v4",
+    },
+  ],
+  // ── Navigation and status pictograms (Brand System pictogram system v2): tab bar and ok/warn/bad/info status marks.
+  "ui-bad": [
+    {
+      tag: "polyline",
+      points: "6,6 18,18",
+    },
+    {
+      tag: "polyline",
+      points: "18,6 6,18",
+    },
+  ],
+  "ui-home": [
+    {
+      tag: "polygon",
+      points: "4,11 12,4 20,11 20,20 4,20",
+    },
+  ],
+  "ui-info": [
+    {
+      tag: "polyline",
+      points: "12,11 12,19",
+    },
+    {
+      tag: "polyline",
+      points: "12,6 12,6",
+    },
+  ],
+  "ui-me": [
+    {
+      tag: "polygon",
+      points: "9,4 15,4 16,10 12,13 8,10",
+    },
+    {
+      tag: "polyline",
+      points: "4,21 6,15 18,15 20,21",
+    },
+  ],
+  "ui-ok": [
+    {
+      tag: "polyline",
+      points: "5,12 10,17 19,7",
+    },
+  ],
+  "ui-payments": [
+    {
+      tag: "polygon",
+      points: "3,6 21,6 21,18 3,18",
+    },
+    {
+      tag: "polyline",
+      points: "3,10 21,10",
+    },
+  ],
+  "ui-progress": [
+    {
+      tag: "polyline",
+      points: "4,18 10,12 14,15 20,6",
+    },
+  ],
+  "ui-schedule": [
+    {
+      tag: "polygon",
+      points: "4,5 20,5 20,20 4,20",
+    },
+    {
+      tag: "polyline",
+      points: "4,10 20,10",
+    },
+  ],
+  "ui-warn": [
+    {
+      tag: "polygon",
+      points: "12,3 22,20 2,20",
+    },
+    {
+      tag: "polyline",
+      points: "12,9 12,14",
+    },
+    {
+      tag: "polyline",
+      points: "12,17 12,17",
+    },
+  ],
+  // ── UI pictograms drawn by the Academorix brand kit to the v2 grammar — PENDING BRAND REVIEW (kit README, open item 4). Use them; do not treat their shapes as final until the Brand Maintainer adopts them.
+  "ui-bell": [
+    {
+      tag: "path",
+      d: "M6 17v-6a6 6 0 0 1 12 0v6M4 17h16M10 21h4",
+    },
+  ],
+  "ui-chevron": [
+    {
+      tag: "path",
+      d: "M9 6l6 6-6 6",
+    },
+  ],
+  "ui-download": [
+    {
+      tag: "path",
+      d: "M12 4v11M7 10l5 5 5-5M4 20h16",
+    },
+  ],
+  "ui-filter": [
+    {
+      tag: "path",
+      d: "M4 5h16l-6 8v6l-4 2v-8z",
+    },
+  ],
+  "ui-language": [
+    {
+      tag: "circle",
+      cx: "12",
+      cy: "12",
+      r: "9",
+    },
+    {
+      tag: "path",
+      d: "M3 12h18M12 3c3.5 3.5 3.5 14.5 0 18M12 3c-3.5 3.5-3.5 14.5 0 18",
+    },
+  ],
+  "ui-lock": [
+    {
+      tag: "path",
+      d: "M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3",
+    },
+  ],
+  "ui-mail": [
+    {
+      tag: "path",
+      d: "M3 5h18v14H3zM3 6l9 7 9-7",
+    },
+  ],
+  "ui-menu": [
+    {
+      tag: "path",
+      d: "M4 6h16M4 12h16M4 18h16",
+    },
+  ],
+  "ui-more": [
+    {
+      tag: "path",
+      d: "M5 12h0M12 12h0M19 12h0",
+    },
+  ],
+  "ui-plus": [
+    {
+      tag: "path",
+      d: "M12 4v16M4 12h16",
+    },
+  ],
+  "ui-search": [
+    {
+      tag: "circle",
+      cx: "10",
+      cy: "10",
+      r: "6",
+    },
+    {
+      tag: "path",
+      d: "M15 15l6 6",
+    },
+  ],
+  "ui-signout": [
+    {
+      tag: "path",
+      d: "M10 4H4v16h6M14 8l4 4-4 4M18 12H9",
+    },
+  ],
+  "ui-sliders": [
+    {
+      tag: "path",
+      d: "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4",
+    },
+  ],
+} as const satisfies Record<string, readonly PictogramShape[]>;
+
+export type UiPictogramName = keyof typeof UI_PICTOGRAMS;
 
 /** stroke-width inside the 24 viewBox for a rendered size, per the brand's size/stroke table. */
 export function strokeForSize(size: number): number {

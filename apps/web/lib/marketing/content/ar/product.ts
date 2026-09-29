@@ -5,8 +5,8 @@
  */
 export const STRINGS: Record<string, string> = {
   Features: "الميزات",
-  "Scheduling and RSVP, offline attendance with NFC check-in, sport-specific progress cards, memberships and Stripe payments, safeguarding and medical records, multi-branch access and Arabic.":
-    "الجدولة والرد على الدعوات، وحضور يعمل دون اتصال مع تسجيل الدخول عبر NFC، وبطاقات تقدّم خاصة بكل رياضة، والعضويات والدفع عبر Stripe، والحماية والسجلات الطبية، والوصول متعدد الفروع، والعربية.",
+  "Scheduling and RSVP, offline attendance with NFC check-in, sport-specific progress cards, Stripe payments, safeguarding, multi-branch access and Arabic.":
+    "الجدولة والرد على الدعوات، وحضور دون اتصال مع NFC، وبطاقات تقدّم لكل رياضة، والدفع عبر Stripe، والحماية، والوصول متعدد الفروع، والعربية.",
   "From the first reminder to the last receipt": "من أول تذكير حتى آخر إيصال",
   "Academorix runs the academy week end to end — sessions, attendance, progress, safeguarding and fees — for every sport, every branch and everyone involved.":
     "يدير Academorix أسبوع الأكاديمية من أوله إلى آخره — الحصص والحضور والتقدّم والحماية والرسوم — لكل رياضة، وكل فرع، وكل المعنيين.",

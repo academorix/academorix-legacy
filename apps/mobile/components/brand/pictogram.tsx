@@ -1,6 +1,6 @@
 import { PICTOGRAMS, strokeForSize, type PictogramName } from "@academorix/brand/pictograms";
 import { useThemeColor } from "heroui-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import Svg, { Circle, Ellipse, Path } from "react-native-svg";
 
 /** Every pictogram on the 24 grid (the filled 64-unit `symbol` is the logo, not a pictogram). */
 export type PictoName = Exclude<PictogramName, "symbol">;
@@ -59,6 +59,9 @@ export function Pictogram({
       {PICTOGRAMS[name].map((shape, i) =>
         shape.tag === "circle" ? (
           <Circle key={i} cx={shape.cx} cy={shape.cy} r={shape.r} fill={active ? stroke : "none"} />
+        ) : shape.tag === "ellipse" ? (
+          // An open outline even when active: the tennis racket head frames its strings.
+          <Ellipse key={i} cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} fill="none" />
         ) : (
           <Path key={i} d={shape.d} />
         ),

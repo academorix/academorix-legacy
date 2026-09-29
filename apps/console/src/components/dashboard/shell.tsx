@@ -385,10 +385,10 @@ function CommandPalette({
                   ))}
                 </Command.Group>
               ))}
-              <Command.Group heading="Academorix Assistant">
-                <Command.Item id="assistant" textValue="Academorix Assistant ai ask summarise">
+              <Command.Group heading={t("console.palette.assistant")}>
+                <Command.Item id="assistant" textValue={t("console.palette.assistantKeywords")}>
                   <Sparkles aria-hidden className="size-4 shrink-0 text-(--mark)" />
-                  <span className="flex-1 truncate">Ask the Academorix Assistant</span>
+                  <span className="flex-1 truncate">{t("console.palette.askAssistant")}</span>
                   <span className="type-small text-muted">⌘J</span>
                 </Command.Item>
               </Command.Group>
@@ -438,12 +438,13 @@ const ASSISTANT_KINDS: readonly AssistantKind[] = ["coach", "academy", "athlete"
 /** ✨ — opens the Academorix Assistant (every width; ⌘J / Ctrl+J). */
 function AssistantButton({ wide }: { wide: boolean }) {
   const { open, isOpen } = useAssistant();
+  const t = useT();
   return (
     <Button
       isIconOnly
       aria-expanded={isOpen}
       aria-keyshortcuts="Meta+J Control+J"
-      aria-label="Academorix Assistant (Command J)"
+      aria-label={t("console.shell.assistant")}
       className={wide ? "size-9 shrink-0" : "size-11 shrink-0 sm:size-9"}
       data-testid="assistant-button"
       size="sm"
@@ -531,9 +532,9 @@ function UserMenu() {
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section>
-            <Dropdown.Item id="profile" textValue="My profile">
+            <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
               <Person aria-hidden className="size-4" />
-              <Label>My profile</Label>
+              <Label>{t("console.shell.myProfile")}</Label>
             </Dropdown.Item>
           </Dropdown.Section>
           <Dropdown.Section>

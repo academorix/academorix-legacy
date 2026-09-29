@@ -14,7 +14,7 @@ const SAFETY: PageDoc = {
   seo: {
     title: "Guardian safety: the safest place your child trains",
     description:
-      "Safe pickup with one-time codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families can read. Safety the system enforces, not a policy PDF.",
+      "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.",
   },
   sections: [
     {
@@ -548,7 +548,7 @@ const TRUST: PageDoc = {
   seo: {
     title: "Trust center: security, residency and privacy",
     description:
-      "How Academorix protects academy and family data: security practices, in-region hosting, sub-processors, data processing agreements, our certification roadmap and responsible disclosure.",
+      "How Academorix protects academy and family data: security, in-region hosting, sub-processors, DPAs, our certification roadmap and responsible disclosure.",
   },
   sections: [
     {

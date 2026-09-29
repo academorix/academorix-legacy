@@ -17,6 +17,15 @@ declare module "react-aria-components" {
   }
 }
 
+/**
+ * next-themes inlines its no-flash script. It must run from the server HTML; when React renders
+ * the provider on the client (a remount after an error or not-found boundary), a JS `<script>`
+ * never executes and React 19 warns "script tag inside React component". A non-JS `type` makes
+ * it a data block on the client, which React skips; the script carries `suppressHydrationWarning`.
+ */
+const themeScriptProps =
+  typeof window === "undefined" ? undefined : ({ type: "application/json" } as const);
+
 export function Providers({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [queryClient] = useState(
@@ -27,7 +36,13 @@ export function Providers({ children }: { children: ReactNode }) {
   );
 
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem themes={["light", "dark"]}>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem
+      scriptProps={themeScriptProps}
+      themes={["light", "dark"]}
+    >
       <RouterProvider navigate={router.push}>
         <QueryClientProvider client={queryClient}>
           <ApiProvider client={api}>

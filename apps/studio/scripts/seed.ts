@@ -105,12 +105,41 @@ const REPLACE_EN = new Set([
   // sports-academies solution's safeguarding line now matches the plan matrix.
   "page-pricing",
   "solution-sports-academies",
+  // 2026-09-29: owner terminology decision — "Guardian" for the role and legal acts, "Family"
+  // for people-facing places, never "Parent". The family solution page moved from
+  // `/solutions/parents` to `/solutions/families` (`solution-families` replaces
+  // `solution-parents`; next.config.mjs redirects the old URL), and user-facing "parent"
+  // copy changed on these pages. Pricing (page-pricing, above) also gained the onboarding and
+  // guardian-view rows, the VAT and card-fee footnote and the "Get started free" button;
+  // siteSettings-en (above) gained `forms.demo.freePlanNotice`.
+  "page-solutions",
+  "solution-families",
+  "solution-academy-owners",
+  "solution-gyms-and-activity-centres",
+  "solution-schools",
+  "solution-swim-schools",
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes
  * them after the imports (the seed prints the command); an import never deletes anything.
  */
-const STALE_IDS = ["resource-status", "resource-status-ar", "translation-metadata-resource-status"];
+const STALE_IDS = [
+  "resource-status",
+  "resource-status-ar",
+  "translation-metadata-resource-status",
+  // 2026-09-29: `/solutions/parents` became `/solutions/families` (solution-families).
+  "solution-parents",
+  "solution-parents-ar",
+  "translation-metadata-solution-parents",
+  // 2026-09-29: the family-communication library articles dropped "parent" from their slugs
+  // (library.ndjson has the new documents; next.config.mjs redirects the old URLs).
+  "post-parent-communication-without-the-message-storm",
+  "post-parent-communication-without-the-message-storm-ar",
+  "translation-metadata-post-parent-communication-without-the-message-storm",
+  "post-parent-communication-playbook",
+  "post-parent-communication-playbook-ar",
+  "translation-metadata-post-parent-communication-playbook",
+];
 /** Superseded by `landing-ar-full.ndjson` (partial stubs); removed when the seed runs. */
 const OLD_AR = resolve(SEED_DIR, "landing-ar.ndjson");
 

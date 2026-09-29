@@ -31,9 +31,9 @@ const ROLES: NavItem[] = [
     },
   },
   {
-    title: "Parents",
+    title: "Families",
     description: "Every child, one calm app",
-    href: "/solutions/parents",
+    href: "/solutions/families",
     icon: "guardian",
     preview: {
       kind: "persona",

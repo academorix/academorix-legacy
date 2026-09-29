@@ -1,5 +1,5 @@
 /**
- * Coded mockups for the four role pages (owners, coaches, parents, athletes). Illustrative
+ * Coded mockups for the four role pages (owners, coaches, families, athletes). Illustrative
  * data only: first names, no schools or locations, no photos.
  */
 import { cn } from "@heroui/styles";
@@ -314,7 +314,7 @@ export function SessionPlan({ label }: MockProps) {
   );
 }
 
-/* ─── Parents ────────────────────────────────────────────────────────────── */
+/* ─── Families ────────────────────────────────────────────────────────────── */
 
 export function FamilyWeek({ label }: MockProps) {
   const days = [

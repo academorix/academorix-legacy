@@ -64,7 +64,7 @@ const HOME: PageDoc = {
         },
         {
           key: "parent",
-          label: "Parent",
+          label: "Family",
           headline: "Every child, one calm app",
           points: [
             "All your children's weeks together",
@@ -73,7 +73,7 @@ const HOME: PageDoc = {
           ],
           phone: "family",
           console: "finance",
-          href: "/solutions/parents",
+          href: "/solutions/families",
         },
         {
           key: "athlete",
@@ -116,7 +116,7 @@ const HOME: PageDoc = {
           key: "registration",
           time: "09:12",
           title: "Registration",
-          who: "Parent · app",
+          who: "Guardian · app",
           body: "Mariam registers Lina for U10 Swim. Photo and medical consent are recorded with the registration, not in a separate form.",
           pictogram: "guardian",
         },
@@ -205,7 +205,7 @@ const HOME: PageDoc = {
           values: ["yes", { text: "Paper" }, "no"],
         },
         { feature: "Safe pickup with one-time codes", values: ["yes", "no", "no"] },
-        { feature: "Parents see who viewed their child's data", values: ["yes", "no", "no"] },
+        { feature: "Families see who viewed their child's data", values: ["yes", "no", "no"] },
         { feature: "Guardian copied on every coach message", values: ["yes", "no", "no"] },
         { feature: "One account for several children", values: ["yes", "no", "partial"] },
         { feature: "Card payments with automatic reminders", values: ["yes", "no", "yes"] },
@@ -232,7 +232,7 @@ const HOME: PageDoc = {
       anchor: "app",
       eyebrow: "One app, three personas",
       title: "The academy in their pocket",
-      lede: "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a parent switches in one tap.",
+      lede: "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a guardian switches in one tap.",
       carouselLabel: "App screens",
       slides: [
         {
@@ -281,7 +281,7 @@ const HOME: PageDoc = {
         },
         {
           q: "How is children's data protected?",
-          a: "Access is scoped to each person's role, medical details are shown only to the right coaches, parents can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.",
+          a: "Access is scoped to each person's role, medical details are shown only to the right coaches, families can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.",
         },
         {
           q: "Can we move over from spreadsheets?",
@@ -627,7 +627,7 @@ export const SOLUTIONS_INDEX: PageDoc = {
   seo: {
     title: "Solutions by role and organisation",
     description:
-      "Academorix for academy owners, coaches, parents and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.",
+      "Academorix for academy owners, coaches, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.",
   },
   sections: [
     {

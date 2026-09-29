@@ -57,7 +57,7 @@ const ACADEMY_OWNERS: SolutionDoc = {
             "Every invoice is linked to a family and a payment, so arrears are always current.",
         },
         {
-          pain: "You find out a branch is full when a parent complains.",
+          pain: "You find out a branch is full when a family complains.",
           outcome:
             "Capacity by branch and group shows where to open a new session before you lose the family.",
         },
@@ -325,14 +325,14 @@ const COACHES: SolutionDoc = {
 
 const PARENTS: SolutionDoc = {
   _type: "solution",
-  _id: "solution.parents",
-  slug: "parents",
+  _id: "solution.families",
+  slug: "families",
   kind: "role",
-  title: "Parents",
+  title: "Families",
   pictogram: "guardian",
   summary: "Every child, one account, safe pickup. Free for families.",
   seo: {
-    title: "Academorix for parents and families",
+    title: "Academorix for families",
     description:
       "One free account for all your children: their week, one-tap replies, safe pickup, progress cards and payments in the Academorix app.",
   },
@@ -341,7 +341,7 @@ const PARENTS: SolutionDoc = {
       _type: "solutionHero",
       _key: "hero",
       tone: "night",
-      eyebrow: "For parents",
+      eyebrow: "For families",
       title: "Their whole week, in your pocket",
       titleMark: "whole week",
       body: "Training times, match days, gradings and fees for every child, in one app. Tell the coach who's coming in one tap, and see how they're getting on.",
@@ -472,7 +472,7 @@ const PARENTS: SolutionDoc = {
       _type: "faq",
       _key: "faq",
       eyebrow: "Family questions",
-      title: "What parents ask",
+      title: "What families ask",
       structuredData: true,
       items: [
         {
@@ -798,7 +798,7 @@ const SPORTS_ACADEMIES: SolutionDoc = {
         {
           icon: "shield",
           title: "Safeguarding built in",
-          body: "Guardian-approved pickup and safe collection are part of every plan. Business and Enterprise add safeguarding case management and an access log.",
+          body: "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Business and Enterprise add safeguarding case management and the full staff access log.",
         },
       ],
       checklist: {
@@ -1190,7 +1190,7 @@ const SCHOOLS: SolutionDoc = {
             "Console term timetable: five weekday sessions by year group and a 12-week bar with half-term skipped",
         },
         {
-          title: "Invoice the school, not the parents",
+          title: "Invoice the school, not the families",
           body: "Curriculum sessions are billed to the school on its terms, with a purchase order. After-school clubs can still be paid by families.",
           bullets: [
             "Net 30 or the school's own payment terms",
@@ -1329,7 +1329,7 @@ const SCHOOLS: SolutionDoc = {
       structuredData: true,
       items: [
         {
-          q: "Can parents pay for some sessions and the school for others?",
+          q: "Can families pay for some sessions and the school for others?",
           a: "Yes. Curriculum sessions can be billed to the school while after-school clubs are paid by families, in the same console.",
         },
         {
@@ -1407,7 +1407,7 @@ const SWIM_SCHOOLS: SolutionDoc = {
           outcome: "Times recorded per swimmer and event, with PBs flagged automatically.",
         },
         {
-          pain: "Parents ask 'when will she move up?' every week.",
+          pain: "Families ask 'when will she move up?' every week.",
           outcome:
             "Skills are signed off in the app, so families see exactly what's left for the next level.",
         },
@@ -1996,7 +1996,7 @@ const GYMS: SolutionDoc = {
       items: [
         {
           q: "Can adults book too?",
-          a: "Yes. Adults manage their own accounts, and parents book for their children from the same app.",
+          a: "Yes. Adults manage their own accounts, and guardians book for their children from the same app.",
         },
         {
           q: "What happens when a pass runs out?",

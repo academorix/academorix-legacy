@@ -45,7 +45,7 @@ export const STRINGS: Record<string, string> = {
   "Run the session, not the admin": "أدِر الحصة، لا الأعمال الإدارية",
   "The register in a few taps at the poolside, even with no signal.":
     "سجل الحضور بلمسات قليلة بجانب المسبح، حتى دون إشارة.",
-  Parents: "أولياء الأمور",
+  Families: "العائلات",
   "Every child, one calm app": "كل أطفالك، في تطبيق هادئ واحد",
   "Both children's weeks, one-tap replies and every receipt together.":
     "أسبوعا الطفلين، والرد بلمسة واحدة، وكل الإيصالات في مكان واحد.",
@@ -95,7 +95,6 @@ export const STRINGS: Record<string, string> = {
   "Ask your academy's data in plain words": "اسأل بيانات أكاديميتك بكلمات بسيطة",
   "Athlete assistant": "مساعد الرياضي",
   "Goals and home drills, age-appropriate": "أهداف وتمارين منزلية تناسب العمر",
-  "Parent summary": "ملخّص وليّ الأمر",
   "A weekly digest per child, EN ⇄ AR": "ملخّص أسبوعي لكل طفل، EN ⇄ AR",
   "Academorix AI overview": "نظرة عامة على Academorix AI",
   "The engine": "المحرّك",

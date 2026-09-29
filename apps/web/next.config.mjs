@@ -10,6 +10,25 @@ const nextConfig = {
     return [
       { source: "/resources/status", destination: status, permanent: true },
       { source: "/ar/resources/status", destination: status, permanent: true },
+      // 2026-09-29: the family solution page moved from `parents` to `families` (owner
+      // terminology decision: "Family" for people-facing places, "Guardian" for the role).
+      { source: "/solutions/parents", destination: "/solutions/families", permanent: true },
+      { source: "/ar/solutions/parents", destination: "/ar/solutions/families", permanent: true },
+      // The two family-communication articles lost "parent" from their slugs the same day.
+      ...[
+        [
+          "blog",
+          "parent-communication-without-the-message-storm",
+          "family-communication-without-the-message-storm",
+        ],
+        ["guides", "parent-communication-playbook", "family-communication-playbook"],
+      ].flatMap(([hub, from, to]) =>
+        ["", "/ar"].map((l) => ({
+          source: `${l}/resources/${hub}/${from}`,
+          destination: `${l}/resources/${hub}/${to}`,
+          permanent: true,
+        })),
+      ),
     ];
   },
   transpilePackages: [

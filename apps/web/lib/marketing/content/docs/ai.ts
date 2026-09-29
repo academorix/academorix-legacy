@@ -10,7 +10,7 @@ const OUTPUT_OPTIONS = [
   { id: "coach-brief", label: "Coach brief" },
   { id: "academy-insights", label: "Academy insights" },
   { id: "athlete-progress", label: "Athlete progress" },
-  { id: "parent-summary", label: "Parent weekly summary" },
+  { id: "parent-summary", label: "Family weekly summary" },
 ];
 
 export const AI_PAGES: PageDoc[] = [
@@ -71,10 +71,10 @@ export const AI_PAGES: PageDoc[] = [
           {
             label: "Understand the context",
             title: "Know who's asking, and about what",
-            body: "The same question means different things to a coach, an owner, a parent and an athlete. Before it reads a single record, the engine settles who is asking and what they are asking about.",
+            body: "The same question means different things to a coach, an owner, a guardian and an athlete. Before it reads a single record, the engine settles who is asking and what they are asking about.",
             illustrationStep: 2,
             specs: [
-              { code: "2.1", text: "Who is asking: a coach, an owner, a parent or an athlete" },
+              { code: "2.1", text: "Who is asking: a coach, an owner, a guardian or an athlete" },
               { code: "2.2", text: "Which team the question is about" },
               { code: "2.3", text: "The season and the age group" },
               { code: "2.4", text: "The sport's own rules, positions and attributes" },
@@ -143,7 +143,7 @@ export const AI_PAGES: PageDoc[] = [
           {
             label: "FAQs",
             title: "Questions, answered",
-            body: "What owners, coaches and parents ask us most about the engine.",
+            body: "What owners, coaches and families ask us most about the engine.",
             illustrationStep: 8,
             specs: [],
             showFaqs: true,
@@ -208,7 +208,7 @@ export const AI_PAGES: PageDoc[] = [
             badge: "Coming soon",
           },
           {
-            title: "Parent weekly summary",
+            title: "Family weekly summary",
             body: "One short summary per child each week, in English or Arabic, approved by the coach before it's sent.",
             icon: "mail",
             badge: "Coming soon",
@@ -232,7 +232,7 @@ export const AI_PAGES: PageDoc[] = [
           { id: "owner", label: "Owner or director" },
           { id: "coach", label: "Coach" },
           { id: "admin", label: "Admin or finance" },
-          { id: "parent", label: "Parent or guardian" },
+          { id: "parent", label: "Guardian or family member" },
           { id: "other", label: "Something else" },
         ],
         assistants: OUTPUT_OPTIONS,
@@ -265,7 +265,7 @@ export const AI_HOME_SECTION: AiTeaserSection = {
     },
     { name: "Owners", line: "Answers in plain language", icon: "chart" },
     { name: "Athletes", line: "One thing to work on next", icon: "target" },
-    { name: "Parents", line: "A weekly digest, EN or AR", icon: "mail" },
+    { name: "Families", line: "A weekly digest, EN or AR", icon: "mail" },
   ],
   link: { label: "Explore Academorix AI", href: "/ai" },
 };

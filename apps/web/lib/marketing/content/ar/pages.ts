@@ -39,7 +39,7 @@ export const STRINGS: Record<string, string> = {
   "Follow one child through one day. Every step is recorded once and shown to the right people — nobody re-types anything.":
     "تابِع طفلاً واحداً خلال يوم واحد. كل خطوة تُسجَّل مرة واحدة وتظهر للأشخاص المعنيين — لا أحد يعيد إدخال شيء.",
   Registration: "التسجيل",
-  "Parent · app": "وليّ الأمر · التطبيق",
+  "Guardian · app": "وليّ الأمر · التطبيق",
   "Mariam registers Lina for U10 Swim. Photo and medical consent are recorded with the registration, not in a separate form.":
     "تسجّل مريم ابنتها لينا في سباحة تحت 10 سنوات. موافقة الصور والموافقة الطبية تُسجَّلان مع التسجيل نفسه، لا في نموذج منفصل.",
   "Session reminder": "تذكير بالحصة",
@@ -61,7 +61,7 @@ export const STRINGS: Record<string, string> = {
   "One player card, driven by the sport registry. Football gets a rating card, swimming a lane card with PBs, karate a belt card — the brand stays, the sport changes the pattern, pictogram and words.":
     "بطاقة لاعب واحدة يقودها سجل الرياضات. كرة القدم لها بطاقة تقييم، والسباحة بطاقة مسار بأفضل الأزمنة، والكاراتيه بطاقة حزام — الهوية ثابتة، والرياضة تغيّر النقش والرمز والمصطلحات.",
   "Explore every sport": "استكشف كل الرياضات",
-  "Parents know the moment training ends": "يعرف الأهل لحظة انتهاء التمرين",
+  "Families know the moment training ends": "تعرف العائلات لحظة انتهاء التمرين",
   "Academorix tells guardians who collected their child, and when. Safety that runs on its own, without adding a single job for your coaches.":
     "يُخبر Academorix أولياء الأمور بمن استلم طفلهم ومتى. سلامة تعمل من تلقاء نفسها، دون أن تضيف مهمة واحدة على مدرّبيك.",
   Lina: "لينا",
@@ -72,7 +72,7 @@ export const STRINGS: Record<string, string> = {
   "Pickup by code": "الاستلام برمز",
   "Nobody leaves with a child unless a guardian named them.":
     "لا يغادر أحد مع طفل ما لم يسمّه وليّ أمره.",
-  "An access log for parents": "سجل وصول لأولياء الأمور",
+  "An access log for guardians": "سجل وصول لأولياء الأمور",
   "Families see which staff opened their child's record.": "ترى العائلات أيّ الموظفين فتح ملف طفلها.",
   "Ratios checked before kick-off": "التحقق من النسب قبل بداية الحصة",
   "Short-staffed sessions are stopped before they start.":
@@ -111,7 +111,7 @@ export const STRINGS: Record<string, string> = {
   "Attendance register that works offline": "سجل حضور يعمل دون اتصال",
   Paper: "ورقي",
   "Safe pickup with one-time codes": "استلام آمن برموز تُستخدم مرة واحدة",
-  "Parents see who viewed their child's data": "يرى الأهل من اطّلع على بيانات طفلهم",
+  "Families see who viewed their child's data": "ترى العائلات من اطّلع على بيانات أطفالها",
   "Guardian copied on every coach message": "وليّ الأمر في نسخة من كل رسالة للمدرّب",
   "One account for several children": "حساب واحد لعدة أطفال",
   "Card payments with automatic reminders": "دفع بالبطاقة مع تذكيرات تلقائية",
@@ -130,7 +130,7 @@ export const STRINGS: Record<string, string> = {
   "Times and amounts stay readable in both directions": "الأوقات والمبالغ تبقى مقروءة في الاتجاهين",
   "One app, three personas": "تطبيق واحد لثلاثة أدوار",
   "The academy in their pocket": "الأكاديمية في جيوبهم",
-  "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a parent switches in one tap.":
+  "Coaches, families and athletes share one app. It opens on what matters to each of them, and anyone who is both a coach and a guardian switches in one tap.":
     "يتشارك المدرّبون والعائلات والرياضيون تطبيقاً واحداً. يفتح على ما يهمّ كلاً منهم، ومن كان مدرّباً ووليّ أمر معاً ينتقل بين الدورين بلمسة واحدة.",
   "Next session, replies, attendance due.": "الحصة التالية، والردود، والحضور المطلوب.",
   "Coach's Today screen": "شاشة «اليوم» للمدرّب",
@@ -148,8 +148,8 @@ export const STRINGS: Record<string, string> = {
   "Football, swimming, tennis, basketball and karate are coded in the sport registry with their own words and cards. Any other sport runs today on the universal profile.":
     "كرة القدم والسباحة والتنس وكرة السلة والكاراتيه مبرمجة في سجل الرياضات بمصطلحاتها وبطاقاتها الخاصة. وأي رياضة أخرى تعمل اليوم على الملف العام.",
   "How is children's data protected?": "كيف تُحمى بيانات الأطفال؟",
-  "Access is scoped to each person's role, medical details are shown only to the right coaches, parents can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
-    "الوصول محدود بدور كل شخص، والتفاصيل الطبية لا تظهر إلا للمدرّبين المعنيين، ويرى الأهل من اطّلع على بيانات طفلهم، وتبقى بيانات الأطفال خارج تحليلات المنتج. ستجد التفاصيل في مركز الثقة.",
+  "Access is scoped to each person's role, medical details are shown only to the right coaches, families can see who viewed their child's data, and child data stays out of product analytics. The Trust center has the detail.":
+    "الوصول محدود بدور كل شخص، والتفاصيل الطبية لا تظهر إلا للمدرّبين المعنيين، وترى العائلات من اطّلع على بيانات أطفالها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ستجد التفاصيل في مركز الثقة.",
   "Can we move over from spreadsheets?": "هل يمكننا الانتقال من جداول البيانات؟",
   "Yes. We help you import squads, athletes and guardians, and families are invited to the app by email or phone.":
     "نعم. نساعدك في استيراد الفرق والرياضيين وأولياء الأمور، وتُدعى العائلات إلى التطبيق بالبريد الإلكتروني أو الهاتف.",
@@ -281,8 +281,8 @@ export const STRINGS: Record<string, string> = {
   "How concerns reach the academy's designated safeguarding lead.":
     "كيف تصل المخاوف إلى مسؤول الحماية المعيّن في الأكاديمية.",
   "Solutions by role and organisation": "الحلول حسب الدور والمؤسسة",
-  "Academorix for academy owners, coaches, parents and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
-    "Academorix لمالكي الأكاديميات والمدرّبين وأولياء الأمور والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة والمراكز متعددة الرياضات والصالات.",
+  "Academorix for academy owners, coaches, families and athletes, and for sports academies, clubs, schools, swim schools, multi-sport centres and gyms.":
+    "Academorix لمالكي الأكاديميات والمدرّبين والعائلات والرياضيين، وللأكاديميات الرياضية والأندية والمدارس ومدارس السباحة والمراكز متعددة الرياضات والصالات.",
   "Built for everyone on the team": "صُمّم لكل من في الفريق",
   "Start with who you are, or with the kind of organisation you run. Each page shows the jobs Academorix takes off your plate, with the screens you'll use.":
     "ابدأ بمن أنت، أو بنوع المؤسسة التي تديرها. كل صفحة تعرض المهام التي يرفعها Academorix عن كاهلك، مع الشاشات التي ستستخدمها.",
@@ -307,7 +307,7 @@ export const MARKS: Record<string, string> = {
   "Start free, grow into it": "وانمُ معه",
   "Every sport. One academy.": "واحدة",
   "From sign-up to receipt, one thread": "خيط واحد",
-  "Parents know the moment training ends": "لحظة",
+  "Families know the moment training ends": "لحظة",
   "An assistant for everyone at the academy": "لكل من",
   "Speaks your sport": "رياضتك",
   "Learn, plan, get help": "احصل على المساعدة",

@@ -87,7 +87,7 @@ export function PickupMockup({ section }: { section: SafePickupSection }) {
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={cn(cardCls, "p-4")}>
-          <MockHeader meta="Guardian app" title={`${section.childName}'s pickup list`} />
+          <MockHeader meta="Family app" title={`${section.childName}'s pickup list`} />
           <ul className="flex flex-col gap-3">
             {section.authorised.map((p) => (
               <li key={p.name} className="flex items-center gap-3">
@@ -258,7 +258,7 @@ export function PhotoConsentMockup({ section }: { section: PhotoConsentSection }
         </div>
 
         <div className={cn(cardCls, "p-4")}>
-          <MockHeader meta="Guardian app" title="Consent center" />
+          <MockHeader meta="Family app" title="Consent center" />
           <ul className="flex flex-col gap-3">
             {section.toggles.map((t) => (
               <li key={t.label} className="flex items-start gap-3">

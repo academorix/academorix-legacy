@@ -12,26 +12,23 @@ export const STRINGS: Record<string, string> = {
   "Pay for the academy you run": "ادفع مقابل الأكاديمية التي تديرها",
   "Start free, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "ابدأ مجاناً، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
-  "Prices in UAE dirhams, excluding VAT at 5%.":
-    "الأسعار بالدرهم الإماراتي، غير شاملة ضريبة القيمة المضافة 5%.",
+  "Prices in UAE dirhams.": "الأسعار بالدرهم الإماراتي.",
   SAR: "SAR",
-  "Prices in Saudi riyals, excluding VAT at 15%.":
-    "الأسعار بالريال السعودي، غير شاملة ضريبة القيمة المضافة 15%.",
+  "Prices in Saudi riyals.": "الأسعار بالريال السعودي.",
   USD: "USD",
   "Other regions": "مناطق أخرى",
-  "Prices in US dollars. Taxes as applicable in your country.":
-    "الأسعار بالدولار الأمريكي. والضرائب حسب المعمول به في بلدك.",
+  "Prices in US dollars.": "الأسعار بالدولار الأمريكي.",
 
   // Plans
   "Try it with a tiny squad.": "جرّبه مع فريق صغير.",
   "5 athletes · 1 branch · 1 staff login": "5 رياضيين · فرع واحد · حساب دخول واحد للموظفين",
   "Schedule & attendance": "الجدول والحضور",
-  "Parent, coach & athlete apps": "تطبيقات وليّ الأمر والمدرّب والرياضي",
+  "Family, coach & athlete apps": "تطبيقات العائلة والمدرّب والرياضي",
   "Guardian safety & safe pickup": "حماية أولياء الأمور والاستلام الآمن",
   "Online payments & invoices": "المدفوعات الإلكترونية والفواتير",
   "Basic player cards and reports": "بطاقات لاعبين وتقارير أساسية",
   "In-app notifications": "إشعارات داخل التطبيق",
-  "Start free": "ابدأ مجاناً",
+  "Get started free": "ابدأ مجاناً",
   Starter: "البداية",
   "Small academies getting off spreadsheets.": "أكاديميات صغيرة تودّع جداول البيانات.",
   "50 athletes · 1 branch · 3 staff logins": "50 رياضياً · فرع واحد · 3 حسابات دخول للموظفين",
@@ -59,7 +56,7 @@ export const STRINGS: Record<string, string> = {
   "Everything in Pro": "كل ما في الخطة الاحترافية",
   "Multi-branch & regions": "تعدد الفروع والمناطق",
   "Finance, expenses & payroll": "المالية والمصروفات والرواتب",
-  "Safeguarding case management & access log": "إدارة حالات الحماية وسجل الوصول",
+  "Safeguarding case management & full access log": "إدارة حالات الحماية وسجل الوصول الكامل",
   "API & integrations": "واجهة البرمجة والتكاملات",
   "Custom domain for sign-up": "نطاق مخصّص لصفحة التسجيل",
   "Reports with export": "تقارير مع التصدير",
@@ -78,14 +75,16 @@ export const STRINGS: Record<string, string> = {
   "No setup fee": "بلا رسوم إعداد",
   "Monthly plans cancel any time": "الخطط الشهرية تُلغى في أي وقت",
   "Free for families to use": "مجاني للعائلات",
+  "Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia). Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
+    "الأسعار لا تشمل ضريبة القيمة المضافة، وتُضاف حيث تنطبق (مثلاً 5% في الإمارات و15% في السعودية). وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
 
   // Estimator
   Estimator: "حاسبة السعر",
   "Estimate your monthly price": "قدّر سعرك الشهري",
   "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.":
     "حرّك المؤشرات لتناسب حجمك. نختار الخطة الأقل تكلفة التي تناسبك، مع احتساب الرياضيين الإضافيين حين يكون ذلك أقل تكلفة من الانتقال إلى خطة أعلى.",
-  "Estimate only, before tax and online payment fees. Your quote is confirmed on the demo call.":
-    "تقدير فقط، قبل الضريبة ورسوم الدفع الإلكتروني. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
+  "Estimate only, before VAT, the online payment fee and card processing fees. Your quote is confirmed on the demo call.":
+    "تقدير فقط، قبل ضريبة القيمة المضافة ورسوم الدفع الإلكتروني ورسوم معالجة البطاقات. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
   "You're Enterprise-sized": "حجمك يناسب خطة المؤسسات",
   "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
     "أكثر من خمسة فروع يعني خطة المؤسسات. نسعّرها معك، بناءً على فروعك وبرامجك وخطة الإطلاق.",
@@ -110,6 +109,9 @@ export const STRINGS: Record<string, string> = {
   "Footbar & wearables": "Footbar والأجهزة القابلة للارتداء",
   "Add-on": "إضافة",
   Run: "الإدارة",
+  "Guardian view of who opened their child's record": "اطّلاع وليّ الأمر على من فتح ملف طفله",
+  Onboarding: "الإعداد",
+  Guided: "بمرافقة",
   Support: "الدعم",
   "Help center": "مركز المساعدة",
   Email: "البريد الإلكتروني",
@@ -136,14 +138,14 @@ export const STRINGS: Record<string, string> = {
   "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The Free plan stops at 5 athletes, so you upgrade to add more. Enterprise has no athlete limit.":
     "في خطط البداية والاحترافية والأعمال لا يتوقف شيء: كل رياضي فوق حدّ خطتك يُفوتَر شهرياً بسعر الرياضي الإضافي في خطتك، ويمكنك الانتقال إلى خطة أعلى متى كان ذلك أقل تكلفة. الخطة المجانية تتوقف عند 5 رياضيين، فترقّي خطتك لإضافة المزيد. وخطة المؤسسات بلا حدّ للرياضيين.",
   "What is the payment fee?": "ما رسوم الدفع؟",
-  "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees from Stripe are separate and shown before you switch payments on.":
-    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏2% في المجانية، و1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، وتُتّفق معك في المؤسسات. رسوم معالجة البطاقات لدى Stripe منفصلة، وتُعرض قبل تفعيل المدفوعات.",
+  "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.":
+    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏2% في المجانية، و1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، وتُتّفق معك في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتُعرض قبل تفعيل المدفوعات.",
   "Can I switch plans?": "هل يمكنني تغيير الخطة؟",
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "نعم. الترقية تُطبَّق فوراً وتُحتسب بالتناسب، والانتقال إلى خطة أدنى يُطبَّق في نهاية فترة الفوترة. وبياناتك وسجلّك وإعداداتك تنتقل معك.",
   "Is safeguarding included on every plan?": "هل الحماية مشمولة في كل خطة؟",
-  "Yes. Guardian safety and safe pickup are part of every plan, including Free. Business and Enterprise add safeguarding case management and an access log.":
-    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة، بما فيها المجانية. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية وسجل الوصول.",
+  "Yes. Guardian safety and safe pickup are part of every plan, including Free, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.":
+    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة، بما فيها المجانية، ويستطيع أولياء الأمور في كل خطة معرفة من فتح ملف طفلهم. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية لموظفيك وسجل الوصول الكامل.",
   "How does yearly billing work?": "كيف تعمل الفوترة السنوية؟",
   "Pay yearly and get about two months free: each plan shows its lower per-month price, billed once a year. Monthly plans can be cancelled at the end of any billing month.":
     "ادفع سنوياً واحصل على نحو شهرين مجاناً: تعرض كل خطة سعرها الشهري الأقل، ويُفوتَر مرة واحدة في السنة. ويمكن إلغاء الخطط الشهرية في نهاية أي شهر فوترة.",
@@ -155,11 +157,11 @@ export const STRINGS: Record<string, string> = {
     "الرياضي الذي لديه عضوية نشطة خلال الشهر. الرياضيون المؤرشفون وسجلّهم لا يُحتسبون ضمن حدّك.",
   "Which currency will we be billed in, and is VAT included?":
     "بأي عملة ستتم فوترتنا، وهل ضريبة القيمة المضافة مشمولة؟",
-  "Academies in the UAE are billed in AED plus 5% VAT, in Saudi Arabia in SAR plus 15% VAT, and elsewhere in USD with taxes as applicable.":
-    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED) مع 5% ضريبة قيمة مضافة، وفي السعودية بالريال (SAR) مع 15% ضريبة قيمة مضافة، وفي غيرها بالدولار (USD) مع الضرائب المعمول بها.",
+  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia).":
+    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). الأسعار لا تشمل ضريبة القيمة المضافة، وتُضاف حيث تنطبق (مثلاً 5% في الإمارات و15% في السعودية).",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
-  "No. Onboarding help to import your athletes and squads is included in every plan.":
-    "لا. المساعدة في الإعداد لاستيراد رياضييك وفرقك مشمولة في كل خطة.",
+  "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
+    "لا. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. وتضيف الخطة الاحترافية وما فوقها إعداداً بمرافقة، وتحصل خطة المؤسسات على إعداد مخصّص.",
 
   // Closing call to action
   "Get a price for your academy": "احصل على سعر لأكاديميتك",

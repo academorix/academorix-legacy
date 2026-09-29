@@ -40,7 +40,7 @@ const CONSOLES = {
 
 /**
  * Home hero with a persona switcher (ARIA tabs, arrow-key roving focus). Choosing Owner,
- * Coach, Parent or Athlete swaps the headline points and the phone + console mockups.
+ * Coach, Family or Athlete swaps the headline points and the phone + console mockups.
  */
 export function PersonaHero({ section }: { section: PersonaHeroSection }) {
   const labels = useSiteCopy().settings.labels.common;

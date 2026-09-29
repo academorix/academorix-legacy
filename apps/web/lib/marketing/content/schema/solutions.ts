@@ -24,7 +24,7 @@ export type SolutionMockupKey =
   | "offlineRegister"
   | "assessmentEntry"
   | "sessionPlan"
-  // Parents
+  // Families
   | "familyWeek"
   | "pickupCode"
   | "familyWallet"

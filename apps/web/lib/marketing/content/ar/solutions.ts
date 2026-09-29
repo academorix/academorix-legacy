@@ -26,8 +26,7 @@ export const STRINGS: Record<string, string> = {
     "نهاية الشهر تعني تصدير كشوف الحساب البنكية ومطابقة الأسماء يدوياً.",
   "Every invoice is linked to a family and a payment, so arrears are always current.":
     "كل فاتورة مرتبطة بعائلة وبدفعة، فتبقى المتأخرات محدّثة دائماً.",
-  "You find out a branch is full when a parent complains.":
-    "تكتشف أن فرعاً ممتلئ حين يشتكي وليّ أمر.",
+  "You find out a branch is full when a family complains.": "تكتشف أن فرعاً ممتلئ حين تشتكي عائلة.",
   "Capacity by branch and group shows where to open a new session before you lose the family.":
     "الطاقة الاستيعابية حسب الفرع والمجموعة تُظهر أين تفتح حصة جديدة قبل أن تخسر العائلة.",
   "Every coach has the same shared login and sees everything.":
@@ -177,10 +176,9 @@ export const STRINGS: Record<string, string> = {
   "See features": "اطّلع على الميزات",
   "Every child, one account, safe pickup. Free for families.":
     "كل الأطفال، حساب واحد، استلام آمن. مجاني للعائلات.",
-  "Academorix for parents and families": "Academorix لأولياء الأمور والعائلات",
+  "Academorix for families": "Academorix للعائلات",
   "One free account for all your children: their week, one-tap replies, safe pickup, progress cards and payments in the Academorix app.":
     "حساب مجاني واحد لكل أطفالك: أسبوعهم، والرد بلمسة واحدة، والاستلام الآمن، وبطاقات التقدّم، والمدفوعات في تطبيق Academorix.",
-  "For parents": "لأولياء الأمور",
   "Their whole week, in your pocket": "أسبوعهم كله، في جيبك",
   "Training times, match days, gradings and fees for every child, in one app. Tell the coach who's coming in one tap, and see how they're getting on.":
     "أوقات التدريب وأيام المباريات واختبارات الترقية والرسوم لكل طفل، في تطبيق واحد. أخبر المدرّب بمن سيحضر بلمسة واحدة، وتابِع كيف يتقدّمون.",
@@ -258,7 +256,7 @@ export const STRINGS: Record<string, string> = {
   "AED 0": "AED 0",
   "for families to use the app": "تدفعها العائلات لاستخدام التطبيق",
   "Family questions": "أسئلة العائلات",
-  "What parents ask": "ما يسأله أولياء الأمور",
+  "What families ask": "ما تسأله العائلات",
   "Does the app cost anything?": "هل للتطبيق أي تكلفة؟",
   "No. The app is free for families. You only pay the fees your academy sets.":
     "لا. التطبيق مجاني للعائلات. تدفع فقط الرسوم التي تحدّدها أكاديميتك.",
@@ -430,8 +428,8 @@ export const STRINGS: Record<string, string> = {
   "We import families, athletes and groups from your spreadsheets and set up your first branch with you.":
     "نستورد العائلات والرياضيين والمجموعات من جداول بياناتك ونجهّز فرعك الأول معك.",
   "Safeguarding built in": "الحماية مدمجة",
-  "Guardian-approved pickup and safe collection are part of every plan. Business and Enterprise add safeguarding case management and an access log.":
-    "الاستلام المعتمد من وليّ الأمر والتسليم الآمن جزء من كل خطة. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية وسجل الوصول.",
+  "Guardian-approved pickup and safe collection are part of every plan, and guardians can see who opened their child's record. Business and Enterprise add safeguarding case management and the full staff access log.":
+    "الاستلام المعتمد من وليّ الأمر والتسليم الآمن جزء من كل خطة، ويستطيع أولياء الأمور معرفة من فتح ملف طفلهم. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية وسجل وصول الموظفين الكامل.",
   "Have these ready": "جهّز هذه الأمور",
   "A list of branches and venues": "قائمة بالفروع والأماكن",
   "Your groups, age bands and prices": "مجموعاتك وفئاتها العمرية وأسعارها",
@@ -604,7 +602,7 @@ export const STRINGS: Record<string, string> = {
   "The school contact sees the timetable": "جهة الاتصال في المدرسة ترى الجدول",
   "Console term timetable: five weekday sessions by year group and a 12-week bar with half-term skipped":
     "جدول الفصل الدراسي في لوحة التحكم: خمس حصص في أيام الأسبوع حسب الصف، وشريط من 12 أسبوعاً مع تجاوز إجازة منتصف الفصل",
-  "Invoice the school, not the parents": "فوتِر المدرسة، لا أولياء الأمور",
+  "Invoice the school, not the families": "فوتِر المدرسة، لا العائلات",
   "Curriculum sessions are billed to the school on its terms, with a purchase order. After-school clubs can still be paid by families.":
     "حصص المنهج تُفوتَر للمدرسة وفق شروطها، مع أمر شراء. ويمكن للعائلات مع ذلك دفع رسوم أندية ما بعد المدرسة.",
   "Net 30 or the school's own payment terms": "الدفع خلال 30 يوماً أو وفق شروط الدفع الخاصة بالمدرسة",
@@ -662,8 +660,8 @@ export const STRINGS: Record<string, string> = {
     "مواعيد الفصول الدراسية للمدرسة مستوردة من تقويم.",
   "School questions": "أسئلة المدارس",
   "Asked by heads and bursars": "أسئلة المديرين والمسؤولين الماليين",
-  "Can parents pay for some sessions and the school for others?":
-    "هل يمكن أن يدفع أولياء الأمور لبعض الحصص والمدرسة لغيرها؟",
+  "Can families pay for some sessions and the school for others?":
+    "هل يمكن أن تدفع العائلات لبعض الحصص والمدرسة لغيرها؟",
   "Yes. Curriculum sessions can be billed to the school while after-school clubs are paid by families, in the same console.":
     "نعم. حصص المنهج تُفوتَر للمدرسة بينما تدفع العائلات رسوم أندية ما بعد المدرسة، في لوحة التحكم نفسها.",
   "Do pupils need accounts?": "هل يحتاج الطلاب إلى حسابات؟",
@@ -700,8 +698,8 @@ export const STRINGS: Record<string, string> = {
     "أزمنة البطولات تُنسخ من ملف نتائج PDF، هذا إن نُسخت أصلاً.",
   "Times recorded per swimmer and event, with PBs flagged automatically.":
     "الأزمنة مسجّلة لكل سبّاح ولكل سباق، والأرقام الشخصية تُبرز تلقائياً.",
-  "Parents ask 'when will she move up?' every week.":
-    "يسأل الأهل كل أسبوع: «متى ستنتقل إلى المستوى التالي؟»",
+  "Families ask 'when will she move up?' every week.":
+    "تسأل العائلات كل أسبوع: «متى ستنتقل إلى المستوى التالي؟»",
   "Skills are signed off in the app, so families see exactly what's left for the next level.":
     "المهارات تُعتمد في التطبيق، فترى العائلات بالضبط ما تبقّى للمستوى التالي.",
   "What swim schools run on Academorix": "ما تديره مدارس السباحة على Academorix",
@@ -949,7 +947,7 @@ export const STRINGS: Record<string, string> = {
     "حفلات أعياد الميلاد وفترات الاستئجار على التقويم نفسه.",
   "Asked at the front desk": "أسئلة من مكتب الاستقبال",
   "Can adults book too?": "هل يستطيع البالغون الحجز أيضاً؟",
-  "Yes. Adults manage their own accounts, and parents book for their children from the same app.":
+  "Yes. Adults manage their own accounts, and guardians book for their children from the same app.":
     "نعم. البالغون يديرون حساباتهم بأنفسهم، وأولياء الأمور يحجزون لأطفالهم من التطبيق نفسه.",
   "What happens when a pass runs out?": "ماذا يحدث حين تنتهي التذكرة؟",
   "The family is told before it runs out and can buy another in the app. At the door, the scan shows it has expired.":

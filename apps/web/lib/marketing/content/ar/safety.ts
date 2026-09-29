@@ -7,7 +7,7 @@ export const STRINGS: Record<string, string> = {
   "Guardian safety: the safest place your child trains":
     "سلامة الأطفال: أكثر مكان آمن يتدرّب فيه طفلك",
   "Safe pickup codes, a live session tracker, enforced photo consent, verified coaches, ratio guard and an access log families see. Safety enforced, not a PDF.":
-    "رموز استلام آمن، ومتابعة مباشرة للحصة، وموافقة إلزامية على الصور، ومدرّبون موثّقون، وحارس للنسب، وسجل وصول يراه الأهل. سلامة يفرضها النظام، لا ملف.",
+    "رموز استلام آمن، ومتابعة مباشرة للحصة، وموافقة إلزامية على الصور، ومدرّبون موثّقون، وحارس للنسب، وسجل وصول تراه العائلات. سلامة يفرضها النظام، لا ملف.",
   "Built in, not bolted on": "مدمجة في الأساس، لا مضافة لاحقاً",
   "From the gate to the car door, you see every step. Pickup needs a code, photos need consent, and every look at your child's data is logged where you can read it.":
     "من البوابة حتى باب السيارة، ترى كل خطوة. الاستلام يتطلب رمزاً، والصور تتطلب موافقة، وكل اطلاع على بيانات طفلك يُسجَّل في مكان تستطيع قراءته.",

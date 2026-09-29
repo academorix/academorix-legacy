@@ -191,7 +191,7 @@ When the academy cancels a session, you can credit the family's wallet. Credit i
       summary:
         "What families see when an invoice arrives, how they pay, and where their receipts are.",
       body: `
-This article is for parents and guardians.
+This article is for guardians.
 ## When an invoice arrives
 You'll get a notification in the app and an email. Open **Payments** to see what's due, for which child, and by when.
 ## Paying
@@ -226,11 +226,11 @@ If an amount looks wrong, contact your academy from the invoice. Your academy se
     "guardian-app-first-steps",
     "guardianApp",
     {
-      title: "The guardian app: first steps for parents",
+      title: "The family app: first steps",
       summary:
         "Accept your academy's invite, add your children, and see every session in one week view.",
       body: `
-The family app is how parents and guardians follow their children's training. It's free for families; your academy invites you.
+The family app is how guardians follow their children's training. It's free for families; your academy invites you.
 ## 1. Accept the invite
 Your academy adds you as a guardian and sends an invite to your email or phone. Open it on your phone and set up your account.
 ## 2. Check your children
@@ -245,7 +245,7 @@ Next: set up [safe pickup and pickup codes](/resources/help/pickup-codes).
 `,
     },
     {
-      title: "تطبيق أولياء الأمور: الخطوات الأولى",
+      title: "تطبيق العائلة: الخطوات الأولى",
       summary: "اقبل دعوة أكاديميتك، وأضف أطفالك، وشاهد كل الحصص في عرض أسبوعي واحد.",
       body: `
 تطبيق العائلات هو طريقة أولياء الأمور لمتابعة تدريب أطفالهم. وهو مجاني للعائلات، وتدعوك إليه أكاديميتك.
@@ -272,7 +272,7 @@ Next: set up [safe pickup and pickup codes](/resources/help/pickup-codes).
         "Choose who may collect each child, show the session's code at the gate, and get told the moment your child is handed over.",
       body: `
 Safe pickup makes sure a child only goes home with someone their guardian approved.
-## For parents: your pickup list
+## For guardians: your pickup list
 In the family app, open a child and choose **Pickup**. Add the people who may collect them. Each person carries a photo the coach checks at the gate.
 - Add a one-off collector for today only.
 - Set an end date for someone who collects for a few weeks.

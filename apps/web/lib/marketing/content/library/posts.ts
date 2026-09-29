@@ -1,6 +1,6 @@
 /**
  * Blog posts and guides (`post`, `kind: "blog" | "guide"`). Starter articles on running an
- * academy: term planning, safeguarding basics and parent communication.
+ * academy: term planning, safeguarding basics and family communication.
  */
 import type { PostDoc } from "../schema";
 import { entry } from "./rich";
@@ -35,7 +35,7 @@ export const POSTS = [
       summary:
         "Six weeks out, one calendar and a plan families can read: how well-run academies get a term ready without the last-minute scramble.",
       body: `
-Every academy owner knows the week before term: coaches asking which pitch they're on, parents asking what time training starts, and a spreadsheet that three people have edited. The academies that start calmly don't work harder in that week. They start earlier and keep everything in one place.
+Every academy owner knows the week before term: coaches asking which pitch they're on, families asking what time training starts, and a spreadsheet that three people have edited. The academies that start calmly don't work harder in that week. They start earlier and keep everything in one place.
 ## Start six weeks out
 Six weeks gives you time to book venues, confirm coaches and open registration before families make other plans. Put the first session date, the last session date and every break on one calendar before anything else.
 ## Plan by group, not by coach
@@ -78,7 +78,7 @@ Our [term plan template](/resources/templates/term-plan) follows this structure,
       summary:
         "Five things to have in place before the first child walks through the gate, and why each one matters more than any piece of kit.",
       body: `
-Parents hand you their children. Before anything else, a new academy owes them a few basics that are simple to set up and hard to fix after something goes wrong.
+Families hand you their children. Before anything else, a new academy owes them a few basics that are simple to set up and hard to fix after something goes wrong.
 ## 1. A named safeguarding lead
 One person who everyone, staff and families, knows to go to with a concern. Write their name and contact details on your website, your registration form and your welcome email.
 ## 2. Checked and trained staff
@@ -88,7 +88,7 @@ A short policy beats a long one nobody opens. Cover how to raise a concern, how 
 ## 4. Safe pickup
 Know who is allowed to collect each child, and check it at the gate every time. A collection code, a photo or a named list works; "they looked like his dad" does not.
 ## 5. Consent you can prove
-Keep a record of what each family agreed to: photos, medical information, travel to away fixtures. When a parent changes their mind, the record should change the same day.
+Keep a record of what each family agreed to: photos, medical information, travel to away fixtures. When a guardian changes their mind, the record should change the same day.
 > Safeguarding is not a document. It is what your staff do at the gate on a rainy Tuesday.
 Start from our [safeguarding policy template](/resources/templates/safeguarding-policy), and see how [safe pickup and consent work in Academorix](/safety).
 `,
@@ -98,7 +98,7 @@ Start from our [safeguarding policy template](/resources/templates/safeguarding-
       summary:
         "خمسة أمور يجب أن تكون جاهزة قبل أن يدخل أول طفل من البوابة، ولماذا كلٌّ منها أهم من أي معدّات.",
       body: `
-يسلّمك أولياء الأمور أطفالهم. وقبل أي شيء آخر، تدين لهم الأكاديمية الجديدة ببعض الأساسيات السهلة الإعداد والصعبة الإصلاح بعد وقوع مشكلة.
+تسلّمك العائلات أطفالها. وقبل أي شيء آخر، تدين لهم الأكاديمية الجديدة ببعض الأساسيات السهلة الإعداد والصعبة الإصلاح بعد وقوع مشكلة.
 ## 1. مسؤول حماية معروف بالاسم
 شخص واحد يعرف الجميع، من الطاقم والعائلات، أنه المرجع عند أي قلق. اكتب اسمه وبيانات التواصل معه على موقعك ونموذج التسجيل ورسالة الترحيب.
 ## 2. طاقم مدقّق ومدرَّب
@@ -115,32 +115,32 @@ Start from our [safeguarding policy template](/resources/templates/safeguarding-
     },
   ),
   post(
-    blog("parent-communication-without-the-message-storm", "2026-09-29", 5),
+    blog("family-communication-without-the-message-storm", "2026-09-29", 5),
     {
-      title: "Parent communication without the message storm",
+      title: "Family communication without the message storm",
       summary:
-        "Fewer messages, sent to the right families, at predictable times: how academies keep parents informed without burying their coaches.",
+        "Fewer messages, sent to the right families, at predictable times: how academies keep families informed without burying their coaches.",
       body: `
-Saturday, 7:40 in the morning. It's raining, and forty parents want to know whether training is on. Your head coach is answering them one by one from the car park. Most academies have lived this morning, and it is almost always a communication problem, not a weather problem.
+Saturday, 7:40 in the morning. It's raining, and forty families want to know whether training is on. Your head coach is answering them one by one from the car park. Most academies have lived this morning, and it is almost always a communication problem, not a weather problem.
 ## Decide who says what
 Families should know where each kind of message comes from. Timetable and venue changes come from the academy. Session notes and progress come from the coach. Invoices come from the office. When everyone knows the source, fewer people ask everyone.
 ## Send to the group it affects
-A message about the under-9s' venue change should reach under-9 families and nobody else. Every irrelevant message teaches parents to ignore the next one.
+A message about the under-9s' venue change should reach under-9 families and nobody else. Every irrelevant message teaches families to ignore the next one.
 ## Make timing predictable
 - Weekly summary on the same day, at the same time.
 - Changes as soon as they're decided, with the reason in one line.
 - Cancellations at least two hours before the session, with a clear rule for weather.
-## Give parents one place to look
-When the timetable, the latest changes and their invoices are in one app, parents stop asking because they can check. That is the goal: not more messages, fewer questions.
-The [parent communication playbook](/resources/guides/parent-communication-playbook) has message templates for the moments that matter.
+## Give families one place to look
+When the timetable, the latest changes and their invoices are in one app, families stop asking because they can check. That is the goal: not more messages, fewer questions.
+The [family communication playbook](/resources/guides/family-communication-playbook) has message templates for the moments that matter.
 `,
     },
     {
-      title: "التواصل مع أولياء الأمور دون سيل الرسائل",
+      title: "التواصل مع العائلات دون سيل الرسائل",
       summary:
-        "رسائل أقل، تصل إلى العائلات المعنية، في أوقات متوقعة: كيف تُبقي الأكاديميات أولياء الأمور على اطلاع دون إغراق مدرّبيها.",
+        "رسائل أقل، تصل إلى العائلات المعنية، في أوقات متوقعة: كيف تُبقي الأكاديميات العائلات على اطلاع دون إغراق مدرّبيها.",
       body: `
-السبت، السابعة وأربعون دقيقة صباحاً. المطر يهطل، وأربعون وليّ أمر يريدون معرفة ما إذا كان التدريب قائماً. ومدرّبك الرئيسي يجيبهم واحداً تلو الآخر من موقف السيارات. عاشت معظم الأكاديميات هذا الصباح، وهو في الغالب مشكلة تواصل لا مشكلة طقس.
+السبت، السابعة وأربعون دقيقة صباحاً. المطر يهطل، وأربعون عائلة تريد معرفة ما إذا كان التدريب قائماً. ومدرّبك الرئيسي يجيبهم واحداً تلو الآخر من موقف السيارات. عاشت معظم الأكاديميات هذا الصباح، وهو في الغالب مشكلة تواصل لا مشكلة طقس.
 ## حدّد من يقول ماذا
 يجب أن تعرف العائلات مصدر كل نوع من الرسائل. تغييرات الجدول والملاعب تأتي من الأكاديمية، وملاحظات الحصص والتقدّم تأتي من المدرّب، والفواتير تأتي من المكتب. وحين يعرف الجميع المصدر، يقلّ من يسأل الجميع.
 ## أرسل إلى المجموعة المعنية
@@ -149,9 +149,9 @@ The [parent communication playbook](/resources/guides/parent-communication-playb
 - ملخّص أسبوعي في اليوم نفسه وفي الساعة نفسها.
 - التغييرات فور إقرارها، مع السبب في سطر واحد.
 - الإلغاء قبل الحصة بساعتين على الأقل، مع قاعدة واضحة بشأن الطقس.
-## امنح أولياء الأمور مكاناً واحداً للاطلاع
-حين يكون الجدول وآخر التغييرات والفواتير في تطبيق واحد، يتوقف أولياء الأمور عن السؤال لأنهم يستطيعون التحقق بأنفسهم. هذا هو الهدف: ليس رسائل أكثر، بل أسئلة أقل.
-في [دليل التواصل مع أولياء الأمور](/resources/guides/parent-communication-playbook) قوالب رسائل للّحظات المهمة.
+## امنح العائلات مكاناً واحداً للاطلاع
+حين يكون الجدول وآخر التغييرات والفواتير في تطبيق واحد، تتوقف العائلات عن السؤال لأنها تستطيع التحقق بنفسها. هذا هو الهدف: ليس رسائل أكثر، بل أسئلة أقل.
+في [دليل التواصل مع العائلات](/resources/guides/family-communication-playbook) قوالب رسائل للّحظات المهمة.
 `,
     },
   ),
@@ -290,14 +290,14 @@ See how [Academorix handles safe pickup, consent and access logs](/safety).
     },
   ),
   post(
-    guide("parent-communication-playbook", "2026-09-29", 6),
+    guide("family-communication-playbook", "2026-09-29", 6),
     {
-      title: "Parent communication playbook: what to send, and when",
-      seoTitle: "Parent communication playbook for academies",
+      title: "Family communication playbook: what to send, and when",
+      seoTitle: "Family communication playbook for academies",
       summary:
         "Six moments every academy communicates, who sends each one, and a short template for every message.",
       body: `
-Most of what an academy tells parents falls into six moments. Agree who sends each one and when, and most of the noise goes away.
+Most of what an academy tells families falls into six moments. Agree who sends each one and when, and most of the noise goes away.
 ## 1. Welcome, before the first session
 Sent by the academy, one week before. What your child's group is, the day, time and venue, what to bring, who collects, and who to contact.
 > Welcome to the academy. [Name] is in the [group] group: [day] at [time], [venue]. Please bring water and shin pads. Your coach is [coach]. Questions go to [contact].
@@ -320,11 +320,11 @@ In Academorix, families see the timetable, changes and invoices in one app, so t
 `,
     },
     {
-      title: "دليل التواصل مع أولياء الأمور: ماذا ترسل، ومتى",
-      seoTitle: "دليل التواصل مع أولياء الأمور للأكاديميات",
+      title: "دليل التواصل مع العائلات: ماذا ترسل، ومتى",
+      seoTitle: "دليل التواصل مع العائلات للأكاديميات",
       summary: "ست لحظات تتواصل فيها كل أكاديمية، ومن يرسل كلاً منها، وقالب قصير لكل رسالة.",
       body: `
-معظم ما تقوله الأكاديمية لأولياء الأمور يقع في ست لحظات. اتفقوا على من يرسل كلاً منها ومتى، وسيختفي معظم الضجيج.
+معظم ما تقوله الأكاديمية للعائلات يقع في ست لحظات. اتفقوا على من يرسل كلاً منها ومتى، وسيختفي معظم الضجيج.
 ## 1. الترحيب، قبل أول حصة
 ترسله الأكاديمية قبل أسبوع: مجموعة الطفل، واليوم والوقت والملعب، وما يجب إحضاره، ومن يستلمه، وبمن يتواصلون.
 > أهلاً بكم في الأكاديمية. [الاسم] في مجموعة [المجموعة]: يوم [اليوم] الساعة [الوقت]، في [الملعب]. يُرجى إحضار الماء وواقيات الساق. مدرّبكم [المدرّب]. للاستفسارات: [جهة التواصل].

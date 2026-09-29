@@ -159,6 +159,8 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       consent: "Academorix may contact me about this demo. No newsletters unless I ask.",
       submit: "Book my demo",
       planNotice: "You're asking about the {plan} plan.",
+      freePlanNotice:
+        "The Free plan isn't self-serve yet: we set it up with you. Send this form and we'll get your academy started.",
       successTitle: "Thanks, {name}",
       successBody:
         "We'll email {email} to find a time that suits {academy}. Bring your questions — and your trickiest timetable.",
@@ -375,7 +377,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       roles: {
         owner: { label: "Academy owner", plural: "academy owners", where: "Web console" },
         coach: { label: "Coach", plural: "coaches", where: "Mobile app" },
-        parent: { label: "Parent", plural: "parents", where: "Mobile app" },
+        parent: { label: "Family", plural: "families", where: "Mobile app" },
         athlete: { label: "Athlete", plural: "athletes", where: "Mobile app" },
       },
       forRole: "Academorix for {plural}",
@@ -467,7 +469,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
         gettingStarted: "Getting started",
         staff: "Staff and roles",
         payments: "Fees and payments",
-        guardianApp: "The guardian app",
+        guardianApp: "The family app",
         safety: "Safe pickup",
       },
       illustrative: "Illustrative example, not a real academy",

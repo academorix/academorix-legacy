@@ -278,6 +278,7 @@ export const siteSettings = defineType({
               "consent",
               "submit",
               "planNotice",
+              "freePlanNotice",
               "successTitle",
               "successBody",
             ],

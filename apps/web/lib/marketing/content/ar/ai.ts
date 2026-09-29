@@ -44,9 +44,9 @@ export const STRINGS: Record<string, string> = {
 
   "Understand the context": "فهم السياق",
   "Know who's asking, and about what": "معرفة من يسأل، وعن ماذا",
-  "The same question means different things to a coach, an owner, a parent and an athlete. Before it reads a single record, the engine settles who is asking and what they are asking about.":
+  "The same question means different things to a coach, an owner, a guardian and an athlete. Before it reads a single record, the engine settles who is asking and what they are asking about.":
     "السؤال نفسه يعني أشياء مختلفة للمدرّب والمالك ووليّ الأمر والرياضي. قبل أن يقرأ أي سجل، يحدّد المحرّك من يسأل وعمّ يسأل.",
-  "Who is asking: a coach, an owner, a parent or an athlete":
+  "Who is asking: a coach, an owner, a guardian or an athlete":
     "من يسأل: مدرّب أو مالك أو وليّ أمر أو رياضي",
   "Which team the question is about": "الفريق الذي يدور حوله السؤال",
   "The season and the age group": "الموسم والفئة العمرية",
@@ -98,8 +98,8 @@ export const STRINGS: Record<string, string> = {
 
   FAQs: "الأسئلة الشائعة",
   "Questions, answered": "أسئلة وأجوبة",
-  "What owners, coaches and parents ask us most about the engine.":
-    "أكثر ما يسألنا عنه المالكون والمدرّبون وأولياء الأمور بشأن المحرّك.",
+  "What owners, coaches and families ask us most about the engine.":
+    "أكثر ما يسألنا عنه المالكون والمدرّبون والعائلات بشأن المحرّك.",
   "Is the Academorix Engine live?": "هل محرّك Academorix متاح الآن؟",
   "No. It's coming soon, and nothing on this page is live yet. Join the waitlist to hear first and to try early previews.":
     "لا. سيأتي قريباً، ولا شيء في هذه الصفحة متاح بعد. انضم إلى قائمة الانتظار لتسمع أولاً وتجرّب المعاينات المبكرة.",
@@ -139,7 +139,7 @@ export const STRINGS: Record<string, string> = {
   "Athlete progress": "تقدّم الرياضي",
   "Progress notes pre-filled against the athlete's own history, for the coach to confirm or change.":
     "ملاحظات تقدّم مملوءة مسبقاً مقارنةً بسجلّ الرياضي نفسه، ليؤكدها المدرّب أو يغيّرها.",
-  "Parent weekly summary": "الملخّص الأسبوعي لوليّ الأمر",
+  "Family weekly summary": "الملخّص الأسبوعي للعائلة",
   "One short summary per child each week, in English or Arabic, approved by the coach before it's sent.":
     "ملخّص قصير لكل طفل كل أسبوع، بالعربية أو الإنجليزية، يعتمده المدرّب قبل إرساله.",
   "Illustrative. Nothing on this page is live yet.": "توضيحي. لا شيء في هذه الصفحة متاح بعد.",
@@ -152,7 +152,7 @@ export const STRINGS: Record<string, string> = {
   "Early previews before general release": "معاينات مبكرة قبل الإطلاق العام",
   "A short call with the team, if you'd like one": "مكالمة قصيرة مع الفريق، إن رغبت",
   "No newsletters unless you ask": "لا نشرات بريدية إلا إذا طلبت",
-  "Parent or guardian": "وليّ أمر",
+  "Guardian or family member": "وليّ أمر أو فرد من العائلة",
   "Academorix may email me about the Academorix Engine. I can leave the waitlist at any time.":
     "أوافق على أن تراسلني Academorix بخصوص محرّك Academorix. ويمكنني مغادرة قائمة الانتظار في أي وقت.",
 };

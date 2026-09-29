@@ -62,7 +62,7 @@ The date isn't set yet. Ask us to tell you when it's scheduled, or book a 1:1 de
 A live session for safeguarding leads, owners and head coaches.
 ## What we'll cover
 - Pickup lists and one-time codes at the gate
-- Consent for photos, medical information and travel, and what happens when a parent changes their mind
+- Consent for photos, medical information and travel, and what happens when a guardian changes their mind
 - Who can see a child's medical notes, and the log that records every view
 - Raising and recording a concern
 ## Who it's for

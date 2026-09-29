@@ -743,7 +743,7 @@ export const SAFETY_HOME_SECTION: SafetyHighlightSection = {
   anchor: "safety",
   tone: "night",
   eyebrow: "Guardian safety",
-  title: "Parents know the moment training ends",
+  title: "Families know the moment training ends",
   titleMark: "the moment",
   lede: "Academorix tells guardians who collected their child, and when. Safety that runs on its own, without adding a single job for your coaches.",
   pickup: {
@@ -761,7 +761,7 @@ export const SAFETY_HOME_SECTION: SafetyHighlightSection = {
     },
     {
       icon: "eye",
-      title: "An access log for parents",
+      title: "An access log for guardians",
       body: "Families see which staff opened their child's record.",
     },
     {

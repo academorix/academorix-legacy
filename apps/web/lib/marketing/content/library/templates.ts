@@ -114,7 +114,7 @@ Collect all of this at registration, not on the first day. Ask only for what you
 - Date of birth
 - Group or programme
 - School and year (optional)
-## Parents or guardians
+## Guardians
 For each guardian: full name, relationship, mobile number, email, and whether they may make decisions for the athlete.
 ## Collection
 - Who may collect the athlete (names and relationship)

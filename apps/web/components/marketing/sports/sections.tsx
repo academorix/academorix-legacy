@@ -29,7 +29,7 @@ import { SportHeroView } from "./heroes";
 const ROLE: Record<PersonaKey, { pictogram: PictogramName; href: string }> = {
   owner: { pictogram: "report", href: "/solutions/academy-owners" },
   coach: { pictogram: "coach", href: "/solutions/coaches" },
-  parent: { pictogram: "guardian", href: "/solutions/parents" },
+  parent: { pictogram: "guardian", href: "/solutions/families" },
   athlete: { pictogram: "athlete", href: "/solutions/athletes" },
 };
 

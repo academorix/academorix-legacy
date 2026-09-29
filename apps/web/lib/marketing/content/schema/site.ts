@@ -184,6 +184,8 @@ export interface DemoFormCopy {
   submit: string;
   /** `{plan}` is filled in. */
   planNotice: string;
+  /** Shown with `planNotice` for `?plan=free`: the Free plan is set up with the academy, not self-serve. */
+  freePlanNotice: string;
   /** `{name}`. */
   successTitle: string;
   /** `{email}`, `{academy}`. */

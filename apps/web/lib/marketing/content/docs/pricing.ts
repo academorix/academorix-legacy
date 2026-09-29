@@ -47,19 +47,19 @@ export const PRICING_PAGES: PageDoc[] = [
             currency: "AED",
             label: "AED",
             region: "United Arab Emirates",
-            taxNote: "Prices in UAE dirhams, excluding VAT at 5%.",
+            taxNote: "Prices in UAE dirhams.",
           },
           {
             currency: "SAR",
             label: "SAR",
             region: "Saudi Arabia",
-            taxNote: "Prices in Saudi riyals, excluding VAT at 15%.",
+            taxNote: "Prices in Saudi riyals.",
           },
           {
             currency: "USD",
             label: "USD",
             region: "Other regions",
-            taxNote: "Prices in US dollars. Taxes as applicable in your country.",
+            taxNote: "Prices in US dollars.",
           },
         ],
         plans: [
@@ -79,13 +79,13 @@ export const PRICING_PAGES: PageDoc[] = [
             storageGb: 1,
             features: [
               "Schedule & attendance",
-              "Parent, coach & athlete apps",
+              "Family, coach & athlete apps",
               "Guardian safety & safe pickup",
               "Online payments & invoices",
               "Basic player cards and reports",
               "In-app notifications",
             ],
-            cta: { label: "Start free", href: "/demo?plan=free" },
+            cta: { label: "Get started free", href: "/demo?plan=free" },
           },
           {
             id: "starter",
@@ -153,7 +153,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Everything in Pro",
               "Multi-branch & regions",
               "Finance, expenses & payroll",
-              "Safeguarding case management & access log",
+              "Safeguarding case management & full access log",
               "API & integrations",
               "Custom domain for sign-up",
               "Reports with export",
@@ -192,6 +192,7 @@ export const PRICING_PAGES: PageDoc[] = [
           "Monthly plans cancel any time",
           "Free for families to use",
         ],
+        note: "Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia). Card processing fees charged by the payment provider apply on top of the Academorix payment fee.",
       },
       {
         _type: "pricingEstimator",
@@ -203,7 +204,7 @@ export const PRICING_PAGES: PageDoc[] = [
         lede: "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.",
         athletes: { label: "Athletes", min: 5, max: 1000, step: 5, initial: 180 },
         branches: { label: "Branches", min: 1, max: 12, step: 1, initial: 1 },
-        note: "Estimate only, before tax and online payment fees. Your quote is confirmed on the demo call.",
+        note: "Estimate only, before VAT, the online payment fee and card processing fees. Your quote is confirmed on the demo call.",
         overLimit: {
           title: "You're Enterprise-sized",
           body: "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.",
@@ -229,8 +230,9 @@ export const PRICING_PAGES: PageDoc[] = [
             pictogram: "guardian",
             rows: [
               row("Schedule & attendance", true, true, true, true, true),
-              row("Parent, coach & athlete apps", true, true, true, true, true),
+              row("Family, coach & athlete apps", true, true, true, true, true),
               row("Guardian safety & safe pickup", true, true, true, true, true),
+              row("Guardian view of who opened their child's record", true, true, true, true, true),
               row("Online payments & invoices", true, true, true, true, true),
               row("Player cards", "Basic", true, true, true, true),
               row("Notifications", "In-app only", true, true, true, true),
@@ -256,7 +258,14 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("Multi-branch & regions", false, false, false, true, true),
               row("Finance, expenses & payroll", false, false, false, true, true),
-              row("Safeguarding case management & access log", false, false, false, true, true),
+              row(
+                "Safeguarding case management & full access log",
+                false,
+                false,
+                false,
+                true,
+                true,
+              ),
               row("API & integrations", false, false, false, true, true),
               row("Custom domain for sign-up", false, false, false, true, true),
             ],
@@ -267,6 +276,7 @@ export const PRICING_PAGES: PageDoc[] = [
             rows: [
               row("SSO & choice of data location", false, false, false, false, true),
               row("SLA & dedicated manager", false, false, false, false, true),
+              row("Onboarding", "Help center", "Help center", "Guided", "Guided", "Dedicated"),
               row("Support", "Help center", "Email", "Email & chat", "Priority", "Dedicated"),
             ],
           },
@@ -307,7 +317,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "What is the payment fee?",
-            a: "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees from Stripe are separate and shown before you switch payments on.",
+            a: "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.",
           },
           {
             q: "Can I switch plans?",
@@ -315,7 +325,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Is safeguarding included on every plan?",
-            a: "Yes. Guardian safety and safe pickup are part of every plan, including Free. Business and Enterprise add safeguarding case management and an access log.",
+            a: "Yes. Guardian safety and safe pickup are part of every plan, including Free, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.",
           },
           {
             q: "How does yearly billing work?",
@@ -331,11 +341,11 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Which currency will we be billed in, and is VAT included?",
-            a: "Academies in the UAE are billed in AED plus 5% VAT, in Saudi Arabia in SAR plus 15% VAT, and elsewhere in USD with taxes as applicable.",
+            a: "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. VAT is added where it applies (for example 5% in the UAE, 15% in Saudi Arabia).",
           },
           {
             q: "Is there a setup fee?",
-            a: "No. Onboarding help to import your athletes and squads is included in every plan.",
+            a: "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.",
           },
         ],
       },

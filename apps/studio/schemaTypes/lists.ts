@@ -163,6 +163,6 @@ export const HELP_CATEGORIES = [
   { title: "Getting started", value: "gettingStarted" },
   { title: "Staff and roles", value: "staff" },
   { title: "Fees and payments", value: "payments" },
-  { title: "The guardian app", value: "guardianApp" },
+  { title: "The family app", value: "guardianApp" },
   { title: "Safe pickup", value: "safety" },
 ];

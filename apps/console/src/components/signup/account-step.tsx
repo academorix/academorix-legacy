@@ -1,0 +1,234 @@
+import { isApiError } from "@academorix/api";
+import { useRegisterAccount } from "@academorix/api/react";
+import { Envelope, Key } from "@gravity-ui/icons";
+import { Button, Card, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import { useState, type FormEvent } from "react";
+import { Link as RouterLink } from "react-router";
+
+import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
+import { identity } from "@/lib/identity";
+import { landingUrl } from "@/lib/landing";
+
+import { signupCallbackURL, type PendingSignup } from "./pending";
+
+/*
+ * Sign-up step 1 — the account: first/last name, work email, and a password (≥ 12
+ * characters) or "email me a link" (passwordless: the link verifies and signs in at once).
+ * The server repeats every check and answers the same for an address that already exists.
+ */
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PASSWORD_MIN = 12;
+
+type Field = "firstName" | "lastName" | "email" | "password";
+
+export function AccountStep({ onRegistered }: { onRegistered: (p: PendingSignup) => void }) {
+  const { t, locale } = useI18n();
+  const register = useRegisterAccount();
+  const session = useConsoleSession();
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [magicLink, setMagicLink] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverField, setServerField] = useState<Partial<Record<Field, string>>>({});
+
+  const errors: Partial<Record<Field, string>> = {
+    ...(firstName.trim() ? {} : { firstName: t("console.signup.error.firstName") }),
+    ...(lastName.trim() ? {} : { lastName: t("console.signup.error.lastName") }),
+    ...(EMAIL.test(email.trim()) ? {} : { email: t("console.signup.error.email") }),
+    ...(magicLink || password.length >= PASSWORD_MIN
+      ? {}
+      : { password: t("console.signup.error.password") }),
+    ...serverField,
+  };
+  const show = (f: Field) => (submitted ? errors[f] : serverField[f]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setSubmitted(true);
+    setServerError(null);
+    if (Object.keys(errors).length) return;
+    // Sign-up starts a new session: drop any other account signed in on this browser first.
+    if (await identity.session().catch(() => null)) await session.signOut().catch(() => undefined);
+    try {
+      const r = await register.mutateAsync({
+        email: email.trim(),
+        password: magicLink ? null : password,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        locale: locale === "ar" ? "ar" : "en",
+        plan: "free",
+        callbackURL: signupCallbackURL(),
+      });
+      onRegistered({ email: r.email, method: r.method });
+    } catch (err) {
+      if (isApiError(err, "invalid_argument") && err.details.length) {
+        const byField: Partial<Record<Field, string>> = {};
+        for (const d of err.details)
+          if (["firstName", "lastName", "email", "password"].includes(d.field))
+            byField[d.field as Field] = d.message;
+        setServerField(byField);
+      }
+      setServerError(
+        isApiError(err, "resource_exhausted")
+          ? t("console.signup.error.rateLimited")
+          : isApiError(err)
+            ? err.message
+            : t("console.signup.error.generic"),
+      );
+    }
+  }
+
+  const clearServer = (f: Field) => {
+    setServerError(null);
+    if (serverField[f]) setServerField(({ [f]: _drop, ...rest }) => rest);
+  };
+  const legalPrefix = locale === "ar" ? "/ar" : "";
+
+  return (
+    <Card className="space-y-5 p-5">
+      <div className="space-y-1">
+        <h1 className="type-title text-[28px] leading-none italic">{t("console.signup.title")}</h1>
+        <p className="type-small text-muted">{t("console.signup.subtitle")}</p>
+      </div>
+
+      <form noValidate className="space-y-4" onSubmit={(e) => void submit(e)}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField
+            fullWidth
+            isInvalid={Boolean(show("firstName"))}
+            isRequired
+            name="firstName"
+            value={firstName}
+            onChange={(v) => {
+              setFirstName(v);
+              clearServer("firstName");
+            }}
+          >
+            <Label>{t("console.signup.firstName")}</Label>
+            <Input autoComplete="given-name" />
+            <FieldError>{show("firstName")}</FieldError>
+          </TextField>
+          <TextField
+            fullWidth
+            isInvalid={Boolean(show("lastName"))}
+            isRequired
+            name="lastName"
+            value={lastName}
+            onChange={(v) => {
+              setLastName(v);
+              clearServer("lastName");
+            }}
+          >
+            <Label>{t("console.signup.lastName")}</Label>
+            <Input autoComplete="family-name" />
+            <FieldError>{show("lastName")}</FieldError>
+          </TextField>
+        </div>
+        <TextField
+          fullWidth
+          isInvalid={Boolean(show("email"))}
+          isRequired
+          name="email"
+          type="email"
+          value={email}
+          onChange={(v) => {
+            setEmail(v);
+            clearServer("email");
+          }}
+        >
+          <Label>{t("console.signup.email")}</Label>
+          <Input autoComplete="email" dir="ltr" />
+          <FieldError>{show("email")}</FieldError>
+        </TextField>
+
+        {magicLink ? (
+          <p className="type-small flex items-start gap-2 rounded-md bg-surface-secondary p-3">
+            <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t("console.signup.magicLinkNote")}
+          </p>
+        ) : (
+          <TextField
+            fullWidth
+            isInvalid={Boolean(show("password"))}
+            isRequired
+            name="password"
+            type="password"
+            value={password}
+            onChange={(v) => {
+              setPassword(v);
+              clearServer("password");
+            }}
+          >
+            <Label>{t("console.signup.password")}</Label>
+            <Input autoComplete="new-password" dir="ltr" />
+            <Description>{t("console.signup.passwordHint", { min: PASSWORD_MIN })}</Description>
+            <FieldError>{show("password")}</FieldError>
+          </TextField>
+        )}
+        <Button
+          size="sm"
+          variant="ghost"
+          onPress={() => {
+            setMagicLink((m) => !m);
+            clearServer("password");
+          }}
+        >
+          {magicLink ? (
+            <Key aria-hidden className="size-4" />
+          ) : (
+            <Envelope aria-hidden className="size-4" />
+          )}
+          {magicLink ? t("console.signup.usePassword") : t("console.signup.useMagicLink")}
+        </Button>
+
+        {serverError ? (
+          <p
+            className="type-small rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
+            role="alert"
+          >
+            {serverError}
+          </p>
+        ) : null}
+
+        <Button fullWidth isPending={register.isPending} type="submit">
+          {t("console.signup.createAccount")}
+        </Button>
+        <p className="type-caption text-muted">
+          {t("console.signup.terms")}{" "}
+          <a
+            className="underline underline-offset-2"
+            href={landingUrl(`${legalPrefix}/legal/terms`)}
+            rel="noopener"
+            target="_blank"
+          >
+            {t("console.signup.termsLink")}
+          </a>
+          {" · "}
+          <a
+            className="underline underline-offset-2"
+            href={landingUrl(`${legalPrefix}/legal/privacy`)}
+            rel="noopener"
+            target="_blank"
+          >
+            {t("console.signup.privacyLink")}
+          </a>
+        </p>
+      </form>
+
+      <p className="type-small border-t border-separator pt-4 text-center text-muted">
+        {t("console.signup.haveAccount")}{" "}
+        <RouterLink
+          className="font-semibold text-link underline-offset-4 hover:underline"
+          to="/sign-in"
+        >
+          {t("console.signup.signIn")}
+        </RouterLink>
+      </p>
+    </Card>
+  );
+}

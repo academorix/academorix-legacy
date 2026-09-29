@@ -111,3 +111,17 @@ test.describe("AI waitlist form", () => {
     expect(posts.map((p) => p.kind)).toEqual(["waitlist"]);
   });
 });
+
+test.describe("Start free", () => {
+  test("without a console URL, Start free opens the demo form for the Free plan", async ({
+    page,
+  }) => {
+    await openLanding(page, "/");
+    const start = page.locator("header").first().getByRole("link", { name: "Start free" });
+    const href = await start.getAttribute("href");
+    test.skip(!href?.startsWith("/demo"), "this build points Start free at the console sign-up");
+    await start.click();
+    await expect(page).toHaveURL(/\/demo\?plan=free$/);
+    await expect(page.getByRole("button", { name: "Book my demo" })).toBeVisible();
+  });
+});

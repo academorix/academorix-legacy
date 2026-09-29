@@ -1,0 +1,37 @@
+/*
+ * The sign-up in progress (this tab): which address was registered and how, so a reload of
+ * the "check your inbox" step keeps its place. sessionStorage, try/catch — holds no secret.
+ */
+
+export interface PendingSignup {
+  email: string;
+  method: "password" | "magic_link";
+}
+
+const PENDING_KEY = "academorix.signup.pending";
+
+export function readPending(): PendingSignup | null {
+  try {
+    const raw = window.sessionStorage.getItem(PENDING_KEY);
+    const v = raw ? (JSON.parse(raw) as Partial<PendingSignup>) : null;
+    return v &&
+      typeof v.email === "string" &&
+      (v.method === "password" || v.method === "magic_link")
+      ? { email: v.email, method: v.method }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writePending(p: PendingSignup | null) {
+  try {
+    if (p) window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(p));
+    else window.sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    /* blocked storage — the flow still works in this tab */
+  }
+}
+
+/** Where the emailed link lands (a console URL; the backend checks it is a trusted origin). */
+export const signupCallbackURL = () => `${window.location.origin}/sign-up?verified=1`;

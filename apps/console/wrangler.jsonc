@@ -1,5 +1,11 @@
 // Cloudflare Workers static assets for the console SPA — not deployed yet.
 // `pnpm --filter @academorix/console build` then `wrangler deploy` (a human runs it).
+//
+// Production build (the Vite env is baked in at build time; none of these are secrets):
+//   VITE_API_MODE=http VITE_API_URL=https://<api origin> \
+//   VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com \
+//   pnpm --filter @academorix/console build
+// VITE_COOKIE_DOMAIN lets the landing read the `amx_signed_in` hint cookie (see README.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-console",
@@ -8,4 +14,7 @@
     "directory": "./dist",
     "not_found_handling": "single-page-application",
   },
+  // The console's custom domain. Cloudflare creates the DNS record and certificate on the
+  // first deploy (the academorix.com zone must be on this account).
+  "routes": [{ "pattern": "app.academorix.com", "custom_domain": true }],
 }

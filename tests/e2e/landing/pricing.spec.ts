@@ -118,3 +118,60 @@ test.describe("pricing estimator", () => {
     await expect(page.getByText("You're asking about the Pro plan.")).toBeVisible();
   });
 });
+
+test.describe("plan layout", () => {
+  const paid = ["Starter", "Pro", "Business", "Enterprise"];
+
+  test("four paid plans in one row, Pro highlighted, Free as a band below", async ({ page }) => {
+    await openLanding(page, "/pricing");
+    const hero = page.getByRole("region", { name: "Pay for the academy you run" });
+    const cards = hero
+      .getByRole("list")
+      .filter({ has: page.getByRole("heading", { name: "Pro" }) });
+    await expect(cards.getByRole("heading", { level: 2 })).toHaveText(paid);
+    // One row at 1440px: every card's top edge lines up.
+    const plans = cards.locator(":scope > li");
+    await expect(plans).toHaveCount(4);
+    const tops = await plans.evaluateAll((els) =>
+      els.map((e) => Math.round(e.getBoundingClientRect().top)),
+    );
+    // Pro is lifted a little; the others share one top edge.
+    expect(new Set(tops.filter((_, i) => i !== 1)).size).toBe(1);
+    expect(Math.abs(tops[1]! - tops[0]!)).toBeLessThan(40);
+    await expect(plans.nth(1)).toContainText("Recommended");
+
+    const band = hero.locator("[data-free-band]");
+    await expect(band).toContainText("Just starting?");
+    await expect(band).toContainText("Free for up to 5 athletes and 1 branch.");
+    await expect(band.getByRole("link", { name: /Get started free/ })).toHaveAttribute(
+      "href",
+      /(\/sign-up\?plan=free|\/demo\?plan=free)$/,
+    );
+    // Business and Enterprise keep their sales actions.
+    await expect(hero.getByRole("link", { name: /Book a demo — Business plan/ })).toBeVisible();
+    await expect(hero.getByRole("link", { name: /Talk to us — Enterprise plan/ })).toBeVisible();
+  });
+
+  test("the band stacks on phones", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openLanding(page, "/pricing");
+    const band = page.locator("[data-free-band]").first();
+    await band.scrollIntoViewIfNeeded();
+    const text = await band.locator("p").boundingBox();
+    const cta = await band.getByRole("link").boundingBox();
+    expect(cta!.y).toBeGreaterThanOrEqual(text!.y + text!.height - 1);
+    expect(cta!.width).toBeGreaterThan(300);
+  });
+
+  test("the home teaser shows the same row and band, in English and Arabic", async ({ page }) => {
+    await openLanding(page, "/");
+    const teaser = page.locator("#pricing");
+    await expect(teaser.getByRole("heading", { level: 3 })).toHaveText(paid);
+    await expect(teaser.locator("[data-free-band]")).toContainText("Just starting?");
+
+    await openLanding(page, "/ar");
+    const ar = page.locator("#pricing");
+    await expect(ar.getByRole("heading", { level: 3 })).toHaveCount(4);
+    await expect(ar.locator("[data-free-band]")).toContainText("في البداية؟");
+  });
+});

@@ -1,4 +1,5 @@
-import { isApiError, type ApiErrorCode } from "@academorix/api";
+import { isApiError, planLimitKind, type ApiErrorCode } from "@academorix/api";
+import type { PlanLimitKind } from "@academorix/domain";
 import type { HttpError } from "@refinedev/core";
 
 /*
@@ -20,6 +21,8 @@ const STATUS: Readonly<Record<ApiErrorCode, number>> = {
 
 export interface ConsoleHttpError extends HttpError {
   code: ApiErrorCode | "unknown";
+  /** Set when the academy's plan refused the write (show the upgrade prompt). */
+  planLimit?: PlanLimitKind | null;
 }
 
 /** The sentence a failed write shows. */
@@ -38,7 +41,13 @@ export function isHttpError(e: unknown): e is ConsoleHttpError {
 
 export function toHttpError(e: unknown): ConsoleHttpError {
   if (isHttpError(e)) return e;
-  if (isApiError(e)) return { code: e.code, statusCode: STATUS[e.code], message: describeError(e) };
+  if (isApiError(e))
+    return {
+      code: e.code,
+      statusCode: STATUS[e.code],
+      message: describeError(e),
+      planLimit: planLimitKind(e),
+    };
   return { code: "unknown", statusCode: 500, message: describeError(e) };
 }
 

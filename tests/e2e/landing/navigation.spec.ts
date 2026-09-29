@@ -89,3 +89,119 @@ test.describe("landing navigation", () => {
     await expect(reopen).toBeFocused();
   });
 });
+
+/** Start free goes to the console sign-up; without NEXT_PUBLIC_CONSOLE_URL (this build) it falls back to the demo form. */
+const START_FREE = /(\/sign-up\?plan=free|\/demo\?plan=free)$/;
+
+test.describe("header actions", () => {
+  test("Sign in and a primary Start free; Book a demo stays in the hero", async ({ page }) => {
+    await openLanding(page, "/");
+    const header = page.locator("header").first();
+    await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
+    const start = header.getByRole("link", { name: "Start free" });
+    await expect(start).toBeVisible();
+    await expect(start).toHaveAttribute("href", START_FREE);
+    await expect(header.getByRole("link", { name: "Book a demo" })).toHaveCount(0);
+    // The hero keeps "Book a demo" as its secondary action.
+    const main = page.locator("main");
+    await expect(main.getByRole("link", { name: "Book a demo" }).first()).toBeVisible();
+    await expect(main.getByRole("link", { name: "Start free" }).first()).toHaveAttribute(
+      "href",
+      START_FREE,
+    );
+  });
+
+  test("the console's signed-in hint swaps in Open dashboard after load", async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.addCookies([{ name: "amx_signed_in", value: "1", url: baseURL! }]);
+    await openLanding(page, "/");
+    const header = page.locator("header").first();
+    await expect(header.getByRole("link", { name: "Open dashboard" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "Start free" })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
+  });
+
+  test("the mobile menu leads with Start free, then Book a demo and Sign in", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await openLanding(page, "/");
+    await page.getByRole("button", { name: "Open menu" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("link", { name: "Start free" })).toHaveAttribute(
+      "href",
+      START_FREE,
+    );
+    await expect(dialog.getByRole("link", { name: "Book a demo" })).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+});
+
+test.describe("Careers is hidden", () => {
+  test("not in the Company menu or the footer", async ({ page }) => {
+    await openLanding(page, "/");
+    const trigger = page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("button", { name: "Company" });
+    await trigger.click();
+    const company = page.locator(`#${await trigger.getAttribute("aria-controls")}`);
+    await expect(company.getByRole("link", { name: /^About/ })).toBeVisible();
+    await expect(company.getByRole("link", { name: /Careers/ })).toHaveCount(0);
+    await expect(page.locator("footer").getByRole("link", { name: "Careers" })).toHaveCount(0);
+  });
+
+  test("/careers and /ar/careers redirect (307) to About", async ({ page, request }) => {
+    for (const [from, to] of [
+      ["/careers", "/about"],
+      ["/ar/careers", "/ar/about"],
+    ] as const) {
+      const res = await request.get(from, { maxRedirects: 0 });
+      expect(res.status()).toBe(307);
+      expect(new URL(res.headers()["location"]!, "http://x").pathname).toBe(to);
+    }
+    await page.goto("/careers");
+    await expect(page).toHaveURL(/\/about$/);
+  });
+
+  test("the sitemap leaves it out", async ({ request }) => {
+    const xml = await (await request.get("/sitemap.xml")).text();
+    expect(xml).toContain("/about</loc>");
+    expect(xml).not.toContain("/careers");
+  });
+});
+
+test.describe("Solutions menu preview", () => {
+  test("follows hover and focus with a real screenshot and a Learn more link", async ({ page }) => {
+    await openLanding(page, "/");
+    const nav = page.getByRole("navigation", { name: "Main" });
+    const solutions = nav.getByRole("button", { name: "Solutions" });
+    await solutions.focus();
+    await page.keyboard.press("Enter");
+    const panel = page.locator(`#${await solutions.getAttribute("aria-controls")}`);
+    const preview = panel.locator("[data-menu-preview]");
+
+    // Opens on the first role (owners) with the console overview.
+    const shot = (name: RegExp) => preview.getByRole("img", { name });
+    await expect(shot(/console overview/)).toHaveAttribute("src", /console-owner-overview\.webp/);
+    await expect(preview.getByRole("link", { name: /Learn more/ })).toHaveAttribute(
+      "href",
+      "/solutions/academy-owners",
+    );
+
+    // Keyboard focus on an item swaps the preview.
+    await panel.getByRole("link", { name: /^Coaches/ }).focus();
+    await expect(shot(/coach app/)).toHaveAttribute("src", /app-coach-today\.webp/);
+    // The crossfade leaves one preview behind.
+    await expect(preview.getByRole("img")).toHaveCount(1);
+    await expect(preview.getByRole("link", { name: /Learn more/ })).toHaveAttribute(
+      "href",
+      "/solutions/coaches",
+    );
+
+    // Hover on an organisation does too.
+    await panel.getByRole("link", { name: /^Swim schools/ }).hover();
+    await expect(shot(/attendance registers/)).toHaveAttribute("src", /console-registers\.webp/);
+    await expect(preview).toContainText("Every session's register");
+  });
+});

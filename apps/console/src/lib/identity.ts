@@ -12,16 +12,30 @@ import { api, liveBackend } from "./api";
  */
 export const magicLinkOutbox = createMagicLinkOutbox();
 
+/** Where the fixture identity keeps the demo session token (localStorage). */
+const fixtureTokenStore = localStorageTokenStore("academorix.console.token");
+
 export const identity: IdentityClient =
   liveBackend?.identity ??
   createFixtureIdentityClient(
     { api },
     {
       surface: "console",
-      tokenStore: localStorageTokenStore("academorix.console.token"),
+      tokenStore: fixtureTokenStore,
       outbox: magicLinkOutbox,
     },
   );
 
 /** True when sign-in goes to a real backend (no demo outbox, real passwords). */
 export const identityIsLive = liveBackend !== null;
+
+/**
+ * Fixture sign-up: adopt the session token `verifyAccount` returned for the new (academy-less)
+ * account — where the fixture identity reads it after a reload, and on the adapter now. Over
+ * http the verification link signs the browser in with Better Auth's cookie instead.
+ */
+export async function adoptFixtureSessionToken(token: string): Promise<void> {
+  if (identityIsLive) return;
+  await fixtureTokenStore.set(token);
+  api.setToken(token);
+}

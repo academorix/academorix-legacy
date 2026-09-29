@@ -5,6 +5,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Academorix Console</title>
     <meta name="description" content="The Academorix academy console." />
+    <!-- Every console page needs a sign-in: keep it out of search. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- Link previews for a pasted console link (a static SPA, so one card for every route).
+         public/og.png is the landing's share card (apps/web lib/marketing/og). Relative until
+         the console's production origin is fixed; make it absolute then (X requires it). -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Academorix" />
+    <meta property="og:title" content="Academorix Console" />
+    <meta property="og:description" content="The Academorix academy console." />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Academorix Console" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Academorix Console" />
+    <meta name="twitter:description" content="The Academorix academy console." />
+    <meta name="twitter:image" content="/og.png" />
     <!-- Brand grounds: paper (#f9fbf5) and night (#090b08) from @academorix/brand/tokens.css. -->
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fbf5" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090b08" />

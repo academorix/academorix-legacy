@@ -9,6 +9,7 @@ import {
   type SignInOutcome,
 } from "@academorix/identity";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "react-router";
 import {
   createContext,
   useCallback,
@@ -19,7 +20,9 @@ import {
   type ReactNode,
 } from "react";
 
+import { clearFixtureAcademy } from "./api";
 import { identity, magicLinkOutbox } from "./identity";
+import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (fixture adapter by default,
@@ -70,13 +73,19 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const meQuery = useMe(signedIn === true);
+  // /sign-up runs with a session that has no academy (no console role) yet: don't load `me`
+  // there, and don't sign that session out — the page drives it until the academy exists.
+  const onSignup = useLocation().pathname === "/sign-up";
+  const meQuery = useMe(signedIn === true && !onSignup);
 
   const clear = useCallback(() => {
     void identity.signOut().catch(() => undefined);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
     qc.removeQueries({ queryKey: queryKeys.me });
+    clearSignedInHint();
+    // Fixture: a self-served academy lasts until sign-out; the demo academy comes back next load.
+    clearFixtureAcademy();
   }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
@@ -84,8 +93,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
   const notConsole = me !== null && !me.consoleRole;
   useEffect(() => {
-    if (signedIn && (unauthenticated || notConsole)) clear();
-  }, [signedIn, unauthenticated, notConsole, clear]);
+    if (signedIn && !onSignup && (unauthenticated || notConsole)) clear();
+  }, [signedIn, onSignup, unauthenticated, notConsole, clear]);
 
   const signIn = useCallback(
     async (input: ConsoleSignIn): Promise<SignInResult> => {
@@ -141,6 +150,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
           : meQuery.isError && !unauthenticated
             ? "ready" // a transient error: let the shell render its own error state
             : "loading";
+
+  // The landing's "signed in" hint follows the session (set on sign-in and after sign-up).
+  useEffect(() => {
+    if (status === "ready") setSignedInHint();
+  }, [status]);
 
   const value = useMemo<ConsoleSession>(
     () => ({ status, me: me?.consoleRole ? me : null, signIn, signOut }),

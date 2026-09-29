@@ -23,6 +23,7 @@ import {
   type ProgressStatus,
 } from "../drawer";
 import { formatDate } from "../format";
+import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { describeError } from "../refine/http-error";
 import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
 
@@ -172,6 +173,8 @@ function FlowBody<V extends FlowValues, D>({
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+  // The academy's plan refused the write: an upgrade prompt instead of a plain error.
+  const [planLimited, setPlanLimited] = useState(false);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const done = useRef(false);
@@ -230,6 +233,7 @@ function FlowBody<V extends FlowValues, D>({
         (e as { statusCode?: unknown } | null)?.statusCode;
       track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
       setServerError(describeError(e));
+      setPlanLimited(isPlanLimitFailure(e));
     } finally {
       setBusy(false);
     }
@@ -346,7 +350,9 @@ function FlowBody<V extends FlowValues, D>({
             </Button>
           </div>
         ) : null}
-        {serverError ? (
+        {serverError && planLimited ? (
+          <UpgradePrompt message={serverError} />
+        ) : serverError ? (
           <p
             className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"
             role="alert"

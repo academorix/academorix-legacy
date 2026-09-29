@@ -164,6 +164,7 @@ const ImportAthletes = named(athletes, "ImportAthletesRoute");
 const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
+const SignUp = named(() => import("@/routes/sign-up"), "default");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -307,6 +308,8 @@ const routes: RouteObject[] = [
     errorElement: <RouteError />,
     children: [
       { path: "sign-in", element: page("Sign in", <SignIn />) },
+      // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
+      { path: "sign-up", element: page("Create your academy", <SignUp />) },
       {
         element: <ConsoleGate />,
         children: [

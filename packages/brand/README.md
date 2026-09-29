@@ -13,7 +13,23 @@ brand version 1.0.0. To update: regenerate there, then copy the same files over 
 | `tokens.css`                              | `apps/web` — HeroUI React roles (`--accent`, `--surface`, …) + brand scales (`--volt-*`, `--amber-*`, `--programme-*`), type, spacing, radius, motion, elevation; light (`:root`) and dark (`.dark`) |
 | `native.css`                              | `apps/mobile` — the same roles as Uniwind `@variant light/dark` colour tokens                                                                                                                        |
 | `assets/wordmark.light.svg` / `.dark.svg` | logo lockups (paper ground / night ground)                                                                                                                                                           |
-| `assets/crest.placeholder.svg`            | tenant-overridable crest slot                                                                                                                                                                        |
+| `assets/crest.placeholder.svg`            | tenant-overridable crest slot — a design placeholder, never shipped as a favicon or crest                                                                                                            |
+| `patterns.css`                            | `apps/web`, `apps/console` — `.brand-pattern-{lanes,programme-field,slash-field,tick-rows}` backgrounds (paper / night / volt ink tiles, nested `.dark` aware) + fade and side masks                 |
+| `assets/patterns/*.svg`                   | the brand kit's 4 tileable patterns × night / paper / volt, full tiles and ink-only tiles                                                                                                            |
+| `assets/illustrations/*.svg`              | the kit's 6 spot illustrations, light + dark (empty-schedule, pennant-win, attendance, payment, error, onboarding). attendance / payment / error / onboarding are kit additions pending brand review |
+| `assets/logos/*.svg`                      | the kit's **outlined** wordmarks (EN/AR, light/dark), the EN full logo and the symbol in four colours — no live text, no fonts needed                                                                |
+
+**Brand kit, 2026-09-29.** `tokens.css` and `native.css` are now the Academorix brand kit's
+`heroui/web.css` and `heroui/native.css` (Brand Definition v1.0.0 + the kit supplement:
+programme tag roles, `--color-programme-*` utilities, re-resolved aliases for nested dark
+stages, the Arabic body face, and no top-line highlight on the dark `--surface-shadow`). The
+kit is read-only and lives outside this repo; nothing here references it at runtime. To update,
+copy the kit's files over these and run `pnpm exec oxfmt`.
+
+`pictograms.ts` also exports `UI_PICTOGRAMS` — the kit's filled, navigation/status and UI
+pictograms (`filled-*`, `ui-*`). They stay out of `PICTOGRAMS` because they use
+`polyline`/`polygon` and per-shape fills the native renderer does not draw yet; the 13
+`ui-additions` (search, plus, bell, …) are pending brand review.
 
 ## The identity in one paragraph
 

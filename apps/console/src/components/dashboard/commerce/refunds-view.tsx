@@ -278,7 +278,7 @@ export function RefundsView() {
         bulkActions={bulkActions}
         columns={COLUMNS}
         csvFilename="refunds"
-        empty={{ title: "No refunds yet", pictogram: "payment" }}
+        empty={{ title: "No refunds yet", illustration: "payment" }}
         filters={[
           {
             id: "status",

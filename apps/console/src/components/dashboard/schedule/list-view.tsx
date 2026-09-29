@@ -3,6 +3,7 @@ import { localDateOf } from "@academorix/domain";
 import { Card } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { EmptyNote } from "../ui";
 import { colorOf, SessionMarks } from "./agenda-board";
 import { formatClockRange, formatDay } from "./time";
 
@@ -28,8 +29,8 @@ export function ListView({
     board.coaches.find((c) => c.staffId === id)?.name.split(" ")[0] ?? "";
   if (days.size === 0)
     return (
-      <Card className="p-6 text-center">
-        <p className="type-small text-muted">Nothing scheduled in this range.</p>
+      <Card className="p-0">
+        <EmptyNote illustration="empty-schedule" title="Nothing scheduled in this range" />
       </Card>
     );
   return (

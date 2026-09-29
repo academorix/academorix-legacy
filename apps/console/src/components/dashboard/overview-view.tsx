@@ -171,7 +171,7 @@ function AcademyOverview() {
                     ))}
                 </div>
               ) : (
-                <EmptyNote title="No sessions today" />
+                <EmptyNote illustration="empty-schedule" title="No sessions today" />
               )}
             </Panel>
           </div>
@@ -193,7 +193,7 @@ function AcademyOverview() {
                 <RowsSkeleton rows={4} />
               </div>
             ) : q.data.recentPayments.length === 0 ? (
-              <EmptyNote title="No payments yet" />
+              <EmptyNote illustration="payment" title="No payments yet" />
             ) : (
               <Table variant="secondary">
                 <Table.ScrollContainer>

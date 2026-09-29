@@ -7,6 +7,7 @@ import { urlFor } from "@/lib/sanity/image";
 import type { AnyDoc, SanityImageRef, Seo, SiteSettingsDoc } from "./content";
 import { getSiteSettings, pathOf } from "./content";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "./site";
+import { BRAND_GROUND, manifestPath, siteIcons } from "./web-app";
 
 /** A Sanity share image as Open Graph image metadata (1200×630, hotspot-aware). */
 export function shareImage(image: SanityImageRef | undefined) {
@@ -36,13 +37,16 @@ export async function siteMetadata(locale: Locale): Promise<Metadata> {
     title: { default: stegaClean(settings.seoDefaults.title), template: `%s | ${SITE_NAME}` },
     description: stegaClean(settings.description),
     openGraph: { locale: LOCALE_META[locale].ogLocale, ...(image ? { images: [image] } : {}) },
+    icons: siteIcons,
+    manifest: manifestPath(locale),
+    applicationName: SITE_NAME,
   };
 }
 
 export const siteViewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfcf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0c0e0a" },
+    { media: "(prefers-color-scheme: light)", color: BRAND_GROUND.paper },
+    { media: "(prefers-color-scheme: dark)", color: BRAND_GROUND.night },
   ],
 };
 

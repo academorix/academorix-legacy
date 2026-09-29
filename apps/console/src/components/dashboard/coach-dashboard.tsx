@@ -96,7 +96,7 @@ export function CoachDashboard() {
                 ))}
               </div>
             ) : (
-              <EmptyNote title="No sessions today">
+              <EmptyNote illustration="empty-schedule" title="No sessions today">
                 {today.data.upcoming[0]
                   ? `Next: ${today.data.upcoming[0].team.name}, ${formatShortDate(today.data.upcoming[0].event.startsAt)}.`
                   : "Nothing scheduled."}
@@ -134,7 +134,7 @@ export function CoachDashboard() {
                 ))}
               </ul>
             ) : (
-              <EmptyNote title="All registers are in" />
+              <EmptyNote illustration="pennant-win" title="All registers are in" />
             )}
           </Panel>
 

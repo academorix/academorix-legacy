@@ -35,13 +35,18 @@ function Plans({ section }: SectionProps<PricingPlansSection>) {
     <section
       aria-labelledby={headingId}
       className={cn(
-        "scroll-mt-20 px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-[72px] lg:px-10",
+        "relative scroll-mt-20 px-4 pt-14 pb-16 sm:px-6 md:pt-20 md:pb-[72px] lg:px-10",
         section.tone === "night" && "dark bg-background text-foreground",
         section.tone === "muted" && "bg-surface-secondary/60",
       )}
       id={id}
     >
-      <div className="mx-auto flex max-w-7xl flex-col gap-10">
+      {/* Brand tick rows behind the page head, fading out before the plan cards. */}
+      <div
+        aria-hidden
+        className="brand-pattern-tick-rows brand-pattern-fade-down pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-60"
+      />
+      <div className="relative mx-auto flex max-w-7xl flex-col gap-10">
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <header className="flex max-w-3xl flex-col gap-4">
             {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}

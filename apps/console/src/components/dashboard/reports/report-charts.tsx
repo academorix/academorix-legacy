@@ -161,7 +161,7 @@ export function ReportChart({ data, currency }: { data: ReportData; currency: st
           </p>
         </>
       ) : (
-        <EmptyNote title="No sessions in this period" />
+        <EmptyNote illustration="empty-schedule" title="No sessions in this period" />
       );
 
     case "venue_occupancy":

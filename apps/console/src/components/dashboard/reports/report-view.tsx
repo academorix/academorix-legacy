@@ -182,7 +182,7 @@ export function ReportView() {
                 {r.data.payers.length ? (
                   <ArrearsPayers data={r.data} />
                 ) : (
-                  <EmptyNote title="Nothing overdue" />
+                  <EmptyNote illustration="pennant-win" title="Nothing overdue" />
                 )}
               </Panel>
             ) : null}

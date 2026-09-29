@@ -16,7 +16,9 @@ export function PlannedRoute() {
       <div className="space-y-6">
         <title>Not found · Academorix Console</title>
         <PageHeader title="Page not found" />
-        <EmptyNote title="Nothing lives here">Use the sidebar or ⌘K to find a section.</EmptyNote>
+        <EmptyNote illustration="error" title="Nothing lives here">
+          Use the sidebar or ⌘K to find a section.
+        </EmptyNote>
       </div>
     );
   return (

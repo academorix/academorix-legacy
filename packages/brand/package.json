@@ -6,6 +6,7 @@
   "exports": {
     "./tokens.css": "./tokens.css",
     "./native.css": "./native.css",
+    "./patterns.css": "./patterns.css",
     "./assets/*": "./assets/*",
     "./pictograms": "./pictograms.ts",
     "./sport-patterns": "./sport-patterns.ts",

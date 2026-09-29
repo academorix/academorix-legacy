@@ -161,7 +161,7 @@ function RunsTab() {
       ariaLabel="Pay runs"
       columns={RUN_COLUMNS}
       csvFilename="pay-runs"
-      empty={{ title: "No pay runs yet", pictogram: "payment" }}
+      empty={{ title: "No pay runs yet", illustration: "payment" }}
       getRowId={(r) => r.id}
       initialSort={{ column: "period", direction: "descending" }}
       resource={resource}

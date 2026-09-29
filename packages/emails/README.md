@@ -13,6 +13,15 @@ when they drift from `@academorix/brand/tokens.css`).
 | `pickup-notice`  | safeguarding pickup record             | **yes**   |
 | `digest`         | daily digest built by `batchDigests()` | no        |
 
+**Frame (brand kit, 2026-09-29):** every template uses the kit's family-email frame
+(`email/<lang>/{fee-invoice,receipt,schedule-change,attendance}.html`) — paper page, night
+header band with a volt rule carrying the academy's crest (`academy.logoUrl`) and name, a white
+sheet with a keyline, a ruled facts table, the volt button with the graphite keyline, and a
+footer on the paper ground ending "Powered by" + the Academorix wordmark PNG. The wordmark PNGs
+are served by the marketing site from `apps/web/public/brand/email/`
+(`BRAND_EMAIL_ASSETS` in `components/layout.tsx`); they appear once that site is deployed.
+With no crest the band shows the name alone — the kit's labelled crest slot is never sent.
+
 Mandatory templates replace "Manage notifications" with the reason they can't be turned off.
 Props are pre-formatted strings (money via `formatMoney`, times in the recipient's zone). Pass
 `locale: "ar"` for right-to-left.

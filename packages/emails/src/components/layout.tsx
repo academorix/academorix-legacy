@@ -8,6 +8,8 @@ import {
   Img,
   Link,
   Preview,
+  Row,
+  Column,
   Section,
   Text,
 } from "@react-email/components";
@@ -41,7 +43,27 @@ const tones = {
   danger: { bg: color.dangerSoft, fg: color.dangerSoftForeground },
 } as const;
 
-/** The shared shell: paper ground, white card, academy header, footer with preferences. */
+/**
+ * Hosted brand images for email (clients need absolute URLs; no web fonts, no SVG). The PNGs
+ * are the brand kit's outlined wordmarks, served by the marketing site from
+ * `apps/web/public/brand/email/`.
+ */
+export const BRAND_EMAIL_ASSETS = "https://academorix.com/brand/email";
+
+const POWERED_BY = {
+  en: { label: "Powered by", wordmark: "wordmark-en-light@2x.png", alt: "Academorix", width: 132 },
+  // Arabic label and name spelling are the brand kit's working draft (ARABIC-REVIEW.md).
+  ar: { label: "بتشغيل", wordmark: "wordmark-ar-light@2x.png", alt: "أكاديموريكس", width: 124 },
+} as const;
+
+/**
+ * The brand kit's family-email frame (email/<lang>/{fee-invoice,receipt,schedule-change,
+ * attendance}): paper page, a night header band with a volt rule carrying the academy's crest
+ * and name, a white sheet with a keyline, and the footer on the paper ground with
+ * "Powered by" + the Academorix wordmark (the wordmark never sits on white). No crest →
+ * the band carries the academy name alone; the kit's labelled crest *slot* is a design
+ * placeholder and is never sent.
+ */
 export function Layout({
   academy,
   preview,
@@ -53,6 +75,8 @@ export function Layout({
 }: LayoutProps) {
   const rtl = locale === "ar";
   const bodyFont = rtl ? font.arabic : font.body;
+  const start = rtl ? "right" : "left";
+  const powered = POWERED_BY[locale];
   return (
     <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
       <Head>
@@ -71,44 +95,64 @@ export function Layout({
         style={{
           backgroundColor: color.paper,
           margin: 0,
-          padding: "24px 0",
+          padding: "32px 0",
           fontFamily: bodyFont,
-          color: color.ink,
+          color: color.graphite,
         }}
       >
-        <Container style={{ maxWidth: 560, margin: "0 auto", padding: "0 16px" }}>
-          <Section style={{ padding: "8px 0 16px" }}>
-            {academy.logoUrl ? (
-              <Img src={academy.logoUrl} alt={academy.name} height={36} />
-            ) : (
-              <Text
-                style={{
-                  margin: 0,
-                  fontFamily: font.display,
-                  fontWeight: 800,
-                  fontSize: 20,
-                  letterSpacing: "0.01em",
-                  textTransform: "uppercase",
-                }}
-              >
-                {academy.name}
-              </Text>
-            )}
+        <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
+          {/* Header band: night, volt rule, the academy's crest and name. */}
+          <Section
+            style={{
+              backgroundColor: color.night,
+              borderRadius: "8px 8px 0 0",
+              borderBottom: `4px solid ${color.volt}`,
+              padding: "20px 32px",
+            }}
+          >
+            <Row>
+              {academy.logoUrl ? (
+                <Column style={{ width: 64, verticalAlign: "middle" }}>
+                  <Img
+                    src={academy.logoUrl}
+                    alt=""
+                    height={48}
+                    style={{ display: "block", border: 0, height: 48, width: "auto" }}
+                  />
+                </Column>
+              ) : null}
+              <Column style={{ verticalAlign: "middle", textAlign: start }}>
+                <Text
+                  style={{
+                    margin: 0,
+                    fontFamily: bodyFont,
+                    fontSize: 20,
+                    lineHeight: "26px",
+                    fontWeight: 700,
+                    color: color.chalk,
+                  }}
+                >
+                  {academy.name}
+                </Text>
+              </Column>
+            </Row>
           </Section>
+          {/* The sheet: white, keyline, no top border (the band closes it). */}
           <Section
             style={{
               backgroundColor: color.surface,
               border: `1px solid ${color.border}`,
-              borderRadius: radius * 2,
-              padding: "28px 28px 24px",
-              textAlign: rtl ? "right" : "left",
+              borderTop: 0,
+              borderRadius: "0 0 8px 8px",
+              padding: "36px 32px",
+              textAlign: start,
             }}
           >
             {eyebrow ? (
               <Text
                 style={{
                   display: "inline-block",
-                  margin: "0 0 12px",
+                  margin: "0 0 14px",
                   padding: "2px 8px",
                   borderRadius: radius,
                   fontSize: 12,
@@ -124,9 +168,10 @@ export function Layout({
             ) : null}
             {children}
           </Section>
-          <Section style={{ padding: "16px 4px", textAlign: rtl ? "right" : "left" }}>
+          {/* Footer on the paper ground. */}
+          <Section style={{ padding: "24px 8px 0", textAlign: start }}>
             <Text
-              style={{ margin: "0 0 6px", fontSize: 12, lineHeight: "18px", color: color.muted }}
+              style={{ margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted }}
             >
               {mandatoryReason ?? "You're getting this because of your notification settings."}{" "}
               {mandatoryReason ? null : (
@@ -138,10 +183,28 @@ export function Layout({
                 </Link>
               )}
             </Text>
-            <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
-            <Text style={{ margin: 0, fontSize: 12, color: color.muted }}>
+            <Text
+              style={{ margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted }}
+            >
               Sent by Academorix on behalf of {academy.name}.
             </Text>
+            <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
+            <Text
+              style={{ margin: "0 0 8px", fontSize: 13, lineHeight: "21px", color: color.muted }}
+            >
+              {powered.label}
+            </Text>
+            <Img
+              src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
+              alt={powered.alt}
+              width={powered.width}
+              style={{
+                display: "block",
+                border: 0,
+                height: "auto",
+                ...(rtl ? { marginLeft: "auto" } : {}),
+              }}
+            />
           </Section>
         </Container>
       </Body>

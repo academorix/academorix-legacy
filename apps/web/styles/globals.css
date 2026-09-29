@@ -3,6 +3,8 @@
 @import "@heroui-pro/react/css";
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
+/* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
+@import "@academorix/brand/patterns.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* Build output (dev, e2e, OpenNext) is minified JS whose mangled names Tailwind

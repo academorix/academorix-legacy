@@ -80,6 +80,11 @@ export function PersonaHero({ section }: { section: PersonaHeroSection }) {
       className="dark relative overflow-hidden bg-background px-4 pt-12 pb-16 text-foreground sm:px-6 md:pt-16 md:pb-20 lg:px-10"
       id={id}
     >
+      {/* Brand slash field under the hero grid, fading out towards the fold. */}
+      <div
+        aria-hidden
+        className="brand-pattern-slash-field brand-pattern-fade-down pointer-events-none absolute inset-0 opacity-60"
+      />
       <div className="relative mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex flex-col gap-7">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}

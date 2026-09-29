@@ -4,6 +4,8 @@ import { Button, Card, Skeleton } from "@heroui/react";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
 
+import { SpotIllustration, type SpotName } from "./spot-illustration";
+
 /** Page title row: upright-italic title (≤ 28px in operator surfaces), description, actions. */
 export function PageHeader({
   title,
@@ -118,10 +120,23 @@ export function RowsSkeleton({ rows = 6, label = "Loading" }: { rows?: number; l
   );
 }
 
-export function EmptyNote({ title, children }: { title: string; children?: ReactNode }) {
+export function EmptyNote({
+  title,
+  children,
+  illustration,
+}: {
+  title: string;
+  children?: ReactNode;
+  /** A brand spot illustration in place of the tray icon (schedule, attendance, payments…). */
+  illustration?: SpotName;
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-      <Tray aria-hidden className="size-6 text-muted" />
+      {illustration ? (
+        <SpotIllustration className="mb-2 max-w-[220px]" name={illustration} />
+      ) : (
+        <Tray aria-hidden className="size-6 text-muted" />
+      )}
       <p className="font-semibold">{title}</p>
       {children ? <p className="type-small max-w-sm text-muted">{children}</p> : null}
     </div>

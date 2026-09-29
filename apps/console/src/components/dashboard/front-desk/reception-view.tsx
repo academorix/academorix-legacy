@@ -146,7 +146,7 @@ export function ReceptionView() {
         {!b && board.isPending ? <RowsSkeleton label="Loading today's sessions" /> : null}
         {b && sessions.length === 0 ? (
           <Panel title="Sessions">
-            <EmptyNote title="No sessions today">
+            <EmptyNote illustration="empty-schedule" title="No sessions today">
               Walk-ins, visitors and day passes still work.
             </EmptyNote>
           </Panel>

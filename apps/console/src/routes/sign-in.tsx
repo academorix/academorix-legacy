@@ -53,7 +53,15 @@ function Shell({
       <title>
         {brand ? `Sign in to ${brand.name} · Academorix` : "Sign in · Academorix Console"}
       </title>
-      <main className="grid min-h-dvh place-items-center bg-background px-4 py-10" id="main">
+      <main
+        className="relative isolate grid min-h-dvh place-items-center bg-background px-4 py-10"
+        id="main"
+      >
+        {/* Brand programme field behind the sign-in and academy finder (low contrast, decorative). */}
+        <div
+          aria-hidden
+          className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-70"
+        />
         <div className="w-full max-w-md space-y-6">
           <div className="flex flex-col items-start gap-4">
             {brand ? (

@@ -73,6 +73,7 @@ import { ALL, FilterSelect, SearchFilter, useDebounced } from "./filters";
 import { formatDate, percent } from "./format";
 import { SportTag } from "./programme";
 import { describeError } from "./refine/http-error";
+import { SpotIllustration } from "./spot-illustration";
 import { ErrorNote, InitialsAvatar } from "./ui";
 import { EnumCombobox } from "./pickers";
 
@@ -484,6 +485,11 @@ export function AthletesView() {
     body = (
       <EmptyState className="py-12">
         <EmptyState.Header>
+          {nothing ? (
+            <EmptyState.Media>
+              <SpotIllustration className="max-w-[220px]" name="onboarding" />
+            </EmptyState.Media>
+          ) : null}
           <EmptyState.Title>{nothing ? "No athletes yet" : "No athletes match"}</EmptyState.Title>
           <EmptyState.Description>
             {nothing

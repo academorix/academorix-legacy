@@ -27,7 +27,12 @@ export function MarketingFooter({
 }) {
   const { chrome, footer, contact, social } = settings;
   return (
-    <footer className="border-t border-separator bg-surface-secondary/60 px-4 pt-14 pb-10 sm:px-6 lg:px-10">
+    <footer className="relative isolate border-t border-separator bg-surface-secondary/60 px-4 pt-14 pb-10 sm:px-6 lg:px-10">
+      {/* Brand lanes along the footer's top edge. */}
+      <div
+        aria-hidden
+        className="brand-pattern-lanes brand-pattern-fade-down pointer-events-none absolute inset-x-0 top-0 -z-10 h-24"
+      />
       <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_3fr] lg:gap-12">
         <div className="flex flex-col gap-5">
           <Link

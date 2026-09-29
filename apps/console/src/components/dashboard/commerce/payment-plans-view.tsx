@@ -301,7 +301,7 @@ export function PaymentPlansView() {
             ariaLabel="Dunning"
             columns={DUNNING_COLUMNS}
             csvFilename="dunning"
-            empty={{ title: "Nothing overdue", pictogram: "invoice" }}
+            empty={{ title: "Nothing overdue", illustration: "pennant-win" }}
             filters={[
               {
                 id: "stage",

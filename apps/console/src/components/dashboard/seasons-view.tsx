@@ -68,7 +68,7 @@ export function SeasonsView() {
                 </Table.Header>
                 <Table.Body
                   renderEmptyState={() => (
-                    <EmptyNote title="No seasons yet">
+                    <EmptyNote illustration="onboarding" title="No seasons yet">
                       Create the first season to open registration.
                     </EmptyNote>
                   )}

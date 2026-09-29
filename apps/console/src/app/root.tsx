@@ -15,6 +15,7 @@ import {
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
+import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
@@ -112,6 +113,7 @@ export function RouteError() {
   return (
     <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
       <div className="max-w-sm space-y-3 text-center">
+        <SpotIllustration className="mx-auto mb-4 max-w-[280px]" name="error" />
         <h1 className="type-h2">{notFound ? "Page not found" : "Something went wrong"}</h1>
         <p className="type-small text-muted">
           {notFound

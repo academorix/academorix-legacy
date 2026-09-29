@@ -274,7 +274,12 @@ function CtaBand({ section }: SectionProps<CtaSection>) {
       className="px-4 py-16 sm:px-6 md:py-[72px] lg:px-10"
       id={id}
     >
-      <div className="relative mx-auto flex max-w-7xl flex-col gap-6 overflow-hidden rounded-[6px] bg-volt p-8 text-ink shadow-[0_0_0_1.5px_var(--graphite)] md:flex-row md:items-end md:justify-between md:p-14">
+      <div className="relative isolate mx-auto flex max-w-7xl flex-col gap-6 overflow-hidden rounded-[6px] bg-volt p-8 text-ink shadow-[0_0_0_1.5px_var(--graphite)] md:flex-row md:items-end md:justify-between md:p-14">
+        {/* Brand tick rows in volt ink, fading from the end edge behind the actions. */}
+        <div
+          aria-hidden
+          className="brand-pattern-tick-rows brand-pattern-on-volt brand-pattern-fade-end pointer-events-none absolute inset-0 -z-10"
+        />
         <div className="flex max-w-2xl flex-col gap-4">
           <Display className="text-ink" id={`${id}-heading`}>
             {section.title}

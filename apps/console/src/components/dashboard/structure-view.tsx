@@ -167,7 +167,7 @@ function OrganizationPanel({
       title={o.name}
     >
       {org.branches.length === 0 ? (
-        <EmptyNote title={`No ${terms.branches.toLowerCase()} yet`}>
+        <EmptyNote illustration="onboarding" title={`No ${terms.branches.toLowerCase()} yet`}>
           Add a {terms.branch.toLowerCase()} to place teams under {o.name}.
         </EmptyNote>
       ) : (

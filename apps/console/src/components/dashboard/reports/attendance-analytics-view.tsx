@@ -194,7 +194,10 @@ export function AttendanceAnalyticsView() {
               title="Breakdown"
             >
               {a.groups.length === 0 ? (
-                <EmptyNote title="No confirmed registers for these filters" />
+                <EmptyNote
+                  illustration="attendance"
+                  title="No confirmed registers for these filters"
+                />
               ) : (
                 <>
                   {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
@@ -278,7 +281,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
     { name: "Absent", value: s.absent, color: "var(--danger)" },
     { name: "Excused", value: s.excused, color: SERIES_COLOR[3] },
   ];
-  if (s.marks === 0) return <EmptyNote title="No marks yet" />;
+  if (s.marks === 0) return <EmptyNote illustration="attendance" title="No marks yet" />;
   return (
     <div>
       <PieChart aria-label="Attendance mix" height={180}>

@@ -18,6 +18,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ALL, FilterSelect, SearchFilter, useDebounced } from "../filters";
 import { availableIn } from "../nav";
 import { Pictogram, type PictogramName } from "../pictogram";
+import { SpotIllustration, type SpotName } from "../spot-illustration";
 import { ErrorNote } from "../ui";
 import { BulkActionBar } from "./bulk-action-bar";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -44,7 +45,14 @@ export interface ResourceTableProps<T extends object> {
   onView?: (row: T) => void;
   bulkActions?: readonly BulkAction<T>[];
   /** Shown when the resource has no rows at all (not merely no matches). */
-  empty?: { title: string; description?: ReactNode; pictogram?: PictogramName; action?: ReactNode };
+  empty?: {
+    title: string;
+    description?: ReactNode;
+    pictogram?: PictogramName;
+    /** A brand spot illustration instead of the pictogram (payments, schedule, first run…). */
+    illustration?: SpotName;
+    action?: ReactNode;
+  };
   csvFilename: string;
   initialSort?: { column: string; direction: Direction };
   pageSize?: number;
@@ -160,9 +168,15 @@ export function ResourceTable<T extends object>({
     rows && rows.length === 0 && activeFilters.length === 0 && !q ? (
       <EmptyState className="py-12">
         <EmptyState.Header>
-          <EmptyState.Media variant="icon">
-            <Pictogram name={empty?.pictogram ?? "report"} size={24} />
-          </EmptyState.Media>
+          {empty?.illustration ? (
+            <EmptyState.Media>
+              <SpotIllustration className="max-w-[220px]" name={empty.illustration} />
+            </EmptyState.Media>
+          ) : (
+            <EmptyState.Media variant="icon">
+              <Pictogram name={empty?.pictogram ?? "report"} size={24} />
+            </EmptyState.Media>
+          )}
           <EmptyState.Title>{empty?.title ?? `No ${resource.plural} yet`}</EmptyState.Title>
           {empty?.description ? (
             <EmptyState.Description>{empty.description}</EmptyState.Description>

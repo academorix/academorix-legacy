@@ -53,7 +53,7 @@ import { AthleteFootbarTab } from "../footbar/athlete-footbar-tab";
 import { AthleteCardPanel } from "../player-card";
 import { useFootbarSuggestedValues } from "../footbar/use-suggested-values";
 import { MembershipChip, InvoiceChip } from "../status";
-import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
@@ -642,7 +642,7 @@ function BillingTab({ detail: d }: { detail: AdminAthleteDetail }) {
         ) : !invoices.data ? (
           <RowsSkeleton label="Loading invoices" rows={3} />
         ) : mine.length === 0 ? (
-          <p className="type-small text-muted">No invoices.</p>
+          <EmptyNote illustration="payment" title="No invoices" />
         ) : (
           <ul className="divide-y divide-separator rounded-lg border border-separator">
             {mine.map((i) => (

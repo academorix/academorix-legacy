@@ -283,7 +283,7 @@ export function WalletsView() {
             ariaLabel="Wallet activity"
             columns={ACTIVITY_COLUMNS}
             csvFilename="wallet-activity"
-            empty={{ title: "No wallet activity yet", pictogram: "payment" }}
+            empty={{ title: "No wallet activity yet", illustration: "payment" }}
             filters={[
               {
                 id: "direction",

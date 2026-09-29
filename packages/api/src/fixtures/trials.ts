@@ -160,6 +160,8 @@ export function trialsModule(ctx: PageModuleContext): { methods: Methods } {
     addCandidate(past, t, { status: "attended", decision: "offer", note: "Composed on the ball" });
     addCandidate(past, t, { status: "attended" });
     addCandidate(past, t, { status: "no_show" });
+    // Came to the trial, attendance not recorded yet — the board's Invited → Attended move.
+    addCandidate(past, t, { source: "Walk-in" });
     addCandidate(next, t);
     addCandidate(next, t, { source: "Open day" });
   }

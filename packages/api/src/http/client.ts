@@ -49,6 +49,8 @@ export interface HttpClientOptions {
   /** Serves every method without an endpoint yet. Usually `createFixtureClient(...)`. */
   fixture: AcademorixClient;
   retry?: RetryOptions;
+  /** Clock for date-relative reads (default `Date.now`); the contract test pins it. */
+  now?: () => number;
   /** The method map (tests pass their own). Default `HTTP_ROUTES`. */
   routes?: HttpRoutes;
   /**
@@ -166,6 +168,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
 
   const ctx: RouteContext = {
     enc,
+    now: opts.now ?? Date.now,
     tenancyChanged(s) {
       const changed = snapshot?.tenant.id !== s.tenant.id;
       snapshot = s;

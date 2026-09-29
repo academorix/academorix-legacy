@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/fixtures";
@@ -75,6 +75,30 @@ async function shoot(page: Page, name: string) {
   }
 }
 
+// --- trials board (HeroUI Pro Kanban: one grid per column, a row per card) ---------------------
+
+const column = (page: Page, stage: string) =>
+  page.getByRole("grid", { name: `${stage} trialists` });
+
+/** A card by its candidate id — names repeat across teams in the seed. */
+const trialist = (page: Page, stage: string, key: string) =>
+  column(page, stage).locator(`[role="row"][data-key="${key}"]`);
+
+/** The candidate id (the row's collection key) and the child's name (Kanban.Card textValue). */
+async function cardOf(card: Locator): Promise<{ key: string; name: string }> {
+  return {
+    key: (await card.getAttribute("data-key"))!,
+    name: (await card.getAttribute("aria-label"))!,
+  };
+}
+
+/** A real pointer drag (react-aria's HTML5 drag and drop) onto the target column. */
+async function dragCard(page: Page, card: Locator, to: string) {
+  const target = column(page, to);
+  await target.scrollIntoViewIfNeeded();
+  await card.dragTo(target);
+}
+
 async function noHorizontalScroll(page: Page) {
   const { scroll, vw } = await page.evaluate(() => ({
     scroll: document.documentElement.scrollWidth,
@@ -145,6 +169,56 @@ test.describe("console pages — owner", () => {
     await drawer.getByRole("button", { name: "Convert to registration" }).click();
     await expect(drawer.getByRole("link", { name: "Open the registration request" })).toBeVisible();
   });
+
+  test("trials: drag a trialist Invited → Attended → Offer, then convert", async ({ page }) => {
+    await openConsole(page, "/teams/trials");
+    // The seed's walk-in came to a past session with attendance not yet recorded.
+    const card = column(page, "Invited").getByRole("row").filter({ hasText: "Walk-in" }).first();
+    const { key } = await cardOf(card);
+
+    await dragCard(page, card, "Attended");
+    await expect(page.getByText("Marked attended").first()).toBeVisible();
+    const inAttended = trialist(page, "Attended", key);
+    await expect(inAttended).toContainText("Awaiting outcome");
+    await expect(trialist(page, "Invited", key)).toHaveCount(0);
+
+    await dragCard(page, inAttended, "Offer");
+    const inOffer = trialist(page, "Offer", key);
+    await expect(inOffer).toContainText("Offered");
+    await inOffer.getByRole("button", { name: "Convert to registration" }).click();
+    await expect(inOffer).toContainText("Registration sent");
+    await expect(inOffer.getByRole("button", { name: "Convert to registration" })).toHaveCount(0);
+  });
+
+  test("trials: declining by drag asks for the family's reason", async ({ page }) => {
+    await openConsole(page, "/teams/trials");
+    const card = column(page, "Attended")
+      .getByRole("row")
+      .filter({ hasText: "Awaiting outcome" })
+      .first();
+    const { key, name } = await cardOf(card);
+
+    await dragCard(page, card, "Declined");
+    const dialog = page.getByRole("alertdialog", { name: `Decline ${name}?` });
+    await expect(dialog).toBeVisible();
+    // Cancelling puts the card back.
+    await dialog.getByRole("button", { name: "Keep as is" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trialist(page, "Attended", key)).toBeVisible();
+    await expect(trialist(page, "Declined", key)).toHaveCount(0);
+
+    await dragCard(page, trialist(page, "Attended", key), "Declined");
+    await dialog.getByRole("button", { name: "Decline" }).click();
+    await expect(dialog.getByRole("textbox", { name: /Reason for the family/ })).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+    await dialog.getByRole("textbox", { name: /Reason for the family/ }).fill("E2E: squad full");
+    await dialog.getByRole("button", { name: "Decline" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trialist(page, "Declined", key)).toContainText("Declined");
+    await expect(page.getByText("Outcome saved: Declined").first()).toBeVisible();
+  });
 });
 
 test.describe("console pages — front desk", () => {
@@ -183,8 +257,41 @@ test.describe("console pages — coach", () => {
     await openConsole(page, "/teams/trials");
     await expect(page.getByRole("heading", { level: 1, name: "Trials" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Invite" })).toHaveCount(0);
+    await expect(column(page, "Invited").getByRole("row").first()).toContainText(
+      "Guardian via front desk",
+    );
     await page.getByRole("grid", { name: "Invited trialists" }).getByRole("row").first().click();
     await expect(page.getByText("Contact details stay with the front desk.")).toBeVisible();
+  });
+
+  test("trials: moves his role can't make snap back with the reason", async ({ page }) => {
+    await openConsole(page, "/teams/trials");
+    // An upcoming trial: attendance waits for the session.
+    const upcoming = column(page, "Invited")
+      .getByRole("row")
+      .filter({ hasNotText: "Walk-in" })
+      .first();
+    const { key } = await cardOf(upcoming);
+    await dragCard(page, upcoming, "Attended");
+    await expect(
+      page.getByText("Attendance can be recorded once the session starts."),
+    ).toBeVisible();
+    await expect(trialist(page, "Invited", key)).toBeVisible();
+    await expect(trialist(page, "Attended", key)).toHaveCount(0);
+
+    // Nothing goes back to Invited — inviting stays with the front desk.
+    const judged = column(page, "Attended").getByRole("row").first();
+    const { key: judgedKey } = await cardOf(judged);
+    await dragCard(page, judged, "Invited");
+    await expect(page.getByText(/Inviting stays with the front desk/)).toBeVisible();
+    await expect(trialist(page, "Attended", judgedKey)).toBeVisible();
+
+    // He records the outcome, but converting is the workspace's.
+    await expect(
+      column(page, "Offer").getByRole("button", { name: "Convert to registration" }),
+    ).toHaveCount(0);
+    await dragCard(page, trialist(page, "Attended", judgedKey), "Waitlist");
+    await expect(trialist(page, "Waitlist", judgedKey)).toContainText("Waitlisted");
   });
 
   test("sees his own private sessions, no payment", async ({ page }) => {

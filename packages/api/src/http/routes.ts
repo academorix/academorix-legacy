@@ -29,6 +29,8 @@ import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 export interface RouteContext {
   /** The generated Encore client, already wired with auth, scope header, retries. */
   readonly enc: Client;
+  /** The current time in ms. Wall clock in the apps; the contract test pins it to the recording. */
+  now(): number;
   /** Remember the latest tenancy snapshot (drives `me().activeTenantId` and the fixture shadow). */
   tenancyChanged(snapshot: TenancySnapshot): void;
 }
@@ -847,7 +849,7 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "scheduling",
     endpoint: "GET /events?view=coach (+ registers)",
     impl: (c) => async () => {
-      const now = new Date();
+      const now = new Date(c.now());
       const start = new Date(now);
       start.setHours(0, 0, 0, 0);
       const end = new Date(start.getTime() + DAY_MS);
@@ -970,7 +972,7 @@ async function recentSessions(
   teamIds: readonly string[],
   staff: boolean,
 ): Promise<AthleteDetail["recent"]> {
-  const now = Date.now();
+  const now = c.now();
   const range = {
     from: new Date(now - 60 * DAY_MS).toISOString(),
     to: new Date(now).toISOString(),

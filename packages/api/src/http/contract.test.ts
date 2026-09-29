@@ -113,6 +113,7 @@ describe("fixture ↔ http contract (recorded backend)", () => {
         fetch: replayFetch(rec),
         fixture: createFixtureClient({ latencyMs: 0 }),
         retry: noSleep,
+        now: () => rec.now,
       });
       const hx = await sc.run(http, { now: rec.now });
 

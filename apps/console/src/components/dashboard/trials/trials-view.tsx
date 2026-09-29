@@ -2,11 +2,9 @@ import {
   TRIAL_STAGE_LABEL,
   trialStage,
   type TrialBoard,
-  type TrialCandidateView,
   type TrialDecision,
   type TrialSlotId,
   type TrialSlotView,
-  type TrialStage,
 } from "@academorix/api";
 import {
   useConvertTrialCandidate,
@@ -17,9 +15,8 @@ import {
   useTrialBoard,
 } from "@academorix/api/react";
 import { sport, type Gender, type Id } from "@academorix/domain";
-import { Calendar, Persons } from "@gravity-ui/icons";
-import { Kanban } from "@heroui-pro/react/kanban";
-import { Button, Chip, Label, TextArea, TextField, toast } from "@heroui/react";
+import { Calendar } from "@gravity-ui/icons";
+import { Button, Label, TextArea, TextField, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
@@ -34,10 +31,13 @@ import { plural } from "../labels";
 import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ToneChip } from "../tone-chip";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
+import { TrialStageBoard } from "./trial-board";
 
 /*
  * /teams/trials — the trial board (canvas): invite → attend → outcome (offer / waitlist /
- * decline) → convert. Board = candidates by stage; Sessions = each team's trial sessions with
+ * decline) → convert. Board = candidates by stage on HeroUI Pro Kanban, cards dragged between
+ * stages (./trial-board — attendance and outcome writes, the decline reason, role rules);
+ * Sessions = each team's trial sessions with
  * places. A candidate opens in a drawer (/teams/trials/:candidateId): attendance, the outcome
  * and "Convert to registration", which files a request in Enrollment › Registrations (the
  * existing flow creates the athlete, membership and first invoice on acceptance).
@@ -46,14 +46,6 @@ import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
  * contact details, marks attendance and records the outcome.
  */
 
-const STAGES: readonly TrialStage[] = ["invited", "attended", "offer", "waitlist", "decline"];
-const STAGE_TONE: Record<TrialStage, string> = {
-  invited: "bg-default-500",
-  attended: "bg-warning",
-  offer: "bg-success",
-  waitlist: "bg-accent",
-  decline: "bg-danger",
-};
 const DECISIONS: readonly { id: TrialDecision; label: string }[] = [
   { id: "offer", label: "Offer a place" },
   { id: "waitlist", label: "Waitlist" },
@@ -154,7 +146,12 @@ export function TrialsView() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : view === "board" ? (
         candidates.length ? (
-          <StageBoard candidates={candidates} onOpen={(c) => void navigate(c.id)} />
+          <TrialStageBoard
+            board={board!}
+            candidates={candidates}
+            teamScoped={teamScoped}
+            onOpen={(c) => void navigate(c.id)}
+          />
         ) : (
           <EmptyNote illustration="onboarding" title="No trialists yet">
             {board!.can.invite
@@ -170,72 +167,6 @@ export function TrialsView() {
         />
       )}
     </PageShell>
-  );
-}
-
-function StageBoard({
-  candidates,
-  onOpen,
-}: {
-  candidates: readonly TrialCandidateView[];
-  onOpen: (c: TrialCandidateView) => void;
-}) {
-  return (
-    <Kanban aria-label="Trial board" className="h-full min-h-0" size="sm">
-      {STAGES.map((stage) => {
-        const items = candidates.filter((c) => trialStage(c) === stage);
-        return (
-          <Kanban.Column key={stage}>
-            <Kanban.ColumnHeader>
-              <Kanban.ColumnIndicator className={STAGE_TONE[stage]} />
-              <Kanban.ColumnTitle>{TRIAL_STAGE_LABEL[stage]}</Kanban.ColumnTitle>
-              <Kanban.ColumnCount>{items.length}</Kanban.ColumnCount>
-            </Kanban.ColumnHeader>
-            <Kanban.ColumnBody>
-              <Kanban.CardList
-                aria-label={`${TRIAL_STAGE_LABEL[stage]} trialists`}
-                items={items}
-                renderEmptyState={() => <span className="type-small text-muted">Nobody here</span>}
-                onAction={(key) => {
-                  const c = items.find((x) => x.id === key);
-                  if (c) onOpen(c);
-                }}
-              >
-                {(c) => (
-                  <Kanban.Card id={c.id} textValue={`${c.child.firstName} ${c.child.lastName}`}>
-                    <CandidateCard c={c} />
-                  </Kanban.Card>
-                )}
-              </Kanban.CardList>
-            </Kanban.ColumnBody>
-          </Kanban.Column>
-        );
-      })}
-    </Kanban>
-  );
-}
-
-function CandidateCard({ c }: { c: TrialCandidateView }) {
-  return (
-    <div className="flex min-h-11 flex-col gap-1.5">
-      <span className="font-medium">
-        {c.child.firstName} {c.child.lastName}
-        <span className="text-muted">, {c.child.age}</span>
-      </span>
-      <span className="type-small text-muted">
-        <Persons aria-hidden className="me-1 inline size-3" />
-        {c.teamName} · {formatShortDate(c.startsAt)}
-      </span>
-      <span className="flex flex-wrap items-center gap-1">
-        {c.status === "no_show" ? <ToneChip label="No-show" tone="danger" /> : null}
-        {c.registrationId ? <ToneChip label="Registration sent" tone="success" /> : null}
-        {c.source ? (
-          <Chip size="sm" variant="soft">
-            <Chip.Label>{c.source}</Chip.Label>
-          </Chip>
-        ) : null}
-      </span>
-    </div>
   );
 }
 

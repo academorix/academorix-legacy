@@ -11,6 +11,7 @@ import { Button, Card, Skeleton, Switch, toast } from "@heroui/react";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useNavigate } from "react-router";
 
+import { GoalSettingsPanel } from "./development/goal-settings-panel";
 import { EnumCombobox } from "./pickers";
 import { SportTag } from "./programme";
 import { useSportList } from "./refine";
@@ -20,7 +21,8 @@ import { ErrorNote, PageHeader, Panel } from "./ui";
 /*
  * Tenant sport overlay: switch sports on/off (inline — a toggle), relabel their words
  * (a route drawer at /settings/sports/:sportKey, routes/settings.tsx). Plus the academy's
- * player-card setting: hide numbers on juniors' cards (`cardSettings.hideNumbersUnderAge`).
+ * player-card setting: hide numbers on juniors' cards (`cardSettings.hideNumbersUnderAge`), and
+ * the goals setting: active goals per athlete (`GoalSettingsPanel`).
  */
 
 export const TERM_LABEL: Record<keyof Terminology, string> = {
@@ -72,6 +74,7 @@ export function SportsSettingsView() {
       </p>
 
       <PlayerCardPanel />
+      <GoalSettingsPanel />
 
       {q.isError ? (
         <Panel title="Sports">

@@ -2,7 +2,7 @@ import type { AdminOrderRow } from "@academorix/api";
 import { useAdminOrders, useTransitionOrders } from "@academorix/api/react";
 import { ORDER_KINDS, ORDER_STATUSES, type OrderId, type OrderStatus } from "@academorix/domain";
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import {
@@ -14,7 +14,8 @@ import {
   type RowAction,
 } from "../crud";
 import { formatDate } from "../format";
-import { StatTile, StatTileSkeleton } from "../ui";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { ALL } from "../filters";
 import { moneyTotals, plural } from "../labels";
 import {
   MoneyText,
@@ -135,6 +136,8 @@ export function OrdersView() {
     list,
   });
   const transition = useTransitionOrders();
+  const [status, setStatus] = useState<string>(ALL);
+  const toggle = filterToggle(status, setStatus);
 
   const move = (ids: readonly OrderId[], to: OrderStatus, verb: string) =>
     runBulk(() => transition.mutateAsync({ orderIds: ids, to }), verb);
@@ -197,6 +200,7 @@ export function OrdersView() {
       returns: rows.reduce((n, r) => n + r.openReturns, 0),
     };
   }, [orders.rows]);
+  const awaitingCurrencies = [...new Set(stats.awaiting.map((r) => r.total.currency))];
 
   if (!manage.can)
     return (
@@ -217,34 +221,43 @@ export function OrdersView() {
         title="Orders"
       />
 
-      <section aria-label="Order totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {!orders.rows ? (
-          Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
-        ) : (
-          <>
-            <StatTile
-              detail={plural(stats.awaiting.length, "order")}
-              label="Awaiting payment"
-              value={moneyTotals(stats.awaiting.map((r) => r.total))}
-            />
-            <StatTile
-              detail="Paid, not yet handed over"
-              label="To fulfil"
-              value={String(stats.toFulfil)}
-            />
-            <StatTile
-              detail="Waiting for approval"
-              label="Pending refunds"
-              value={String(stats.refunds)}
-            />
-            <StatTile
-              detail="Kit returns in progress"
-              label="Open returns"
-              value={String(stats.returns)}
-            />
-          </>
-        )}
-      </section>
+      {!orders.rows ? (
+        <KpiStripSkeleton count={4} label="Order totals" />
+      ) : (
+        <KpiStrip label="Order totals">
+          <MetricKpi
+            currency={awaitingCurrencies.length === 1 ? awaitingCurrencies[0] : undefined}
+            detail={plural(stats.awaiting.length, "order")}
+            display={
+              awaitingCurrencies.length > 1
+                ? moneyTotals(stats.awaiting.map((r) => r.total))
+                : undefined
+            }
+            kind="money"
+            label="Awaiting payment"
+            value={stats.awaiting.reduce((a, r) => a + r.total.amountMinor, 0)}
+            {...toggle("pending_payment")}
+          />
+          <MetricKpi
+            detail="Paid, not yet handed over"
+            label="To fulfil"
+            value={stats.toFulfil}
+            {...toggle("paid")}
+          />
+          <MetricKpi
+            detail="Waiting for approval"
+            href="/refunds"
+            label="Pending refunds"
+            value={stats.refunds}
+          />
+          <MetricKpi
+            detail="Kit returns in progress"
+            href="/returns"
+            label="Open returns"
+            value={stats.returns}
+          />
+        </KpiStrip>
+      )}
 
       <ResourceTable
         ariaLabel="Orders"
@@ -263,6 +276,8 @@ export function OrdersView() {
             allLabel: "All statuses",
             options: ORDER_STATUSES.map((s) => ({ id: s, label: ORDER_STATUS[s].label })),
             match: (r, v) => r.status === v,
+            value: status,
+            onChange: setStatus,
           },
           {
             id: "kind",

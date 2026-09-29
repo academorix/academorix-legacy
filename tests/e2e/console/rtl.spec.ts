@@ -120,7 +120,8 @@ test.describe("Arabic console at 375px", () => {
     await page.goto("/families");
     await page.getByRole("heading", { level: 1 }).first().waitFor();
     await page
-      .getByRole("button", { name: /household/i })
+      // A household row ("Al Mansoori household"), not the "Households" KPI filter above the list.
+      .getByRole("button", { name: / household\b/i })
       .first()
       .click();
     const sheet = page.locator("[data-slot='sheet-content']").last();

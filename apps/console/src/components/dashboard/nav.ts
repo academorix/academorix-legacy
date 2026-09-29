@@ -320,11 +320,12 @@ export const NAV: readonly NavEntry[] = [
       },
       {
         id: "matches",
-        label: "Matches & fixtures",
-        // Matches are competition fixtures (lineups, results) — one page, not two.
-        href: `${D}/competition/fixtures?view=matches`,
+        label: "Matches",
+        // Every match event (competition fixtures + friendlies); Competition › Fixtures stays
+        // the competition page.
+        href: `${D}/schedule/matches`,
         pictogram: "sport-football",
-        module: "M11",
+        module: "M5",
         status: "live",
         keywords: ["games", "meets", "lineup", "results"],
       },
@@ -467,7 +468,16 @@ export const NAV: readonly NavEntry[] = [
         pictogram: "next",
         module: "M11",
         status: "live",
-        keywords: ["talent", "promotion", "idp", "goals"],
+        keywords: ["talent", "promotion", "idp"],
+      },
+      {
+        id: "goals",
+        label: "Goals",
+        href: `${D}/development/goals`,
+        pictogram: "exam",
+        module: "M11",
+        status: "live",
+        keywords: ["targets", "idp", "proposals", "check-ins"],
       },
       {
         id: "drills",

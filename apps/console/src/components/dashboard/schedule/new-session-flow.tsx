@@ -65,6 +65,8 @@ interface FlowData {
     end: string | null;
     resource: string | null;
     team: string | null;
+    /** `match` from Schedule › Matches ("Add friendly"). */
+    kind: string | null;
   };
 }
 
@@ -231,11 +233,12 @@ export function buildNewSessionFlow() {
         ? board.resources.find((r) => r.id === prefill.resource)
         : undefined;
       const team = prefill.team ? board.teams.find((t) => t.id === prefill.team) : undefined;
+      const match = prefill.kind === "match";
       return {
         idempotencyKey: crypto.randomUUID(),
         branchScopeId: team?.branchScopeId ?? null,
         teamId: team?.id ?? null,
-        kind: "training",
+        kind: match ? "match" : "training",
         title: "",
         resourceIds: res && res.kind !== "coach" ? [res.id] : [],
         coachStaffIds:
@@ -245,7 +248,8 @@ export function buildNewSessionFlow() {
         date,
         time: TIMES.some((t) => t.id === startLocal.slice(11)) ? startLocal.slice(11) : "17:00",
         durationMinutes: duration,
-        repeat: "weekly",
+        // A friendly is a one-off; training usually repeats.
+        repeat: match ? "none" : "weekly",
         interval: 1,
         weekdays: [weekdayOf(date)],
         endMode: "season",
@@ -515,6 +519,7 @@ export function NewSessionRoute() {
           end: search.get("end"),
           resource: search.get("resource"),
           team: search.get("team"),
+          kind: search.get("kind"),
         },
       }
     : undefined;
@@ -522,7 +527,8 @@ export function NewSessionRoute() {
   return (
     <CreateFlow
       data={data}
-      draftScope={search.get("start") ?? undefined}
+      // A friendly's draft is kept apart from a training draft.
+      draftScope={[search.get("kind"), search.get("start")].filter(Boolean).join(" ") || undefined}
       flow={flow}
       onSubmit={async (v) => {
         const draft = toDraft(v);

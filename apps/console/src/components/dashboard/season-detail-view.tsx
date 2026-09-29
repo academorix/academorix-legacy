@@ -6,6 +6,7 @@ import { useCustomMutation, useUpdate, type HttpError } from "@refinedev/core";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "./analytics";
 import { HistoryTab } from "./audit";
 import { ConfirmDialog } from "./crud/confirm-dialog";
 import { formatDate, formatShortDate, formatTime } from "./format";
@@ -19,7 +20,7 @@ import {
   TRANSITION_VERB,
   ViewOnlyNote,
 } from "./structure-kit";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "./ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 import { PageShell } from "./layout";
 
 /*
@@ -122,22 +123,20 @@ export function SeasonDetailView({ id }: { id: string }) {
       }
       title={d ? `Season ${d.season.name}` : "Season"}
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {d ? (
-          <>
-            <StatTile label="Teams" value={d.teamCount} />
-            <StatTile label="Athletes enrolled" value={d.athleteCount} />
-            <StatTile
-              detail={<RegistrationChip state={d.registration} />}
-              label="Registration windows"
-              value={d.windowCount}
-            />
-            <StatTile label="Age rules" value={d.ageRules.length} />
-          </>
-        ) : (
-          Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
-        )}
-      </div>
+      {d ? (
+        <KpiStrip label="Season summary">
+          <MetricKpi label="Teams" value={d.teamCount} />
+          <MetricKpi label="Athletes enrolled" value={d.athleteCount} />
+          <MetricKpi
+            detail={<RegistrationChip state={d.registration} />}
+            label="Registration windows"
+            value={d.windowCount}
+          />
+          <MetricKpi label="Age rules" value={d.ageRules.length} />
+        </KpiStrip>
+      ) : (
+        <KpiStripSkeleton count={4} label="Season summary" />
+      )}
 
       <Panel
         action={

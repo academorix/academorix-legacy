@@ -34,6 +34,7 @@ import { useState } from "react";
 import { Outlet, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { useT } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "../assistant";
 
@@ -57,6 +58,7 @@ import { EmptyNote, ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { AthleteStatusChip, CheckLine, DocumentStatusChip, EligibilityBadge } from "./chips";
 import { ConsentsTab, GuardiansTab } from "./profile-guardians";
 import { DocumentsTab } from "./profile-documents";
+import { GoalsTab } from "./profile-goals";
 import { EnrollmentsTab } from "./profile-enrollments";
 import { TabHeader } from "./profile-kit";
 import { mapErrors, today } from "./register-flow";
@@ -65,7 +67,7 @@ import { useUrlView } from "../layout";
 
 /*
  * /athletes/:id — the athlete profile, a RouteDrawer (xl; a bottom sheet below 900px).
- * Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers ·
+ * Tabs: Overview · Guardians · Documents · Consents · Enrollments & transfers · Card · Goals ·
  * Timeline · Billing · History. Suspend / reactivate / archive (with reasons) sit in the
  * header menu; each tab carries its own single volt action. What the caller may do
  * comes from the server (`can`, `statusActions`) — never recomputed here.
@@ -79,6 +81,7 @@ const TAB_IDS = [
   "consents",
   "enrollments",
   "card",
+  "goals",
   "footbar",
   "timeline",
   "billing",
@@ -100,6 +103,7 @@ export function AthleteProfileRoute() {
 function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
   const q = useAdminAthlete(id);
   const coach = useIsTeamScoped();
+  const tr = useT();
   // The assistant may summarise this athlete (never their medical or safeguarding records).
   useAssistantContext(
     q.data
@@ -137,6 +141,7 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
     { id: "consents", label: "Consents" },
     { id: "enrollments", label: "Enrollments & transfers" },
     { id: "card", label: "Card" },
+    { id: "goals", label: tr("console.goals.tab") },
     // Wearable data only exists for sports a provider supports (registry-driven, not a sport literal).
     ...(d.enrollments.some((e) => WEARABLE_PROVIDERS.footbar.sports.includes(e.sportKey))
       ? [{ id: "footbar" as const, label: "Footbar" }]
@@ -247,6 +252,9 @@ function AthleteProfile({ id }: { id: Id<"athlete"> | null }) {
         </Tabs.Panel>
         <Tabs.Panel id="card">
           <CardTab detail={d} />
+        </Tabs.Panel>
+        <Tabs.Panel id="goals">
+          <GoalsTab detail={d} />
         </Tabs.Panel>
         <Tabs.Panel id="footbar">
           <AthleteFootbarTab athleteId={d.athlete.id} />

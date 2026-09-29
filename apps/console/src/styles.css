@@ -135,9 +135,10 @@ body {
   }
 }
 
-/* Charts (Recharts/HeroUI Pro) never force the page wider than the viewport. */
-.recharts-responsive-container,
-.recharts-wrapper {
+/* Charts (Recharts/HeroUI Pro) never force the page wider than the viewport. Only the
+   responsive container: Recharts 3 sizes the wrapper inside a zero-width measuring div, so a
+   percentage max-width on `.recharts-wrapper` collapsed every chart to 0px wide. */
+.recharts-responsive-container {
   max-width: 100%;
 }
 

@@ -11,12 +11,13 @@ import { Button, Card, Table, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader } from "../crud";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { STAFF_TITLE } from "../labels";
-import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { CREDENTIAL_STATUS_LABEL, CredentialChip, VerifiedBadge } from "./kit";
 
 /*
@@ -76,6 +77,8 @@ export function CredentialsView() {
     return all.filter((r) => r.credentials.some((c) => c.status === status));
   }, [q.data, status]);
 
+  const toggle = (next: string) => setStatus((cur) => (cur === next ? ALL : next));
+
   const renew = (staffId: string, kind?: CredentialKind) => {
     const p = new URLSearchParams({ staff: staffId });
     if (kind) p.set("kind", kind);
@@ -94,22 +97,36 @@ export function CredentialsView() {
         status="live"
         title="Staff credentials"
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Staff" value={q.data ? q.data.rows.length : "—"} />
-        <StatTile label="Verified coaches" value={q.data ? q.data.counts.verified : "—"} />
-        <StatTile
+      <KpiStrip label="Credential totals">
+        <MetricKpi
+          isActive={status === ALL}
+          label="Staff"
+          value={q.data ? q.data.rows.length : q.isError ? null : undefined}
+          onPress={() => setStatus(ALL)}
+        />
+        <MetricKpi
+          isActive={status === "verified"}
+          label="Verified coaches"
+          value={q.data ? q.data.counts.verified : q.isError ? null : undefined}
+          onPress={() => toggle("verified")}
+        />
+        <MetricKpi
           detail={q.data?.counts.expiring ? "Renew within 30 days" : undefined}
+          isActive={status === "expiring"}
           label="Expiring soon"
           tone={q.data?.counts.expiring ? "warning" : undefined}
-          value={q.data ? q.data.counts.expiring : "—"}
+          value={q.data ? q.data.counts.expiring : q.isError ? null : undefined}
+          onPress={() => toggle("expiring")}
         />
-        <StatTile
+        <MetricKpi
           detail={q.data?.counts.blocked ? "Can't be assigned" : undefined}
+          isActive={status === "blocked"}
           label="Not verified"
           tone={q.data?.counts.blocked ? "danger" : undefined}
-          value={q.data ? q.data.counts.blocked : "—"}
+          value={q.data ? q.data.counts.blocked : q.isError ? null : undefined}
+          onPress={() => toggle("blocked")}
         />
-      </div>
+      </KpiStrip>
       <div className="flex flex-wrap items-end gap-3">
         <FilterSelect
           allLabel="Everyone"

@@ -80,7 +80,7 @@ function Shell({
             <div>
               <h1 className="type-title text-[28px] leading-none italic">Academy console</h1>
               <p className="type-small mt-2 text-muted">
-                For owners and academy staff. Coaches, parents and athletes use the mobile app.
+                For owners and academy staff. Coaches, families and athletes use the mobile app.
               </p>
             </div>
           </div>

@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import {
   ConfirmDialog,
   errorMessage,
@@ -26,7 +27,7 @@ import { CreateFlow, defineCreateFlow } from "../flows";
 import { plural } from "../labels";
 import { EnumCombobox } from "../pickers";
 import { ToneChip } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 
 /*
  * /regions — the scope tree's optional region level (academy / organization → region →
@@ -151,28 +152,24 @@ export function RegionsView() {
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : !data ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <StatTileSkeleton key={i} />
-          ))}
-        </div>
+        <KpiStripSkeleton count={3} label={`${pluralLabel} summary`} />
       ) : !data.levelEnabled ? (
         <LevelOff board={data} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            <StatTile label={pluralLabel} value={active.length} />
-            <StatTile
+          <KpiStrip label={`${pluralLabel} summary`}>
+            <MetricKpi label={pluralLabel} value={active.length} />
+            <MetricKpi
               label={`Branches in ${pluralLabel.toLowerCase()}`}
               value={active.reduce((n, r) => n + r.branchCount, 0)}
             />
-            <StatTile
+            <MetricKpi
               detail={data.unassigned.length ? "Open a region to move them in" : undefined}
               label="Branches not in one"
               tone={data.unassigned.length ? "warning" : undefined}
               value={data.unassigned.length}
             />
-          </div>
+          </KpiStrip>
           <ResourceTable<RegionRow>
             ariaLabel={pluralLabel}
             columns={columns}

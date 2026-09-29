@@ -5,6 +5,8 @@ import { Label, Switch, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
 import {
   errorMessage,
   ResourcePageHeader,
@@ -19,7 +21,9 @@ import { moneyTotals } from "../labels";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { MEMBERSHIP_LABEL, MembershipChip } from "../status";
-import { ErrorNote, RowsSkeleton, StatTile, StatTileSkeleton } from "../ui";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { ALL } from "../filters";
+import { ErrorNote, RowsSkeleton } from "../ui";
 
 /*
  * /finance/memberships — every membership: plan, status, renewal date, payer and balance;
@@ -213,6 +217,10 @@ function ChangePlan({
 export function MembershipsView() {
   const navigate = useNavigate();
   const board = useAdminMemberships();
+  const t = useT();
+  const [status, setStatus] = useState<string>(ALL);
+  const [balance, setBalance] = useState<string>(ALL);
+  const toggle = filterToggle(status, setStatus);
   const { actions, pending, setPending, run } = useMembershipActions();
   const rows = useMemo(() => board.data?.rows ?? [], [board.data]);
   const resource = useResource<MembershipRow>({
@@ -321,6 +329,7 @@ export function MembershipsView() {
 
   const by = (s: string) => rows.filter((r) => r.membership.status === s).length;
   const owed: Money[] = rows.flatMap((r) => (r.balance ? [r.balance] : []));
+  const owedCurrencies = [...new Set(owed.map((m) => m.currency))];
   const plans = board.data?.plans ?? [];
   const branches = [...new Set(rows.map((r) => r.branchName).filter((b): b is string => !!b))];
 
@@ -348,28 +357,38 @@ export function MembershipsView() {
       />
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
+      ) : board.isPending ? (
+        <KpiStripSkeleton count={4} label={t("console.analytics.list.memberships")} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {board.isPending ? (
-            Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
-          ) : (
-            <>
-              <StatTile label="Active" value={by("active") + by("trialing")} />
-              <StatTile
-                label="Past due"
-                tone={by("past_due") ? "danger" : undefined}
-                value={by("past_due")}
-              />
-              <StatTile label="Paused" value={by("paused")} />
-              <StatTile
-                detail={owed.length ? `${owed.length} with a balance` : "Nothing owed"}
-                label="Owed"
-                tone={owed.length ? "warning" : undefined}
-                value={owed.length ? moneyTotals(owed) : "—"}
-              />
-            </>
-          )}
-        </div>
+        <KpiStrip label={t("console.analytics.list.memberships")}>
+          <MetricKpi
+            detail={by("trialing") ? `${by("trialing")} on trial` : undefined}
+            label={MEMBERSHIP_LABEL("active")}
+            value={by("active")}
+            {...toggle("active")}
+          />
+          <MetricKpi
+            label={MEMBERSHIP_LABEL("past_due")}
+            tone={by("past_due") ? "danger" : undefined}
+            value={by("past_due")}
+            {...toggle("past_due")}
+          />
+          <MetricKpi
+            label={MEMBERSHIP_LABEL("paused")}
+            value={by("paused")}
+            {...toggle("paused")}
+          />
+          <MetricKpi
+            currency={owedCurrencies.length === 1 ? owedCurrencies[0] : undefined}
+            detail={owed.length ? `${owed.length} with a balance` : "Nothing owed"}
+            display={owedCurrencies.length > 1 ? moneyTotals(owed) : undefined}
+            kind="money"
+            label="Owed"
+            tone={owed.length ? "warning" : undefined}
+            value={owed.length ? owed.reduce((a, m) => a + m.amountMinor, 0) : null}
+            {...filterToggle(balance, setBalance)("owing")}
+          />
+        </KpiStrip>
       )}
       <ResourceTable<MembershipRow>
         ariaLabel="Memberships"
@@ -392,6 +411,17 @@ export function MembershipsView() {
               }),
             ),
             match: (r, v) => r.membership.status === v,
+            value: status,
+            onChange: setStatus,
+          },
+          {
+            id: "balance",
+            label: "Balance",
+            allLabel: "Any balance",
+            options: [{ id: "owing", label: "Owing" }],
+            match: (r, v) => v !== "owing" || !!r.balance?.amountMinor,
+            value: balance,
+            onChange: setBalance,
           },
           {
             id: "plan",

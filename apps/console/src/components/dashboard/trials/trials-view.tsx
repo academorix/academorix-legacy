@@ -21,9 +21,11 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { useT } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
+import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { FilterSelect, ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatShortDate, formatTimeRange } from "../format";
@@ -62,20 +64,31 @@ export function TrialsView() {
   const [view, setView] = useUrlView<"board" | "sessions">("view", ["board", "sessions"], "board");
   const [team, setTeam] = useState<string>(ALL);
   const [text, setText] = useState("");
+  const [stage, setStage] = useState<string>(ALL);
+  const t = useT();
 
   const candidates = useMemo(
     () =>
       (board?.candidates ?? []).filter(
         (c) =>
           (team === ALL || c.teamId === team) &&
+          (stage === ALL || trialStage(c) === stage) &&
           (!text.trim() ||
             `${c.child.firstName} ${c.child.lastName} ${c.teamName} ${c.guardian?.name ?? ""}`
               .toLowerCase()
               .includes(text.trim().toLowerCase())),
       ),
-    [board, team, text],
+    [board, team, text, stage],
   );
   const slots = (board?.slots ?? []).filter((s) => team === ALL || s.teamId === team);
+  // Stage counts ignore the stage filter itself (so the other tiles keep their numbers).
+  const inTeam = (board?.candidates ?? []).filter((c) => team === ALL || c.teamId === team);
+  const byStage = (x: string) => inTeam.filter((c) => trialStage(c) === x).length;
+  const decided = byStage("offer") + byStage("waitlist") + byStage("decline");
+  const toggle = filterToggle(stage, (v) => {
+    setStage(v);
+    setView("board");
+  });
 
   return (
     <PageShell
@@ -106,15 +119,15 @@ export function TrialsView() {
           ? `${plural(candidates.filter((c) => trialStage(c) === "invited").length, "invited trialist")} · ${plural(slots.filter((s) => !s.past).length, "upcoming session")}${teamScoped ? " · your teams" : ""}`
           : undefined
       }
-      filterCount={Number(team !== ALL)}
+      filterCount={Number(team !== ALL) + Number(stage !== ALL)}
       filters={
         <FilterSelect
           allLabel="All teams"
           label="Team"
-          options={(board?.teams ?? []).map((t) => ({
-            id: t.id,
-            label: t.name,
-            description: t.branchName,
+          options={(board?.teams ?? []).map((x) => ({
+            id: x.id,
+            label: x.name,
+            description: x.branchName,
           }))}
           value={team}
           onChange={setTeam}
@@ -140,32 +153,66 @@ export function TrialsView() {
         />
       }
     >
-      {q.isPending ? (
-        <RowsSkeleton label="Loading trials" />
-      ) : q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : view === "board" ? (
-        candidates.length ? (
-          <TrialStageBoard
-            board={board!}
-            candidates={candidates}
-            teamScoped={teamScoped}
-            onOpen={(c) => void navigate(c.id)}
-          />
-        ) : (
-          <EmptyNote illustration="onboarding" title="No trialists yet">
-            {board!.can.invite
-              ? "Invite a child to a trial session — they appear here as they move from invited to an outcome."
-              : "Trialists for your teams appear here once the front desk invites them."}
-          </EmptyNote>
-        )
-      ) : (
-        <Sessions
-          board={board!}
-          slots={slots}
-          onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
-        />
-      )}
+      <div className="flex h-full min-h-0 flex-col gap-3">
+        {board ? (
+          <KpiStrip label={t("console.analytics.list.trials")}>
+            <MetricKpi
+              label={TRIAL_STAGE_LABEL.invited}
+              value={byStage("invited")}
+              {...toggle("invited")}
+            />
+            <MetricKpi
+              detail={t("console.analytics.list.awaitingDecision")}
+              label={TRIAL_STAGE_LABEL.attended}
+              tone={byStage("attended") ? "warning" : undefined}
+              value={byStage("attended")}
+              {...toggle("attended")}
+            />
+            <MetricKpi
+              detail={t("console.analytics.list.offerRate", {
+                rate: decided ? Math.round((byStage("offer") / decided) * 100) : 0,
+              })}
+              label={TRIAL_STAGE_LABEL.offer}
+              value={byStage("offer")}
+              {...toggle("offer")}
+            />
+            <MetricKpi
+              label={t("console.analytics.list.upcomingTrialSessions")}
+              value={slots.filter((x) => !x.past).length}
+              isActive={view === "sessions"}
+              onPress={() => setView(view === "sessions" ? "board" : "sessions")}
+            />
+          </KpiStrip>
+        ) : null}
+        <div className="flex min-h-0 flex-1 flex-col">
+          {q.isPending ? (
+            <RowsSkeleton label="Loading trials" />
+          ) : q.isError ? (
+            <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+          ) : view === "board" ? (
+            candidates.length ? (
+              <TrialStageBoard
+                board={board!}
+                candidates={candidates}
+                teamScoped={teamScoped}
+                onOpen={(c) => void navigate(c.id)}
+              />
+            ) : (
+              <EmptyNote illustration="onboarding" title="No trialists yet">
+                {board!.can.invite
+                  ? "Invite a child to a trial session — they appear here as they move from invited to an outcome."
+                  : "Trialists for your teams appear here once the front desk invites them."}
+              </EmptyNote>
+            )
+          ) : (
+            <Sessions
+              board={board!}
+              slots={slots}
+              onInvite={(s) => void navigate(`invite?slot=${s.id}`)}
+            />
+          )}
+        </div>
+      </div>
     </PageShell>
   );
 }

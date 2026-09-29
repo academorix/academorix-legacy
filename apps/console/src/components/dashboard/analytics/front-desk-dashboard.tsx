@@ -1,0 +1,129 @@
+import { useFrontDeskToday, useReceptionBoard } from "@academorix/api/react";
+import { Link } from "react-router";
+
+import { useI18n } from "@/lib/i18n";
+
+import { useAssistantContext } from "../assistant";
+import { formatTime, formatWeekday } from "../format";
+import { EmptyNote, ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
+import { MetricKpi } from "./metric-kpi";
+
+/*
+ * Home for the front desk: today only — sessions, arrivals, pick-ups and payments due —
+ * then today's sessions with their arrival counts. The reception board does the work;
+ * every tile opens it (or the invoices).
+ */
+
+const link = "type-small text-link underline-offset-4 hover:underline";
+
+export function FrontDeskDashboard() {
+  const { t } = useI18n();
+  const q = useFrontDeskToday();
+  const board = useReceptionBoard();
+  useAssistantContext({
+    kind: "dashboard",
+    recordId: null,
+    label: t("console.analytics.desk.title"),
+  });
+  const d = q.data;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        actions={
+          <Link className={link} to="/front-desk">
+            {t("console.analytics.desk.openReception")}
+          </Link>
+        }
+        description={formatWeekday(new Date())}
+        title={t("console.analytics.desk.title")}
+      />
+
+      {q.isError ? (
+        <Panel title={t("console.analytics.desk.kpis")}>
+          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+        </Panel>
+      ) : !d ? (
+        <KpiStripSkeleton count={4} label={t("console.analytics.desk.kpis")} />
+      ) : (
+        <KpiStrip label={t("console.analytics.desk.kpis")}>
+          <MetricKpi
+            detail={t("console.analytics.desk.expected", { count: d.expected })}
+            href="/front-desk"
+            label={t("console.analytics.desk.sessions")}
+            value={d.sessions}
+          />
+          <MetricKpi
+            detail={t("console.analytics.desk.ofExpected", { count: d.expected })}
+            href="/front-desk"
+            label={t("console.analytics.desk.checkedIn")}
+            progress={d.expected ? d.checkedIn / d.expected : null}
+            value={d.checkedIn}
+          />
+          <MetricKpi
+            detail={t("console.analytics.desk.visitors", { count: d.visitorsOnSite })}
+            href="/front-desk"
+            label={t("console.analytics.desk.pickedUp")}
+            value={d.pickedUp}
+          />
+          {d.paymentsDue ? (
+            <MetricKpi
+              currency={d.paymentsDue.currency}
+              detail={
+                d.paymentsDue.overdue
+                  ? t("console.analytics.desk.overdue", { count: d.paymentsDue.overdue })
+                  : t("console.analytics.desk.dueCount", { count: d.paymentsDue.today })
+              }
+              href="/finance"
+              kind="money"
+              label={t("console.analytics.desk.paymentsDue")}
+              tone={d.paymentsDue.overdue ? "warning" : undefined}
+              value={d.paymentsDue.todayMinor}
+            />
+          ) : null}
+        </KpiStrip>
+      )}
+
+      <Panel
+        action={
+          <Link className={link} to="/front-desk">
+            {t("console.analytics.desk.openReception")}
+          </Link>
+        }
+        bodyClassName="pb-2"
+        title={t("console.analytics.desk.todaySessions")}
+      >
+        {board.isError ? (
+          <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
+        ) : !board.data ? (
+          <RowsSkeleton rows={4} />
+        ) : board.data.sessions.length ? (
+          <ul className="divide-y divide-separator">
+            {board.data.sessions.map((s) => (
+              <li key={s.eventId} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{s.teamName}</span>
+                  <span className="type-small block text-muted">
+                    {formatTime(s.startsAt)} · {s.venue}
+                  </span>
+                </span>
+                <span className="type-data shrink-0 text-muted">
+                  {t("console.analytics.desk.arrivals", {
+                    here: s.counts.here + s.counts.pickedUp,
+                    expected: s.counts.expected,
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyNote
+            illustration="empty-schedule"
+            title={t("console.analytics.overview.noSessions")}
+          />
+        )}
+      </Panel>
+    </div>
+  );
+}

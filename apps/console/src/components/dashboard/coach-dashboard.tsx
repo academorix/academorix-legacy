@@ -1,12 +1,18 @@
 import type { EventSummary } from "@academorix/api";
-import { useCoachToday, useMyTeams } from "@academorix/api/react";
-import { useTestSessions } from "@academorix/api/react";
+import {
+  useAttendanceStats,
+  useCoachToday,
+  useDevelopmentStats,
+  useFixtures,
+  useTestSessions,
+} from "@academorix/api/react";
 import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 import { Link } from "react-router";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
 
 import { SummariseChip, useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
@@ -14,11 +20,20 @@ import { formatShortDate, formatWeekday } from "./format";
 import { PageShell } from "./layout";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
 import { AttendanceRegisterDrawer } from "./schedule/attendance-register-drawer";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "./ui";
+import {
+  BarsChart,
+  ChartCard,
+  KpiStrip,
+  KpiStripSkeleton,
+  MetricKpi,
+  useMetricFormat,
+} from "./analytics";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 /*
- * The coach's dashboard: my sessions today, attendance to take, test sessions to finish
- * and my teams — all inside the coach's own teams (the server scopes every read).
+ * The coach's dashboard: one strip (today's sessions, my teams' attendance, registers due,
+ * goals behind, the last five results), my teams' attendance side by side, then the day's
+ * work — all inside the coach's own teams (the server scopes every read).
  */
 
 const link = "type-small font-semibold text-link underline-offset-4 hover:underline";
@@ -26,13 +41,22 @@ const link = "type-small font-semibold text-link underline-offset-4 hover:underl
 export function CoachDashboard() {
   const { me } = useConsoleSession();
   const today = useCoachToday();
-  const teams = useMyTeams();
   const tests = useTestSessions();
+  const stats = useAttendanceStats();
+  const goals = useDevelopmentStats();
+  const results = useFixtures({ when: "results", oursOnly: true });
+  const { t } = useI18n();
+  const f = useMetricFormat();
   const [register, setRegister] = useState<EventSummary | null>(null);
   const [raising, setRaising] = useState(false);
   useAssistantContext({ kind: "dashboard", recordId: null, label: "My dashboard" });
 
   const due = today.data?.attendanceDue ?? [];
+  // Last five results, newest first (win / draw / loss from our side).
+  const form = (results.data ?? [])
+    .map((r) => r.outcome)
+    .filter((o): o is "win" | "draw" | "loss" => o !== null)
+    .slice(0, 5);
   const unfinished = (tests.data ?? []).filter(
     (s) => s.resultCount < s.athletes * Math.max(1, s.testKeys.length),
   );
@@ -58,25 +82,78 @@ export function CoachDashboard() {
       variant="list"
     >
       <div className="space-y-6">
-        <section aria-label="Your day" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {!today.data ? (
-            Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
+        {!today.data || !stats.data ? (
+          stats.isError ? (
+            <ErrorNote error={stats.error} onRetry={() => void stats.refetch()} />
           ) : (
-            <>
-              <StatTile label="Sessions today" value={today.data.today.length} />
-              <StatTile
-                detail={due.length ? "Past sessions still open" : "All caught up"}
-                label="Attendance to take"
-                tone={due.length ? "warning" : undefined}
-                value={due.length}
-              />
-              <StatTile label="Assessments due" value={tests.data ? unfinished.length : "—"} />
-              <StatTile label="RSVPs pending" value={today.data.pendingRsvps} />
-            </>
-          )}
-        </section>
+            <KpiStripSkeleton count={5} label={t("console.analytics.coach.kpis")} />
+          )
+        ) : (
+          <KpiStrip label={t("console.analytics.coach.kpis")}>
+            <MetricKpi
+              detail={t("console.analytics.coach.rsvpsPending", {
+                count: today.data.pendingRsvps,
+              })}
+              href="/schedule"
+              label={t("console.analytics.coach.sessionsToday")}
+              value={today.data.today.length}
+            />
+            <MetricKpi
+              comparison={t("console.analytics.vsPrev30d")}
+              kind="percent"
+              label={t("console.analytics.coach.teamAttendance")}
+              previous={stats.data.rate.previous}
+              spark={stats.data.weekly.map((w) => w.rate)}
+              value={stats.data.rate.value}
+            />
+            <MetricKpi
+              detail={
+                due.length
+                  ? t("console.analytics.coach.registersOpen")
+                  : t("console.analytics.coach.allCaughtUp")
+              }
+              href="/attendance"
+              label={t("console.analytics.coach.registersDue")}
+              tone={due.length ? "warning" : undefined}
+              value={due.length}
+            />
+            <MetricKpi
+              detail={
+                goals.data
+                  ? t("console.analytics.coach.goalsDueSoon", { count: goals.data.goals.dueSoon })
+                  : undefined
+              }
+              href="/development/goals"
+              label={t("console.analytics.coach.goalsBehind")}
+              tone={goals.data?.goals.behind ? "warning" : undefined}
+              value={goals.isError ? null : goals.data?.goals.behind}
+            />
+            <MetricKpi
+              display={form.length ? <FormGuide form={form} /> : undefined}
+              detail={
+                form.length
+                  ? t("console.analytics.coach.formDetail", {
+                      won: form.filter((o) => o === "win").length,
+                      played: form.length,
+                    })
+                  : t("console.analytics.coach.noResults")
+              }
+              href="/competition/fixtures"
+              label={t("console.analytics.coach.form")}
+              value={
+                results.isError
+                  ? null
+                  : results.data
+                    ? form.length
+                      ? form.length
+                      : null
+                    : undefined
+              }
+            />
+          </KpiStrip>
+        )}
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
           <Panel
             action={
               <Link className={link} to="/schedule">
@@ -171,46 +248,59 @@ export function CoachDashboard() {
             )}
           </Panel>
 
-          <Panel
-            action={
-              <Link className={link} to="/teams">
-                Teams
-              </Link>
+          <ChartCard
+            description={t("console.analytics.coach.byTeamHint")}
+            error={stats.error}
+            href="/teams"
+            hrefLabel={t("console.analytics.coach.teams")}
+            isEmpty={!!stats.data && stats.data.teams.every((x) => x.rate.value === null)}
+            isLoading={!stats.data}
+            summary={
+              stats.data
+                ? stats.data.teams
+                    .map((x) => `${x.name}: ${f.value(x.rate.value, "percent")}`)
+                    .join(", ")
+                : undefined
             }
-            title="My teams"
+            title={t("console.analytics.coach.byTeam")}
+            onRetry={() => void stats.refetch()}
           >
-            {teams.isError ? (
-              <ErrorNote error={teams.error} onRetry={() => void teams.refetch()} />
-            ) : !teams.data ? (
-              <RowsSkeleton label="Loading your teams" rows={3} />
-            ) : teams.data.length ? (
-              <ul className="divide-y divide-separator">
-                {teams.data.map((t) => (
-                  <li
-                    key={t.team.id}
-                    className="flex min-h-11 items-center justify-between gap-3 py-2"
-                  >
-                    <span className="min-w-0">
-                      <span className="block truncate font-medium">{t.team.name}</span>
-                      <span className="type-small block text-muted">
-                        {t.role === "head_coach" ? "Head coach" : "Assistant"} · {t.athleteCount}{" "}
-                        athletes
-                        {t.nextEvent
-                          ? ` · next ${formatShortDate(t.nextEvent.event.startsAt)}`
-                          : ""}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <EmptyNote title="No teams yet">An admin assigns coaches to teams.</EmptyNote>
-            )}
-          </Panel>
+            <BarsChart
+              horizontal
+              data={(stats.data?.teams ?? []).map((x) => ({ team: x.name, rate: x.rate.value }))}
+              height={Math.max(120, (stats.data?.teams.length ?? 0) * 44)}
+              kind="percent"
+              series={[{ key: "rate", label: t("console.analytics.series.attendance") }]}
+              x="team"
+            />
+          </ChartCard>
         </div>
       </div>
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
       <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} />
     </PageShell>
+  );
+}
+
+/** W · D · L chips, newest first — the word is always there, colour only reinforces it. */
+function FormGuide({ form }: { form: readonly ("win" | "draw" | "loss")[] }) {
+  const { t } = useI18n();
+  const tone = {
+    win: "bg-success-soft text-success",
+    draw: "bg-surface-secondary text-muted",
+    loss: "bg-danger-soft text-danger",
+  };
+  return (
+    <span className="flex gap-1">
+      {form.map((o, i) => (
+        <abbr
+          key={i}
+          className={`inline-flex size-7 items-center justify-center rounded-md text-sm font-semibold no-underline ${tone[o]}`}
+          title={t(`console.analytics.coach.outcome.${o}`)}
+        >
+          {t(`console.analytics.coach.outcomeShort.${o}`)}
+        </abbr>
+      ))}
+    </span>
   );
 }

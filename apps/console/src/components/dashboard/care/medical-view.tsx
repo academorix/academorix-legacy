@@ -31,9 +31,9 @@ import {
   StackedDrawer,
   useStackedOverlay,
 } from "../drawer";
+import { MedicalKpis, type MedicalFilter } from "../analytics/medical-dashboard";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
-import { StatTile } from "../ui";
 import { ClearancePill, InjuryPill, useCareCan } from "./kit";
 
 /*
@@ -50,7 +50,25 @@ export function MedicalView() {
   const api = useApi();
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<string>(ALL);
+  // `?show=` (the medical home's tiles link here) seeds the first filter.
+  const [initial] = useState(() => parseShow(params.get("show")));
+  const [status, setStatus] = useState<string>(
+    initial === "injured" || initial === "cleared" ? initial : ALL,
+  );
+  const [clearance, setClearance] = useState<ClearanceFilter | null>(
+    initial === "expired" || initial === "none" ? initial : null,
+  );
+  const active: MedicalFilter | null =
+    status === "injured" || status === "cleared" ? status : clearance;
+  const onFilter = (f: MedicalFilter | null) => {
+    if (f === "injured" || f === "cleared") {
+      setStatus(f);
+      setClearance(null);
+    } else {
+      setStatus(ALL);
+      setClearance(f);
+    }
+  };
   const roster = useQuery({
     queryKey: medicalKeys.roster(),
     queryFn: () => api.medicalRoster(),
@@ -59,7 +77,7 @@ export function MedicalView() {
   const list = useQuery({
     queryKey: medicalKeys.roster(),
     queryFn: () => api.medicalRoster(),
-    select: (d) => d.rows,
+    select: (d) => (clearance ? d.rows.filter((r) => matchesClearance(r, clearance)) : d.rows),
     enabled: allowed,
   });
   const resource = useResource<MedicalRosterRow>({
@@ -158,15 +176,8 @@ export function MedicalView() {
       variant="list"
     >
       {c ? (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
-          <StatTile label="Injured" tone={c.injured ? "danger" : undefined} value={c.injured} />
-          <StatTile label="Recently cleared" value={c.cleared} />
-          <StatTile
-            label="Clearance expired"
-            tone={c.clearanceExpired ? "warning" : undefined}
-            value={c.clearanceExpired}
-          />
-          <StatTile label="No clearance on file" value={c.noClearance} />
+        <div className="mb-4">
+          <MedicalKpis active={active} counts={c} onFilter={onFilter} />
         </div>
       ) : null}
       <ResourceTable
@@ -203,6 +214,23 @@ export function MedicalView() {
         {open ? <ProfileDrawer athleteId={open} /> : null}
       </OverlaySheet>
     </PageShell>
+  );
+}
+
+type ClearanceFilter = Extract<MedicalFilter, "expired" | "none">;
+
+const SHOW_VALUES: readonly MedicalFilter[] = ["injured", "cleared", "expired", "none"];
+
+function parseShow(v: string | null): MedicalFilter | null {
+  return SHOW_VALUES.find((s) => s === v) ?? null;
+}
+
+/** Expired: the pre-participation clearance lapsed. None: no clearance record on file. */
+function matchesClearance(r: MedicalRosterRow, f: ClearanceFilter): boolean {
+  if (f === "none") return r.clearance === "unknown";
+  return (
+    r.clearance === "expired" ||
+    (r.clearanceExpiresOn !== null && r.clearanceExpiresOn < new Date().toISOString().slice(0, 10))
   );
 }
 

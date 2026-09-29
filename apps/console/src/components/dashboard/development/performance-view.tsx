@@ -23,11 +23,12 @@ import { Button, Card, Chip, Input, Table, TextField, toast } from "@heroui/reac
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
 import { PageTabs } from "../layout";
 import { FromTo } from "../from-to";
@@ -157,16 +158,20 @@ function BoardTable({ board }: { board: TeamTestBoard }) {
   );
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Athletes tested" value={`${tested} / ${board.rows.length}`} />
-        <StatTile
+      <KpiStrip label={`${board.team.name} figures`}>
+        <MetricKpi
+          display={`${tested} / ${board.rows.length}`}
+          label="Athletes tested"
+          value={tested}
+        />
+        <MetricKpi
           label="Tests in battery"
           value={board.tests.length}
           detail={board.tests.map((t) => t.short).join(" · ")}
         />
-        <StatTile label="Improving results" value={improving} />
-        <StatTile label="Above-average results" value={excellent} />
-      </div>
+        <MetricKpi label="Improving results" value={improving} />
+        <MetricKpi label="Above-average results" value={excellent} />
+      </KpiStrip>
       {board.rows.length === 0 ? (
         <Card>
           <EmptyNote title="No athletes on this team" />

@@ -19,6 +19,7 @@ import { Link, useNavigate, useParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -27,7 +28,7 @@ import { plural } from "../labels";
 import { useUrlView, ViewSegment } from "../layout";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 
 /*
  * /schedule/private-sessions — 1:1 and small-group (≤ 4) sessions with a coach: Bookings (list)
@@ -181,43 +182,40 @@ export function PrivateSessionsView() {
       </ResourcePageHeader>
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      ) : !board ? (
+        <KpiStripSkeleton count={4} label="Private sessions summary" />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {!board ? (
-            Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
+        <KpiStrip label="Private sessions summary">
+          <MetricKpi label="Upcoming" value={upcoming.length} />
+          <MetricKpi
+            display={`${hours % 1 ? hours.toFixed(1) : hours} h`}
+            label="Booked this week"
+            value={hours}
+          />
+          <MetricKpi
+            label={teamScoped ? "Weekly windows" : "Coaches"}
+            value={
+              teamScoped
+                ? board.coaches.reduce((n, c) => n + c.availability.length, 0)
+                : board.coaches.length
+            }
+          />
+          {seePay ? (
+            <MetricKpi
+              detail={
+                unpaid.length ? "Families pay in the app or at the desk" : "Nothing outstanding"
+              }
+              label="Awaiting payment"
+              tone={unpaid.length ? "warning" : undefined}
+              value={unpaid.length}
+            />
           ) : (
-            <>
-              <StatTile label="Upcoming" value={upcoming.length} />
-              <StatTile
-                label="Booked this week"
-                value={`${hours % 1 ? hours.toFixed(1) : hours} h`}
-              />
-              <StatTile
-                label={teamScoped ? "Weekly windows" : "Coaches"}
-                value={
-                  teamScoped
-                    ? board.coaches.reduce((n, c) => n + c.availability.length, 0)
-                    : board.coaches.length
-                }
-              />
-              {seePay ? (
-                <StatTile
-                  detail={
-                    unpaid.length ? "Families pay in the app or at the desk" : "Nothing outstanding"
-                  }
-                  label="Awaiting payment"
-                  tone={unpaid.length ? "warning" : undefined}
-                  value={unpaid.length}
-                />
-              ) : (
-                <StatTile
-                  label="Done"
-                  value={board.bookings.filter((b) => b.status === "completed").length}
-                />
-              )}
-            </>
+            <MetricKpi
+              label="Done"
+              value={board.bookings.filter((b) => b.status === "completed").length}
+            />
           )}
-        </div>
+        </KpiStrip>
       )}
       {view === "availability" ? (
         board ? (

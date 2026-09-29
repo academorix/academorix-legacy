@@ -20,11 +20,12 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { errorMessage, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { OverlaySheet } from "../drawer";
 import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
-import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
 import { minor, percentOf, useIamCan } from "./kit";
 
@@ -452,27 +453,39 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
         <ErrorNote error={u.error} onRetry={() => void u.refetch()} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile
+          <KpiStrip label="Utilisation figures">
+            <MetricKpi
+              kind="percent"
               label="Utilisation"
-              value={percentOf(u.data!.totals.utilisation)}
+              value={u.data!.totals.utilisation}
               detail={`${formatMinutes(u.data!.totals.usedMinutes)} used`}
             />
-            <StatTile
+            <MetricKpi
+              display={formatMinutes(u.data!.totals.availableMinutes)}
               label="Open time"
-              value={formatMinutes(u.data!.totals.availableMinutes)}
+              value={u.data!.totals.availableMinutes}
               detail="after closures"
             />
-            <StatTile label="Hires" value={u.data!.totals.hireCount} />
-            <StatTile
-              label="Hire revenue (before VAT)"
-              value={
-                u.data!.revenue.length
-                  ? u.data!.revenue.map((r) => minor(r.amountMinor, r.currency)).join(" + ")
-                  : "—"
-              }
-            />
-          </div>
+            <MetricKpi label="Hires" value={u.data!.totals.hireCount} />
+            {u.data!.revenue.length === 1 ? (
+              <MetricKpi
+                currency={u.data!.revenue[0]!.currency}
+                kind="money"
+                label="Hire revenue (before VAT)"
+                value={u.data!.revenue[0]!.amountMinor}
+              />
+            ) : (
+              <MetricKpi
+                display={
+                  u.data!.revenue.length
+                    ? u.data!.revenue.map((r) => minor(r.amountMinor, r.currency)).join(" + ")
+                    : undefined
+                }
+                label="Hire revenue (before VAT)"
+                value={null}
+              />
+            )}
+          </KpiStrip>
           <Card className="gap-0 p-0">
             <table className="w-full text-sm">
               <caption className="sr-only">

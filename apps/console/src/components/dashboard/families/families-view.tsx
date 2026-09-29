@@ -24,7 +24,8 @@ import { DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../dra
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { plural } from "../labels";
-import { ErrorNote, InitialsAvatar, RowsSkeleton, StatTile } from "../ui";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
 /*
@@ -40,7 +41,10 @@ import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from ".
 const RELATIONSHIPS: readonly { id: Relationship; label: string }[] = [
   { id: "mother", label: "Mother" },
   { id: "father", label: "Father" },
-  { id: "guardian", label: "Guardian" },
+  { id: "grandparent", label: "Grandparent" },
+  { id: "guardian", label: "Legal guardian" },
+  { id: "other_relative", label: "Other relative" },
+  { id: "carer", label: "Carer" },
   { id: "other", label: "Other" },
 ];
 
@@ -68,7 +72,8 @@ function toQuery(f: Filters): Omit<AdminHouseholdQuery, "cursor" | "limit"> {
   const q: Omit<AdminHouseholdQuery, "cursor" | "limit"> = {};
   if (f.branch !== ALL) q.branchScopeId = f.branch as Id<"scope">;
   if (f.balance === "owing") q.owing = true;
-  if (f.consents === "partial" || f.consents === "none") q.missingConsents = true;
+  if (f.consents === "partial" || f.consents === "none" || f.consents === "missing")
+    q.missingConsents = true;
   return q;
 }
 
@@ -206,18 +211,29 @@ export function FamiliesView() {
       {all.isError ? (
         <ErrorNote error={all.error} onRetry={all.refetch} />
       ) : all.isPending ? (
-        <RowsSkeleton label="Loading households" />
+        <KpiStripSkeleton count={4} label="Household figures" />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label="Households" value={households.length} />
-          <StatTile label="Guardians" value={guardianCount} />
-          <StatTile label="With a balance" tone={owing ? "warning" : undefined} value={owing} />
-          <StatTile
+        <KpiStrip label="Household figures">
+          <MetricKpi
+            label="Households"
+            value={households.length}
+            onPress={() => setFilters(NO_FILTERS)}
+            isActive={filters.balance === ALL && filters.consents === ALL}
+          />
+          <MetricKpi label="Guardians" value={guardianCount} />
+          <MetricKpi
+            label="With a balance"
+            tone={owing ? "warning" : undefined}
+            value={owing}
+            {...filterToggle(filters.balance, setFilter("balance"))("owing")}
+          />
+          <MetricKpi
             label="Consents missing"
             tone={missingConsents ? "warning" : undefined}
             value={missingConsents}
+            {...filterToggle(filters.consents, setFilter("consents"))("missing")}
           />
-        </div>
+        </KpiStrip>
       )}
       <ResourceTable<Household>
         ariaLabel="Households"
@@ -255,6 +271,7 @@ export function FamiliesView() {
             label: "Consents",
             allLabel: "Any consents",
             options: [
+              { id: "missing", label: "Any missing" },
               { id: "complete", label: "All given" },
               { id: "partial", label: "Some missing" },
               { id: "none", label: "None given" },
@@ -262,7 +279,8 @@ export function FamiliesView() {
             // "Some missing" / "None given" ask the server for `missingConsents`.
             value: filters.consents,
             onChange: setFilter("consents"),
-            match: (h, v) => h.consents.status === v,
+            match: (h, v) =>
+              v === "missing" ? h.consents.status !== "complete" : h.consents.status === v,
           },
           ...(branches.length > 1
             ? [
@@ -682,7 +700,7 @@ const linkFlow = defineCreateFlow<LinkValues, LinkData>({
             label: "They already have an account here",
             kind: "switch",
             description:
-              "Pick an existing guardian (a sibling's parent, say) instead of inviting someone new.",
+              "Pick an existing guardian (a sibling's guardian, say) instead of inviting someone new.",
           },
           {
             name: "guardianUserId",

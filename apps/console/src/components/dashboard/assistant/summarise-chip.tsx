@@ -2,6 +2,8 @@ import { Sparkles } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { useT } from "@/lib/i18n";
+
 import { useOptionalAssistant } from "./assistant-context";
 
 /*
@@ -10,18 +12,20 @@ import { useOptionalAssistant } from "./assistant-context";
  */
 export function SummariseChip({
   prompt,
-  label = "Summarise",
+  label,
   className,
 }: {
   prompt: string;
   label?: string;
   className?: string;
 }) {
+  const t = useT();
   const assistant = useOptionalAssistant();
   if (!assistant) return null;
+  const text = label ?? t("console.assistant.summarise");
   return (
     <Button
-      aria-label={`${label} with the Academorix Assistant`}
+      aria-label={t("console.assistant.summariseWith", { label: text })}
       className={clsx("min-h-11 gap-1.5 rounded-full sm:min-h-8", className)}
       data-testid="summarise-chip"
       size="sm"
@@ -29,7 +33,7 @@ export function SummariseChip({
       onPress={() => assistant.open({ prompt, send: true })}
     >
       <Sparkles aria-hidden className="size-3.5 text-(--mark)" />
-      {label}
+      {text}
     </Button>
   );
 }

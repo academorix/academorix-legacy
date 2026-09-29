@@ -23,3 +23,4 @@ export {
   CertificatePreview,
   IssueAwardRoute,
 } from "./awards-view";
+export { GoalsView } from "./goals-view";

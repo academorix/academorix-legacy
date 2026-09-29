@@ -10,13 +10,16 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
 import { useIsTeamScoped } from "@/lib/access";
+import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
 import { AttendanceRegisterDrawer } from "../schedule/attendance-register-drawer";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, StatTile, StatTileSkeleton } from "../ui";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import { ALL } from "../filters";
+import { ErrorNote } from "../ui";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,
@@ -43,6 +46,7 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 export function RegistersView() {
   const teamScoped = useIsTeamScoped();
+  const t = useT();
   const qc = useQueryClient();
   const [range, setRange] = useUrlView<RangeId>(
     "range",
@@ -56,6 +60,8 @@ export function RegistersView() {
   }, [days]);
   const registers = useAttendanceRegisters(query);
   const [open, setOpen] = useState<EventSummary | null>(null);
+  const [status, setStatus] = useState<string>(ALL);
+  const toggle = filterToggle(status, setStatus);
 
   const resource = useResource<RegisterRow>({
     noun: "register",
@@ -187,24 +193,29 @@ export function RegistersView() {
       </ResourcePageHeader>
       {registers.isError ? (
         <ErrorNote error={registers.error} onRetry={() => void registers.refetch()} />
+      ) : registers.isPending ? (
+        <KpiStripSkeleton count={4} label={t("console.analytics.list.registers")} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {registers.isPending ? (
-            Array.from({ length: 4 }, (_, i) => <StatTileSkeleton key={i} />)
-          ) : (
-            <>
-              <StatTile label="Open" value={count("open")} />
-              <StatTile
-                detail={count("late") ? "Chase the coach" : "Nothing overdue"}
-                label="Late"
-                tone={count("late") ? "danger" : undefined}
-                value={count("late")}
-              />
-              <StatTile label="Submitted" value={count("submitted")} />
-              <StatTile label="Confirmed" value={count("confirmed")} />
-            </>
-          )}
-        </div>
+        <KpiStrip label={t("console.analytics.list.registers")}>
+          <MetricKpi label={REGISTER_STATUS_LABEL.open} value={count("open")} {...toggle("open")} />
+          <MetricKpi
+            detail={count("late") ? "Chase the coach" : "Nothing overdue"}
+            label={REGISTER_STATUS_LABEL.late}
+            tone={count("late") ? "danger" : undefined}
+            value={count("late")}
+            {...toggle("late")}
+          />
+          <MetricKpi
+            label={REGISTER_STATUS_LABEL.submitted}
+            value={count("submitted")}
+            {...toggle("submitted")}
+          />
+          <MetricKpi
+            label={REGISTER_STATUS_LABEL.confirmed}
+            value={count("confirmed")}
+            {...toggle("confirmed")}
+          />
+        </KpiStrip>
       )}
       <ResourceTable<RegisterRow>
         ariaLabel="Registers"
@@ -225,6 +236,8 @@ export function RegistersView() {
               label: REGISTER_STATUS_LABEL[s],
             })),
             match: (r, v) => r.status === v,
+            value: status,
+            onChange: setStatus,
           },
           ...(teams.length > 1
             ? [

@@ -15,14 +15,15 @@ import { formatMoney } from "@academorix/domain";
 import { CircleCheck, CreditCard, PersonPlus, ShieldExclamation, Ticket } from "@gravity-ui/icons";
 import { Button, Chip, toast } from "@heroui/react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 
+import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { Bound, errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { PageShell } from "../layout";
 import { plural } from "../labels";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile, StatTileSkeleton } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { ArrivalPill, timeOf, useDeskCan } from "./kit";
 
 /*
@@ -93,43 +94,37 @@ export function ReceptionView() {
         value: q,
         onChange: setQ,
         label: "Find a walk-in",
-        placeholder: "Athlete, parent, child or last 4 digits of a phone",
+        placeholder: "Athlete, guardian, child or last 4 digits of a phone",
       }}
       title="Reception"
       variant="list"
     >
       <div className="space-y-6">
-        <section aria-label="Today at a glance" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-          {b ? (
-            <>
-              <StatTile label="Expected" value={b.totals.expected} />
-              <StatTile label="On site" value={b.totals.here} />
-              <StatTile label="Picked up" value={b.totals.pickedUp} />
-              <StatTile
-                detail={
-                  b.visitorAlerts
-                    ? `${plural(b.visitorAlerts, "visitor")} near minors without an escort`
-                    : undefined
-                }
-                label="Visitors on site"
-                tone={b.visitorAlerts ? "danger" : undefined}
-                value={<Link to="/front-desk/visitors">{b.visitorsOnSite}</Link>}
-              />
-              <StatTile
-                label="Approvals waiting"
-                value={
-                  b.can.approvals ? (
-                    <Link to="/front-desk/approvals">{b.approvalsWaiting}</Link>
-                  ) : (
-                    "—"
-                  )
-                }
-              />
-            </>
-          ) : (
-            Array.from({ length: 5 }, (_, i) => <StatTileSkeleton key={i} />)
-          )}
-        </section>
+        {b ? (
+          <KpiStrip label="Today at a glance">
+            <MetricKpi label="Expected" value={b.totals.expected} />
+            <MetricKpi label="On site" value={b.totals.here} />
+            <MetricKpi label="Picked up" value={b.totals.pickedUp} />
+            <MetricKpi
+              detail={
+                b.visitorAlerts
+                  ? `${plural(b.visitorAlerts, "visitor")} near minors without an escort`
+                  : undefined
+              }
+              href="/front-desk/visitors"
+              label="Visitors on site"
+              tone={b.visitorAlerts ? "danger" : undefined}
+              value={b.visitorsOnSite}
+            />
+            <MetricKpi
+              href={b.can.approvals ? "/front-desk/approvals" : undefined}
+              label="Approvals waiting"
+              value={b.can.approvals ? b.approvalsWaiting : null}
+            />
+          </KpiStrip>
+        ) : (
+          <KpiStripSkeleton count={5} label="Today at a glance" />
+        )}
 
         {q.trim().length >= 2 ? (
           <WalkIns

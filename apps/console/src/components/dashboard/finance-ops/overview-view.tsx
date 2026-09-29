@@ -5,9 +5,10 @@ import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Chip } from "@heroui/react";
 import { useState } from "react";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { PageShell, ViewSwitcher } from "../layout";
-import { ErrorNote, Panel, RowsSkeleton, StatTile } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Bound, NoAccess } from "../commerce/kit";
 import { monthLabel, useFinanceCan } from "./kit";
 
@@ -112,27 +113,33 @@ export function FinanceOverviewView() {
           <RowsSkeleton label="Loading the P&L" rows={8} />
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-              <StatTile
+            <KpiStrip label="P&L figures">
+              <MetricKpi
+                currency={cur}
+                kind="money"
                 label="Revenue"
-                value={m(t.revenueMinor)}
+                value={t.revenueMinor}
                 detail="Net of VAT and discounts"
               />
-              <StatTile label="Refunds" value={m(t.refundsMinor)} />
-              <StatTile
+              <MetricKpi currency={cur} kind="money" label="Refunds" value={t.refundsMinor} />
+              <MetricKpi
+                currency={cur}
+                kind="money"
                 label="Expenses"
-                value={m(t.expensesMinor)}
+                value={t.expensesMinor}
                 detail={o.pendingApproval ? `${o.pendingApproval} awaiting approval` : undefined}
                 tone={o.pendingApproval ? "warning" : undefined}
               />
-              <StatTile label="Payroll" value={m(t.payrollMinor)} />
-              <StatTile
+              <MetricKpi currency={cur} kind="money" label="Payroll" value={t.payrollMinor} />
+              <MetricKpi
+                currency={cur}
+                kind="money"
                 label="Net"
-                value={m(t.netMinor)}
+                value={t.netMinor}
                 tone={t.netMinor < 0 ? "danger" : undefined}
                 detail={t.netMinor < 0 ? "Loss" : "Profit"}
               />
-            </div>
+            </KpiStrip>
 
             <Panel description="Per month, in the reporting currency." title="Revenue and costs">
               {o.report.months.length ? (

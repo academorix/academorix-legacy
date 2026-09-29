@@ -36,8 +36,11 @@ test.describe("coach console (Daniel)", () => {
   test("the dashboard is the coach's own", async ({ page }) => {
     await openConsole(page, "/");
     await expect(page.getByRole("heading", { name: "Hello, Daniel", level: 1 })).toBeVisible();
-    for (const panel of ["My sessions today", "Attendance to take", "Assessments due", "My teams"])
+    for (const panel of ["My sessions today", "Attendance to take", "Assessments due"])
       await expect(page.getByRole("heading", { name: panel })).toBeVisible();
+    // The analytics strip and the per-team attendance chart (ANALYTICS.md, coach placement).
+    await expect(page.getByRole("group", { name: "Your teams at a glance" })).toBeVisible();
+    await expect(page.getByText("Attendance by team · 30 days")).toBeVisible();
     // No academy-wide money on a coach's dashboard.
     await expect(page.getByText(/Collected|Revenue|Arrears/)).toHaveCount(0);
   });

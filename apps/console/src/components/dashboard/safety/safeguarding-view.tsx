@@ -18,6 +18,7 @@ import { Button, Card, toast } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import {
   ResourcePageHeader,
   ResourceTable,
@@ -27,7 +28,7 @@ import {
 } from "../crud";
 import { Field } from "../crud/resource-form";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
-import { ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   CASE_STATUS_LABEL,
   CaseStatusChip,
@@ -216,16 +217,16 @@ export function SafeguardingView() {
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatTile label="Open cases" value={q.data ? queue.length : "—"} />
-            <StatTile
-              detail={overdue ? "Past the triage SLA" : "All within SLA"}
+          <KpiStrip label="Safeguarding totals">
+            <MetricKpi label="Open cases" value={q.data ? queue.length : undefined} />
+            <MetricKpi
+              detail={q.data ? (overdue ? "Past the triage SLA" : "All within SLA") : undefined}
               label="Triage overdue"
               tone={overdue ? "danger" : undefined}
-              value={q.data ? overdue : "—"}
+              value={q.data ? overdue : undefined}
             />
-            <StatTile label="High or immediate risk" value={q.data ? urgent : "—"} />
-          </div>
+            <MetricKpi label="High or immediate risk" value={q.data ? urgent : undefined} />
+          </KpiStrip>
           <ViewSegment
             ariaLabel="Safeguarding cases"
             options={[

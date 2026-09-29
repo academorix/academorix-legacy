@@ -9,9 +9,9 @@ export const personas = {
   frontDesk: { email: "hessa@elite.academy", name: "Hessa Al Suwaidi", role: "Front desk" },
   /** Coach with console access — his teams only (U12 Girls, Junior Tennis; assistant U10). */
   consoleCoach: { email: "daniel@elite.academy", name: "Daniel Costa", role: "Coach" },
-  /** Head coach (and a parent) — the mobile app; the console opens as his teams only (coach console). */
+  /** Head coach (and a guardian) — the mobile app; the console opens as his teams only (coach console). */
   coach: { email: "omar@elite.academy", name: "Omar Haddad", firstName: "Omar" },
-  /** Parent — mobile app only; the console refuses. */
+  /** Guardian (family persona) — mobile app only; the console refuses. */
   parent: { email: "sara@elite.academy", name: "Sara Al Mansoori", firstName: "Sara" },
 } as const;
 

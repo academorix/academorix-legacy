@@ -32,9 +32,9 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Bound, errorText, Facts, NoAccess, NotePrompt } from "../commerce/kit";
 import { ResourceTable, useResource, type ResourceColumn, type RowAction } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { PageShell } from "../layout";
-import { StatTile } from "../ui";
 import { formatWhen, ReviewPill, SignaturePill, useCareCan } from "./kit";
 import { PageTabs } from "../layout";
 
@@ -73,18 +73,18 @@ export function DocumentsView() {
       variant="list"
     >
       {c ? (
-        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
-          <StatTile label="Waiting for review" value={c.pending} />
-          <StatTile label="Returned to families" value={c.rejected} />
-          <StatTile label="Verified" value={c.verified} />
-          <StatTile
+        <KpiStrip className="mb-4" label="Documents & forms figures">
+          <MetricKpi label="Waiting for review" value={c.pending} />
+          <MetricKpi label="Returned to families" value={c.rejected} />
+          <MetricKpi label="Verified" value={c.verified} />
+          <MetricKpi
             detail={c.expiring ? "within 30 days" : undefined}
             label="Expiring"
             tone={c.expiring ? "warning" : undefined}
             value={c.expiring}
           />
-          <StatTile label="Expired" tone={c.expired ? "danger" : undefined} value={c.expired} />
-        </div>
+          <MetricKpi label="Expired" tone={c.expired ? "danger" : undefined} value={c.expired} />
+        </KpiStrip>
       ) : null}
       <PageTabs
         ariaLabel="Documents views"

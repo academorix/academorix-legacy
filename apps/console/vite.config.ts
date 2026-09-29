@@ -25,6 +25,13 @@ const PRO_GROUP: Readonly<Record<string, string>> = {
       "radar-chart",
       "radial-chart",
       "chart-tooltip",
+      // The analytics kit: KPI imports the area chart (recharts), so it and its parts travel
+      // with the charts — only routes that show figures load them, never the shell.
+      "kpi",
+      "kpi-group",
+      "trend-chip",
+      "number-value",
+      "widget",
     ].map((c) => [c, "pro-charts"]),
   ),
   ...Object.fromEntries(
@@ -101,7 +108,12 @@ export default defineConfig({
     }),
   ],
   resolve: {
-    alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
+      // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
+      shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+    },
     // @academorix/api carries its own dev copies of react / react-query: one instance only,
     // so its hooks share the console's QueryClientProvider.
     // @academorix/forms and /analytics carry dev copies of HeroUI + @internationalized/date:

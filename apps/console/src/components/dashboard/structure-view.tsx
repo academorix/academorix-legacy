@@ -6,12 +6,13 @@ import { clsx } from "clsx";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import { KpiStrip, MetricKpi } from "./analytics";
 import { SportTag } from "./programme";
 import { useStructure } from "./refine";
 import { ViewOnlyNote } from "./structure-kit";
 import { PageShell, usePersistentFlag, ViewSwitcher } from "./layout";
 import { LazyVenueMap, type VenuePin } from "./map";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile } from "./ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 const LEVEL: Record<string, string> = {
   foundation: "Foundation",
@@ -107,17 +108,17 @@ export function StructureView() {
               <h2 className="type-label text-muted" id="regions-h">
                 Regions — the currency and tax each {t!.branch.toLowerCase()} bills under
               </h2>
-              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <KpiStrip label="Regions">
                 {data.regions.map((r) => (
-                  <li key={r.id}>
-                    <StatTile
-                      detail={`VAT ${bps(r.taxBps)} · ${r.countries.join(", ")} · ${r.timezone}`}
-                      label={`${r.name} · ${r.branchCount} ${r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase()}`}
-                      value={r.currency}
-                    />
-                  </li>
+                  <MetricKpi
+                    key={r.id}
+                    detail={`VAT ${bps(r.taxBps)} · ${r.countries.join(", ")} · ${r.timezone}`}
+                    display={r.currency}
+                    label={`${r.name} · ${r.branchCount} ${r.branchCount === 1 ? t!.branch.toLowerCase() : t!.branches.toLowerCase()}`}
+                    value={null}
+                  />
                 ))}
-              </ul>
+              </KpiStrip>
             </section>
 
             {data.organizations.map((o) => (

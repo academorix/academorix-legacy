@@ -11,9 +11,10 @@ import { Button, Checkbox, Input, Label, Popover, TextField } from "@heroui/reac
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip, runWithToast } from "../crud";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   ExportButtons,
   PeriodSelect,
@@ -151,11 +152,17 @@ export function ReportView() {
           <RowsSkeleton label="Running the report" rows={8} />
         ) : (
           <>
-            <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <KpiStrip label="Key figures">
               {r.highlights.map((h) => (
-                <StatTile key={h.label} label={h.label} tone={h.tone} value={h.value} />
+                <MetricKpi
+                  key={h.label}
+                  display={h.value}
+                  label={h.label}
+                  tone={h.tone}
+                  value={null}
+                />
               ))}
-            </section>
+            </KpiStrip>
             <Panel title={r.title}>
               <ReportChart currency={currency} data={r.data} />
               <details className="mt-4 text-sm" open={r.data.key === "enrollment_funnel"}>

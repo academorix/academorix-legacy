@@ -31,12 +31,13 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
 import { PageTabs, ViewSegment } from "../layout";
 
@@ -79,6 +80,8 @@ export function CompetitionsView() {
   const q = useCompetitions();
   const navigate = useNavigate();
   const rows = q.data ?? [];
+  // Loading → skeleton; failed → "—".
+  const figure = (v: number | null) => (q.data ? v : q.isPending ? undefined : null);
   return (
     <PageShell
       actions={
@@ -92,31 +95,29 @@ export function CompetitionsView() {
       variant="list"
     >
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile
+        <KpiStrip label="Competitions figures">
+          <MetricKpi
             label="Active"
-            value={q.data ? rows.filter((c) => c.status === "active").length : "—"}
+            value={figure(rows.filter((c) => c.status === "active").length)}
           />
-          <StatTile
+          <MetricKpi
             label="Fixtures played"
-            value={q.data ? rows.reduce((n, c) => n + c.played, 0) : "—"}
+            value={figure(rows.reduce((n, c) => n + c.played, 0))}
           />
-          <StatTile
+          <MetricKpi
             label="Still to play"
-            value={q.data ? rows.reduce((n, c) => n + c.fixtures - c.played, 0) : "—"}
+            value={figure(rows.reduce((n, c) => n + c.fixtures - c.played, 0))}
           />
-          <StatTile
+          <MetricKpi
             label="Best table position"
-            value={
-              q.data
-                ? (rows
-                    .map((c) => c.ourPosition)
-                    .filter((p): p is number => p !== null)
-                    .sort((a, b) => a - b)[0] ?? "—")
-                : "—"
-            }
+            value={figure(
+              rows
+                .map((c) => c.ourPosition)
+                .filter((p): p is number => p !== null)
+                .sort((a, b) => a - b)[0] ?? null,
+            )}
           />
-        </div>
+        </KpiStrip>
         {q.isError ? (
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.isPending ? (

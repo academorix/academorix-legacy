@@ -58,6 +58,7 @@ const membershipsPage = () => import("@/components/dashboard/memberships/members
 const Memberships = named(membershipsPage, "MembershipsView");
 const MembershipDetail = named(membershipsPage, "MembershipRoute");
 const Schedule = named(() => import("@/components/dashboard/schedule-view"), "ScheduleView");
+const Matches = named(() => import("@/components/dashboard/schedule/matches-view"), "MatchesView");
 const NewSession = named(
   () => import("@/components/dashboard/schedule/new-session-flow"),
   "NewSessionRoute",
@@ -243,6 +244,7 @@ const Awards = named(development, "AwardsView");
 const AwardDetail = named(development, "AwardDetailRoute");
 const IssueAward = named(development, "IssueAwardRoute");
 const AwardTemplateCreate = named(development, "AwardTemplateCreateRoute");
+const Goals = named(development, "GoalsView");
 const competition = () => import("@/components/dashboard/competition");
 const Competitions = named(competition, "CompetitionsView");
 const CompetitionCreate = named(competition, "CompetitionCreateRoute");
@@ -397,9 +399,13 @@ const routes: RouteObject[] = [
               { path: ":householdId", element: <Household /> },
             ],
           },
-          // Old nav targets: training is the schedule's list view; matches are fixtures.
+          // Old nav target: training is the schedule's list view.
           { path: "schedule/training", element: <Navigate replace to="/schedule?view=list" /> },
-          { path: "schedule/matches", element: <Navigate replace to="/competition/fixtures" /> },
+          {
+            path: "schedule/matches",
+            element: page("Matches", <Matches />),
+            children: [{ path: "new", element: <NewSession /> }],
+          },
           { path: "staff", element: page("Staff", <Staff />) },
           { path: "development/team-load", element: page("Team load", <TeamLoad />) },
           {
@@ -435,6 +441,7 @@ const routes: RouteObject[] = [
               { path: ":awardId", element: <AwardDetail /> },
             ],
           },
+          { path: "development/goals", element: page("Goals", <Goals />) },
           {
             path: "competition",
             element: page("Competitions", <Competitions />),

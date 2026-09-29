@@ -842,10 +842,10 @@ const prospectFlow = defineCreateFlow<ProspectValues, { thisYear: number }>({
         {
           kind: "text",
           name: "contactName",
-          label: "Parent / guardian name",
+          label: "Guardian name",
           description: "Needed for a trial invite.",
         },
-        { kind: "email", name: "contactEmail", label: "Parent / guardian email" },
+        { kind: "email", name: "contactEmail", label: "Guardian email" },
       ],
     },
   ],
@@ -904,7 +904,7 @@ const inviteFlow = defineCreateFlow<
           label: "Trial date",
           description: d.contact
             ? `Invite goes to ${d.contact}.`
-            : "Add a parent / guardian email to the prospect first.",
+            : "Add a guardian email to the prospect first.",
           validate: (v) => (typeof v === "string" && v < d.today ? "Pick a future date" : null),
         },
       ],

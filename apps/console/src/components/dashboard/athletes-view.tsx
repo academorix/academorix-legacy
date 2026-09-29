@@ -59,6 +59,9 @@ import {
 } from "./athletes/saved-views";
 import { STATUS_ACTION_LABEL, StatusActionDialog } from "./athletes/status-dialog";
 import { useAllowed } from "./athletes/use-allowed";
+import { useT } from "@/lib/i18n";
+
+import { KpiStrip, MetricKpi } from "./analytics";
 import {
   BulkActionBar,
   downloadCsv,
@@ -633,6 +636,8 @@ export function AthletesView() {
         title="Athletes"
       />
 
+      <AthleteStrip filters={filters} onFilters={setFilters} />
+
       <Card className={clsx("min-w-0 gap-0 p-0", selected.size > 0 && "mb-24")}>
         <div className="flex flex-wrap items-end gap-3 p-4" role="search">
           <ViewPicker
@@ -970,5 +975,59 @@ function LoadingRows() {
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * Academy-wide counts above the list (the server's `total` for a one-row page, so each count
+ * matches exactly what its filter shows). A tile applies its filter; a second press clears it.
+ */
+function AthleteStrip({
+  filters,
+  onFilters,
+}: {
+  filters: AthleteFilters;
+  onFilters: (f: AthleteFilters) => void;
+}) {
+  const t = useT();
+  const one = (f: AthleteFilters) => ({ ...toQuery(f, ""), limit: 1 });
+  const current = useAdminAthletePage(one(NO_FILTERS));
+  const action = useAdminAthletePage(one({ ...NO_FILTERS, eligibility: "action_needed" }));
+  const ineligible = useAdminAthletePage(one({ ...NO_FILTERS, eligibility: "ineligible" }));
+  const docs = useAdminAthletePage(one({ ...NO_FILTERS, documentAlert: "any" }));
+  const suspended = useAdminAthletePage(one({ ...NO_FILTERS, status: "suspended" }));
+  const tile = (f: AthleteFilters) => ({
+    isActive: sameFilters(filters, f),
+    onPress: () => onFilters(sameFilters(filters, f) ? NO_FILTERS : f),
+  });
+  const total = (q: { data?: { total: number }; isError: boolean }) =>
+    q.isError ? null : q.data?.total;
+  return (
+    <KpiStrip label={t("console.analytics.list.athletes")}>
+      <MetricKpi label="Current athletes" value={total(current)} {...tile(NO_FILTERS)} />
+      <MetricKpi
+        label="Action needed"
+        tone={action.data?.total ? "warning" : undefined}
+        value={total(action)}
+        {...tile({ ...NO_FILTERS, eligibility: "action_needed" })}
+      />
+      <MetricKpi
+        label="Ineligible"
+        tone={ineligible.data?.total ? "danger" : undefined}
+        value={total(ineligible)}
+        {...tile({ ...NO_FILTERS, eligibility: "ineligible" })}
+      />
+      <MetricKpi
+        label={t("console.analytics.list.documentAlerts")}
+        tone={docs.data?.total ? "warning" : undefined}
+        value={total(docs)}
+        {...tile({ ...NO_FILTERS, documentAlert: "any" })}
+      />
+      <MetricKpi
+        label="Suspended"
+        value={total(suspended)}
+        {...tile({ ...NO_FILTERS, status: "suspended" })}
+      />
+    </KpiStrip>
   );
 }

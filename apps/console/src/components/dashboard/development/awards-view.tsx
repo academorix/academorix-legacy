@@ -25,12 +25,13 @@ import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import type { FormField, FormValues } from "../crud/types";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { PageShell } from "../layout";
-import { EmptyNote, ErrorNote, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PageTabs } from "../layout";
 
 /*
@@ -104,33 +105,51 @@ export function AwardsView() {
       variant="list"
     >
       <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile
+        <KpiStrip label="Awards & certificates figures">
+          <MetricKpi
             label="Awards issued"
-            value={awards.data ? awards.data.filter((a) => !a.revokedAt).length : "—"}
+            value={
+              awards.data
+                ? awards.data.filter((a) => !a.revokedAt).length
+                : awards.isPending
+                  ? undefined
+                  : null
+            }
           />
-          <StatTile
+          <MetricKpi
             label="Templates"
-            value={templates.data ? templates.data.filter((t) => t.active).length : "—"}
+            value={
+              templates.data
+                ? templates.data.filter((t) => t.active).length
+                : templates.isPending
+                  ? undefined
+                  : null
+            }
           />
-          <StatTile
+          <MetricKpi
             label="This month"
             value={
               awards.data
                 ? awards.data.filter(
                     (a) => a.issuedAt.slice(0, 7) === new Date().toISOString().slice(0, 7),
                   ).length
-                : "—"
+                : awards.isPending
+                  ? undefined
+                  : null
             }
           />
-          <StatTile
+          <MetricKpi
             detail="Minors without photo consent"
             label="Not shareable"
             value={
-              awards.data ? awards.data.filter((a) => !a.share.allowed && !a.revokedAt).length : "—"
+              awards.data
+                ? awards.data.filter((a) => !a.share.allowed && !a.revokedAt).length
+                : awards.isPending
+                  ? undefined
+                  : null
             }
           />
-        </div>
+        </KpiStrip>
         <PageTabs
           ariaLabel="Awards views"
           value={tab}

@@ -335,7 +335,7 @@ export const CATALOG: Readonly<Record<string, ModulePage>> = {
     noun: "assessment",
     wave: "Wave 2",
     description:
-      "How players develop: sport-driven card types (rating card, attribute card, radar, time trials, apparatus scores), overall and rank (Bronze → Diamond), and coach notes shared with parents. Snapshots keep each card on the attribute-set version it was assessed with.",
+      "How players develop: sport-driven card types (rating card, attribute card, radar, time trials, apparatus scores), overall and rank (Bronze → Diamond), and coach notes shared with families. Snapshots keep each card on the attribute-set version it was assessed with.",
     records: ["assessment_records", "coach_notes", "skill snapshots"],
     columns: [
       col("Athlete"),
@@ -351,7 +351,7 @@ export const CATALOG: Readonly<Record<string, ModulePage>> = {
     noun: "assessment",
     wave: "Wave 2",
     description:
-      "Skill assessments per enrollment, with optional self / peer assessment reconciled by the coach, period-over-period deltas, and coach notes flagged coach-only or shared-with-parent.",
+      "Skill assessments per enrollment, with optional self / peer assessment reconciled by the coach, period-over-period deltas, and coach notes flagged coach-only or shared with the family.",
     records: ["assessment_records", "coach_notes"],
     columns: [
       col("Athlete"),
@@ -634,7 +634,7 @@ export const CATALOG: Readonly<Record<string, ModulePage>> = {
     section: "§16.1",
     noun: "conversation",
     description:
-      "Direct and group conversations between coaches, admins and parents, scoped to a branch or team so a coach only reaches their own families; read receipts, attachments and real-time delivery.",
+      "Direct and group conversations between coaches, admins and guardians, scoped to a branch or team so a coach only reaches their own families; read receipts, attachments and real-time delivery.",
     records: ["conversations", "conversation_participants", "messages"],
     columns: [
       col("Conversation"),
@@ -665,7 +665,7 @@ export const CATALOG: Readonly<Record<string, ModulePage>> = {
     section: "§10.7 · §10.8",
     noun: "invitation",
     description:
-      "Roles, permissions and scoped grants (organization, branch or team, with expiry), plus invitations for coaches, front-desk staff and parents over email, SMS or link.",
+      "Roles, permissions and scoped grants (organization, branch or team, with expiry), plus invitations for coaches, front-desk staff and guardians over email, SMS or link.",
     records: ["roles", "grants", "invitations", "api_keys"],
     columns: [col("Person"), col("Role"), col("Scope"), col("Granted"), col("Expires")],
   },

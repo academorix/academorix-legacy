@@ -8,8 +8,8 @@ import {
 import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
-import { StatTile, StatTileSkeleton } from "../ui";
 import { formatWhen } from "./kit";
 
 /*
@@ -93,26 +93,35 @@ export function ConsentReportView() {
         status="live"
         title="Consents"
       />
-      <section aria-label="Consent totals" className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <KpiStrip label="Consent totals">
         {CONSENT_CENTER_KINDS.map((k) => {
           const t = list.data?.totals[k];
-          if (!t) return <StatTileSkeleton key={k} />;
+          if (!t)
+            return (
+              <MetricKpi
+                key={k}
+                label={CONSENT_CENTER_LABELS[k].label}
+                // Loading → skeleton; loaded without a total for this purpose → "—".
+                value={list.data || list.isError ? null : undefined}
+              />
+            );
           const missing = t.total - t.granted;
           return (
-            <StatTile
+            <MetricKpi
               key={k}
               detail={missing ? `${missing} not given` : "Everyone"}
-              label={CONSENT_CENTER_LABELS[k].label}
-              value={
+              display={
                 <>
                   {t.granted}
                   <span className="text-base text-muted"> / {t.total}</span>
                 </>
               }
+              label={CONSENT_CENTER_LABELS[k].label}
+              value={t.granted}
             />
           );
         })}
-      </section>
+      </KpiStrip>
       <p className="type-small text-muted">
         Media without photo or video consent is blurred automatically; marketing use also needs
         marketing consent.

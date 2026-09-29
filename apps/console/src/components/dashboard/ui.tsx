@@ -57,55 +57,6 @@ export function Panel({
   );
 }
 
-/** Brand stat tile: a 3px mark rule on the inline-start edge, tabular data numerals. */
-export function StatTile({
-  label,
-  value,
-  detail,
-  tone,
-}: {
-  label: string;
-  value: ReactNode;
-  detail?: ReactNode;
-  tone?: "danger" | "warning";
-}) {
-  return (
-    <Card className="min-w-0 p-3 sm:p-4">
-      <dl className="flex flex-col border-s-[3px] border-(--mark) ps-3.5">
-        <dt className="type-label order-2 mt-2 text-muted">{label}</dt>
-        <dd className="order-1 text-xl leading-[1.1] font-semibold tabular-nums [overflow-wrap:anywhere] sm:text-[26px]">
-          {value}
-        </dd>
-        {detail ? (
-          <dd
-            className={clsx(
-              "type-small order-3 mt-1",
-              tone === "danger"
-                ? "text-danger"
-                : tone === "warning"
-                  ? "text-warning"
-                  : "text-muted",
-            )}
-          >
-            {detail}
-          </dd>
-        ) : null}
-      </dl>
-    </Card>
-  );
-}
-
-export function StatTileSkeleton() {
-  return (
-    <Card className="p-4">
-      <div className="space-y-3 border-s-[3px] border-separator ps-3.5">
-        <Skeleton className="h-7 w-24 rounded-sm" />
-        <Skeleton className="h-3 w-32 rounded-sm" />
-      </div>
-    </Card>
-  );
-}
-
 export function RowsSkeleton({ rows = 6, label = "Loading" }: { rows?: number; label?: string }) {
   return (
     <div aria-busy="true" aria-label={label} className="space-y-3 py-2" role="status">

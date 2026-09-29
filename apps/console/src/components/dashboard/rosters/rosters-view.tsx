@@ -21,6 +21,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useIsTeamScoped } from "@/lib/access";
 
+import { KpiStripSkeleton } from "../analytics";
 import {
   errorMessage,
   ResourcePageHeader,
@@ -34,7 +35,7 @@ import { LEVEL_LABEL, plural } from "../labels";
 import { EnumCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ToneChip, type ChipTone } from "../tone-chip";
-import { ErrorNote, StatTileSkeleton } from "../ui";
+import { ErrorNote } from "../ui";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -207,11 +208,7 @@ export function RostersView() {
       {board.isError ? (
         <ErrorNote error={board.error} onRetry={() => void board.refetch()} />
       ) : !board.data ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
-            <StatTileSkeleton key={i} />
-          ))}
-        </div>
+        <KpiStripSkeleton count={4} label="Loading teams" />
       ) : (
         <TeamStrip board={board.data} selected={teamId} onSelect={setTeam} />
       )}

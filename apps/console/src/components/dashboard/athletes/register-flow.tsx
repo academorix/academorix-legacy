@@ -60,7 +60,10 @@ const newKey = () => `g${Date.now().toString(36)}${(seq++).toString(36)}`;
 export const RELATIONSHIP_LABEL: Readonly<Record<Relationship, string>> = {
   mother: "Mother",
   father: "Father",
-  guardian: "Guardian",
+  grandparent: "Grandparent",
+  guardian: "Legal guardian",
+  other_relative: "Other relative",
+  carer: "Carer",
   other: "Other",
 };
 export const CONSENT_LABEL: Readonly<Record<ConsentKind, string>> = {
@@ -339,7 +342,7 @@ function fromFormValues(
     lastName: isExisting ? "" : v.lastName,
     email: isExisting ? "" : v.email,
     phone: isExisting ? "" : v.phone,
-    relationship: (v.relationship ?? "guardian") as Relationship,
+    relationship: (v.relationship ?? "other") as Relationship,
     isPrimary: v.isPrimary,
     canPickUp: v.canPickUp,
     custodyNote: v.custodyNote,

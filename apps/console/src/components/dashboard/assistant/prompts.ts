@@ -1,130 +1,172 @@
 import type { AssistantContext, AssistantKind } from "@academorix/api";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import type { Translate } from "@academorix/i18n";
 
 /*
  * Suggested prompts for the assistant, from what the page is showing (route + record kind).
  * Pure data: no engine reads them yet — picking one records interest like a typed prompt.
+ * Every string comes from the catalog (`console.assistant.*`), EN + AR.
  */
+
+type T = Translate<AcademorixMessageKey>;
 
 export interface AssistantAbility {
   id: AssistantKind;
-  title: string;
-  detail: string;
+  title: AcademorixMessageKey;
+  detail: AcademorixMessageKey;
 }
 
-/** The "What I can do" grid: the four assistants the engine will power. */
+/** The "What I can do" tool cards: the four assistants the engine will power. */
 export const ASSISTANT_ABILITIES: readonly AssistantAbility[] = [
   {
     id: "coach",
-    title: "Coach assistant",
-    detail: "Session plans from your team's attendance and assessments, and who needs attention.",
+    title: "console.assistant.ability.coach",
+    detail: "console.assistant.ability.coachDetail",
   },
   {
     id: "academy",
-    title: "Academy assistant",
-    detail:
-      "Ask about attendance, enrollment and collections across your branches, in plain words.",
+    title: "console.assistant.ability.academy",
+    detail: "console.assistant.ability.academyDetail",
   },
   {
     id: "athlete",
-    title: "Athlete insights",
-    detail: "Progress against the athlete's own history: strengths, focus areas and goals.",
+    title: "console.assistant.ability.athlete",
+    detail: "console.assistant.ability.athleteDetail",
   },
   {
+    // The wire id stays `parent`; the owner chose Guardian/Family for everything people read.
     id: "parent",
-    title: "Parent summary",
-    detail:
-      "A weekly update for families, drafted for a coach to check and send — in their language.",
+    title: "console.assistant.ability.parent",
+    detail: "console.assistant.ability.parentDetail",
   },
 ];
 
+/** The steps every request will go through once the Engine exists (the landing's /ai page). */
+export const ENGINE_STEPS: readonly { label: AcademorixMessageKey; body: AcademorixMessageKey }[] =
+  [
+    { label: "console.assistant.step.collect", body: "console.assistant.step.collectBody" },
+    { label: "console.assistant.step.understand", body: "console.assistant.step.understandBody" },
+    { label: "console.assistant.step.weigh", body: "console.assistant.step.weighBody" },
+    { label: "console.assistant.step.draft", body: "console.assistant.step.draftBody" },
+    { label: "console.assistant.step.check", body: "console.assistant.step.checkBody" },
+  ];
+
 const first = (label: string | null) => (label ? label.split(" ")[0]! : null);
 
-/** Up to four suggestions for the current context. */
-export function suggestedPrompts(ctx: AssistantContext): string[] {
-  const who = first(ctx.label);
-  const name = ctx.label;
+type P = AcademorixMessageKey;
+const ROUTE_PROMPTS: readonly [prefix: readonly string[], keys: readonly P[]][] = [
+  [
+    ["/schedule"],
+    [
+      "console.assistant.prompt.missingWeek",
+      "console.assistant.prompt.makeUpSlot",
+      "console.assistant.prompt.nextWeekSchedule",
+    ],
+  ],
+  [
+    ["/attendance"],
+    [
+      "console.assistant.prompt.missingWeek",
+      "console.assistant.prompt.athletesDropping",
+      "console.assistant.prompt.attendanceMonth",
+    ],
+  ],
+  [
+    ["/athletes"],
+    [
+      "console.assistant.prompt.absentThreeWeeks",
+      "console.assistant.prompt.newRegistrations",
+      "console.assistant.prompt.welcome",
+    ],
+  ],
+  [
+    ["/teams"],
+    [
+      "console.assistant.prompt.nearCapacity",
+      "console.assistant.prompt.compareTeams",
+      "console.assistant.prompt.planWeek",
+    ],
+  ],
+  [
+    ["/development"],
+    [
+      "console.assistant.prompt.mostImproved",
+      "console.assistant.prompt.testsDue",
+      "console.assistant.prompt.personalBests",
+    ],
+  ],
+  [["/messages"], ["console.assistant.prompt.unread", "console.assistant.prompt.saturdayReminder"]],
+  [["/studio"], ["console.assistant.prompt.warmUp", "console.assistant.prompt.passingSession"]],
+  [
+    ["/finance", "/orders"],
+    ["console.assistant.prompt.collections", "console.assistant.prompt.overdue30"],
+  ],
+];
+
+/** Up to four suggestions for the current context, in the UI language. */
+export function suggestedPrompts(ctx: AssistantContext, t: T): string[] {
+  const who = first(ctx.label) ?? t("console.assistant.thisAthlete");
+  const team = ctx.label ?? t("console.assistant.thisTeam");
   switch (ctx.kind) {
     case "athlete":
       return [
-        `Summarise ${who ?? "this athlete"}'s last 4 weeks`,
-        `Draft a parent update about ${who ?? "this athlete"}`,
-        `What should ${who ?? "they"} work on next?`,
-        `How is ${who ?? "their"} attendance trending?`,
+        t("console.assistant.prompt.athleteWeeks", { name: who }),
+        t("console.assistant.prompt.athleteFamily", { name: who }),
+        t("console.assistant.prompt.athleteNext", { name: who }),
+        t("console.assistant.prompt.athleteAttendance", { name: who }),
       ];
     case "team":
       return [
-        `Summarise ${name ?? "this team"}'s month`,
-        `Who on ${name ?? "the team"} needs attention?`,
-        "Plan next week's sessions",
-        "Draft a team update for parents",
+        t("console.assistant.prompt.teamMonth", { name: team }),
+        t("console.assistant.prompt.teamAttention", { name: team }),
+        t("console.assistant.prompt.planWeek"),
+        t("console.assistant.prompt.teamFamilies"),
       ];
     case "register":
       return [
-        "Summarise this session's attendance",
-        "Who has missed two sessions in a row?",
-        "Draft a note to absent athletes' parents",
+        t("console.assistant.prompt.sessionAttendance"),
+        t("console.assistant.prompt.missedTwo"),
+        t("console.assistant.prompt.absentFamilies"),
       ];
     case "thread":
-      return ["Summarise this conversation", "Draft a reply", "What did we agree in this thread?"];
+      return [
+        t("console.assistant.prompt.threadSummary"),
+        t("console.assistant.prompt.threadReply"),
+        t("console.assistant.prompt.threadAgreed"),
+      ];
     case "dashboard":
       return [
-        "What needs my attention today?",
-        "Summarise this week",
-        "Which teams' attendance is dropping?",
+        t("console.assistant.prompt.attentionToday"),
+        t("console.assistant.prompt.summariseWeek"),
+        t("console.assistant.prompt.teamsDropping"),
       ];
     default:
       break;
   }
-  const r = ctx.route;
-  if (r.startsWith("/schedule"))
-    return [
-      "Who's missing this week?",
-      "Find a free slot for a make-up session",
-      "Summarise next week's schedule",
-    ];
-  if (r.startsWith("/attendance"))
-    return [
-      "Who's missing this week?",
-      "Which athletes' attendance is dropping?",
-      "Summarise attendance this month",
-    ];
-  if (r.startsWith("/athletes"))
-    return [
-      "Who hasn't attended in 3 weeks?",
-      "Summarise new registrations this month",
-      "Draft a welcome message",
-    ];
-  if (r.startsWith("/teams"))
-    return [
-      "Which teams are near capacity?",
-      "Compare attendance across teams",
-      "Plan next week's sessions",
-    ];
-  if (r.startsWith("/development"))
-    return [
-      "Who improved the most this month?",
-      "Which tests are due?",
-      "Summarise personal bests",
-    ];
-  if (r.startsWith("/messages"))
-    return ["Summarise unread conversations", "Draft a reminder for Saturday's session"];
-  if (r.startsWith("/studio"))
-    return ["Suggest a warm-up for U10s", "Build a 60-minute passing session"];
-  if (r.startsWith("/finance") || r.startsWith("/orders"))
-    return ["Summarise collections this month", "Who is overdue by more than 30 days?"];
-  return ["What needs my attention today?", "Summarise this week", "Draft a parent update"];
+  const hit = ROUTE_PROMPTS.find(([prefixes]) => prefixes.some((p) => ctx.route.startsWith(p)));
+  const keys: readonly P[] = hit?.[1] ?? [
+    "console.assistant.prompt.attentionToday",
+    "console.assistant.prompt.summariseWeek",
+    "console.assistant.prompt.familyUpdate",
+  ];
+  return keys.map((k) => t(k));
 }
 
-/** "Athlete · Omar Haddad" — the context chip in the panel header. */
-export function contextLabel(ctx: AssistantContext): string | null {
+const KIND_LABEL: Readonly<Record<string, P>> = {
+  athlete: "console.assistant.kind.athlete",
+  team: "console.assistant.kind.team",
+  register: "console.assistant.kind.register",
+  thread: "console.assistant.kind.thread",
+  dashboard: "console.assistant.kind.dashboard",
+};
+
+/**
+ * "Athlete · Omar Haddad" — the context the request is about (a ChatSource chip). The context
+ * is already sanitized by the registry: safeguarding and medical records never get this far.
+ */
+export function contextLabel(ctx: Pick<AssistantContext, "kind" | "label">, t: T): string | null {
   if (!ctx.kind) return null;
-  const kind =
-    {
-      athlete: "Athlete",
-      team: "Team",
-      register: "Attendance register",
-      thread: "Message thread",
-      dashboard: "Dashboard",
-    }[ctx.kind] ?? ctx.kind.replace(/[-_]/g, " ");
-  return ctx.label ? `${kind} · ${ctx.label}` : kind;
+  const k = KIND_LABEL[ctx.kind];
+  const kind = k ? t(k) : ctx.kind.replace(/[-_]/g, " ");
+  return ctx.label ? t("console.assistant.contextLabel", { kind, label: ctx.label }) : kind;
 }

@@ -9,11 +9,12 @@ import { WAITLIST_PRIORITY_LABELS, type WaitlistEntryId } from "@academorix/doma
 import { Button, Chip, toast } from "@heroui/react";
 import { useState } from "react";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { NotePrompt } from "../commerce/kit";
 import { errorMessage, ResourcePageHeader, runWithToast } from "../crud";
 import { formatDate } from "../format";
 import { plural } from "../labels";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { Countdown, WaitlistChip } from "./kit";
 
 /*
@@ -77,18 +78,18 @@ export function WaitlistView() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatTile
+          <KpiStrip label="Waitlist figures">
+            <MetricKpi
               label="Children waiting"
               value={waiting}
               detail={`across ${plural(queued.length, "team")}`}
             />
-            <StatTile
+            <MetricKpi
               label="Open offers"
               value={openOffers}
               detail="each holds a place until answered"
             />
-            <StatTile
+            <MetricKpi
               label="Free places with a queue"
               value={free}
               detail={
@@ -96,7 +97,7 @@ export function WaitlistView() {
               }
               tone={free > 0 && waiting > 0 ? "warning" : undefined}
             />
-          </div>
+          </KpiStrip>
           {queued.length === 0 ? (
             <EmptyNote title="Nobody is waiting">
               Children join a waitlist when a registration is reviewed for a full team.

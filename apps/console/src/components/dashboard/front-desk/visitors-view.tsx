@@ -34,10 +34,11 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
+import { KpiStrip, MetricKpi } from "../analytics";
 import { OverlaySheet, ResourceDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow, type FlowValues } from "../flows";
 import { plural } from "../labels";
-import { EmptyNote, Panel, StatTile } from "../ui";
+import { EmptyNote, Panel } from "../ui";
 import { timeOf, useDeskCan, VisitorFlagPill, VisitorStatusPill } from "./kit";
 
 /*
@@ -297,17 +298,20 @@ function DayPasses({ canSell }: { canSell: boolean }) {
       description="Capacity per venue per day; each sale is a commerce order"
       title="Day passes today"
     >
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {venues.data?.map((v) => (
-          <StatTile
-            key={v.id}
-            detail={`${v.sold} sold · ${formatMoney(v.price)} · ${v.branchName}`}
-            label={v.name}
-            tone={v.remaining === 0 ? "danger" : v.remaining <= 2 ? "warning" : undefined}
-            value={`${v.remaining} left`}
-          />
-        ))}
-      </div>
+      {venues.data?.length ? (
+        <KpiStrip label="Day passes today">
+          {venues.data.map((v) => (
+            <MetricKpi
+              key={v.id}
+              detail={`${v.sold} sold · ${formatMoney(v.price)} · ${v.branchName}`}
+              display={`${v.remaining} left`}
+              label={v.name}
+              tone={v.remaining === 0 ? "danger" : v.remaining <= 2 ? "warning" : undefined}
+              value={v.remaining}
+            />
+          ))}
+        </KpiStrip>
+      ) : null}
       {passes.data?.length ? (
         <ul className="mt-4 divide-y divide-separator" aria-label="Passes sold today">
           {passes.data.map((p) => (

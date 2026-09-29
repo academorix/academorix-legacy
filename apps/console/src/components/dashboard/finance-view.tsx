@@ -20,7 +20,8 @@ import { HistoryTab } from "./audit";
 import { formatDate } from "./format";
 import { moneyTotals, plural } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
-import { StatTile, StatTileSkeleton } from "./ui";
+import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi, moneySum } from "./analytics";
+import { ALL } from "./filters";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -250,6 +251,8 @@ export function FinanceView() {
   });
   const [openId, setOpenId] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
+  const [status, setStatus] = useState<string>(ALL);
+  const toggle = filterToggle(status, setStatus);
   const selected = invoices.rows?.find((r) => r.id === openId) ?? null;
   const currency = invoices.rows?.[0]?.total.currency ?? "AED";
 
@@ -259,11 +262,11 @@ export function FinanceView() {
     const overdue = all.filter((i) => i.status === "overdue");
     const paid = all.filter((i) => i.status === "paid");
     return {
-      outstanding: moneyTotals(open.map((i) => i.amountDue)),
+      outstanding: moneySum(open.map((i) => i.amountDue)),
       openCount: open.length,
-      overdue: moneyTotals(overdue.map((i) => i.amountDue)),
+      overdue: moneySum(overdue.map((i) => i.amountDue)),
       overdueCount: overdue.length,
-      collected: moneyTotals(paid.map((i) => i.total)),
+      collected: moneySum(paid.map((i) => i.total)),
       paidCount: paid.length,
     };
   }, [invoices.rows]);
@@ -305,34 +308,35 @@ export function FinanceView() {
         title="Invoices"
       />
 
-      <section aria-label="Invoice totals" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {!invoices.rows ? (
-          Array.from({ length: 3 }, (_, i) => <StatTileSkeleton key={i} />)
-        ) : (
-          <>
-            <StatTile
-              detail={plural(summary.openCount, "open invoice")}
-              label="Outstanding"
-              value={summary.outstanding}
-            />
-            <StatTile
-              detail={
-                summary.overdueCount
-                  ? plural(summary.overdueCount, "invoice") + " past due"
-                  : "Nothing overdue"
-              }
-              label="Overdue"
-              tone={summary.overdueCount ? "danger" : undefined}
-              value={summary.overdue}
-            />
-            <StatTile
-              detail={plural(summary.paidCount, "paid invoice")}
-              label="Collected"
-              value={summary.collected}
-            />
-          </>
-        )}
-      </section>
+      {!invoices.rows ? (
+        <KpiStripSkeleton count={3} label="Invoice totals" />
+      ) : (
+        <KpiStrip label="Invoice totals">
+          <MetricKpi
+            detail={plural(summary.openCount, "open invoice")}
+            label="Outstanding"
+            {...summary.outstanding}
+            {...toggle("open")}
+          />
+          <MetricKpi
+            detail={
+              summary.overdueCount
+                ? plural(summary.overdueCount, "invoice") + " past due"
+                : "Nothing overdue"
+            }
+            label="Overdue"
+            tone={summary.overdueCount ? "danger" : undefined}
+            {...summary.overdue}
+            {...toggle("overdue")}
+          />
+          <MetricKpi
+            detail={plural(summary.paidCount, "paid invoice")}
+            label="Collected"
+            {...summary.collected}
+            {...toggle("paid")}
+          />
+        </KpiStrip>
+      )}
 
       <ResourceTable
         ariaLabel="Invoices"
@@ -362,8 +366,13 @@ export function FinanceView() {
             id: "status",
             label: "Status",
             allLabel: "All statuses",
-            options: STATUSES.map((s) => ({ id: s, label: INVOICE_LABEL(s) })),
-            match: (r, v) => r.status === v,
+            options: [
+              { id: "open", label: "Open (due or overdue)" },
+              ...STATUSES.map((s) => ({ id: s, label: INVOICE_LABEL(s) })),
+            ],
+            match: (r, v) => (v === "open" ? OPEN.has(r.status) : r.status === v),
+            value: status,
+            onChange: setStatus,
           },
         ]}
         getRowId={(r) => r.id}

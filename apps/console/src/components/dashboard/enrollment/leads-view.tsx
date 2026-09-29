@@ -1,5 +1,10 @@
 import type { LeadView } from "@academorix/api";
-import { useAdminLeads, useMessageLeads, useMoveLead } from "@academorix/api/react";
+import {
+  useAdminLeads,
+  useEnrollmentStats,
+  useMessageLeads,
+  useMoveLead,
+} from "@academorix/api/react";
 import {
   checkLeadMove,
   LEAD_SOURCE_LABELS,
@@ -21,15 +26,19 @@ import { Button, Chip, toast } from "@heroui/react";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 
+import { useT } from "@/lib/i18n";
+
+import { filterToggle, KpiStrip, MetricKpi } from "../analytics";
 import { Bound } from "../commerce/kit";
 import { errorMessage, runWithToast } from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ALL, FilterSelect } from "../filters";
 import { formatShortDate } from "../format";
 import { plural } from "../labels";
-import { PageShell } from "../layout";
+import { PageShell, useUrlView, ViewSegment } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { FollowUpChip } from "./kit";
+import { LeadsList } from "./leads-list";
 
 /*
  * /enrollment/leads — the CRM pipeline as a HeroUI Pro kanban (canvas layout):
@@ -38,7 +47,12 @@ import { FollowUpChip } from "./kit";
  * won is final). Every move is also in the lead drawer's "Move to" menu for keyboard users.
  * "Message" is consent-aware: marketing only reaches leads who said yes; the rest are
  * listed as skipped. Source attribution (conversion per source) sits above the board.
+ * Board | List (`?view=list`): the list is the same leads — same search and filters — as a
+ * sortable DataGrid with selection, bulk actions and CSV (./leads-list).
  */
+
+type LeadsLayout = "board" | "list";
+const LAYOUTS: readonly LeadsLayout[] = ["board", "list"];
 
 const STAGE_TONE: Record<LeadStage, string> = {
   new: "bg-accent",
@@ -66,6 +80,7 @@ const age = (dob: string | null) => {
 export function LeadsView() {
   const navigate = useNavigate();
   const q = useAdminLeads();
+  const t = useT();
   // Deep links (Reception quick actions): ?new=1&name=… opens "Add lead" pre-filled;
   // ?trial=1&name=… opens it with a trial session to book.
   const [params] = useSearchParams();
@@ -85,6 +100,7 @@ export function LeadsView() {
     );
   }, [params, navigate, onBoard]);
   const move = useMoveLead();
+  const [view, setView] = useUrlView<LeadsLayout>("view", LAYOUTS, "board");
   const [text, setText] = useState("");
   const [source, setSource] = useState(ALL);
   const [due, setDue] = useState(ALL);
@@ -130,6 +146,48 @@ export function LeadsView() {
   };
 
   const filterCount = Number(source !== ALL) + Number(due !== ALL);
+
+  // 4 figures above the board / list: the first two filter it, the CRM trend ones open the funnel.
+  const stats = useEnrollmentStats(undefined, !!board);
+  const open = (board?.leads ?? []).filter((l) => l.stage !== "won" && l.stage !== "lost").length;
+  const strip = board ? (
+    <KpiStrip label={t("console.analytics.list.leads")}>
+      <MetricKpi
+        label={t("console.analytics.list.openLeads")}
+        value={open}
+        onPress={() => {
+          setSource(ALL);
+          setDue(ALL);
+        }}
+        isActive={filterCount === 0}
+      />
+      <MetricKpi
+        label={t("console.analytics.list.followUpsDue")}
+        tone={board.followUpsDue ? "warning" : undefined}
+        value={board.followUpsDue}
+        {...filterToggle(due, setDue)("due")}
+      />
+      {stats.data ? (
+        <MetricKpi
+          comparison={t("console.analytics.vsPrev30d")}
+          href="/reports/enrollment_funnel"
+          label={t("console.analytics.list.newLeads")}
+          previous={stats.data.newLeads.previous}
+          value={stats.data.newLeads.value}
+        />
+      ) : null}
+      {stats.data ? (
+        <MetricKpi
+          comparison={t("console.analytics.list.vsPrev90d")}
+          href="/reports/enrollment_funnel"
+          kind="percent"
+          label={t("console.analytics.list.conversion")}
+          previous={stats.data.conversion.previous}
+          value={stats.data.conversion.value}
+        />
+      ) : null}
+    </KpiStrip>
+  ) : null;
 
   return (
     <PageShell
@@ -179,14 +237,37 @@ export function LeadsView() {
         placeholder: "Name, child, email or phone",
       }}
       title="Leads"
-      variant="canvas"
+      variant={view === "list" ? "list" : "canvas"}
+      views={
+        <ViewSegment<LeadsLayout>
+          ariaLabel="Leads view"
+          options={[
+            { id: "board", label: "Board" },
+            { id: "list", label: "List" },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      }
     >
-      {q.isPending ? (
+      {view === "list" ? (
+        <div className="flex flex-col gap-3">
+          {strip}
+          {board ? <Attribution sources={board.sources} /> : null}
+          <LeadsList
+            filtered={filterCount > 0 || text.trim() !== ""}
+            leads={leads}
+            query={q}
+            onOpen={(l) => void navigate(l.id)}
+          />
+        </div>
+      ) : q.isPending ? (
         <RowsSkeleton label="Loading leads" />
       ) : q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <div className="flex h-full min-h-0 flex-col gap-3">
+          {strip}
           <Attribution sources={board!.sources} />
           {/* Server data is the truth: remount the board on every refetch. */}
           <LeadBoard

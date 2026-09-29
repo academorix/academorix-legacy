@@ -18,11 +18,12 @@ import { Chip } from "@heroui/react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
+import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatShortDate } from "../format";
 import { PageShell, ViewSwitcher } from "../layout";
-import { EmptyNote, ErrorNote, Panel, RowsSkeleton, StatTile } from "../ui";
+import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "../ui";
 import {
   ChartWithTable,
   ExportButtons,
@@ -45,9 +46,6 @@ import { EntityCombobox } from "../pickers";
  * list. Every figure comes from confirmed registers; a row drills down to the athlete
  * (/attendance/analytics/athletes/:id).
  */
-
-const points = (delta: number | null) =>
-  delta === null ? undefined : `${delta >= 0 ? "+" : ""}${delta} pts vs previous period`;
 
 export function AttendanceAnalyticsView() {
   const can = useReportsCan();
@@ -73,10 +71,6 @@ export function AttendanceAnalyticsView() {
 
   const a = q.data;
   const s = a?.summary;
-  const delta =
-    s?.rate != null && a?.previous.rate != null
-      ? Math.round((s.rate - a.previous.rate) * 100)
-      : null;
 
   return (
     <PageShell
@@ -132,36 +126,39 @@ export function AttendanceAnalyticsView() {
           <RowsSkeleton label="Loading attendance" rows={8} />
         ) : (
           <>
-            <section
-              aria-label="Key figures"
-              className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
-            >
-              <StatTile
-                detail={points(delta)}
+            <KpiStrip label="Key figures">
+              <MetricKpi
+                kind="percent"
                 label="Attendance"
-                tone={delta !== null && delta <= -5 ? "warning" : undefined}
-                value={pct(s.rate)}
+                previous={a.previous.rate}
+                value={s.rate}
               />
-              <StatTile detail={`${s.late} late arrivals`} label="Late" value={pct(s.lateRate)} />
-              <StatTile
+              <MetricKpi
+                detail={`${s.late} late arrivals`}
+                kind="percent"
+                label="Late"
+                value={s.lateRate}
+              />
+              <MetricKpi
                 detail="Said yes, didn't come"
                 label="No-shows"
                 tone={s.noShows ? "warning" : undefined}
                 value={s.noShows}
               />
-              <StatTile
+              <MetricKpi
                 detail={`${s.rsvpKept} of ${s.rsvpConfirmed} confirmed RSVPs`}
+                kind="percent"
                 label="RSVP kept"
-                value={pct(s.rsvpAccuracy)}
+                value={s.rsvpAccuracy}
               />
-              <StatTile detail="Came without a yes" label="Walk-ins" value={s.walkIns} />
-              <StatTile
+              <MetricKpi detail="Came without a yes" label="Walk-ins" value={s.walkIns} />
+              <MetricKpi
                 detail="Last 4 weeks vs the 4 before"
                 label="Drop-out risk"
                 tone={a.risk.length ? "danger" : undefined}
                 value={a.risk.length}
               />
-            </section>
+            </KpiStrip>
 
             <div className="grid gap-4 lg:grid-cols-3">
               <Panel

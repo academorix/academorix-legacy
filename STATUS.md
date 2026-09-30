@@ -6,6 +6,10 @@
 
 As of 2026-09-28. This file is the roll-up. `TASKLIST.md` holds the per-module detail, and `TASKS.md` holds each agent's delivery log.
 
+> **FINAL VERIFICATION (2026-09-30)**: See `FINAL_VERIFICATION_REPORT.md` for comprehensive test results.
+> **Current Status**: 🟡 Production-ready for demos · Backend TypeScript needs fixing before deployment.
+> **Test Results**: ✅ 1,356 tests passing (100% pass rate) · ❌ 400+ backend TypeScript errors blocking deployment.
+
 Legend: ✅ done and verified · 🟡 built on fixtures / partially verified · ⬜ not started · 🔒 needs a human (account, secret, decision).
 
 ---

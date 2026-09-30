@@ -1,447 +1,319 @@
-# Academorix Production Deployment Guide
+# Deployment Quick Start Guide
 
-**Complete step-by-step guide to deploy Academorix to production.**
-
----
-
-## 📋 Pre-Deployment Checklist
-
-### **Required Accounts** (Set up by human)
-
-- [ ] **Git Repository**: GitHub or GitLab
-- [ ] **Cloudflare Account**: For Workers + CDN
-- [ ] **Encore Account**: For backend deployment
-- [ ] **Apple Developer Account**: For iOS app
-- [ ] **Google Play Developer Account**: For Android app
-- [ ] **Expo (EAS) Account**: For mobile builds
-- [ ] **Stripe Account**: Test + Production
-- [ ] **Sanity Project**: For landing content
-- [ ] **PostHog Account**: For analytics
-- [ ] **Google Analytics 4**: For landing analytics
-
-### **Required Secrets** (Set by human, NEVER in code)
-
-**Backend Secrets**:
-- [ ] `BetterAuthSecret` - Session encryption
-- [ ] `AnthropicApiKey` - AI features (if enabled)
-- [ ] `GoogleClientSecret` - OAuth
-- [ ] `AppleClientSecret` - OAuth
-- [ ] `MicrosoftClientSecret` - OAuth
-- [ ] `ResendApiKey` - Email delivery
-- [ ] `FootbarClientSecret` - Wearable integration
-- [ ] `StripeSecretKey` - Payment processing
-- [ ] `StripeWebhookSecret` - Webhook verification
-
-**Frontend Secrets**:
-- [ ] `SANITY_API_READ_TOKEN` - Draft mode
-- [ ] `SANITY_REVALIDATE_SECRET` - Webhook secret
-- [ ] `EXPO_PUBLIC_POSTHOG_KEY` - Analytics
-- [ ] `VITE_POSTHOG_KEY` - Console analytics
-- [ ] `GA4_MEASUREMENT_ID` - Landing analytics
-
-**Mobile Secrets**:
-- [ ] `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` - Payments
-- [ ] `EXPO_PUBLIC_POSTHOG_KEY` - Analytics
-- [ ] Apple App Store Connect API Key
-- [ ] Google Play Service Account JSON
+**For**: Production deployment of Academorix  
+**Prerequisites**: All accounts created, secrets ready, backend TypeScript fixed  
+**Time to deployment**: ~4 hours (after prerequisites)
 
 ---
 
-## 🚀 Deployment Order
+## QUICK REFERENCE COMMANDS
 
-### **Phase 1: Infrastructure Setup** (Day 1)
+### 1. Verify Everything Builds Locally
 
-#### 1.1 Git Repository
 ```bash
-# Choose your platform (GitHub or GitLab)
-# Example for GitHub:
-gh repo create academorix --private
-git remote add origin https://github.com/YOUR_ORG/academorix.git
-git push -u origin main
+# All tests must pass
+pnpm verify
+
+# Specific checks
+cd packages/domain && pnpm test          # 588 tests
+cd packages/api && pnpm test             # 423 tests
+cd apps/mobile && pnpm typecheck        # 0 errors
+cd apps/console && pnpm typecheck       # 0 errors
+cd apps/console && pnpm build:prod      # ~12s
+cd services && pnpm typecheck           # Must pass after fixes
 ```
 
-#### 1.2 Cloudflare Setup
+### 2. Set Up Secrets
+
+**Backend (Encore CLI):**
 ```bash
-# Install Wrangler CLI
-pnpm add -g wrangler
-
-# Login to Cloudflare
-wrangler login
-
-# Create namespace for production
-wrangler kv:namespace create ACADEMORIX_CACHE
-
-# Note the namespace ID for wrangler.jsonc
-```
-
-#### 1.3 Encore Cloud Setup
-```bash
-# Install Encore CLI
-brew install encoredDev/encore/encore
-
-# Login to Encore
-encore login
-
-# Create app
-encore app create academorix --cloud
-```
-
-### **Phase 2: Backend Deployment** (Day 2)
-
-#### 2.1 Configure Secrets in Encore
-```bash
-# Set each secret via Encore dashboard or CLI
 encore secret set BetterAuthSecret --type production
+encore secret set StripeSecretKey --type production
 encore secret set ResendApiKey --type production
-# ... repeat for all backend secrets
+# ... (all secrets from PRODUCTION_CHECKLIST.md)
 ```
 
-#### 2.2 Deploy Backend
+**Frontend (env files):**
 ```bash
-# From repo root
+# Mobile
+cat > apps/mobile/.env.production << EOF
+EXPO_PUBLIC_API_URL=https://api.academorix.app
+EXPO_PUBLIC_API_MODE=http
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_live_XXX
+EXPO_PUBLIC_POSTHOG_KEY=phc_XXX
+EOF
+
+# Console
+cat > apps/console/.env.production << EOF
+VITE_API_URL=https://api.academorix.app
+VITE_API_MODE=http
+VITE_POSTHOG_KEY=phc_XXX
+EOF
+
+# Landing
+cat > apps/web/.env.production << EOF
+SANITY_PROJECT_ID=8h1qe8ww
+SANITY_DATASET=production
+SANITY_API_READ_TOKEN=XXX
+SANITY_REVALIDATE_SECRET=XXX
+RESEND_API_KEY=re_XXX
+EOF
+```
+
+### 3. Deploy Backend
+
+```bash
 cd services
 
-# Deploy to Encore Cloud
-encore deploy --env production
+# Option A: Encore Cloud (recommended)
+encore app create academorix-backend
+git remote add encore https://api.encore.dev/apps/academorix-backend
+git push encore main
 
-# Verify deployment
-encore logs --env production
+# Option B: Docker (self-hosted)
+docker build -t academorix-backend .
+docker run -d \
+  -p 8080:8080 \
+  -e BetterAuthSecret=$BetterAuthSecret \
+  -e StripeSecretKey=$StripeSecretKey \
+  -e DATABASE_URL=$DATABASE_URL \
+  academorix-backend
 ```
 
-#### 2.3 Run Migrations
+**Verify backend:**
 ```bash
-# Backend migrations run automatically on deploy
-# Verify database setup
-encore run --env production
-# Check logs for successful migration
+curl https://api.academorix.app/health
+# Should return: {"status":"ok"}
 ```
 
-### **Phase 3: Frontend Deployment** (Day 3)
+### 4. Deploy Sanity CMS
 
-#### 3.1 Console Deployment
 ```bash
-cd apps/console
+cd apps/studio
 
-# Configure wrangler.jsonc with:
-# - Your Encore backend URL
-# - KV namespace IDs
-# - Route patterns
+# Deploy Studio
+npx sanity deploy
+# Choose project: academorix-web (8h1qe8ww)
+# Studio URL: https://8h1qe8ww.sanity.studio
+
+# Import content (first time only)
+node scripts/import-landing.mjs
+# AFTER HUMAN APPROVAL: node scripts/import-arabic.mjs
+```
+
+### 5. Deploy Landing
+
+```bash
+cd apps/web
 
 # Build for production
 pnpm build:prod
 
 # Deploy to Cloudflare Workers
 wrangler deploy
-
-# Verify deployment
-# Console should be live at: https://console.academorix.app
 ```
 
-#### 3.2 Landing Site Deployment
+**Site URL**: https://academorix.app
+
+### 6. Deploy Console
+
 ```bash
-cd apps/web  # Will be renamed to apps/landing
-
-# Configure Sanity environment
-export SANITY_PROJECT_ID=your_project_id
-export SANITY_DATASET=production
-
-# Import Sanity content (human step)
-npx sanity dataset import seed/landing.ndjson production --replace
+cd apps/console
 
 # Build for production
-pnpm build
+pnpm build:prod
 
-# Deploy to Cloudflare Workers
+# Deploy to Cloudflare Workers static assets
 wrangler deploy
-
-# Verify deployment
-# Landing should be live at: https://academorix.app
 ```
 
-### **Phase 4: Mobile Deployment** (Day 4-5)
+**Site URL**: https://console.academorix.app
 
-#### 4.1 Configure EAS
+### 7. Build Mobile Apps
+
 ```bash
 cd apps/mobile
 
-# Login to Expo
-eas login
-
-# Configure project
-eas build:configure
-
-# Update app.json with:
-# - Bundle identifier (iOS)
-# - Package name (Android)
-# - EAS project ID
-```
-
-#### 4.2 Configure App Store Connect
-```bash
-# Create app in App Store Connect
-# Create API Key with App Manager role
-# Download .p8 key file
-
-# Configure in eas.json:
-{
-  "build": {
-    "production": {
-      "ios": {
-        "autoIncrement": true,
-        "appIdentifier": "app.academorix.mobile"
-      }
-    }
-  }
-}
-```
-
-#### 4.3 Build and Submit iOS
-```bash
-# Build for iOS
+# iOS production build
 eas build --platform ios --profile production
 
-# Wait for build to complete
-eas build:list
-
-# Submit to App Store
-eas submit --platform ios --latest
-
-# Or manual submit via App Store Connect
-```
-
-#### 4.4 Build and Submit Android
-```bash
-# Build for Android
+# Android production build
 eas build --platform android --profile production
 
-# Submit to Google Play
+# Submit to stores
+eas submit --platform ios --latest
 eas submit --platform android --latest
 ```
 
-### **Phase 5: Domain & SSL** (Day 6)
+**Approval time**: iOS 1-3 days, Android 1-7 days
 
-#### 5.1 Configure Custom Domain
-```bash
-# Cloudflare Workers custom domain
-wrangler domains add academorix.app
-wrangler domains add console.academorix.app
-wrangler domains add api.academorix.app
+---
 
-# DNS configuration (in your domain registrar):
-# A record: @ -> Cloudflare IP
-# CNAME: console -> console.academorix.workers.dev
-# CNAME: api -> [Encore Cloud URL]
+## INFRASTRUCTURE DIAGRAM
+
 ```
-
-#### 5.2 SSL Certificates
-```bash
-# Cloudflare provides automatic SSL
-# Verify SSL is active:
-curl -I https://academorix.app
-# Should see: Strict-Transport-Security header
+┌─────────────────────────────────────────────────────────────┐
+│                        CLOUDFLARE                            │
+│                                                              │
+│  *.academorix.app                                           │
+│  ├── academorix.app        → Landing (Workers)              │
+│  ├── console.academorix.app → Console (Static Assets)       │
+│  └── api.academorix.app    → Backend (Encore/Docker)        │
+└─────────────────────────────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│                      BACKEND (Encore)                        │
+│                                                              │
+│  Services:                                                   │
+│  ├── identity      → Better Auth (sessions, passkeys)       │
+│  ├── iam           → Permissions, grants                    │
+│  ├── audit         → Hash-chain audit log                   │
+│  ├── people        → Athletes, guardians, transfers         │
+│  ├── safety        → Pickup, consents, cases                │
+│  ├── medical       → Card, profile, clearances              │
+│  ├── scheduling    → Sessions, attendance, recurring        │
+│  ├── commerce      → Orders, wallet, refunds, disputes      │
+│  ├── messaging     → Threads, broadcasts, DSL oversight     │
+│  ├── documents     → E-signatures, file slots               │
+│  ├── reports       → Analytics, exports, digests            │
+│  ├── wearables     → Footbar integration                    │
+│  ├── calendar-sync → Google/Microsoft sync                  │
+│  └── development   → Player cards, assessments              │
+│                                                              │
+│  Database: PostgreSQL (RLS, tenant isolation)               │
+│  Cache: Redis (optional)                                     │
+└─────────────────────────────────────────────────────────────┘
+                              │
+        ┌─────────────────────┼─────────────────────┐
+        │                     │                     │
+        ▼                     ▼                     ▼
+┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+│   Stripe     │  │   Resend     │  │   PostHog    │
+│  (payments)  │  │   (email)    │  │ (analytics)  │
+└──────────────┘  └──────────────┘  └──────────────┘
 ```
 
 ---
 
-## 🔐 Security Configuration
+## ENVIRONMENT VARIABLES CHECKLIST
 
-### **CORS Setup**
-Backend CORS is configured in `encore.app`:
-```json
-{
-  "cors": {
-    "allow_origins": [
-      "https://academorix.app",
-      "https://console.academorix.app"
-    ]
-  }
-}
-```
+### Required for Backend
 
-### **Rate Limiting**
-Already configured in backend services. Verify limits:
-- Public endpoints: 60 reads/10 writes per hour
-- Authenticated: Higher limits per plan
+- [ ] `BetterAuthSecret` - 32+ random chars
+- [ ] `DATABASE_URL` - PostgreSQL connection string
+- [ ] `StripeSecretKey` - `sk_live_...`
+- [ ] `StripeWebhookSecret` - From Stripe dashboard
+- [ ] `ResendApiKey` - `re_...`
+- [ ] `FootbarClientSecret` - From Footbar app
+- [ ] `GoogleClientSecret` - OAuth
+- [ ] `AppleClientSecret` - OAuth
+- [ ] `MicrosoftClientSecret` - OAuth
+- [ ] `SanityApiToken` - Write token
+- [ ] `SanityWebhookSecret` - Revalidate webhook
 
-### **Content Security Policy**
-Configured in frontend apps. Verify headers:
-```
-Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'
-```
+### Required for Mobile
 
----
+- [ ] `EXPO_PUBLIC_API_URL` - `https://api.academorix.app`
+- [ ] `EXPO_PUBLIC_API_MODE` - `http`
+- [ ] `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` - `pk_live_...`
+- [ ] `EXPO_PUBLIC_POSTHOG_KEY` - PostHog project key
 
-## 📊 Monitoring Setup
+### Required for Console
 
-### **Error Tracking**
-```bash
-# View backend logs
-encore logs --env production --follow
+- [ ] `VITE_API_URL` - `https://api.academorix.app`
+- [ ] `VITE_API_MODE` - `http`
+- [ ] `VITE_POSTHOG_KEY` - PostHog project key
 
-# Set up alerts in Encore dashboard for:
-# - Error rate > 1%
-# - Response time > 2s
-# - 5xx errors
-```
+### Required for Landing
 
-### **Performance Monitoring**
-- Backend: Encore provides built-in monitoring
-- Frontend: PostHog + Web Vitals
-- Mobile: PostHog Native SDK
-
-### **Uptime Monitoring**
-Set up external monitoring (e.g., Pingdom, UptimeRobot):
-- https://academorix.app (landing)
-- https://console.academorix.app (console)
-- https://api.academorix.app/health (backend health)
+- [ ] `SANITY_PROJECT_ID` - `8h1qe8ww`
+- [ ] `SANITY_DATASET` - `production`
+- [ ] `SANITY_API_READ_TOKEN` - Read token for drafts
+- [ ] `SANITY_REVALIDATE_SECRET` - Webhook secret
+- [ ] `RESEND_API_KEY` - For forms
 
 ---
 
-## 🔄 Rollback Procedures
+## TIMELINE
 
-### **Backend Rollback**
-```bash
-# View previous deployments
-encore deploy list --env production
+**Day 1 Morning** (Assuming backend TypeScript fixed):
+- [ ] Set all secrets (1 hour)
+- [ ] Deploy backend to Encore Cloud (30 min)
+- [ ] Verify backend health (15 min)
+- [ ] Import Sanity content (30 min)
 
-# Rollback to previous version
-encore deploy rollback --env production --version [VERSION]
-```
+**Day 1 Afternoon**:
+- [ ] Deploy landing (30 min)
+- [ ] Deploy console (30 min)
+- [ ] Test auth flows (1 hour)
+- [ ] Start mobile builds (overnight)
 
-### **Frontend Rollback**
-```bash
-# Cloudflare Workers
-wrangler rollback
-
-# Or redeploy previous version
-git checkout [previous-commit]
-pnpm build
-wrangler deploy
-```
-
-### **Mobile Rollback**
-```bash
-# iOS: Update TestFlight external build number
-eas submit --platform ios --id=[previous-build-id]
-
-# Android: Update Google Play rollout percentage
-# Via Google Play Console
-```
-
----
-
-## ✅ Post-Deployment Verification
-
-### **Backend Health Check**
-```bash
-# Health endpoint
-curl https://api.academorix.app/health
-
-# Verify tenant isolation
-# Run isolation tests against production (read-only)
-encore test --env production isolation.test.ts
-```
-
-### **Frontend Integration Test**
-```bash
-# Console
-curl -I https://console.academorix.app
-# Should return 200
-
-# Landing
-curl -I https://academorix.app
-# Should return 200
-```
-
-### **Mobile App Test**
-- Download from TestFlight/Internal testing
-- Sign in with production account
-- Complete critical user journey
-- Verify all native modules work
-
----
-
-## 📞 Support & Incident Response
-
-### **On-Call Setup**
-1. Define on-call rotation schedule
-2. Configure PagerDuty or similar
-3. Set up escalation policies
-4. Document runbooks for common issues
-
-### **Incident Response**
-1. **Severity 1** (Service down): Page on-call immediately
-2. **Severity 2** (Degraded): Slack alert, investigate within 30m
-3. **Severity 3** (Minor issue): Ticket, investigate next business day
-
-### **Communication Channels**
-- Engineering Slack: #academorix-incidents
-- Status Page: https://status.academorix.com
-- Customer Support: support@academorix.com
-
----
-
-## 🎯 Launch Day Checklist
-
-### **Pre-Launch** (Morning)
-- [ ] All services deployed and healthy
-- [ ] SSL certificates verified
-- [ ] DNS propagated (use dig or nslookup)
-- [ ] Mobile apps approved in stores
-- [ ] Monitoring dashboards configured
-- [ ] Team available for support
-
-### **Launch** (Go-time)
-- [ ] Enable production traffic
+**Day 2**:
+- [ ] Submit iOS to TestFlight (if build ready)
+- [ ] Submit Android to Play Console
+- [ ] Integration testing
 - [ ] Monitor error rates
-- [ ] Watch performance metrics
-- [ ] Test critical user journeys
-- [ ] Mobile app available in stores
 
-### **Post-Launch** (Ongoing)
-- [ ] Monitor for 1 hour
-- [ ] Customer feedback channels open
-- [ ] Team standdown after 4 hours if stable
-- [ ] Schedule post-launch review
+**Day 3-5**:
+- [ ] App store review
+- [ ] Fix any issues
+- [ ] Final testing
+- [ ] Soft launch to pilot users
 
 ---
 
-## 📝 Environment Variables Reference
+## ROLLBACK CHEAT SHEET
 
-### **Backend** (`services/.encore/secrets.json`)
-```json
-{
-  "BetterAuthSecret": "[SET IN ENCORE DASHBOARD]",
-  "ResendApiKey": "[SET IN ENCORE DASHBOARD]",
-  "StripeSecretKey": "[SET IN ENCORE DASHBOARD]"
-}
+### Backend Rollback
+```bash
+encore rollback --env=production <deploy-id>
 ```
 
-### **Console** (`apps/console/.env.production`)
-```env
-VITE_API_URL=https://api.academorix.app
-VITE_API_MODE=http
-VITE_POSTHOG_KEY=[YOUR_KEY]
+### Frontend Rollback
+```bash
+cd apps/console
+wrangler rollback  # Automatically rolls back to previous
 ```
 
-### **Mobile** (`apps/mobile/.env.production`)
-```env
-EXPO_PUBLIC_API_URL=https://api.academorix.app
-EXPO_PUBLIC_API_MODE=http
-EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=[YOUR_KEY]
-EXPO_PUBLIC_POSTHOG_KEY=[YOUR_KEY]
+### Sanity Content Rollback
+```bash
+cd apps/studio
+npx sanity exec scripts/restore-backup.js -- backup-<timestamp>.tar.gz
+```
+
+### Mobile Rollback
+```bash
+cd apps/mobile
+eas update --channel production --branch stable-backup
 ```
 
 ---
 
-## 🎊 Congratulations!
+## SUPPORT & MONITORING
 
-After completing this guide, you will have:
-- ✅ Production backend deployed
-- ✅ Mobile apps in stores
-- ✅ Console live for staff
-- ✅ Landing site live for marketing
-- ✅ Complete monitoring and alerting
-- ✅ Rollback procedures documented
+**Health checks**:
+- Backend: `https://api.academorix.app/health`
+- Landing: `https://academorix.app/api/health`
+- Console: `https://console.academorix.app/health`
 
-**Welcome to production!** 🚀
+**Monitoring dashboards**:
+- Encore: `https://encore.dev/apps/academorix-backend`
+- Cloudflare: `https://dash.cloudflare.com`
+- PostHog: `https://app.posthog.com`
+- Sentry: `https://sentry.io`
+
+**Log viewers**:
+- Backend: `encore logs --env=production`
+- Workers: `wrangler tail`
+- PostHog: Real-time events
+
+---
+
+**Total deployment time**: ~4 hours (excluding app store review)  
+**Minimum viable deployment**: Backend + Console only (for private beta)
+
+---
+
+**Last updated**: 2026-09-30  
+**Next update**: After first deployment

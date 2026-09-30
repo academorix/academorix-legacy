@@ -212,7 +212,8 @@ export const ID_PREFIX = {
 export type IdKind = keyof typeof ID_PREFIX;
 
 /** A branded public id, e.g. `Id<"athlete">` is `ath_…`. */
-export type Id<K extends IdKind> = `${(typeof ID_PREFIX)[K]}_${string}` & { readonly __kind?: K };
+// Use a simple branded string type for Encore compatibility
+export type Id<K extends IdKind> = string & { readonly __kind?: K; readonly __brand?: K };
 
 export function isId<K extends IdKind>(kind: K, value: string): value is Id<K> {
   return value.startsWith(`${ID_PREFIX[kind]}_`) && value.length > ID_PREFIX[kind].length + 1;

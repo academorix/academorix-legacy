@@ -1,4 +1,8 @@
+# Dependencies
 node_modules/
+.pnpm-store/
+
+# Build outputs
 .turbo/
 dist/
 .expo/
@@ -6,13 +10,47 @@ dist/
 .next-e2e/
 ios/
 android/
+.open-next/
 *.tsbuildinfo
-.DS_Store
+
+# Environment files (CRITICAL: ALL .env files contain secrets)
 .env
 .env.*
+.env.secrets
+.env.local
+.env.*.local
+
+# IDE and editor
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+.nyc_output/
+coverage/
+
+# Cache and temp
 .sanity/
 .wrangler/
-.open-next/
 *.log
+.cache/
+
+# Secrets (never commit these)
+*.pem
+*.key
+secrets.json
+.encore/secrets.json
+
 # Sanity dataset exports (backups)
 *.tar.gz
+
+# Generated files
+*.generated.ts
+*.generated.tsx
+
+# Local config (may contain secrets)
+.infisical.json
+.mcp.json

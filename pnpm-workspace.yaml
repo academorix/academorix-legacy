@@ -10,6 +10,11 @@ onlyBuiltDependencies:
   - "@shopify/react-native-skia"
   - esbuild
   - heroui-native-pro
+
+# uniwind-pro's installer needs a licence (keyring or UNIWIND_AUTH_TOKEN) and fails the whole
+# install on Encore's Linux build image. apps/mobile runs it itself, only where it can work
+# (apps/mobile/scripts/uniwind-pro-install.mjs).
+ignoredBuiltDependencies:
   - uniwind-pro
 
 # Security overrides for `pnpm audit` findings in transitive build tooling (owner-approved 2026-09-29).

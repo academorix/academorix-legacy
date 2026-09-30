@@ -68,6 +68,10 @@ const CalendarSync = named(
   "CalendarSyncSettingsPage",
 );
 const Finance = named(() => import("@/components/dashboard/finance-view"), "FinanceView");
+const InvoiceCreate = named(
+  () => import("@/components/dashboard/commerce/invoice-actions"),
+  "InvoiceCreateRoute",
+);
 // Finance ops (expenses, payroll, P&L overview).
 const expensesPage = () => import("@/components/dashboard/finance-ops/expenses-view");
 const Expenses = named(expensesPage, "ExpensesView");
@@ -507,7 +511,11 @@ const routes: RouteObject[] = [
             element: page("Schedule", <Schedule />),
             children: [{ path: "new", element: <NewSession /> }],
           },
-          { path: "finance", element: page("Finance", <Finance />) },
+          {
+            path: "finance",
+            element: page("Finance", <Finance />),
+            children: [{ path: "new", element: <InvoiceCreate /> }],
+          },
           {
             path: "finance/expenses",
             element: page("Expenses", <Expenses />),

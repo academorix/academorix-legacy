@@ -33,6 +33,7 @@ import { applyStoredAppearance } from "@/lib/appearance";
 import { CONFIG_ERROR } from "@/lib/config";
 import { hiddenModuleAt } from "@/lib/modules";
 import { queryClient } from "@/lib/query";
+import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
@@ -520,18 +521,20 @@ export default function RootLayout() {
         <AppI18n>
           <QueryClientProvider client={queryClient}>
             <ApiProvider client={api}>
-              <SessionProvider>
-                <AppTenancy>
-                  <TenantLabels>
-                    <AppAnalytics>
-                      {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
-                      <AssistantProvider>
-                        <RootStack />
-                      </AssistantProvider>
-                    </AppAnalytics>
-                  </TenantLabels>
-                </AppTenancy>
-              </SessionProvider>
+              <CardPaymentsProvider>
+                <SessionProvider>
+                  <AppTenancy>
+                    <TenantLabels>
+                      <AppAnalytics>
+                        {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
+                        <AssistantProvider>
+                          <RootStack />
+                        </AssistantProvider>
+                      </AppAnalytics>
+                    </TenantLabels>
+                  </AppTenancy>
+                </SessionProvider>
+              </CardPaymentsProvider>
             </ApiProvider>
           </QueryClientProvider>
         </AppI18n>

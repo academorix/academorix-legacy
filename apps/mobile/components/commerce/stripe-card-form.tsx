@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { STRIPE_KEY, stripeKeyIsTest } from "@/lib/stripe";
 
 /*
  * Stripe card entry, TEST MODE ONLY. The publishable key comes from the env NAME
@@ -21,10 +22,10 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
  * PaymentSheet needs a SetupIntent client secret from our payments service (2C-1/2C-4) — when
  * that endpoint exists, swap CardField for `initPaymentSheet({ setupIntentClientSecret })`.
  */
-const KEY = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
+const KEY = STRIPE_KEY;
 
 /** True only when a Stripe TEST publishable key is configured. */
-export const stripeTestModeEnabled = KEY.startsWith("pk_test_");
+export const stripeTestModeEnabled = stripeKeyIsTest;
 
 const BRANDS: Partial<Record<string, PaymentMethodBrand>> = {
   Visa: "visa",

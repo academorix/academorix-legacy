@@ -69,7 +69,8 @@ export const CONSOLE_RESOURCE_POLICIES: Readonly<Record<string, Policy>> = {
   },
   // M5 — scheduling: move / resize / create / cancel sessions
   events: { module: "M5", actions: all("events.manage", ["create", "edit", "delete"]) },
-  invoices: { module: "M6" },
+  // Finance › Invoices: issue (New invoice) needs finance.manage; recording / voiding gate themselves.
+  invoices: { module: "M6", actions: { create: "finance.manage" } },
   refunds: { module: "M6" },
   memberships: { module: "M7" },
   "membership-plans": { module: "M7" },

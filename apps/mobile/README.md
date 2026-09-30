@@ -44,14 +44,15 @@ Force one on or off without a code change: `EXPO_PUBLIC_MODULES_ON=studio`,
 
 ## Environment (build time, none secret)
 
-| Variable                                  | Purpose                                                                   | Staging / production                     |
-| ----------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------------- |
-| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules | set in `eas.json` (preview / production) |
-| `EXPO_PUBLIC_API_MODE`                    | `fixture` (default in development) or `http`                              | `http` (set in `eas.json`)               |
-| `EXPO_PUBLIC_API_URL`                     | Encore API origin                                                         | an EAS environment variable (required)   |
-| `EXPO_PUBLIC_API_SERVICES`                | optional: which mapped services go over http                              |                                          |
-| `EXPO_PUBLIC_MODULES_ON` / `_MODULES_OFF` | optional: module keys to force on / off                                   |                                          |
-| `EXPO_PUBLIC_POSTHOG_KEY`                 | product analytics (only after consent)                                    | set by a human                           |
+| Variable                                  | Purpose                                                                              | Staging / production                        |
+| ----------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
+| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules            | set in `eas.json` (preview / production)    |
+| `EXPO_PUBLIC_API_MODE`                    | `fixture` (default in development) or `http`                                         | `http` (set in `eas.json`)                  |
+| `EXPO_PUBLIC_API_URL`                     | Encore API origin                                                                    | an EAS environment variable (required)      |
+| `EXPO_PUBLIC_API_SERVICES`                | optional: which mapped services go over http                                         |                                             |
+| `EXPO_PUBLIC_MODULES_ON` / `_MODULES_OFF` | optional: module keys to force on / off                                              |                                             |
+| `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`      | Stripe **test** publishable key (`pk_test_…`, a public value; live keys are refused) | an EAS environment variable, set by a human |
+| `EXPO_PUBLIC_POSTHOG_KEY`                 | product analytics (only after consent)                                               | set by a human                              |
 
 `eas.json`: the `preview` profile is **staging** (`EXPO_PUBLIC_APP_ENV=staging`) and `production` is
 production. The API origin is not in the file: set `EXPO_PUBLIC_API_URL` in the matching EAS
@@ -60,3 +61,16 @@ staging URL. A human does that; none of these values is a secret.
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
+
+## Card payments (Stripe test mode)
+
+`lib/stripe.ts` decides the state from the build:
+
+| State        | When                                                            | Behaviour                                                                                                                                                                                                                                                                                                                                                 |
+| ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ready`      | live backend and `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…` | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
+| `not_set_up` | live backend, no usable key                                     | "Card payments aren't set up" note; wallet credit still works; nothing fakes a card.                                                                                                                                                                                                                                                                      |
+| `demo`       | fixture mode                                                    | the existing demo screens.                                                                                                                                                                                                                                                                                                                                |
+
+Until Stripe Connect is approved, the pilot's main payment path is the academy recording a bank
+transfer or cash payment against the invoice in the console (Finance › Invoices).

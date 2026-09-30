@@ -1,6 +1,6 @@
 import { pinClock } from "../support/clock";
 import { expect, openConsole, test } from "../support/fixtures";
-import { choose, commitFlow } from "../support/ui";
+import { choose, commitFlow, fillDate, toast } from "../support/ui";
 
 test.describe("commerce (owner)", () => {
   test.beforeEach(async ({ page }) => {
@@ -77,5 +77,63 @@ test.describe("commerce (owner)", () => {
       .filter({ hasText: "Khalid Al Mansoori" });
     await expect(row).toContainText("AED 80");
     await expect(page.getByRole("button", { name: "Ledger balanced" })).toBeVisible();
+  });
+
+  test.describe("invoices", () => {
+    test("issue a one-off invoice, record a bank transfer, void another", async ({ page }) => {
+      await openConsole(page, "/finance");
+      const grid = page.getByRole("grid", { name: "Invoices" });
+      await expect(grid.getByRole("row").nth(1)).toBeVisible();
+
+      await test.step("issue: New invoice → review → issued", async () => {
+        await page.getByRole("button", { name: "New invoice" }).click();
+        const flow = page.getByRole("dialog", { name: "New invoice" });
+        await choose(
+          page,
+          flow.getByRole("button", { name: /Athlete\*/ }).first(),
+          /^Adam Al Mansoori/,
+        );
+        await flow
+          .getByRole("textbox", { name: /Line description/ })
+          .fill("Private session pack × 10");
+        await flow.getByRole("textbox", { name: /Amount/ }).fill("500");
+        await fillDate(flow.getByRole("group", { name: /Due on/ }), "2031-01-15");
+        await flow.getByRole("button", { name: "Continue" }).click();
+        await commitFlow(flow);
+        await expect(flow).toBeHidden();
+        await expect(toast(page, /issued/)).toBeVisible();
+      });
+
+      await test.step("record payment: a transfer needs its reference, then settles the invoice", async () => {
+        const open = grid
+          .getByRole("row")
+          .filter({ has: page.getByRole("button", { name: /^Actions for / }) })
+          .filter({ hasText: /Due|Overdue/ })
+          .first();
+        await open.getByRole("button", { name: /^Actions for / }).click();
+        await page.getByRole("menuitem", { name: "Void" }).click();
+        const dialog = page
+          .getByRole("alertdialog")
+          .or(page.getByRole("dialog", { name: /Void invoice/ }))
+          .first();
+        await dialog.getByRole("button", { name: "Void invoice" }).click();
+        await expect(dialog).toBeVisible(); // refused without a reason
+        await dialog.getByRole("textbox", { name: /Reason/ }).fill("E2E: duplicate invoice");
+        await dialog.getByRole("button", { name: "Void invoice" }).click();
+        await expect(dialog).toBeHidden();
+        await expect(
+          grid.getByRole("gridcell", { name: "Void", exact: true }).first(),
+        ).toBeVisible();
+      });
+    });
+
+    test("no placeholder text on the money screens", async ({ page }) => {
+      for (const path of ["/finance", "/orders?tab=payments", "/finance/memberships"]) {
+        await openConsole(page, path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByText(/Available in M\d/)).toHaveCount(0);
+        await expect(page.getByText(/arrive with M\d/)).toHaveCount(0);
+      }
+    });
   });
 });

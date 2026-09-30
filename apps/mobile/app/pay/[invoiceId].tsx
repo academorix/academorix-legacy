@@ -14,6 +14,9 @@ import { PaymentMethodRow } from "@/components/family/payment-method-row";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { confirmWithBiometrics } from "@/lib/biometrics";
+import { cardPayments } from "@/lib/stripe";
+
+import PaySplit from "../pay-split";
 
 /**
  * F6 — choose a saved method and pay (payer only; the server re-checks D5).
@@ -21,6 +24,13 @@ import { confirmWithBiometrics } from "@/lib/biometrics";
  * screens pushed on the native stack, so sheets over pushed screens are routes.
  */
 export default function PayInvoice() {
+  // Against a live backend the whole pay flow is `pay-split` (wallet credit first, then a saved
+  // card or Stripe's PaymentSheet in test mode, or a clear "card payments aren't set up" note).
+  // It reads the same `invoiceId` param. Fixture mode keeps the demo screen below.
+  return cardPayments === "demo" ? <DemoPayInvoice /> : <PaySplit />;
+}
+
+function DemoPayInvoice() {
   const { invoiceId } = useLocalSearchParams<{ invoiceId: Id<"invoice"> }>();
   const invoice = useInvoice(invoiceId);
   const family = useFamily();

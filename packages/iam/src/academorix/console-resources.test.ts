@@ -1,3 +1,4 @@
+import { consoleRolesWith } from "./index";
 import {
   COMMERCE_PERMISSIONS,
   type CommercePermission,
@@ -72,7 +73,11 @@ const LEGACY: Readonly<Record<string, LegacyPolicy>> = {
     writes: ["create", "edit", "approve"],
   },
   events: { module: "M5", writers: SCHEDULE_ADMIN_ROLES, writes: ["create", "edit", "delete"] },
-  invoices: { module: "M6" },
+  invoices: {
+    module: "M6",
+    writers: consoleRolesWith("finance.manage") as readonly Role[],
+    writes: ["create"],
+  },
   refunds: { module: "M6" },
   memberships: { module: "M7" },
   "membership-plans": { module: "M7" },

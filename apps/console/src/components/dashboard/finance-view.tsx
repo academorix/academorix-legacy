@@ -2,16 +2,14 @@ import type { AdminInvoiceRow } from "@academorix/api";
 import { formatMoney, type InvoiceStatus } from "@academorix/domain";
 import { Bell, CircleXmark, CreditCard } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
+import { useNavigate } from "react-router";
 import { useMemo, useState } from "react";
 
 import {
-  GatedButton,
   ResourceDetail,
-  ResourceForm,
   ResourcePageHeader,
   ResourceTable,
   useResource,
-  type FormField,
   type ResourceColumn,
   type RowAction,
 } from "./crud";
@@ -22,6 +20,13 @@ import { moneyTotals, plural } from "./labels";
 import { INVOICE_LABEL, InvoiceChip } from "./status";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi, moneySum } from "./analytics";
 import { ALL } from "./filters";
+import {
+  OPEN_STATUSES,
+  RecordPaymentSheet,
+  VoidInvoicesDialog,
+  useInvoiceCan,
+  useRemind,
+} from "./commerce/invoice-actions";
 
 const STATUSES: readonly InvoiceStatus[] = [
   "overdue",
@@ -31,26 +36,11 @@ const STATUSES: readonly InvoiceStatus[] = [
   "draft",
   "void",
 ];
-const OPEN: ReadonlySet<InvoiceStatus> = new Set(["issued", "partially_paid", "overdue"]);
+const OPEN = OPEN_STATUSES;
 
 const money = (m: { amountMinor: number; currency: string }) => formatMoney(m);
 
 // --- invoices ---------------------------------------------------------------------------
-
-type InvoiceForm = {
-  athlete: string;
-  description: string;
-  amount: number | null;
-  dueOn: string | null;
-  notes: string;
-};
-const BLANK_INVOICE: InvoiceForm = {
-  athlete: "",
-  description: "",
-  amount: null,
-  dueOn: null,
-  notes: "",
-};
 
 const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   {
@@ -120,19 +110,43 @@ const INVOICE_COLUMNS: readonly ResourceColumn<AdminInvoiceRow>[] = [
   },
 ];
 
-function InvoiceDetail({ row, onClose }: { row: AdminInvoiceRow; onClose: () => void }) {
+function InvoiceDetail({
+  row,
+  onClose,
+  onRecord,
+  onVoid,
+}: {
+  row: AdminInvoiceRow;
+  onClose: () => void;
+  onRecord: (r: AdminInvoiceRow) => void;
+  onVoid: (r: AdminInvoiceRow) => void;
+}) {
+  const can = useInvoiceCan();
+  const open = OPEN.has(row.status);
+  const remind = useRemind();
   return (
     <ResourceDetail
       isOpen
       actions={
-        <>
-          <GatedButton module="M6" variant="secondary">
-            Record payment
-          </GatedButton>
-          <GatedButton module="M6" variant="danger-soft">
-            Void
-          </GatedButton>
-        </>
+        open ? (
+          <>
+            {can.record ? (
+              <Button size="sm" variant="secondary" onPress={() => onRecord(row)}>
+                Record payment
+              </Button>
+            ) : null}
+            {can.manage ? (
+              <Button size="sm" variant="secondary" onPress={() => void remind([row])}>
+                Send reminder
+              </Button>
+            ) : null}
+            {can.manage ? (
+              <Button size="sm" variant="danger-soft" onPress={() => onVoid(row)}>
+                Void
+              </Button>
+            ) : null}
+          </>
+        ) : undefined
       }
       sections={[
         {
@@ -213,48 +227,65 @@ function InvoiceDetail({ row, onClose }: { row: AdminInvoiceRow; onClose: () => 
   );
 }
 
-const INVOICE_ACTIONS = (onView: (r: AdminInvoiceRow) => void): RowAction<AdminInvoiceRow>[] => [
-  { id: "view", label: "View", onAction: onView },
-  {
-    id: "pay",
-    label: "Record payment",
-    icon: <CreditCard aria-hidden className="size-4" />,
-    availableIn: "M6",
+function invoiceActions(
+  can: ReturnType<typeof useInvoiceCan>,
+  h: {
+    view: (r: AdminInvoiceRow) => void;
+    record: (r: AdminInvoiceRow) => void;
+    remind: (r: AdminInvoiceRow) => void;
+    void: (r: AdminInvoiceRow) => void;
   },
-  {
-    id: "remind",
-    label: "Send reminder",
-    icon: <Bell aria-hidden className="size-4" />,
-    availableIn: "M6",
-  },
-  {
-    id: "void",
-    label: "Void",
-    tone: "danger",
-    icon: <CircleXmark aria-hidden className="size-4" />,
-    availableIn: "M6",
-    confirm: (r) => ({
-      title: `Void invoice ${r.number}?`,
-      body: "A void invoice stays on the ledger with a reversing entry; it can't be reopened.",
-      confirmLabel: "Void invoice",
-    }),
-  },
-];
+): RowAction<AdminInvoiceRow>[] {
+  const open = (r: AdminInvoiceRow) => OPEN.has(r.status);
+  return [
+    { id: "view", label: "View", onAction: h.view },
+    ...(can.record
+      ? [
+          {
+            id: "pay",
+            label: "Record payment",
+            icon: <CreditCard aria-hidden className="size-4" />,
+            onAction: (r: AdminInvoiceRow) => (open(r) ? h.record(r) : h.view(r)),
+          },
+        ]
+      : []),
+    ...(can.manage
+      ? [
+          {
+            id: "remind",
+            label: "Send reminder",
+            icon: <Bell aria-hidden className="size-4" />,
+            onAction: (r: AdminInvoiceRow) => (open(r) ? h.remind(r) : h.view(r)),
+          },
+          {
+            id: "void",
+            label: "Void",
+            tone: "danger" as const,
+            icon: <CircleXmark aria-hidden className="size-4" />,
+            onAction: (r: AdminInvoiceRow) => (open(r) ? h.void(r) : h.view(r)),
+          },
+        ]
+      : []),
+  ];
+}
 
 export function FinanceView() {
   const list = useConsoleList<InvoiceRecord>("invoices");
-  const invoices = useResource<AdminInvoiceRow, InvoiceForm>({
+  const invoices = useResource<AdminInvoiceRow>({
     noun: "invoice",
     plural: "invoices",
     module: "M6",
     list,
   });
+  const navigate = useNavigate();
+  const can = useInvoiceCan();
+  const remind = useRemind();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
+  const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
+  const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const [status, setStatus] = useState<string>(ALL);
   const toggle = filterToggle(status, setStatus);
   const selected = invoices.rows?.find((r) => r.id === openId) ?? null;
-  const currency = invoices.rows?.[0]?.total.currency ?? "AED";
 
   const summary = useMemo(() => {
     const all = invoices.rows ?? [];
@@ -271,38 +302,16 @@ export function FinanceView() {
     };
   }, [invoices.rows]);
 
-  const fields: FormField<InvoiceForm>[] = [
-    { name: "athlete", label: "Athlete", kind: "text", required: true },
-    {
-      name: "description",
-      label: "Line description",
-      kind: "text",
-      required: true,
-      placeholder: "Private session pack × 10",
-    },
-    {
-      name: "amount",
-      label: "Amount",
-      kind: "money",
-      currency,
-      required: true,
-      description: "Tax is added from the branch's region.",
-    },
-    { name: "dueOn", label: "Due on", kind: "date", required: true },
-    { name: "notes", label: "Notes for the payer", kind: "textarea" },
-  ];
-
   return (
     <div className="space-y-6">
       <ResourcePageHeader
         count={invoices.rows?.length}
         description="Invoices billed to families — one per membership period, plus one-off charges."
         module="M6"
-        primary={{ label: "New invoice", module: "M6" }}
-        secondary={
-          <Button size="sm" variant="ghost" onPress={() => setPreview(true)}>
-            Preview form
-          </Button>
+        primary={
+          can.manage
+            ? { label: "New invoice", module: "M6", onPress: () => void navigate("new") }
+            : undefined
         }
         status="live"
         title="Invoices"
@@ -340,25 +349,24 @@ export function FinanceView() {
 
       <ResourceTable
         ariaLabel="Invoices"
-        bulkActions={[
-          {
-            id: "remind",
-            label: "Send reminder",
-            icon: <Bell aria-hidden className="size-4" />,
-            availableIn: "M6",
-          },
-          {
-            id: "void",
-            label: "Void",
-            tone: "danger",
-            availableIn: "M6",
-            confirm: (rows) => ({
-              title: `Void ${plural(rows.length, "invoice")}?`,
-              body: "Voided invoices stay on the ledger with reversing entries.",
-              confirmLabel: "Void",
-            }),
-          },
-        ]}
+        bulkActions={
+          can.manage
+            ? [
+                {
+                  id: "remind",
+                  label: "Send reminder",
+                  icon: <Bell aria-hidden className="size-4" />,
+                  onAction: (rows) => remind(rows),
+                },
+                {
+                  id: "void",
+                  label: "Void",
+                  tone: "danger",
+                  onAction: (rows) => setVoiding(rows),
+                },
+              ]
+            : []
+        }
         columns={INVOICE_COLUMNS}
         csvFilename="invoices"
         filters={[
@@ -378,20 +386,33 @@ export function FinanceView() {
         getRowId={(r) => r.id}
         initialSort={{ column: "due", direction: "descending" }}
         resource={invoices}
-        rowActions={INVOICE_ACTIONS((r) => setOpenId(r.id))}
+        rowActions={invoiceActions(can, {
+          view: (r) => setOpenId(r.id),
+          record: setPaying,
+          remind: (r) => void remind([r]),
+          void: (r) => setVoiding([r]),
+        })}
         searchPlaceholder="Invoice, athlete or payer"
         onView={(r) => setOpenId(r.id)}
       />
 
-      {selected ? <InvoiceDetail row={selected} onClose={() => setOpenId(null)} /> : null}
-      <ResourceForm<InvoiceForm>
-        fields={fields}
-        initialValues={BLANK_INVOICE}
-        isOpen={preview}
-        module="M6"
-        submitLabel="Issue invoice"
-        title="Invoice form"
-        onOpenChange={setPreview}
+      {selected ? (
+        <InvoiceDetail
+          row={selected}
+          onClose={() => setOpenId(null)}
+          onRecord={setPaying}
+          onVoid={(r) => setVoiding([r])}
+        />
+      ) : null}
+      <RecordPaymentSheet
+        invoice={paying}
+        isOpen={paying !== null}
+        onOpenChange={(o) => !o && setPaying(null)}
+      />
+      <VoidInvoicesDialog
+        invoices={voiding}
+        isOpen={voiding.length > 0}
+        onOpenChange={(o) => !o && setVoiding([])}
       />
     </div>
   );
@@ -437,7 +458,7 @@ const PAYMENT_COLUMNS: readonly ResourceColumn<PaymentRow>[] = [
   },
 ];
 
-/** Payments, derived from settled invoices until the M6 ledger exposes transactions. */
+/** Payments, derived from settled invoices (the payments ledger view arrives later). */
 export function PaymentsView() {
   const list = useConsoleList<InvoiceRecord>("invoices");
   const data = useMemo(
@@ -450,7 +471,11 @@ export function PaymentsView() {
     module: "M6",
     list: { ...list, data },
   });
+  const navigate = useNavigate();
+  const can = useInvoiceCan();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [paying, setPaying] = useState<AdminInvoiceRow | null>(null);
+  const [voiding, setVoiding] = useState<readonly AdminInvoiceRow[]>([]);
   const selected = payments.rows?.find((r) => r.id === openId) ?? null;
   const total = moneyTotals((payments.rows ?? []).map((r) => r.total));
   return (
@@ -459,31 +484,52 @@ export function PaymentsView() {
         count={payments.rows?.length}
         description={
           <>
-            Money received, from settled invoices ({total} in total). Card, wallet and desk
-            payments, refunds and the transaction ledger arrive with M6.
+            Money received, from settled invoices ({total} in total). Record a bank-transfer or cash
+            payment from the invoice itself (Finance › Invoices).
           </>
         }
         module="M6"
-        primary={{ label: "Record payment", module: "M6" }}
-        status="partial"
+        primary={
+          can.record
+            ? {
+                label: "Record payment",
+                module: "M6",
+                onPress: () => void navigate("/finance?status=open"),
+              }
+            : undefined
+        }
+        status="live"
         title="Payments"
       />
       <ResourceTable
         ariaLabel="Payments"
-        bulkActions={[{ id: "receipt", label: "Send receipts", availableIn: "M6" }]}
         columns={PAYMENT_COLUMNS}
         csvFilename="payments"
         getRowId={(r) => r.id}
         initialSort={{ column: "paidOn", direction: "descending" }}
         resource={payments}
-        rowActions={[
-          { id: "view", label: "View invoice", onAction: (r) => setOpenId(r.id) },
-          { id: "refund", label: "Refund", tone: "danger", availableIn: "M6" },
-        ]}
+        rowActions={[{ id: "view", label: "View invoice", onAction: (r) => setOpenId(r.id) }]}
         searchPlaceholder="Payer, athlete or invoice"
         onView={(r) => setOpenId(r.id)}
       />
-      {selected ? <InvoiceDetail row={selected} onClose={() => setOpenId(null)} /> : null}
+      {selected ? (
+        <InvoiceDetail
+          row={selected}
+          onClose={() => setOpenId(null)}
+          onRecord={setPaying}
+          onVoid={(r) => setVoiding([r])}
+        />
+      ) : null}
+      <RecordPaymentSheet
+        invoice={paying}
+        isOpen={paying !== null}
+        onOpenChange={(o) => !o && setPaying(null)}
+      />
+      <VoidInvoicesDialog
+        invoices={voiding}
+        isOpen={voiding.length > 0}
+        onOpenChange={(o) => !o && setVoiding([])}
+      />
     </div>
   );
 }

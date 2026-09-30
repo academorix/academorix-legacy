@@ -1,4 +1,5 @@
 import { usePaymentQuote, usePayWithSplit } from "@academorix/api/react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   describeMethod,
   formatMoney,
@@ -24,7 +25,11 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
+import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
+import { cardPayments, payWithSheet } from "@/lib/stripe";
+
+const NEW_CARD = "__new";
 
 /**
  * Pay an order or invoice with wallet credit first and the rest on a saved card (payer only;
@@ -40,7 +45,9 @@ export default function PaySplit() {
       : null;
   const quote = usePaymentQuote(target);
   const pay = usePayWithSplit();
+  const qc = useQueryClient();
   const { toast } = useToast();
+  const [sheetBusy, setSheetBusy] = useState(false);
   const [walletMinor, setWalletMinor] = useState<number | null>(null);
   const [walletText, setWalletText] = useState("");
   const [methodId, setMethodId] = useState("");
@@ -79,7 +86,12 @@ export default function PaySplit() {
   const onCard = due - fromWallet;
   const method = methods.find((m) => m.id === methodId) ?? null;
   const needsCard = onCard > 0;
-  const blocked = !!inputProblem || (needsCard && !method) || due <= 0;
+  // Stripe ready: a card can always be entered in the sheet (no saved card needed). Not set up
+  // (a live backend without a Stripe test key): the card part can't be paid at all.
+  const sheet = cardPayments === "ready" && (!method || methodId === NEW_CARD);
+  const cardOff = cardPayments === "not_set_up" && needsCard;
+  const blocked =
+    !!inputProblem || (needsCard && !method && cardPayments !== "ready") || cardOff || due <= 0;
 
   const pick = (minor: number) => {
     setWalletMinor(minor);
@@ -111,8 +123,36 @@ export default function PaySplit() {
       const r = await pay.mutateAsync({
         ...target,
         walletMinor: fromWallet,
-        paymentMethodId: needsCard ? (method?.id ?? null) : null,
+        paymentMethodId: needsCard && !sheet ? (method?.id ?? null) : null,
       });
+      // The card part with no saved card: Stripe's PaymentSheet confirms the PaymentIntent the
+      // server created; the signed webhook then settles the invoice (test mode).
+      const secret = r.paymentIntent?.clientSecret;
+      if (secret && cardPayments === "ready") {
+        setSheetBusy(true);
+        const done = await payWithSheet(secret);
+        setSheetBusy(false);
+        if (!done.ok) {
+          if (!done.cancelled)
+            toastFailure(toast, "Card payment didn't go through", new Error(done.message));
+          else
+            toast.show({
+              variant: "danger",
+              label: "Payment not completed",
+              description: "The card part is still due. Open the invoice to try again.",
+            });
+          return;
+        }
+        // The webhook settles asynchronously: refresh now and again shortly.
+        const refresh = () =>
+          Promise.all(
+            ["commerce", "invoices", "invoice", "family", "notifications"].map((k) =>
+              qc.invalidateQueries({ queryKey: [k] }),
+            ),
+          );
+        void refresh();
+        setTimeout(() => void refresh(), 2500);
+      }
       toastSuccess(
         toast,
         `Paid ${formatMoney(qd.amountDue)}`,
@@ -180,8 +220,13 @@ export default function PaySplit() {
           </View>
         ) : null}
 
-        {needsCard ? (
-          methods.length === 0 ? (
+        {cardOff ? (
+          <Callout tone="info" title="Card payments aren't set up">
+            This app build can&apos;t take card payments yet. Use wallet credit for the full amount,
+            or pay the academy directly (bank transfer or cash) and ask them to record it.
+          </Callout>
+        ) : needsCard ? (
+          methods.length === 0 && cardPayments !== "ready" ? (
             <Card className="gap-2">
               <Text className="font-body text-sm text-foreground">
                 Add a card to pay the remaining {cardStr}.
@@ -210,6 +255,19 @@ export default function PaySplit() {
                     <Radio />
                   </RadioButtonGroup.Item>
                 ))}
+                {cardPayments === "ready" ? (
+                  <RadioButtonGroup.Item value={NEW_CARD} accessibilityLabel="Use a new card">
+                    <RadioButtonGroup.ItemContent>
+                      <Text className="font-body-medium text-sm text-foreground">
+                        Use a new card
+                      </Text>
+                      <Text className="font-body text-xs text-muted">
+                        Stripe&apos;s secure sheet opens when you pay (test mode)
+                      </Text>
+                    </RadioButtonGroup.ItemContent>
+                    <Radio />
+                  </RadioButtonGroup.Item>
+                ) : null}
               </RadioButtonGroup>
             </View>
           )
@@ -227,13 +285,13 @@ export default function PaySplit() {
 
         <Button
           size="lg"
-          isDisabled={blocked || pay.isPending}
+          isDisabled={blocked || pay.isPending || sheetBusy}
           onPress={() => void submit()}
           accessibilityLabel={`Pay ${formatMoney(qd.amountDue)}: ${breakdown}`}
         >
-          {pay.isPending ? <ButtonSpinner /> : null}
+          {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {pay.isPending ? "Paying…" : `Pay ${formatMoney(qd.amountDue)}`}
+            {pay.isPending || sheetBusy ? "Paying…" : `Pay ${formatMoney(qd.amountDue)}`}
           </Button.Label>
         </Button>
       </ScrollView>

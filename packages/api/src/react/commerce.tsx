@@ -143,6 +143,7 @@ export const useSetDefaultPaymentMethod = () => useCommerceWrite("setDefaultPaym
 export const useSetAutopay = () => useCommerceWrite("setAutopay");
 export const useRemovePaymentMethod = () => useCommerceWrite("removePaymentMethod");
 export const usePayWithSplit = () => useCommerceWrite("payWithSplit");
+export const useCreateCardSetup = () => useCommerceWrite("createCardSetup");
 export const useRequestRefund = () => useCommerceWrite("requestRefund");
 export const useRequestReturn = () => useCommerceWrite("requestReturn");
 export const useOpenCase = () => useCommerceWrite("openCase");
@@ -263,6 +264,11 @@ export const useZatcaPreview = (q: { invoiceId?: Id<"invoice">; orderId?: OrderI
 };
 
 // --- console writes -----------------------------------------------------------------------------
+// Console invoices (Finance › Invoices)
+export const useIssueInvoice = () => useCommerceWrite("issueInvoice");
+export const useRecordInvoicePayment = () => useCommerceWrite("recordInvoicePayment");
+export const useVoidInvoices = () => useCommerceWrite("voidInvoices");
+export const useRemindInvoices = () => useCommerceWrite("remindInvoices");
 export const useCreateOrder = () => useCommerceWrite("createOrder");
 export const useTransitionOrders = () => useCommerceWrite("transitionOrders");
 /** Reception: settle an invoiced order by cash or card terminal (`payments.record_desk`). */

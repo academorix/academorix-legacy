@@ -107,7 +107,11 @@ export const MODULE_FLAGS = {
   accessLog: { label: "Access log", pilot: false },
   emergency: { label: "Emergency alerts & roll call", pilot: true },
   // --- money ------------------------------------------------------------------------
-  invoices: { label: "Invoices", pilot: true },
+  invoices: {
+    label: "Invoices",
+    pilot: true,
+    note: "issue, record a transfer / cash payment, void and remind are all on http.",
+  },
   payments: { label: "Orders, payments & refunds", pilot: true },
   memberships: { label: "Memberships", pilot: true },
   expenses: { label: "Expenses", pilot: false },

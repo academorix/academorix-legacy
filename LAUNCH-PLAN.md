@@ -135,6 +135,24 @@ Monitor errors and slow endpoints daily · wire the hidden modules in priority o
 messaging, reports, studio, front desk, finance ops) · Arabic console translation · mobile UI
 streams B and D · settings rebuild · Apple TestFlight once the account is approved.
 
+### Organizations and academies, Stripe-style (owner-approved 2026-09-30, post-launch, ~1.5–2 days)
+
+The data model already has the shape: `accounts` (`acc_…`) = organization, `tenants` (`ten_…`) = academy,
+`business_entities` already shared across an account. What to build:
+
+1. **Backend (tenancy + iam):** `account_members` (owner/admin/viewer; org admin reaches all or chosen
+   academies, layered on per-academy grants). Endpoints: `GET /me/organizations` (switcher),
+   `POST /organizations/:id/academies` (create inside the org — shares entities, members, reporting),
+   `POST /academies` (separate org + academy, same as sign-up), `POST /organizations`, move an academy into an org.
+2. **Organization home:** roll-up of athletes, revenue, overdue invoices, open safeguarding flags from an
+   event-fed read model. RLS stays per academy — no cross-tenant policy.
+3. **Billing decision (owner):** plan per academy (today's `tenant_plans`) or per organization with
+   per-academy limits — recommendation: per organization.
+4. **Console:** Stripe-style switcher (organization → academies → Create), the two-option "Create a new
+   academy" dialog, organization home and org members. Mobile unchanged.
+
+Order: switcher + two-option dialog first (accounts already exist), then org members, then the roll-up.
+
 ## 9. Owner decisions (2026-09-30)
 
 - Plan and locked team approved; Day 1 wave starts on 2026-09-30 evening (ahead of schedule).

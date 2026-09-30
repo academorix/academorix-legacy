@@ -1,0 +1,204 @@
+# Mobile App QA Checklist
+
+## Pre-Flight Checks
+- [ ] TypeScript compiles: `pnpm typecheck`
+- [ ] No console errors in dev mode
+- [ ] All required env vars present
+
+## Native Module Tests
+
+### 1. Camera (QR Scanner)
+**Route**: Safety → Pickup gate → Scan QR
+- [ ] Permission prompt appears
+- [ ] Camera preview shows
+- [ ] QR code scans successfully
+- [ ] Simulator fallback: Manual code entry works
+
+### 2. Image Picker
+**Route**: Safety → Pickup person → Add photo
+- [ ] Permission prompt appears
+- [ ] Photo gallery opens
+- [ ] Image selection works
+- [ ] Camera capture option shows
+
+### 3. Notifications
+**Route**: Settings → Push notifications → Enable
+- [ ] Permission prompt appears
+- [ ] Test notification fires
+- [ ] Settings persist across restart
+
+### 4. Calendar
+**Route**: Event → Add to calendar
+- [ ] Permission prompt appears
+- [ ] Event added successfully
+- [ ] Shows in Calendar.app
+
+### 5. Face ID
+**Route**: Settings → Security → Enable Face ID unlock
+- [ ] Face ID prompt on enable
+- [ ] App locks after 30s background
+- [ ] Face ID unlocks on foreground
+- [ ] Passcode fallback works
+
+### 6. Payments (Stripe)
+**Route**: Wallet → Add card
+- [ ] Stripe card form appears
+- [ ] Test card: 4242 4242 4242 4242
+- [ ] Card validation works
+- [ ] Save succeeds
+
+### 7. Skia (Elite Cards)
+**Route**: Player card → Elite tier
+- [ ] Holographic sheen animates
+- [ ] Animation respects reduced motion
+- [ ] No performance warnings
+- [ ] Card renders correctly
+
+## Persona Flows
+
+### Coach Persona
+- [ ] Sign in as coach@example.com
+- [ ] Today's schedule shows
+- [ ] Can check in athlete
+- [ ] Can access Studio board
+- [ ] Attendance marked successfully
+
+### Family Persona  
+- [ ] Sign in as family@example.com
+- [ ] Children list shows
+- [ ] Schedule for each child
+- [ ] Safety section accessible
+- [ ] Payment history visible
+
+### Athlete Persona
+- [ ] Sign in as athlete@example.com
+- [ ] Player card shows
+- [ ] My stats visible
+- [ ] Goals section populated
+- [ ] No guardian-only data visible
+
+## Arabic/RTL Testing
+
+### Language Switch
+- [ ] Switch to Arabic in settings
+- [ ] Restart prompt shows
+- [ ] App restarts in Arabic
+- [ ] All text translated
+- [ ] Layout mirrors correctly
+
+### RTL Specifics
+- [ ] Back button points right
+- [ ] Tab bar mirrored
+- [ ] Cards lay out RTL
+- [ ] Numbers display Arabic-Indic (if enabled)
+- [ ] Isolation marks text correct
+
+## Offline Mode
+
+### Queue Testing
+- [ ] Toggle airplane mode on
+- [ ] Attempt attendance check-in
+- [ ] Offline banner appears
+- [ ] Queued in AsyncStorage
+- [ ] Reconnect: mutation processes
+- [ ] Banner dismissed
+
+### Conflict Resolution
+- [ ] Queue mutation offline
+- [ ] Same change made online
+- [ ] Conflict detected
+- [ ] Resolution prompt shows
+
+## Accessibility
+
+### VoiceOver
+- [ ] All buttons labeled
+- [ ] Player cards summarized
+- [ ] Navigation logical
+- [ ] Headings correct
+
+### Dynamic Type
+- [ ] Settings → Larger text
+- [ ] All text scales
+- [ ] Layouts don't break
+- [ ] No cut-off text
+
+### Reduce Motion
+- [ ] Enable reduce motion
+- [ ] Skia sheen static
+- [ ] Navigation crossfades
+- [ ] No parallax effects
+
+## Performance
+
+### Launch Time
+- [ ] Cold start < 3s
+- [ ] Fonts load before UI
+- [ ] No white flash
+- [ ] Splash hides correctly
+
+### Memory
+- [ ] No leaks navigating
+- [ ] List scrolling smooth
+- [ ] Images cached properly
+
+## Store Readiness
+
+### Metadata
+- [ ] App name correct
+- [ ] Bundle ID matches
+- [ ] Version number set
+- [ ] Icons present
+
+### Screenshots Needed
+- [ ] Home - Coach view
+- [ ] Player Card - Elite
+- [ ] Schedule - Today tab
+- [ ] Safety - Pickup QR
+- [ ] Arabic RTL example
+
+## Regression Tests
+
+### Critical Paths
+- [ ] Sign in/out works
+- [ ] Switch personas
+- [ ] Switch academies
+- [ ] Deep links open
+- [ ] Push notification tap
+
+### Data Integrity
+- [ ] No PII in analytics
+- [ ] SecureStore clears on sign out
+- [ ] Tokens refresh properly
+- [ ] Tenant isolation verified
+
+---
+
+## Test Devices
+
+### iPhone 17 Pro Simulator
+- OS: iOS 18.x
+- Tested by: [Name]
+- Date: [YYYY-MM-DD]
+- Result: ✅ PASS / ❌ FAIL
+
+### Physical Device (Optional)
+- Model: iPhone 15 Pro
+- OS: iOS 18.x
+- Tested by: [Name]
+- Date: [YYYY-MM-DD]
+- Result: ✅ PASS / ❌ FAIL
+
+---
+
+## Notes
+
+### Known Issues
+1. List any blockers
+2. Performance concerns
+3. Accessibility gaps
+
+### Fixed This Session
+1. Offline queue implemented
+2. TypeScript errors resolved
+3. Native modules all functional

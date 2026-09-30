@@ -1272,44 +1272,45 @@ export const freeBusy = api(
 
 // --- squads: roster management --------------------------------------------------------------
 
+interface UpdateRosterRoleRequest {
+  teamId: string;
+  athleteId: string;
+  newRole: "captain" | "vice_captain" | "trialist" | "member";
+}
+
 export const updateRosterRole = api(
   { method: "PATCH", path: "/squads/roster/:athleteId/role", expose: true },
-  guard(
-    async (
-      req: {
-        teamId: string;
-        athleteId: string;
-        newRole: "captain" | "vice_captain" | "trialist" | "member";
-      },
-      { auth },
-    ) => {
-      const teamId = parseId("team", req.teamId);
-      const athleteId = parseId("athlete", req.athleteId);
-      return withScope(teamId, async (em) => {
-        await requirePermission(auth, "rosters.manage", teamId);
-        const member = await em.findOneOrFail(RosterRow, {
-          teamId: teamId as never,
-          athleteId: athleteId as never,
-        });
-        const oldRole = member.role;
-        member.role = newRole;
-        member.updatedAt = new Date();
-        await em.flush();
-        await recordAudit(em, auth, "roster.role_changed", {
-          teamId,
-          athleteId,
-          before: oldRole,
-          after: newRole,
-        });
-        return { ok: true };
+  guard(async (req: UpdateRosterRoleRequest, { auth }) => {
+    const teamId = parseId("team", req.teamId);
+    const athleteId = parseId("athlete", req.athleteId);
+    return withScope(teamId, async (em) => {
+      await requirePermission(auth, "rosters.manage", teamId);
+      const member = await em.findOneOrFail(RosterRow, {
+        teamId: teamId as never,
+        athleteId: athleteId as never,
       });
-    },
-  ),
+      const oldRole = member.role;
+      member.role = req.newRole;
+      member.updatedAt = new Date();
+      await em.flush();
+      await recordAudit(em, auth, "roster.role_changed", {
+        teamId,
+        athleteId,
+        before: oldRole,
+        after: req.newRole,
+      });
+      return { ok: true };
+    });
+  }),
 );
+
+interface GetTeamRosterRequest {
+  teamId: string;
+}
 
 export const getTeamRoster = api(
   { method: "GET", path: "/squads/teams/:teamId/roster", expose: true },
-  guard(async (req: { teamId: string }, { auth }) => {
+  guard(async (req: GetTeamRosterRequest, { auth }) => {
     const teamId = parseId("team", req.teamId);
     return withScope(teamId, async (em) => {
       await requirePermission(auth, "teams.view", teamId);

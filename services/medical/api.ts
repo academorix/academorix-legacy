@@ -1,5 +1,5 @@
 import {
-  CLEARANCE_KINDS,
+  type CLEARANCE_KINDS,
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,

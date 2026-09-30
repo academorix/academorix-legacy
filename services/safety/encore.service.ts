@@ -1,12 +1,16 @@
 import { Service } from "encore.dev/service";
 
 /**
- * safety — guardian safety & compliance: safe pickup (authorisations, one-time codes stored as
- * hashes, the gate decision), the live session timeline, the consent center, the "who viewed my
- * child's data" access log, restricted safeguarding cases (DSL rota only), staff credentials
- * (daily expiry cron + assignment blocking), ratio rules (with an internal check for
- * scheduling), graduated autonomy, incidents + return-to-play, and emergency broadcasts with a
- * roll-call. It also keeps the care read model (athletes, guardians, teams, staff) that
- * medical, messaging and documents read through its internal endpoints.
+ * safety — Guardian safety & compliance (M11 special category):
+ *   - Pickup authorisations + one-time codes (HMAC, single-use, expiry)
+ *   - Safeguarding cases (restricted RLS — DSL rota only; the raiser can't read back)
+ *   - Staff credentials with expiry tracking
+ *   - Ratio rules integrated with scheduling
+ *   - Emergency broadcast + roll-call
+ *   - Access log for all medical reads (logged but hidden from family view)
+ *   - Incident / injury reports and return-to-play protocol
+ *
+ * Every medical read is logged, never cached on clients (gcTime: 0), and shown in the family
+ * access log (minus safeguarding reads). Owner / admin never read safeguarding cases (tested).
  */
 export default new Service("safety");

@@ -50,13 +50,12 @@ export interface AcademyDefaults {
 
 export function defaultsFrom(stored: Partial<AcademyDefaults> | null): AcademyDefaults {
   const base = defaultPreference("usr_default");
-  const matrix = { ...defaultMatrix(), ...(stored?.matrix ?? {}) } as Preference["matrix"];
+  const matrix = { ...defaultMatrix(), ...stored?.matrix } as Preference["matrix"];
   // Categories added after the defaults were saved start from the product defaults.
-  for (const c of NOTIFICATION_CATEGORIES)
-    matrix[c] = { ...defaultMatrix()[c], ...(matrix[c] ?? {}) };
+  for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...defaultMatrix()[c], ...matrix[c] };
   return {
     matrix,
-    mode: { ...base.mode, ...(stored?.mode ?? {}) },
+    mode: { ...base.mode, ...stored?.mode },
     quietHours: stored?.quietHours ?? base.quietHours,
     digestAt: stored?.digestAt ?? base.digestAt,
     timezone: stored?.timezone ?? base.timezone,
@@ -79,14 +78,13 @@ export async function preferenceOf(em: EntityManager, userId: string): Promise<P
   );
   const own = rows[0]?.preference;
   const matrix = { ...d.matrix } as Preference["matrix"];
-  for (const c of NOTIFICATION_CATEGORIES)
-    matrix[c] = { ...d.matrix[c], ...(own?.matrix?.[c] ?? {}) };
+  for (const c of NOTIFICATION_CATEGORIES) matrix[c] = { ...d.matrix[c], ...own?.matrix?.[c] };
   return {
     userId,
     timezone: own?.timezone ?? d.timezone,
     matrix,
     quietHours: own?.quietHours ?? d.quietHours,
-    mode: { ...d.mode, ...(own?.mode ?? {}) },
+    mode: { ...d.mode, ...own?.mode },
     digestAt: own?.digestAt ?? d.digestAt,
     children: own?.children ?? {},
   };
@@ -135,7 +133,7 @@ export async function deliverIntent(
         n.kind,
         n.title,
         n.body,
-        n.athleteId && /^ath_/.test(n.athleteId) ? fromPublicId("athlete", n.athleteId) : null,
+        n.athleteId && n.athleteId.startsWith("ath_") ? fromPublicId("athlete", n.athleteId) : null,
         JSON.stringify(n.data ?? {}),
         n.deepLink ? JSON.stringify(n.deepLink) : null,
         JSON.stringify(n.actions),

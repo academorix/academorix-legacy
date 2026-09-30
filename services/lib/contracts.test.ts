@@ -26,7 +26,14 @@ import type {
   ScopeLevelsResult,
   TenancySnapshot,
 } from "@academorix/api";
-import type { Account, BusinessEntity, ScopeNode } from "@academorix/domain";
+import type {
+  Account,
+  BusinessEntity,
+  ScopeNode,
+  Athlete,
+  Enrollment,
+  TimelineEntry,
+} from "@academorix/domain";
 import type { LookupResult } from "@academorix/identity";
 import { describe, expect, it } from "vitest";
 
@@ -167,7 +174,6 @@ import type {
   WaitlistEntryView,
   WaitlistRunResult,
 } from "@academorix/api";
-import type { Athlete, Enrollment, TimelineEntry } from "@academorix/domain";
 
 import type * as P from "../people/wire";
 

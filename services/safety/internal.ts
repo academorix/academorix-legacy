@@ -35,7 +35,7 @@ import {
   coachesTeam,
   guardiansOf,
   loadSettings,
-  notify,
+  type notify,
   publishAlert,
   recordAccess,
   rememberTenant,

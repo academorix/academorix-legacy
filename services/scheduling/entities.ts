@@ -53,6 +53,14 @@ export const TeamRow = defineEntity({
     level: p.text().default(""),
     /** The team's coaches from `tenancy.team-changed`, head coach first (names for detail + board). */
     coaches: p.json<TeamCoachJson[]>().defaultRaw("'[]'"),
+    /** Team capacity limits (max athletes, max trialists, min attendance). */
+    capacity: p
+      .json<{
+        maxAthletes: number | null;
+        maxTrialists: number | null;
+        minAttendance: number | null;
+      } | null>()
+      .nullable(),
     structureRevision: p.integer().default(0),
     updatedAt: ts(),
   },
@@ -75,6 +83,8 @@ export const RosterRow = defineEntity({
     position: p.text().nullable(),
     /** eligible | ineligible (medical clearance expired) | null = unknown. */
     eligibility: p.text().nullable(),
+    /** Squad role: captain | vice_captain | trialist | member. */
+    role: p.text().default("member"),
     updatedAt: ts(),
   },
 });

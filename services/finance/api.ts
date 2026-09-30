@@ -81,7 +81,7 @@ async function loadSettings(em: EntityManager): Promise<FinanceSettings> {
     receiptRequiredOverMinor: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
     wpsEmployerId: null,
     wpsEmployerRoutingCode: null,
-    ...(rows[0]?.settings ?? {}),
+    ...rows[0]?.settings,
   };
 }
 

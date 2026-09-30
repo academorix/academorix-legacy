@@ -97,6 +97,28 @@ export default defineConfig({
       },
     },
     {
+      name: "console-firefox",
+      testDir: "./console",
+      testIgnore: /mobile-smoke\.spec\.ts/,
+      dependencies: ["console-setup"],
+      use: {
+        ...devices["Desktop Firefox"],
+        baseURL: CONSOLE_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "console-webkit",
+      testDir: "./console",
+      testIgnore: /mobile-smoke\.spec\.ts/,
+      dependencies: ["console-setup"],
+      use: {
+        ...devices["Desktop Safari"],
+        baseURL: CONSOLE_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
       name: "console-mobile",
       testDir: "./console",
       testMatch: /mobile-smoke\.spec\.ts/,
@@ -115,6 +137,34 @@ export default defineConfig({
         ...devices["Desktop Chrome"],
         baseURL: LANDING_URL,
         viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "landing-firefox",
+      testDir: "./landing",
+      use: {
+        ...devices["Desktop Firefox"],
+        baseURL: LANDING_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "landing-webkit",
+      testDir: "./landing",
+      use: {
+        ...devices["Desktop Safari"],
+        baseURL: LANDING_URL,
+        viewport: { width: 1440, height: 900 },
+      },
+    },
+    {
+      name: "landing-mobile",
+      testDir: "./landing",
+      use: {
+        ...devices["Desktop Chrome"],
+        baseURL: LANDING_URL,
+        viewport: { width: 375, height: 812 },
+        hasTouch: true,
       },
     },
   ],

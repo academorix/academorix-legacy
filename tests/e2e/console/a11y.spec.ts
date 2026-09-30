@@ -3,11 +3,14 @@ import { pinClock } from "../support/clock";
 import { expect, test } from "../support/fixtures";
 
 /*
- * axe-core WCAG 2.2 AA scan of key console pages. REPORT ONLY (2B-10): violations are
+ * axe-core WCAG 2.2 AA scan of key console pages. REPORT_ONLY (2B-10): violations are
  * attached to each test and written to test-results/a11y/*.json; nothing fails on them yet.
  * Flip `REPORT_ONLY` to false once the backlog is burnt down.
+ *
+ * Part of mission: Zero critical accessibility violations.
+ * Run: pnpm e2e:console
  */
-const REPORT_ONLY = true;
+const REPORT_ONLY = process.env.A11Y_FAIL_ON_VIOLATION !== "1";
 
 const pages: { path: string; heading: string | RegExp; persona?: "owner" | "frontDesk" }[] = [
   { path: "/", heading: "Overview" },

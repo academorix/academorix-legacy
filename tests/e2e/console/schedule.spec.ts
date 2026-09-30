@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import { expect, openConsole, test } from "../support/fixtures";
 import { pinClock } from "../support/clock";
-import { choose, pickMany, setChecked, toast } from "../support/ui";
+import { choose, pickMany, toast } from "../support/ui";
 
 /*
  * Schedule (HeroUI Pro Agenda). Session bodies carry `data-session-id` and the grid exposes

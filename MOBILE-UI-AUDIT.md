@@ -67,7 +67,7 @@ Never used from OSS: Card, Chip, Avatar, Tabs, Accordion, Dialog, Popover, Menu,
 | ------- | ---- | ---------------------------------------------------------- |
 | exact   | 15   | Drop-in; behaviour and props line up                       |
 | partial | 22   | Replace with wrapper/adapter work or a behaviour trade-off |
-| none    | 15    | Keep custom (brand, or Pro does not cover it)              |
+| none    | 15   | Keep custom (brand, or Pro does not cover it)              |
 
 Two of the 15 exact rows are already done (#10 GoalRing, #26 Empty), so 13 exact + 22 partial = 35 actionable rows; several partial rows are recommended "keep" or "pilot". Segment, RadioButtonGroup, NumberStepper and Stepper are already on Pro (no mapping row).
 

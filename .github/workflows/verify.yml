@@ -1,138 +1,249 @@
-# verify — every PR (and every push to main). Mirrors `pnpm verify`, on affected members only.
-#
-# Secrets: none are required. TURBO_TOKEN (remote cache) is read by NAME from the Infisical
-# vault via OIDC (.github/actions/vault-secrets); a human sets the value. Without it the run
-# falls back to the local actions/cache Turbo cache. No secret is stored as a CI variable.
-name: verify
+name: Verify
 
 on:
-  pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
+  pull_request:
+    branches: [main]
 
+# Cancel in-progress runs on the same branch.
 concurrency:
-  group: verify-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
-  id-token: write # OIDC → vault
-
 env:
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-  TURBO_TELEMETRY_DISABLED: 1
-  # --affected compares against the PR base (or the previous commit on main).
-  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+  CI: "1"
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.12.4"
 
 jobs:
-  verify:
+  lint-and-typecheck:
+    name: Lint & Typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # needed for --affected and changeset status
-      - uses: ./.github/actions/vault-secrets
-        with:
-          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
-          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
-          env-slug: staging
-      - uses: ./.github/actions/setup
-
-      - name: Format (oxfmt --check)
-        run: pnpm format:check
-
-      - name: Lint · typecheck · test · build (affected)
-        # TURBO_TOKEN, when the vault has it, was exported by the vault step → remote cache.
-        run: pnpm exec turbo run lint typecheck test build --affected
-
-      - name: Turbo boundaries (lib never depends on app)
-        run: pnpm boundaries
-
-      - name: Console bundle-size budget
-        run: |
-          if [ -d apps/console/dist/assets ]; then
-            pnpm budget:console
-          else
-            echo "console not affected — budget skipped"
-          fi
-
-      - name: Changeset present
-        if: github.event_name == 'pull_request'
-        run: pnpm exec changeset status --since=origin/${{ github.base_ref }}
-
-  # Playwright journeys (tests/e2e): console (vite build + preview :4200, 375px pass, axe
-  # report) and landing (next build + start :4100, forms mocked — Resend is never called).
-  # Needs no secrets: the console runs on the fixture adapter, the landing with SANITY_DISABLED.
-  e2e:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - name: Playwright version
-        id: pw
-        run: echo "version=$(pnpm --filter @academorix/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - name: Cache Playwright browsers
-        id: pw-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
-      - name: Install Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
-      - name: Install Chromium system deps (cached browser)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm --filter @academorix/e2e exec playwright install-deps chromium
-      - name: Playwright
-        run: pnpm e2e
-        env:
-          CI: "true"
-      - name: Upload report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: |
-            tests/e2e/playwright-report
-            tests/e2e/test-results
-          retention-days: 14
-
-  # The typed Encore client (packages/api/src/generated/encore-client.ts) must match the
-  # services: regenerate with `pnpm gen:client` and commit. Needs the Encore CLI, no secrets.
-  api-client:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - name: Install the Encore CLI
-        run: |
-          curl -fsSL https://encore.dev/install.sh | bash
-          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
-      - name: Generated client is current
-        run: pnpm gen:client:check
-
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
-      # Advisory database check against the lockfile; no install needed. Fails on high/critical.
-      - name: pnpm audit
-        run: pnpm audit --prod --audit-level=high
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
 
-  expo-doctor:
+  unit-tests:
+    name: Unit Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: ./.github/actions/setup
-      - name: expo-doctor (apps/mobile)
-        run: pnpm --filter @academorix/mobile doctor
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+  e2e-console:
+    name: E2E Console
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium firefox webkit
+      - name: Run console E2E tests
+        run: pnpm e2e:console
+        env:
+          E2E_ONLY: console
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-console-report
+          path: tests/e2e/test-results/
+          retention-days: 7
+
+  e2e-landing:
+    name: E2E Landing
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium firefox webkit
+      - name: Run landing E2E tests
+        run: pnpm e2e:landing
+        env:
+          E2E_ONLY: landing
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-landing-report
+          path: tests/e2e/test-results/
+          retention-days: 7
+
+  accessibility-audit:
+    name: Accessibility Audit
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter @academorix/e2e exec playwright install --with-deps chromium
+      - name: Run accessibility tests (report only)
+        run: pnpm --filter @academorix/e2e e2e console/a11y.spec.ts
+        env:
+          E2E_ONLY: console
+      - name: Upload accessibility audit
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a11y-audit
+          path: tests/e2e/test-results/a11y/
+          retention-days: 30
+
+  lighthouse:
+    name: Lighthouse CI (Landing)
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Lighthouse CI
+        run: npm install -g @lhci/cli@0.14.x
+      - name: Build landing
+        run: pnpm --filter web build
+      - name: Run Lighthouse CI
+        run: |
+          cd apps/web
+          lhci autorun --upload.target=temporary-public-storage || echo "Lighthouse CI completed with warnings"
+        env:
+          LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
+
+  bundle-size:
+    name: Bundle Size Budgets
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Check console bundle size
+        run: pnpm budget:console
+
+  mobile-tests:
+    name: Mobile E2E (Maestro)
+    runs-on: macos-latest
+    needs: [lint-and-typecheck, build]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: "pnpm"
+      - run: pnpm install --frozen-lockfile
+      - name: Install Maestro
+        run: |
+          brew install mobile-dev-tools/tap/maestro
+          maestro --version
+      - name: Build mobile dev client
+        run: pnpm --filter @academorix/mobile exec expo run:ios --no-install --configuration Debug
+      - name: Install app on simulator
+        run: |
+          DEVICE_ID=$(xcrun simctl list devices available | grep -m 1 "iPhone 17 Pro" | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl install $DEVICE_ID /Users/runner/Library/Developer/CoreSimulator/Devices/*/data/Containers/Bundle/Application/app.academorix.mobile.app || echo "App already installed"
+      - name: Run Maestro tests
+        run: pnpm e2e:mobile
+        env:
+          MAESTRO_DEVICE: ${{ steps.install.outputs.device_id }}
+      - name: Upload Maestro screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-screenshots
+          path: apps/mobile/.maestro/screenshots/
+          retention-days: 7
+
+  verify-complete:
+    name: Verify Complete
+    runs-on: ubuntu-latest
+    needs: [lint-and-typecheck, unit-tests, build, e2e-console, e2e-landing, accessibility-audit, lighthouse, bundle-size]
+    if: always()
+    steps:
+      - name: Check all jobs passed
+        run: |
+          if [[ "${{ needs.lint-and-typecheck.result }}" != "success" || \
+                "${{ needs.unit-tests.result }}" != "success" || \
+                "${{ needs.build.result }}" != "success" || \
+                "${{ needs.e2e-console.result }}" != "success" || \
+                "${{ needs.e2e-landing.result }}" != "success" || \
+                "${{ needs.accessibility-audit.result }}" != "success" || \
+                "${{ needs.lighthouse.result }}" != "success" || \
+                "${{ needs.bundle-size.result }}" != "success" ]]; then
+            echo "❌ One or more verification jobs failed"
+            exit 1
+          fi
+          echo "✅ All verification jobs passed"

@@ -47,6 +47,7 @@ import {
   DEFAULT_RATIO_RULES,
   safetyRatioGuard,
   type RatioRule,
+  type InjuryStatusView,
 } from "@academorix/domain";
 
 import type {
@@ -100,7 +101,6 @@ import { messagingModule } from "./messaging";
 import { documentsModule } from "./documents";
 import { medicalModule } from "./medical";
 import { playerCardModule } from "./player-card";
-import type { InjuryStatusView } from "@academorix/domain";
 import { settingsModule } from "./settings";
 import { levelTerminology, tenancyModule } from "./tenancy";
 import { assertPlanRoom, makeBlankAcademy, signupModule, type FixtureAcademySpec } from "./signup";

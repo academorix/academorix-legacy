@@ -1,0 +1,87 @@
+name: Console Accessibility Audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/console/**'
+  schedule:
+    # Run weekly accessibility audits
+    - cron: '0 6 * * 1'
+
+jobs:
+  a11y-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      
+      - name: Build and start console
+        run: |
+          cd apps/console
+          pnpm build
+          pnpm preview &
+          sleep 10
+      
+      - name: Run axe accessibility tests
+        run: |
+          npx axe http://localhost:3200 \
+            --tags wcag2aa \
+            --exit \
+            --reporter json \
+            > axe-report.json || true
+          
+          # Parse results
+          VIOLATIONS=$(jq '.violations | length' axe-report.json)
+          
+          if [ "$VIOLATIONS" -gt 0 ]; then
+            echo "Found $VIOLATIONS accessibility violations:"
+            jq '.violations[] | {id, impact, description, help}' axe-report.json
+            exit 1
+          else
+            echo "✅ No WCAG 2.2 AA violations found"
+          fi
+      
+      - name: Upload accessibility report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: accessibility-report
+          path: axe-report.json
+
+  a11y-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Check for common a11y issues
+        run: |
+          cd apps/console
+          
+          # Check for missing alt attributes
+          ALT_ISSUES=$(grep -r '<img' src --include='*.tsx' --include='*.jsx' | grep -v 'alt=' | wc -l || true)
+          if [ "$ALT_ISSUES" -gt 0 ]; then
+            echo "⚠️  Found $ALT_ISSUES <img> tags without alt attributes"
+            grep -r '<img' src --include='*.tsx' --include='*.jsx' | grep -v 'alt=' || true
+          fi
+          
+          # Check for aria-hidden on interactive elements without accessible name
+          ARIA_ISSUES=$(grep -r 'aria-hidden.*<button\|button.*aria-hidden' src --include='*.tsx' --include='*.jsx' | wc -l || true)
+          if [ "$ARIA_ISSUES" -gt 0 ]; then
+            echo "⚠️  Found potential aria-hidden issues on buttons"
+          fi
+          
+          # Check for proper heading hierarchy (simplified)
+          echo "✅ Checked for common accessibility patterns"

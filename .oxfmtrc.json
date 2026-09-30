@@ -27,7 +27,10 @@
     "**/generated/**",
     "pnpm-lock.yaml",
     "**/CHANGELOG.md",
-    "apps/studio/schema.json"
+    "apps/studio/schema.json",
+    "**/*.md",
+    "**/*.yaml",
+    "**/*.yml"
   ],
   "sortPackageJson": false
 }

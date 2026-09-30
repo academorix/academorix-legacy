@@ -139,14 +139,7 @@ export type LibraryList = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  collection:
-    | "blog"
-    | "guides"
-    | "caseStudies"
-    | "templates"
-    | "webinars"
-    | "help"
-    | "changelog";
+  collection: "blog" | "guides" | "caseStudies" | "templates" | "webinars" | "help" | "changelog";
   emptyTitle: string;
   emptyBody: string;
   emptyLink?: LinkRef;
@@ -222,8 +215,7 @@ export type AboutStory = {
   anchor?: string;
   tone?: "default" | "muted" | "night";
   paragraphs: Array<string>;
-  illustration:
-    "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
+  illustration: "onboarding" | "attendance" | "payment" | "pennantWin" | "emptySchedule";
   quote?: string;
 };
 
@@ -2409,32 +2401,9 @@ export type SportTheme = {
     | "matGrid"
     | "apparatus"
     | "trackCurve";
-  motif:
-    | "pitch"
-    | "lanes"
-    | "tennisCourt"
-    | "basketballCourt"
-    | "mat"
-    | "track"
-    | "floor"
-    | "grid";
-  tint:
-    | "team"
-    | "aquatic"
-    | "individual"
-    | "combat"
-    | "community"
-    | "youth"
-    | "academic"
-    | "elite";
-  motion:
-    | "ballArc"
-    | "ripple"
-    | "rally"
-    | "bounce"
-    | "beltStripe"
-    | "levelFill"
-    | "sprint";
+  motif: "pitch" | "lanes" | "tennisCourt" | "basketballCourt" | "mat" | "track" | "floor" | "grid";
+  tint: "team" | "aquatic" | "individual" | "combat" | "community" | "youth" | "academic" | "elite";
+  motion: "ballArc" | "ripple" | "rally" | "bounce" | "beltStripe" | "levelFill" | "sprint";
 };
 
 export type TableRow = {
@@ -2622,8 +2591,7 @@ export type NavMenu = {
   groups?: Array<{
     key: string;
     title?: string;
-    layout:
-      "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
+    layout: "feature" | "tiles" | "list" | "numbered" | "sportTiles" | "helpTiles";
     columns?: 1 | 2;
     items: Array<
       {
@@ -2674,14 +2642,7 @@ export type SiteSettings = {
     address?: string;
   };
   social?: Array<{
-    platform:
-      | "instagram"
-      | "linkedin"
-      | "x"
-      | "youtube"
-      | "tiktok"
-      | "facebook"
-      | "whatsapp";
+    platform: "instagram" | "linkedin" | "x" | "youtube" | "tiktok" | "facebook" | "whatsapp";
     url: string;
     label: string;
     _type: "socialLink";
@@ -7155,8 +7116,7 @@ export type NAVIGATION_QUERY_RESULT = {
     groups?: Array<{
       key: string;
       title?: string;
-      layout:
-        "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
+      layout: "feature" | "helpTiles" | "list" | "numbered" | "sportTiles" | "tiles";
       columns?: 1 | 2;
       items: Array<
         {
@@ -7273,14 +7233,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   social?: Array<{
-    platform:
-      | "facebook"
-      | "instagram"
-      | "linkedin"
-      | "tiktok"
-      | "whatsapp"
-      | "x"
-      | "youtube";
+    platform: "facebook" | "instagram" | "linkedin" | "tiktok" | "whatsapp" | "x" | "youtube";
     url: string;
     label: string;
     _type: "socialLink";
@@ -7812,8 +7765,7 @@ export type LIBRARY_BY_TYPE_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category:
-          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;
@@ -7941,8 +7893,7 @@ export type LIBRARY_BY_SLUG_QUERY_RESULT = {
         title: string;
         slug: string;
         summary: string;
-        category:
-          "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
+        category: "gettingStarted" | "guardianApp" | "payments" | "safety" | "staff";
         updated: string;
         body: RichText;
         seo: Seo;

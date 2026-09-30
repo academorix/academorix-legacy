@@ -558,7 +558,7 @@ expected thinking tokens. Every action carries a 10% allowance for one regenerat
 | ---------------------------- | ---------- | ------------ | ------ | -------------------------------------- |
 | Coach brief                  | $49.50     | **$38.71**   | 22%    | n/a (interactive)                      |
 | Athlete progress             | $54.45     | **$41.93**   | 23%    | $20.96 if run post-assessment in batch |
-| Family weekly summary        | $26.95      | $16.16       | 40%     | **$8.08**                              |
+| Family weekly summary        | $26.95     | $16.16       | 40%    | **$8.08**                              |
 | Academy insights             | $119.68    | **$74.35**   | 38%    | n/a                                    |
 | Academy insights on Opus 5.5 |            | $136.83      |        |                                        |
 

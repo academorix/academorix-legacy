@@ -1,4 +1,4 @@
-import { consoleRolesWith } from "./index";
+import { consoleRolesWith, createConsoleAccessControl } from "./index";
 import {
   COMMERCE_PERMISSIONS,
   type CommercePermission,
@@ -6,8 +6,6 @@ import {
   type Role,
 } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
-
-import { createConsoleAccessControl } from "./index";
 
 /*
  * Parity: the console's Refine access control, rebuilt on iam, answers exactly what the

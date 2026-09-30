@@ -8,7 +8,7 @@
  * (`adminEligibilityPreview`, `createAthlete`, `importAthletes`).
  */
 import {
-  COMMUNICATION_CHANNELS,
+  type COMMUNICATION_CHANNELS,
   isIsoDate,
   isMinor,
   MAX_JERSEY,

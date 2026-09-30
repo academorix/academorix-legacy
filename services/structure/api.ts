@@ -115,7 +115,7 @@ export const createSeason = api(
   { expose: true, auth: true, method: "POST", path: "/admin/seasons" },
   async (req: {
     idempotencyKey: string;
-    organizationScopeId: Id<"scope">;
+    organizationScopeId: string;
     name: string;
     startsOn: IsoDate;
     endsOn: IsoDate;
@@ -126,6 +126,7 @@ export const createSeason = api(
       requirePermission(a, "structure.edit", null);
 
       const orm = await getOrm();
+      const orgScopeId = parseId("scope", req.organizationScopeId);
 
       return idempotent(
         store,
@@ -134,7 +135,7 @@ export const createSeason = api(
           return withTenant(orm, a, async (em) => {
             // Validate against existing seasons
             const existing = await em.find(SeasonRow, {
-              organizationScopeId: fromPublicId("scope", req.organizationScopeId),
+              organizationScopeId: fromPublicId("scope", orgScopeId),
             });
 
             const draft = {
@@ -280,9 +281,9 @@ export const upsertRegistrationWindow = api(
   { expose: true, auth: true, method: "POST", path: "/admin/windows" },
   async (req: {
     idempotencyKey: string;
-    id?: Id<"window"> | null;
-    seasonId: Id<"season">;
-    teamId?: Id<"team"> | null;
+    id?: string | null;
+    seasonId: string;
+    teamId?: string | null;
     name: string;
     opensAt: string;
     closesAt: string;
@@ -294,6 +295,7 @@ export const upsertRegistrationWindow = api(
       requirePermission(a, "structure.edit", null);
 
       const orm = await getOrm();
+      const seasonId = parseId("season", req.seasonId);
 
       return idempotent(
         store,
@@ -301,7 +303,7 @@ export const upsertRegistrationWindow = api(
         async () => {
           return withTenant(orm, a, async (em) => {
             const season = await em.findOne(SeasonRow, {
-              id: fromPublicId("season", req.seasonId),
+              id: fromPublicId("season", seasonId),
             });
 
             if (!season) throw APIError.notFound("season not found");
@@ -416,8 +418,8 @@ export const upsertAgeRule = api(
   { expose: true, auth: true, method: "POST", path: "/admin/age-rules" },
   async (req: {
     idempotencyKey: string;
-    id?: Id<"ageRule"> | null;
-    seasonId: Id<"season">;
+    id?: string | null;
+    seasonId: string;
     ageGroup: string;
     cutoff: IsoDate;
     minAge?: number | null;
@@ -428,6 +430,7 @@ export const upsertAgeRule = api(
       requirePermission(a, "structure.edit", null);
 
       const orm = await getOrm();
+      const seasonId = parseId("season", req.seasonId);
 
       return idempotent(
         store,
@@ -435,13 +438,13 @@ export const upsertAgeRule = api(
         async () => {
           return withTenant(orm, a, async (em) => {
             const season = await em.findOne(SeasonRow, {
-              id: fromPublicId("season", req.seasonId),
+              id: fromPublicId("season", seasonId),
             });
 
             if (!season) throw APIError.notFound("season not found");
 
             const existing = await em.find(AgeRuleRow, {
-              seasonId: fromPublicId("season", req.seasonId),
+              seasonId: fromPublicId("season", seasonId),
             });
 
             const draft = {

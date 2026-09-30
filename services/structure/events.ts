@@ -1,6 +1,6 @@
 import { Topic } from "encore.dev/pubsub";
 
-import type { Id, Iso } from "@academorix/domain";
+import type { Iso } from "@academorix/domain";
 
 // Re-export topics from tenancy (they are defined there, not here)
 export { seasonChanged, ageRuleChanged, registrationWindowChanged } from "../tenancy/events";
@@ -15,11 +15,11 @@ export { seasonChanged, ageRuleChanged, registrationWindowChanged } from "../ten
 export interface StructureChangedV1 {
   version: 1;
   dedupeKey: string;
-  tenantId: Id<"tenant">;
+  tenantId: string;
   kind: "organization_created" | "branch_created" | "team_created" | "branch_moved";
   revision: number;
   /** The scope node that was created/moved. */
-  scopeId: Id<"scope">;
+  scopeId: string;
   scopePath: string;
   occurredAt: Iso;
 }

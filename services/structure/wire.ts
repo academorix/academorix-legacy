@@ -1,9 +1,11 @@
-import type { Id, Iso, IsoDate } from "@academorix/domain";
+import type { Iso, IsoDate } from "@academorix/domain";
+
+// API wire types use plain strings for Encore compatibility
 
 // --- Organizations ---
 
 export interface OrganizationWire {
-  scopeId: Id<"scope">;
+  scopeId: string;
   name: string;
   isDefault: boolean;
   canManage: boolean;
@@ -12,7 +14,7 @@ export interface OrganizationWire {
 // --- Regions ---
 
 export interface RegionWire {
-  id: Id<"region">;
+  id: string;
   name: string;
   currency: string;
   taxRate: number;
@@ -23,9 +25,9 @@ export interface RegionWire {
 // --- Branches ---
 
 export interface BranchWire {
-  scopeId: Id<"scope">;
-  organizationScopeId: Id<"scope">;
-  regionId: Id<"region">;
+  scopeId: string;
+  organizationScopeId: string;
+  regionId: string;
   name: string;
   address: string;
   city: string;
@@ -41,23 +43,23 @@ export interface BranchDetailWire extends BranchWire {
 }
 
 export interface TeamSummaryWire {
-  teamId: Id<"team">;
-  scopeId: Id<"scope">;
+  teamId: string;
+  scopeId: string;
   name: string;
   sportKey: string;
   ageGroup: string;
   level: string;
   capacity: number;
   enrolled: number;
-  seasonId: Id<"season"> | null;
+  seasonId: string | null;
   status: string;
 }
 
 // --- Seasons ---
 
 export interface SeasonWire {
-  id: Id<"season">;
-  organizationScopeId: Id<"scope">;
+  id: string;
+  organizationScopeId: string;
   name: string;
   status: string;
   startsOn: IsoDate;
@@ -77,9 +79,9 @@ export interface SeasonDetailWire extends SeasonWire {
 // --- Registration windows ---
 
 export interface RegistrationWindowWire {
-  id: Id<"window">;
-  seasonId: Id<"season">;
-  teamId: Id<"team"> | null;
+  id: string;
+  seasonId: string;
+  teamId: string | null;
   name: string;
   opensAt: Iso;
   closesAt: Iso;
@@ -94,8 +96,8 @@ export interface RegistrationWindowWire {
 // --- Age rules ---
 
 export interface AgeRuleWire {
-  id: Id<"agerule">;
-  seasonId: Id<"season">;
+  id: string;
+  seasonId: string;
   ageGroup: string;
   cutoff: IsoDate;
   minAge: number | null;
@@ -106,7 +108,7 @@ export interface AgeRuleWire {
 // --- Structure tree ---
 
 export interface StructureNodeWire {
-  scopeId: Id<"scope">;
+  scopeId: string;
   scopePath: string;
   type: string; // academy | organization | branch | team
   name: string;

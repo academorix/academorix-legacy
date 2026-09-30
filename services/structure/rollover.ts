@@ -1,5 +1,5 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
-import { planRollover, checkRollover } from "@academorix/domain";
+import { planRollover, checkRollover, parseId } from "@academorix/domain";
 import type { Id } from "@academorix/domain";
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
@@ -17,18 +17,18 @@ import { store } from "./cache";
 export const adminRolloverPreview = api(
   { expose: true, auth: true, method: "POST", path: "/admin/rollover/preview" },
   async (req: {
-    fromSeasonId: Id<"season">;
-    toSeasonId: Id<"season">;
+    fromSeasonId: string;
+    toSeasonId: string;
   }): Promise<{
     items: Array<{
-      sourceTeamId: Id<"team">;
+      sourceTeamId: string;
       sourceName: string;
       action: "create" | "skip";
       reason: string | null;
       name: string;
       ageGroup: string;
       sportKey: string;
-      branchScopeId: Id<"scope">;
+      branchScopeId: string;
       level: string;
       capacity: number;
     }>;
@@ -37,24 +37,27 @@ export const adminRolloverPreview = api(
       const a = tenantCaller();
       requirePermission(a, "structure.edit", null);
 
+      const fromSeasonId = parseId("season", req.fromSeasonId);
+      const toSeasonId = parseId("season", req.toSeasonId);
+
       const orm = await getOrm();
 
       return withTenant(orm, a, async (em) => {
         const [fromSeason, toSeason] = await Promise.all([
-          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", req.fromSeasonId) }),
-          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", req.toSeasonId) }),
+          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", fromSeasonId) }),
+          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", toSeasonId) }),
         ]);
 
         const reason = checkRollover(
           {
-            id: req.fromSeasonId,
+            id: fromSeasonId,
             name: fromSeason.name,
             startsOn: fromSeason.startsOn.toISOString().split("T")[0],
             organizationScopeId: toPublicId("scope", fromSeason.organizationScopeId),
             status: fromSeason.status as any,
           },
           {
-            id: req.toSeasonId,
+            id: toSeasonId,
             name: toSeason.name,
             startsOn: toSeason.startsOn.toISOString().split("T")[0],
             organizationScopeId: toPublicId("scope", toSeason.organizationScopeId),
@@ -65,11 +68,11 @@ export const adminRolloverPreview = api(
         if (reason) throw APIError.failedPrecondition(reason);
 
         const teams = await em.find(TeamProfileRow, {
-          seasonId: fromPublicId("season", req.fromSeasonId),
+          seasonId: fromPublicId("season", fromSeasonId),
         });
 
         const existingInTarget = await em.find(TeamProfileRow, {
-          seasonId: fromPublicId("season", req.toSeasonId),
+          seasonId: fromPublicId("season", toSeasonId),
         });
 
         const items = planRollover(

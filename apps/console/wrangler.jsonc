@@ -19,4 +19,13 @@
   // The console's custom domain. Cloudflare creates the DNS record and certificate on the
   // first deploy (the academorix.com zone must be on this account).
   "routes": [{ "pattern": "app.academorix.com", "custom_domain": true }],
+
+  // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build.
+  // Production keeps app.academorix.com.
+  "env": {
+    "staging": {
+      "name": "academorix-console-staging",
+      "routes": [{ "pattern": "staging-app.academorix.com", "custom_domain": true }],
+    },
+  },
 }

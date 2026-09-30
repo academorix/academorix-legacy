@@ -33,7 +33,7 @@ export type SendOutcome =
   | { status: "sent"; providerRef: string }
   | { status: "failed" | "bounced" | "skipped"; error: string };
 
-export const EMAIL_FROM = "Academorix <notifications@academorix.app>";
+export const EMAIL_FROM = "Academorix <notifications@academorix.com>";
 
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
@@ -102,7 +102,7 @@ async function sendToMailpit(input: {
       headers: { "content-type": "application/json" },
       signal: AbortSignal.timeout(3000),
       body: JSON.stringify({
-        From: { Email: "notifications@academorix.app", Name: "Academorix" },
+        From: { Email: "notifications@academorix.com", Name: "Academorix" },
         To: [{ Email: input.to }],
         Subject: input.subject,
         HTML: input.html,

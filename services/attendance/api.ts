@@ -548,3 +548,68 @@ export const athleteAttendance = api(
       });
     }),
 );
+
+// --- register review (Attendance › Registers) ------------------------------------------------------
+
+export interface RegisterSummaryWire {
+  eventId: string;
+  /** draft | submitted | confirmed */
+  state: string;
+  marked: number;
+  present: number;
+  submittedAt: string | null;
+  submittedBy: string | null;
+}
+
+/**
+ * `GET /attendance/registers?eventIds=` — the saved state of these sessions' registers (BE-2,
+ * 2026-09-30). The console asks scheduling for the sessions it may see, then this for their
+ * registers; only registers on a node where the caller holds `attendance.view` (or coaches the
+ * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
+ */
+export const registerSummaries = api(
+  { expose: true, auth: true, method: "GET", path: "/attendance/registers" },
+  async (req: { eventIds: Query<string[]> }): Promise<{ registers: RegisterSummaryWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.eventIds ?? [])].slice(0, 200);
+      for (const id of ids) fromPublicId("event", id);
+      if (ids.length === 0) return { registers: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const regs = await em.find(
+          RegisterRow,
+          { eventId: { $in: ids as never[] } },
+          { filters: { scope: false } },
+        );
+        const seen = regs.filter(
+          (r) =>
+            allowedOn(a, "attendance.view", {
+              type: "event",
+              id: r.eventId,
+              scopePath: r.scopePath,
+              ownerIds: [r.teamId],
+            }) || can(a, "attendance.view", r.scopePath),
+        );
+        const marks = seen.length
+          ? await em.find(
+              MarkRow,
+              { eventId: { $in: seen.map((r) => r.eventId) as never[] } },
+              { filters: { scope: false } },
+            )
+          : [];
+        return {
+          registers: seen.map((r) => {
+            const mine = marks.filter((m) => m.eventId === r.eventId);
+            return {
+              eventId: r.eventId,
+              state: r.state,
+              marked: mine.length,
+              present: mine.filter((m) => m.status === "present" || m.status === "late").length,
+              submittedAt: r.submittedAt ? new Date(r.submittedAt).toISOString() : null,
+              submittedBy: (r.submittedBy as string | null) ?? null,
+            };
+          }),
+        };
+      });
+    }),
+);

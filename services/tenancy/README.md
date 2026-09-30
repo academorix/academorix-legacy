@@ -47,3 +47,18 @@ we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS
 where things are created: branches here (`saveScopeNode`, `setScopeLevels`), athletes in people
 (`placeChild`, import, reactivate), staff logins in iam (`createGrant` of a staff role). A refusal
 is `failed_precondition` with field error `plan_limit` (`lib/plan-limits.ts`).
+
+## Console structure (BE-2, 2026-09-30) — `console.ts`
+
+`GET /tenancy/structure` · `GET|POST /tenancy/seasons` · `GET /tenancy/seasons/:id` ·
+`PUT /tenancy/seasons/:seasonId/status` · `GET /tenancy/sports` ·
+`PUT /tenancy/sports/:sportKey/{enabled,terminology}` · `POST /tenancy/branches` ·
+`GET /tenancy/regions` · `PUT /tenancy/regions/move` · `PUT /tenancy/regions/:regionId/archive` ·
+`GET|POST /tenancy/teams` (`upsertTeam`: create a team node + profile + coaches) ·
+`GET /tenancy/teams/:teamId` · `GET /tenancy/my-teams` · `GET /tenancy/staff` · internal
+`joinStaff` (iam's accepted invite). Reads `structure.view`; writes `structure.edit`
+(`teams.create` on the branch for teams). New tables `structure_regions` (commercial regions;
+one derived from the country until saved) and `structure_nodes` (branch / organization profiles),
+RLS ENABLE + FORCE. Season windows / age rules are not stored per season yet (answered empty).
+Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
+node itself).

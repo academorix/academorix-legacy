@@ -82,3 +82,10 @@ result are null and `offer.payLink` stays null until commerce reports the invoic
 `encore test people/` — `isolation.test.ts`, `migrations.test.ts`, `athletes.test.ts`,
 `enrollment.test.ts`, `archive.test.ts` (the fixture tests, ported). `testing.ts` builds a
 test academy through the real endpoints with synthetic AuthData. Zero secrets.
+
+## Rosters (BE-2, 2026-09-30) — `rosters.ts`
+
+`GET /people/rosters?seasonId=` · `POST /people/rosters/entries` ·
+`PATCH /people/rosters/entries/:enrollmentId` · `PUT /people/rosters/entries/:enrollmentId/end` ·
+`GET /people/teams/:teamId/roster`. Eligibility is medical's clearance STATUS word only; staff
+names from tenancy's team snapshots; add / end go through `enrollAthlete` / `endEnrollment`.

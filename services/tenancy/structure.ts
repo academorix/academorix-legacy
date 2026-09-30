@@ -141,7 +141,7 @@ async function publishTeam(
   });
 }
 
-async function publishStaff(tenantId: string, em: EntityManager, staffId: string) {
+export async function publishStaff(tenantId: string, em: EntityManager, staffId: string) {
   const s = (await staffDirectory(em)).get(staffId);
   if (!s) return;
   const teamIds = (await teamInputs(em))

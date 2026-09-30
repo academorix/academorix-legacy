@@ -10,9 +10,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -22,9 +20,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
@@ -62,12 +58,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -153,9 +144,7 @@
         ],
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -165,9 +154,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
@@ -186,9 +173,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -198,9 +183,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m3nzgw92endtpmn4mx0z68zf",
@@ -240,9 +223,7 @@
         "athleteId": null,
         "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
         "consoleRole": "coach",
-        "personas": [
-          "coach"
-        ]
+        "personas": ["coach"]
       }
     },
     {
@@ -937,9 +918,7 @@
             "displayName": "Daniel Costa",
             "id": "stf_01m3nzgps6enx9scqryk2mqejk",
             "role": "head_coach",
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "title": "head_coach",
             "userId": "usr_01m3nzgp15esk8b3xex7577bj1"
           }
@@ -977,9 +956,7 @@
         },
         "branchName": "Downtown Sports Park",
         "resourceIds": [],
-        "coachStaffIds": [
-          "stf_01m3nzgps6enx9scqryk2mqejk"
-        ],
+        "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
         "version": 1
       }
     },
@@ -1156,9 +1133,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -1210,9 +1185,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -1264,9 +1237,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -1327,9 +1298,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -1381,9 +1350,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -1469,10 +1436,7 @@
             "athleteId": "ath_01m3nzgtpge5xtewdt5k161ctv",
             "canPickUp": true,
             "communication": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "consentLog": {

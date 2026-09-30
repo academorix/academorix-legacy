@@ -13,6 +13,8 @@ describe("tenancy migrations", () => {
       "structure_seasons",
       "structure_teams",
       "structure_staff",
+      "structure_regions",
+      "structure_nodes",
       "scope_settings",
       "tenant_plans",
     ])

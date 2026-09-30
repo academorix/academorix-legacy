@@ -10,9 +10,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -50,12 +48,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -134,14 +127,10 @@
           "multiBranch": true,
           "onlinePayments": true
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -160,9 +149,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m3nzgpete7gbb2pwr1by4vra",
@@ -192,9 +179,7 @@
         "athleteId": null,
         "activeTenantId": "ten_01m3nzgpete7gbb2pwr1by4vra",
         "consoleRole": null,
-        "personas": [
-          "family"
-        ]
+        "personas": ["family"]
       }
     },
     {
@@ -1278,14 +1263,10 @@
       "body": {
         "orders": [
           {
-            "athleteNames": [
-              "Layla Al Mansoori"
-            ],
+            "athleteNames": ["Layla Al Mansoori"],
             "createdAt": "2026-09-29T23:09:51.872Z",
             "id": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
-            "kinds": [
-              "kit"
-            ],
+            "kinds": ["kit"],
             "number": "ORD-00001",
             "payer": {
               "email": "khalid@elite.academy",
@@ -1635,10 +1616,7 @@
             "id": "rtn_01m3qpx0ewegz90mdy4j28xvd2",
             "itemName": "Home kit (shirt + shorts)",
             "lineId": "oln_01m3qpx0c2ebm8c8fh40wfchv3",
-            "nextStatuses": [
-              "approved",
-              "rejected"
-            ],
+            "nextStatuses": ["approved", "rejected"],
             "note": "Too small — L please.",
             "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
             "orderNumber": "ORD-00001",

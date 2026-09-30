@@ -38,6 +38,8 @@ export type AuditTargetType =
   | "age_rule"
   | "branch"
   | "scope"
+  | "team"
+  | "staff_invite"
   | "grant"
   | "sport"
   | "settings"
@@ -128,6 +130,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   age_rule: "Age rule",
   branch: "Branch",
   scope: "Scope",
+  team: "Team",
+  staff_invite: "Staff invite",
   grant: "Access grant",
   sport: "Sport",
   settings: "Settings",
@@ -349,6 +353,16 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "age_rule.saved": a("Age rule saved", "structure", "age_rule", "update"),
   "branch.saved": a("Branch saved", "structure", "branch", "update"),
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
+  "team.created": a("Team created", "structure", "team", "create"),
+  "team.updated": a("Team updated", "structure", "team", "update"),
+  "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
+  "staff_invite.revoked": a(
+    "Staff invite revoked",
+    "access",
+    "staff_invite",
+    "transition",
+    "security",
+  ),
   // access grants (iam)
   "grant.given": a("Access given", "access", "grant", "create", "security"),
   "grant.changed": a("Access changed", "access", "grant", "update", "security"),

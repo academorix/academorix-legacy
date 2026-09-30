@@ -230,6 +230,25 @@ describe("attendance isolation", () => {
     expect(r.rate).toBeNull();
   });
 
+  it("register summaries: the team's coach and staff see it; B and another team's coach don't", async () => {
+    const mine = await attendance.registerSummaries(
+      { eventIds: [eventA] },
+      { authData: w.headCoach },
+    );
+    expect(mine.registers).toEqual([expect.objectContaining({ eventId: eventA, state: "draft" })]);
+    expect(
+      (await attendance.registerSummaries({ eventIds: [eventA] }, { authData: w.owner })).registers,
+    ).toHaveLength(1);
+    expect(
+      (await attendance.registerSummaries({ eventIds: [eventA] }, { authData: B.owner })).registers,
+    ).toEqual([]);
+    const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
+    expect(
+      (await attendance.registerSummaries({ eventIds: [eventA] }, { authData: u12Coach }))
+        .registers,
+    ).toEqual([]);
+  });
+
   it("a coach of another team can't read the register", async () => {
     const u12Coach = authAs({ tenantID: w.tenantId, grants: [grant("coach", w.u12.path)] });
     expect(await code(attendance.attendance({ eventId: eventA }, { authData: u12Coach }))).toBe(

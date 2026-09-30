@@ -64,40 +64,49 @@ export const syncTeam = api(
       const node = await tenancy.resolveScope({ scopeId });
       if (node.type !== "team") throw APIError.invalidArgument("that scope node isn't a team");
       const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const now = new Date();
-        let t = await em.findOne(TeamRow, { id: req.teamId as never });
-        if (!t)
-          t = em.create(TeamRow, {
-            id: req.teamId as never,
-            tenantId: a.tenantID as never,
-            scopeId: scopeId as never,
-            scopePath: node.path,
-            name: req.name,
-            sportKey: req.sportKey,
-            ageGroup: req.ageGroup ?? null,
-            branchScopeId: (req.branchScopeId ?? null) as never,
-            branchName: req.branchName ?? "",
-            coachStaffIds: req.coachStaffIds ?? [],
-            coaches: req.coaches ?? [],
-            status: req.status ?? "active",
-            updatedAt: now,
-          });
-        else {
-          t.scopePath = node.path;
-          t.name = req.name;
-          t.sportKey = req.sportKey;
-          t.ageGroup = req.ageGroup ?? null;
-          t.branchScopeId = (req.branchScopeId ?? null) as never;
-          t.branchName = req.branchName ?? t.branchName;
-          if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
-          if (req.coaches) t.coaches = req.coaches;
-          t.status = req.status ?? t.status;
-          t.updatedAt = now;
-        }
-        await em.flush();
-        return { id: t.id, scopePath: t.scopePath };
-      });
+      // team-changed (subscriptions.ts) may insert the same row concurrently: a unique
+      // violation means it won the race — run again and take the update path.
+      const run = () =>
+        withTenant(orm, a, async (em) => {
+          const now = new Date();
+          let t = await em.findOne(TeamRow, { id: req.teamId as never });
+          if (!t)
+            t = em.create(TeamRow, {
+              id: req.teamId as never,
+              tenantId: a.tenantID as never,
+              scopeId: scopeId as never,
+              scopePath: node.path,
+              name: req.name,
+              sportKey: req.sportKey,
+              ageGroup: req.ageGroup ?? null,
+              branchScopeId: (req.branchScopeId ?? null) as never,
+              branchName: req.branchName ?? "",
+              coachStaffIds: req.coachStaffIds ?? [],
+              coaches: req.coaches ?? [],
+              status: req.status ?? "active",
+              updatedAt: now,
+            });
+          else {
+            t.scopePath = node.path;
+            t.name = req.name;
+            t.sportKey = req.sportKey;
+            t.ageGroup = req.ageGroup ?? null;
+            t.branchScopeId = (req.branchScopeId ?? null) as never;
+            t.branchName = req.branchName ?? t.branchName;
+            if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
+            if (req.coaches) t.coaches = req.coaches;
+            t.status = req.status ?? t.status;
+            t.updatedAt = now;
+          }
+          await em.flush();
+          return { id: t.id, scopePath: t.scopePath };
+        });
+      try {
+        return await run();
+      } catch (e) {
+        if (!/duplicate key|23505/.test(String((e as { code?: string })?.code ?? e))) throw e;
+        return run();
+      }
     }),
 );
 

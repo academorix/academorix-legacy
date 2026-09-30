@@ -234,10 +234,13 @@ export async function saveNode(
       const label = uniqueLabel(nodes, parent.path, pathLabels(node.path).at(-1)!, node.id);
       const from = node.path;
       const to = `${parent.path}.${label}`;
+      // subpath(path, nlevel(from)) is out of range for the node itself, so it is set directly.
       await em.execute(
-        `UPDATE scopes SET path = ?::ltree || subpath(path, nlevel(?::ltree)), updated_at = now()
+        `UPDATE scopes SET path = CASE WHEN path = ?::ltree THEN ?::ltree
+                                       ELSE ?::ltree || subpath(path, nlevel(?::ltree)) END,
+                           updated_at = now()
           WHERE path <@ ?::ltree AND status <> 'archived'`,
-        [to, from, from],
+        [from, to, to, from, from],
       );
       await em.nativeUpdate(ScopeRow, { id: node.id }, { parentId: parent.id, updatedAt: now });
       moved = { from, to };

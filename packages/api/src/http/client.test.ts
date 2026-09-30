@@ -254,10 +254,10 @@ describe("createHttpClient — fixture fallback", () => {
         ? json({ session: { id: "s" }, user: { email } })
         : json(snapshot("ten_real", "elite")),
     );
-    const teams = await api.adminTeams();
+    const teams = await api.studioTeams();
     expect(teams.length).toBeGreaterThan(0);
     expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1);
-    await api.adminStaff();
+    await api.studioBoards();
     expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1); // cached
   });
 
@@ -320,12 +320,12 @@ describe("createHttpClient — fixture fallback", () => {
 
   it("is unauthenticated when there is no session", async () => {
     const { api } = client(() => json(null));
-    await expect(api.adminTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
+    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
   });
 
   it("refuses an account the fixture world doesn't know", async () => {
     const { api } = client(() => json({ session: {}, user: { email: "nobody@example.com" } }));
-    await expect(api.adminTeams()).rejects.toSatisfy((e) => isApiError(e, "failed_precondition"));
+    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "failed_precondition"));
   });
 
   it("signOut drops the shadow session", async () => {
@@ -333,16 +333,16 @@ describe("createHttpClient — fixture fallback", () => {
     const email = (await fixture.demoAccounts())[0]!.email;
     let signedIn = true;
     const { api } = client(() => json(signedIn ? { session: {}, user: { email } } : null));
-    await api.adminTeams();
+    await api.studioTeams();
     await api.signOut();
     signedIn = false;
-    await expect(api.adminTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
+    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
   });
 
   it("reports what each method is backed by", () => {
     const { api } = client(() => json({}));
     expect(api.backing["tenancy"]).toBe("http");
-    expect(api.backing["adminTeams"]).toBe("fixture");
+    expect(api.backing["studioTeams"]).toBe("fixture");
     expect(api.backing["me"]).toBe("http");
     expect(api.backing["signIn"]).toBe("fixture");
   });
@@ -452,8 +452,8 @@ describe("createHttpClient strict", () => {
   it("refuses the fixture fallback: unmapped methods reject with 'unavailable', no request is made", async () => {
     const { fetch, calls } = mockFetch(() => json({}));
     const api = strictClient(fetch);
-    // adminStaff has no endpoint: a fixture-backed client would answer with demo staff.
-    const err = await api.adminStaff().catch((e: unknown) => e);
+    // studioBoards has no endpoint: a fixture-backed client would answer with demo boards.
+    const err = await api.studioBoards().catch((e: unknown) => e);
     expect(isApiError(err, "unavailable")).toBe(true);
     // an unmapped method the client never heard of is refused the same way
     const other = await (api as unknown as Record<string, () => Promise<unknown>>)

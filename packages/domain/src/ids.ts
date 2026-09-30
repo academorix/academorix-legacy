@@ -14,6 +14,8 @@ export const ID_PREFIX = {
   enrollment: "enr",
   user: "usr",
   staff: "stf",
+  /** A staff invite (iam): email → accept → role grant. */
+  staffInvite: "sti",
   event: "evt",
   membership: "mem",
   plan: "pln",

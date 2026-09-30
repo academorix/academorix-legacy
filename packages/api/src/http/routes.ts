@@ -10,6 +10,7 @@ import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
+import { STRUCTURE_ROUTES } from "./routes-structure";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -96,6 +97,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Documents: the review queue (reject), file slots over signed URLs (files), templates,
   // e-signature. Add / edit / verify stay people's (already on).
   "documents",
+  // Facilities (BE-2 afternoon): list + settings + subdivide + bookings / day / utilisation,
+  // and the app's availability, bookings and my bookings — every method mapped.
+  "facilities",
   // Money (BE-1, 2026-09-30): invoices (list, issue, void, remind, transfer / cash payments),
   // memberships (board + desk changes, payer actions), the family home's billing half, wallet
   // and saved cards (Stripe SetupIntent), orders, refunds, returns, discounts. Disputes, cases,
@@ -1036,6 +1040,8 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
+  // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
+  ...STRUCTURE_ROUTES,
 
   // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
   ...MONEY_ROUTES,

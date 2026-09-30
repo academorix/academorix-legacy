@@ -1,0 +1,469 @@
+import type { EventSummary } from "../client";
+import type Client from "../generated/encore-client";
+import type { RegisterRow, RegisterStatus } from "../registers";
+import type { HttpRoutes, RouteContext } from "./routes";
+
+/*
+ * BE-2's afternoon slice (2026-09-30): the pilot console's structure, staff, rosters and
+ * registers, and the coach's teams. Spread into `HTTP_ROUTES` (routes.ts); wire casts are made
+ * honest by `routes-structure.fit.ts` (typecheck) and the contract scenarios.
+ *
+ *   tenancy   structure, seasons, sports, branches, regions, teams (+ create / edit), staff,
+ *             the coach's teams, team detail — services/tenancy/console.ts
+ *   iam       staff invites — services/iam/invites.ts
+ *   people    rosters (board, add / edit / end), the team page roster — services/people/rosters.ts
+ *   attendance  register review = scheduling's sessions + attendance's register summaries
+ *
+ * Next / upcoming sessions are joined from `GET /events` (one call per screen).
+ */
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+const w = <T>(v: T) => v as Writable<T>;
+type Writable<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : T extends readonly (infer U)[]
+    ? Writable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Writable<T[K]> }
+      : T;
+
+const DAY = 86_400_000;
+type EventWire = Awaited<ReturnType<Client["scheduling"]["events"]>>["items"][number];
+
+/** Upcoming (not cancelled) sessions per team, soonest first — the next 30 days. */
+async function upcoming(c: RouteContext): Promise<Map<string, EventWire[]>> {
+  const now = c.now();
+  const r = await c.enc.scheduling
+    .events({
+      view: "coach",
+      from: new Date(now).toISOString(),
+      to: new Date(now + 30 * DAY).toISOString(),
+    })
+    .catch(() => ({ items: [] as EventWire[] }));
+  const out = new Map<string, EventWire[]>();
+  for (const e of r.items
+    .filter((x) => x.event.status !== "cancelled")
+    .sort((p, q) => p.event.startsAt.localeCompare(q.event.startsAt))) {
+    const list = out.get(e.event.teamId) ?? [];
+    list.push(e);
+    out.set(e.event.teamId, list);
+  }
+  return out;
+}
+
+const LATE_AFTER_MS = DAY;
+
+export const STRUCTURE_ROUTES: HttpRoutes = {
+  // --- structure / seasons / sports / branches ---------------------------------------------
+  adminStructure: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/structure",
+    impl: (c) => () => wire(c.enc.tenancy.adminStructure()),
+  },
+  adminSeasons: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/seasons",
+    impl: (c) => () => wire(c.enc.tenancy.adminSeasons()),
+  },
+  adminSeason: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/seasons/:id",
+    impl: (c) => (id) => wire(c.enc.tenancy.adminSeason(id)),
+  },
+  createSeason: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/seasons",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.createSeason({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.organizationScopeId ? { organizationScopeId: i.organizationScopeId } : {}),
+          name: i.name,
+          startsOn: i.startsOn,
+          endsOn: i.endsOn,
+          ageCutoff: i.ageCutoff,
+        }),
+      ),
+  },
+  updateSeasonStatus: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/seasons/:seasonId/status",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.updateSeasonStatus(i.seasonId, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+        }),
+      ),
+  },
+  adminSports: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/sports",
+    impl: (c) => () => wire(c.enc.tenancy.adminSports()),
+  },
+  setSportEnabled: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/sports/:sportKey/enabled",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setSportEnabled(i.sportKey, {
+          idempotencyKey: i.idempotencyKey,
+          enabled: i.enabled,
+        }),
+      ),
+  },
+  setSportTerminology: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/sports/:sportKey/terminology",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.setSportTerminology(i.sportKey, {
+          idempotencyKey: i.idempotencyKey,
+          terminology: { ...i.terminology } as Record<string, string>,
+        }),
+      ),
+  },
+  upsertBranch: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/branches",
+    impl: (c) => (i) => wire(c.enc.tenancy.upsertBranch(w(i))),
+  },
+
+  // --- regions (the scope level) -------------------------------------------------------------
+  adminRegions: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/regions",
+    impl: (c) => () => wire(c.enc.tenancy.adminRegions()),
+  },
+  saveRegion: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/scopes (type region)",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.saveScopeNode({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.id ? { id: i.id } : {}),
+          type: "region",
+          parentId: i.parentId,
+          name: i.name,
+        }),
+      ),
+  },
+  moveBranchToRegion: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/regions/move",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.moveBranchToRegion({
+          idempotencyKey: i.idempotencyKey,
+          branchId: i.branchId,
+          regionId: i.regionId,
+        }),
+      ),
+  },
+  archiveRegion: {
+    service: "tenancy",
+    endpoint: "PUT /tenancy/regions/:regionId/archive",
+    impl: (c) => (i) =>
+      wire(c.enc.tenancy.archiveRegion(i.regionId, { idempotencyKey: i.idempotencyKey })),
+  },
+
+  // --- teams + staff ---------------------------------------------------------------------------
+  adminTeams: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/teams + GET /events",
+    impl: (c) => async () => {
+      const [r, next] = await Promise.all([c.enc.tenancy.adminTeams(), upcoming(c)]);
+      return wire(r.teams.map((t) => ({ ...t, nextEvent: next.get(t.team.id)?.[0] ?? null })));
+    },
+  },
+  saveTeam: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/teams",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.upsertTeam({
+          idempotencyKey: i.idempotencyKey,
+          ...(i.teamId ? { teamId: i.teamId } : {}),
+          branchScopeId: i.branchScopeId,
+          seasonId: i.seasonId,
+          name: i.name,
+          sportKey: i.sportKey,
+          ageGroup: i.ageGroup,
+          level: i.level,
+          capacity: i.capacity,
+          ...(i.status ? { status: i.status } : {}),
+          coaches: i.coaches.map((x) => ({ staffId: x.staffId, role: x.role })),
+        }),
+      ),
+  },
+  adminStaff: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/staff",
+    impl: (c) => async () => wire((await c.enc.tenancy.adminStaff()).staff),
+  },
+  myTeams: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/my-teams + GET /events",
+    impl: (c) => async () => {
+      const [r, next] = await Promise.all([c.enc.tenancy.myTeams(), upcoming(c)]);
+      return wire(r.teams.map((t) => ({ ...t, nextEvent: next.get(t.team.id)?.[0] ?? null })));
+    },
+  },
+  team: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/teams/:id + GET /people/teams/:id/roster + GET /events",
+    impl: (c) => async (id) => {
+      const [t, roster, next] = await Promise.all([
+        c.enc.tenancy.teamDetail(id),
+        c.enc.people.teamRosterEntries(id),
+        upcoming(c),
+      ]);
+      return wire({
+        ...t,
+        roster: roster.entries,
+        upcoming: (next.get(id) ?? []).slice(0, 10),
+      });
+    },
+  },
+
+  // --- staff invites (iam) -----------------------------------------------------------------------
+  staffInvites: {
+    service: "iam",
+    endpoint: "GET /iam/invites",
+    impl: (c) => () => wire(c.enc.iam.staffInvites()),
+  },
+  createStaffInvite: {
+    service: "iam",
+    endpoint: "POST /iam/invites",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.iam.createStaffInvite({
+          idempotencyKey: i.idempotencyKey,
+          email: i.email,
+          name: i.name,
+          role: i.role,
+          ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
+        }),
+      ),
+  },
+  revokeStaffInvite: {
+    service: "iam",
+    endpoint: "PUT /iam/invites/:inviteId/revoke",
+    impl: (c) => (i) =>
+      wire(c.enc.iam.revokeStaffInvite(i.inviteId, { idempotencyKey: i.idempotencyKey })),
+  },
+  acceptStaffInvite: {
+    service: "iam",
+    endpoint: "POST /iam/invites/accept",
+    impl: (c) => (i) =>
+      wire(c.enc.iam.acceptStaffInvite({ idempotencyKey: i.idempotencyKey, token: i.token })),
+  },
+
+  // --- rosters (people) ----------------------------------------------------------------------------
+  adminRosters: {
+    service: "people",
+    endpoint: "GET /people/rosters",
+    impl: (c) => (q) =>
+      wire(c.enc.people.adminRosters(q?.seasonId ? { seasonId: q.seasonId } : {})),
+  },
+  addToRoster: {
+    service: "people",
+    endpoint: "POST /people/rosters/entries",
+    impl: (c) => (i) => wire(c.enc.people.addToRoster(w(i))),
+  },
+  updateRosterEntry: {
+    service: "people",
+    endpoint: "PATCH /people/rosters/entries/:enrollmentId",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.updateRosterEntry(i.enrollmentId, {
+          idempotencyKey: i.idempotencyKey,
+          jerseyNumber: i.jerseyNumber,
+          position: i.position,
+          squadRole: i.squadRole,
+        }),
+      ),
+  },
+  removeFromRoster: {
+    service: "people",
+    endpoint: "PUT /people/rosters/entries/:enrollmentId/end",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.people.removeFromRoster(i.enrollmentId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+
+  // --- register review (scheduling sessions + attendance summaries) ----------------------------
+  attendanceRegisters: {
+    service: "attendance",
+    endpoint: "GET /events + GET /attendance/registers",
+    impl: (c) => async (q) => {
+      const r = await c.enc.scheduling.events({
+        view: "coach",
+        from: `${q.from}T00:00:00.000Z`,
+        to: `${q.to}T23:59:59.999Z`,
+        ...(q.teamId ? { teamId: q.teamId } : {}),
+      });
+      const nowIso = new Date(c.now()).toISOString();
+      const today = nowIso.slice(0, 10);
+      const sessions = r.items.filter(
+        (s) =>
+          s.event.status !== "cancelled" &&
+          (s.event.startsAt <= nowIso || s.event.startsAt.slice(0, 10) === today),
+      );
+      const ids = sessions.map((s) => s.event.id);
+      const regs = new Map<
+        string,
+        Awaited<ReturnType<Client["attendance"]["registerSummaries"]>>["registers"][number]
+      >();
+      for (let i = 0; i < ids.length; i += 100) {
+        const page = await c.enc.attendance.registerSummaries({ eventIds: ids.slice(i, i + 100) });
+        for (const x of page.registers) regs.set(x.eventId, x);
+      }
+      const staff = await c.enc.tenancy
+        .adminStaff()
+        .then((s) => s.staff)
+        .catch(() => []);
+      const coachesOf = (teamId: string) =>
+        staff.filter((x) => x.teams.some((t) => t.id === teamId)).map((x) => x.staff.displayName);
+      const byUser = new Map(staff.map((s) => [s.staff.userId, s.staff.displayName]));
+      const rows: RegisterRow[] = [];
+      for (const s of sessions) {
+        const e = s.event;
+        const reg = regs.get(e.id);
+        const dueAt = new Date(Date.parse(e.endsAt) + LATE_AFTER_MS).toISOString();
+        const status: RegisterStatus =
+          reg?.state === "confirmed"
+            ? "confirmed"
+            : reg?.state === "submitted"
+              ? "submitted"
+              : dueAt < nowIso
+                ? "late"
+                : "open";
+        if (q.status && q.status !== status) continue;
+        rows.push({
+          session: s as unknown as EventSummary,
+          status,
+          rosterSize: s.rsvp.total,
+          marked: reg?.marked ?? 0,
+          present: reg?.present ?? 0,
+          dueAt,
+          submittedAt: (reg?.submittedAt ?? null) as RegisterRow["submittedAt"],
+          submittedByName: reg?.submittedBy ? (byUser.get(reg.submittedBy) ?? null) : null,
+          coachNames: coachesOf(e.teamId),
+        });
+      }
+      return rows.sort((p, q2) =>
+        q2.session.event.startsAt.localeCompare(p.session.event.startsAt),
+      );
+    },
+  },
+
+  // --- facilities: the rest of the service's reads / writes (the others are in routes.ts) --------
+  facilities: {
+    service: "facilities",
+    endpoint: "GET /facilities",
+    impl: (c) => (q) =>
+      wire(c.enc.facilities.facilities(q?.branchScopeId ? { branchScopeId: q.branchScopeId } : {})),
+  },
+  setFacilitySettings: {
+    service: "facilities",
+    endpoint: "PUT /facilities/settings",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.facilities.setFacilitySettings({
+          idempotencyKey: i.idempotencyKey,
+          publicBookingEnabled: i.publicBookingEnabled,
+        }),
+      ),
+  },
+  subdivideFacility: {
+    service: "facilities",
+    endpoint: "POST /facilities/:resourceId/subdivide",
+    impl: (c) => async (i) =>
+      wire(
+        (
+          await c.enc.facilities.subdivideFacility(i.resourceId, {
+            idempotencyKey: i.idempotencyKey,
+            plan: w(i.plan) as never,
+          })
+        ).facilities,
+      ),
+  },
+  facilityBookings: {
+    service: "facilities",
+    endpoint: "GET /facilities/bookings",
+    impl: (c) => async (q) => wire((await c.enc.facilities.facilityBookings({ ...q })).items),
+  },
+  facilityAvailability: {
+    service: "facilities",
+    endpoint: "GET /facilities/availability",
+    impl: (c) => async (q) => wire((await c.enc.facilities.facilityAvailability({ ...q })).slots),
+  },
+  myFacilityBookings: {
+    service: "facilities",
+    endpoint: "GET /facilities/my-bookings",
+    impl: (c) => async () => wire((await c.enc.facilities.myFacilityBookings()).items),
+  },
+
+  // --- the console dashboard (pilot-sized composition over reads that are already http) --------
+  /*
+   * KPIs from people (active athletes), tenancy (teams, athletes by sport), reports' owner
+   * snapshot (attendance 30d; money only with `reports.finance` — zero otherwise) and the
+   * schedule (today, pending RSVPs over 14 days). Weekly attendance, monthly revenue and recent
+   * payments stay empty until reports serves them (see LAUNCH-PLAN day-2 notes).
+   */
+  adminOverview: {
+    // Switched with the structure reads (tenancy): every read it composes is already on.
+    service: "tenancy",
+    endpoint: "GET /people/athletes + /tenancy/teams + /reports/snapshot + /events",
+    impl: (c) => async () => {
+      const now = c.now();
+      const [athletes, teams, snap, events] = await Promise.all([
+        c.enc.people.listAthletes({ limit: 1, status: "active" }),
+        c.enc.tenancy.adminTeams(),
+        c.enc.reports.ownerSnapshot(),
+        c.enc.scheduling
+          .events({
+            view: "coach",
+            from: new Date(now - 12 * 3_600_000).toISOString(),
+            to: new Date(now + 14 * DAY).toISOString(),
+          })
+          .catch(() => ({ items: [] as EventWire[] })),
+      ]);
+      const active = teams.teams.filter((t) => t.team.status === "active");
+      const bySport = new Map<string, number>();
+      for (const t of active)
+        bySport.set(t.team.sportKey, (bySport.get(t.team.sportKey) ?? 0) + t.athleteCount);
+      const today = new Date(now).toISOString().slice(0, 10);
+      const live = events.items.filter((e) => e.event.status !== "cancelled");
+      const currency =
+        snap.collections?.collectedThisMonth.currency ?? snap.arrears?.total.currency ?? "AED";
+      const zero = { amountMinor: 0, currency };
+      return wire({
+        kpis: {
+          activeAthletes: athletes.total,
+          activeTeams: active.length,
+          attendanceRate30d: snap.attendance.rate30d,
+          collectedThisMonth: snap.collections?.collectedThisMonth ?? zero,
+          outstanding: snap.arrears?.total ?? zero,
+          overdueCount: snap.arrears?.payers ?? 0,
+          pendingRsvps: live
+            .filter((e) => e.event.startsAt >= new Date(now).toISOString())
+            .reduce((n, e) => n + e.rsvp.pending, 0),
+          trialists: 0,
+        },
+        attendanceByWeek: [],
+        revenueByMonth: [],
+        athletesBySport: [...bySport].map(([sportKey, n]) => ({ sportKey, athletes: n })),
+        today: live.filter((e) => e.event.startsAt.slice(0, 10) === today),
+        recentPayments: [],
+      });
+    },
+  },
+};

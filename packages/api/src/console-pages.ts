@@ -3,6 +3,7 @@ import type { PrivateSessionsApi } from "./private-sessions";
 import type { RegionsApi } from "./regions";
 import type { RegistersApi } from "./registers";
 import type { RostersApi } from "./rosters";
+import type { StaffApi } from "./staff";
 import type { TrialsApi } from "./trials";
 
 /*
@@ -11,11 +12,19 @@ import type { TrialsApi } from "./trials";
  * line; each area's contract lives in its own file.
  */
 export interface ConsolePagesApi
-  extends RegionsApi, RostersApi, TrialsApi, PrivateSessionsApi, RegistersApi, MembershipsApi {}
+  extends
+    RegionsApi,
+    RostersApi,
+    TrialsApi,
+    PrivateSessionsApi,
+    RegistersApi,
+    MembershipsApi,
+    StaffApi {}
 
 export * from "./memberships";
 export * from "./private-sessions";
 export * from "./regions";
 export * from "./registers";
 export * from "./rosters";
+export * from "./staff";
 export * from "./trials";

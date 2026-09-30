@@ -1,0 +1,1155 @@
+{
+  "scenario": "coach-teams",
+  "persona": "coach",
+  "now": 1790733638377,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3r0nn4ee3cv388dpfefy2ya",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": null,
+        "consoleRole": null,
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m3r0nc70ejd8tm12a6pp8g0h",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "coach",
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {}
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "account": {
+          "id": "acc_01m3r0ndfcexptekfs2dfzvdt2",
+          "name": "Elite Group"
+        },
+        "scopes": [
+          {
+            "id": "scp_01m3r0ndh0e4ba9r81zeyq4xpe",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m3r0ndj5efeb5w0bd4x36x46",
+            "name": "Elite Sport",
+            "parentId": "scp_01m3r0ndh0e4ba9r81zeyq4xpe",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+            "name": "Downtown Sports Park",
+            "parentId": "scp_01m3r0ndj5efeb5w0bd4x36x46",
+            "path": "elite.sport.downtown",
+            "status": "active",
+            "tenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m3r0ndjee1wafwtpkhq2d5x1",
+            "name": "Junior Tennis Group",
+            "parentId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+            "path": "elite.sport.downtown.tea_tennis",
+            "status": "active",
+            "tenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m3r0ndjbecttywekgb2w12ec",
+            "name": "U10 Boys",
+            "parentId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+            "path": "elite.sport.downtown.tea_u10",
+            "status": "active",
+            "tenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+            "type": "team"
+          }
+        ],
+        "grantedPaths": [
+          "elite.sport.downtown.tea_tennis",
+          "elite.sport.downtown.tea_u10",
+          "elite.sport.downtown.tea_u12g"
+        ],
+        "tenant": {
+          "accountId": "acc_01m3r0ndfcexptekfs2dfzvdt2",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "memberships": [
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3r0nn4ee3cv388dpfefy2ya",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "staffId": "stf_01m3r0ne9jewc90dtvr0evzf06",
+        "memberships": [
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": ["coach"],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m3r0nn4ee3cv388dpfefy2ya",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m3r0ndfxeymb1d8vdvn168ff",
+        "consoleRole": "coach",
+        "personas": ["coach"],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m3r0nc70ejd8tm12a6pp8g0h",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_tennis"
+          },
+          {
+            "expiresAt": null,
+            "role": "coach",
+            "scopePath": "elite.sport.downtown.tea_u10"
+          },
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_u12g"
+          }
+        ],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/my-teams",
+      "status": 200,
+      "body": {
+        "teams": [
+          {
+            "athleteCount": 6,
+            "branchName": "Downtown Sports Park",
+            "role": "head_coach",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "capacity": 8,
+              "id": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "scopeId": "scp_01m3r0ndjee1wafwtpkhq2d5x1",
+              "scopePath": "elite.sport.downtown.tea_tennis",
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 14,
+            "branchName": "Downtown Sports Park",
+            "role": "assistant",
+            "team": {
+              "ageGroup": "U10",
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "capacity": 16,
+              "id": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "level": "development",
+              "name": "U10 Boys",
+              "scopeId": "scp_01m3r0ndjbecttywekgb2w12ec",
+              "scopePath": "elite.sport.downtown.tea_u10",
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "football",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 12,
+            "branchName": "Downtown Sports Park",
+            "role": "head_coach",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "capacity": 16,
+              "id": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "level": "development",
+              "name": "U12 Girls",
+              "scopeId": "scp_01m3r0ndjce6yvhmvb1eekzk22",
+              "scopePath": "elite.sport.downtown.tea_u12g",
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "football",
+              "status": "active"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T14:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nkzqekqs65tam5jftfm5",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "tennis",
+              "startsAt": "2026-09-30T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 4,
+              "total": 4
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "sportKey": "tennis"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nm5keabt51r5p0hcvrb6",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-01T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nm7pe7evkqtdcxhyh7se",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-01T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "title": "U12 Girls training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "level": "development",
+              "name": "U12 Girls",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T07:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nmameg4t5w50jx3qzkb9",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T06:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "title": "@ Al Wasl Juniors",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T09:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nmbne9fvy1kb2q0233q2",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T08:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "title": "vs Sharjah Eagles",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "level": "development",
+              "name": "U12 Girls",
+              "sportKey": "football"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/teams/tea_01m3r0ndjee1wafwtpkhq2d5x1/roster",
+      "status": 200,
+      "body": {
+        "entries": [
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-06-21",
+              "firstName": "Yousef",
+              "gender": "male",
+              "id": "ath_01m3r0nfa6eqx9cx49q0s45g86",
+              "lastName": "Haddad",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "enrollment": {
+              "athleteId": "ath_01m3r0nfa6eqx9cx49q0s45g86",
+              "attributeSetVersion": 1,
+              "attributes": {},
+              "endReason": null,
+              "endedOn": null,
+              "id": "enr_01m3r0nfa9em4sswpjrbptqwjb",
+              "jerseyNumber": null,
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "squadRole": "player",
+              "startedOn": "2026-09-30",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "transferId": null
+            }
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-08-08",
+              "firstName": "Karim",
+              "gender": "male",
+              "id": "ath_01m3r0nkjje2xvneej6n7b8c8h",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "enrollment": {
+              "athleteId": "ath_01m3r0nkjje2xvneej6n7b8c8h",
+              "attributeSetVersion": 1,
+              "attributes": {},
+              "endReason": null,
+              "endedOn": null,
+              "id": "enr_01m3r0nkjmeqf9fqnpqytd5w4w",
+              "jerseyNumber": null,
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "squadRole": "player",
+              "startedOn": "2026-09-30",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "transferId": null
+            }
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-05-25",
+              "firstName": "Mateo",
+              "gender": "male",
+              "id": "ath_01m3r0nkntemavj5g2xmbsrq5z",
+              "lastName": "Rahimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "enrollment": {
+              "athleteId": "ath_01m3r0nkntemavj5g2xmbsrq5z",
+              "attributeSetVersion": 1,
+              "attributes": {},
+              "endReason": null,
+              "endedOn": null,
+              "id": "enr_01m3r0nknveja8evwn4bt2rekm",
+              "jerseyNumber": null,
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "squadRole": "player",
+              "startedOn": "2026-09-30",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "transferId": null
+            }
+          },
+          {
+            "age": 10,
+            "athlete": {
+              "dateOfBirth": "2015-10-12",
+              "firstName": "Karim",
+              "gender": "male",
+              "id": "ath_01m3r0nkq8ej2t3aw5aa0pjkz6",
+              "lastName": "Costa",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "enrollment": {
+              "athleteId": "ath_01m3r0nkq8ej2t3aw5aa0pjkz6",
+              "attributeSetVersion": 1,
+              "attributes": {},
+              "endReason": null,
+              "endedOn": null,
+              "id": "enr_01m3r0nkqaex0v7t52xbwwdpfz",
+              "jerseyNumber": null,
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "squadRole": "player",
+              "startedOn": "2026-09-30",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "transferId": null
+            }
+          },
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-05-21",
+              "firstName": "Luca",
+              "gender": "male",
+              "id": "ath_01m3r0nkt3e7hbtmz7jc3des16",
+              "lastName": "Costa",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "enrollment": {
+              "athleteId": "ath_01m3r0nkt3e7hbtmz7jc3des16",
+              "attributeSetVersion": 1,
+              "attributes": {},
+              "endReason": null,
+              "endedOn": null,
+              "id": "enr_01m3r0nktqep3rpt05a114xjhn",
+              "jerseyNumber": null,
+              "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+              "sportKey": "tennis",
+              "squadRole": "player",
+              "startedOn": "2026-09-30",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "transferId": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/teams/tea_01m3r0ndjee1wafwtpkhq2d5x1",
+      "status": 200,
+      "body": {
+        "seasonName": "2026/27",
+        "canManage": false,
+        "coaches": [
+          {
+            "avatarUrl": null,
+            "displayName": "Daniel Costa",
+            "id": "stf_01m3r0ne9jewc90dtvr0evzf06",
+            "role": "head_coach",
+            "sports": ["football", "tennis"],
+            "title": "coach",
+            "userId": "usr_01m3r0nc70ejd8tm12a6pp8g0h"
+          }
+        ],
+        "team": {
+          "ageGroup": "U12",
+          "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+          "capacity": 8,
+          "id": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+          "level": "foundation",
+          "name": "Junior Tennis Group",
+          "scopeId": "scp_01m3r0ndjee1wafwtpkhq2d5x1",
+          "scopePath": "elite.sport.downtown.tea_tennis",
+          "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+          "sportKey": "tennis",
+          "status": "active"
+        },
+        "branchName": "Downtown Sports Park"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T14:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nkzqekqs65tam5jftfm5",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "tennis",
+              "startsAt": "2026-09-30T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 4,
+              "total": 4
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjee1wafwtpkhq2d5x1",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "sportKey": "tennis"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nm5keabt51r5p0hcvrb6",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-01T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nm7pe7evkqtdcxhyh7se",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-01T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "title": "U12 Girls training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "level": "development",
+              "name": "U12 Girls",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T07:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nmameg4t5w50jx3qzkb9",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T06:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "title": "@ Al Wasl Juniors",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m3r0ndjbecttywekgb2w12ec",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m3r0ndj8egf9amvpt46tw6n5",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T09:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m3r0nmbne9fvy1kb2q0233q2",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Full kit, shin pads, water bottle. Arrive 45 minutes early.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T08:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "title": "vs Sharjah Eagles",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 12,
+              "total": 12
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m3r0ndjce6yvhmvb1eekzk22",
+              "level": "development",
+              "name": "U12 Girls",
+              "sportKey": "football"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/rosters",
+      "status": 200,
+      "body": {
+        "teams": [
+          {
+            "ageGroup": "U12",
+            "alert": "2 places left · 6 need clearance",
+            "branchName": "Downtown Sports Park",
+            "capacity": 8,
+            "level": "foundation",
+            "name": "Junior Tennis Group",
+            "players": [
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nkjje2xvneej6n7b8c8h",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nkjmeqf9fqnpqytd5w4w",
+                "jerseyNumber": null,
+                "name": "Karim Al Hashimi",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 10,
+                "athleteId": "ath_01m3r0nkq8ej2t3aw5aa0pjkz6",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nkqaex0v7t52xbwwdpfz",
+                "jerseyNumber": null,
+                "name": "Karim Costa",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nkt3e7hbtmz7jc3des16",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nktqep3rpt05a114xjhn",
+                "jerseyNumber": null,
+                "name": "Luca Costa",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nkntemavj5g2xmbsrq5z",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nknveja8evwn4bt2rekm",
+                "jerseyNumber": null,
+                "name": "Mateo Rahimi",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nkydez58ca7sq20sbmc8",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nkyfehmrs9vxbn98624n",
+                "jerseyNumber": null,
+                "name": "Samir Khan",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              }
+            ],
+            "positions": [],
+            "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+            "seasonName": "2026/27",
+            "sportKey": "tennis",
+            "staff": [
+              {
+                "name": "Daniel Costa",
+                "role": "head_coach",
+                "staffId": "stf_01m3r0ne9jewc90dtvr0evzf06"
+              }
+            ],
+            "teamId": "tea_01m3r0ndjee1wafwtpkhq2d5x1"
+          },
+          {
+            "ageGroup": "U10",
+            "alert": "2 places left · 14 need clearance",
+            "branchName": "Downtown Sports Park",
+            "capacity": 16,
+            "level": "development",
+            "name": "U10 Boys",
+            "players": [
+              {
+                "age": 9,
+                "athleteId": "ath_01m3r0nf5ced6bqqqmwek5gkng",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nf5rezptgkf79sgye5aq",
+                "jerseyNumber": 1,
+                "name": "Adam Al Mansoori",
+                "position": null,
+                "squadRole": "captain",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 8,
+                "athleteId": "ath_01m3r0nfnjet4tysm0bbsckvmv",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nfnmer8s67b9ffbwsrq3",
+                "jerseyNumber": 2,
+                "name": "Ali Rahimi",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 9,
+                "athleteId": "ath_01m3r0nfxrekxbv68742qgntek",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nfxsehcv9128fqn8t6hc",
+                "jerseyNumber": 3,
+                "name": "Noah Aziz",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 9,
+                "athleteId": "ath_01m3r0ng2pems9cvqe4ws0fm8g",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0ng2rehhrmq312fc4nr5k",
+                "jerseyNumber": 4,
+                "name": "Rayan Costa",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 9,
+                "athleteId": "ath_01m3r0ng6ke7888ercq0z0mh4y",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0ng6mez7sq59fwfb6rgn5",
+                "jerseyNumber": 5,
+                "name": "Noah Rahimi",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              }
+            ],
+            "positions": ["GK", "DEF", "MID", "FWD"],
+            "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+            "seasonName": "2026/27",
+            "sportKey": "football",
+            "staff": [
+              {
+                "name": "Omar Haddad",
+                "role": "head_coach",
+                "staffId": "stf_01m3r0ne85e9sanjq6t5xw802q"
+              },
+              {
+                "name": "Daniel Costa",
+                "role": "assistant",
+                "staffId": "stf_01m3r0ne9jewc90dtvr0evzf06"
+              }
+            ],
+            "teamId": "tea_01m3r0ndjbecttywekgb2w12ec"
+          },
+          {
+            "ageGroup": "U12",
+            "alert": "12 need clearance",
+            "branchName": "Downtown Sports Park",
+            "capacity": 16,
+            "level": "development",
+            "name": "U12 Girls",
+            "players": [
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nhbbemzsw0t3wdh1enng",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nhbcerkbxn5w3haf1bbp",
+                "jerseyNumber": 1,
+                "name": "Aya Suleiman",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 10,
+                "athleteId": "ath_01m3r0nhe8eq7twvzbybagxzqz",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nhe9ejtbdtk1y06bdveg",
+                "jerseyNumber": 2,
+                "name": "Noor Hayek",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nhfje09vkmjnez7smskg",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nhfmev8v7hzevywa098n",
+                "jerseyNumber": 3,
+                "name": "Zara Haddad",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 11,
+                "athleteId": "ath_01m3r0nhh8e2c8ksrxdg19yfgb",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nhhaeqsa785dmb38wkk6",
+                "jerseyNumber": 4,
+                "name": "Chloe Saleh",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              },
+              {
+                "age": 10,
+                "athleteId": "ath_01m3r0nhnjew8v0w449ycjea7b",
+                "eligibility": "clearance_unknown",
+                "enrollmentId": "enr_01m3r0nhnke82txje4e9x5j51r",
+                "jerseyNumber": 5,
+                "name": "Reem Suleiman",
+                "position": null,
+                "squadRole": "player",
+                "startedOn": "2026-09-30"
+              }
+            ],
+            "positions": ["GK", "DEF", "MID", "FWD"],
+            "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+            "seasonName": "2026/27",
+            "sportKey": "football",
+            "staff": [
+              {
+                "name": "Daniel Costa",
+                "role": "head_coach",
+                "staffId": "stf_01m3r0ne9jewc90dtvr0evzf06"
+              },
+              {
+                "name": "Omar Haddad",
+                "role": "assistant",
+                "staffId": "stf_01m3r0ne85e9sanjq6t5xw802q"
+              }
+            ],
+            "teamId": "tea_01m3r0ndjce6yvhmvb1eekzk22"
+          }
+        ],
+        "seasons": [
+          {
+            "id": "sea_01m3r0neaeemxr4zaa8t465yqw",
+            "name": "2026/27",
+            "status": "active"
+          }
+        ],
+        "seasonId": "sea_01m3r0neaeemxr4zaa8t465yqw",
+        "can": {
+          "manage": false
+        }
+      }
+    }
+  ]
+}

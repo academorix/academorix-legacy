@@ -58,12 +58,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -142,9 +137,7 @@
           "multiBranch": true,
           "onlinePayments": true
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
             "personas": [],
@@ -247,28 +240,21 @@
           {
             "name": "Daniel Costa",
             "resourceId": null,
-            "sports": [
-              "football",
-              "tennis"
-            ],
+            "sports": ["football", "tennis"],
             "staffId": "stf_01m3nzgps6enx9scqryk2mqejk",
             "syncsFreeBusy": false
           },
           {
             "name": "Lina Park",
             "resourceId": null,
-            "sports": [
-              "swimming"
-            ],
+            "sports": ["swimming"],
             "staffId": "stf_01m3nzgpsaetq9jrpgtcm5sw6s",
             "syncsFreeBusy": false
           },
           {
             "name": "Omar Haddad",
             "resourceId": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "staffId": "stf_01m3nzgprye2wa35hhmd736jgk",
             "syncsFreeBusy": false
           }
@@ -281,9 +267,7 @@
             "branchName": "Downtown Sports Park",
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
             "canEdit": false,
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
             "conflicts": [],
             "end": "2026-09-29T07:37:00.000Z",
             "eventId": "evt_01m3nzj01jez4tmh0mqn61kc6q",
@@ -310,10 +294,7 @@
             "branchName": "Downtown Sports Park",
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
             "canEdit": false,
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk",
-              "stf_01m3nzgprye2wa35hhmd736jgk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk", "stf_01m3nzgprye2wa35hhmd736jgk"],
             "conflicts": [],
             "end": "2026-09-29T15:30:00.000Z",
             "eventId": "evt_01m3nzgv4refkag6ra51gt5rvp",
@@ -340,9 +321,7 @@
             "branchName": "Marina Aquatics Centre",
             "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
             "canEdit": false,
-            "coachStaffIds": [
-              "stf_01m3nzgpsaetq9jrpgtcm5sw6s"
-            ],
+            "coachStaffIds": ["stf_01m3nzgpsaetq9jrpgtcm5sw6s"],
             "conflicts": [],
             "end": "2026-09-29T15:00:00.000Z",
             "eventId": "evt_01m3nzgv5ee6nt2c33cq7a8wxf",
@@ -369,9 +348,7 @@
             "branchName": "Downtown Sports Park",
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
             "canEdit": false,
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
             "conflicts": [],
             "end": "2026-09-29T23:33:00.000Z",
             "eventId": "evt_01m3qp8911eszs1kfgg98w3qgn",
@@ -398,9 +375,7 @@
             "branchName": "Downtown Sports Park",
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
             "canEdit": true,
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
             "conflicts": [],
             "end": "2026-09-30T14:00:00.000Z",
             "eventId": "evt_01m3nzgv7neftbcdxyj0qcnqm3",
@@ -429,10 +404,7 @@
         "teams": [
           {
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
-            "coachStaffIds": [
-              "stf_01m3nzgprye2wa35hhmd736jgk",
-              "stf_01m3nzgps6enx9scqryk2mqejk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgprye2wa35hhmd736jgk", "stf_01m3nzgps6enx9scqryk2mqejk"],
             "id": "tea_01m3nzgpffe339apk111ydgkz4",
             "name": "U10 Boys",
             "rosterSize": 14,
@@ -440,10 +412,7 @@
           },
           {
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk",
-              "stf_01m3nzgprye2wa35hhmd736jgk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk", "stf_01m3nzgprye2wa35hhmd736jgk"],
             "id": "tea_01m3nzgpfge5b96wmgpwajfjgf",
             "name": "U12 Girls",
             "rosterSize": 12,
@@ -451,9 +420,7 @@
           },
           {
             "branchScopeId": "scp_01m3nzgpfde2c95qfwc4amd79z",
-            "coachStaffIds": [
-              "stf_01m3nzgpsaetq9jrpgtcm5sw6s"
-            ],
+            "coachStaffIds": ["stf_01m3nzgpsaetq9jrpgtcm5sw6s"],
             "id": "tea_01m3nzgpfjersa6zkbjnkj0fy7",
             "name": "Advanced Swim Squad",
             "rosterSize": 9,
@@ -461,9 +428,7 @@
           },
           {
             "branchScopeId": "scp_01m3nzgpfce3sv462pj9ca0zw9",
-            "coachStaffIds": [
-              "stf_01m3nzgps6enx9scqryk2mqejk"
-            ],
+            "coachStaffIds": ["stf_01m3nzgps6enx9scqryk2mqejk"],
             "id": "tea_01m3nzgpfkeg4ta36m5bqv71wj",
             "name": "Junior Tennis Group",
             "rosterSize": 6,

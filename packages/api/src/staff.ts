@@ -1,0 +1,74 @@
+import type { CoachRole, Id, SportKey, Team, TeamLevel } from "@academorix/domain";
+
+/*
+ * Staff + team setup for the pilot console (BE-2, 2026-09-30):
+ *
+ * - `saveTeam` creates (no `teamId`: a new team node under the branch) or edits a team — its
+ *   season, sport, age group, level, capacity and coaches. `teams.create` on the branch.
+ * - Staff invites: an owner / admin invites a coach / head coach (on their teams) or a
+ *   front-desk member by email; the invitee signs in with that address and accepts, which gives
+ *   the membership, the role and their staff record. Open invites count against the plan's
+ *   staff logins (Free: the owner only → `failed_precondition` with the plan-limit field).
+ *   The accept link is `/invite/accept?token=…` on the console.
+ */
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+export type StaffInviteRole = "coach" | "head_coach" | "front_desk";
+export type StaffInviteStatus = "pending" | "accepted" | "revoked" | "expired";
+
+export interface StaffInviteView {
+  id: Id<"staffInvite">;
+  email: string;
+  name: string;
+  role: StaffInviteRole;
+  /** The nodes the role goes on: the teams, or the academy root for front desk. */
+  scopeIds: readonly Id<"scope">[];
+  status: StaffInviteStatus;
+  invitedByName: string;
+  createdAt: string;
+  expiresAt: string;
+  acceptedAt: string | null;
+}
+
+export interface StaffInviteList {
+  invites: readonly StaffInviteView[];
+  /** Staff logins in use and invites still open (both count against the plan). */
+  staffLogins: { used: number; pending: number };
+  canInvite: boolean;
+}
+
+export interface TeamDraft {
+  /** Omit to create. */
+  teamId?: Id<"team">;
+  branchScopeId: Id<"scope">;
+  seasonId: Id<"season"> | null;
+  name: string;
+  sportKey: SportKey;
+  ageGroup: string;
+  level: TeamLevel;
+  capacity: number;
+  status?: Team["status"];
+  coaches: readonly { staffId: Id<"staff">; role: CoachRole }[];
+}
+
+export interface StaffApi {
+  saveTeam(input: Idempotent & TeamDraft): Promise<Team>;
+  staffInvites(): Promise<StaffInviteList>;
+  createStaffInvite(
+    input: Idempotent & {
+      email: string;
+      name: string;
+      role: StaffInviteRole;
+      /** Required for coaches; ignored for front desk. */
+      teamIds?: readonly Id<"team">[];
+    },
+  ): Promise<StaffInviteView>;
+  revokeStaffInvite(input: Idempotent & { inviteId: Id<"staffInvite"> }): Promise<StaffInviteView>;
+  /** The signed-in invitee; their account email must be the invited one (else `not_found`). */
+  acceptStaffInvite(
+    input: Idempotent & { token: string },
+  ): Promise<{ tenantId: Id<"tenant">; role: StaffInviteRole }>;
+}

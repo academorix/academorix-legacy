@@ -101,4 +101,40 @@ export const OPS_SCENARIOS: readonly Scenario[] = [
       };
     },
   },
+  {
+    name: "owner-structure",
+    persona: "owner",
+    async run(api, clock) {
+      await api.me();
+      const seasons = await api.adminSeasons();
+      const day = (d: number) => new Date(clock.now + d * DAY).toISOString().slice(0, 10);
+      return {
+        adminOverview: await api.adminOverview(),
+        adminStructure: await api.adminStructure(),
+        adminSeasons: seasons,
+        adminSeason: await api.adminSeason(seasons.seasons[0]!.season.id),
+        adminSports: await api.adminSports(),
+        adminRegions: await api.adminRegions(),
+        adminTeams: await api.adminTeams(),
+        adminStaff: await api.adminStaff(),
+        staffInvites: await api.staffInvites(),
+        adminRosters: await api.adminRosters({}),
+        facilities: await api.facilities({}),
+        attendanceRegisters: await api.attendanceRegisters({ from: day(-7), to: day(0) }),
+      };
+    },
+  },
+  {
+    name: "coach-teams",
+    persona: "coach",
+    async run(api) {
+      await api.me();
+      const mine = await api.myTeams();
+      return {
+        myTeams: mine,
+        team: await api.team(mine[0]!.team.id),
+        adminRosters: await api.adminRosters({}),
+      };
+    },
+  },
 ];

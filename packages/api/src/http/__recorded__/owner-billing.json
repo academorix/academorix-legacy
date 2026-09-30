@@ -58,12 +58,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -142,9 +137,7 @@
           "multiBranch": true,
           "onlinePayments": true
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
             "personas": [],
@@ -825,15 +818,11 @@
         "nextCursor": null,
         "orders": [
           {
-            "athleteNames": [
-              "Layla Al Mansoori"
-            ],
+            "athleteNames": ["Layla Al Mansoori"],
             "createdAt": "2026-09-29T23:09:51.872Z",
             "id": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
             "invoiceNumber": "INV-00042",
-            "kinds": [
-              "kit"
-            ],
+            "kinds": ["kit"],
             "number": "ORD-00001",
             "openReturns": 1,
             "paidByCard": {
@@ -911,11 +900,7 @@
             },
             "returnWindowDays": 30,
             "sessions": null,
-            "variants": [
-              "S",
-              "M",
-              "L"
-            ]
+            "variants": ["S", "M", "L"]
           },
           {
             "active": true,
@@ -929,11 +914,7 @@
             },
             "returnWindowDays": 30,
             "sessions": null,
-            "variants": [
-              "S",
-              "M",
-              "L"
-            ]
+            "variants": ["S", "M", "L"]
           },
           {
             "active": true,
@@ -1018,10 +999,7 @@
             "id": "rtn_01m3qpx0ewegz90mdy4j28xvd2",
             "itemName": "Home kit (shirt + shorts)",
             "lineId": "oln_01m3qpx0c2ebm8c8fh40wfchv3",
-            "nextStatuses": [
-              "approved",
-              "rejected"
-            ],
+            "nextStatuses": ["approved", "rejected"],
             "note": "Too small — L please.",
             "orderId": "ord_01m3qpx0c2ebmt5m3t1j8bb9cm",
             "orderNumber": "ORD-00001",
@@ -1050,12 +1028,7 @@
         "discounts": [
           {
             "active": true,
-            "appliesTo": [
-              "kit",
-              "session_pack",
-              "camp",
-              "event"
-            ],
+            "appliesTo": ["kit", "session_pack", "camp", "event"],
             "code": "WELCOME10",
             "createdAt": "2026-09-29T23:09:51.778Z",
             "currency": null,

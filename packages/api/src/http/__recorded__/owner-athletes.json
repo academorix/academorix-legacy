@@ -58,12 +58,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -142,9 +137,7 @@
           "multiBranch": true,
           "onlinePayments": true
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
             "personas": [],
@@ -266,9 +259,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "swimming"
-            ],
+            "sports": ["swimming"],
             "teams": [
               {
                 "ageGroup": "U16",
@@ -320,9 +311,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -374,9 +363,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -428,9 +415,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -491,9 +476,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -556,9 +539,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "swimming"
-            ],
+            "sports": ["swimming"],
             "teams": [
               {
                 "ageGroup": "U16",
@@ -610,9 +591,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -664,9 +643,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -718,9 +695,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -781,9 +756,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -951,10 +924,7 @@
             "athleteId": "ath_01m3nzgtn8ee8v90c49e1hbt68",
             "canPickUp": true,
             "communication": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "consentLog": {
@@ -1034,12 +1004,8 @@
               "amountMinor": 45000,
               "currency": "AED"
             },
-            "branchScopeIds": [
-              "scp_01m3nzgpfce3sv462pj9ca0zw9"
-            ],
-            "branches": [
-              "Downtown Sports Park"
-            ],
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
             "children": [
               {
                 "age": 11,
@@ -1065,19 +1031,13 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": [
-                    "push",
-                    "email"
-                  ],
+                  "channels": ["push", "email"],
                   "language": "en"
                 },
                 "email": "parent.u12g_7@example.com",
@@ -1096,21 +1056,15 @@
             ],
             "id": "usr_01m3nzgp7rejdswbyt160ytm8k",
             "name": "Al Hashimi household",
-            "payerUserIds": [
-              "usr_01m3nzgp7rejdswbyt160ytm8k"
-            ]
+            "payerUserIds": ["usr_01m3nzgp7rejdswbyt160ytm8k"]
           },
           {
             "balance": {
               "amountMinor": 45000,
               "currency": "AED"
             },
-            "branchScopeIds": [
-              "scp_01m3nzgpfce3sv462pj9ca0zw9"
-            ],
-            "branches": [
-              "Downtown Sports Park"
-            ],
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
             "children": [
               {
                 "age": 11,
@@ -1136,19 +1090,13 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": [
-                    "push",
-                    "email"
-                  ],
+                  "channels": ["push", "email"],
                   "language": "en"
                 },
                 "email": "parent.u12g_9@example.com",
@@ -1167,21 +1115,15 @@
             ],
             "id": "usr_01m3nzgp88ec384pewh87a6yv9",
             "name": "Al Hashimi household",
-            "payerUserIds": [
-              "usr_01m3nzgp88ec384pewh87a6yv9"
-            ]
+            "payerUserIds": ["usr_01m3nzgp88ec384pewh87a6yv9"]
           },
           {
             "balance": {
               "amountMinor": 180000,
               "currency": "AED"
             },
-            "branchScopeIds": [
-              "scp_01m3nzgpfde2c95qfwc4amd79z"
-            ],
-            "branches": [
-              "Marina Aquatics Centre"
-            ],
+            "branchScopeIds": ["scp_01m3nzgpfde2c95qfwc4amd79z"],
+            "branches": ["Marina Aquatics Centre"],
             "children": [
               {
                 "age": 14,
@@ -1207,19 +1149,13 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": [
-                    "push",
-                    "email"
-                  ],
+                  "channels": ["push", "email"],
                   "language": "en"
                 },
                 "email": "parent.swim_7@example.com",
@@ -1238,21 +1174,15 @@
             ],
             "id": "usr_01m3nzgpbpesvteyhmr5350vhg",
             "name": "Al Hashimi household",
-            "payerUserIds": [
-              "usr_01m3nzgpbpesvteyhmr5350vhg"
-            ]
+            "payerUserIds": ["usr_01m3nzgpbpesvteyhmr5350vhg"]
           },
           {
             "balance": {
               "amountMinor": 52000,
               "currency": "AED"
             },
-            "branchScopeIds": [
-              "scp_01m3nzgpfce3sv462pj9ca0zw9"
-            ],
-            "branches": [
-              "Downtown Sports Park"
-            ],
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9"],
+            "branches": ["Downtown Sports Park"],
             "children": [
               {
                 "age": 11,
@@ -1278,19 +1208,13 @@
               "total": 3
             },
             "contactPreference": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": [
-                    "push",
-                    "email"
-                  ],
+                  "channels": ["push", "email"],
                   "language": "en"
                 },
                 "email": "parent.tennis_1@example.com",
@@ -1309,23 +1233,15 @@
             ],
             "id": "usr_01m3nzgpbze7c8nsqv5x45fme2",
             "name": "Al Hashimi household",
-            "payerUserIds": [
-              "usr_01m3nzgpbze7c8nsqv5x45fme2"
-            ]
+            "payerUserIds": ["usr_01m3nzgpbze7c8nsqv5x45fme2"]
           },
           {
             "balance": {
               "amountMinor": 225000,
               "currency": "AED"
             },
-            "branchScopeIds": [
-              "scp_01m3nzgpfce3sv462pj9ca0zw9",
-              "scp_01m3nzgpfde2c95qfwc4amd79z"
-            ],
-            "branches": [
-              "Downtown Sports Park",
-              "Marina Aquatics Centre"
-            ],
+            "branchScopeIds": ["scp_01m3nzgpfce3sv462pj9ca0zw9", "scp_01m3nzgpfde2c95qfwc4amd79z"],
+            "branches": ["Downtown Sports Park", "Marina Aquatics Centre"],
             "children": [
               {
                 "age": 12,
@@ -1368,19 +1284,13 @@
               "total": 6
             },
             "contactPreference": {
-              "channels": [
-                "push",
-                "email"
-              ],
+              "channels": ["push", "email"],
               "language": "en"
             },
             "guardians": [
               {
                 "communication": {
-                  "channels": [
-                    "push",
-                    "email"
-                  ],
+                  "channels": ["push", "email"],
                   "language": "en"
                 },
                 "email": "sara@elite.academy",
@@ -1402,10 +1312,7 @@
               },
               {
                 "communication": {
-                  "channels": [
-                    "whatsapp",
-                    "email"
-                  ],
+                  "channels": ["whatsapp", "email"],
                   "language": "ar"
                 },
                 "email": "khalid@elite.academy",
@@ -1428,10 +1335,7 @@
             ],
             "id": "usr_01m3nzgnz6etpvvs8s7facnvae",
             "name": "Al Mansoori household",
-            "payerUserIds": [
-              "usr_01m3nzgnz6etpvvs8s7facnvae",
-              "usr_01m3nzgp0herks2mwchmwr56my"
-            ]
+            "payerUserIds": ["usr_01m3nzgnz6etpvvs8s7facnvae", "usr_01m3nzgp0herks2mwchmwr56my"]
           }
         ]
       }

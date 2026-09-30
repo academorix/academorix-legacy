@@ -188,6 +188,19 @@ export namespace attendance {
         lastName: string
     }
 
+    export interface RegisterSummaryWire {
+        eventId: string
+        /**
+         * draft | submitted | confirmed
+         */
+        state: string
+
+        marked: number
+        present: number
+        submittedAt: string | null
+        submittedBy: string | null
+    }
+
     export interface SaveRequest {
         idempotencyKey: string
         marks: MarkInput[]
@@ -208,6 +221,7 @@ export namespace attendance {
             this.attendance = this.attendance.bind(this)
             this.lockAttendance = this.lockAttendance.bind(this)
             this.markAthlete = this.markAthlete.bind(this)
+            this.registerSummaries = this.registerSummaries.bind(this)
             this.saveAttendance = this.saveAttendance.bind(this)
         }
 
@@ -294,6 +308,29 @@ export namespace attendance {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/attendance/${encodeURIComponent(eventId)}/marks`, JSON.stringify(body), {headers})
             return await resp.json() as AttendanceSheetWire
+        }
+
+        /**
+         * `GET /attendance/registers?eventIds=` — the saved state of these sessions' registers (BE-2,
+         * 2026-09-30). The console asks scheduling for the sessions it may see, then this for their
+         * registers; only registers on a node where the caller holds `attendance.view` (or coaches the
+         * team) are answered — an unknown or out-of-reach id is simply absent (no register yet).
+         */
+        public async registerSummaries(params: {
+    eventIds: string[]
+}): Promise<{
+    registers: RegisterSummaryWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                eventIds: params.eventIds.map((v) => v),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/attendance/registers`, undefined, {query})
+            return await resp.json() as {
+    registers: RegisterSummaryWire[]
+}
         }
 
         /**
@@ -6530,6 +6567,16 @@ export namespace facilities {
         publicBookingEnabled: boolean
         currency: string
     }
+    branches: {
+        scopeId: string
+        name: string
+        currency: string
+        timeZone: string
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }[]
     can: {
         manage: boolean
         book: boolean
@@ -6548,6 +6595,16 @@ export namespace facilities {
         publicBookingEnabled: boolean
         currency: string
     }
+    branches: {
+        scopeId: string
+        name: string
+        currency: string
+        timeZone: string
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }[]
     can: {
         manage: boolean
         book: boolean
@@ -8205,6 +8262,23 @@ export namespace iam {
         limit?: number
     }
 
+    export interface StaffInviteWire {
+        id: string
+        email: string
+        name: string
+        role: string
+        scopeIds: string[]
+        /**
+         * pending | accepted | revoked | expired
+         */
+        status: string
+
+        invitedByName: string
+        createdAt: string
+        expiresAt: string
+        acceptedAt: string | null
+    }
+
     export interface UpdateGrantRequest {
         idempotencyKey: string
         expiresAt?: string | null
@@ -8217,12 +8291,45 @@ export namespace iam {
 
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
+            this.acceptStaffInvite = this.acceptStaffInvite.bind(this)
             this.check = this.check.bind(this)
             this.createGrant = this.createGrant.bind(this)
+            this.createStaffInvite = this.createStaffInvite.bind(this)
             this.getGrant = this.getGrant.bind(this)
             this.listGrants = this.listGrants.bind(this)
             this.revokeGrant = this.revokeGrant.bind(this)
+            this.revokeStaffInvite = this.revokeStaffInvite.bind(this)
+            this.staffInvites = this.staffInvites.bind(this)
             this.updateGrant = this.updateGrant.bind(this)
+        }
+
+        /**
+         * `POST /iam/invites/accept` — the signed-in invitee accepts. Their account email must be the
+         * invited one. Any mismatch, spent or unknown token answers not_found (no existence leak).
+         */
+        public async acceptStaffInvite(params: {
+    idempotencyKey: string
+    token: string
+}): Promise<{
+    tenantId: string
+    role: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                token: params.token,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites/accept`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    tenantId: string
+    role: string
+}
         }
 
         /**
@@ -8265,6 +8372,34 @@ export namespace iam {
         }
 
         /**
+         * `POST /iam/invites` — invite a coach / head coach (on teams) or front desk (academy-wide).
+         */
+        public async createStaffInvite(params: {
+    idempotencyKey: string
+    email: string
+    name: string
+    role: string
+    teamIds?: string[]
+}): Promise<StaffInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                email:   params.email,
+                name:    params.name,
+                role:    params.role,
+                teamIds: params.teamIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/iam/invites`, JSON.stringify(body), {headers})
+            return await resp.json() as StaffInviteWire
+        }
+
+        /**
          * One grant. notFound outside the caller's tenant or granted paths.
          */
         public async getGrant(id: string): Promise<GrantWire> {
@@ -8304,6 +8439,45 @@ export namespace iam {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/iam/grants/${encodeURIComponent(id)}/revoke`)
             return await resp.json() as GrantWire
+        }
+
+        /**
+         * `PUT /iam/invites/:inviteId/revoke` — a pending invite can no longer be accepted.
+         */
+        public async revokeStaffInvite(inviteId: string, params: {
+    idempotencyKey: string
+}): Promise<StaffInviteWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/iam/invites/${encodeURIComponent(inviteId)}/revoke`, undefined, {headers})
+            return await resp.json() as StaffInviteWire
+        }
+
+        /**
+         * `GET /iam/invites` — pending and past invites, and the plan's staff-login room.
+         */
+        public async staffInvites(): Promise<{
+    invites: StaffInviteWire[]
+    staffLogins: {
+        used: number
+        pending: number
+    }
+    canInvite: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/iam/invites`)
+            return await resp.json() as {
+    invites: StaffInviteWire[]
+    staffLogins: {
+        used: number
+        pending: number
+    }
+    canInvite: boolean
+}
         }
 
         /**
@@ -10812,6 +10986,38 @@ export namespace people {
         state: string
     }
 
+    export interface RosterPlayerWire {
+        enrollmentId: string
+        athleteId: string
+        name: string
+        age: number
+        jerseyNumber: number | null
+        position: string | null
+        squadRole: string
+        eligibility: string
+        startedOn: string
+    }
+
+    export interface RosterTeamWire {
+        teamId: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+        branchName: string
+        seasonId: string
+        seasonName: string
+        capacity: number
+        players: RosterPlayerWire[]
+        staff: {
+            staffId: string
+            name: string
+            role: string
+        }[]
+        positions: string[]
+        alert: string | null
+    }
+
     export interface SetConsentsRequest {
         idempotencyKey: string
         consents: { [key: string]: boolean }
@@ -11086,6 +11292,8 @@ export namespace people {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.addDocument = this.addDocument.bind(this)
+            this.addToRoster = this.addToRoster.bind(this)
+            this.adminRosters = this.adminRosters.bind(this)
             this.archiveAthletes = this.archiveAthletes.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
@@ -11120,6 +11328,7 @@ export namespace people {
             this.recordTrial = this.recordTrial.bind(this)
             this.registrationOptions = this.registrationOptions.bind(this)
             this.rejectDocument = this.rejectDocument.bind(this)
+            this.removeFromRoster = this.removeFromRoster.bind(this)
             this.removeFromWaitlist = this.removeFromWaitlist.bind(this)
             this.removeGuardianLink = this.removeGuardianLink.bind(this)
             this.requestTransfer = this.requestTransfer.bind(this)
@@ -11131,11 +11340,13 @@ export namespace people {
             this.setGuardianPreferences = this.setGuardianPreferences.bind(this)
             this.submitPublicRegistration = this.submitPublicRegistration.bind(this)
             this.submitRegistration = this.submitRegistration.bind(this)
+            this.teamRosterEntries = this.teamRosterEntries.bind(this)
             this.transferPreview = this.transferPreview.bind(this)
             this.trialSessions = this.trialSessions.bind(this)
             this.updateAthlete = this.updateAthlete.bind(this)
             this.updateDocument = this.updateDocument.bind(this)
             this.updateLead = this.updateLead.bind(this)
+            this.updateRosterEntry = this.updateRosterEntry.bind(this)
             this.upsertGuardianLink = this.upsertGuardianLink.bind(this)
             this.verifyDocument = this.verifyDocument.bind(this)
             this.waitlistBoard = this.waitlistBoard.bind(this)
@@ -11163,6 +11374,74 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/people/athletes/${encodeURIComponent(athleteId)}/documents`, JSON.stringify(body), {headers})
             return await resp.json() as DocumentViewWire
+        }
+
+        /**
+         * `POST /people/rosters/entries` — enrolls an athlete (M2 rules) and sets number / position / role.
+         */
+        public async addToRoster(params: {
+    idempotencyKey: string
+    teamId: string
+    athleteId: string
+    jerseyNumber?: number | null
+    position?: string | null
+    squadRole?: string
+}): Promise<RosterTeamWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                athleteId:    params.athleteId,
+                jerseyNumber: params.jerseyNumber,
+                position:     params.position,
+                squadRole:    params.squadRole,
+                teamId:       params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/people/rosters/entries`, JSON.stringify(body), {headers})
+            return await resp.json() as RosterTeamWire
+        }
+
+        /**
+         * `GET /people/rosters?seasonId=` — the caller's teams (a coach: their own) with players and staff.
+         */
+        public async adminRosters(params: {
+    seasonId?: string
+}): Promise<{
+    seasons: {
+        id: string
+        name: string
+        status: string
+    }[]
+    seasonId: string | null
+    teams: RosterTeamWire[]
+    can: {
+        manage: boolean
+    }
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                seasonId: params.seasonId,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/rosters`, undefined, {query})
+            return await resp.json() as {
+    seasons: {
+        id: string
+        name: string
+        status: string
+    }[]
+    seasonId: string | null
+    teams: RosterTeamWire[]
+    can: {
+        manage: boolean
+    }
+}
         }
 
         /**
@@ -11763,6 +12042,30 @@ export namespace people {
         }
 
         /**
+         * `PUT /people/rosters/entries/:enrollmentId/end` — ends the enrollment (never deletes it).
+         */
+        public async removeFromRoster(enrollmentId: string, params: {
+    idempotencyKey: string
+    reason: string
+    note?: string | null
+}): Promise<RosterTeamWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:   params.note,
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/people/rosters/entries/${encodeURIComponent(enrollmentId)}/end`, JSON.stringify(body), {headers})
+            return await resp.json() as RosterTeamWire
+        }
+
+        /**
          * `removeFromWaitlist` — a live offer is withdrawn with it.
          */
         public async removeFromWaitlist(entryId: string, params: crm.RemoveEntryRequest): Promise<WaitlistEntryViewWire> {
@@ -12028,6 +12331,29 @@ export namespace people {
         }
 
         /**
+         * `GET /people/teams/:teamId/roster` — the team page's roster (athlete + enrollment + age).
+         */
+        public async teamRosterEntries(teamId: string): Promise<{
+    entries: {
+        athlete: AthleteWire
+        enrollment: EnrollmentWire
+        age: number
+        attendanceRate: number | null
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/teams/${encodeURIComponent(teamId)}/roster`)
+            return await resp.json() as {
+    entries: {
+        athlete: AthleteWire
+        enrollment: EnrollmentWire
+        age: number
+        attendanceRate: number | null
+    }[]
+}
+        }
+
+        /**
          * Transfer-flow steps "To" / "What carries over". No writes.
          */
         public async transferPreview(params: TransferPreviewRequest): Promise<TransferPreviewWire> {
@@ -12115,6 +12441,32 @@ export namespace people {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/people/leads/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as LeadViewWire
+        }
+
+        /**
+         * `PATCH /people/rosters/entries/:enrollmentId` — shirt number / position / squad role.
+         */
+        public async updateRosterEntry(enrollmentId: string, params: {
+    idempotencyKey: string
+    jerseyNumber: number | null
+    position: string | null
+    squadRole: string
+}): Promise<RosterTeamWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                jerseyNumber: params.jerseyNumber,
+                position:     params.position,
+                squadRole:    params.squadRole,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/people/rosters/entries/${encodeURIComponent(enrollmentId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as RosterTeamWire
         }
 
         /**
@@ -15985,6 +16337,57 @@ export namespace tenancy {
         }
     }
 
+    export interface AdminSeasonRowWire {
+        season: SeasonWire
+        organizationName: string
+        teamCount: number
+        athleteCount: number
+        windowCount: number
+        registration: string | null
+        transitions: {
+            to: string
+            blockedReason: string | null
+        }[]
+    }
+
+    export interface AdminSportRowWire {
+        sportKey: string
+        name: string
+        capabilities: string[]
+        enabled: boolean
+        defaults: TerminologyWire
+        overrides: { [key: string]: string }
+        terminology: TerminologyWire
+        activeEnrollments: number
+        teamCount: number
+        branches: string[]
+        disableBlockedReason: string | null
+    }
+
+    export interface AdminTeamRowWire {
+        team: TeamWire
+        branchName: string
+        headCoach: string | null
+        athleteCount: number
+        attendanceRate: number | null
+    }
+
+    export interface BranchWire {
+        scopeId: string
+        organizationScopeId: string
+        regionId: string
+        name: string
+        address: string
+        city: string
+        sports: string[]
+        capacity: number | null
+        facilities: string[]
+        location: {
+            lat: number
+            lng: number
+        } | null
+    }
+
     export interface CreateAcademyRequest {
         idempotencyKey: string
         name: string
@@ -16027,6 +16430,57 @@ export namespace tenancy {
         status: "active" | "archived"
     }
 
+    export interface OrganizationWire {
+        scopeId: string
+        name: string
+        isDefault: boolean
+        brandColor: string | null
+    }
+
+    export interface RegionBranchWire {
+        scopeId: string
+        name: string
+        city: string | null
+        billing: {
+            id: string
+            name: string
+            currency: string
+            taxBps: number
+            timezone: string
+        } | null
+        teamCount: number
+    }
+
+    export interface RegionWire {
+        id: string
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+    }
+
+    export interface RegionsBoardWire {
+        label: string
+        pluralLabel: string
+        levelEnabled: boolean
+        parents: {
+            id: string
+            name: string
+            type: string
+        }[]
+        regions: {
+            node: contracts.ScopeNodeWire
+            parentName: string
+            branchCount: number
+            branches: RegionBranchWire[]
+            currencies: string[]
+        }[]
+        unassigned: RegionBranchWire[]
+        canManage: boolean
+    }
+
     export interface SaveScopeNodeRequest {
         idempotencyKey: string
         /**
@@ -16042,6 +16496,18 @@ export namespace tenancy {
     export interface ScopeSettingsWire {
         key: string
         values: { [key: string]: SettingsValue }
+    }
+
+    export interface SeasonWire {
+        id: string
+        organizationScopeId: string
+        name: string
+        status: string
+        startsOn: string
+        endsOn: string
+        ageCutoff: string
+        registrationOpensAt: string | null
+        registrationClosesAt: string | null
     }
 
     export interface SeedRequest {
@@ -16081,6 +16547,52 @@ export namespace tenancy {
         suggestion: string | null
     }
 
+    export interface StaffWire {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        sports: string[]
+    }
+
+    export interface StructureTerminologyWire {
+        organization: string
+        branch: string
+        branches: string
+        team: string
+        teams: string
+        athlete: string
+        athletes: string
+        coach: string
+        season: string
+    }
+
+    export interface TeamWire {
+        id: string
+        scopeId: string
+        scopePath: string
+        branchScopeId: string
+        seasonId: string
+        name: string
+        sportKey: string
+        ageGroup: string
+        level: string
+        capacity: number
+        status: "active" | "archived"
+    }
+
+    export interface TerminologyWire {
+        event: string
+        events: string
+        training: string
+        venue: string
+        score: string
+        mvp: string
+        squad: string
+        position: string
+    }
+
     export interface UpdateEntityRequest {
         idempotencyKey: string
         patch: {
@@ -16103,10 +16615,21 @@ export namespace tenancy {
             this.academyPlan = this.academyPlan.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
+            this.adminRegions = this.adminRegions.bind(this)
+            this.adminSeason = this.adminSeason.bind(this)
+            this.adminSeasons = this.adminSeasons.bind(this)
+            this.adminSports = this.adminSports.bind(this)
+            this.adminStaff = this.adminStaff.bind(this)
+            this.adminStructure = this.adminStructure.bind(this)
+            this.adminTeams = this.adminTeams.bind(this)
+            this.archiveRegion = this.archiveRegion.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
             this.context = this.context.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
+            this.createSeason = this.createSeason.bind(this)
+            this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
+            this.myTeams = this.myTeams.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
@@ -16114,7 +16637,13 @@ export namespace tenancy {
             this.seed = this.seed.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
+            this.setSportEnabled = this.setSportEnabled.bind(this)
+            this.setSportTerminology = this.setSportTerminology.bind(this)
+            this.teamDetail = this.teamDetail.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
+            this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
+            this.upsertBranch = this.upsertBranch.bind(this)
+            this.upsertTeam = this.upsertTeam.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
         }
 
@@ -16147,6 +16676,285 @@ export namespace tenancy {
             return await resp.json() as {
     academies: contracts.AccountAcademyWire[]
 }
+        }
+
+        /**
+         * `GET /tenancy/regions` — the region level with branch counts (workspace roles).
+         */
+        public async adminRegions(): Promise<RegionsBoardWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/regions`)
+            return await resp.json() as RegionsBoardWire
+        }
+
+        /**
+         * `GET /tenancy/seasons/:id` — the season with its teams (windows / age rules: none stored yet).
+         */
+        public async adminSeason(id: string): Promise<{
+    season: SeasonWire
+    organizationName: string
+    teamCount: number
+    athleteCount: number
+    windowCount: number
+    registration: string | null
+    transitions: {
+        to: string
+        blockedReason: string | null
+    }[]
+    windows: {
+        id: string
+        name: string
+    }[]
+    ageRules: {
+        id: string
+        ageGroup: string
+    }[]
+    teams: {
+        team: TeamWire
+        branchName: string
+        athleteCount: number
+    }[]
+    rolloverTargets: {
+        id: string
+        name: string
+        startsOn: string
+    }[]
+    canManage: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/seasons/${encodeURIComponent(id)}`)
+            return await resp.json() as {
+    season: SeasonWire
+    organizationName: string
+    teamCount: number
+    athleteCount: number
+    windowCount: number
+    registration: string | null
+    transitions: {
+        to: string
+        blockedReason: string | null
+    }[]
+    windows: {
+        id: string
+        name: string
+    }[]
+    ageRules: {
+        id: string
+        ageGroup: string
+    }[]
+    teams: {
+        team: TeamWire
+        branchName: string
+        athleteCount: number
+    }[]
+    rolloverTargets: {
+        id: string
+        name: string
+        startsOn: string
+    }[]
+    canManage: boolean
+}
+        }
+
+        /**
+         * `GET /tenancy/seasons`
+         */
+        public async adminSeasons(): Promise<{
+    seasons: AdminSeasonRowWire[]
+    organizations: {
+        scopeId: string
+        name: string
+        isDefault: boolean
+    }[]
+    canManage: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/seasons`)
+            return await resp.json() as {
+    seasons: AdminSeasonRowWire[]
+    organizations: {
+        scopeId: string
+        name: string
+        isDefault: boolean
+    }[]
+    canManage: boolean
+}
+        }
+
+        /**
+         * `GET /tenancy/sports` — the registry with the academy's overlay.
+         */
+        public async adminSports(): Promise<{
+    sports: AdminSportRowWire[]
+    canManage: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/sports`)
+            return await resp.json() as {
+    sports: AdminSportRowWire[]
+    canManage: boolean
+}
+        }
+
+        /**
+         * `GET /tenancy/staff` — the staff directory with their teams (console roles).
+         */
+        public async adminStaff(): Promise<{
+    staff: {
+        staff: StaffWire
+        email: string
+        phone: string | null
+        teams: {
+            id: string
+            name: string
+            sportKey: string
+            ageGroup: string
+            level: string
+            role: string
+        }[]
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/staff`)
+            return await resp.json() as {
+    staff: {
+        staff: StaffWire
+        email: string
+        phone: string | null
+        teams: {
+            id: string
+            name: string
+            sportKey: string
+            ageGroup: string
+            level: string
+            role: string
+        }[]
+    }[]
+}
+        }
+
+        /**
+         * `GET /tenancy/structure` — organizations → branches → teams with counts.
+         */
+        public async adminStructure(): Promise<{
+    tenant: {
+        id: string
+        name: string
+        businessType: string
+        reportingCurrency: string
+    }
+    terminology: StructureTerminologyWire
+    regions: {
+        id: string
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        branchCount: number
+    }[]
+    organizations: {
+        organization: OrganizationWire
+        path: string
+        activeSeason: {
+            id: string
+            name: string
+        } | null
+        branchCount: number
+        teamCount: number
+        athleteCount: number
+        branches: {
+            branch: BranchWire
+            path: string
+            region: RegionWire
+            teamCount: number
+            athleteCount: number
+            teams: {
+                team: TeamWire
+                seasonName: string
+                athleteCount: number
+                headCoach: string | null
+            }[]
+        }[]
+    }[]
+    canManage: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/structure`)
+            return await resp.json() as {
+    tenant: {
+        id: string
+        name: string
+        businessType: string
+        reportingCurrency: string
+    }
+    terminology: StructureTerminologyWire
+    regions: {
+        id: string
+        name: string
+        currency: string
+        locale: string
+        timezone: string
+        taxBps: number
+        countries: string[]
+        branchCount: number
+    }[]
+    organizations: {
+        organization: OrganizationWire
+        path: string
+        activeSeason: {
+            id: string
+            name: string
+        } | null
+        branchCount: number
+        teamCount: number
+        athleteCount: number
+        branches: {
+            branch: BranchWire
+            path: string
+            region: RegionWire
+            teamCount: number
+            athleteCount: number
+            teams: {
+                team: TeamWire
+                seasonName: string
+                athleteCount: number
+                headCoach: string | null
+            }[]
+        }[]
+    }[]
+    canManage: boolean
+}
+        }
+
+        /**
+         * `GET /tenancy/teams` — every team with its branch, head coach, roster size and next session.
+         */
+        public async adminTeams(): Promise<{
+    teams: AdminTeamRowWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/teams`)
+            return await resp.json() as {
+    teams: AdminTeamRowWire[]
+}
+        }
+
+        /**
+         * `PUT /tenancy/regions/:regionId/archive` — refused while it still holds active branches.
+         */
+        public async archiveRegion(regionId: string, params: {
+    idempotencyKey: string
+}): Promise<contracts.ScopeNodeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/regions/${encodeURIComponent(regionId)}/archive`, undefined, {headers})
+            return await resp.json() as contracts.ScopeNodeWire
         }
 
         /**
@@ -16214,6 +17022,83 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/account/entities`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        /**
+         * `POST /tenancy/seasons` — a new UPCOMING season (owners / admins).
+         */
+        public async createSeason(params: {
+    idempotencyKey: string
+    organizationScopeId?: string
+    name: string
+    startsOn: string
+    endsOn: string
+    ageCutoff: string
+}): Promise<SeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageCutoff:           params.ageCutoff,
+                endsOn:              params.endsOn,
+                name:                params.name,
+                organizationScopeId: params.organizationScopeId,
+                startsOn:            params.startsOn,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/seasons`, JSON.stringify(body), {headers})
+            return await resp.json() as SeasonWire
+        }
+
+        /**
+         * `PUT /tenancy/regions/move` — move a branch under a region, or back out (`regionId: null`).
+         */
+        public async moveBranchToRegion(params: {
+    idempotencyKey: string
+    branchId: string
+    regionId: string | null
+}): Promise<RegionsBoardWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                branchId: params.branchId,
+                regionId: params.regionId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/regions/move`, JSON.stringify(body), {headers})
+            return await resp.json() as RegionsBoardWire
+        }
+
+        /**
+         * `GET /tenancy/my-teams` — the teams the caller coaches (their staff record's assignments).
+         */
+        public async myTeams(): Promise<{
+    teams: {
+        team: TeamWire
+        branchName: string
+        role: string
+        athleteCount: number
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/my-teams`)
+            return await resp.json() as {
+    teams: {
+        team: TeamWire
+        branchName: string
+        role: string
+        athleteCount: number
+    }[]
+}
         }
 
         /**
@@ -16338,6 +17223,88 @@ export namespace tenancy {
         }
 
         /**
+         * `PUT /tenancy/sports/:sportKey/enabled` — refused while the sport still has active enrollments.
+         */
+        public async setSportEnabled(sportKey: string, params: {
+    idempotencyKey: string
+    enabled: boolean
+}): Promise<src.TenantSport> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                enabled: params.enabled,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/enabled`, JSON.stringify(body), {headers})
+            return await resp.json() as src.TenantSport
+        }
+
+        /**
+         * `PUT /tenancy/sports/:sportKey/terminology` — `{}` restores the registry wording.
+         */
+        public async setSportTerminology(sportKey: string, params: {
+    idempotencyKey: string
+    terminology: { [key: string]: string }
+}): Promise<src.TenantSport> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                terminology: params.terminology,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/sports/${encodeURIComponent(sportKey)}/terminology`, JSON.stringify(body), {headers})
+            return await resp.json() as src.TenantSport
+        }
+
+        /**
+         * `GET /tenancy/teams/:teamId` — the team, its coaches and upcoming sessions (the roster is
+         * people's; the http adapter joins `GET /people/athletes?teamId=`). Staff reach on the team.
+         */
+        public async teamDetail(teamId: string): Promise<{
+    team: TeamWire
+    branchName: string
+    seasonName: string
+    coaches: {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        sports: string[]
+        role: string
+    }[]
+    canManage: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/teams/${encodeURIComponent(teamId)}`)
+            return await resp.json() as {
+    team: TeamWire
+    branchName: string
+    seasonName: string
+    coaches: {
+        id: string
+        userId: string
+        displayName: string
+        title: string
+        avatarUrl: string | null
+        sports: string[]
+        role: string
+    }[]
+    canManage: boolean
+}
+        }
+
+        /**
          * `PATCH /account/entities/:id` — also archives / restores through `status`.
          */
         public async updateBusinessEntity(id: string, params: UpdateEntityRequest): Promise<contracts.BusinessEntityWire> {
@@ -16354,6 +17321,110 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/account/entities/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
             return await resp.json() as contracts.BusinessEntityWire
+        }
+
+        /**
+         * `PUT /tenancy/seasons/:seasonId/status` — UPCOMING → ACTIVE → CLOSED → ARCHIVED.
+         */
+        public async updateSeasonStatus(seasonId: string, params: {
+    idempotencyKey: string
+    status: string
+}): Promise<SeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/tenancy/seasons/${encodeURIComponent(seasonId)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as SeasonWire
+        }
+
+        /**
+         * `POST /tenancy/branches` — create (no `scopeId`) or edit a branch and its profile.
+         */
+        public async upsertBranch(params: {
+    idempotencyKey: string
+    scopeId?: string
+    organizationScopeId: string
+    regionId: string
+    name: string
+    address: string
+    city: string
+    sports: string[]
+    capacity: number | null
+    facilities: string[]
+}): Promise<BranchWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                address:             params.address,
+                capacity:            params.capacity,
+                city:                params.city,
+                facilities:          params.facilities,
+                name:                params.name,
+                organizationScopeId: params.organizationScopeId,
+                regionId:            params.regionId,
+                scopeId:             params.scopeId,
+                sports:              params.sports,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/branches`, JSON.stringify(body), {headers})
+            return await resp.json() as BranchWire
+        }
+
+        /**
+         * `POST /tenancy/teams` — create (no `teamId`: a new `team` node under the branch) or edit a
+         * team's profile and coaches. `teams.create` on the branch (owners / admins / branch managers).
+         */
+        public async upsertTeam(params: {
+    idempotencyKey: string
+    teamId?: string
+    branchScopeId: string
+    seasonId: string | null
+    name: string
+    sportKey: string
+    ageGroup: string
+    level: string
+    capacity: number
+    status?: "active" | "archived"
+    coaches: {
+        staffId: string
+        role: "head_coach" | "assistant"
+    }[]
+}): Promise<TeamWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                ageGroup:      params.ageGroup,
+                branchScopeId: params.branchScopeId,
+                capacity:      params.capacity,
+                coaches:       params.coaches,
+                level:         params.level,
+                name:          params.name,
+                seasonId:      params.seasonId,
+                sportKey:      params.sportKey,
+                status:        params.status,
+                teamId:        params.teamId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/teams`, JSON.stringify(body), {headers})
+            return await resp.json() as TeamWire
         }
 
         public async workspaceSlugAvailability(params: {
@@ -17467,6 +18538,28 @@ export namespace front_desk {
         }[]
         openInvoices: number
         amountDue: MoneyWire | null
+    }
+}
+
+export namespace src {
+    export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic"
+
+    /**
+     * Tenant overlay row (`tenant_sports`): enablement + label overrides; behaviour stays in code.
+     */
+    export interface TenantSport {
+        sportKey: SportKey
+        enabled: boolean
+        terminology?: {
+            event?: string
+            events?: string
+            training?: string
+            venue?: string
+            score?: string
+            mvp?: string
+            squad?: string
+            position?: string
+        }
     }
 }
 

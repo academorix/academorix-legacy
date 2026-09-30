@@ -8,6 +8,7 @@ import { privateSessionsModule } from "./private-sessions";
 import { regionsModule } from "./regions";
 import { registersModule } from "./registers";
 import { rostersModule } from "./rosters";
+import { staffModule } from "./staff";
 import { trialsModule } from "./trials";
 
 export function consolePagesModule(ctx: PageModuleContext) {
@@ -19,6 +20,7 @@ export function consolePagesModule(ctx: PageModuleContext) {
       ...privateSessionsModule(ctx).methods,
       ...registersModule(ctx).methods,
       ...membershipsModule(ctx).methods,
+      ...staffModule(ctx).methods,
     },
   };
 }

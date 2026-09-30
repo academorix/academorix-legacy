@@ -476,6 +476,13 @@ export const facilities = api(
   }): Promise<{
     facilities: FacilityViewWire[];
     settings: { publicBookingEnabled: boolean; currency: string };
+    branches: {
+      scopeId: string;
+      name: string;
+      currency: string;
+      timeZone: string;
+      location: { lat: number; lng: number } | null;
+    }[];
     can: { manage: boolean; book: boolean };
   }> =>
     guard(async () => {
@@ -493,6 +500,22 @@ export const facilities = api(
         return {
           facilities: list.map((r) => facilityView(c, r)),
           settings: { publicBookingEnabled: c.publicBookingEnabled, currency: c.currency },
+          // One row per branch that has a venue here (added BE-2, 2026-09-30: the console's
+          // branch filter). Currency and zone are the academy's; no pin is stored here yet.
+          branches: [
+            ...new Map(
+              list.map((r) => [
+                r.branchScopeId as string,
+                {
+                  scopeId: r.branchScopeId as string,
+                  name: branchNameOf(c, r),
+                  currency: c.currency,
+                  timeZone: c.timeZone,
+                  location: null,
+                },
+              ]),
+            ).values(),
+          ],
           can: { manage: can(a, "facilities.manage", null), book: can(a, "facilities.book", null) },
         };
       });

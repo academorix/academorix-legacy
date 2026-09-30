@@ -27,3 +27,13 @@ Subscribes to `scope-changed` (`moved`) and rewrites `scope_path` of affected gr
 Publishes `audit-recorded` (`grant.given`, `grant.changed`, `grant.revoked`).
 
 `scope-predicate.explain.test.ts` pins the plan of the scope predicate (BitmapOr over GiST).
+
+## Staff invites (BE-2, 2026-09-30) — `invites.ts`
+
+`GET /iam/invites` · `POST /iam/invites` · `PUT /iam/invites/:inviteId/revoke` ·
+`POST /iam/invites/accept`. Owners / admins (`iam.grants.manage` on the root) invite a coach /
+head coach (on teams) or front desk by email; the email (notifications' transactional email:
+Resend, Mailpit locally) links to `/invite/accept?token=…` on the console. Accepting needs the
+signed-in account's email to match; it adds the membership (identity), the grant(s) and the staff
+record (tenancy `joinStaff`). Open invites count against the plan's staff logins. Only a SHA-256
+of the token is stored (`staff_invites`, RLS ENABLE + FORCE). Local only: `devInviteToken(email)`.

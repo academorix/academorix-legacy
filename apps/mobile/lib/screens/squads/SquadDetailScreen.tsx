@@ -4,18 +4,18 @@
  */
 import React from "react";
 import { View, Text, ScrollView, Pressable } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card, Button, Avatar, Badge, Divider, Chip, Spinner } from "@heroui/native";
-import { sport, terminology, hasCapability, type SportKey } from "@academorix/domain";
+import { useQuery, useMutation, useQueryClient, useQueries } from "@tanstack/react-query";
+import { Card, Button, Avatar, Badge, Divider, Chip, Spinner } from "heroui-native";
+import { sport, terminology, hasCapability, type SportKey, type Id } from "@academorix/domain";
 import {
   useTeam,
-  useRoster,
-  useUpdateRole,
-  useRemoveMember,
-  useTeamAttendance,
+  useAdminRosters,
+  useUpdateRosterEntry,
+  useRemoveFromRoster,
+  useAttendance,
+  useApi,
 } from "@academorix/api/react";
-import { formatMoney } from "@academorix/i18n";
+import { formatMoney } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 
 interface SquadDetailScreenProps {
@@ -24,18 +24,23 @@ interface SquadDetailScreenProps {
 
 export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
   const { teamId } = route.params;
-  const navigation = useNavigation();
+  const api = useApi();
   const queryClient = useQueryClient();
 
   const { data: team, isLoading: teamLoading } = useTeam(teamId as Id<"team">);
-  const { data: roster, isLoading: rosterLoading } = useRoster(teamId as Id<"team">);
-  const { data: attendance } = useTeamAttendance(teamId as Id<"team">);
+  const { data: roster, isLoading: rosterLoading } = useAdminRosters(teamId as Id<"team">);
+  // Get a recent event for attendance stats
+  const { data: events } = useQuery({
+    queryKey: ["team-events", teamId],
+    queryFn: () => api.events({ teamId: teamId as Id<"team">, from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), to: new Date().toISOString() }),
+  });
+  const { data: attendance } = useAttendance(events?.[0]?.id ?? "" as Id<"event">);
 
-  const updateRole = useUpdateRole();
-  const removeMember = useRemoveMember();
+  const updateRole = useUpdateRosterEntry();
+  const removeMember = useRemoveFromRoster();
 
-  const sportConfig = sport(team?.sportKey);
-  const terms = terminology(team?.sportKey);
+  const sportConfig = sport(team?.team?.sportKey);
+  const terms = terminology(team?.team?.sportKey);
 
   if (teamLoading || rosterLoading) {
     return (
@@ -53,15 +58,15 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
     );
   }
 
-  const handleUpdateRole = async (athleteId: Id<"athlete">, newRole: SquadRole) => {
+  const handleUpdateRole = async (athleteId: Id<"athlete">, newRole: string) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await updateRole.mutateAsync({ teamId: team.id, athleteId, newRole });
+    await updateRole.mutateAsync({ teamId: team.team.id, athleteId, role: newRole as any });
     queryClient.invalidateQueries({ queryKey: ["roster", teamId] });
   };
 
   const handleRemoveMember = async (athleteId: Id<"athlete">) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await removeMember.mutateAsync({ teamId: team.id, athleteId });
+    await removeMember.mutateAsync({ teamId: team.team.id, athleteId });
     queryClient.invalidateQueries({ queryKey: ["roster", teamId] });
   };
 
@@ -72,22 +77,22 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
         <View className="flex-row items-center gap-4">
           <View className="w-16 h-16 rounded-full bg-accent items-center justify-center">
             <Text className="text-3xl font-heading-bold text-accent-foreground">
-              {team.name.charAt(0)}
+              {team.team.name.charAt(0)}
             </Text>
           </View>
           <View className="flex-1">
-            <Text className="text-2xl font-heading-bold text-foreground">{team.name}</Text>
+            <Text className="text-2xl font-heading-bold text-foreground">{team.team.name}</Text>
             <View className="flex-row items-center gap-2 mt-1">
               <Chip size="sm" variant="flat">
-                {team.sportKey}
+                {team.team.sportKey}
               </Chip>
-              {team.ageGroup && (
+              {team.team.ageGroup && (
                 <Chip size="sm" variant="flat" color="primary">
-                  {team.ageGroup}
+                  {team.team.ageGroup}
                 </Chip>
               )}
               <Chip size="sm" variant="flat" color="secondary">
-                {team.level}
+                {team.team.level}
               </Chip>
             </View>
           </View>
@@ -99,16 +104,16 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
           <View>
             <Text className="text-sm text-muted">Roster Size</Text>
             <Text className="text-2xl font-heading-bold text-foreground">
-              {roster?.length ?? 0}
-              {team.capacity.maxAthletes && `/${team.capacity.maxAthletes}`}
+              {team.roster.length}
+              {team.team.capacity.maxAthletes && `/${team.team.capacity.maxAthletes}`}
             </Text>
           </View>
-          {team.capacity.maxTrialists !== null && (
+          {team.team.capacity.maxTrialists !== null && (
             <View>
               <Text className="text-sm text-muted">Trialists</Text>
               <Text className="text-2xl font-heading-bold text-foreground">
-                {roster?.filter((m) => m.role === "trialist").length ?? 0}/
-                {team.capacity.maxTrialists}
+                {team.roster.filter((m: any) => m.role === "trialist").length}/
+                {team.team.capacity.maxTrialists}
               </Text>
             </View>
           )}
@@ -144,14 +149,14 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
       <View>
         <View className="flex-row items-center justify-between mb-3">
           <Text className="text-lg font-heading-semibold text-foreground">
-            {terms.squad} ({roster?.length ?? 0})
+            {terms.squad} ({team.roster.length})
           </Text>
           <Button size="sm" variant="flat">
             Add Member
           </Button>
         </View>
 
-        {roster?.map((member) => (
+        {team.roster.map((member: any) => (
           <Card key={member.athleteId} className="p-4 mb-2 bg-card">
             <View className="flex-row items-center gap-3">
               {/* Avatar */}

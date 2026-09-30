@@ -152,7 +152,7 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
           <Text className="text-lg font-heading-semibold text-foreground mb-3">
             Available Coaches
           </Text>
-          {availability.map((slot) => (
+          {availability.map((slot: any) => (
             <Pressable
               key={slot.coachStaffId}
               onPress={() => setSelectedCoach(slot.coachStaffId)}

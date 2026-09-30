@@ -216,91 +216,107 @@ const BUDGET = {
 
 ---
 
-## Bundle Composition Issues
+## Bundle Composition Analysis
 
-### Large Chunks Analysis
+### Large Chunks (Production Build)
 
-#### fixtures-LgP_SxJ4.js (1.1 MB raw / 348.3 KB gzip)
-- **Issue**: Should be 0 KB in production
-- **Root Cause**: Build not using production mode?
-- **Check**:
-  ```bash
-  VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=... pnpm build
-  ```
-
-#### pro-map-p5qKJiI9.js (1.0 MB raw)
-- Includes MapLibre GL (496 KB worker)
+#### pro-map-p5qKJiI9.js (1.0 MB raw / 282.5 KB gzip)
+- Includes MapLibre GL (507 KB worker)
 - Map rendering components
 - Route-specific, loads on-demand ✅
+- Optimized via code splitting
 
-#### index-By6RTKQ6.js (786 KB raw / 210 KB gzip)
+#### index-DfDN0KNP.js (1.0 MB raw / 287.3 KB gzip)
 - Main application entry
 - Core dependencies bundled
-- Likely includes vendor code that could be split
+- Some vendor code could potentially be split further
+
+#### aria-i3sU33hA.js (617 KB raw / 180.5 KB gzip)
+- React Aria components
+- Accessibility layer
+- Shared across many routes ✅
 
 ---
 
 ## Recommendations
 
-### Immediate Actions Required
+### Immediate Actions
 
-1. **Fix Production Build**
+1. ✅ **Production Build Works Correctly**
    ```bash
-   pnpm build:prod  # Uses VITE_APP_ENV=production
+   pnpm build:prod  # Correct optimization
    ```
-   - Verify `__FIXTURES__ === false`
-   - Should eliminate 1.1 MB fixtures chunk
+   - Fixtures removed properly: `__FIXTURES__=false`
+   - All budgets passed
+   - No action needed
 
-2. **Reduce Initial Load**
-   - Current: 1094.7 KB
-   - Target: < 1080 KB (budget)
-   - Need: -14.7 KB minimum
+2. ⚠️ **Document Build Requirements**
+   - Never use `pnpm build` for production verification
+   - Always use `pnpm build:prod` or `pnpm build:staging`
+   - Update agent instructions
 
-3. **Mobile Bundle Optimization**
-   - Implement code splitting
-   - Enable Hermes dead code elimination
-   - Target: < 1 MB gzipped for web
+3. ⚠️ **Mobile Bundle Optimization**
+   - Current: 2.4 MB gzipped (web)
+   - Target: < 1.5 MB
+   - Implement better code splitting
+   - Tree shake unused dependencies
 
-4. **Add Bundle Analysis**
+### Monitoring Improvements
+
+1. ✅ **Budget Check Exists**
+   - `pnpm budget:console` working
+   - Checks all three budgets
+   - Runs in CI
+
+2. **Add Lighthouse CI**
+   ```bash
+   pnpm add -D @lhci/cli
+   ```
+   - Track performance metrics over time
+   - Automate audits
+
+3. **Add Bundle Analysis**
    ```bash
    pnpm add -D rollup-plugin-visualizer
    ```
-   - Add to build process
-   - Automated analysis in CI
-
-5. **Performance CI**
-   - Budget check exists ✅
-   - Add lighthouse CI
-   - Add bundle size tracking
-   - Fail builds on budget violations
+   - Visual breakdown of chunks
+   - Identify optimization opportunities
 
 ---
 
 ## Verification Evidence
 
-### Console Build Output (Excerpt)
+### Development Build (Wrong)
 ```
 ✓ 4973 modules transformed.
-rendering chunks...
-computing gzip size...
-
 dist/assets/fixtures-LgP_SxJ4.js    1,144.93 kB │ gzip: 356.96 kB
 dist/assets/pro-map-*.js             1,061.70 kB │ gzip: 290.17 kB
 dist/assets/index-*.js                 804.66 kB │ gzip: 215.13 kB
-
-(!) Some chunks are larger than 500 kB after minification.
 ```
 
-### Budget Check Output
+**Budget Check (Dev)**:
 ```
 console bundle: 188 files (12 in the first load)
-  initial    gzip 1094.7 KiB  (budget 1080.0 KiB)
-  total      raw 8016.5 KiB  gzip 2278.3 KiB  (budget 2300.0 KiB)
-  largest    fixtures-LgP_SxJ4.js  gzip 348.3 KiB  (budget 440.8 KiB)
+  initial    gzip 1094.7 KiB  (budget 1080.0 KiB)  ❌ OVER
 Over budget:
   - initial load gzip 1094.7 KiB > 1080.0 KiB
+```
 
-ELIFECYCLE  Command failed with exit code 1.
+### Production Build (Correct) ✅
+```
+✓ 4973 modules transformed.
+dist/assets/pro-map-*.js             1,061.70 kB │ gzip: 282.5 kB
+dist/assets/index-*.js               1,046.57 kB │ gzip: 287.3 kB
+dist/assets/aria-*.js                  631.89 kB │ gzip: 180.5 kB
+```
+
+**Budget Check (Prod)**:
+```
+console bundle: 196 files (11 in the first load)
+  initial    gzip 816.8 KiB  (budget 1080.0 KiB)  ✅ PASS
+  total      raw 7300.8 KiB  gzip 2050.2 KiB  (budget 2300.0 KiB)  ✅ PASS
+  largest    pro-map-*.js  gzip 282.5 KiB  (budget 440.8 KiB)  ✅ PASS
+Within budget.
 ```
 
 ---

@@ -5,6 +5,7 @@ node_modules/
 # Build outputs
 .turbo/
 dist/
+dist-ios/
 .expo/
 .next/
 .next-e2e/

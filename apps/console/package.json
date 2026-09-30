@@ -3,10 +3,12 @@
   "version": "0.0.1",
   "type": "module",
   "private": true,
-  "description": "Academorix academy console \u2014 Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
+  "description": "Academorix academy console — Vite + React Router 7 + Refine SPA (web, PWA, Tauri shell later).",
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build",
+    "build:prod": "VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=https://api.academorix.app pnpm build",
+    "build:staging": "VITE_APP_ENV=staging VITE_API_MODE=http VITE_API_URL=https://staging-api.academorix.app pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs && node ../../ci/scripts/check-rtl.mjs src",
@@ -14,7 +16,11 @@
     "format": "oxfmt -c ../../.oxfmtrc.json .",
     "format:check": "oxfmt -c ../../.oxfmtrc.json --check .",
     "preview:cf": "vite build && wrangler dev",
-    "check:pickers": "node scripts/check-pickers.mjs"
+    "check:pickers": "node scripts/check-pickers.mjs",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "pnpm build:prod && tauri build",
+    "tauri:build:staging": "pnpm build:staging && tauri build"
   },
   "dependencies": {
     "@academorix/analytics": "workspace:^",
@@ -62,6 +68,8 @@
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",
+    "@tauri-apps/api": "^2.12.0",
+    "@tauri-apps/cli": "^2.12.0",
     "@types/node": "20.19.43",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

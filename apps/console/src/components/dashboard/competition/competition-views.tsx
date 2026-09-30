@@ -36,10 +36,9 @@ import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../draw
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ALL, FilterSelect } from "../filters";
 import { formatDate, formatTime } from "../format";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs, ViewSegment } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "../development/kit";
-import { PageTabs, ViewSegment } from "../layout";
 
 /*
  * Competition

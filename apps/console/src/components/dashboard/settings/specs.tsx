@@ -1,8 +1,6 @@
-import type { AdminStructure } from "@academorix/api";
+import type { AdminStructure, SettingsValues } from "@academorix/api";
 import { BUSINESS_TYPES, sport, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
-
-import type { SettingsValues } from "@academorix/api";
 
 import type { FormField, FormValues } from "../crud/types";
 import type { SettingsScope } from "./scope";

@@ -34,9 +34,8 @@ import { ResourceTable, useResource, type ResourceColumn, type RowAction } from 
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { formatWhen, ReviewPill, SignaturePill, useCareCan } from "./kit";
-import { PageTabs } from "../layout";
 
 /*
  * /documents — Documents & forms. Tabs:

@@ -45,7 +45,7 @@ import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
 import { moneyTotals, plural } from "../labels";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   formatDateTime,
@@ -57,7 +57,6 @@ import {
   toastError,
 } from "../commerce/kit";
 import { ExpenseStatusPill, EXPENSE_STATUS, percentBps, useFinanceCan } from "./kit";
-import { PageTabs } from "../layout";
 
 /*
  * /finance/expenses — the money-out side. Tabs: Expenses (approval queue first; bulk

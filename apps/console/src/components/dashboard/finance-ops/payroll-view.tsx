@@ -38,7 +38,7 @@ import { ModuleChip, ResourceTable, useResource, type ResourceColumn } from "../
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import {
   Bound,
@@ -58,7 +58,6 @@ import {
   recentMonths,
   useFinanceCan,
 } from "./kit";
-import { PageTabs } from "../layout";
 
 /*
  * /finance/payroll — coaches and staff. Pay runs: a draft is computed from each pay

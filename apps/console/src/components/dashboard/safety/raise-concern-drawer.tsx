@@ -1,5 +1,4 @@
-import { useAdminAthletes } from "@academorix/api/react";
-import { useRaiseConcern } from "@academorix/api/react";
+import { useAdminAthletes, useRaiseConcern } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
   fullName,

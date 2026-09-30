@@ -11,7 +11,7 @@ import {
   type MovePreview,
   type ScheduleSlot,
 } from "@academorix/domain";
-import { CalendarDate, CalendarDateTime } from "@internationalized/date";
+import { type CalendarDate, CalendarDateTime } from "@internationalized/date";
 
 /*
  * The Agenda works in floating wall time (CalendarDateTime); the API in UTC instants.

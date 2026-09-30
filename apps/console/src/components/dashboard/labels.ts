@@ -1,5 +1,4 @@
-import type { StaffTitle, TeamLevel } from "@academorix/domain";
-import { formatMoney, type Money } from "@academorix/domain";
+import { type StaffTitle, type TeamLevel, formatMoney, type Money } from "@academorix/domain";
 
 export const LEVEL_LABEL: Readonly<Record<TeamLevel, string>> = {
   foundation: "Foundation",

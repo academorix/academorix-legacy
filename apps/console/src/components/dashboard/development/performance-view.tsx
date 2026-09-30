@@ -27,10 +27,9 @@ import { KpiStrip, MetricKpi } from "../analytics";
 import { DrawerFacts, DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { BandChip, PickSelect, Sparkline, TrendMark } from "./kit";
-import { PageTabs } from "../layout";
 import { FromTo } from "../from-to";
 
 /*

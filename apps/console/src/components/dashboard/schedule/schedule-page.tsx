@@ -3,7 +3,7 @@ import { Calendar, MapPin, Plus } from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
 import { Button, Label, Switch } from "@heroui/react";
 import {
-  CalendarDate,
+  type CalendarDate,
   CalendarDateTime,
   getLocalTimeZone,
   startOfWeek,

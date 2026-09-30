@@ -3,7 +3,7 @@ import { CATEGORY_INFO, CHANNEL_INFO } from "@academorix/domain";
 import {
   CircleCheck,
   CircleExclamation,
-  CircleInfo,
+  type CircleInfo,
   Clock,
   PaperPlane,
   TriangleExclamation,

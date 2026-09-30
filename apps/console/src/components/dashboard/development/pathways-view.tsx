@@ -44,11 +44,10 @@ import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import type { FormField, FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { formatDate } from "../format";
-import { PageShell } from "../layout";
+import { PageShell, PageTabs } from "../layout";
 import { NAV } from "../nav";
 import { EmptyNote, ErrorNote, RowsSkeleton } from "../ui";
 import { PickSelect } from "./kit";
-import { PageTabs } from "../layout";
 import { FromTo } from "../from-to";
 
 /*

@@ -1,6 +1,6 @@
 {
   "$schema": "https://encore.dev/schemas/appfile.schema.json",
-  "id": "",
+  "id": "academorix-backend-xff2",
   "lang": "typescript",
   "global_cors": {
     "allow_headers": ["Idempotency-Key", "X-Scope-Path", "X-Request-Id"],

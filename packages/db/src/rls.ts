@@ -5,6 +5,8 @@
  * on app.tenant_id, GiST on every ltree column).
  *
  *   - ENABLE + FORCE: the migrator role owns the tables; FORCE keeps RLS on even for the owner.
+ *     Nothing keeps it on for a SUPERUSER / BYPASSRLS role — rls-role.ts confines the ORM's
+ *     sessions to `app_rls` when the platform connects with one.
  *   - The policy reads `current_setting('app.tenant_id', true)`; unset ⇒ NULL ⇒ zero rows.
  *   - Backfills: a second, permissive policy keyed on `app.bypass_rls = 'on'`, which only a
  *     migration sets (`SET LOCAL app.bypass_rls = 'on'`). Application code never sets it.

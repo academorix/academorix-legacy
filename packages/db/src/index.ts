@@ -29,6 +29,7 @@ export {
   type ScopeFilterArgs,
 } from "./entity";
 export { createOrmConfig, serviceOrm, type ServiceOrmOptions } from "./orm";
+export { confinedRole, DEFAULT_RLS_ROLE } from "./rls-role";
 export {
   withTenant,
   withScope,

@@ -4,7 +4,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../lib/testing";
-import { db } from "./db";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -270,11 +269,14 @@ describe("a self-served academy is isolated from other tenants", () => {
   });
 
   it("tenant_plans is fail-closed without a tenant (RLS FORCE)", async () => {
-    const rows = await db.query`SELECT tenant_id FROM tenant_plans`;
-    let n = 0;
-    for await (const _ of rows) n++;
-    expect(n).toBe(0);
+    // Through the application's data path (the service ORM's pool, confined to a role that
+    // honours RLS even where the platform role is a superuser — @academorix/db rls-role.ts).
     const orm = await getOrm();
+    const rows = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM tenant_plans`);
+    expect(rows[0]?.n).toBe(0);
     await expect(orm.em.fork().find(TenantPlanRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

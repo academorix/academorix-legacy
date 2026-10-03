@@ -2,6 +2,7 @@ import type { EntityManager, MikroORM } from "@mikro-orm/postgresql";
 
 import { SCOPE_FILTER, TENANT_FILTER } from "./entity";
 import { fromPublicId } from "./public-id";
+import { confinedRole } from "./rls-role";
 import { scopePredicate } from "./scope-predicate";
 
 /*
@@ -35,10 +36,30 @@ export class NoTenantError extends Error {
   }
 }
 
-async function enterTenant(em: EntityManager, tenantID: string | null): Promise<string> {
+/*
+ * Forks never resolve an ambient transaction context (`disableContextResolution`): the fork is
+ * always of this ORM's own root EntityManager, never of whatever transaction the caller (maybe
+ * another service, in-process) has open. When the platform role bypasses RLS, the transaction
+ * also re-asserts the confined role (see rls-role.ts) — transaction-local, like the tenant.
+ */
+function fork(orm: MikroORM): EntityManager {
+  return orm.em.fork({ clear: true, disableContextResolution: true });
+}
+
+async function enterTenant(
+  orm: MikroORM,
+  em: EntityManager,
+  tenantID: string | null,
+): Promise<string> {
   if (!tenantID) throw new NoTenantError();
   const uuid = fromPublicId("tenant", tenantID);
-  await em.execute("select set_config('app.tenant_id', ?, true)", [uuid]);
+  const role = confinedRole(orm);
+  if (role)
+    await em.execute("select set_config('role', ?, true), set_config('app.tenant_id', ?, true)", [
+      role,
+      uuid,
+    ]);
+  else await em.execute("select set_config('app.tenant_id', ?, true)", [uuid]);
   em.setFilterParams(TENANT_FILTER, { tenantId: tenantID });
   return uuid;
 }
@@ -48,8 +69,8 @@ export function withTenant<T>(
   ctx: TenantContext,
   fn: (em: EntityManager) => Promise<T>,
 ): Promise<T> {
-  return orm.em.fork({ clear: true }).transactional(async (em) => {
-    await enterTenant(em, ctx.tenantID);
+  return fork(orm).transactional(async (em) => {
+    await enterTenant(orm, em, ctx.tenantID);
     return fn(em);
   });
 }
@@ -70,8 +91,8 @@ export function withScope<T>(
     },
   ) => Promise<T>,
 ): Promise<T> {
-  return orm.em.fork({ clear: true }).transactional(async (em) => {
-    await enterTenant(em, ctx.tenantID);
+  return fork(orm).transactional(async (em) => {
+    await enterTenant(orm, em, ctx.tenantID);
     const paths = effectivePaths(ctx);
     em.setFilterParams(SCOPE_FILTER, { paths });
     return fn(em, {
@@ -86,7 +107,9 @@ export function withScope<T>(
  * before a tenant exists). No tenant is set, so a tenant-owned table answers zero rows.
  */
 export function withGlobal<T>(orm: MikroORM, fn: (em: EntityManager) => Promise<T>): Promise<T> {
-  return orm.em.fork({ clear: true }).transactional(async (em) => {
+  return fork(orm).transactional(async (em) => {
+    const role = confinedRole(orm);
+    if (role) await em.execute("select set_config('role', ?, true)", [role]);
     return fn(em);
   });
 }

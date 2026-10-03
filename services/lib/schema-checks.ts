@@ -22,7 +22,11 @@ export async function rlsState(orm: MikroORM): Promise<Map<string, RlsState>> {
 
 /**
  * Column-level SQL the ORM would run to make the database match the entities (empty = no
- * drift). Indexes are owned by the SQL migrations (GiST, partial, RLS helpers) and ignored.
+ * drift). Indexes and constraints (keys, foreign keys, CHECKs) are owned by the SQL migrations
+ * and ignored. CHECKs in particular: Postgres only reports a table's CHECK constraints through
+ * information_schema to roles that own the table, so whether the ORM "sees" them depended on
+ * the connection role (invisible to Encore's local service role, visible to a superuser test
+ * cluster — which then proposed dropping every migration-declared CHECK).
  */
 export async function schemaDrift(orm: MikroORM): Promise<string> {
   const sql = await orm.schema.getUpdateSchemaSQL({ wrap: false, safe: true, dropTables: false });
@@ -30,6 +34,6 @@ export async function schemaDrift(orm: MikroORM): Promise<string> {
     .split("\n")
     .map((l) => l.trim())
     .filter((l) => l && !/^(create|drop|alter) (unique )?index\b/i.test(l))
-    .filter((l) => !/^alter table .* (add|drop) constraint .*_(key|unique|fkey)\b/i.test(l))
+    .filter((l) => !/^alter table .* (add|drop) constraint\b/i.test(l))
     .join("\n");
 }

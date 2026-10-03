@@ -8,7 +8,9 @@ describe("selectEnvName", () => {
   it("maps Encore environments to a configuration", () => {
     expect(selectEnvName({ name: "local", type: "development", cloud: "local" })).toBe("local");
     expect(selectEnvName({ name: "test", type: "test", cloud: "local" })).toBe("test");
-    expect(selectEnvName({ name: "staging", type: "development", cloud: "encore" })).toBe("staging");
+    expect(selectEnvName({ name: "staging", type: "development", cloud: "encore" })).toBe(
+      "staging",
+    );
     expect(selectEnvName({ name: "pr12", type: "ephemeral", cloud: "encore" })).toBe("staging");
     expect(selectEnvName({ name: "production", type: "production", cloud: "encore" })).toBe(
       "production",
@@ -28,8 +30,15 @@ describe("configFor", () => {
     expect(c.footbar.redirectUri).toBe(
       "https://staging-academorix-abcd.encr.app/integrations/footbar/callback",
     );
-    expect(c.signIn).toEqual({ google: "", microsoft: "", apple: "app.academorix.signin" });
-    expect(c.calendar).toEqual({ google: "", microsoft: "" });
+    expect(c.signIn).toEqual({
+      google: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
+      microsoft: "",
+      apple: "app.academorix.signin",
+    });
+    expect(c.calendar).toEqual({
+      google: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
+      microsoft: "",
+    });
     expect(c.personRegistryEnabled).toBe(false);
   });
 

@@ -49,8 +49,15 @@ export interface EnvConfig {
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
-/** Google sign-in OAuth client id (public). Pair: secret `GoogleClientSecret`. */
-const GOOGLE_SIGN_IN_CLIENT_ID = "";
+/**
+ * Google sign-in OAuth client ids (public), per environment: staging from GCP project
+ * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix (not
+ * created yet). Pair: secret `GoogleClientSecret` (set per environment).
+ */
+const GOOGLE_SIGN_IN_CLIENT_ID = {
+  staging: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",
+  production: "",
+} as const;
 /** Microsoft sign-in client id (public). Pair: secret `MicrosoftClientSecret`. */
 const MICROSOFT_SIGN_IN_CLIENT_ID = "";
 /**
@@ -60,8 +67,15 @@ const MICROSOFT_SIGN_IN_CLIENT_ID = "";
  * team before the public App Store release.
  */
 const APPLE_SIGN_IN_CLIENT_ID = "app.academorix.signin";
-/** Google Calendar OAuth client id (public). Pair: secret `GoogleCalendarClientSecret`. */
-const GOOGLE_CALENDAR_CLIENT_ID = "";
+/**
+ * Google Calendar OAuth client ids (public), per environment: staging from academorix-staging
+ * ("Academorix Calendar (staging)"), production from academorix (not created yet; needs Google's
+ * sensitive-scope verification). Pair: secret `GoogleCalendarClientSecret`.
+ */
+const GOOGLE_CALENDAR_CLIENT_ID = {
+  staging: "689451457252-tasgisch92t67e1ltmrvh9vgkngpepi4.apps.googleusercontent.com",
+  production: "",
+} as const;
 /** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
 const MICROSOFT_CALENDAR_CLIENT_ID = "";
 
@@ -125,12 +139,16 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       sandbox,
     },
     signIn: {
-      google: GOOGLE_SIGN_IN_CLIENT_ID,
+      google: sandbox
+        ? ""
+        : GOOGLE_SIGN_IN_CLIENT_ID[name === "production" ? "production" : "staging"],
       microsoft: MICROSOFT_SIGN_IN_CLIENT_ID,
       apple: APPLE_SIGN_IN_CLIENT_ID,
     },
     calendar: {
-      google: sandbox ? "academorix-local-google" : GOOGLE_CALENDAR_CLIENT_ID,
+      google: sandbox
+        ? "academorix-local-google"
+        : GOOGLE_CALENDAR_CLIENT_ID[name === "production" ? "production" : "staging"],
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,

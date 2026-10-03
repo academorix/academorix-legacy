@@ -3,7 +3,7 @@ import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk } from "~encore/clients";
 
-import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { InvoiceRefRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -21,7 +21,7 @@ const code = async (p: Promise<unknown>) => {
 let w: OpsWorld;
 beforeAll(async () => {
   w = await opsWorld("deskday");
-  await oneOff(w, 0, "23:00");
+  await oneOff(w, 0, laterToday());
   // What the `invoice-changed` subscription keeps (encore test doesn't deliver Pub/Sub).
   const orm = await getOrm();
   await withTenant(orm, { tenantID: w.tenantId }, async (em) => {

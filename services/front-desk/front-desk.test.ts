@@ -6,7 +6,7 @@ import { onRosterChanged } from "../safety/wiring";
 
 import { authAs, grant, idem } from "../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";
-import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { dayFromNow, laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactVisitors } from "./visitors";
@@ -36,7 +36,7 @@ let w: OpsWorld;
 let session: string;
 beforeAll(async () => {
   w = await opsWorld("desk");
-  session = await oneOff(w, 0, "23:00");
+  session = await oneOff(w, 0, laterToday());
 });
 
 describe("reception board", () => {

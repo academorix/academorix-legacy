@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { frontdesk } from "~encore/clients";
 
 import { idem } from "../lib/testing";
-import { oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { laterToday, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VenueRow, VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -28,7 +28,7 @@ let visitorA = "";
 beforeAll(async () => {
   A = await opsWorld("deskisoa");
   B = await opsWorld("deskisob");
-  sessionA = await oneOff(A, 0, "23:00");
+  sessionA = await oneOff(A, 0, laterToday());
   visitorA = (
     await frontdesk.checkInVisitor(
       { idempotencyKey: idem(), name: "Tenant A", purpose: "meeting", hostName: "x", area: "y" },

@@ -25,6 +25,19 @@ export const weekdayOf = (days: number) =>
 /** A UTC instant for a local wall time `days` from today. */
 export const at = (days: number, hhmm: string) => zonedWallToUtc(`${dayFromNow(days)}T${hhmm}`, TZ);
 
+/**
+ * A wall time still ahead today (academy-local) for tests that need a session "today": now + 10
+ * minutes, rounded up to 5, capped at 23:55. A fixed hour ("23:00") is already in the past late in
+ * the day, and the API rightly refuses to place a session in the past.
+ */
+export function laterToday(): string {
+  const local = utcToLocal(new Date(Date.now() + 10 * 60_000), TZ);
+  if (local.slice(0, 10) !== dayFromNow(0)) return "23:55";
+  const [h = 0, m = 0] = local.slice(11, 16).split(":").map(Number);
+  const mins = Math.min(Math.ceil((h * 60 + m) / 5) * 5, 23 * 60 + 55);
+  return `${String(Math.floor(mins / 60)).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
+}
+
 export interface OpsWorld {
   tenantId: string;
   rootPath: string;

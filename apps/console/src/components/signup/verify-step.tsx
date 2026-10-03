@@ -5,6 +5,7 @@ import { Envelope } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState, type FormEvent } from "react";
 
+import { STRICT } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 
@@ -30,13 +31,15 @@ export function VerifyStep({
 }) {
   const { t } = useI18n();
   const resend = useResendVerification();
-  const outbox = useSignupOutbox(pending.email);
+  // The dev outbox exists only on a local backend; a staging / production build never asks for it
+  // (a refetch after "Resend" used to clear the 404 and flash the demo panel there).
+  const outbox = useSignupOutbox(pending.email, !STRICT);
   const [resent, setResent] = useState(false);
   const [resendError, setResendError] = useState<string | null>(null);
   const [otherDevice, setOtherDevice] = useState(false);
 
   const devLink = outbox.data ?? null;
-  const devAvailable = !outbox.isError;
+  const devAvailable = !STRICT && !outbox.isError;
 
   function openDevLink() {
     void outbox.refetch().then(({ data }) => {
@@ -71,7 +74,7 @@ export function VerifyStep({
               .mutateAsync({ email: pending.email, callbackURL: signupCallbackURL() })
               .then(() => {
                 setResent(true);
-                void outbox.refetch();
+                if (!STRICT) void outbox.refetch();
               })
               .catch((e: unknown) =>
                 setResendError(

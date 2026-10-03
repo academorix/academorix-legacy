@@ -21,13 +21,22 @@ export interface OgCardInput {
   footnote?: string;
 }
 
-/** Cuts `text` to at most `max` characters at a word boundary, with an ellipsis. */
+/**
+ * Cuts `text` to at most `max` characters: at the last sentence end in the second half if
+ * there is one (no ellipsis), else at a word boundary with an ellipsis. Never mid-word.
+ */
 export function clip(text: string, max: number): string {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length <= max) return t;
-  const cut = t.slice(0, max - 1);
-  const at = cut.lastIndexOf(" ");
-  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,.;:–—-]+$/, "")}…`;
+  const cut = t.slice(0, max);
+  // A sentence end is `.`, `!`, `?`, `؟` or `۔` followed by a space (or the cut edge's next char).
+  const sentences = [...cut.matchAll(/[.!?؟۔](?=\s|$)/gu)];
+  const end = sentences.length ? sentences[sentences.length - 1]!.index + 1 : 0;
+  const atEnd = t[end] === undefined || t[end] === " ";
+  if (end > max * 0.5 && atEnd) return t.slice(0, end);
+  const room = t.slice(0, max - 1);
+  const at = room.lastIndexOf(" ");
+  return `${(at > max * 0.5 ? room.slice(0, at) : room).replace(/[\s,.;:–—،؛-]+$/u, "")}…`;
 }
 
 /** Title size by length: short titles shout, long ones still fit three lines. */

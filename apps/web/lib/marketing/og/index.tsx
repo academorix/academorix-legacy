@@ -1,6 +1,8 @@
+import { formatMoney, money } from "@academorix/domain";
 import { stegaClean } from "next-sanity";
 
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locale";
+import { fill } from "@/lib/marketing/copy";
 import { SHARE_LABELS } from "@/lib/share/labels";
 import { resolveShare } from "@/lib/share/resolve";
 
@@ -17,6 +19,7 @@ import {
   type DocTypeMap,
   type LibraryDoc,
   type PostDoc,
+  type PricingPlansSection,
 } from "../content";
 import { SITE_NAME } from "../site";
 import { renderOgCard } from "./card";
@@ -33,8 +36,10 @@ export { OG_COLORS, OG_CONTENT_TYPE, OG_SIZE, type OgTint } from "./tokens";
  * its Open Graph → Twitter inheritance — `twitter:image`, unless the editor set a share image
  * (`seo.ogImage`) in the Studio, which then wins.
  *
- * Every factory uses static `size` / `contentType` / `alt`, so the cards are prerendered
- * (`generateImageMetadata` would make them on-demand).
+ * Every factory uses static `size` / `contentType` / `alt` (`generateImageMetadata` makes Next
+ * lose a dynamic segment's image and fall back to the parent's, so alt stays the brand name).
+ * Fonts and brand SVGs are embedded (`assets.embedded.ts`) so a card renders on the Cloudflare
+ * Worker, which has no filesystem — `/s/<token>` cards are drawn there per request.
  */
 
 /** The image's alt text: the brand, in the locale's script. */
@@ -48,7 +53,11 @@ function cardTitle(seoTitle: string): string {
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : seoTitle;
 }
 
-type CardOpts = { eyebrow?: string; badge?: string; tint?: string };
+type CardOpts = { eyebrow?: string; badge?: string; tint?: string; subtitle?: string };
+
+/** The card's title for a document (also the image's alt text). */
+const docCardTitle = (doc: AnyDoc | null, locale: Locale) =>
+  cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[locale]));
 
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 
@@ -58,7 +67,7 @@ const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
  * hero's headline and the document title that doesn't just repeat the title.
  */
 export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts = {}) {
-  const title = cardTitle(stegaClean(doc?.seo.title ?? BRAND_NAME[locale]));
+  const title = docCardTitle(doc, locale);
   const first = doc?.sections[0] as { eyebrow?: unknown; title?: unknown } | undefined;
   const eyebrow = [opts.eyebrow, first?.eyebrow, first?.title, doc?.title]
     .map((e) => (typeof e === "string" ? stegaClean(e).trim() : ""))
@@ -67,24 +76,43 @@ export function renderDocOg(doc: AnyDoc | null, locale: Locale, opts: CardOpts =
     locale,
     eyebrow: eyebrow ?? BRAND_NAME[locale],
     title,
-    subtitle: stegaClean(doc?.seo.description),
+    subtitle: opts.subtitle ?? stegaClean(doc?.seo.description),
     badge: stegaClean(opts.badge),
     tint: opts.tint,
   });
 }
 
+/** Static image metadata: one card per route. */
 const staticMeta = (locale: Locale) => ({
   alt: BRAND_NAME[locale],
   size: OG_SIZE,
   contentType: OG_CONTENT_TYPE,
 });
 
+/**
+ * Pricing's subtitle, from the page's own plans and labels: the cheapest monthly plan in AED
+ * ("From AED 249 / month") and the first assurance ("15-day free trial, no card needed").
+ */
+async function pricingSubtitle(doc: AnyDoc | null, locale: Locale): Promise<string | undefined> {
+  const section = doc?.sections.find((s): s is PricingPlansSection => s._type === "pricingPlans");
+  const prices = (section?.plans ?? []).flatMap((p) => (p.monthly ? [p.monthly.AED] : []));
+  if (!section || !prices.length) return undefined;
+  const { labels } = await getSiteSettings(locale);
+  const from = fill(labels.pricing.fromPerMonth, {
+    price: formatMoney(money(Math.min(...prices), "AED")),
+  });
+  return [from, section.assurances?.[0]].filter(Boolean).map(stegaClean).join(" · ");
+}
+
 /** `opengraph-image` exports for a fixed-path `page` document (`/pricing`, `/ar/ai`, …). */
 export function pageOgImage(slug: string, locale: Locale = DEFAULT_LOCALE) {
   return {
     ...staticMeta(locale),
     async Image() {
-      return renderDocOg(await getPage("page", slug, locale), locale);
+      const doc = await getPage("page", slug, locale);
+      return renderDocOg(doc, locale, {
+        subtitle: slug === "pricing" ? await pricingSubtitle(doc, locale) : undefined,
+      });
     },
   };
 }
@@ -133,6 +161,21 @@ export const solutionCard = (doc: DocTypeMap["solution"]): CardOpts => {
 
 type EntryParams = { params: Promise<{ slug: string; entry: string }> };
 
+/** A hub entry and its hub page, or nulls when the hub or the entry doesn't exist. */
+async function libraryEntry(slug: string, entry: string, locale: Locale) {
+  const collection = collectionOfHub(slug);
+  const def = collection ? COLLECTIONS[collection] : null;
+  if (!def) return { doc: null, hub: null };
+  const [doc, hub] = await Promise.all([
+    getLibraryEntry(def.type, entry, locale) as Promise<LibraryDoc | null>,
+    getPage("resource", def.hub, locale),
+  ]);
+  return { doc, hub };
+}
+
+const libraryTitle = (doc: LibraryDoc | null, locale: Locale) =>
+  stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]);
+
 /** `opengraph-image` exports for `/resources/<hub>/<entry>` (posts, guides, case studies, …). */
 export function libraryOgImage(locale: Locale = DEFAULT_LOCALE) {
   return {
@@ -150,19 +193,15 @@ export function libraryOgImage(locale: Locale = DEFAULT_LOCALE) {
     },
     async Image({ params }: EntryParams) {
       const { slug, entry } = await params;
-      const collection = collectionOfHub(slug);
-      const def = collection ? COLLECTIONS[collection] : null;
-      const [doc, hub] = def
-        ? await Promise.all([
-            getLibraryEntry(def.type, entry, locale) as Promise<LibraryDoc | null>,
-            getPage("resource", def.hub, locale),
-          ])
-        : [null, null];
+      const { doc, hub } = await libraryEntry(slug, entry, locale);
+      const minutes = doc?._type === "post" ? doc.readingMinutes : undefined;
+      const { labels } = await getSiteSettings(locale);
       return renderOgCard({
         locale,
         eyebrow: stegaClean(hub?.title ?? BRAND_NAME[locale]),
-        title: stegaClean(doc?.seo.title ?? doc?.title ?? BRAND_NAME[locale]),
+        title: libraryTitle(doc, locale),
         subtitle: stegaClean(doc?.seo.description || doc?.summary),
+        badge: minutes ? fill(labels.library.readingTime, { minutes }) : undefined,
       });
     },
   };

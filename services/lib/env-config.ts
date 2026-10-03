@@ -1,0 +1,139 @@
+import type { ProviderTier } from "@academorix/domain";
+import { appMeta } from "encore.dev";
+
+/*
+ * Per-environment configuration — NON-secret values only, in code.
+ *
+ * Encore Cloud does not hand arbitrary process environment variables to a deployed service, so
+ * nothing here (or anywhere in `services/`) reads `process.env`. Secrets stay in `secret("Name")`
+ * (a human sets each value); everything else that differs per environment lives in this one file,
+ * selected by `appMeta().environment`:
+ *
+ *   cloud "local"            -> "local"       (`encore run`)
+ *   type  "test"             -> "test"        (`encore test`; same values as local)
+ *   type  "production"       -> "production"
+ *   anything else on a cloud -> "staging"     (the environment named "staging", and previews)
+ *
+ * A value the owner has not supplied yet is "" — an empty client id means "provider off" and the
+ * feature reports "not configured", exactly like an empty secret. Fill the named constants below.
+ */
+
+export type EnvName = "local" | "test" | "staging" | "production";
+
+export interface EnvConfig {
+  readonly name: EnvName;
+  /** This environment's public API origin (Encore's own `apiBaseUrl`, never hard-coded), no trailing slash. */
+  readonly apiBaseUrl: string;
+  /** The console web app's origin (calendar connect returns here). */
+  readonly consoleUrl: string;
+  /** The public landing's origin, which serves `/s/<token>` share pages. */
+  readonly siteUrl: string;
+  readonly footbar: {
+    /** The public OAuth client id; "" = Footbar not configured here. */
+    readonly clientId: string;
+    /** The registered https callback — it must match Footbar's app settings exactly. */
+    readonly redirectUri: string;
+    readonly tier: ProviderTier;
+    /** Override of the Footbar API base (sandbox); undefined = the provider default. */
+    readonly baseUrl: string | undefined;
+    /** No real Footbar app: the flow runs against recorded / sandbox responses. */
+    readonly sandbox: boolean;
+  };
+  /** Sign-in (Better Auth) client ids. "" = that provider is off. */
+  readonly signIn: { readonly google: string; readonly microsoft: string; readonly apple: string };
+  /** Calendar-sync client ids. "" = that provider is off. */
+  readonly calendar: { readonly google: string; readonly microsoft: string };
+  /** The cross-academy person registry (blocked on the data-residency decision). */
+  readonly personRegistryEnabled: boolean;
+}
+
+// --- Values the owner fills in (empty = off) -----------------------------------------------
+
+/** Google sign-in OAuth client id (public). Pair: secret `GoogleClientSecret`. */
+const GOOGLE_SIGN_IN_CLIENT_ID = "";
+/** Microsoft sign-in client id (public). Pair: secret `MicrosoftClientSecret`. */
+const MICROSOFT_SIGN_IN_CLIENT_ID = "";
+/** Sign in with Apple services id (public). Pair: secret `AppleClientSecret`. */
+const APPLE_SIGN_IN_CLIENT_ID = "";
+/** Google Calendar OAuth client id (public). Pair: secret `GoogleCalendarClientSecret`. */
+const GOOGLE_CALENDAR_CLIENT_ID = "";
+/** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */
+const MICROSOFT_CALENDAR_CLIENT_ID = "";
+
+/** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
+const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
+/** The production Footbar app is not registered yet; "" keeps the feature "not configured". */
+const FOOTBAR_PRODUCTION_CLIENT_ID = "";
+/** The local / test sandbox client id (no real Footbar app). */
+const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
+
+/** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
+const PERSON_REGISTRY_ENABLED = false;
+
+const ORIGINS = {
+  local: { consoleUrl: "http://localhost:3200", siteUrl: "http://localhost:3000" },
+  staging: {
+    consoleUrl: "https://staging.console.academorix.com",
+    siteUrl: "https://staging.academorix.com",
+  },
+  production: {
+    consoleUrl: "https://console.academorix.com",
+    siteUrl: "https://academorix.com",
+  },
+} as const;
+
+export interface EnvironmentLike {
+  readonly name: string;
+  readonly type: string;
+  readonly cloud: string;
+}
+
+/** Which configuration an Encore environment gets. */
+export function selectEnvName(env: EnvironmentLike): EnvName {
+  if (env.type === "test") return "test";
+  if (env.cloud === "local") return "local";
+  if (env.type === "production") return "production";
+  return "staging";
+}
+
+/** The configuration for an environment name and API origin (pure; `envConfig()` calls it). */
+export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
+  const api = apiBaseUrl.replace(/\/+$/, "");
+  const origins = name === "test" ? ORIGINS.local : ORIGINS[name];
+  const sandbox = name === "local" || name === "test";
+  const footbarClientId = sandbox
+    ? FOOTBAR_LOCAL_CLIENT_ID
+    : name === "staging"
+      ? FOOTBAR_STAGING_CLIENT_ID
+      : FOOTBAR_PRODUCTION_CLIENT_ID;
+  return {
+    name,
+    apiBaseUrl: api,
+    consoleUrl: origins.consoleUrl,
+    siteUrl: origins.siteUrl,
+    footbar: {
+      clientId: footbarClientId,
+      redirectUri: `${api}/integrations/footbar/callback`,
+      // Staging and production run on Footbar's free Discovery plan (100 players, no EPTS).
+      tier: sandbox ? "starter" : "discovery",
+      baseUrl: undefined,
+      sandbox,
+    },
+    signIn: {
+      google: GOOGLE_SIGN_IN_CLIENT_ID,
+      microsoft: MICROSOFT_SIGN_IN_CLIENT_ID,
+      apple: APPLE_SIGN_IN_CLIENT_ID,
+    },
+    calendar: {
+      google: sandbox ? "academorix-local-google" : GOOGLE_CALENDAR_CLIENT_ID,
+      microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
+    },
+    personRegistryEnabled: PERSON_REGISTRY_ENABLED,
+  };
+}
+
+/** The running environment's configuration. */
+export function envConfig(): EnvConfig {
+  const meta = appMeta();
+  return configFor(selectEnvName(meta.environment), meta.apiBaseUrl);
+}

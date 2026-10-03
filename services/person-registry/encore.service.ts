@@ -8,6 +8,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * only; link requests need the family's consent (field allowlist; medical / safeguarding never).
  *
  * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
- * PERSON_REGISTRY_ENABLED=true (tests run with it enabled).
+ * `personRegistryEnabled` (lib/env-config.ts) is true (tests run with it enabled).
  */
 export default new Service("person-registry", { middlewares: [readOnlyGuard] });

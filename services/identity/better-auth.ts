@@ -7,6 +7,7 @@ import { appMeta } from "encore.dev";
 import log from "encore.dev/log";
 import pg from "pg";
 
+import { envConfig } from "../lib/env-config";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
 import { authSecret, isLocal, socialSecrets } from "./secrets";
@@ -54,13 +55,11 @@ export function isTrustedCallbackURL(url: string): boolean {
 function socialProviders() {
   const s = socialSecrets();
   const out: Record<string, { clientId: string; clientSecret: string }> = {};
-  const env = process.env;
-  if (s.google && env.GOOGLE_CLIENT_ID)
-    out.google = { clientId: env.GOOGLE_CLIENT_ID, clientSecret: s.google };
-  if (s.apple && env.APPLE_CLIENT_ID)
-    out.apple = { clientId: env.APPLE_CLIENT_ID, clientSecret: s.apple };
-  if (s.microsoft && env.MICROSOFT_CLIENT_ID)
-    out.microsoft = { clientId: env.MICROSOFT_CLIENT_ID, clientSecret: s.microsoft };
+  const ids = envConfig().signIn;
+  if (s.google && ids.google) out.google = { clientId: ids.google, clientSecret: s.google };
+  if (s.apple && ids.apple) out.apple = { clientId: ids.apple, clientSecret: s.apple };
+  if (s.microsoft && ids.microsoft)
+    out.microsoft = { clientId: ids.microsoft, clientSecret: s.microsoft };
   return out;
 }
 

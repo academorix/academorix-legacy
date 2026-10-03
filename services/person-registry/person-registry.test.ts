@@ -10,7 +10,7 @@ import { expireLinks, setRegistryRelationsForTests } from "./registry";
 
 /*
  * The Academorix ID registry against the real service (enabled in tests; blocked elsewhere
- * until PERSON_REGISTRY_ENABLED=true). Relationships are answered by a test override.
+ * until `personRegistryEnabled` is true). Relationships are answered by a test override.
  */
 
 const code = async (p: Promise<unknown>) => {

@@ -48,8 +48,12 @@ Staging build values (public, not secrets): landing `NEXT_PUBLIC_SITE_URL=https:
 `VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com`,
 `https://console.academorix.com` and `https://api.academorix.com`.
 
-Backend environment config a human sets in Encore (not secrets): `CONSOLE_PUBLIC_URL` for calendar-sync
-(`https://console.academorix.com` / `https://staging.console.academorix.com`).
+Backend non-secret config is not set in Encore: Encore Cloud provides no arbitrary process env vars, so
+every per-environment value (console and site origins, Footbar client id, redirect URI and tier,
+sign-in and calendar client ids, the person-registry gate) lives in code in
+`services/lib/env-config.ts`, selected by `appMeta().environment`. Only secrets (`encore secret set`)
+are set by a human. Still to provide there: the Google / Microsoft / Apple sign-in and the Google /
+Microsoft calendar client ids (empty = provider off), and the production Footbar client id.
 
 ## One-time owner setup
 

@@ -95,7 +95,7 @@ VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build      
   shows "not available" — never demo data.
 - Development only: the sign-in page lists the dev seed's accounts from the backend's
   local-only `GET /dev/demo-accounts` (a 404 anywhere but `encore run`).
-- Calendar connect returns to `/settings/calendar` (the backend's `CONSOLE_PUBLIC_URL`).
+- Calendar connect returns to `/settings/calendar` (the backend's `consoleUrl`, `services/lib/env-config.ts`).
 
 ## Desktop Features (Tauri)
 

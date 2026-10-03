@@ -8,7 +8,7 @@ quiet hours, or in the daily digest. Failed deliveries retry on the domain's `RE
 
 **Channels.** in-app (the inbox) · email via Resend (`ResendApiKey`; missing ⇒ on Encore's local
 cloud the email goes to the Mailpit container — read it at http://localhost:8025, `MAILPIT_URL`
-overrides — elsewhere logged redacted and the delivery marked `skipped`; `encore test` never sends) rendered from `@academorix/emails` (payment-due, payment-failed,
+overrides, local only — elsewhere logged redacted and the delivery marked `skipped`; `encore test` never sends) rendered from `@academorix/emails` (payment-due, payment-failed,
 session-change, digest, announcement) · push via Expo (`ExpoAccessToken` optional; dead tokens
 revoked) · SMS / WhatsApp stubs (`skipped`, unavailable in `CHANNEL_INFO`). Recipient email
 addresses come from `identity.contacts` (internal, added for this service) at send time and are

@@ -20,8 +20,6 @@ tokens are sealed at rest.
 | `GoogleCalendarClientSecret`                                | secret     | Google OAuth client secret                                                |
 | `MicrosoftCalendarClientSecret`                             | secret     | Microsoft Entra client secret                                             |
 | `CalendarTokenEncryptionKey`                                | secret     | token keyring `<kid>:<base64 32 bytes>[,…]`                               |
-| `GOOGLE_CALENDAR_CLIENT_ID`, `MICROSOFT_CALENDAR_CLIENT_ID` | env config | client ids                                                                |
-| `CALENDAR_PUBLIC_BASE_URL`                                  | env config | https base for `/integrations/calendar/<provider>/callback` and `/notify` |
-| `CONSOLE_PUBLIC_URL`                                        | env config | the console origin a connect with `returnTo: "console"` returns to (`/settings/calendar`); local default `http://localhost:3200` (set `https://console.academorix.com` in production, `https://staging.console.academorix.com` in staging; unset elsewhere = refused). `returnTo` is a name from an allow-list (`app` · `console`), never a URL |
+| Client ids, API origin, console origin | code config | `calendar` / `apiBaseUrl` / `consoleUrl` in `../lib/env-config.ts`, per environment (no process env on Encore Cloud). Empty client id = provider off. Callbacks are `<apiBaseUrl>/integrations/calendar/<provider>/callback` and `/notify`; a connect with `returnTo: "console"` returns to `<consoleUrl>/settings/calendar`. `returnTo` is a name from an allow-list (`app` · `console`), never a URL |
 
 Tests use recorded payloads (`test-recordings.ts`) via `setCalendarFetchForTests`; they need no secrets.

@@ -5,7 +5,6 @@ import {
   ADULT_AGE,
   cardShareDecision,
   certificateShareDecision,
-  DEFAULT_SHARE_ORIGIN,
   overallRating,
   publicShareName,
   shareAccentOf,
@@ -23,6 +22,7 @@ import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
+import { envConfig } from "../lib/env-config";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { rootOf } from "./api-pathways";
@@ -62,13 +62,13 @@ import type { PublicShareWire, ShareLinkWire, ShareSnapshotWire } from "./wire";
  * and no photo. Consent is the player card's rule (`cardShareDecision` /
  * `certificateShareDecision`). The raw token is returned once; only its SHA-256 is stored.
  *
- * Config (not secret): SHARE_PUBLIC_ORIGIN — the landing that serves `/s/<token>`
- * (default https://academorix.com).
+ * Config (not secret): `siteUrl` in `lib/env-config.ts` — the landing that serves `/s/<token>`
+ * for this environment.
  */
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{16,128}$/;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
-const shareOrigin = () => process.env.SHARE_PUBLIC_ORIGIN || DEFAULT_SHARE_ORIGIN;
+const shareOrigin = () => envConfig().siteUrl;
 
 /** Staff who may revoke anyone's link to an athlete they can see. */
 const canModerateShares = (a: Caller) => mayHave(a, "awards.manage");

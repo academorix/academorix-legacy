@@ -9,7 +9,7 @@
   people's `shareableProfile`, and always through `readShared` / the granted fields before anything
   leaves — including the shared NAME shown on a sent link. A third academy gets `not_found`.
   `isolation.test.ts` pins this. Never cache or store what was read.
-- Don't enable it by default: `PERSON_REGISTRY_ENABLED` stays false until the residency decision
+- Don't enable it by default: `personRegistryEnabled` (`lib/env-config.ts`) stays false until the residency decision
   is recorded.
 
 ## PII

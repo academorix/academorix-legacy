@@ -2,6 +2,7 @@ import { newPublicId, withGlobal } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
+import { envConfig } from "../lib/env-config";
 import { authAs, grant, idem } from "../lib/testing";
 import { ShareTokenRow } from "./entities";
 import { getOrm } from "./orm";
@@ -78,7 +79,7 @@ beforeAll(async () => {
 describe("share links: create", () => {
   it("an adult's own share carries the full name and the academy", async () => {
     const link = await share(adult, card(adultId));
-    expect(link.url).toBe(`https://academorix.com/s/${link.token}`);
+    expect(link.url).toBe(`${envConfig().siteUrl}/s/${link.token}`);
     expect(link.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(link.snapshot).toMatchObject({
       kind: "card",
@@ -99,7 +100,7 @@ describe("share links: create", () => {
 
   it("a guardian shares a minor: first name + last initial, no academy, no team", async () => {
     const link = await share(w.otherGuardian, { ...card(w.u10.athletes[1]!), locale: "ar" });
-    expect(link.url).toBe(`https://academorix.com/ar/s/${link.token}`);
+    expect(link.url).toBe(`${envConfig().siteUrl}/ar/s/${link.token}`);
     expect(link.snapshot.displayName).toBe("Kid1 F.");
     expect(link.snapshot.academyName).toBeNull();
     expect(link.snapshot.sportName).toBe("كرة القدم");
@@ -255,7 +256,7 @@ describe("share links: replay + junior privacy (ported from the fixture suite)",
     const a = await development.createShareLink(req, { authData: w.otherGuardian });
     const b = await development.createShareLink(req, { authData: w.otherGuardian });
     expect(b.token).toBe(a.token);
-    expect(a.url).toBe(`https://academorix.com/ar/s/${a.token}`);
+    expect(a.url).toBe(`${envConfig().siteUrl}/ar/s/${a.token}`);
     expect(a.snapshot).toMatchObject({ headline: "بطاقة اللاعب", sportName: "كرة القدم" });
     // A 9-year-old's public card carries no "Overall" while the academy hides numbers under 12.
     expect(a.snapshot.detail).toBeNull();

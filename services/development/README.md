@@ -93,8 +93,8 @@ The full name and the academy's name appear only on an adult athlete's own share
 share of an athlete is first name + last initial. The token (32 random bytes, base64url) is returned
 once; `shares` keeps its SHA-256 and the snapshot (tenant-owned, RLS), and the global
 `share_tokens` (hash, share id, tenant, expiry, revocation — no PII) resolves a public token to its
-tenant, like scheduling's `feed_tokens`. `url` is `${SHARE_PUBLIC_ORIGIN}/s/<token>` (`/ar/s/…` for
-Arabic; default `https://academorix.com`, config, not a secret). `match` shares answer
+tenant, like scheduling's `feed_tokens`. `url` is `${siteUrl}/s/<token>` (`/ar/s/…` for
+Arabic; `siteUrl` per environment in `lib/env-config.ts`, config, not a secret). `match` shares answer
 `failed_precondition` until the competition service serves them. Audited as `share_link.created` /
 `share_link.revoked` (ids, kind, expiry only).
 

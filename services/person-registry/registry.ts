@@ -19,6 +19,7 @@ import { people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { can, tenantCaller } from "../lib/authz";
+import { envConfig } from "../lib/env-config";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { allowedOn, type Relations } from "../lib/relations";
@@ -38,7 +39,7 @@ import { getOrm } from "./orm";
  *     can revoke; the requester can withdraw; unanswered requests expire after 14 days (cron);
  *   - every step is audited (person.looked_up, person_link.*, global_person.registered).
  *
- * Gate: PERSON_REGISTRY_ENABLED (default false) — blocked on the data-residency decision.
+ * Gate: `personRegistryEnabled` in `lib/env-config.ts` (false) — blocked on the data-residency decision.
  */
 
 const BLOCKED =
@@ -46,7 +47,7 @@ const BLOCKED =
 
 export function registryEnabled(): boolean {
   if (appMeta().environment.type === "test") return true;
-  return process.env.PERSON_REGISTRY_ENABLED === "true";
+  return envConfig().personRegistryEnabled;
 }
 
 export function gate(): void {

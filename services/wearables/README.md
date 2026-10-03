@@ -23,8 +23,7 @@ suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Inter
 | `FootbarClientSecret`                       | secret     | server-side code exchange + refresh                            |
 | `FootbarTokenEncryptionKey`                 | secret     | keyring `<kid>:<base64 32 bytes>[,…]`; the first key encrypts  |
 | `FootbarWebhookPathToken`                   | secret     | the unguessable webhook path segment (deliveries are unsigned) |
-| `FOOTBAR_CLIENT_ID`, `FOOTBAR_REDIRECT_URI` | env config | the app's client id; the registered https callback, exact      |
-| `FOOTBAR_TIER`, `FOOTBAR_BASE_URL`          | env config | `starter` by default; sandbox override                         |
+| client id, redirect URI, tier | code config | `footbar` in `../lib/env-config.ts`, per environment (no process env on Encore Cloud): staging = the "Academorix Staging" app on the free Discovery plan; production client id is empty (feature reports not configured) until the production app is registered; local / test = sandbox |
 
 Tests need none: local / test use a development keyring and a scripted fetch
 (`setFootbarFetchForTests`) over `packages/footbar/src/__recorded__`.

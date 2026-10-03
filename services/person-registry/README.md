@@ -1,8 +1,9 @@
 # person-registry — the Academorix ID (Global ID)
 
 > **Blocked on the data-residency decision.** Where does the registry live when UAE and KSA
-> academies link the same child? The DPIA is pending. `PERSON_REGISTRY_ENABLED` defaults to
-> `false`, and every endpoint answers `failed_precondition` until a human enables it. Tests always
+> academies link the same child? The DPIA is pending. `personRegistryEnabled` in
+> `services/lib/env-config.ts` is `false` in every environment, and every endpoint answers
+> `failed_precondition` until it is changed in code. Tests always
 > run with it enabled.
 
 This is a platform service with **its own database and no tenant RLS**. Nothing here belongs to a

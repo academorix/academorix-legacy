@@ -1,6 +1,7 @@
 import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 
+import { envConfig } from "../lib/env-config";
 import { keyringFrom, type Keyring } from "../lib/token-crypto";
 
 /*
@@ -11,13 +12,11 @@ import { keyringFrom, type Keyring } from "../lib/token-crypto";
  *   MicrosoftCalendarClientSecret   Microsoft Entra app client secret (calendar app)
  *   CalendarTokenEncryptionKey      keyring `<kid>:<base64 32 bytes>[,…]` — first key encrypts
  *
- * Config (not secret), from the environment:
- *   GOOGLE_CALENDAR_CLIENT_ID, MICROSOFT_CALENDAR_CLIENT_ID
- *   CALENDAR_PUBLIC_BASE_URL   https base for callbacks + push notifications
- *                              (…/integrations/calendar/<provider>/callback|notify)
- *   CONSOLE_PUBLIC_URL         the console's origin, where a connect started from the console
- *                              returns (`<origin>/settings/calendar`); local default
- *                              http://localhost:3200, unset elsewhere = console connect refused
+ * Config (not secret) lives in code, per environment, in `../lib/env-config.ts`: the calendar
+ * client ids (empty = provider off), the API origin for callbacks + push notifications
+ * (`<apiBaseUrl>/integrations/calendar/<provider>/callback|notify`) and the console origin a
+ * connect started from the console returns to (`<consoleUrl>/settings/calendar`). Encore Cloud
+ * provides no arbitrary process env vars, so nothing here reads `process.env`.
  *
  * Tests need none: local / test use a development keyring and placeholder client ids, and every
  * provider call goes through `setCalendarFetchForTests` (recorded payloads, zero network).
@@ -54,14 +53,10 @@ export interface ProviderConfig {
 }
 
 export function providerConfig(p: Provider): ProviderConfig {
-  const env = process.env;
-  const base = (env.CALENDAR_PUBLIC_BASE_URL ?? (isLocal() ? "http://127.0.0.1:4000" : "")).replace(
-    /\/$/,
-    "",
-  );
-  const id = p === "google" ? env.GOOGLE_CALENDAR_CLIENT_ID : env.MICROSOFT_CALENDAR_CLIENT_ID;
+  const cfg = envConfig();
+  const base = cfg.apiBaseUrl;
   return {
-    clientId: id ?? (isLocal() ? `academorix-local-${p}` : ""),
+    clientId: cfg.calendar[p],
     clientSecret: () => {
       const v = read(p === "google" ? googleSecret : microsoftSecret);
       if (v) return v;
@@ -88,10 +83,7 @@ const APP_RETURN = "academorix://integrations/calendar/connected";
 /** The base URL for a return target, or "" when that target isn't configured here. */
 export function calendarReturnUrl(target: CalendarReturn): string {
   if (target === "app") return APP_RETURN;
-  const origin = (process.env.CONSOLE_PUBLIC_URL ?? (isLocal() ? "http://localhost:3200" : ""))
-    .trim()
-    .replace(/\/+$/, "");
-  return origin ? `${origin}/settings/calendar` : "";
+  return `${envConfig().consoleUrl}/settings/calendar`;
 }
 
 let ring: Keyring | null = null;

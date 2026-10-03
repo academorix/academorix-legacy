@@ -53,8 +53,13 @@ export interface EnvConfig {
 const GOOGLE_SIGN_IN_CLIENT_ID = "";
 /** Microsoft sign-in client id (public). Pair: secret `MicrosoftClientSecret`. */
 const MICROSOFT_SIGN_IN_CLIENT_ID = "";
-/** Sign in with Apple services id (public). Pair: secret `AppleClientSecret`. */
-const APPLE_SIGN_IN_CLIENT_ID = "";
+/**
+ * Sign in with Apple services id (public). Pair: secret `AppleClientSecret`, a token signed with
+ * key 5N7FA2XD53 that expires 2027-04-01 (Apple caps it at ~6 months; regenerate before then).
+ * Registered on the temporary Apple team X9L33G82W3 (owner, 2026-10-03); moves to the Figentra
+ * team before the public App Store release.
+ */
+const APPLE_SIGN_IN_CLIENT_ID = "app.academorix.signin";
 /** Google Calendar OAuth client id (public). Pair: secret `GoogleCalendarClientSecret`. */
 const GOOGLE_CALENDAR_CLIENT_ID = "";
 /** Microsoft Calendar client id (public). Pair: secret `MicrosoftCalendarClientSecret`. */

@@ -17,7 +17,7 @@ describe("selectEnvName", () => {
 });
 
 describe("configFor", () => {
-  it("staging: real origins, Footbar staging app on Discovery, nothing else on", () => {
+  it("staging: real origins, Footbar staging app on Discovery, Apple sign-in on", () => {
     const c = configFor("staging", API);
     expect(c.apiBaseUrl).toBe("https://staging-academorix-abcd.encr.app");
     expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
@@ -28,7 +28,7 @@ describe("configFor", () => {
     expect(c.footbar.redirectUri).toBe(
       "https://staging-academorix-abcd.encr.app/integrations/footbar/callback",
     );
-    expect(c.signIn).toEqual({ google: "", microsoft: "", apple: "" });
+    expect(c.signIn).toEqual({ google: "", microsoft: "", apple: "app.academorix.signin" });
     expect(c.calendar).toEqual({ google: "", microsoft: "" });
     expect(c.personRegistryEnabled).toBe(false);
   });

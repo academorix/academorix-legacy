@@ -5,7 +5,7 @@ import { appMeta } from "encore.dev";
  * Per-environment configuration — NON-secret values only, in code.
  *
  * Encore Cloud does not hand arbitrary process environment variables to a deployed service, so
- * nothing here (or anywhere in `services/`) reads `process.env`. Secrets stay in `secret("Name")`
+ * nothing here (or anywhere in `services/`) reads `process.env`. Secrets stay in Encore `secret(…)` declarations
  * (a human sets each value); everything else that differs per environment lives in this one file,
  * selected by `appMeta().environment`:
  *

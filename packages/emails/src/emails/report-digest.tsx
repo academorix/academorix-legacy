@@ -2,13 +2,14 @@ import { Section, Text } from "@react-email/components";
 
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 
 /**
  * A scheduled report (Reports & exports → Schedules). The reporting job builds these props
  * per recipient from `previewReportDigest` in @academorix/api — re-checking that the
  * recipient may still open the report — so every value arrives pre-formatted.
- * Sending waits on the Resend adapter (`ResendApiKey`, set by a human).
+ * Sent by `notifications/wiring.ts` through the Resend adapter.
  */
 export interface ReportDigestEmailProps {
   academy: Academy;
@@ -26,8 +27,36 @@ export interface ReportDigestEmailProps {
   /** Set when a CSV is attached (recipient holds `reports.export`). */
   attachmentName?: string | null;
   preferencesUrl: string;
-  locale?: "en" | "ar";
+  locale?: EmailLocale;
 }
+
+const copy = bilingual({
+  en: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "Scheduled report",
+    intro: (name: string, scope: string) => `Hi ${name}, here is your report for ${scope}.`,
+    empty: "Nothing to report for this period.",
+    more: (n: number) => `And ${n} more row${n === 1 ? "" : "s"} in the full report.`,
+    attached: (file: string) => `The full table is attached as ${file}.`,
+    cta: "Open the report",
+    schedule: (label: string) => `${label}. Change or stop it under Reports & exports → Schedules.`,
+  },
+  ar: {
+    subject: (p: ReportDigestEmailProps) => `${p.reportTitle} · ${p.academy.name}`,
+    eyebrow: "تقرير مجدول",
+    intro: (name: string, scope: string) => `مرحباً ${name}، إليك تقريرك عن ${scope}.`,
+    empty: "لا يوجد ما يُبلَّغ عنه في هذه الفترة.",
+    more: (n: number) =>
+      n === 1
+        ? "وهناك صف إضافي واحد في التقرير الكامل."
+        : `وهناك ${n} صفوف إضافية في التقرير الكامل.`,
+    attached: (file: string) => `الجدول الكامل مرفق باسم ${file}.`,
+    cta: "فتح التقرير",
+    schedule: (label: string) => `${label}. غيّره أو أوقفه من التقارير والتصدير ← الجداول الزمنية.`,
+  },
+});
+
+export const subject = (p: ReportDigestEmailProps) => copy(p.locale).subject(p);
 
 const cell = {
   padding: "6px 8px",
@@ -37,6 +66,9 @@ const cell = {
 } as const;
 
 export default function ReportDigestEmail(p: ReportDigestEmailProps) {
+  const t = copy(p.locale);
+  const rtl = p.locale === "ar";
+  const [first, rest] = rtl ? (["right", "left"] as const) : (["left", "right"] as const);
   const more = p.totalRows - p.preview.rows.length;
   return (
     <Layout
@@ -44,12 +76,10 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
       preview={`${p.reportTitle}: ${p.highlights.map((h) => `${h.label} ${h.value}`).join(" · ")}`}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      eyebrow={{ label: "Scheduled report", tone: "neutral" }}
+      eyebrow={{ label: t.eyebrow, tone: "neutral" }}
     >
       <Title>{p.reportTitle}</Title>
-      <Paragraph muted>
-        Hi {p.recipientFirstName}, here is your report for {p.scopeLabel}.
-      </Paragraph>
+      <Paragraph muted>{t.intro(p.recipientFirstName, p.scopeLabel)}</Paragraph>
       {p.highlights.length ? (
         <Facts rows={p.highlights.map((h) => [h.label, h.value] as const)} />
       ) : null}
@@ -69,12 +99,12 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
                 {p.preview.columns.map((c, i) => (
                   <th
                     key={c}
-                    align={i === 0 ? "left" : "right"}
+                    align={i === 0 ? first : rest}
                     style={{
                       padding: "8px",
-                      fontFamily: font.display,
+                      fontFamily: rtl ? font.arabic : font.display,
                       fontSize: 12,
-                      letterSpacing: "0.04em",
+                      letterSpacing: rtl ? 0 : "0.04em",
                       textTransform: "uppercase",
                       color: color.muted,
                     }}
@@ -90,8 +120,8 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
                   {r.map((v, j) => (
                     <td
                       key={j}
-                      align={j === 0 ? "left" : "right"}
-                      style={{ ...cell, color: color.ink }}
+                      align={j === 0 ? first : rest}
+                      style={{ ...cell, color: color.graphite }}
                     >
                       {v}
                     </td>
@@ -102,21 +132,19 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
           </table>
         </Section>
       ) : (
-        <Paragraph muted>Nothing to report for this period.</Paragraph>
+        <Paragraph muted>{t.empty}</Paragraph>
       )}
       {more > 0 ? (
-        <Text style={{ margin: "8px 0 0", fontSize: 13, color: color.muted }}>
-          And {more} more row{more === 1 ? "" : "s"} in the full report.
-        </Text>
+        <Text style={{ margin: "8px 0 0", fontSize: 13, color: color.muted }}>{t.more(more)}</Text>
       ) : null}
       {p.attachmentName ? (
         <Text style={{ margin: "8px 0 0", fontSize: 13, color: color.muted }}>
-          The full table is attached as {p.attachmentName}.
+          {t.attached(p.attachmentName)}
         </Text>
       ) : null}
-      <Cta href={p.reportUrl}>Open the report</Cta>
+      <Cta href={p.reportUrl}>{t.cta}</Cta>
       <Text style={{ margin: "8px 0 0", fontSize: 12, color: color.muted }}>
-        {p.scheduleLabel}. Change or stop it under Reports &amp; exports → Schedules.
+        {t.schedule(p.scheduleLabel)}
       </Text>
     </Layout>
   );

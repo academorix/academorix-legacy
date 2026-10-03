@@ -72,6 +72,8 @@ export interface TenantSummary {
   logoUrl: string | null;
   brandColor: string;
   status: string;
+  /** The language the academy works in (en | ar); null when never chosen. Email copy uses it. */
+  defaultLocale: string | null;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -91,6 +93,7 @@ export const tenantSummaries = api(
             logoUrl: t.logoUrl ?? null,
             brandColor: t.brandColor,
             status: t.status,
+            defaultLocale: t.defaultLocale ?? null,
           })),
         };
       });

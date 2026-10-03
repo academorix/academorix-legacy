@@ -105,6 +105,7 @@ export async function onInvoices(m: InvoiceChangedV1): Promise<void> {
         paymentId: m.invoiceId,
         amountMinor: m.total.amountMinor,
         currency: m.total.currency,
+        number: m.number,
       },
     });
   else if (m.kind === "payment_failed")
@@ -187,6 +188,7 @@ export async function onWallet(m: WalletCreditedV1): Promise<void> {
         amountMinor: m.amount.amountMinor,
         currency: m.amount.currency,
         ...(m.expiresOn ? { expiresOn: m.expiresOn } : {}),
+        reason: m.reason,
       },
     }),
   );

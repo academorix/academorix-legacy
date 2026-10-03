@@ -770,7 +770,12 @@ describe("pathways → people transfer", () => {
           name: "Football promo",
           sportKey: "football",
           stages: [
-            { key: "dev", label: "Development", teamIds: [dev], criteria: { coachRecommendation: true } },
+            {
+              key: "dev",
+              label: "Development",
+              teamIds: [dev],
+              criteria: { coachRecommendation: true },
+            },
             { key: "elite", label: "Elite", teamIds: [elite], criteria: {} },
           ],
         },

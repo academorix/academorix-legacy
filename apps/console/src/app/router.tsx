@@ -178,6 +178,8 @@ const AthleteProfile = named(athletes, "AthleteProfileRoute");
 const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
+const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
+const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 // Commerce (orders, refunds, returns, disputes, cases, wallets, discounts, payment plans).
 const Orders = named(() => import("@/components/dashboard/commerce/orders-view"), "OrdersView");
 const OrderCreate = named(
@@ -323,6 +325,10 @@ const routes: RouteObject[] = [
       { path: "sign-in", element: page("Sign in", <SignIn />) },
       // Self-serve sign-up (public, like sign-in): account → verify → academy → the console.
       { path: "sign-up", element: page("Create your academy", <SignUp />) },
+      // Password reset (public): request a link, then set a new password from the emailed
+      // link (`?token=`). Account-exists / new-sign-in emails link to /forgot-password.
+      { path: "forgot-password", element: page("Forgot password", <ForgotPassword />) },
+      { path: "reset-password", element: page("Reset password", <ResetPassword />) },
       {
         element: <ConsoleGate />,
         children: [

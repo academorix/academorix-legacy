@@ -1,0 +1,66 @@
+import { Layout, type Academy } from "../components/layout";
+import { Paragraph, Paragraphs } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
+
+/**
+ * CRM → a lead (a prospective family): a message written by academy staff. The lead has no
+ * account, so there is no preferences link; marketing mail says how to stop it. The body is the
+ * staff member's plain text (escaped; blank lines become paragraphs).
+ */
+export interface LeadMessageEmailProps {
+  academy: Academy;
+  recipientName: string;
+  purpose: "service" | "marketing";
+  body: string;
+  /** Staff member's display name for the sign-off; the academy name when unknown. */
+  senderName?: string | null;
+  locale?: EmailLocale;
+}
+
+const copy = bilingual({
+  en: {
+    subject: (academy: string) => `A message from ${academy}`,
+    greeting: (n: string) => `Hi ${n},`,
+    signOff: (sender: string, academy: string) =>
+      sender === academy ? `— ${academy}` : `— ${sender}, ${academy}`,
+    service: (academy: string) => `You're getting this because you were in touch with ${academy}.`,
+    marketing: (academy: string) =>
+      `You're getting this because you agreed to hear from ${academy}. To stop these emails, ask ${academy} to take you off its list.`,
+  },
+  ar: {
+    subject: (academy: string) => `رسالة من ${academy}`,
+    greeting: (n: string) => `مرحباً ${n}،`,
+    signOff: (sender: string, academy: string) =>
+      sender === academy ? `— ${academy}` : `— ${sender}، ${academy}`,
+    service: (academy: string) => `تصلك هذه الرسالة لأنك تواصلت مع ${academy}.`,
+    marketing: (academy: string) =>
+      `تصلك هذه الرسالة لأنك وافقت على تلقي رسائل من ${academy}. لإيقافها، اطلب من ${academy} حذفك من قائمتها.`,
+  },
+});
+
+export const subject = (p: LeadMessageEmailProps) => copy(p.locale).subject(p.academy.name);
+
+export default function LeadMessageEmail(p: LeadMessageEmailProps) {
+  const t = copy(p.locale);
+  const first = p.recipientName.trim().split(/\s+/)[0] || p.recipientName;
+  return (
+    <Layout
+      academy={p.academy}
+      preview={p.body.split("\n")[0]?.slice(0, 120) ?? subject(p)}
+      locale={p.locale}
+      mandatoryReason={t[p.purpose](p.academy.name)}
+    >
+      <Paragraph>{t.greeting(first)}</Paragraph>
+      <Paragraphs text={p.body} />
+      <Paragraph muted>{t.signOff(p.senderName || p.academy.name, p.academy.name)}</Paragraph>
+    </Layout>
+  );
+}
+
+LeadMessageEmail.PreviewProps = {
+  academy: { name: "Elite Sports Academy" },
+  recipientName: "Huda Saleh",
+  purpose: "service",
+  body: "Thanks for your interest in our U8 football programme.\n\nWe have a free trial session this Saturday at 9:00 — call reception and we'll save Yusuf a place.",
+  senderName: "Reem Aziz",
+} satisfies LeadMessageEmailProps;

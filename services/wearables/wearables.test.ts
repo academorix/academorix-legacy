@@ -419,9 +419,8 @@ describe("ported from the fixture suite (overview, roles, load, single-use EPTS)
       { idempotencyKey: idem(), athleteId: w3.athleteId, consent: true },
       { authData: w3.owner },
     );
-    expect((await handleFootbarCallback({ code: "c3", state: r.state }, noEvents)).outcome).toBe(
-      "connected",
-    );
+    const { outcome } = await handleFootbarCallback({ code: "c3", state: r.state }, noEvents);
+    if (outcome !== "connected") throw new Error(`setup: Footbar connect failed (${outcome})`);
   });
 
   it("the integration overview counts connections, names the scope and the weekly meter", async () => {

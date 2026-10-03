@@ -13,7 +13,7 @@ concurrency:
 
 env:
   CI: "1"
-  NODE_VERSION: "22"
+  NODE_VERSION: "24" # same as .github/actions/setup (the deploy workflows)
   PNPM_VERSION: "10.12.4"
 
 jobs:

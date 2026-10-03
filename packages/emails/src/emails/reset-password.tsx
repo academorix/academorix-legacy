@@ -1,0 +1,55 @@
+import { Layout } from "../components/layout";
+import { Cta, LinkFallback, Note, Paragraph, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
+
+/** Account: choose a new password (Better Auth `sendResetPassword`). */
+export interface ResetPasswordEmailProps {
+  /** The console's reset page with the token — a credential: never logged. */
+  url: string;
+  /** How long the link works. */
+  expiresInMinutes: number;
+  locale?: EmailLocale;
+}
+
+const copy = bilingual({
+  en: {
+    subject: "Reset your Academorix password",
+    preview: "Choose a new password for your Academorix account.",
+    title: "Reset your password",
+    body: (m: number) =>
+      `We got a request to reset the password for your Academorix account. Choose a new one with the button below — the link works once, for ${m} minutes.`,
+    cta: "Choose a new password",
+    note: "Didn't ask for this? Ignore this email — your password stays the same. If you keep getting these, tell your academy or reply to this email.",
+    reason: "You're getting this because a password reset was requested for this address.",
+  },
+  ar: {
+    subject: "إعادة تعيين كلمة مرور Academorix",
+    preview: "اختر كلمة مرور جديدة لحسابك في Academorix.",
+    title: "إعادة تعيين كلمة المرور",
+    body: (m: number) =>
+      `تلقّينا طلباً لإعادة تعيين كلمة مرور حسابك في Academorix. اختر كلمة مرور جديدة من الزر أدناه — يعمل الرابط مرة واحدة خلال ${m} دقيقة.`,
+    cta: "اختيار كلمة مرور جديدة",
+    note: "لم تطلب ذلك؟ تجاهل هذه الرسالة — ستبقى كلمة مرورك كما هي. وإن تكررت هذه الرسائل، أبلغ أكاديميتك.",
+    reason: "تصلك هذه الرسالة لأن طلب إعادة تعيين كلمة المرور جرى لهذا العنوان.",
+  },
+});
+
+export const subject = (p: ResetPasswordEmailProps) => copy(p.locale).subject;
+
+export default function ResetPasswordEmail(p: ResetPasswordEmailProps) {
+  const t = copy(p.locale);
+  return (
+    <Layout academy={null} preview={t.preview} locale={p.locale} mandatoryReason={t.reason}>
+      <Title>{t.title}</Title>
+      <Paragraph>{t.body(p.expiresInMinutes)}</Paragraph>
+      <Cta href={p.url}>{t.cta}</Cta>
+      <LinkFallback href={p.url} />
+      <Note>{t.note}</Note>
+    </Layout>
+  );
+}
+
+ResetPasswordEmail.PreviewProps = {
+  url: "https://console.academorix.com/reset-password?token=preview",
+  expiresInMinutes: 60,
+} satisfies ResetPasswordEmailProps;

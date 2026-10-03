@@ -53,6 +53,8 @@ export function expiryReminderIntents(input: {
         athleteId: input.athleteId,
         expiresOn: input.expiresOn,
         threshold: input.threshold,
+        athleteFirstName: input.athleteFirstName,
+        documentLabel: input.documentLabel,
       },
     }),
   );

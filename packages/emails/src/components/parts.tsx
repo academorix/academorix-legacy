@@ -1,11 +1,14 @@
-import { Button, Heading, Section, Text } from "@react-email/components";
+import { Button, Heading, Link, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
+import { frameCopy, useEmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
 
 /*
- * Body parts in the brand kit's email style (email/<lang>/*.html): Barlow 26px/700 heading,
- * 16px/1.6 copy in graphite, a ruled facts table, and the volt action with the graphite keyline.
+ * Body parts in the brand kit's email style (email/<lang>/*.html): 26px/700 heading, 16px/26px
+ * copy in graphite, a ruled facts table, one button style (volt with the graphite keyline; the
+ * danger tone only for a failed payment), a quiet note box. Every template is built from these —
+ * no template sets its own type sizes or colours for body copy.
  */
 
 export function Title({ children }: { children: ReactNode }) {
@@ -35,6 +38,15 @@ export function Paragraph({ children, muted }: { children: ReactNode; muted?: bo
         color: muted ? color.muted : color.graphite,
       }}
     >
+      {children}
+    </Text>
+  );
+}
+
+/** Small print under an action ("The link works once, for 15 minutes"). */
+export function Small({ children }: { children: ReactNode }) {
+  return (
+    <Text style={{ margin: "12px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
       {children}
     </Text>
   );
@@ -73,8 +85,45 @@ export function Cta({
   );
 }
 
+/**
+ * The link spelled out under a button, for clients that strip buttons (and for the plain-text
+ * part). Used where the link is the whole point of the email (account links, invites).
+ */
+export function LinkFallback({ href }: { href: string }) {
+  const t = frameCopy(useEmailLocale());
+  return (
+    <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
+      {t.buttonFallback}
+      <br />
+      <Link href={href} style={{ color: color.volt700, wordBreak: "break-all" }}>
+        <span dir="ltr">{href}</span>
+      </Link>
+    </Text>
+  );
+}
+
+/** A quiet boxed note ("Didn't ask for this? …"). */
+export function Note({ children }: { children: ReactNode }) {
+  return (
+    <Section
+      bgcolor={color.surfaceSecondary}
+      style={{
+        backgroundColor: color.surfaceSecondary,
+        borderRadius: radius,
+        padding: "12px 16px",
+        margin: "20px 0 0",
+      }}
+    >
+      <Text style={{ margin: 0, fontSize: 14, lineHeight: "22px", color: color.graphite }}>
+        {children}
+      </Text>
+    </Section>
+  );
+}
+
 /** A label/value table (session details, invoice summary): ruled rows, value at the end edge. */
 export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
+  const rtl = useEmailLocale() === "ar";
   const cell = {
     padding: "10px 0",
     borderBottom: `1px solid ${color.border}`,
@@ -93,11 +142,12 @@ export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[
       <tbody>
         {rows.map(([label, value]) => (
           <tr key={label}>
-            <td style={{ ...cell, color: color.muted }}>{label}</td>
+            <td align={rtl ? "right" : "left"} style={{ ...cell, color: color.muted }}>
+              {label}
+            </td>
             <td
-              // `align` for Outlook; `text-align: end` flips to the left edge in Arabic mail
-              // wherever CSS logical values are supported (Outlook desktop keeps it right).
-              align="right"
+              // `align` for Outlook (the end edge per direction); `text-align: end` elsewhere.
+              align={rtl ? "left" : "right"}
               style={{
                 ...cell,
                 color: color.graphite,
@@ -112,5 +162,29 @@ export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** Split plain text into paragraphs on blank lines (announcements, lead messages). */
+export function Paragraphs({ text }: { text: string }) {
+  const parts = text
+    .split(/\n{2,}/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return (
+    <>
+      {parts.map((p, i) => (
+        <Paragraph key={i}>{p}</Paragraph>
+      ))}
+    </>
+  );
+}
+
+/** A link inside copy — the footer's link colour, underlined. */
+export function InlineLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} style={{ color: color.volt700, textDecoration: "underline" }}>
+      {children}
+    </Link>
   );
 }

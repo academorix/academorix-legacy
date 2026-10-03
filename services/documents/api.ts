@@ -443,7 +443,12 @@ export const rejectDocument = api(
               title: `A new copy of ${d.athleteName.split(" ")[0]}'s ${d.type.replace(/_/g, " ")} is needed`,
               body: d.rejection!.reason,
               createdAt: new Date().toISOString(),
-              data: { documentId: d.id, athleteId: d.athleteId },
+              data: {
+                documentId: d.id,
+                athleteId: d.athleteId,
+                athleteFirstName: d.athleteName.split(" ")[0] ?? d.athleteName,
+                documentLabel: d.type.replace(/_/g, " "),
+              },
             })) as NotificationIntent[],
           );
           return (await queueRows([d], a))[0]!;
@@ -880,7 +885,13 @@ export const sendForSignature = api(
                   title: `Please sign: ${v.title}`,
                   body: `For ${x.firstName}${req.dueOn ? ` — by ${req.dueOn}` : ""}.`,
                   createdAt: new Date().toISOString(),
-                  data: { requestId: r.id, athleteId: id },
+                  data: {
+                    requestId: r.id,
+                    athleteId: id,
+                    athleteFirstName: x.firstName,
+                    documentLabel: v.title,
+                    ...(req.dueOn ? { dueOn: req.dueOn } : {}),
+                  },
                 } as NotificationIntent);
               await recordAudit(a, a.tenantID, {
                 action: "signature_request.sent",

@@ -270,7 +270,12 @@ describe("desk payments", () => {
         { authData: W.frontDesk },
       ),
     ).rejects.toMatchObject({ code: "invalid_argument" });
-    const body = { idempotencyKey: idem(), id: o.id, method: "card_terminal" as const, reference: "AUTH 482913" };
+    const body = {
+      idempotencyKey: idem(),
+      id: o.id,
+      method: "card_terminal" as const,
+      reference: "AUTH 482913",
+    };
     const paid = await commerce.recordDeskPayment(body, { authData: W.frontDesk });
     expect(paid.status).toBe("paid");
     expect(paid.invoice?.status).toBe("paid");
@@ -550,11 +555,16 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
       reason: "Goodwill for the rain-out",
     };
     expect(
-      await codeOf(commerce.adjustWallet({ ...args, idempotencyKey: idem() }, { authData: W.frontDesk })),
+      await codeOf(
+        commerce.adjustWallet({ ...args, idempotencyKey: idem() }, { authData: W.frontDesk }),
+      ),
     ).toBe("permission_denied");
     expect(
       await codeOf(
-        commerce.adjustWallet({ ...args, idempotencyKey: idem(), reason: "x" }, { authData: W.owner }),
+        commerce.adjustWallet(
+          { ...args, idempotencyKey: idem(), reason: "x" },
+          { authData: W.owner },
+        ),
       ),
     ).toBe("invalid_argument");
     expect(
@@ -565,8 +575,9 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
         ),
       ),
     ).toBe("invalid_argument");
-    const before = (await commerce.adminWallet({ payerUserId: W.family2.userID }, { authData: W.owner }))
-      .balance.amountMinor;
+    const before = (
+      await commerce.adminWallet({ payerUserId: W.family2.userID }, { authData: W.owner })
+    ).balance.amountMinor;
     await commerce.adjustWallet({ ...args, idempotencyKey: idem() }, { authData: W.owner });
     await commerce.adjustWallet(
       {
@@ -873,7 +884,10 @@ describe("wallet adjustments, orders, cards, discounts and settings (fixture par
     const patch = { refundApprovalThreshold: { amountMinor: 100_000, currency: "AED" } };
     expect(
       await codeOf(
-        commerce.updateCommerceSettings({ idempotencyKey: idem(), patch }, { authData: W.frontDesk }),
+        commerce.updateCommerceSettings(
+          { idempotencyKey: idem(), patch },
+          { authData: W.frontDesk },
+        ),
       ),
     ).toBe("permission_denied");
     const was = (await commerce.commerceSettings({ authData: W.owner })).refundApprovalThreshold;

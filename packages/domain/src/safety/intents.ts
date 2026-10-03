@@ -39,6 +39,8 @@ export function pickupCompletedIntents(input: {
         ...(input.eventId ? { eventId: input.eventId } : {}),
         pickupBy: input.pickedUpBy,
         at: input.at,
+        athleteFirstName: input.athleteFirstName,
+        localTime: time,
       },
     }),
   );

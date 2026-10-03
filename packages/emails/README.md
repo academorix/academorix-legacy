@@ -4,40 +4,56 @@ React Email templates for the notification center, styled with the Academorix br
 (converted to hex in `src/tokens.ts` — email clients don't support `oklch()`; a test fails
 when they drift from `@academorix/brand/tokens.css`).
 
-| Template         | Used for                               | Mandatory |
-| ---------------- | -------------------------------------- | --------- |
-| `announcement`   | console "Send announcement"            | no        |
-| `session-change` | session moved / cancelled              | no        |
-| `payment-due`    | invoice reminder                       | no        |
-| `payment-failed` | failed card payment (dunning)          | **yes**   |
-| `pickup-notice`  | safeguarding pickup record             | **yes**   |
-| `digest`         | daily digest built by `batchDigests()` | no        |
+Every email Academorix sends is one of these templates — one frame, one set of body parts,
+English and Arabic (RTL) copy in each. The full inventory (who sends what, languages, flows,
+open items) is `docs/EMAILS.md`; it also has the "how to add an email" steps.
 
-**Frame (brand kit, 2026-09-29):** every template uses the kit's family-email frame
-(`email/<lang>/{fee-invoice,receipt,schedule-change,attendance}.html`) — paper page, night
-header band with a volt rule carrying the academy's crest (`academy.logoUrl`) and name, a white
-sheet with a keyline, a ruled facts table, the volt button with the graphite keyline, and a
-footer on the paper ground ending "Powered by" + the Academorix wordmark PNG. The wordmark PNGs
-are served by the marketing site from `apps/web/public/brand/email/`
-(`BRAND_EMAIL_ASSETS` in `components/layout.tsx`); they appear once that site is deployed.
-With no crest the band shows the name alone — the kit's labelled crest slot is never sent.
+| Template           | Frame      | Used for                                                 | Mandatory |
+| ------------------ | ---------- | -------------------------------------------------------- | --------- |
+| `verify-email`     | Academorix | confirm the address after sign-up                        | yes       |
+| `magic-link`       | Academorix | one-time sign-in link                                    | yes       |
+| `account-exists`   | Academorix | sign-up with an address that already has an account      | yes       |
+| `reset-password`   | Academorix | "Forgot password?" link                                  | yes       |
+| `new-sign-in`      | Academorix | security alert: a new browser / device                   | yes       |
+| `trial-reminder`   | Academorix | the academy's trial is ending                            | yes       |
+| `staff-invite`     | academy    | invite a coach / head coach / front desk                 | yes       |
+| `announcement`     | academy    | console "Send announcement", fallback for other kinds    | no        |
+| `session-change`   | academy    | session moved / cancelled                                | no        |
+| `payment-due`      | academy    | invoice reminder                                         | no        |
+| `payment-failed`   | academy    | failed card payment (dunning)                            | **yes**   |
+| `payment-receipt`  | academy    | payment received, refund decided, wallet credit          | no        |
+| `document-request` | academy    | document expiring / returned, form to sign               | no        |
+| `pickup-notice`    | academy    | safeguarding pickup record                               | **yes**   |
+| `incident-report`  | academy    | incident awaiting sign-off (no child name, no detail)    | **yes**   |
+| `digest`           | academy    | daily digest built by `batchDigests()`                   | no        |
+| `report-digest`    | academy    | scheduled report                                         | no        |
+| `lead-message`     | academy    | CRM message to a lead                                    | yes       |
+
+**Frame (brand kit, 2026-09-29):** paper page, night header band with a volt rule, a white sheet
+with a keyline, a ruled facts table, the volt button with the graphite keyline, and a footer on
+the paper ground. Academy mail carries the academy's crest (`academy.logoUrl`) and name in the band
+and ends "Powered by" + the Academorix wordmark; Academorix's own mail (`academy: null`) carries
+the wordmark in the band and the legal line in the footer. The wordmark PNGs are served by the
+marketing site from `apps/web/public/brand/email/` (`BRAND_EMAIL_ASSETS` in
+`components/layout.tsx`); they appear once that site is deployed. With no crest the band shows the
+name alone — the kit's labelled crest slot is never sent.
 
 Mandatory templates replace "Manage notifications" with the reason they can't be turned off.
 Props are pre-formatted strings (money via `formatMoney`, times in the recipient's zone). Pass
-`locale: "ar"` for right-to-left.
+`locale: "ar"` for Arabic, right-to-left; `emailLocale(tag)` maps any language tag to `en` / `ar`.
 
 ```bash
 pnpm --filter @academorix/emails preview   # React Email preview server on :3300
-pnpm --filter @academorix/emails test      # renders every template + token drift check
+pnpm --filter @academorix/emails test      # every template in EN + AR, escaping, token drift
 ```
 
 ```ts
 import { renderEmail } from "@academorix/emails";
-const { subject, html, text } = await renderEmail("payment-failed", props);
+const { subject, html, text } = await renderEmail("payment-failed", { ...props, locale: "ar" });
 ```
 
-## Sending (not wired yet)
+## Sending
 
-Resend is wired in the notification service later. The API key is an **application secret
-named `ResendApiKey`**, declared with `secret("ResendApiKey")` in the service; a human sets the
-value per environment. It is never written into this package, a test, or a fixture.
+`services/notifications/channels.ts` `sendEmail()` (Resend). The API key is an **application
+secret named `ResendApiKey`**, declared with `secret("ResendApiKey")` in the service; a human sets
+the value per environment. It is never written into this package, a test, or a fixture.

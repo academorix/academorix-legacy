@@ -1,0 +1,165 @@
+import { newPublicId } from "@academorix/db";
+import { formatMoney } from "@academorix/domain";
+import { describe, expect, it } from "vitest";
+
+import { emailFor } from "./core";
+import { onLeadMessage } from "./lead-messages";
+import { NOTIFICATION_TEMPLATES } from "./templates";
+
+/*
+ * Notification → email: every catalog kind that emails renders its own branded template, in the
+ * recipient's language; safeguarding incident emails never carry the child's name; the CRM
+ * "message leads" subscriber renders the lead-message template and (without ResendApiKey, as in
+ * every test) skips delivery rather than failing.
+ */
+
+const academy = { name: "Elite Sports Academy", logoUrl: null };
+const en = { name: "Sara Haddad", locale: "en" as const };
+const ar = { name: "سارة حداد", locale: "ar" as const };
+
+const note = (
+  key: string,
+  data: Record<string, unknown>,
+  over: { title?: string; body?: string } = {},
+) => {
+  const [category, kind] = key.split(".") as [string, string];
+  return {
+    category,
+    kind,
+    title: over.title ?? "Title",
+    body: over.body ?? "Body",
+    data,
+    deepLink: { mobile: "/notifications", console: "/notifications" },
+  } as unknown as Parameters<typeof emailFor>[0];
+};
+
+describe("emailFor", () => {
+  it("renders a receipt for a payment, a refund decision and a wallet credit", async () => {
+    const paid = await emailFor(
+      note("payments.payment_received", { number: "INV-7", amountMinor: 45_000, currency: "AED" }),
+      academy,
+      en,
+    );
+    expect(paid.subject).toBe(
+      `Receipt: ${formatMoney({ amountMinor: 45_000, currency: "AED" })} for INV-7`,
+    );
+    const declined = await emailFor(
+      note("payments.refund_decided", {
+        refundId: "rfd_1",
+        approved: false,
+        amountMinor: 1000,
+        currency: "AED",
+      }),
+      academy,
+      en,
+    );
+    expect(declined.subject).toContain("Update on your refund");
+    const credit = await emailFor(
+      note("payments.wallet_credit_added", {
+        amountMinor: 5000,
+        currency: "AED",
+        reason: "Goodwill",
+      }),
+      academy,
+      ar,
+    );
+    expect(credit.html).toContain('dir="rtl"');
+    expect(credit.text).toContain("Goodwill");
+  });
+
+  it("renders document requests, the pickup notice and the trial reminder in Arabic", async () => {
+    const doc = await emailFor(
+      note("documents.signature_requested", {
+        requestId: "sig_1",
+        athleteId: "ath_1",
+        athleteFirstName: "Adam",
+        documentLabel: "Photo consent",
+        dueOn: "2026-10-20",
+      }),
+      academy,
+      ar,
+    );
+    expect(doc.subject).toBe("يُرجى التوقيع: Photo consent");
+    const pickup = await emailFor(
+      note("safeguarding.pickup_notice", {
+        athleteId: "ath_1",
+        athleteFirstName: "Layla",
+        pickupBy: "Grandpa Khalid",
+        at: "2026-10-03T14:04:00Z",
+        localTime: "18:04",
+      }),
+      academy,
+      en,
+    );
+    expect(pickup.subject).toBe("Layla was collected at 18:04");
+    expect(pickup.html).not.toContain("Manage notifications"); // mandatory
+    const trial = await emailFor(
+      note("account.trial_reminder", { day: 10, daysLeft: 5, trialEndsAt: "2026-10-08T00:00:00Z" }),
+      academy,
+      ar,
+    );
+    expect(trial.subject).toContain("Academorix");
+    expect(trial.html).toContain("wordmark-en-dark@2x.png"); // Academorix's own frame
+  });
+
+  it("never puts the child's name or the report into an incident email", async () => {
+    const out = await emailFor(
+      note(
+        "safeguarding.incident_reported",
+        { incidentId: "inc_1", athleteId: "ath_1" },
+        { title: "Incident report for Omar", body: "Omar fell during the drill" },
+      ),
+      academy,
+      en,
+    );
+    expect(out.subject).toBe("An incident report needs your sign-off");
+    expect(out.html).not.toContain("Omar");
+    expect(out.text).not.toContain("Omar");
+    expect(out.text).not.toContain("drill");
+  });
+
+  it("falls back to the announcement template for kinds without their own", async () => {
+    const out = await emailFor(
+      note("progress.award_issued", {}, { title: "Player of the week", body: "Well done!" }),
+      academy,
+      en,
+    );
+    expect(out.subject).toBe("Player of the week");
+  });
+
+  it("every catalog template name is a real email template", async () => {
+    const { EMAIL_TEMPLATES } = await import("@academorix/emails");
+    for (const t of NOTIFICATION_TEMPLATES)
+      expect(t.emailTemplate === null || t.emailTemplate in EMAIL_TEMPLATES).toBe(true);
+  });
+});
+
+describe("CRM lead messages", () => {
+  const msg = (over: Record<string, unknown> = {}) => ({
+    version: 1 as const,
+    dedupeKey: `lead.message:${newPublicId("event")}`,
+    tenantId: newPublicId("tenant"),
+    purpose: "service" as const,
+    channel: "email" as const,
+    body: "Thanks for your interest.\n\nSee you Saturday.",
+    recipients: [
+      { leadId: "led_1", name: "Huda Saleh", email: "huda@example.test", phone: null },
+      { leadId: "led_2", name: "No Email", email: null, phone: "+971500000000" },
+    ],
+    sentByUserId: newPublicId("user"),
+    occurredAt: new Date().toISOString(),
+    ...over,
+  });
+
+  it("emails each lead with an address (skipped without ResendApiKey), never one without", async () => {
+    expect(await onLeadMessage(msg())).toEqual({ sent: 0, skipped: 2, failed: 0 });
+  });
+
+  it("leaves WhatsApp to the unavailable-channel stub", async () => {
+    expect(await onLeadMessage(msg({ channel: "whatsapp" }))).toEqual({
+      sent: 0,
+      skipped: 2,
+      failed: 0,
+    });
+  });
+});

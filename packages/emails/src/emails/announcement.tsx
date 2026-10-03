@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
-import { Cta, Paragraph, Title } from "../components/parts";
+import { Cta, Paragraph, Paragraphs, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
 
 export interface AnnouncementEmailProps {
   academy: Academy;
@@ -9,28 +10,30 @@ export interface AnnouncementEmailProps {
   author: string;
   url: string;
   preferencesUrl: string;
-  locale?: "en" | "ar";
+  locale?: EmailLocale;
 }
 
+const copy = bilingual({
+  en: { eyebrow: "Announcement", cta: "Open in the app" },
+  ar: { eyebrow: "إعلان", cta: "افتح في التطبيق" },
+});
+
+export const subject = (p: AnnouncementEmailProps) => p.title;
+
 export default function AnnouncementEmail(p: AnnouncementEmailProps) {
-  const paragraphs = p.body
-    .split(/\n{2,}/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const t = copy(p.locale);
   return (
     <Layout
       academy={p.academy}
-      preview={p.title}
+      preview={p.body.split("\n")[0] ?? p.title}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      eyebrow={{ label: "Announcement", tone: "neutral" }}
+      eyebrow={{ label: t.eyebrow, tone: "neutral" }}
     >
       <Title>{p.title}</Title>
-      {paragraphs.map((t, i) => (
-        <Paragraph key={i}>{t}</Paragraph>
-      ))}
+      <Paragraphs text={p.body} />
       <Paragraph muted>— {p.author}</Paragraph>
-      <Cta href={p.url}>Open in the app</Cta>
+      <Cta href={p.url}>{t.cta}</Cta>
     </Layout>
   );
 }

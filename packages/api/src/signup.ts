@@ -109,6 +109,23 @@ export interface SignupApi {
     callbackURL: string;
   }): Promise<{ status: "verification_sent" }>;
   /**
+   * `POST /identity/password/forgot` (public, rate-limited): email a password-reset link that
+   * opens the console's `/reset-password`. Same answer for every address (no enumeration).
+   */
+  requestPasswordReset(input: {
+    email: string;
+    locale: "en" | "ar";
+  }): Promise<{ status: "reset_sent" }>;
+  /**
+   * `POST /identity/password/reset` (public): the emailed link's token + a new password (12–128
+   * characters). Signs out the account's other sessions. A spent / expired token answers
+   * `invalid_argument`.
+   */
+  resetPassword(input: {
+    token: string;
+    newPassword: string;
+  }): Promise<{ status: "password_reset" }>;
+  /**
    * The last link sent to `email` — fixture and a LOCAL backend only (`GET /dev/signup-outbox`);
    * null when nothing was sent. Any deployed environment answers `not_found`.
    */

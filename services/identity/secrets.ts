@@ -10,6 +10,8 @@ const betterAuthSecret = secret("BetterAuthSecret");
 const googleClientSecret = secret("GoogleClientSecret");
 const appleClientSecret = secret("AppleClientSecret");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
+/** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
+const betterAuthApiKey = secret("BetterAuthApiKey");
 
 function read(s: () => string): string | undefined {
   try {
@@ -42,4 +44,13 @@ export function socialSecrets() {
     apple: read(appleClientSecret),
     microsoft: read(microsoftClientSecret),
   };
+}
+
+/**
+ * The Better Auth dashboard key (owner decision 2026-10-03: dashboard on). Optional: when it is
+ * empty the `dash()` plugin is not mounted, so local / test and any environment without a key
+ * send nothing to Better Auth Infrastructure.
+ */
+export function dashApiKey(): string | undefined {
+  return read(betterAuthApiKey);
 }

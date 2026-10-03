@@ -181,7 +181,10 @@ export const signupOutbox = api(
     if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));
     return {
-      entry: e && e.kind !== "account_exists" ? { kind: e.kind, url: e.url } : null,
+      entry:
+        e && (e.kind === "verify_email" || e.kind === "magic_link")
+          ? { kind: e.kind, url: e.url }
+          : null,
     };
   },
 );

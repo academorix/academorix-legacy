@@ -1,11 +1,18 @@
 import type { NotificationTemplate } from "@academorix/api";
+import type { EmailTemplateName } from "@academorix/emails";
 import type { AnnouncementPersona } from "@academorix/domain";
 
-/** The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`). */
-export const NOTIFICATION_TEMPLATES: readonly Omit<
+/**
+ * The template catalog (console Settings → Notifications, `GET /admin/notifications/settings`).
+ * `emailTemplate` names the `@academorix/emails` template `emailFor()` (core.ts) renders; null
+ * means the kind never emails (or falls back to `announcement` if a preference sends one).
+ * `account.new_sign_in` is sent by identity directly (sign-in-alert.ts), not through intents.
+ * `marketing.promotion` has no sender yet (no campaign send path exists).
+ */
+export const NOTIFICATION_TEMPLATES: readonly (Omit<
   NotificationTemplate,
-  "mandatory" | "sent30d"
->[] = [
+  "mandatory" | "sent30d" | "emailTemplate"
+> & { emailTemplate: EmailTemplateName | null })[] = [
   {
     key: "schedule.session_changed",
     category: "schedule",
@@ -68,7 +75,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Receipt",
     description: "Payment received",
     channels: ["in_app", "email"],
-    emailTemplate: null,
+    emailTemplate: "payment-receipt",
   },
   {
     key: "announcements.announcement",
@@ -84,7 +91,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Document expiring",
     description: "30, 14 and 7 days before, and on the day",
     channels: ["in_app", "push", "email"],
-    emailTemplate: null,
+    emailTemplate: "document-request",
   },
   {
     key: "documents.document_rejected",
@@ -92,7 +99,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Document returned",
     description: "Staff need a new copy",
     channels: ["in_app", "push", "email"],
-    emailTemplate: null,
+    emailTemplate: "document-request",
   },
   {
     key: "documents.signature_requested",
@@ -100,7 +107,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Form to sign",
     description: "A waiver or consent form is waiting",
     channels: ["in_app", "push", "email"],
-    emailTemplate: null,
+    emailTemplate: "document-request",
   },
   {
     key: "messages.message",
@@ -124,7 +131,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Incident reported",
     description: "Welfare lead informed of an incident",
     channels: ["in_app", "push", "email"],
-    emailTemplate: null,
+    emailTemplate: "incident-report",
   },
   {
     key: "account.new_sign_in",
@@ -132,7 +139,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "New sign-in",
     description: "A new device signed in",
     channels: ["in_app", "push", "email"],
-    emailTemplate: null,
+    emailTemplate: "new-sign-in",
   },
   {
     key: "account.trial_reminder",
@@ -140,7 +147,7 @@ export const NOTIFICATION_TEMPLATES: readonly Omit<
     name: "Trial ending",
     description: "Day 10 and day 14 of the 15-day trial: choose a plan to keep working",
     channels: ["in_app", "email"],
-    emailTemplate: null,
+    emailTemplate: "trial-reminder",
   },
   {
     key: "marketing.promotion",

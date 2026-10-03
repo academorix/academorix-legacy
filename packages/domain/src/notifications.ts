@@ -159,6 +159,8 @@ export interface NotificationPayloads {
       paymentId: string;
       amountMinor: number;
       currency: string;
+      /** Invoice number for the receipt email. */
+      number?: string;
     };
     refund_issued: { invoiceId: string; amountMinor: number; currency: string };
     // commerce (agent-commerce) — additive
@@ -169,6 +171,8 @@ export interface NotificationPayloads {
       amountMinor: number;
       currency: string;
       expiresOn?: string;
+      /** Why the credit was given (staff-written), for the email. */
+      reason?: string;
     };
     order_updated: { orderId: string; status: string };
     return_updated: { returnId: string; orderId: string; status: string };
@@ -188,17 +192,39 @@ export interface NotificationPayloads {
       athleteId: string;
       expiresOn: string;
       threshold: number;
+      /** For the email (sent to the child's guardians only). */
+      athleteFirstName?: string;
+      documentLabel?: string;
     };
     /** Staff returned a document — a new copy is needed. */
-    document_rejected: { documentId: string; athleteId: string };
+    document_rejected: {
+      documentId: string;
+      athleteId: string;
+      athleteFirstName?: string;
+      documentLabel?: string;
+    };
     /** A waiver / consent form is waiting for the guardian's signature. */
-    signature_requested: { requestId: string; athleteId: string };
+    signature_requested: {
+      requestId: string;
+      athleteId: string;
+      athleteFirstName?: string;
+      documentLabel?: string;
+      dueOn?: string;
+    };
   };
   messages: {
     message: { threadId: string; fromName: string };
   };
   safeguarding: {
-    pickup_notice: { athleteId: string; eventId?: string; pickupBy: string; at: Iso };
+    pickup_notice: {
+      athleteId: string;
+      eventId?: string;
+      pickupBy: string;
+      at: Iso;
+      /** For the guardians' email; the local time as shown in the body. */
+      athleteFirstName?: string;
+      localTime?: string;
+    };
     incident_reported: { incidentId: string; athleteId: string };
     concern_update: { concernId: string; athleteId: string };
     welfare_check: { athleteId: string };

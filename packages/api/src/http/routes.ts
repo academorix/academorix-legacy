@@ -201,6 +201,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /signup/resend",
     impl: (c) => (input) => wire(c.enc.identity.resendVerification(input)),
   },
+  requestPasswordReset: {
+    service: "identity",
+    endpoint: "POST /identity/password/forgot",
+    impl: (c) => (input) => wire(c.enc.identity.forgotPassword(input)),
+  },
+  resetPassword: {
+    service: "identity",
+    endpoint: "POST /identity/password/reset",
+    impl: (c) => (input) => wire(c.enc.identity.resetPassword(input)),
+  },
   signupOutbox: {
     service: "identity",
     endpoint: "GET /dev/signup-outbox",

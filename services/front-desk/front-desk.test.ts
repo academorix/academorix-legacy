@@ -299,9 +299,12 @@ describe("walk-in lookup (people)", () => {
   });
 
   it("declining a document is a real rejection in people, with the note as the reason", async () => {
-    const r = await people.createAthlete({ ...draft(P.teams.u10.id), documents: [] }, {
-      authData: P.owner,
-    });
+    const r = await people.createAthlete(
+      { ...draft(P.teams.u10.id), documents: [] },
+      {
+        authData: P.owner,
+      },
+    );
     const doc = await people.addDocument(
       { idempotencyKey: idem(), athleteId: r.athlete.id, type: "birth_certificate" },
       { authData: P.owner },
@@ -328,9 +331,12 @@ describe("walk-in lookup (people)", () => {
   });
 
   it("approving a playing-up request enrolls the athlete in the older team through people", async () => {
-    const r = await people.createAthlete({ ...draft(P.teams.u10.id), documents: [] }, {
-      authData: P.owner,
-    });
+    const r = await people.createAthlete(
+      { ...draft(P.teams.u10.id), documents: [] },
+      {
+        authData: P.owner,
+      },
+    );
     const req = await frontdesk.raiseApprovalRequest(
       {
         idempotencyKey: idem(),
@@ -355,9 +361,7 @@ describe("walk-in lookup (people)", () => {
     );
     expect(done).toEqual({ ok: [req.id], failed: [] });
     const d = await people.getAthlete({ id: r.athlete.id }, { authData: P.owner });
-    expect(d.enrollments.some((e) => e.teamId === P.teams.u12.id && e.endedOn === null)).toBe(
-      true,
-    );
+    expect(d.enrollments.some((e) => e.teamId === P.teams.u12.id && e.endedOn === null)).toBe(true);
     const left = await frontdesk.approvals({}, { authData: P.owner });
     expect(left.rows.map((row) => row.id)).not.toContain(req.id);
   });

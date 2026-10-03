@@ -1,6 +1,11 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
 
+/**
+ * Safeguarding: a child was collected. Sent to the child's guardians only (AGENTS.md PII) — the
+ * collector's name is as recorded on the authorised pickup list; never a photo.
+ */
 export interface PickupNoticeEmailProps {
   academy: Academy;
   athleteName: string;
@@ -8,35 +13,69 @@ export interface PickupNoticeEmailProps {
   collectedBy: string;
   /** Pre-formatted local time. */
   at: string;
-  location: string;
+  location?: string | null;
   /** Recorded by (staff display name). */
-  recordedBy: string;
+  recordedBy?: string | null;
   url: string;
   preferencesUrl: string;
-  locale?: "en" | "ar";
+  locale?: EmailLocale;
 }
 
+const copy = bilingual({
+  en: {
+    subject: (p: PickupNoticeEmailProps) => `${p.athleteName} was collected at ${p.at}`,
+    preview: (p: PickupNoticeEmailProps) =>
+      `${p.athleteName} was collected by ${p.collectedBy} at ${p.at}`,
+    mandatory: "Safeguarding notices keep children safe and can't be turned off.",
+    eyebrow: "Safeguarding",
+    title: (n: string) => `${n} was collected`,
+    collectedBy: "Collected by",
+    time: "Time",
+    where: "Where",
+    recordedBy: "Recorded by",
+    unexpected: "If you didn't expect this, call the academy straight away.",
+    cta: "View in the app",
+  },
+  ar: {
+    subject: (p: PickupNoticeEmailProps) => `تم استلام ${p.athleteName} الساعة ${p.at}`,
+    preview: (p: PickupNoticeEmailProps) =>
+      `استلم ${p.collectedBy} ${p.athleteName} الساعة ${p.at}`,
+    mandatory: "إشعارات الحماية تحافظ على سلامة الأطفال ولا يمكن إيقافها.",
+    eyebrow: "الحماية",
+    title: (n: string) => `تم استلام ${n}`,
+    collectedBy: "استلمه",
+    time: "الوقت",
+    where: "المكان",
+    recordedBy: "سجّله",
+    unexpected: "إن لم تكن تتوقع ذلك، اتصل بالأكاديمية فوراً.",
+    cta: "عرض في التطبيق",
+  },
+});
+
+export const subject = (p: PickupNoticeEmailProps) => copy(p.locale).subject(p);
+
 export default function PickupNoticeEmail(p: PickupNoticeEmailProps) {
+  const t = copy(p.locale);
   return (
     <Layout
       academy={p.academy}
-      preview={`${p.athleteName} was collected by ${p.collectedBy} at ${p.at}`}
+      preview={t.preview(p)}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      mandatoryReason="Safeguarding notices keep children safe and can't be turned off."
-      eyebrow={{ label: "Safeguarding", tone: "warning" }}
+      mandatoryReason={t.mandatory}
+      eyebrow={{ label: t.eyebrow, tone: "warning" }}
     >
-      <Title>{p.athleteName} was collected</Title>
+      <Title>{t.title(p.athleteName)}</Title>
       <Facts
         rows={[
-          ["Collected by", p.collectedBy],
-          ["Time", p.at],
-          ["Where", p.location],
-          ["Recorded by", p.recordedBy],
+          [t.collectedBy, p.collectedBy],
+          [t.time, p.at],
+          ...(p.location ? [[t.where, p.location] as const] : []),
+          ...(p.recordedBy ? [[t.recordedBy, p.recordedBy] as const] : []),
         ]}
       />
-      <Paragraph muted>If you didn't expect this, call the academy straight away.</Paragraph>
-      <Cta href={p.url}>View in the app</Cta>
+      <Paragraph muted>{t.unexpected}</Paragraph>
+      <Cta href={p.url}>{t.cta}</Cta>
     </Layout>
   );
 }

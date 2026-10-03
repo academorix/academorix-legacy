@@ -4,10 +4,12 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
+  EMAIL_LOCALES,
   EMAIL_TEMPLATES,
   renderEmail,
   type AnnouncementEmailProps,
   type EmailTemplateName,
+  type EmailTemplates,
 } from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
 import { color, TOKEN_SOURCE } from "./tokens";
@@ -28,38 +30,109 @@ describe("brand tokens", () => {
   });
 });
 
+const names = Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[];
+const preview = <K extends EmailTemplateName>(name: K) =>
+  EMAIL_TEMPLATES[name].PreviewProps as EmailTemplates[K];
+
+/** Academorix's own mail: no academy frame, no "Powered by". */
+const PLATFORM: EmailTemplateName[] = [
+  "verify-email",
+  "magic-link",
+  "account-exists",
+  "reset-password",
+  "new-sign-in",
+  "trial-reminder",
+];
+
 describe("templates", () => {
-  for (const name of Object.keys(EMAIL_TEMPLATES) as EmailTemplateName[]) {
-    it(`renders ${name} with its preview props`, async () => {
-      const props = (EMAIL_TEMPLATES[name] as unknown as { PreviewProps: never }).PreviewProps;
-      const out = await renderEmail(name, props);
-      expect(out.subject.length).toBeGreaterThan(3);
-      expect(out.html).toContain("<!DOCTYPE html");
-      expect(out.html).toContain("Elite Sports Academy");
-      expect(out.html).not.toMatch(/oklch\(/);
-      expect(out.text.length).toBeGreaterThan(20);
+  it("every template has preview props", () => {
+    expect(names.filter((name) => !preview(name))).toEqual([]);
+  });
+
+  for (const name of names) {
+    for (const locale of EMAIL_LOCALES) {
+      it(`renders ${name} in ${locale}`, async () => {
+        const out = await renderEmail(name, { ...preview(name), locale } as never);
+        expect(out.subject.length).toBeGreaterThan(3);
+        expect(out.html).toContain("<!DOCTYPE html");
+        expect(out.html).not.toMatch(/oklch\(/);
+        expect(out.text.length).toBeGreaterThan(20);
+        expect(out.html).toContain(`lang="${locale}"`);
+        expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+      });
+    }
+
+    it(`${name} in Arabic carries no English frame copy`, async () => {
+      const out = await renderEmail(name, { ...preview(name), locale: "ar" } as never);
+      expect(out.html).toMatch(/[\u0600-\u06FF]/);
+      expect(out.html).not.toContain("Manage notifications");
+      expect(out.html).not.toContain("Powered by");
+      expect(out.html).not.toContain("Sent by Academorix");
+    });
+
+    it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
+      const out = await renderEmail(name, preview(name));
+      const platform = PLATFORM.includes(name);
+      expect(out.html.includes("wordmark-en-dark@2x.png")).toBe(platform);
+      expect(out.html.includes("wordmark-en-light@2x.png")).toBe(!platform);
+      expect(out.html.includes("Sent by Academorix on behalf of")).toBe(!platform);
     });
   }
 
-  it("mandatory templates explain instead of offering to unsubscribe", async () => {
-    const pickup = await renderEmail(
-      "pickup-notice",
-      (EMAIL_TEMPLATES["pickup-notice"] as unknown as { PreviewProps: never }).PreviewProps,
-    );
-    expect(pickup.html).toContain("can&#x27;t be turned off");
-    expect(pickup.html).not.toContain("Manage notifications");
-    const ann = await renderEmail(
-      "announcement",
-      (EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: never }).PreviewProps,
-    );
-    expect(ann.html).toContain("Manage notifications");
+  it("Arabic subjects are translated (where the subject isn't the sender's own words)", async () => {
+    const untranslated: string[] = [];
+    for (const name of names) {
+      if (name === "announcement" || name === "report-digest") continue;
+      const en = await renderEmail(name, { ...preview(name), locale: "en" } as never);
+      const ar = await renderEmail(name, { ...preview(name), locale: "ar" } as never);
+      if (ar.subject === en.subject || !/[\u0600-\u06FF]/.test(ar.subject)) untranslated.push(name);
+    }
+    expect(untranslated).toEqual([]);
   });
 
-  it("renders right-to-left for Arabic", async () => {
-    const base = (
-      EMAIL_TEMPLATES.announcement as unknown as { PreviewProps: AnnouncementEmailProps }
-    ).PreviewProps;
-    const out = await renderEmail("announcement", { ...base, locale: "ar" });
-    expect(out.html).toContain('dir="rtl"');
+  it("mandatory templates explain instead of offering to unsubscribe", async () => {
+    const pickup = await renderEmail("pickup-notice", preview("pickup-notice"));
+    expect(pickup.html).toContain("can&#x27;t be turned off");
+    expect(pickup.html).not.toContain("Manage notifications");
+    const ann = await renderEmail("announcement", preview("announcement"));
+    expect(ann.html).toContain("Manage notifications");
+    const reset = await renderEmail("reset-password", preview("reset-password"));
+    expect(reset.html).not.toContain("Manage notifications");
+  });
+
+  it("escapes user input", async () => {
+    const evil = '<script>alert("x")</script><img src=x onerror=alert(1)>';
+    const base = preview("announcement");
+    const out = await renderEmail("announcement", {
+      ...base,
+      title: evil,
+      body: evil,
+      author: evil,
+      academy: { name: evil },
+    } satisfies AnnouncementEmailProps);
+    expect(out.html).not.toContain("<script>");
+    expect(out.html).not.toContain("<img src=x");
+    expect(out.html).toContain("&lt;script&gt;");
+    const lead = await renderEmail("lead-message", {
+      ...preview("lead-message"),
+      body: evil,
+      recipientName: evil,
+    });
+    expect(lead.html).not.toContain("<script>");
+  });
+
+  it("account links appear in the HTML and the plain-text part", async () => {
+    for (const name of ["verify-email", "magic-link", "reset-password"] as const) {
+      const p = preview(name);
+      const out = await renderEmail(name, p);
+      expect(out.html).toContain(p.url);
+      expect(out.text).toContain(p.url);
+    }
+  });
+
+  it("the incident report never names the child", async () => {
+    const out = await renderEmail("incident-report", preview("incident-report"));
+    expect(Object.keys(preview("incident-report"))).not.toContain("athleteName");
+    expect(out.text).toContain("details are only in the app");
   });
 });

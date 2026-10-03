@@ -1,0 +1,90 @@
+import { createHmac } from "node:crypto";
+
+import log from "encore.dev/log";
+
+import { db } from "./db";
+import { sendAuthEmail, type DeviceLabel } from "./mailer";
+import { authSecret } from "./secrets";
+
+/*
+ * New-sign-in security alert. Better Auth's `databaseHooks.session.create.after` calls
+ * `noteSignIn` for every new session. The browser / device is reduced to a COARSE label
+ * ("Chrome on macOS") and stored only as an HMAC of (user id, label) keyed by the Better Auth
+ * secret — never the raw user agent, never an IP (AGENTS.md PII). When an account that already
+ * has a known device signs in from a new one, its owner gets the `new-sign-in` email.
+ *
+ * The very first device (sign-up, first sign-in) is remembered silently. An unverified address
+ * gets no alert. Failure never blocks the sign-in.
+ */
+
+const BROWSERS: [RegExp, string][] = [
+  [/Expo|okhttp|CFNetwork|Academorix\//i, "Academorix app"],
+  [/Edg(e|A|iOS)?\//, "Edge"],
+  [/OPR\/|Opera/, "Opera"],
+  [/SamsungBrowser\//, "Samsung Internet"],
+  [/Firefox\/|FxiOS\//, "Firefox"],
+  [/Chrome\/|CriOS\//, "Chrome"],
+  [/Safari\//, "Safari"],
+];
+
+const SYSTEMS: [RegExp, string][] = [
+  [/iPhone|iPad|iPod|iOS|CFNetwork/, "iOS"],
+  [/Android/, "Android"],
+  [/CrOS/, "ChromeOS"],
+  [/Windows/, "Windows"],
+  [/Mac OS X|Macintosh|Darwin/, "macOS"],
+  [/Linux/, "Linux"],
+];
+
+/** A coarse, version-free label for a user agent (exported for tests). */
+export function deviceLabel(userAgent: string | null | undefined): DeviceLabel {
+  const ua = userAgent ?? "";
+  return {
+    browser: BROWSERS.find(([re]) => re.test(ua))?.[1] ?? null,
+    os: SYSTEMS.find(([re]) => re.test(ua))?.[1] ?? null,
+  };
+}
+
+/** HMAC of (user, label); the key is the Better Auth secret (a fixed key only in local / test). */
+export function deviceHash(userId: string, label: DeviceLabel): string {
+  const key = authSecret() ?? "academorix-local-device-key";
+  return createHmac("sha256", key)
+    .update(`${userId}\n${label.browser ?? "?"}\n${label.os ?? "?"}`)
+    .digest("hex");
+}
+
+/** Remember this session's device; alert the owner when it's new (exported for tests). */
+export async function noteSignIn(session: {
+  id: string;
+  userId: string;
+  userAgent?: string | null;
+  createdAt?: Date | null;
+}): Promise<"first_device" | "known_device" | "alerted" | "skipped"> {
+  try {
+    const label = deviceLabel(session.userAgent);
+    const hash = deviceHash(session.userId, label);
+    const prior = await db.queryRow<{ n: number }>`
+      SELECT count(*)::int AS n FROM known_devices WHERE user_id = ${session.userId}`;
+    const row = await db.queryRow<{ inserted: boolean }>`
+      INSERT INTO known_devices (user_id, device_hash) VALUES (${session.userId}, ${hash})
+      ON CONFLICT (user_id, device_hash) DO UPDATE SET last_seen_at = now()
+      RETURNING (xmax = 0) AS inserted`;
+    if (!row?.inserted) return "known_device";
+    if ((prior?.n ?? 0) === 0) return "first_device";
+    const user = await db.queryRow<{ email: string; name: string; emailVerified: boolean }>`
+      SELECT email, name, "emailVerified" FROM "user" WHERE id = ${session.userId}`;
+    if (!user?.emailVerified) return "skipped";
+    await sendAuthEmail({
+      kind: "new_sign_in",
+      to: user.email,
+      device: label,
+      at: session.createdAt ?? new Date(),
+      firstName: user.name.trim().split(/\s+/)[0] || null,
+      dedupe: `${hash}:${session.id}`,
+    });
+    return "alerted";
+  } catch (e) {
+    log.warn("new-sign-in check failed", { error: e instanceof Error ? e.message : String(e) });
+    return "skipped";
+  }
+}

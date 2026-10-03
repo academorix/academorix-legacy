@@ -16,6 +16,8 @@ export interface ContactWire {
   userId: string;
   email: string;
   name: string;
+  /** The language the account asked for at sign-up (en | ar); null when never recorded. */
+  locale: string | null;
 }
 
 export const contacts = api(
@@ -26,8 +28,8 @@ export const contacts = api(
       const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
       if (ids.length === 0) return { contacts: [] };
       const rows = await withTenant(await getOrm(), a, (em) =>
-        em.execute<{ id: string; email: string; name: string }[]>(
-          `SELECT u.id AS id, u.email, u.name FROM "user" u
+        em.execute<{ id: string; email: string; name: string; locale: string | null }[]>(
+          `SELECT u.id AS id, u.email, u.name, u.locale FROM "user" u
             WHERE u.id = ANY(?::text[])
               AND EXISTS (SELECT 1 FROM memberships m WHERE m.user_id::text = u.id AND m.status = 'active')`,
           [`{${ids.join(",")}}`],
@@ -38,6 +40,7 @@ export const contacts = api(
           userId: toPublicId("user", r.id),
           email: r.email,
           name: r.name,
+          locale: r.locale,
         })),
       };
     }),

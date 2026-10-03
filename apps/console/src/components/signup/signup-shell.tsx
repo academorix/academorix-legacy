@@ -9,17 +9,26 @@ import { useI18n } from "@/lib/i18n";
 /*
  * The sign-up page's frame — the same look as /sign-in (brand programme field behind a
  * narrow column, the wordmark, a card per step) — plus the language switch and the 1–4
- * step progress.
+ * step progress. The password-reset pages (/forgot-password, /reset-password) use it too.
  */
 
 export type SignupStepId = "account" | "verify" | "academy" | "done";
 export const SIGNUP_STEPS: readonly SignupStepId[] = ["account", "verify", "academy", "done"];
 
-export function SignupShell({ children, wide }: { children: ReactNode; wide?: boolean }) {
+export function SignupShell({
+  children,
+  wide,
+  docTitle,
+}: {
+  children: ReactNode;
+  wide?: boolean;
+  /** The document title; defaults to sign-up's (the password-reset pages pass their own). */
+  docTitle?: string;
+}) {
   const { t } = useI18n();
   return (
     <>
-      <title>{t("console.signup.docTitle")}</title>
+      <title>{docTitle ?? t("console.signup.docTitle")}</title>
       <main
         className="relative isolate grid min-h-dvh place-items-center bg-background px-4 py-10"
         id="main"

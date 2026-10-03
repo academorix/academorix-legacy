@@ -1,86 +1,224 @@
 /**
- * Academorix transactional emails (React Email). Templates take pre-formatted strings
- * (money via `formatMoney`, times in the recipient's zone) so rendering has no locale logic.
+ * Academorix emails (React Email). One frame (`components/layout.tsx`), one set of body parts
+ * (`components/parts.tsx`), English + Arabic copy in every template. Templates take
+ * pre-formatted strings (money via `formatMoney`, times in the recipient's zone) so rendering
+ * has no formatting logic; `locale` picks the language and the direction.
  *
- * Sending: the notification service renders with `renderEmail()` and sends through Resend.
- * The API key is an application secret named `ResendApiKey` (declared with `secret()` in the
- * service, value set by a human per environment) — never in this package.
+ * Sending: services render with `renderEmail()` and send through the notifications service's
+ * Resend adapter. The API key is an application secret named `ResendApiKey` (declared with
+ * `secret()` in the service, value set by a human per environment) — never in this package.
  */
 import { render } from "@react-email/components";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 
-import AnnouncementEmail, { type AnnouncementEmailProps } from "./emails/announcement";
-import DigestEmail, { type DigestEmailProps } from "./emails/digest";
-import PaymentDueEmail, { type PaymentDueEmailProps } from "./emails/payment-due";
-import PaymentFailedEmail, { type PaymentFailedEmailProps } from "./emails/payment-failed";
-import PickupNoticeEmail, { type PickupNoticeEmailProps } from "./emails/pickup-notice";
-import ReportDigestEmail, { type ReportDigestEmailProps } from "./emails/report-digest";
-import SessionChangeEmail, { type SessionChangeEmailProps } from "./emails/session-change";
+import AccountExistsEmail, {
+  subject as accountExistsSubject,
+  type AccountExistsEmailProps,
+} from "./emails/account-exists";
+import AnnouncementEmail, {
+  subject as announcementSubject,
+  type AnnouncementEmailProps,
+} from "./emails/announcement";
+import DigestEmail, { subject as digestSubject, type DigestEmailProps } from "./emails/digest";
+import DocumentRequestEmail, {
+  subject as documentRequestSubject,
+  type DocumentRequestEmailProps,
+} from "./emails/document-request";
+import IncidentReportEmail, {
+  subject as incidentReportSubject,
+  type IncidentReportEmailProps,
+} from "./emails/incident-report";
+import LeadMessageEmail, {
+  subject as leadMessageSubject,
+  type LeadMessageEmailProps,
+} from "./emails/lead-message";
+import MagicLinkEmail, {
+  subject as magicLinkSubject,
+  type MagicLinkEmailProps,
+} from "./emails/magic-link";
+import NewSignInEmail, {
+  subject as newSignInSubject,
+  type NewSignInEmailProps,
+} from "./emails/new-sign-in";
+import PaymentDueEmail, {
+  subject as paymentDueSubject,
+  type PaymentDueEmailProps,
+} from "./emails/payment-due";
+import PaymentFailedEmail, {
+  subject as paymentFailedSubject,
+  type PaymentFailedEmailProps,
+} from "./emails/payment-failed";
+import PaymentReceiptEmail, {
+  subject as paymentReceiptSubject,
+  type PaymentReceiptEmailProps,
+} from "./emails/payment-receipt";
+import PickupNoticeEmail, {
+  subject as pickupNoticeSubject,
+  type PickupNoticeEmailProps,
+} from "./emails/pickup-notice";
+import ReportDigestEmail, {
+  subject as reportDigestSubject,
+  type ReportDigestEmailProps,
+} from "./emails/report-digest";
+import ResetPasswordEmail, {
+  subject as resetPasswordSubject,
+  type ResetPasswordEmailProps,
+} from "./emails/reset-password";
+import SessionChangeEmail, {
+  subject as sessionChangeSubject,
+  type SessionChangeEmailProps,
+} from "./emails/session-change";
+import StaffInviteEmail, {
+  subject as staffInviteSubject,
+  type StaffInviteEmailProps,
+  type StaffInviteRole,
+} from "./emails/staff-invite";
+import TrialReminderEmail, {
+  subject as trialReminderSubject,
+  type TrialReminderEmailProps,
+} from "./emails/trial-reminder";
+import VerifyEmail, {
+  subject as verifyEmailSubject,
+  type VerifyEmailProps,
+} from "./emails/verify-email";
 
 export { color, font, radius } from "./tokens";
 export { oklchToHex, parseOklch } from "./oklch";
+export { EMAIL_LOCALES, emailLocale, type EmailLocale } from "./i18n";
 export type { Academy } from "./components/layout";
 export type {
+  AccountExistsEmailProps,
   AnnouncementEmailProps,
   DigestEmailProps,
+  DocumentRequestEmailProps,
+  IncidentReportEmailProps,
+  LeadMessageEmailProps,
+  MagicLinkEmailProps,
+  NewSignInEmailProps,
   PaymentDueEmailProps,
   PaymentFailedEmailProps,
+  PaymentReceiptEmailProps,
   PickupNoticeEmailProps,
   ReportDigestEmailProps,
+  ResetPasswordEmailProps,
   SessionChangeEmailProps,
+  StaffInviteEmailProps,
+  StaffInviteRole,
+  TrialReminderEmailProps,
+  VerifyEmailProps,
 };
 export {
+  AccountExistsEmail,
   AnnouncementEmail,
   DigestEmail,
+  DocumentRequestEmail,
+  IncidentReportEmail,
+  LeadMessageEmail,
+  MagicLinkEmail,
+  NewSignInEmail,
   PaymentDueEmail,
   PaymentFailedEmail,
+  PaymentReceiptEmail,
   PickupNoticeEmail,
   ReportDigestEmail,
+  ResetPasswordEmail,
   SessionChangeEmail,
+  StaffInviteEmail,
+  TrialReminderEmail,
+  VerifyEmail,
 };
 
 export interface EmailTemplates {
+  // Academy → family / staff (academy frame, "Powered by Academorix")
   announcement: AnnouncementEmailProps;
   "session-change": SessionChangeEmailProps;
   "payment-due": PaymentDueEmailProps;
   "payment-failed": PaymentFailedEmailProps;
+  "payment-receipt": PaymentReceiptEmailProps;
+  "document-request": DocumentRequestEmailProps;
   "pickup-notice": PickupNoticeEmailProps;
+  "incident-report": IncidentReportEmailProps;
   digest: DigestEmailProps;
   "report-digest": ReportDigestEmailProps;
+  "staff-invite": StaffInviteEmailProps;
+  "lead-message": LeadMessageEmailProps;
+  // Academorix's own (account, security, plan)
+  "verify-email": VerifyEmailProps;
+  "magic-link": MagicLinkEmailProps;
+  "account-exists": AccountExistsEmailProps;
+  "reset-password": ResetPasswordEmailProps;
+  "new-sign-in": NewSignInEmailProps;
+  "trial-reminder": TrialReminderEmailProps;
 }
 export type EmailTemplateName = keyof EmailTemplates;
 
+type Template<P> = ((p: P) => ReactElement) & { PreviewProps?: P };
+
 /** Name → component; the names match `NotificationTemplate.emailTemplate` in `@academorix/api`. */
-export const EMAIL_TEMPLATES = {
+export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplates[K]> } = {
   announcement: AnnouncementEmail,
   "session-change": SessionChangeEmail,
   "payment-due": PaymentDueEmail,
   "payment-failed": PaymentFailedEmail,
+  "payment-receipt": PaymentReceiptEmail,
+  "document-request": DocumentRequestEmail,
   "pickup-notice": PickupNoticeEmail,
+  "incident-report": IncidentReportEmail,
   digest: DigestEmail,
   "report-digest": ReportDigestEmail,
-} as const satisfies { [K in EmailTemplateName]: (p: EmailTemplates[K]) => unknown };
-
-const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => string } = {
-  announcement: (p) => p.title,
-  "session-change": (p) =>
-    p.change === "cancelled" ? `Cancelled: ${p.sessionTitle}` : `Moved: ${p.sessionTitle}`,
-  "payment-due": (p) => `Invoice ${p.invoiceNumber} is due on ${p.dueOn}`,
-  "payment-failed": (p) => `Action needed: payment for ${p.invoiceNumber} failed`,
-  "pickup-notice": (p) => `${p.athleteName} was collected at ${p.at}`,
-  digest: (p) => `Your daily update from ${p.academy.name}`,
-  "report-digest": (p) => `${p.reportTitle} · ${p.academy.name}`,
+  "staff-invite": StaffInviteEmail,
+  "lead-message": LeadMessageEmail,
+  "verify-email": VerifyEmail,
+  "magic-link": MagicLinkEmail,
+  "account-exists": AccountExistsEmail,
+  "reset-password": ResetPasswordEmail,
+  "new-sign-in": NewSignInEmail,
+  "trial-reminder": TrialReminderEmail,
 };
 
-/** Render a template to HTML + plain text + subject, ready for the Resend adapter. */
+/** Subject line per template, in the template's locale. */
+export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => string } = {
+  announcement: announcementSubject,
+  "session-change": sessionChangeSubject,
+  "payment-due": paymentDueSubject,
+  "payment-failed": paymentFailedSubject,
+  "payment-receipt": paymentReceiptSubject,
+  "document-request": documentRequestSubject,
+  "pickup-notice": pickupNoticeSubject,
+  "incident-report": incidentReportSubject,
+  digest: digestSubject,
+  "report-digest": reportDigestSubject,
+  "staff-invite": staffInviteSubject,
+  "lead-message": leadMessageSubject,
+  "verify-email": verifyEmailSubject,
+  "magic-link": magicLinkSubject,
+  "account-exists": accountExistsSubject,
+  "reset-password": resetPasswordSubject,
+  "new-sign-in": newSignInSubject,
+  "trial-reminder": trialReminderSubject,
+};
+
+export interface RenderedEmail {
+  subject: string;
+  html: string;
+  /** The plain-text part — always present (clients that block HTML, screen readers, spam filters). */
+  text: string;
+}
+
+/** Render a template to subject + HTML + plain text, ready for the Resend adapter. */
 export async function renderEmail<K extends EmailTemplateName>(
   name: K,
   props: EmailTemplates[K],
-): Promise<{ subject: string; html: string; text: string }> {
-  const component = EMAIL_TEMPLATES[name] as unknown as (
-    p: EmailTemplates[K],
-  ) => ReturnType<typeof AnnouncementEmail>;
+): Promise<RenderedEmail> {
+  const component = EMAIL_TEMPLATES[name] as Template<EmailTemplates[K]>;
   const element = createElement(component, props);
-  const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
-  return { subject: (SUBJECTS[name] as (p: EmailTemplates[K]) => string)(props), html, text };
+  const [html, text] = await Promise.all([
+    render(element),
+    // Headings keep their case (html-to-text upper-cases h1 by default — wrong for names).
+    render(element, {
+      plainText: true,
+      htmlToTextOptions: { selectors: [{ selector: "h1", options: { uppercase: false } }] },
+    }),
+  ]);
+  return { subject: SUBJECTS[name](props), html, text };
 }

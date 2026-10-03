@@ -123,6 +123,16 @@ function RootStack() {
         <Stack.Screen name="s/[token]" options={{ title: t("mobile.share.page.title") }} />
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ headerShown: false, animation: "fade" }} />
+          <Stack.Screen
+            name="forgot-password"
+            options={{
+              title: t("mobile.forgotPassword.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.6, 0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
         </Stack.Protected>
         <Stack.Protected guard={has("coach")}>
           <Stack.Screen name="coach" options={{ headerShown: false, animation: "fade" }} />

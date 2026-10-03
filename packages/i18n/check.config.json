@@ -26,6 +26,9 @@
     "apps/console/src/components/signup/verify-step.tsx",
     "apps/console/src/components/signup/academy-step.tsx",
     "apps/console/src/components/dashboard/onboarding/onboarding-checklist.tsx",
-    "apps/console/src/components/dashboard/plan/upgrade-prompt.tsx"
+    "apps/console/src/components/dashboard/plan/upgrade-prompt.tsx",
+    "apps/console/src/routes/forgot-password.tsx",
+    "apps/console/src/routes/reset-password.tsx",
+    "apps/mobile/app/forgot-password.tsx"
   ]
 }

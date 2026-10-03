@@ -1,5 +1,6 @@
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Facts, Paragraph, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
 
 export interface PaymentFailedEmailProps {
   academy: Academy;
@@ -14,34 +15,66 @@ export interface PaymentFailedEmailProps {
   pausesOn?: string | null;
   updateCardUrl: string;
   preferencesUrl: string;
-  locale?: "en" | "ar";
+  locale?: EmailLocale;
 }
 
+const copy = bilingual({
+  en: {
+    subject: (p: PaymentFailedEmailProps) => `Action needed: payment for ${p.invoiceNumber} failed`,
+    preview: (p: PaymentFailedEmailProps) => `We couldn't take ${p.amount} for ${p.invoiceNumber}`,
+    mandatory:
+      "Failed-payment notices are always sent so a membership is never paused without warning.",
+    eyebrow: "Payment failed",
+    title: "We couldn't take your payment",
+    body: (p: PaymentFailedEmailProps) =>
+      `Hi ${p.payerFirstName}, the payment for ${p.athleteName}'s invoice didn't go through. Nothing has changed yet — update your card or pay another way to keep the membership active.`,
+    invoice: "Invoice",
+    amount: "Amount",
+    reason: "Reason",
+    pauses: "Membership pauses on",
+    cta: "Update payment",
+  },
+  ar: {
+    subject: (p: PaymentFailedEmailProps) => `إجراء مطلوب: تعذّر دفع الفاتورة ${p.invoiceNumber}`,
+    preview: (p: PaymentFailedEmailProps) => `تعذّر تحصيل ${p.amount} للفاتورة ${p.invoiceNumber}`,
+    mandatory: "نرسل إشعارات تعذّر الدفع دائماً حتى لا يتوقف أي اشتراك دون تنبيه مسبق.",
+    eyebrow: "تعذّر الدفع",
+    title: "تعذّر تحصيل دفعتك",
+    body: (p: PaymentFailedEmailProps) =>
+      `مرحباً ${p.payerFirstName}، لم تكتمل دفعة فاتورة ${p.athleteName}. لم يتغير شيء بعد — حدّث بطاقتك أو ادفع بطريقة أخرى ليبقى الاشتراك فعّالاً.`,
+    invoice: "الفاتورة",
+    amount: "المبلغ",
+    reason: "السبب",
+    pauses: "يتوقف الاشتراك في",
+    cta: "تحديث وسيلة الدفع",
+  },
+});
+
+export const subject = (p: PaymentFailedEmailProps) => copy(p.locale).subject(p);
+
 export default function PaymentFailedEmail(p: PaymentFailedEmailProps) {
+  const t = copy(p.locale);
   return (
     <Layout
       academy={p.academy}
-      preview={`We couldn't take ${p.amount} for ${p.invoiceNumber}`}
+      preview={t.preview(p)}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      mandatoryReason="Failed-payment notices are always sent so a membership is never paused without warning."
-      eyebrow={{ label: "Payment failed", tone: "danger" }}
+      mandatoryReason={t.mandatory}
+      eyebrow={{ label: t.eyebrow, tone: "danger" }}
     >
-      <Title>We couldn't take your payment</Title>
-      <Paragraph>
-        Hi {p.payerFirstName}, the payment for {p.athleteName}'s invoice didn't go through. Nothing
-        has changed yet — update your card or pay another way to keep the membership active.
-      </Paragraph>
+      <Title>{t.title}</Title>
+      <Paragraph>{t.body(p)}</Paragraph>
       <Facts
         rows={[
-          ["Invoice", p.invoiceNumber],
-          ["Amount", p.amount],
-          ["Reason", p.reason],
-          ...(p.pausesOn ? ([["Membership pauses on", p.pausesOn]] as [string, string][]) : []),
+          [t.invoice, p.invoiceNumber],
+          [t.amount, p.amount],
+          [t.reason, p.reason],
+          ...(p.pausesOn ? ([[t.pauses, p.pausesOn]] as const) : []),
         ]}
       />
       <Cta href={p.updateCardUrl} tone="danger">
-        Update payment
+        {t.cta}
       </Cta>
     </Layout>
   );

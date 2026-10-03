@@ -10,6 +10,7 @@ import { Wordmark } from "@/components/dashboard/wordmark";
 import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
+import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import { currentWorkspaceHint } from "@/lib/workspace-host";
@@ -78,6 +79,7 @@ export default function SignInPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
   const { status, signIn } = useConsoleSession();
+  const { t } = useI18n();
   const demo = useDemoAccounts();
 
   const hint = currentWorkspaceHint();
@@ -275,6 +277,16 @@ export default function SignInPage() {
                   <Input autoComplete="current-password" />
                   <FieldError>{!password ? error : null}</FieldError>
                 </TextField>
+                {/* The email travels in router state, never in the URL. */}
+                <p className="text-end">
+                  <Link
+                    className="text-sm"
+                    href="/forgot-password"
+                    routerOptions={{ state: { email: chosen.email } }}
+                  >
+                    {t("console.passwordReset.forgotLink")}
+                  </Link>
+                </p>
                 <Button fullWidth isPending={busy === "password"} type="submit">
                   Sign in
                 </Button>

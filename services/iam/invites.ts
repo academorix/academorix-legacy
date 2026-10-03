@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
 import log from "encore.dev/log";
@@ -224,13 +225,20 @@ export const createStaffInvite = api(
           });
           const link = `${consoleUrl()}/invite/accept?token=${encodeURIComponent(token)}`;
           if (appMeta().environment.cloud === "local") devOutbox.set(email, token);
-          const roleWord = role === "front_desk" ? "front desk" : role.replace("_", " ");
+          const academy = await academyFor(a.tenantID);
+          const mail = await renderEmail("staff-invite", {
+            academy: { name: academy.name, logoUrl: academy.logoUrl },
+            inviterName: a.displayName,
+            inviteeFirstName: name.trim().split(/\s+/)[0] || name,
+            role,
+            acceptUrl: link,
+            expiresInDays: TTL_DAYS,
+            locale: academy.locale,
+          });
           const r = await notifications
             .sendTransactionalEmail({
               to: email,
-              subject: `${a.displayName} invited you to join the academy on Academorix`,
-              html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(a.displayName)} invited you to join as <b>${roleWord}</b>.</p><p><a href="${link}">Accept the invite</a> — the link works for ${TTL_DAYS} days. Sign in (or create your account) with this email address.</p>`,
-              text: `Hi ${name},\n\n${a.displayName} invited you to join as ${roleWord}.\nAccept the invite (valid ${TTL_DAYS} days): ${link}\nSign in, or create your account, with this email address.`,
+              ...mail,
               idempotencyKey: `staff-invite-${row.id}`,
             })
             .catch(() => ({ status: "failed" as const }));
@@ -252,8 +260,20 @@ export const createStaffInvite = api(
     }),
 );
 
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+/** The inviting academy's name, crest and language for the invite email (best effort). */
+async function academyFor(
+  tenantId: string,
+): Promise<{ name: string; logoUrl: string | null; locale: EmailLocale }> {
+  try {
+    const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
+    return {
+      name: t?.name ?? "Academorix",
+      logoUrl: t?.logoUrl ?? null,
+      locale: emailLocale(t?.defaultLocale),
+    };
+  } catch {
+    return { name: "Academorix", logoUrl: null, locale: "en" };
+  }
 }
 
 /** `PUT /iam/invites/:inviteId/revoke` — a pending invite can no longer be accepted. */

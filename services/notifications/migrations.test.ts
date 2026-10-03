@@ -8,6 +8,7 @@ const GLOBAL = ["known_tenants"];
 describe("notifications migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {
     const s = await rlsState(await getOrm());
+    expect(s.size).toBeGreaterThan(0);
     for (const [t, st] of s)
       if (!GLOBAL.includes(t))
         expect(st, t).toMatchObject({

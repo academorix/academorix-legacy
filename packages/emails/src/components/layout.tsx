@@ -1,5 +1,6 @@
 import {
   Body,
+  Column,
   Container,
   Font,
   Head,
@@ -9,12 +10,12 @@ import {
   Link,
   Preview,
   Row,
-  Column,
   Section,
   Text,
 } from "@react-email/components";
 import type { ReactNode } from "react";
 
+import { frameCopy, LocaleContext, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
 
 export interface Academy {
@@ -23,46 +24,64 @@ export interface Academy {
   logoUrl?: string | null;
 }
 
+export type Tone = "neutral" | "success" | "warning" | "danger";
+
 export interface LayoutProps {
-  academy: Academy;
+  /**
+   * Who the email is from. An academy (academy → family / staff mail) puts its crest and name in
+   * the header band and ends with "Powered by Academorix"; `null` is Academorix itself (account
+   * and security mail), which carries the Academorix wordmark instead.
+   */
+  academy: Academy | null;
+  /** Inbox preheader: the one line shown after the subject. */
   preview: string;
-  locale?: "en" | "ar";
-  /** Where "Manage notifications" goes (the app's preferences screen / web link). */
-  preferencesUrl: string;
-  /** Mandatory notices say why they can't be turned off instead of offering to. */
+  locale?: EmailLocale;
+  /** Where "Manage notifications" goes. Omit for mail that has no preferences (account mail). */
+  preferencesUrl?: string | null;
+  /** Why this email can't be turned off — shown instead of the preferences link. */
   mandatoryReason?: string | null;
   /** A small coloured label above the heading ("Safeguarding", "Payment failed"). */
-  eyebrow?: { label: string; tone: "neutral" | "success" | "warning" | "danger" };
+  eyebrow?: { label: string; tone: Tone };
   children: ReactNode;
 }
 
-const tones = {
+const tones: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: color.volt100, fg: color.volt900 },
   success: { bg: color.successSoft, fg: color.successSoftForeground },
   warning: { bg: color.warningSoft, fg: color.warningSoftForeground },
   danger: { bg: color.dangerSoft, fg: color.dangerSoftForeground },
-} as const;
+};
 
 /**
- * Hosted brand images for email (clients need absolute URLs; no web fonts, no SVG). The PNGs
- * are the brand kit's outlined wordmarks, served by the marketing site from
+ * Hosted brand images for email (clients need absolute URLs; no web fonts required, no SVG). The
+ * PNGs are the brand kit's outlined wordmarks, served by the marketing site from
  * `apps/web/public/brand/email/`.
  */
 export const BRAND_EMAIL_ASSETS = "https://academorix.com/brand/email";
 
 const POWERED_BY = {
-  en: { label: "Powered by", wordmark: "wordmark-en-light@2x.png", alt: "Academorix", width: 132 },
-  // Arabic label and name spelling are the brand kit's working draft (ARABIC-REVIEW.md).
-  ar: { label: "بتشغيل", wordmark: "wordmark-ar-light@2x.png", alt: "أكاديموريكس", width: 124 },
+  en: { wordmark: "wordmark-en-light@2x.png", alt: "Academorix", width: 132 },
+  // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
+  ar: { wordmark: "wordmark-ar-light@2x.png", alt: "أكاديموريكس", width: 124 },
 } as const;
 
+/** The volt + chalk wordmark for the night header band (`wordmark.dark.svg`, outlined). */
+const HEADER_WORDMARK = { src: "wordmark-en-dark@2x.png", alt: "Academorix", width: 158 };
+
+const small = { margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted } as const;
+
 /**
- * The brand kit's family-email frame (email/<lang>/{fee-invoice,receipt,schedule-change,
- * attendance}): paper page, a night header band with a volt rule carrying the academy's crest
- * and name, a white sheet with a keyline, and the footer on the paper ground with
- * "Powered by" + the Academorix wordmark (the wordmark never sits on white). No crest →
- * the band carries the academy name alone; the kit's labelled crest *slot* is a design
- * placeholder and is never sent.
+ * The one frame every Academorix email uses (brand kit, family-email frame): paper page, a night
+ * header band with a volt rule, a white sheet with a keyline, and the footer on the paper ground.
+ *
+ * - Academy mail: crest + name in the band; footer = preferences (or why it's mandatory),
+ *   "Sent by Academorix on behalf of …", then "Powered by" + the Academorix wordmark (the
+ *   wordmark never sits on white). No crest → the name alone; the kit's crest slot is never sent.
+ * - Academorix mail (`academy: null`): the wordmark in the band; footer = why it was sent and the
+ *   legal line.
+ *
+ * Light-only by design: `color-scheme: light` + explicit `bgcolor` on every ground, so clients
+ * that force a dark mode invert a complete palette rather than half of one.
  */
 export function Layout({
   academy,
@@ -76,140 +95,172 @@ export function Layout({
   const rtl = locale === "ar";
   const bodyFont = rtl ? font.arabic : font.body;
   const start = rtl ? "right" : "left";
+  const t = frameCopy(locale);
   const powered = POWERED_BY[locale];
   return (
-    <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
-      <Head>
-        <Font
-          fontFamily="Barlow"
-          fallbackFontFamily="Helvetica"
-          webFont={{
-            url: "https://fonts.gstatic.com/s/barlow/v12/7cHpv4kjgoGqM7EPC8E46HsxnA.woff2",
-            format: "woff2",
-          }}
-        />
-        <meta name="color-scheme" content="light only" />
-      </Head>
-      <Preview>{preview}</Preview>
-      <Body
-        style={{
-          backgroundColor: color.paper,
-          margin: 0,
-          padding: "32px 0",
-          fontFamily: bodyFont,
-          color: color.graphite,
-        }}
-      >
-        <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
-          {/* Header band: night, volt rule, the academy's crest and name. */}
-          <Section
-            style={{
-              backgroundColor: color.night,
-              borderRadius: "8px 8px 0 0",
-              borderBottom: `4px solid ${color.volt}`,
-              padding: "20px 32px",
+    <LocaleContext.Provider value={locale}>
+      <Html lang={locale} dir={rtl ? "rtl" : "ltr"}>
+        <Head>
+          <Font
+            fontFamily="Barlow"
+            fallbackFontFamily="Helvetica"
+            webFont={{
+              url: "https://fonts.gstatic.com/s/barlow/v12/7cHpv4kjgoGqM7EPC8E46HsxnA.woff2",
+              format: "woff2",
             }}
-          >
-            <Row>
-              {academy.logoUrl ? (
-                <Column style={{ width: 64, verticalAlign: "middle" }}>
-                  <Img
-                    src={academy.logoUrl}
-                    alt=""
-                    height={48}
-                    style={{ display: "block", border: 0, height: 48, width: "auto" }}
-                  />
-                </Column>
-              ) : null}
-              <Column style={{ verticalAlign: "middle", textAlign: start }}>
+          />
+          <meta name="color-scheme" content="light only" />
+          <meta name="supported-color-schemes" content="light" />
+        </Head>
+        <Preview>{preview}</Preview>
+        <Body
+          style={{
+            backgroundColor: color.paper,
+            margin: 0,
+            padding: "32px 0",
+            fontFamily: bodyFont,
+            color: color.graphite,
+          }}
+        >
+          <Container style={{ maxWidth: 600, margin: "0 auto", padding: "0 16px" }}>
+            {/* Header band: night, volt rule; the academy's crest + name, or the wordmark. */}
+            <Section
+              bgcolor={color.night}
+              style={{
+                backgroundColor: color.night,
+                borderRadius: `${radius * 2}px ${radius * 2}px 0 0`,
+                borderBottom: `4px solid ${color.volt}`,
+                padding: "20px 32px",
+              }}
+            >
+              {academy ? (
+                <Row>
+                  {academy.logoUrl ? (
+                    <Column style={{ width: 64, verticalAlign: "middle" }}>
+                      <Img
+                        src={academy.logoUrl}
+                        alt=""
+                        height={48}
+                        style={{ display: "block", border: 0, height: 48, width: "auto" }}
+                      />
+                    </Column>
+                  ) : null}
+                  <Column style={{ verticalAlign: "middle", textAlign: start }}>
+                    <Text
+                      style={{
+                        margin: 0,
+                        fontFamily: bodyFont,
+                        fontSize: 20,
+                        lineHeight: "26px",
+                        fontWeight: 700,
+                        color: color.chalk,
+                      }}
+                    >
+                      {academy.name}
+                    </Text>
+                  </Column>
+                </Row>
+              ) : (
+                <Img
+                  src={`${BRAND_EMAIL_ASSETS}/${HEADER_WORDMARK.src}`}
+                  alt={HEADER_WORDMARK.alt}
+                  width={HEADER_WORDMARK.width}
+                  style={{
+                    display: "block",
+                    border: 0,
+                    height: "auto",
+                    color: color.chalk,
+                    fontSize: 20,
+                    fontWeight: 700,
+                    // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the start edge
+                    ...(rtl ? { marginLeft: "auto" } : {}),
+                  }}
+                />
+              )}
+            </Section>
+            {/* The sheet: white, keyline, no top border (the band closes it). */}
+            <Section
+              bgcolor={color.surface}
+              style={{
+                backgroundColor: color.surface,
+                border: `1px solid ${color.border}`,
+                borderTop: 0,
+                borderRadius: `0 0 ${radius * 2}px ${radius * 2}px`,
+                padding: "36px 32px",
+                textAlign: start,
+              }}
+            >
+              {eyebrow ? (
                 <Text
                   style={{
-                    margin: 0,
-                    fontFamily: bodyFont,
-                    fontSize: 20,
-                    lineHeight: "26px",
-                    fontWeight: 700,
-                    color: color.chalk,
+                    display: "inline-block",
+                    margin: "0 0 14px",
+                    padding: "2px 8px",
+                    borderRadius: radius,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    letterSpacing: rtl ? 0 : "0.04em",
+                    textTransform: "uppercase",
+                    backgroundColor: tones[eyebrow.tone].bg,
+                    color: tones[eyebrow.tone].fg,
                   }}
                 >
-                  {academy.name}
+                  {eyebrow.label}
                 </Text>
-              </Column>
-            </Row>
-          </Section>
-          {/* The sheet: white, keyline, no top border (the band closes it). */}
-          <Section
-            style={{
-              backgroundColor: color.surface,
-              border: `1px solid ${color.border}`,
-              borderTop: 0,
-              borderRadius: "0 0 8px 8px",
-              padding: "36px 32px",
-              textAlign: start,
-            }}
-          >
-            {eyebrow ? (
-              <Text
-                style={{
-                  display: "inline-block",
-                  margin: "0 0 14px",
-                  padding: "2px 8px",
-                  borderRadius: radius,
-                  fontSize: 12,
-                  fontWeight: 600,
-                  letterSpacing: "0.04em",
-                  textTransform: "uppercase",
-                  backgroundColor: tones[eyebrow.tone].bg,
-                  color: tones[eyebrow.tone].fg,
-                }}
-              >
-                {eyebrow.label}
-              </Text>
-            ) : null}
-            {children}
-          </Section>
-          {/* Footer on the paper ground. */}
-          <Section style={{ padding: "24px 8px 0", textAlign: start }}>
-            <Text
-              style={{ margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted }}
-            >
-              {mandatoryReason ?? "You're getting this because of your notification settings."}{" "}
-              {mandatoryReason ? null : (
-                <Link
-                  href={preferencesUrl}
-                  style={{ color: color.volt700, textDecoration: "underline" }}
-                >
-                  Manage notifications
-                </Link>
+              ) : null}
+              {children}
+            </Section>
+            {/* Footer on the paper ground. */}
+            <Section style={{ padding: "24px 8px 0", textAlign: start }}>
+              {mandatoryReason ? (
+                <Text style={small}>{mandatoryReason}</Text>
+              ) : preferencesUrl ? (
+                <Text style={small}>
+                  {t.settingsReason}{" "}
+                  <Link
+                    href={preferencesUrl}
+                    style={{ color: color.volt700, textDecoration: "underline" }}
+                  >
+                    {t.manage}
+                  </Link>
+                </Text>
+              ) : null}
+              {academy ? (
+                <>
+                  <Text style={small}>{t.onBehalf(academy.name)}</Text>
+                  <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
+                  <Text style={{ ...small, margin: "0 0 8px" }}>{t.poweredBy}</Text>
+                  <Img
+                    src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
+                    alt={powered.alt}
+                    width={powered.width}
+                    style={{
+                      display: "block",
+                      border: 0,
+                      height: "auto",
+                      // rtl-physical: Outlook/Gmail have no logical margins; wordmark to the end
+                      ...(rtl ? { marginLeft: "auto" } : {}),
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
+                  <Text style={small}>
+                    {t.platformLine}{" "}
+                    <Link
+                      href={t.privacyUrl}
+                      style={{ color: color.volt700, textDecoration: "underline" }}
+                    >
+                      {t.privacy}
+                    </Link>
+                  </Text>
+                </>
               )}
-            </Text>
-            <Text
-              style={{ margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted }}
-            >
-              Sent by Academorix on behalf of {academy.name}.
-            </Text>
-            <Hr style={{ borderColor: color.border, margin: "12px 0" }} />
-            <Text
-              style={{ margin: "0 0 8px", fontSize: 13, lineHeight: "21px", color: color.muted }}
-            >
-              {powered.label}
-            </Text>
-            <Img
-              src={`${BRAND_EMAIL_ASSETS}/${powered.wordmark}`}
-              alt={powered.alt}
-              width={powered.width}
-              style={{
-                display: "block",
-                border: 0,
-                height: "auto",
-                // Email clients ignore margin-inline-*; this runs only in RTL (wordmark to the end).
-                // rtl-physical: Outlook/Gmail have no logical margins
-                ...(rtl ? { marginLeft: "auto" } : {}),
-              }}
-            />
-          </Section>
-        </Container>
-      </Body>
-    </Html>
+            </Section>
+          </Container>
+        </Body>
+      </Html>
+    </LocaleContext.Provider>
   );
 }

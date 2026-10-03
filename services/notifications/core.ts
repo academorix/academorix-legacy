@@ -9,17 +9,18 @@ import {
   recordDelivery,
   shouldDeliver,
   toNotification,
+  TRIAL_DAYS,
   type DeliveryRecord,
   type DeliveryStatus,
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { renderEmail, type EmailTemplateName, type EmailTemplates } from "@academorix/emails";
+import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import log from "encore.dev/log";
-import { identity, tenancy } from "~encore/clients";
+import { identity, people, tenancy } from "~encore/clients";
 
 import { authAs } from "../lib/synthetic-auth";
 import { sendEmail, sendPush, sendStub, type SendOutcome } from "./channels";
@@ -188,13 +189,55 @@ export async function deliverIntent(
 
 const system = (tenantID: string) => authAs({ tenantID, name: "Notifications" });
 
-export async function academyOf(tenantId: string) {
+export interface AcademyInfo {
+  name: string;
+  logoUrl: string | null;
+  /** The academy's working language (en | ar), the fallback for its emails. */
+  defaultLocale: string | null;
+}
+
+export async function academyOf(tenantId: string): Promise<AcademyInfo> {
   try {
     const t = (await tenancy.tenantSummaries({ ids: [tenantId] })).tenants[0];
-    return { name: t?.name ?? "Your academy", logoUrl: t?.logoUrl ?? null };
+    return {
+      name: t?.name ?? "Your academy",
+      logoUrl: t?.logoUrl ?? null,
+      defaultLocale: t?.defaultLocale ?? null,
+    };
   } catch {
-    return { name: "Your academy", logoUrl: null };
+    return { name: "Your academy", logoUrl: null, defaultLocale: null };
   }
+}
+
+export interface EmailRecipient {
+  email: string;
+  name: string;
+  locale: EmailLocale;
+}
+
+/**
+ * The address, name and language for one user of this academy (null when the user has no
+ * address here). Language: the guardian's choice for this academy (people
+ * `communication.language`) → the account's sign-up language → the academy's language → en.
+ * Used to send, never stored.
+ */
+export async function emailRecipient(
+  tenantId: string,
+  userId: string,
+  academy: AcademyInfo,
+): Promise<EmailRecipient | null> {
+  const as = { authData: system(tenantId) };
+  const c = (await identity.contacts({ userIds: [userId] }, as)).contacts[0];
+  if (!c) return null;
+  const guardian = await people
+    .contactLanguages({ userIds: [userId] }, as)
+    .then((r) => r.languages[0]?.language ?? null)
+    .catch(() => null);
+  return {
+    email: c.email,
+    name: c.name,
+    locale: emailLocale(guardian ?? c.locale ?? academy.defaultLocale),
+  };
 }
 
 function money(data: Record<string, unknown>) {
@@ -203,62 +246,184 @@ function money(data: Record<string, unknown>) {
   return formatMoney({ amountMinor: amount, currency });
 }
 
-/** The email for a notification: a purpose-built template where one fits, else the announcement one. */
+const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+
+/** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
+function day(v: unknown, locale: EmailLocale): string {
+  const s = str(v);
+  if (!s || !/^\d{4}-\d{2}-\d{2}/.test(s)) return s ?? "";
+  const d = new Date(`${s.slice(0, 10)}T12:00:00Z`);
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(d);
+}
+
+const FAMILY = { en: "your family", ar: "عائلتك" } as const;
+const CHILD = { en: "your child", ar: "طفلك" } as const;
+
+/**
+ * The email for a notification: a purpose-built template where one fits, else the announcement
+ * one — rendered in the recipient's language. Safeguarding incidents never carry the child's
+ * name or any detail (the template has no field for them).
+ */
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
   academy: { name: string; logoUrl: string | null },
-  recipientName: string,
-): Promise<{ subject: string; html: string; text: string }> {
+  recipient: { name: string; locale: EmailLocale },
+): Promise<RenderedEmail> {
   const url = `${APP_URL}${n.deepLink?.mobile ?? "/notifications"}`;
   const preferencesUrl = `${APP_URL}/notifications/preferences`;
-  const first = recipientName.split(/\s+/)[0] ?? recipientName;
+  const locale = recipient.locale;
+  const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
-  const pick = <K extends EmailTemplateName>(name: K, props: EmailTemplates[K]) =>
-    renderEmail(name, props);
-  if (n.category === "payments" && (n.kind === "invoice_issued" || n.kind === "payment_due"))
-    return pick("payment-due", {
-      academy,
-      payerFirstName: first,
-      invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-      athleteName: String(d.athleteName ?? "your family"),
-      amount: money(d),
-      dueOn: String(d.dueOn ?? ""),
-      payUrl: url,
-      preferencesUrl,
-    });
-  if (n.category === "payments" && n.kind === "payment_failed")
-    return pick("payment-failed", {
-      academy,
-      payerFirstName: first,
-      invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
-      athleteName: String(d.athleteName ?? "your family"),
-      amount: money(d),
-      reason: String(d.reason ?? "The card was declined"),
-      pausesOn: null,
-      updateCardUrl: `${APP_URL}/payment-methods`,
-      preferencesUrl,
-    });
-  if (n.category === "schedule" && (n.kind === "session_changed" || n.kind === "session_cancelled"))
-    return pick("session-change", {
-      academy,
-      change: n.kind === "session_cancelled" ? "cancelled" : "moved",
-      athleteName: String(d.athleteName ?? "your child"),
-      sessionTitle: String(d.title ?? n.title),
-      when: String(d.startsAt ?? ""),
-      previousWhen: d.previousStartsAt ? String(d.previousStartsAt) : null,
-      venue: String(d.venue ?? ""),
-      reason: d.reason ? String(d.reason) : null,
-      url,
-      preferencesUrl,
-    });
-  return pick("announcement", {
-    academy,
-    title: n.title,
-    body: n.body,
-    author: academy.name,
-    url,
-    preferencesUrl,
-  });
+  const frame = { academy: { name: academy.name, logoUrl: academy.logoUrl }, locale };
+  const key = `${n.category}.${n.kind}`;
+  switch (key) {
+    case "payments.invoice_issued":
+    case "payments.payment_due":
+      return renderEmail("payment-due", {
+        ...frame,
+        payerFirstName: first,
+        invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
+        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        amount: money(d),
+        dueOn: day(d.dueOn, locale),
+        payUrl: url,
+        preferencesUrl,
+      });
+    case "payments.payment_failed":
+      return renderEmail("payment-failed", {
+        ...frame,
+        payerFirstName: first,
+        invoiceNumber: String(d.number ?? d.invoiceId ?? ""),
+        athleteName: str(d.athleteName) ?? FAMILY[locale],
+        amount: money(d),
+        reason: str(d.reason) ?? (locale === "ar" ? "رُفضت البطاقة" : "The card was declined"),
+        pausesOn: null,
+        updateCardUrl: `${APP_URL}/payment-methods`,
+        preferencesUrl,
+      });
+    case "payments.payment_received":
+      return renderEmail("payment-receipt", {
+        ...frame,
+        payerFirstName: first,
+        kind: "payment",
+        amount: money(d),
+        reference: str(d.number) ?? str(d.invoiceId),
+        url,
+        preferencesUrl,
+      });
+    case "payments.refund_decided":
+      return renderEmail("payment-receipt", {
+        ...frame,
+        payerFirstName: first,
+        kind: d.approved === true ? "refund_approved" : "refund_declined",
+        amount: money(d),
+        reference: str(d.refundId),
+        url,
+        preferencesUrl,
+      });
+    case "payments.wallet_credit_added":
+      return renderEmail("payment-receipt", {
+        ...frame,
+        payerFirstName: first,
+        kind: "wallet_credit",
+        amount: money(d),
+        note: str(d.reason),
+        on: d.expiresOn ? day(d.expiresOn, locale) : null,
+        url,
+        preferencesUrl,
+      });
+    case "schedule.session_changed":
+    case "schedule.session_cancelled":
+      return renderEmail("session-change", {
+        ...frame,
+        change: n.kind === "session_cancelled" ? "cancelled" : "moved",
+        athleteName: str(d.athleteName) ?? CHILD[locale],
+        sessionTitle: String(d.title ?? n.title),
+        when: String(d.startsAt ?? ""),
+        previousWhen: str(d.previousStartsAt),
+        venue: String(d.venue ?? ""),
+        reason: str(d.reason),
+        url,
+        preferencesUrl,
+      });
+    case "documents.document_expiring":
+    case "documents.document_rejected":
+    case "documents.signature_requested":
+      return renderEmail("document-request", {
+        ...frame,
+        recipientFirstName: first,
+        kind:
+          n.kind === "document_expiring"
+            ? "expiring"
+            : n.kind === "document_rejected"
+              ? "rejected"
+              : "signature",
+        athleteFirstName: str(d.athleteFirstName) ?? CHILD[locale],
+        documentLabel: str(d.documentLabel) ?? n.title,
+        dateLabel:
+          n.kind === "document_expiring"
+            ? day(d.expiresOn, locale)
+            : d.dueOn
+              ? day(d.dueOn, locale)
+              : null,
+        reason: n.kind === "document_rejected" ? n.body : null,
+        url,
+        preferencesUrl,
+      });
+    case "safeguarding.pickup_notice":
+      return renderEmail("pickup-notice", {
+        ...frame,
+        athleteName: str(d.athleteFirstName) ?? CHILD[locale],
+        collectedBy: String(d.pickupBy ?? ""),
+        at: str(d.localTime) ?? String(d.at ?? "").slice(11, 16),
+        url,
+        preferencesUrl,
+      });
+    case "safeguarding.incident_reported":
+      // No child name, no detail — only a pointer into the app (AGENTS.md safeguarding PII).
+      return renderEmail("incident-report", {
+        ...frame,
+        recipientFirstName: first,
+        url,
+        preferencesUrl,
+      });
+    case "account.trial_reminder":
+      return renderEmail("trial-reminder", {
+        locale,
+        academyName: academy.name,
+        recipientFirstName: first,
+        daysLeft: Number(d.daysLeft ?? 0),
+        endsOn: day(d.trialEndsAt, locale),
+        trialDays: TRIAL_DAYS,
+        choosePlanUrl: `${APP_URL}/settings/billing`,
+      });
+    case "account.new_sign_in":
+      // Normally sent by identity directly (sign-in-alert.ts); here if an intent ever carries it.
+      return renderEmail("new-sign-in", {
+        locale,
+        firstName: first,
+        device: String(d.device ?? ""),
+        at: String(d.at ?? "")
+          .replace("T", " ")
+          .slice(0, 16),
+        reviewUrl: `${APP_URL}/settings/security`,
+        resetUrl: `${APP_URL}/forgot-password`,
+      });
+    default:
+      return renderEmail("announcement", {
+        ...frame,
+        title: n.title,
+        body: n.body,
+        author: academy.name,
+        url,
+        preferencesUrl,
+      });
+  }
 }
 
 async function attempt(
@@ -283,14 +448,11 @@ async function attempt(
     return out;
   }
   if (dl.channel === "email") {
-    const contacts = await identity.contacts(
-      { userIds: [dl.recipientUserId] },
-      { authData: system(tenantId) },
-    );
-    const c = contacts.contacts[0];
+    const academy = await academyOf(tenantId);
+    const c = await emailRecipient(tenantId, dl.recipientUserId, academy);
     if (!c)
       return { status: "bounced", error: "no email address for the recipient in this academy" };
-    const mail = await emailFor(n, await academyOf(tenantId), c.name);
+    const mail = await emailFor(n, academy, c);
     return sendEmail({ to: c.email, ...mail, idempotencyKey: dl.id });
   }
   if (dl.channel === "sms" || dl.channel === "whatsapp") return sendStub(dl.channel);
@@ -426,19 +588,15 @@ export async function sendDigests(tenantId: string, now = new Date()): Promise<n
       );
       let out: SendOutcome;
       if (batch.channel === "email") {
-        const c = (
-          await identity.contacts(
-            { userIds: [batch.recipientUserId] },
-            { authData: system(tenantId) },
-          )
-        ).contacts[0];
+        const c = await emailRecipient(tenantId, batch.recipientUserId, academy);
         if (!c)
           out = { status: "bounced", error: "no email address for the recipient in this academy" };
         else {
           const mail = await renderEmail("digest", {
-            academy,
+            academy: { name: academy.name, logoUrl: academy.logoUrl },
+            locale: c.locale,
             recipientFirstName: c.name.split(/\s+/)[0] ?? c.name,
-            dateLabel: now.toISOString().slice(0, 10),
+            dateLabel: day(now.toISOString().slice(0, 10), c.locale),
             sections: batch.sections.map((s) => ({
               label: s.label,
               items: s.items.map((i) => ({

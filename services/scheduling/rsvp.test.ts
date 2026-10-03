@@ -48,9 +48,7 @@ describe("scoping", () => {
     const ids = r.items.map((x) => x.event.id);
     expect(ids).toContain(u10Session);
     expect(ids).not.toContain(u12Session);
-    expect(r.items.every((x) => x.mine.every((m) => m.athleteId === w.u10.athletes[0]))).toBe(
-      true,
-    );
+    expect(r.items.every((x) => x.mine.every((m) => m.athleteId === w.u10.athletes[0]))).toBe(true);
   });
 
   it("another family's session is not found, not forbidden", async () => {
@@ -101,10 +99,20 @@ describe("rsvp", () => {
 
   it("chasing is throttled to once per 24h", async () => {
     expect(
-      await code(scheduling.chaseRsvps({ idempotencyKey: idem(), id: u10Session }, { authData: w.headCoach })),
+      await code(
+        scheduling.chaseRsvps(
+          { idempotencyKey: idem(), id: u10Session },
+          { authData: w.headCoach },
+        ),
+      ),
     ).toBe("ok");
     expect(
-      await code(scheduling.chaseRsvps({ idempotencyKey: idem(), id: u10Session }, { authData: w.headCoach })),
+      await code(
+        scheduling.chaseRsvps(
+          { idempotencyKey: idem(), id: u10Session },
+          { authData: w.headCoach },
+        ),
+      ),
     ).toBe("resource_exhausted");
   });
 });

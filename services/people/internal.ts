@@ -521,3 +521,38 @@ export const linkAthleteLogin = api(
       return { linked: changed };
     }),
 );
+
+export interface ContactLanguageWire {
+  userId: string;
+  /** en | ar — the guardian's chosen language for messages from this academy. */
+  language: string;
+}
+
+/**
+ * Internal (for notifications' email rendering): the language each user asked this academy to
+ * write to them in — the guardian's `communication.language`, the most recently updated link
+ * when a guardian has several children. Users who aren't guardians here are simply absent.
+ * Tenant from AuthData only.
+ */
+export const contactLanguages = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/contact-languages" },
+  async (req: { userIds: string[] }): Promise<{ languages: ContactLanguageWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.userIds)].slice(0, 500).map((id) => fromPublicId("user", id));
+      if (ids.length === 0) return { languages: [] };
+      const rows = await withTenant(await getOrm(), a, (em) =>
+        em.execute<{ user_id: string; language: string | null }[]>(
+          `SELECT DISTINCT ON (user_id) user_id::text AS user_id, communication->>'language' AS language
+             FROM guardian_links WHERE user_id = ANY(?::uuid[])
+            ORDER BY user_id, updated_at DESC`,
+          [`{${ids.join(",")}}`],
+        ),
+      );
+      return {
+        languages: rows.flatMap((r) =>
+          r.language ? [{ userId: toPublicId("user", r.user_id), language: r.language }] : [],
+        ),
+      };
+    }),
+);

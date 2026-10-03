@@ -64,6 +64,7 @@
 
     // Vitest style rules: advice, not a gate.
     "vitest/no-conditional-expect": "warn",
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
     "vitest/require-to-throw-message": "off",
     "vitest/require-mock-type-parameters": "off",
 

@@ -60,16 +60,26 @@ describe("billing (one payer per membership)", () => {
     const m = await membership(W.athleteId);
     // Dunning would have done this: the invoice is overdue and the membership past_due.
     await withTenant(await getOrm(), W.owner, async (em) => {
-      const inv = await em.findOneOrFail(InvoiceRow, { id: toPublicId("invoice", fromPublicId("invoice", m.invoiceId)) });
+      const inv = await em.findOneOrFail(InvoiceRow, {
+        id: toPublicId("invoice", fromPublicId("invoice", m.invoiceId)),
+      });
       inv.status = "overdue";
-      const row = await em.findOneOrFail(MembershipRow, { id: toPublicId("membership", fromPublicId("membership", m.id)) });
+      const row = await em.findOneOrFail(MembershipRow, {
+        id: toPublicId("membership", fromPublicId("membership", m.id)),
+      });
       row.status = "past_due";
       await em.flush();
     });
     const due = (await commerce.familyInvoice({ id: m.invoiceId }, { authData: W.family }))
       .amountDue.amountMinor;
     const paid = await commerce.recordInvoicePayment(
-      { id: m.invoiceId, idempotencyKey: idem(), method: "transfer", amountMinor: due, reference: "TRX-PD" },
+      {
+        id: m.invoiceId,
+        idempotencyKey: idem(),
+        method: "transfer",
+        amountMinor: due,
+        reference: "TRX-PD",
+      },
       { authData: W.finance },
     );
     expect(paid.status).toBe("paid");

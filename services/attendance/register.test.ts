@@ -26,13 +26,25 @@ describe("register submit", () => {
     const sheet = await attendance.attendance({ eventId: forHead }, { authData: w.headCoach });
     expect(sheet.state).toBe("draft");
     const saved = await attendance.saveAttendance(
-      { idempotencyKey: idem(), eventId: forHead, marks: [], version: sheet.version, submit: false },
+      {
+        idempotencyKey: idem(),
+        eventId: forHead,
+        marks: [],
+        version: sheet.version,
+        submit: false,
+      },
       { authData: w.headCoach },
     );
     expect(saved.version).toBe(sheet.version + 1);
     await expect(
       attendance.saveAttendance(
-        { idempotencyKey: idem(), eventId: forHead, marks: [], version: sheet.version, submit: true },
+        {
+          idempotencyKey: idem(),
+          eventId: forHead,
+          marks: [],
+          version: sheet.version,
+          submit: true,
+        },
         { authData: w.headCoach },
       ),
     ).rejects.toMatchObject({ code: "aborted" });
@@ -46,7 +58,13 @@ describe("register submit", () => {
   it("an assistant coach's submit only submits", async () => {
     const sheet = await attendance.attendance({ eventId: forAssistant }, { authData: w.coach });
     const done = await attendance.saveAttendance(
-      { idempotencyKey: idem(), eventId: forAssistant, marks: [], version: sheet.version, submit: true },
+      {
+        idempotencyKey: idem(),
+        eventId: forAssistant,
+        marks: [],
+        version: sheet.version,
+        submit: true,
+      },
       { authData: w.coach },
     );
     expect(done.state).toBe("submitted");

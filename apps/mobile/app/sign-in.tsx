@@ -2,8 +2,9 @@ import { useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
 import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
+import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { Wordmark } from "@/components/brand/wordmark";
 import { Illustration } from "@/components/brand/illustration";
@@ -15,7 +16,7 @@ import { SafeAreaView } from "@/components/ui/styled";
 import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
-import { LTR_INPUT } from "@/lib/i18n";
+import { LTR_INPUT, useT } from "@/lib/i18n";
 
 /**
  * Sign-in, through `@academorix/identity` (Better Auth, email + password). In local development
@@ -24,6 +25,7 @@ import { LTR_INPUT } from "@/lib/i18n";
  */
 export default function SignIn() {
   const { signIn } = useSession();
+  const t = useT();
   const demo = useDemoAccounts();
   const demoAccounts = (demo.data ?? []).filter((a) => a.personas.length > 0);
   const [email, setEmail] = useState("");
@@ -91,6 +93,24 @@ export default function SignIn() {
                 className="font-body"
               />
             </TextField>
+            {/* The reset link is emailed; it opens the console's reset page in the browser. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t("mobile.forgotPassword.link")}
+              accessibilityHint={t("mobile.forgotPassword.linkHint")}
+              className="min-h-11 justify-center self-end"
+              hitSlop={8}
+              onPress={() =>
+                router.push({
+                  pathname: "/forgot-password",
+                  params: email.trim() ? { email: email.trim() } : {},
+                })
+              }
+            >
+              <Text className="font-body-semibold text-sm text-link">
+                {t("mobile.forgotPassword.link")}
+              </Text>
+            </Pressable>
             <Button
               size="lg"
               isDisabled={!email.trim() || !password || !!pending}

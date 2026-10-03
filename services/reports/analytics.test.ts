@@ -151,9 +151,7 @@ describe("analytics overview (fixture ports)", () => {
 
   it("refuses the front desk; a branch that doesn't exist is not_found", async () => {
     const desk = authAs({ tenantID: w.tenantId, grants: [grant("front_desk", w.branch1.path)] });
-    expect(await code(reports.analyticsOverview({}, { authData: desk }))).toBe(
-      "permission_denied",
-    );
+    expect(await code(reports.analyticsOverview({}, { authData: desk }))).toBe("permission_denied");
     expect(
       await code(
         reports.analyticsOverview({ branchScopeId: newPublicId("scope") }, { authData: w.owner }),

@@ -1,5 +1,5 @@
 import { notificationIntent } from "@academorix/domain";
-import { renderEmail } from "@academorix/emails";
+import { emailLocale, renderEmail } from "@academorix/emails";
 import { fromPublicId, withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 
@@ -7,7 +7,7 @@ import { awardIssued, type AwardIssuedV1 } from "../development/events";
 import { reportDigestRequested, type ReportDigestRequestedV1 } from "../reports/events";
 import { wearableConnectionChanged, type WearableConnectionChangedV1 } from "../wearables/events";
 import { sendEmail, type SendOutcome } from "./channels";
-import { APP_URL, academyOf, deliverIntent } from "./core";
+import { APP_URL, academyOf, deliverIntent, emailRecipient } from "./core";
 import { getOrm } from "./orm";
 import { guardiansOf } from "./subscriptions";
 
@@ -77,8 +77,13 @@ export async function onReportDigest(m: ReportDigestRequestedV1): Promise<SendOu
     ),
   );
   if (!claimed.length) return null; // already handled
+  const academy = await academyOf(m.tenantId);
+  const locale =
+    (await emailRecipient(m.tenantId, m.recipient.userId, academy).catch(() => null))?.locale ??
+    emailLocale(academy.defaultLocale);
   const mail = await renderEmail("report-digest", {
-    academy: await academyOf(m.tenantId),
+    academy: { name: academy.name, logoUrl: academy.logoUrl },
+    locale,
     recipientFirstName: m.recipient.name.split(/\s+/)[0] ?? m.recipient.name,
     reportTitle: m.reportTitle,
     scopeLabel: m.scopeLabel,

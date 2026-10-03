@@ -97,8 +97,13 @@ export const me = api(
   async (): Promise<MeWire> =>
     guard(async () => {
       const a = caller();
-      const user = await db.queryRow<{ name: string; email: string; image: string | null }>`
-        SELECT name, email, image FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
+      const user = await db.queryRow<{
+        name: string;
+        email: string;
+        image: string | null;
+        locale: string | null;
+      }>`
+        SELECT name, email, image, locale FROM "user" WHERE id = ${fromPublicId("user", a.userID)}`;
       const [first, ...rest] = (user?.name ?? a.displayName).trim().split(/\s+/);
       const rows = await activeMembershipsOf(a.userID);
       const summaries = rows.length
@@ -156,7 +161,7 @@ export const me = api(
           email: user?.email ?? "",
           phone: null,
           avatarUrl: user?.image ?? null,
-          locale: "en",
+          locale: user?.locale === "ar" ? "ar" : "en",
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,

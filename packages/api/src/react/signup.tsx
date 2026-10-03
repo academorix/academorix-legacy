@@ -30,6 +30,22 @@ export const useResendVerification = () => {
   });
 };
 
+/** "Forgot password?": email a reset link. Resolves the same for every address. */
+export const useRequestPasswordReset = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { email: string; locale: "en" | "ar" }) => api.requestPasswordReset(input),
+  });
+};
+
+/** The reset page: set a new password with the emailed link's token. */
+export const useResetPassword = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { token: string; newPassword: string }) => api.resetPassword(input),
+  });
+};
+
 /** Fixture / local backend only: the last link "emailed" to this address. */
 export const useSignupOutbox = (email: string | null, enabled = true) => {
   const api = useApi();

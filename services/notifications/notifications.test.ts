@@ -486,7 +486,10 @@ describe("inbox ownership, preferences, sends and the delivery log (fixture pari
     expect(inApp.canRetry).toBe(false);
     expect(
       await codeOf(
-        notifications.retryDelivery({ idempotencyKey: idem(), id: inApp.id }, { authData: W.owner }),
+        notifications.retryDelivery(
+          { idempotencyKey: idem(), id: inApp.id },
+          { authData: W.owner },
+        ),
       ),
     ).toBe("failed_precondition");
     await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>

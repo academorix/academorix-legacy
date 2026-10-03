@@ -1,0 +1,121 @@
+import { normalizeEmail } from "@academorix/identity";
+import { appMeta } from "encore.dev";
+import { api, APIError } from "encore.dev/api";
+import log from "encore.dev/log";
+
+import { guard } from "../lib/errors";
+import { clientIp, hit, type RateLimitRule } from "../lib/rate-limit";
+import { getAuth, resetPageURL } from "./better-auth";
+import { signupAttempts } from "./cache";
+import { rememberLocale } from "./mailer";
+
+/*
+ * "Forgot password?" — the console's and the mobile app's way back into a password account.
+ *
+ *   POST /identity/password/forgot   public. Emails a reset link (Better Auth
+ *                                    `requestPasswordReset` → `sendResetPassword`). The SAME
+ *                                    answer for every address — registered, unknown, or a
+ *                                    passwordless account — so it can't be used to find accounts.
+ *   POST /identity/password/reset    public. Sets the new password from the link's token
+ *                                    (Better Auth `resetPassword`); every other session of the
+ *                                    account is signed out.
+ *
+ * The link always opens the console's `/reset-password` page (`envConfig().consoleUrl`), never
+ * a caller-supplied address. Rate limits (cache, hashed keys): 10 / hour per IP and 3 / hour per
+ * address for requests; 20 / hour per IP for resets. Better Auth's own limiter stays on outside
+ * local. Both endpoints carry a credential (token / password) and are `sensitive`.
+ */
+
+export const RESET_LIMITS = {
+  ip: { bucket: "reset-ip", max: 10, windowMs: 3_600_000 },
+  email: { bucket: "reset-email", max: 3, windowMs: 3_600_000 },
+  confirmIp: { bucket: "reset-confirm-ip", max: 20, windowMs: 3_600_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** The caller's address for the IP limit; null in `encore test`, where calls carry none. */
+function callerIp(): string | null {
+  const ip = clientIp();
+  return ip === "unknown" && appMeta().environment.type === "test" ? null : ip;
+}
+
+interface ForgotPasswordRequest {
+  email: string;
+  /** The language the request was made in (en | ar) — the email is written in it. */
+  locale?: string;
+}
+
+export interface ForgotPasswordResponse {
+  status: "reset_sent";
+}
+
+export const forgotPassword = api(
+  // Public on purpose: a signed-out user asking for a reset link. Same answer for every address.
+  { expose: true, auth: false, method: "POST", path: "/identity/password/forgot", sensitive: true },
+  async (req: ForgotPasswordRequest): Promise<ForgotPasswordResponse> =>
+    guard(async () => {
+      const email = normalizeEmail(req.email ?? "");
+      if (!EMAIL.test(email) || email.length > 254)
+        throw APIError.invalidArgument("enter a valid email address").withDetails({
+          fields: [{ field: "email", message: "Enter a valid email address" }],
+        });
+      const ip = callerIp();
+      if (ip) await hit(signupAttempts, RESET_LIMITS.ip, ip);
+      await hit(signupAttempts, RESET_LIMITS.email, email);
+      if (req.locale) rememberLocale(email, req.locale);
+      try {
+        // Better Auth answers `{ status: true }` for an unknown address too and only emails a
+        // user that exists; delivery failures are swallowed by the mailer.
+        await getAuth().api.requestPasswordReset({ body: { email, redirectTo: resetPageURL() } });
+      } catch (e) {
+        // Never surface a difference between addresses; log the code only.
+        const x = e as { body?: { code?: string }; message?: string };
+        log.warn("password reset request failed", {
+          code: String(x?.body?.code ?? x?.message ?? "unknown").slice(0, 80),
+          emailDomain: email.split("@")[1] ?? "",
+        });
+      }
+      return { status: "reset_sent" };
+    }),
+);
+
+interface ResetPasswordRequest {
+  /** From the emailed link (`/reset-password?token=…`). */
+  token: string;
+  newPassword: string;
+}
+
+export interface ResetPasswordResponse {
+  status: "password_reset";
+}
+
+export const resetPassword = api(
+  // Public on purpose: the holder of a valid reset token, signed out by definition.
+  { expose: true, auth: false, method: "POST", path: "/identity/password/reset", sensitive: true },
+  async (req: ResetPasswordRequest): Promise<ResetPasswordResponse> =>
+    guard(async () => {
+      const token = (req.token ?? "").trim();
+      const password = req.newPassword ?? "";
+      if (!token || token.length > 512)
+        throw APIError.invalidArgument("this reset link is invalid or has expired");
+      if (password.length < 12 || password.length > 128)
+        throw APIError.invalidArgument("use 12 to 128 characters").withDetails({
+          fields: [{ field: "newPassword", message: "Use at least 12 characters" }],
+        });
+      const ip = callerIp();
+      if (ip) await hit(signupAttempts, RESET_LIMITS.confirmIp, ip);
+      try {
+        await getAuth().api.resetPassword({ body: { token, newPassword: password } });
+      } catch (e) {
+        const x = e as { body?: { code?: string }; message?: string };
+        const code = String(x?.body?.code ?? x?.message ?? "");
+        if (code.includes("PASSWORD"))
+          throw APIError.invalidArgument("choose a stronger password").withDetails({
+            fields: [{ field: "newPassword", message: "Choose a stronger password" }],
+          });
+        throw APIError.invalidArgument("this reset link is invalid or has expired");
+      }
+      return { status: "password_reset" };
+    }),
+);

@@ -27,9 +27,22 @@ function msg(tenantId: string, scopePath: string, over: Partial<AuditRecordedV1>
     dedupeKey: newPublicId("event"),
     tenantId,
     scopePath,
-    actor: { userId: newPublicId("user"), personId: null, name: "Reem", role: "owner", onBehalfOf: null },
+    actor: {
+      userId: newPublicId("user"),
+      personId: null,
+      name: "Reem",
+      role: "owner",
+      onBehalfOf: null,
+    },
     action: "athlete.updated",
-    target: { type: "athlete", id: "ath_x", label: "Adam", athleteId: "ath_x", eventId: null, parent: null },
+    target: {
+      type: "athlete",
+      id: "ath_x",
+      label: "Adam",
+      athleteId: "ath_x",
+      eventId: null,
+      parent: null,
+    },
     changes: [],
     reason: null,
     requestId: newPublicId("event"),
@@ -71,8 +84,21 @@ describe("audit log", () => {
     // the sealing step directly with the message shape lib/audit.ts auditMessage builds.
     const k = idem();
     const m = msg(tenantId, rootPath, {
-      actor: { userId: owner.userID, personId: null, name: "Reem Owner", role: "owner", onBehalfOf: null },
-      target: { type: "athlete", id: "ath_adam", label: "Adem", athleteId: "ath_adam", eventId: null, parent: null },
+      actor: {
+        userId: owner.userID,
+        personId: null,
+        name: "Reem Owner",
+        role: "owner",
+        onBehalfOf: null,
+      },
+      target: {
+        type: "athlete",
+        id: "ath_adam",
+        label: "Adem",
+        athleteId: "ath_adam",
+        eventId: null,
+        parent: null,
+      },
       changes: [{ field: "firstName", before: "Adam", after: "Adem", class: "pii" }],
       idempotencyKey: k,
     });
@@ -94,13 +120,27 @@ describe("audit log", () => {
     await appendAuditEvent(
       msg(tenantId, rootPath, {
         action: "wallet.adjusted",
-        target: { type: "wallet", id: newPublicId("user"), label: null, athleteId: null, eventId: null, parent: null },
+        target: {
+          type: "wallet",
+          id: newPublicId("user"),
+          label: null,
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
       }),
     );
     await appendAuditEvent(
       msg(tenantId, rootPath, {
         action: "season.created",
-        target: { type: "season", id: seasonId, label: "2028/29", athleteId: null, eventId: null, parent: null },
+        target: {
+          type: "season",
+          id: seasonId,
+          label: "2028/29",
+          athleteId: null,
+          eventId: null,
+          parent: null,
+        },
       }),
     );
     const wallet = (await audit.auditLog({ action: "wallet.adjusted" }, { authData: owner }))
@@ -117,7 +157,14 @@ describe("audit log", () => {
     await appendAuditEvent(
       msg(tenantId, rootPath, {
         action: "medical_card.updated",
-        target: { type: "medical_card", id: "ath_layla", label: "Layla", athleteId: "ath_layla", eventId: null, parent: null },
+        target: {
+          type: "medical_card",
+          id: "ath_layla",
+          label: "Layla",
+          athleteId: "ath_layla",
+          eventId: null,
+          parent: null,
+        },
         changes: [{ field: "allergies", before: [], after: ["Sesame"], class: "special" }],
       }),
     );

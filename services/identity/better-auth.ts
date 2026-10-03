@@ -1,3 +1,4 @@
+import { dash } from "@better-auth/infra";
 import { passkey } from "@better-auth/passkey";
 import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { uuidv7 } from "@academorix/db";
@@ -9,8 +10,9 @@ import pg from "pg";
 
 import { envConfig } from "../lib/env-config";
 import { db } from "./db";
-import { sendAuthEmail } from "./mailer";
-import { authSecret, isLocal, socialSecrets } from "./secrets";
+import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
+import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
+import { noteSignIn } from "./sign-in-alert";
 
 /*
  * Better Auth — authentication only. Tenancy, IAM and audit are ours: the organization plugin
@@ -52,6 +54,13 @@ export function isTrustedCallbackURL(url: string): boolean {
   });
 }
 
+/** The console's password-reset page — where a reset link lands (always the console origin). */
+export function resetPageURL(): string {
+  const url = consolePage("/reset-password");
+  if (!isTrustedCallbackURL(url)) throw new Error("the console origin is not a trusted origin");
+  return url;
+}
+
 function socialProviders() {
   const s = socialSecrets();
   const out: Record<string, { clientId: string; clientSecret: string }> = {};
@@ -64,6 +73,7 @@ function socialProviders() {
 }
 
 function create() {
+  const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
   const baseURL = appMeta().apiBaseUrl;
   return betterAuth({
@@ -77,6 +87,16 @@ function create() {
       enabled: plan.emailAndPassword.enabled,
       minPasswordLength: plan.emailAndPassword.minPasswordLength,
       requireEmailVerification: plan.emailAndPassword.requireEmailVerification,
+      // "Forgot password?" (identity/password-reset.ts). The emailed link opens the console's
+      // reset page with the token — always the console (envConfig().consoleUrl), a trusted
+      // origin — never a caller-supplied address. The link is a credential: never logged.
+      resetPasswordTokenExpiresIn: RESET_PASSWORD_TTL_SECONDS,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, token }) => {
+        const url = new URL(resetPageURL());
+        url.searchParams.set("token", token);
+        await sendAuthEmail({ to: user.email, kind: "reset_password", url: url.toString() });
+      },
     },
     // Self-serve sign-up (POST /signup/account): the verification email is sent on sign-up;
     // opening its link verifies the address, signs the browser in and redirects to the
@@ -86,7 +106,26 @@ function create() {
       autoSignInAfterVerification: true,
       expiresIn: 24 * 60 * 60,
       sendVerificationEmail: async ({ user, url }) => {
-        await sendAuthEmail({ to: user.email, kind: "verify_email", url });
+        const firstName = user.name.trim().split(/\s+/)[0] || null;
+        await sendAuthEmail({ to: user.email, kind: "verify_email", url, firstName });
+      },
+    },
+    databaseHooks: {
+      // The account's email language: the sign-up's (identity/signup.ts `rememberLocale`).
+      user: {
+        create: {
+          before: async (user) => ({
+            data: { ...user, locale: pendingLocaleOf(user.email) },
+          }),
+        },
+      },
+      // New-sign-in security alert (identity/sign-in-alert.ts): hashed device label only.
+      session: {
+        create: {
+          after: async (session) => {
+            await noteSignIn(session);
+          },
+        },
       },
     },
     session: {
@@ -99,6 +138,7 @@ function create() {
     user: {
       additionalFields: {
         personId: { type: "string", required: false, input: false },
+        locale: { type: "string", required: false, input: false },
       },
     },
     socialProviders: socialProviders(),
@@ -126,6 +166,9 @@ function create() {
           await sendAuthEmail({ to: email, kind: "magic_link", url });
         },
       }),
+      // Better Auth dashboard (users, sessions, activity at dash.better-auth.com) — only where
+      // the BetterAuthApiKey secret is set; it shares auth data with Better Auth Infrastructure.
+      ...(dashKey ? [dash({ apiKey: dashKey })] : []),
     ],
   });
 }

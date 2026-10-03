@@ -9395,6 +9395,18 @@ export namespace identity {
         userId: string
     }
 
+    export interface ForgotPasswordRequest {
+        email: string
+        /**
+         * The language the request was made in (en | ar) — the email is written in it.
+         */
+        locale?: string
+    }
+
+    export interface ForgotPasswordResponse {
+        status: "reset_sent"
+    }
+
     export interface LookupRequest {
         email: string
     }
@@ -9477,6 +9489,19 @@ export namespace identity {
         callbackURL: string
     }
 
+    export interface ResetPasswordRequest {
+        /**
+         * From the emailed link (`/reset-password?token=…`).
+         */
+        token: string
+
+        newPassword: string
+    }
+
+    export interface ResetPasswordResponse {
+        status: "password_reset"
+    }
+
     export interface SignupOutboxRequest {
         email: string
     }
@@ -9504,10 +9529,12 @@ export namespace identity {
             this.betterAuth = this.betterAuth.bind(this)
             this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
+            this.forgotPassword = this.forgotPassword.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
+            this.resetPassword = this.resetPassword.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
@@ -9529,6 +9556,12 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/sign-in`, JSON.stringify(params))
             return await resp.json() as DevSignInResult
+        }
+
+        public async forgotPassword(params: ForgotPasswordRequest): Promise<ForgotPasswordResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/forgot`, JSON.stringify(params))
+            return await resp.json() as ForgotPasswordResponse
         }
 
         /**
@@ -9561,6 +9594,12 @@ export namespace identity {
             return await resp.json() as {
     status: "verification_sent"
 }
+        }
+
+        public async resetPassword(params: ResetPasswordRequest): Promise<ResetPasswordResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(params))
+            return await resp.json() as ResetPasswordResponse
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {
@@ -13618,7 +13657,7 @@ export namespace people {
  * only; link requests need the family's consent (field allowlist; medical / safeguarding never).
  * 
  * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
- * PERSON_REGISTRY_ENABLED=true (tests run with it enabled).
+ * `personRegistryEnabled` (lib/env-config.ts) is true (tests run with it enabled).
  */
 export namespace person_registry {
     export interface DecideRequest {
@@ -18234,7 +18273,27 @@ export namespace tenancy {
         plans: number
         teams: number
         athletes: number
+        /**
+         * Athletes linked to their own login (older and adult athletes).
+         */
+        athleteLogins: number
+
         sessions: number
+        /**
+         * Today's sessions, starting in about 20 minutes (the U10s and Lina's swim squad).
+         */
+        todaySessions: number
+
+        /**
+         * Attendance registers saved / submitted on today's sessions.
+         */
+        registers: number
+
+        /**
+         * Front-desk arrivals recorded today.
+         */
+        arrivals: number
+
         skipped: string[]
     }
 

@@ -2,6 +2,7 @@ import { Link, Section, Text } from "@react-email/components";
 
 import { Layout, type Academy } from "../components/layout";
 import { Cta, Paragraph, Title } from "../components/parts";
+import { bilingual, type EmailLocale } from "../i18n";
 import { color, font } from "../tokens";
 
 export interface DigestItem {
@@ -21,33 +22,57 @@ export interface DigestEmailProps {
   sections: readonly { label: string; items: readonly DigestItem[] }[];
   inboxUrl: string;
   preferencesUrl: string;
-  locale?: "en" | "ar";
+  locale?: EmailLocale;
 }
 
+const copy = bilingual({
+  en: {
+    subject: (p: DigestEmailProps) => `Your daily update from ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      `${count} update${count === 1 ? "" : "s"} for ${date}`,
+    eyebrow: "Daily digest",
+    title: (academy: string) => `Your day at ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `Hi ${name}, here ${count === 1 ? "is 1 update" : `are ${count} updates`} from ${date}.`,
+    cta: "Open inbox",
+  },
+  ar: {
+    subject: (p: DigestEmailProps) => `ملخصك اليومي من ${p.academy.name}`,
+    preview: (count: number, date: string) =>
+      count === 1 ? `تحديث واحد ليوم ${date}` : `${count} تحديثات ليوم ${date}`,
+    eyebrow: "الملخص اليومي",
+    title: (academy: string) => `يومك في ${academy}`,
+    intro: (name: string, count: number, date: string) =>
+      `مرحباً ${name}، ${count === 1 ? "إليك تحديثاً واحداً" : `إليك ${count} تحديثات`} من ${date}.`,
+    cta: "فتح صندوق الوارد",
+  },
+});
+
+export const subject = (p: DigestEmailProps) => copy(p.locale).subject(p);
+
 export default function DigestEmail(p: DigestEmailProps) {
+  const t = copy(p.locale);
+  const rtl = p.locale === "ar";
   const count = p.sections.reduce((n, s) => n + s.items.length, 0);
   return (
     <Layout
       academy={p.academy}
-      preview={`${count} update${count === 1 ? "" : "s"} for ${p.dateLabel}`}
+      preview={t.preview(count, p.dateLabel)}
       locale={p.locale}
       preferencesUrl={p.preferencesUrl}
-      eyebrow={{ label: "Daily digest", tone: "neutral" }}
+      eyebrow={{ label: t.eyebrow, tone: "neutral" }}
     >
-      <Title>Your day at {p.academy.name}</Title>
-      <Paragraph muted>
-        Hi {p.recipientFirstName}, here {count === 1 ? "is 1 update" : `are ${count} updates`} from{" "}
-        {p.dateLabel}.
-      </Paragraph>
+      <Title>{t.title(p.academy.name)}</Title>
+      <Paragraph muted>{t.intro(p.recipientFirstName, count, p.dateLabel)}</Paragraph>
       {p.sections.map((s) => (
         <Section key={s.label} style={{ margin: "16px 0 0" }}>
           <Text
             style={{
               margin: "0 0 6px",
-              fontFamily: font.display,
+              fontFamily: rtl ? font.arabic : font.display,
               fontWeight: 800,
               fontSize: 14,
-              letterSpacing: "0.06em",
+              letterSpacing: rtl ? 0 : "0.06em",
               textTransform: "uppercase",
               color: color.muted,
             }}
@@ -57,7 +82,7 @@ export default function DigestEmail(p: DigestEmailProps) {
           {s.items.map((it, i) => (
             <Section key={i} style={{ borderTop: `1px solid ${color.border}`, padding: "10px 0" }}>
               <Text style={{ margin: 0, fontSize: 15, lineHeight: "22px", fontWeight: 600 }}>
-                <Link href={it.url} style={{ color: color.ink, textDecoration: "none" }}>
+                <Link href={it.url} style={{ color: color.graphite, textDecoration: "none" }}>
                   {it.title}
                 </Link>
               </Text>
@@ -70,7 +95,7 @@ export default function DigestEmail(p: DigestEmailProps) {
           ))}
         </Section>
       ))}
-      <Cta href={p.inboxUrl}>Open inbox</Cta>
+      <Cta href={p.inboxUrl}>{t.cta}</Cta>
     </Layout>
   );
 }

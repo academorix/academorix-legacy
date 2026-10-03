@@ -4,8 +4,8 @@ import type { Scenario } from "./contract-scenarios";
  * Contract scenarios for the operations lane (BE-2): notifications, safety core, medical status,
  * documents. Spread into `SCENARIOS` (contract-scenarios.ts); recorded by
  * `smoke:http --record`, replayed by `contract.test.ts`. Reads only, ids from earlier reads.
- * Safeguarding case management and medical card / profile reads are deliberately absent
- * (not wired in the pilot).
+ * Safeguarding case management and medical card / profile reads are in
+ * `contract-scenarios-care.ts`.
  */
 
 const DAY = 86_400_000;

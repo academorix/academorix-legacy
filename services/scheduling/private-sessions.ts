@@ -1,0 +1,637 @@
+import {
+  availabilityProblems,
+  PRIVATE_SESSION_DURATIONS,
+  PRIVATE_SESSION_MAX_ATHLETES,
+  privateSessionPrice,
+  withinAvailability,
+} from "@academorix/domain";
+import { fromPublicId, newPublicId, withScope, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
+import { api, APIError, type Header } from "encore.dev/api";
+import { commerce, people, tenancy } from "~encore/clients";
+
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  BusyRow,
+  EventRow,
+  PrivateBookingRow,
+  PrivateCoachRow,
+  TeamRow,
+  type PrivateBooking,
+  type PrivateCoach,
+  type PrivateOrderJson,
+  type Team,
+} from "./entities";
+import { callerLinks, loadCalendar } from "./model";
+import { getOrm } from "./orm";
+
+/*
+ * Private sessions (Schedule › Private sessions, OPS 2026-10-03): 1:1 and small-group (≤ 4)
+ * bookings with a coach inside his weekly availability (branch-local time, the tenant calendar's
+ * zone) and clear of his other bookings, his scheduled sessions and his synced busy blocks.
+ *
+ *   GET  /private-sessions                   the board: coaches (team coaches; availability and
+ *                                            rate from private_coach_profiles) and bookings
+ *   POST /private-sessions/bookings          book (facilities.book on the coach's branch)
+ *   PUT  /private-sessions/bookings/:id/cancel
+ *   PUT  /private-sessions/coaches/:staffId  availability + hourly rate (facilities.book)
+ *
+ * Money is commerce's: a priced booking asks commerce to place one order per athlete for the
+ * athlete's paying guardian (people's billing record), through `placeExternalOrder` with the
+ * ref `private:<booking>:<athlete>` — idempotent, so a retried create resumes. Cancelling asks
+ * commerce to cancel those orders (an unpaid invoice is voided; a paid one stays for a refund).
+ * Nothing here charges. Staff with `facilities.book` see the payment column; a coach sees only
+ * his own availability and bookings, never payment.
+ */
+
+type Caller = ReturnType<typeof tenantCaller>;
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+
+// --- wire --------------------------------------------------------------------------------------
+
+interface MoneyWire {
+  amountMinor: number;
+  currency: string;
+}
+
+export interface PrivateCoachViewWire {
+  staffId: string;
+  name: string;
+  sports: string[];
+  availability: { weekday: number; from: string; to: string; branchName: string }[];
+  hourlyRate: MoneyWire;
+  bookedMinutesThisWeek: number;
+}
+
+export interface PrivateBookingViewWire {
+  id: string;
+  coach: { staffId: string; name: string };
+  athletes: { id: string; name: string }[];
+  kind: "one_to_one" | "small_group";
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+  status: "booked" | "completed" | "cancelled";
+  price: MoneyWire | null;
+  payment: {
+    status: "free" | "unpaid" | "overdue" | "paid" | "void";
+    invoices: {
+      orderId: string;
+      invoiceId: string | null;
+      invoiceNumber: string | null;
+      status: string;
+      payerName: string;
+      amount: MoneyWire;
+    }[];
+  } | null;
+  note: string | null;
+  cancelReason: string | null;
+  can: { cancel: boolean };
+}
+
+export interface PrivateSessionsBoardWire {
+  coaches: PrivateCoachViewWire[];
+  bookings: PrivateBookingViewWire[];
+  can: { book: boolean; seePayments: boolean };
+}
+
+// --- coaches (from the team read model) ---------------------------------------------------------
+
+interface CoachRef {
+  staffId: string;
+  userId: string | null;
+  name: string;
+  sports: string[];
+  /** Home branch: the branch of his first team as head coach, else of his first team. */
+  branchScopeId: string | null;
+  branchPath: string;
+  branchName: string;
+}
+
+function coachesOf(teams: readonly Team[]): Map<string, CoachRef> {
+  const out = new Map<string, CoachRef>();
+  const ordered = [...teams]
+    .filter((t) => t.status !== "archived")
+    .sort((x, y) => x.name.localeCompare(y.name));
+  for (const head of [true, false])
+    for (const t of ordered)
+      for (const c of t.coaches ?? []) {
+        if (head !== (c.role === "head_coach")) continue;
+        const prev = out.get(c.staffId);
+        if (prev) {
+          if (!prev.sports.includes(t.sportKey)) prev.sports.push(t.sportKey);
+          continue;
+        }
+        out.set(c.staffId, {
+          staffId: c.staffId,
+          userId: c.userId,
+          name: c.name,
+          sports: [t.sportKey],
+          branchScopeId: t.branchScopeId ?? null,
+          branchPath: t.scopePath.split(".").slice(0, -1).join(".") || t.scopePath,
+          branchName: t.branchName,
+        });
+      }
+  return out;
+}
+
+const allTeams = (em: EntityManager) => em.find(TeamRow, {}, { filters: { scope: false } });
+
+// --- who --------------------------------------------------------------------------------------
+
+/** Staff who book (and see payment) vs a coach who only sees his own. */
+const books = (a: Caller) => can(a, "facilities.book", null);
+
+async function viewer(em: EntityManager, a: Caller) {
+  const staff = books(a);
+  const own = staff ? [] : (await callerLinks(em, a)).staffIds;
+  if (!staff && !own.length)
+    throw APIError.permissionDenied("Private sessions are for console staff and coaches");
+  return { staff, own: new Set(own) };
+}
+
+// --- views ------------------------------------------------------------------------------------
+
+const PAY_RANK = { overdue: 4, unpaid: 3, paid: 2, void: 1, free: 0 } as const;
+type PayStatus = keyof typeof PAY_RANK;
+const payStatus = (s: string): PayStatus =>
+  s === "paid" ? "paid" : s === "overdue" ? "overdue" : s === "void" ? "void" : "unpaid";
+
+function statusOf(b: PrivateBooking, now: Date): PrivateBookingViewWire["status"] {
+  if (b.status === "cancelled") return "cancelled";
+  return b.endsAt <= now ? "completed" : "booked";
+}
+
+async function athleteNames(ids: readonly string[]) {
+  if (!ids.length) return new Map<string, { name: string; status: string; payer: string | null }>();
+  const { athletes } = await people.billingNames({ athleteIds: [...new Set(ids)], userIds: [] });
+  return new Map(
+    athletes.map((x) => [
+      x.id,
+      // The payer from registration, else the primary guardian.
+      { name: x.name, status: x.status, payer: x.payerUserId ?? x.primaryGuardianUserId },
+    ]),
+  );
+}
+
+async function bookingViews(
+  a: Caller,
+  rows: readonly PrivateBooking[],
+  coaches: ReadonlyMap<string, CoachRef>,
+  staff: boolean,
+): Promise<PrivateBookingViewWire[]> {
+  const names = await athleteNames(rows.flatMap((b) => b.athleteIds));
+  const refs = rows.flatMap((b) => b.orders.map((o) => o.externalRef));
+  const orders =
+    staff && refs.length
+      ? new Map(
+          (await commerce.externalOrders({ externalRefs: refs })).orders.map((o) => [
+            o.externalRef,
+            o,
+          ]),
+        )
+      : new Map<string, never>();
+  const now = new Date();
+  const mayCancel = (b: PrivateBooking) => staff && can(a, "facilities.book", b.scopePath);
+  return rows.map((b) => {
+    const st = statusOf(b, now);
+    const invoices = b.orders.flatMap((o) => {
+      const x = orders.get(o.externalRef);
+      return x
+        ? [
+            {
+              orderId: x.orderId,
+              invoiceId: x.invoiceId,
+              invoiceNumber: x.invoiceNumber,
+              status: x.invoiceStatus,
+              payerName: x.payerName,
+              amount: x.amount,
+            },
+          ]
+        : [];
+    });
+    const pay: PayStatus = invoices.length
+      ? invoices.map((i) => payStatus(i.status)).sort((p, q) => PAY_RANK[q] - PAY_RANK[p])[0]!
+      : "free";
+    return {
+      id: b.id,
+      coach: { staffId: b.staffId, name: coaches.get(b.staffId)?.name ?? "Coach" },
+      athletes: b.athleteIds.map((id) => ({ id, name: names.get(id)?.name ?? "Unknown" })),
+      kind: b.athleteIds.length > 1 ? "small_group" : "one_to_one",
+      startsAt: b.startsAt.toISOString(),
+      endsAt: b.endsAt.toISOString(),
+      venue: b.venue,
+      status: st,
+      price:
+        b.priceMinor !== null && b.priceMinor !== undefined && b.currency
+          ? { amountMinor: b.priceMinor, currency: b.currency }
+          : null,
+      payment: staff ? { status: pay, invoices } : null,
+      note: b.note ?? null,
+      cancelReason: b.cancelReason ?? null,
+      can: { cancel: st === "booked" && mayCancel(b) },
+    };
+  });
+}
+
+function coachView(
+  c: CoachRef,
+  profile: PrivateCoach | undefined,
+  bookings: readonly PrivateBooking[],
+  currency: string,
+): PrivateCoachViewWire {
+  const now = Date.now();
+  const weekEnd = now + 7 * DAY;
+  return {
+    staffId: c.staffId,
+    name: c.name,
+    sports: [...c.sports].sort(),
+    availability: (profile?.availability ?? []).map((w) => ({ ...w, branchName: c.branchName })),
+    hourlyRate: {
+      amountMinor: profile?.hourlyRateMinor ?? 0,
+      currency: profile?.currency ?? currency,
+    },
+    bookedMinutesThisWeek: bookings
+      .filter(
+        (b) =>
+          b.staffId === c.staffId &&
+          b.status === "booked" &&
+          b.startsAt.getTime() >= now &&
+          b.startsAt.getTime() < weekEnd,
+      )
+      .reduce((n, b) => n + (b.endsAt.getTime() - b.startsAt.getTime()) / MINUTE, 0),
+  };
+}
+
+async function reportingCurrency(): Promise<string> {
+  return (await tenancy.context()).tenant.reportingCurrency;
+}
+
+// --- the board ----------------------------------------------------------------------------------
+
+/** `GET /private-sessions` — coaches with availability and every booking (a coach: his own). */
+export const privateSessions = api(
+  { expose: true, auth: true, method: "GET", path: "/private-sessions" },
+  async (): Promise<PrivateSessionsBoardWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const orm = await getOrm();
+      const got = await withTenant(orm, a, async (em) => {
+        const v = await viewer(em, a);
+        const coaches = coachesOf(await allTeams(em));
+        const profiles = await em.find(PrivateCoachRow, {});
+        return { v, coaches, profiles };
+      });
+      const { v, coaches, profiles } = got;
+      const rows = v.staff
+        ? await withScope(orm, a, (em) =>
+            em.find(PrivateBookingRow, {}, { orderBy: { startsAt: "desc" }, limit: 500 }),
+          )
+        : await withTenant(orm, a, (em) =>
+            em.find(
+              PrivateBookingRow,
+              { staffId: { $in: [...v.own] } },
+              { orderBy: { startsAt: "desc" }, limit: 500, filters: { scope: false } },
+            ),
+          );
+      const currency = await reportingCurrency();
+      const byStaff = new Map(profiles.map((p) => [p.staffId as string, p]));
+      const visibleCoaches = [...coaches.values()]
+        .filter((c) => v.staff || v.own.has(c.staffId))
+        .sort((x, y) => x.name.localeCompare(y.name));
+      return {
+        coaches: visibleCoaches.map((c) => coachView(c, byStaff.get(c.staffId), rows, currency)),
+        bookings: await bookingViews(a, rows, coaches, v.staff),
+        can: { book: v.staff, seePayments: v.staff },
+      };
+    }),
+);
+
+// --- book ---------------------------------------------------------------------------------------
+
+interface CreateBookingRequest extends Idem {
+  staffId: string;
+  athleteIds: string[];
+  startsAt: string;
+  durationMinutes: number;
+  venue?: string | null;
+  note?: string | null;
+  /** Default: priced from the coach's rate. `false` books a free session. */
+  charge?: boolean;
+}
+
+/**
+ * `POST /private-sessions/bookings` — 1–4 athletes with a coach, inside his availability and
+ * clear of his other commitments. A priced booking places one commerce order per athlete for
+ * the athlete's paying guardian (the price split evenly); never charges.
+ */
+export const createPrivateBooking = api(
+  { expose: true, auth: true, method: "POST", path: "/private-sessions/bookings" },
+  async (req: CreateBookingRequest): Promise<PrivateBookingViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      const ids = [...new Set(req.athleteIds)];
+      if (ids.length < 1 || ids.length > PRIVATE_SESSION_MAX_ATHLETES)
+        throw APIError.invalidArgument(`Book 1 to ${PRIVATE_SESSION_MAX_ATHLETES} athletes`);
+      for (const id of ids) fromPublicId("athlete", id);
+      if (!PRIVATE_SESSION_DURATIONS.includes(req.durationMinutes))
+        throw APIError.invalidArgument("30, 45, 60 or 90 minutes");
+      const start = Date.parse(req.startsAt);
+      if (Number.isNaN(start) || start <= Date.now())
+        throw APIError.invalidArgument("Pick a time in the future");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "createPrivateBooking", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const names = await athleteNames(ids);
+          for (const id of ids)
+            if (names.get(id)?.status !== "active")
+              throw APIError.invalidArgument("Only active athletes can be booked");
+          const startsAt = new Date(start);
+          const endsAt = new Date(start + req.durationMinutes * MINUTE);
+          const made = await withTenant(orm, a, async (em) => {
+            const resumed = await em.findOne(
+              PrivateBookingRow,
+              { idempotencyKey: req.idempotencyKey },
+              { filters: { scope: false } },
+            );
+            const coaches = coachesOf(await allTeams(em));
+            const coach = coaches.get(req.staffId);
+            if (!coach) throw APIError.notFound("coach not found");
+            if (resumed) return { booking: resumed, coach, coaches, rate: null };
+            requirePermission(a, "facilities.book", coach.branchPath);
+            if (!coach.branchScopeId)
+              throw APIError.failedPrecondition("The coach's team isn't under a branch");
+            const profile = await em.findOne(PrivateCoachRow, { staffId: req.staffId });
+            if (!profile?.availability.length)
+              throw APIError.failedPrecondition(`${coach.name} doesn't take private sessions`);
+            const { timeZone } = await loadCalendar(em, a.tenantID);
+            if (
+              !withinAvailability(
+                profile.availability,
+                startsAt.toISOString(),
+                req.durationMinutes,
+                timeZone,
+              )
+            )
+              throw APIError.failedPrecondition(`${coach.name} isn't available then`);
+            // One booking at a time per coach (the clash check and the insert are atomic).
+            await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+              `private-session|${req.staffId}`,
+            ]);
+            const overlap = { startsAt: { $lt: endsAt }, endsAt: { $gt: startsAt } };
+            const clash = await em.find(
+              PrivateBookingRow,
+              { status: "booked", ...overlap },
+              { filters: { scope: false } },
+            );
+            if (clash.some((b) => b.staffId === req.staffId || b.athleteIds.some((x) => ids.includes(x))))
+              throw APIError.failedPrecondition("That time clashes with another private session");
+            const sessions = await em.find(
+              EventRow,
+              { status: "scheduled", ...overlap },
+              { filters: { scope: false } },
+            );
+            if (sessions.some((e) => e.coachStaffIds.includes(req.staffId)))
+              throw APIError.failedPrecondition(`${coach.name} is coaching a session then`);
+            const busy = await em.count(BusyRow, { staffId: req.staffId, ...overlap });
+            if (busy > 0)
+              throw APIError.failedPrecondition(`${coach.name}'s calendar is busy then`);
+            const rate = { amountMinor: profile.hourlyRateMinor, currency: profile.currency };
+            const price =
+              req.charge === false || rate.amountMinor === 0
+                ? null
+                : privateSessionPrice(rate, req.durationMinutes, ids.length);
+            const now = new Date();
+            const b = em.create(PrivateBookingRow, {
+              id: newPublicId("privateBooking"),
+              tenantId: a.tenantID,
+              scopeId: coach.branchScopeId,
+              scopePath: coach.branchPath,
+              staffId: req.staffId,
+              athleteIds: ids,
+              startsAt,
+              endsAt,
+              venue: req.venue?.trim() || coach.branchName || "Main venue",
+              status: "booked",
+              priceMinor: price?.amountMinor ?? null,
+              currency: price?.currency ?? null,
+              orders: [],
+              note: req.note?.trim() || null,
+              cancelReason: null,
+              idempotencyKey: req.idempotencyKey,
+              createdBy: a.userID,
+              createdAt: now,
+              updatedAt: now,
+            });
+            await em.flush();
+            return { booking: b, coach, coaches, rate: price };
+          });
+          const b = made.booking;
+          // Orders after the booking commits: idempotent per ref, so a retry resumes here.
+          if (b.priceMinor && b.currency) {
+            const share = Math.round(b.priceMinor / b.athleteIds.length);
+            const placed: PrivateOrderJson[] = [];
+            for (const athleteId of b.athleteIds) {
+              const payer = names.get(athleteId)?.payer;
+              if (!payer) continue; // no paying guardian on file — staff invoice by hand
+              const ref = `private:${b.id}:${athleteId}`;
+              await commerce.placeExternalOrder({
+                externalRef: ref,
+                payerUserId: payer,
+                scopeId: b.scopeId,
+                lines: [
+                  {
+                    description: `Private session with ${made.coach.name} · ${b.startsAt.toISOString().slice(0, 10)}`,
+                    unitMinor: share,
+                    athleteId,
+                  },
+                ],
+                note: `Private session ${b.id}`,
+              });
+              placed.push({ externalRef: ref, athleteId, payerUserId: payer, amountMinor: share });
+            }
+            await withTenant(orm, a, async (em) => {
+              const row = await em.findOneOrFail(
+                PrivateBookingRow,
+                { id: b.id },
+                { filters: { scope: false } },
+              );
+              row.orders = placed;
+              row.updatedAt = new Date();
+              await em.flush();
+              b.orders = placed;
+            });
+          }
+          await recordAudit(a, a.tenantID, {
+            action: "session.created",
+            scopePath: b.scopePath,
+            target: {
+              type: "session",
+              id: b.id,
+              label: `Private session · ${made.coach.name} · ${b.athleteIds.map((x) => names.get(x)?.name ?? "Unknown").join(", ")}`,
+            },
+            changes: [
+              { field: "startsAt", after: b.startsAt.toISOString(), class: "public" },
+              { field: "athletes", after: b.athleteIds.length, class: "public" },
+              { field: "priceMinor", after: b.priceMinor ?? null, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+            dedupeKey: `private-session.created:${b.id}`,
+          });
+          const [view] = await bookingViews(a, [b], made.coaches, true);
+          return view!;
+        },
+      );
+    }),
+);
+
+// --- cancel -------------------------------------------------------------------------------------
+
+/**
+ * `PUT /private-sessions/bookings/:id/cancel` — before it starts; a reason is required. Unpaid
+ * orders are cancelled in commerce (invoice voided); a paid one stays for a refund there.
+ */
+export const cancelPrivateBooking = api(
+  { expose: true, auth: true, method: "PUT", path: "/private-sessions/bookings/:id/cancel" },
+  async (req: Idem & { id: string; reason: string }): Promise<PrivateBookingViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("privateBooking", req.id);
+      const reason = req.reason.trim();
+      if (!reason) throw APIError.invalidArgument("Give a reason");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "cancelPrivateBooking", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withScope(orm, a, async (em) => {
+            const b = await em.findOne(PrivateBookingRow, { id: req.id });
+            if (!b) throw APIError.notFound("booking not found");
+            requirePermission(a, "facilities.book", b.scopePath);
+            const coaches = coachesOf(await allTeams(em));
+            if (b.status === "cancelled") return { b, coaches, changed: false };
+            if (statusOf(b, new Date()) !== "booked")
+              throw APIError.failedPrecondition("A session that has happened can't be cancelled");
+            b.status = "cancelled";
+            b.cancelReason = reason;
+            b.updatedAt = new Date();
+            await em.flush();
+            return { b, coaches, changed: true };
+          });
+          if (out.changed) {
+            for (const o of out.b.orders)
+              await commerce.cancelExternalOrder({
+                externalRef: o.externalRef,
+                reason: `Private session ${out.b.id} cancelled`,
+              });
+            await recordAudit(a, a.tenantID, {
+              action: "session.cancelled",
+              scopePath: out.b.scopePath,
+              target: {
+                type: "session",
+                id: out.b.id,
+                label: `Private session · ${out.b.startsAt.toISOString().slice(0, 10)}`,
+              },
+              changes: [{ field: "status", before: "booked", after: "cancelled", class: "public" }],
+              reason,
+              idempotencyKey: req.idempotencyKey,
+              dedupeKey: `private-session.cancelled:${out.b.id}`,
+            });
+          }
+          const [view] = await bookingViews(a, [out.b], out.coaches, true);
+          return view!;
+        },
+      );
+    }),
+);
+
+// --- coach availability + rate ------------------------------------------------------------------
+
+interface SaveCoachRequest extends Idem {
+  staffId: string;
+  availability: { weekday: number; from: string; to: string }[];
+  hourlyRate: MoneyWire;
+}
+
+/** `PUT /private-sessions/coaches/:staffId` — weekly windows + hourly rate. facilities.book. */
+export const savePrivateCoach = api(
+  { expose: true, auth: true, method: "PUT", path: "/private-sessions/coaches/:staffId" },
+  async (req: SaveCoachRequest): Promise<PrivateCoachViewWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("staff", req.staffId);
+      const problems = availabilityProblems(req.availability);
+      if (problems.length) throw APIError.invalidArgument(problems[0]!);
+      if (!Number.isSafeInteger(req.hourlyRate.amountMinor) || req.hourlyRate.amountMinor < 0)
+        throw APIError.invalidArgument("The rate is whole minor units ≥ 0");
+      if (!/^[A-Z]{3}$/.test(req.hourlyRate.currency))
+        throw APIError.invalidArgument("The rate's currency is ISO 4217");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.tenantID, op: "savePrivateCoach", key: req.idempotencyKey },
+        async () => {
+          const orm = await getOrm();
+          const out = await withTenant(orm, a, async (em) => {
+            const coach = coachesOf(await allTeams(em)).get(req.staffId);
+            if (!coach) throw APIError.notFound("coach not found");
+            requirePermission(a, "facilities.book", coach.branchPath);
+            const now = new Date();
+            const windows = req.availability.map((w) => ({
+              weekday: w.weekday,
+              from: w.from,
+              to: w.to,
+            }));
+            let row = await em.findOne(PrivateCoachRow, { staffId: req.staffId });
+            if (!row)
+              row = em.create(PrivateCoachRow, {
+                staffId: req.staffId,
+                tenantId: a.tenantID,
+                availability: windows,
+                hourlyRateMinor: req.hourlyRate.amountMinor,
+                currency: req.hourlyRate.currency,
+                updatedBy: a.userID,
+                updatedAt: now,
+              });
+            else {
+              row.availability = windows;
+              row.hourlyRateMinor = req.hourlyRate.amountMinor;
+              row.currency = req.hourlyRate.currency;
+              row.updatedBy = a.userID;
+              row.updatedAt = now;
+            }
+            await em.flush();
+            const upcoming = await em.find(
+              PrivateBookingRow,
+              { staffId: req.staffId, status: "booked", startsAt: { $gte: now } },
+              { filters: { scope: false } },
+            );
+            return { coach, row, upcoming };
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "settings.updated",
+            scopePath: out.coach.branchPath,
+            target: {
+              type: "settings",
+              id: req.staffId,
+              label: `Private sessions · ${out.coach.name}`,
+            },
+            changes: [
+              { field: "availability", after: req.availability.length, class: "public" },
+              { field: "hourlyRateMinor", after: req.hourlyRate.amountMinor, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          return coachView(out.coach, out.row, out.upcoming, req.hourlyRate.currency);
+        },
+      );
+    }),
+);

@@ -1,4 +1,5 @@
 import type { AcademorixClient } from "../client";
+import { CARE_SCENARIOS } from "./contract-scenarios-care";
 import { INTEGRATION_SCENARIOS } from "./contract-scenarios-integrations";
 import { COMPETITION_SCENARIOS } from "./contract-scenarios-competition";
 import { DEVELOP_SCENARIOS } from "./contract-scenarios-develop";
@@ -25,7 +26,7 @@ import { WEARABLES_SCENARIOS } from "./contract-scenarios-wearables";
  * Reads only, except `contract-scenarios-money.ts` (a case is opened and worked).
  */
 
-export type Persona = "owner" | "coach" | "family";
+export type Persona = "owner" | "coach" | "family" | "medical";
 
 export interface Scenario {
   name: string;
@@ -40,6 +41,8 @@ export const PERSONA_EMAIL: Record<Persona, string> = {
   coach: "daniel@elite.academy",
   // A guardian who pays (money scenarios): memberships, invoices, wallet, saved cards.
   family: "khalid@elite.academy",
+  // Medical staff (restricted `medical` role): profiles, clinical notes, clearances, injuries.
+  medical: "noor@elite.academy",
 };
 
 const DAY = 86_400_000;
@@ -201,4 +204,6 @@ export const SCENARIOS: readonly Scenario[] = [
   ...FINANCE_SCENARIOS,
   // Engagement: dashboard analytics, reports, messaging, front desk.
   ...ENGAGE_SCENARIOS,
+  // Care: medical card / profile / clinical writes, safeguarding, credentials (routes-care.ts).
+  ...CARE_SCENARIOS,
 ];

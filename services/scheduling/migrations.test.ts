@@ -16,6 +16,8 @@ const TENANT_TABLES = [
   "calendar_feeds",
   "busy_blocks",
   "facility_slots",
+  "private_coach_profiles",
+  "private_bookings",
 ];
 
 describe("scheduling migrations", () => {

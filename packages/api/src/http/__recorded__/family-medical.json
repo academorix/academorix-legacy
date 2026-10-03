@@ -1,0 +1,530 @@
+{
+  "scenario": "family-medical",
+  "persona": "family",
+  "now": 1791034997161,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m4100dpfedtag2qet7wq4vpz",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "personas": [],
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m4100ehde519wrx6y8hzyzza",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "account": {
+          "id": "acc_01m4100ehde519wrx6y8hzyzza",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "consoleRole": null,
+        "scopes": [
+          {
+            "id": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m4100ehpepevxhn5hk2bkvrv",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m4100ehqepmr31dmnhagtw72",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m4100ehpepevxhn5hk2bkvrv",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m4100ehvervr2mnrzzvm725a",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m4100ehqepmr31dmnhagtw72",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m4100ehpepeaexz9nb0qxvhv",
+            "name": "Elite Sport",
+            "parentId": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "organization"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m4100dpfedtag2qet7wq4vpz",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "personas": [
+          "family"
+        ],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "parent_guardian",
+            "scopePath": "elite"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m4100ehee2nbpshnzw8c00fx"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/family",
+      "status": 200,
+      "body": {
+        "children": [
+          {
+            "age": 9,
+            "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+            "autonomy": {
+              "level": "guardian_managed",
+              "ownLogin": false,
+              "seeOwnProgress": false,
+              "selfRsvp": false
+            },
+            "inTeamPhotos": false,
+            "incidentsAwaitingSignOff": 0,
+            "liveCodes": 0,
+            "name": "Adam Al Mansoori",
+            "photoUrl": null,
+            "tracker": {
+              "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+              "athleteName": "Adam Al Mansoori",
+              "pickedUpBy": null,
+              "session": {
+                "endsAt": "2026-10-03T16:00:00.000Z",
+                "id": "evt_01m4100h5be2wbs27n5y5rsaaq",
+                "startsAt": "2026-10-03T15:00:00.000Z",
+                "teamName": "U10 Boys",
+                "title": "Extra training",
+                "venue": "To be confirmed"
+              },
+              "stage": null,
+              "steps": [
+                {
+                  "at": null,
+                  "label": "Arrived",
+                  "note": null,
+                  "stage": "arrived",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Checked in",
+                  "note": null,
+                  "stage": "checked_in",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session running",
+                  "note": null,
+                  "stage": "running",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session ended",
+                  "note": null,
+                  "stage": "ended",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Picked up",
+                  "note": null,
+                  "stage": "picked_up",
+                  "state": "upcoming"
+                }
+              ]
+            }
+          },
+          {
+            "age": 12,
+            "athleteId": "ath_01m4100f4ee5sbdh0kgxfe6039",
+            "autonomy": {
+              "level": "guardian_managed",
+              "ownLogin": false,
+              "seeOwnProgress": false,
+              "selfRsvp": false
+            },
+            "inTeamPhotos": false,
+            "incidentsAwaitingSignOff": 0,
+            "liveCodes": 0,
+            "name": "Layla Al Mansoori",
+            "photoUrl": null,
+            "tracker": {
+              "athleteId": "ath_01m4100f4ee5sbdh0kgxfe6039",
+              "athleteName": "Layla Al Mansoori",
+              "pickedUpBy": null,
+              "session": {
+                "endsAt": "2026-10-03T15:00:00.000Z",
+                "id": "evt_01m4100h50en9r7vxpkv8rnkq7",
+                "startsAt": "2026-10-03T14:00:00.000Z",
+                "teamName": "Advanced Swim Squad",
+                "title": "Extra swim session",
+                "venue": "To be confirmed"
+              },
+              "stage": null,
+              "steps": [
+                {
+                  "at": null,
+                  "label": "Arrived",
+                  "note": null,
+                  "stage": "arrived",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Checked in",
+                  "note": null,
+                  "stage": "checked_in",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session running",
+                  "note": null,
+                  "stage": "running",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Session ended",
+                  "note": null,
+                  "stage": "ended",
+                  "state": "upcoming"
+                },
+                {
+                  "at": null,
+                  "label": "Picked up",
+                  "note": null,
+                  "stage": "picked_up",
+                  "state": "upcoming"
+                }
+              ]
+            }
+          }
+        ],
+        "openAlerts": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/medical/cards/ath_01m4100f3ge1h8s7qrep7be4ha",
+      "status": 200,
+      "body": {
+        "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+        "card": {
+          "allergies": [],
+          "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+          "bloodType": null,
+          "conditions": [],
+          "emergencyContacts": [
+            {
+              "name": "Khalid Al Mansoori",
+              "phone": "+971 50 765 4321",
+              "relationship": "Father"
+            }
+          ],
+          "medications": [],
+          "updatedAt": "2026-10-03T13:42:37.481Z",
+          "updatedBy": "usr_01m4100dpfedtag2qet7wq4vpz"
+        },
+        "access": {
+          "allowed": true,
+          "basis": "guardian",
+          "eventId": null,
+          "reason": "Your child's medical profile",
+          "window": null
+        },
+        "canEdit": true,
+        "athleteName": "Adam Al Mansoori"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/cases",
+      "status": 200,
+      "body": {
+        "category": "billing",
+        "sla": {
+          "breached": false,
+          "dueAt": "2026-10-04T13:43:17.708Z",
+          "hoursLeft": 23,
+          "state": "on_track"
+        },
+        "openedAt": "2026-10-03T13:43:17.708Z",
+        "subject": "Receipt for the spring term",
+        "outcome": null,
+        "orderId": null,
+        "notes": [],
+        "athleteName": null,
+        "priority": "high",
+        "assigneeName": null,
+        "description": "Please send the receipt for the spring term membership again.",
+        "assigneeUserId": null,
+        "athleteId": null,
+        "status": "open",
+        "number": "CASE-00001",
+        "payerUserId": "usr_01m4100dpfedtag2qet7wq4vpz",
+        "id": "cas_01m4102eycepbtae4hwx2wv121",
+        "slaDueAt": "2026-10-04T13:43:17.708Z",
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m4100dpfedtag2qet7wq4vpz"
+        },
+        "orderNumber": null,
+        "resolvedAt": null,
+        "nextStatuses": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/medical/profiles/ath_01m4100f3ge1h8s7qrep7be4ha",
+      "status": 200,
+      "body": {
+        "canManageClearances": false,
+        "clearances": [],
+        "canEditProfile": false,
+        "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+        "status": {
+          "note": null,
+          "status": "available"
+        },
+        "access": {
+          "allowed": true,
+          "basis": "guardian",
+          "clinical": false,
+          "eventId": null,
+          "reason": "Your child's medical profile",
+          "scope": "full",
+          "window": null
+        },
+        "athleteName": "Adam Al Mansoori",
+        "profile": {
+          "card": {
+            "allergies": [],
+            "bloodType": null,
+            "conditions": [],
+            "emergencyContacts": [
+              {
+                "name": "Khalid Al Mansoori",
+                "phone": "+971 50 765 4321",
+                "relationship": "Father"
+              }
+            ],
+            "medications": []
+          },
+          "clinicalNotes": "",
+          "emergencyPlan": null,
+          "immunisations": []
+        },
+        "clearance": "unknown",
+        "injuries": []
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/medical/cards/ath_01m4100f3ge1h8s7qrep7be4ha",
+      "status": 200,
+      "body": {
+        "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+        "canEdit": true,
+        "athleteName": "Adam Al Mansoori",
+        "access": {
+          "allowed": true,
+          "basis": "guardian",
+          "eventId": null,
+          "reason": "Your child's medical profile",
+          "window": null
+        },
+        "card": {
+          "allergies": [],
+          "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+          "bloodType": null,
+          "conditions": [],
+          "emergencyContacts": [
+            {
+              "name": "Khalid Al Mansoori",
+              "phone": "+971 50 765 4321",
+              "relationship": "Father"
+            }
+          ],
+          "medications": [],
+          "updatedAt": "2026-10-03T13:43:17.749Z",
+          "updatedBy": "usr_01m4100dpfedtag2qet7wq4vpz"
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/cases/cas_01m4102eycepbtae4hwx2wv121",
+      "status": 200,
+      "body": {
+        "assigneeUserId": null,
+        "category": "billing",
+        "priority": "high",
+        "subject": "Receipt for the spring term",
+        "openedAt": "2026-10-03T13:43:17.708Z",
+        "slaDueAt": "2026-10-04T13:43:17.708Z",
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m4100dpfedtag2qet7wq4vpz"
+        },
+        "sla": {
+          "breached": false,
+          "dueAt": "2026-10-04T13:43:17.708Z",
+          "hoursLeft": 23,
+          "state": "on_track"
+        },
+        "nextStatuses": [],
+        "resolvedAt": null,
+        "payerUserId": "usr_01m4100dpfedtag2qet7wq4vpz",
+        "id": "cas_01m4102eycepbtae4hwx2wv121",
+        "description": "Please send the receipt for the spring term membership again.",
+        "assigneeName": null,
+        "number": "CASE-00001",
+        "orderId": null,
+        "outcome": null,
+        "notes": [],
+        "athleteId": null,
+        "athleteName": null,
+        "orderNumber": null,
+        "status": "open"
+      }
+    }
+  ]
+}

@@ -31,6 +31,7 @@ import type {
   RegistrationWindowWire,
   AgeRuleWire,
 } from "./wire";
+import { seasonStatus } from "./season-status";
 
 // ============================================================================
 // Structure Tree API
@@ -224,14 +225,14 @@ export const updateSeasonStatus = api(
           {
             id: req.id,
             name: season.name,
-            status: season.status as any,
+            status: seasonStatus(season.status),
             organizationScopeId: toPublicId("scope", season.organizationScopeId) as Id<"scope">,
           },
-          req.status as any,
+          seasonStatus(req.status),
           allSeasons.map((s) => ({
             id: toPublicId("season", s.id) as Id<"season">,
             name: s.name,
-            status: s.status as any,
+            status: seasonStatus(s.status),
             organizationScopeId: toPublicId("scope", s.organizationScopeId) as Id<"scope">,
           })),
         );
@@ -318,7 +319,7 @@ export const upsertRegistrationWindow = api(
             };
 
             const reason = validateRegistrationWindow(draft, {
-              status: season.status as any,
+              status: seasonStatus(season.status),
               endsOn: season.endsOn.toISOString().split("T")[0],
               name: season.name,
             });

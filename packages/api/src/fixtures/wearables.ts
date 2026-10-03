@@ -489,8 +489,7 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
           ],
           status: "rejected",
           createdAt: new Date(t0 - 20 * DAY).toISOString(),
-          decidedBy: (world.staff.find((x) => x.id === "stf_omar")?.id ??
-            null) as Id<"staff"> | null,
+          decidedBy: world.staff.find((x) => x.id === "stf_omar")?.userId ?? null,
           decidedAt: new Date(t0 - 19 * DAY).toISOString(),
           note: "Mostly penalties in that week — wait for match data.",
         });
@@ -951,8 +950,6 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
             why.startsWith("Only") ? "permission_denied" : "failed_precondition",
             why,
           );
-        const staffId = (world.staff.find((x) => x.userId === u.id)?.id ??
-          null) as Id<"staff"> | null;
         if (input.decision === "approve") {
           // Approval doesn't write the rating: it pre-fills the coach's assessment form
           // (`approvedSuggestionValues`), and the coach saves through `updateAttributes`.
@@ -966,7 +963,7 @@ export function wearablesModule(ctx: WearablesModuleContext): { methods: Wearabl
         }
         Object.assign(s, {
           status: input.decision === "approve" ? "approved" : "rejected",
-          decidedBy: staffId,
+          decidedBy: u.id,
           decidedAt: now().toISOString(),
           note: input.note?.trim() || null,
         });

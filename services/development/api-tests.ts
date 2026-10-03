@@ -602,3 +602,101 @@ export const decidePbSuggestion = api(
       );
     }),
 );
+
+// --- wearable (Footbar) suggestions: the coach's review queue ------------------------------------
+
+export interface WearableSuggestionViewWire {
+  id: string;
+  athleteId: string;
+  enrollmentId: string;
+  provider: "footbar";
+  attribute: string;
+  from: number;
+  to: number;
+  evidence: {
+    sessions: number;
+    basis: string;
+    metric: "max_sprint_speed" | "acceleration" | "max_shot_speed" | "shot_volume";
+    value: number;
+  }[];
+  status: string;
+  createdAt: string;
+  /** The deciding user (usr_…); null while pending. */
+  decidedBy: string | null;
+  decidedAt: string | null;
+  note: string | null;
+  athleteName: string;
+  teamName: string;
+  attributeLabel: string;
+  canDecide: boolean;
+}
+
+/**
+ * `GET /development/wearable-suggestions` — measured-data suggestions (Footbar) for the
+ * athletes' coaches and console staff; families never see drafts. Pending first, newest first.
+ * Decisions go through `PUT /development/suggestions/:id/decision` (one queue, one rule).
+ */
+export const wearableSuggestions = api(
+  { expose: true, auth: true, method: "GET", path: "/development/wearable-suggestions" },
+  async (req: {
+    status?: Query<"status">;
+    athleteId?: Query<"athleteId">;
+    suggestionId?: Query<"suggestionId">;
+  }): Promise<{ suggestions: WearableSuggestionViewWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      if (!isStaffView(a)) return { suggestions: [] };
+      return withTenant(await getOrm(), a, async (em) => {
+        const where: Record<string, unknown> = { source: "wearable" };
+        if (req.status) where.status = req.status;
+        if (req.athleteId) where.athleteId = req.athleteId;
+        if (req.suggestionId) where.id = req.suggestionId;
+        const rows = await em.find(SuggestionRow, where, {
+          orderBy: { createdAt: "desc" },
+          limit: 500,
+        });
+        const teams = await teamsById(
+          em,
+          rows.map((s) => s.teamId),
+        );
+        const athletes = await athletesById(
+          em,
+          rows.map((s) => s.athleteId),
+        );
+        return {
+          suggestions: rows
+            .flatMap((s): WearableSuggestionViewWire[] => {
+              const team = teams.get(s.teamId);
+              if (!team || !canReadTeam(a, team)) return [];
+              const athlete = athletes.get(s.athleteId);
+              return [
+                {
+                  id: s.id,
+                  athleteId: s.athleteId,
+                  enrollmentId: s.enrollmentId,
+                  provider: "footbar",
+                  attribute: s.attribute,
+                  from: s.fromValue ?? 0,
+                  to: s.toValue,
+                  evidence: (s.evidence ?? []).map((e) => ({ ...e })),
+                  status: s.status,
+                  createdAt: s.createdAt.toISOString(),
+                  decidedBy: s.decidedBy ?? null,
+                  decidedAt: s.decidedAt?.toISOString() ?? null,
+                  note: s.note ?? null,
+                  athleteName: athlete ? nameOf(athlete) : "Unknown",
+                  teamName: team.name,
+                  attributeLabel: attributeLabel(team.sportKey, s.attribute),
+                  canDecide: s.status === "pending" && canOnTeam(a, "development.pb.approve", team),
+                },
+              ];
+            })
+            .sort(
+              (x, y) =>
+                Number(y.status === "pending") - Number(x.status === "pending") ||
+                y.createdAt.localeCompare(x.createdAt),
+            ),
+        };
+      });
+    }),
+);

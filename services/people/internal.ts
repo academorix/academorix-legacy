@@ -399,6 +399,8 @@ export interface BillingAthleteWire {
   scopePath: string;
   /** The payer asked for at registration (commerce's membership payer is the truth). */
   payerUserId: string | null;
+  /** The primary guardian (else the first by contact order) — who pays when no payer is set. */
+  primaryGuardianUserId: string | null;
   /** The first active placement's team and branch, for billing rows. */
   teamId: string | null;
   teamName: string | null;
@@ -448,6 +450,13 @@ export const billingNames = api(
         const guardians = userIds.length
           ? await em.find(GuardianRow, { userId: { $in: userIds as never[] } })
           : [];
+        const links = athleteIds.length
+          ? await em.find(
+              GuardianLinkRow,
+              { athleteId: { $in: athleteIds } },
+              { orderBy: { isPrimary: "desc", order: "asc" } },
+            )
+          : [];
         return {
           athletes: athletes.map((x) => {
             const en = enrollments.find((e) => e.athleteId === x.id);
@@ -459,6 +468,7 @@ export const billingNames = api(
               scopeId: x.scopeId,
               scopePath: x.scopePath,
               payerUserId: x.payerUserId ?? null,
+              primaryGuardianUserId: links.find((l) => l.athleteId === x.id)?.userId ?? null,
               teamId: en?.teamId ?? null,
               teamName: t?.name ?? null,
               branchName: t?.branchName ?? null,

@@ -305,9 +305,13 @@ export interface EnrollmentApi {
   registrationOptions(): Promise<RegistrationOptions>;
   /** The family app: the signed-in guardian asks for a place. */
   submitRegistration(input: Idempotent & RegistrationRequestDraft): Promise<RegistrationView>;
-  /** The academy's public link — no sign-in; the guardian's account is made on acceptance. */
+  /**
+   * The academy's public link — no sign-in; the guardian's account is made on acceptance.
+   * `tenantId` is the academy the link names (`/register/<tenant>`): there is no session to
+   * carry it. An unknown academy answers `not_found`.
+   */
   submitPublicRegistration(
-    input: Idempotent & RegistrationRequestDraft,
+    input: Idempotent & RegistrationRequestDraft & { tenantId: Id<"tenant"> },
   ): Promise<{ id: RegistrationId }>;
   adminRegistrations(q?: RegistrationQuery): Promise<readonly RegistrationView[]>;
   adminRegistration(id: RegistrationId): Promise<RegistrationDetail>;

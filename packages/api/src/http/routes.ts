@@ -10,13 +10,14 @@ import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
 import { CALENDAR_ROUTES } from "./routes-calendar";
+import { CARE_ROUTES } from "./routes-care";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
-import { MEDICAL_ROUTES } from "./routes-medical";
 import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
+import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
@@ -101,9 +102,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "notifications",
   // Safety core: pickup people + codes, gate verify / release, the pickup log, incidents +
   // sign-off + RTP, ratio / pickup / autonomy policies, consents + access log, emergency
-  // broadcast + roll call. Safeguarding cases and credentials stay on the fixture (hidden).
+  // broadcast + roll call; safeguarding cases (DSL rota) and staff credentials (routes-care.ts).
   "safety",
-  // Medical: status counts + clearance status only (`medicalRoster`, `teamMedicalStatus`).
+  // Medical: status counts, the card, the profile, clearances and injuries (routes-care.ts).
   "medical",
   // Documents: the review queue (reject), file slots over signed URLs (files), templates,
   // e-signature. Add / edit / verify stay people's (already on).
@@ -1071,158 +1072,6 @@ export const HTTP_ROUTES: HttpRoutes = {
         .snapshot,
   },
 
-  // --- remaining fixture methods that need endpoints -----------------------------------
-
-  // Tenant context (stays fixture - derived from session)
-  tenantContext: {
-    service: "tenancy",
-    endpoint: "GET /tenancy/context",
-    impl: (c) => async () => wire(c.enc.tenancy.context()),
-  },
-
-  // Commerce settings
-  commerceSettings: {
-    service: "commerce",
-    endpoint: "GET /commerce/settings",
-    impl: (c) => async () => {
-      throw new Error("Commerce settings endpoint not yet implemented");
-    },
-  },
-  updateCommerceSettings: {
-    service: "commerce",
-    endpoint: "PATCH /commerce/settings",
-    impl: (c) => async (input) => {
-      throw new Error("Update commerce settings endpoint not yet implemented");
-    },
-  },
-
-  // Disputes and cases (M7+ features)
-
-  // Payment plans (M7+)
-
-  // Dunning (M7+)
-
-  // Approvals workflow (M5+)
-  approvals: {
-    service: "people",
-    endpoint: "GET /people/approvals",
-    impl: (c) => async () => {
-      throw new Error("Approvals endpoint not yet implemented");
-    },
-  },
-  decideApprovals: {
-    service: "people",
-    endpoint: "POST /people/approvals/decide",
-    impl: (c) => async (input) => {
-      throw new Error("Decide approvals endpoint not yet implemented");
-    },
-  },
-
-  // Owner snapshot (M8)
-  ownerSnapshot: {
-    service: "tenancy",
-    endpoint: "GET /admin/owner-snapshot",
-    impl: (c) => async () => {
-      throw new Error("Owner snapshot endpoint not yet implemented");
-    },
-  },
-
-  // Athletics
-  athleteAttendance: {
-    service: "attendance",
-    endpoint: "GET /attendance/athlete/:athleteId",
-    impl: (c) => async (athleteId: string) => {
-      throw new Error("Athlete attendance endpoint not yet implemented");
-    },
-  },
-  updateAttributes: {
-    service: "people",
-    endpoint: "PUT /people/enrollments/:enrollmentId/attributes",
-    impl: (c) => async (input) => {
-      throw new Error("Update attributes endpoint not yet implemented");
-    },
-  },
-  attributeSuggestions: {
-    service: "people",
-    endpoint: "GET /people/attribute-suggestions",
-    impl: (c) => async () => {
-      throw new Error("Attribute suggestions endpoint not yet implemented");
-    },
-  },
-
-  // Safeguarding (M6 - hidden until DSL arrives for real)
-  safeguardingCase: {
-    service: "safety",
-    endpoint: "GET /safety/safeguarding/:caseId",
-    impl: (c) => async (caseId: string) => {
-      throw new Error("Safeguarding case endpoint not yet implemented");
-    },
-  },
-  safeguardingCases: {
-    service: "safety",
-    endpoint: "GET /safety/safeguarding",
-    impl: (c) => async () => {
-      throw new Error("Safeguarding cases endpoint not yet implemented");
-    },
-  },
-  updateSafeguardingCase: {
-    service: "safety",
-    endpoint: "PATCH /safety/safeguarding/:caseId",
-    impl: (c) => async (input) => {
-      throw new Error("Update safeguarding case endpoint not yet implemented");
-    },
-  },
-  raiseConcern: {
-    service: "safety",
-    endpoint: "POST /safety/safeguarding",
-    impl: (c) => async (input) => {
-      throw new Error("Raise concern endpoint not yet implemented");
-    },
-  },
-  resolutionCase: {
-    service: "safety",
-    endpoint: "GET /safety/resolution/:caseId",
-    impl: (c) => async (caseId: string) => {
-      throw new Error("Resolution case endpoint not yet implemented");
-    },
-  },
-
-  // Submit public registration (needs tenant in path)
-  submitPublicRegistration: {
-    service: "people",
-    endpoint: "POST /public/:workspace/registrations",
-    impl: (c) => async (input) => {
-      throw new Error("Submit public registration endpoint not yet implemented");
-    },
-  },
-
-  // Decide suggestion (M5+)
-  decideSuggestion: {
-    service: "development",
-    endpoint: "PUT /development/suggestions/:suggestionId/decide",
-    impl: (c) => async (input) => {
-      throw new Error("Decide suggestion endpoint not yet implemented");
-    },
-  },
-
-  // Archive records (M8)
-  archiveRecords: {
-    service: "tenancy",
-    endpoint: "PUT /admin/archive/records",
-    impl: (c) => async (input) => {
-      throw new Error("Archive records endpoint not yet implemented");
-    },
-  },
-
-  // ZATCA (M7+ - Saudi e-invoicing)
-  updateZatcaProfile: {
-    service: "commerce",
-    endpoint: "PATCH /commerce/admin/zatca/profile",
-    impl: (c) => async (input) => {
-      throw new Error("Update ZATCA profile endpoint not yet implemented");
-    },
-  },
-
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
@@ -1234,8 +1083,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Competition: fixtures, matches, results, league tables.
   ...COMPETITION_ROUTES,
 
-  // Medical: clearances, injuries, profiles (beyond safety routes).
-  ...MEDICAL_ROUTES,
+  // Care: medical card / profile / clearances / injuries, safeguarding cases, staff credentials,
+  // one resolution case, an athlete's attendance report (routes-care.ts).
+  ...CARE_ROUTES,
 
   // Calendar sync: Google/Outlook integration.
   ...CALENDAR_ROUTES,
@@ -1264,6 +1114,10 @@ export const HTTP_ROUTES: HttpRoutes = {
   // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
   // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.
   ...FINANCE_ROUTES,
+
+  // OPS round 2: tenant context, commerce + invoicing settings, approvals, owner snapshot,
+  // assessments, wearable suggestions, public registration link, archive (routes-ops2.ts).
+  ...OPS2_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

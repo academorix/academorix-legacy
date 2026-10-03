@@ -1,0 +1,77 @@
+import type { ApprovalKind } from "@academorix/domain";
+
+import type { AcademorixClient } from "../client";
+import type Client from "../generated/encore-client";
+
+/*
+ * Type-level drift check for `OPS2_ROUTES` (routes-ops2.ts), like routes-ops.fit.ts: the wire
+ * each endpoint returns must serve the contract result — every contract field present, with the
+ * same kind of value (the wire widens ids and literal unions to strings). Regenerate the client
+ * first: `pnpm gen:client`.
+ */
+
+type Out<K extends keyof AcademorixClient> = Awaited<ReturnType<AcademorixClient[K]>>;
+type Wire<S extends keyof Client, M extends keyof Client[S]> = Client[S][M] extends (
+  ...a: never[]
+) => Promise<infer R>
+  ? R
+  : never;
+type Widen<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : T extends null | undefined
+        ? T
+        : T extends readonly (infer U)[]
+          ? readonly Widen<U>[]
+          : T extends object
+            ? string extends keyof T
+              ? Record<string, Widen<T[keyof T]>>
+              : [keyof T] extends [ApprovalKind]
+                ? Record<string, Widen<T[keyof T]>>
+                : { [K in keyof T]: Widen<T[K]> }
+            : T;
+type Serves<W, C> = [W] extends [Widen<C>] ? true : false;
+const fits = <T extends true>(v: T) => v;
+
+type Suggestions = Wire<"development", "wearableSuggestions">["suggestions"];
+type Roster = Wire<"people", "teamRosterEntries">["entries"][number]["enrollment"];
+
+export const OPS2_ROUTE_SERVES = {
+  tenantContext: fits<Serves<Wire<"tenancy", "tenantContext">, Out<"tenantContext">>>(true),
+  commerceSettings:
+    fits<Serves<Wire<"commerce", "commerceSettings">, Out<"commerceSettings">>>(true),
+  updateCommerceSettings:
+    fits<Serves<Wire<"commerce", "updateCommerceSettings">, Out<"updateCommerceSettings">>>(true),
+  invoicingSettings:
+    fits<Serves<Wire<"commerce", "invoicingSettings">, Out<"invoicingSettings">>>(true),
+  updateZatcaProfile:
+    fits<Serves<Wire<"commerce", "invoicingSettings">, Out<"updateZatcaProfile">>>(true),
+  approvals: fits<Serves<Wire<"frontdesk", "approvals">, Out<"approvals">>>(true),
+  decideApprovals: fits<Serves<Wire<"frontdesk", "decideApprovals">, Out<"decideApprovals">>>(true),
+  ownerSnapshot: fits<Serves<Wire<"reports", "ownerSnapshot">, Out<"ownerSnapshot">>>(true),
+  updateAttributes: fits<Serves<Roster, Out<"updateAttributes">>>(true),
+  attributeSuggestions: fits<Serves<Suggestions, Out<"attributeSuggestions">>>(true),
+  decideSuggestion: fits<Serves<Suggestions[number], Out<"decideSuggestion">>>(true),
+  submitPublicRegistration:
+    fits<Serves<Wire<"people", "submitPublicRegistration">, Out<"submitPublicRegistration">>>(
+      true,
+    ),
+  archiveAthletes: fits<Serves<Wire<"people", "archiveAthletes">, Out<"archiveRecords">>>(true),
+  archiveStructure: fits<Serves<Wire<"tenancy", "archiveStructure">, Out<"archiveRecords">>>(true),
+  adminAssignees:
+    fits<Serves<Wire<"commerce", "adminAssignees">["assignees"], Out<"adminAssignees">>>(true),
+  assignCases: fits<Serves<Wire<"commerce", "assignCases">, Out<"assignCases">>>(true),
+  adminDunning: fits<Serves<Wire<"commerce", "adminDunning">["rows"], Out<"adminDunning">>>(true),
+  financeOverview: fits<Serves<Wire<"finance", "financeOverview">, Out<"financeOverview">>>(true),
+  privateSessions:
+    fits<Serves<Wire<"scheduling", "privateSessions">, Out<"privateSessions">>>(true),
+  createPrivateBooking:
+    fits<Serves<Wire<"scheduling", "createPrivateBooking">, Out<"createPrivateBooking">>>(true),
+  cancelPrivateBooking:
+    fits<Serves<Wire<"scheduling", "cancelPrivateBooking">, Out<"cancelPrivateBooking">>>(true),
+  savePrivateCoach:
+    fits<Serves<Wire<"scheduling", "savePrivateCoach">, Out<"savePrivateCoach">>>(true),
+} as const;

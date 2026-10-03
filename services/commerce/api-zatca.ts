@@ -1,10 +1,13 @@
 import {
   buildZatcaInvoice,
+  taxRegimeFor,
   zatcaReadiness,
   ZATCA_FIRST_PIH,
+  type TaxRegime,
   type ZatcaAddress,
 } from "@academorix/domain";
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, toPublicId } from "@academorix/db";
+import { tenancy } from "~encore/clients";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { guard } from "../lib/errors";
@@ -13,7 +16,7 @@ import { InvoiceRow, OrderRow } from "./entities";
 import { resolveIssuer } from "./issuer";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { loadSettings } from "./settings";
-import { me, read, staff } from "./shared";
+import { holds, me, read, staff } from "./shared";
 import type { ZatcaDataWire, ZatcaPreviewWire } from "./wire";
 
 /*
@@ -102,6 +105,14 @@ export const updateZatcaProfile = api(
       const a = me();
       staff(a, "tax.manage");
       fromPublicId("entity", req.entityId);
+      if (!/^[A-Z0-9]{2,6}$/.test(req.invoicePrefix))
+        throw APIError.invalidArgument("Invoice prefix: 2–6 capital letters or digits");
+      if (req.address.country !== "SA")
+        throw APIError.invalidArgument("A Saudi national address is required");
+      const ent = (await tenancy.invoicingMap()).entities.find((e) => e.id === req.entityId);
+      if (!ent) throw APIError.notFound("business entity not found");
+      if (taxRegimeFor(ent.country).eInvoicing !== "zatca")
+        throw APIError.failedPrecondition("ZATCA applies to Saudi entities only");
       return writeOp(
         userActor(a),
         { op: "updateZatcaProfile", key: req.idempotencyKey, request: req },
@@ -144,3 +155,129 @@ export const updateZatcaProfile = api(
       );
     }),
 );
+
+// --- Invoicing & tax settings ---------------------------------------------------------------------
+
+export interface ZatcaProfileViewWire {
+  entityId: string;
+  enabled: boolean;
+  defaultKind: "simplified" | "standard";
+  address: ZatcaAddress;
+  invoicePrefix: string;
+  nextIcv: number;
+  onboarding: "not_started" | "compliance_csid" | "production_csid";
+}
+
+export interface InvoicingEntityViewWire {
+  entity: {
+    id: string;
+    legalName: string;
+    country: string;
+    type: string;
+    status: string;
+    assignedScopeIds: string[];
+  };
+  vatNumberMasked: string;
+  crNumberMasked: string;
+  regime: TaxRegime;
+  missing: string[];
+  zatca: ZatcaProfileViewWire | null;
+  zatcaMissing: string[];
+}
+
+export interface InvoicingSettingsViewWire {
+  entities: InvoicingEntityViewWire[];
+  scopes: {
+    scopeId: string;
+    name: string;
+    kind: string;
+    depth: number;
+    entityId: string | null;
+    inheritedFrom: string | null;
+    regime: TaxRegime | null;
+  }[];
+  numbering: { invoicePrefix: string; creditNotePrefix: string; orderPrefix: string };
+  can: { edit: boolean };
+}
+
+/**
+ * `GET /commerce/admin/invoicing` — Settings › Invoicing & tax: each business entity (tenancy;
+ * tax numbers masked there) with its regime and ZATCA profile (here), the entity each
+ * organization / branch invoices through, and the numbering. Console staff with
+ * `finance.manage`; `can.edit` = `tax.manage`.
+ */
+export const invoicingSettings = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/invoicing" },
+  async (): Promise<InvoicingSettingsViewWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "finance.manage");
+      return invoicingView(a);
+    }),
+);
+
+async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSettingsViewWire> {
+  const map = await tenancy.invoicingMap();
+  const { profiles, numbering } = await read(a, async (em) => {
+    const rows = await em.execute<{ entity_id: string; profile: ZatcaProfileJson; icv: string }[]>(
+      `SELECT entity_id::text AS entity_id, profile, icv::text AS icv FROM zatca_profiles`,
+    );
+    return {
+      profiles: new Map(
+        rows.map((r) => [toPublicId("entity", r.entity_id), { ...r.profile, nextIcv: Number(r.icv) }]),
+      ),
+      numbering: (await loadSettings(em)).numbering,
+    };
+  });
+  const regimeOf = new Map(map.entities.map((e) => [e.id, taxRegimeFor(e.country)]));
+  return {
+    entities: map.entities.map((e) => {
+      const regime = regimeOf.get(e.id) ?? taxRegimeFor(e.country);
+      const p = profiles.get(e.id);
+      return {
+        entity: {
+          id: e.id,
+          legalName: e.legalName,
+          country: e.country,
+          type: e.type,
+          status: e.status,
+          assignedScopeIds: e.assignedScopeIds,
+        },
+        vatNumberMasked: e.vatNumberMasked,
+        crNumberMasked: e.crNumberMasked,
+        regime,
+        missing: e.missing,
+        zatca: p
+          ? {
+              entityId: e.id,
+              enabled: p.enabled,
+              defaultKind: p.defaultKind,
+              address: p.address,
+              invoicePrefix: p.invoicePrefix,
+              nextIcv: p.nextIcv,
+              onboarding: p.onboarding,
+            }
+          : null,
+        zatcaMissing:
+          regime.eInvoicing === "zatca"
+            ? [
+                ...e.zatcaIdentityMissing,
+                ...addressMissing(p?.address ?? null),
+              ]
+            : [],
+      };
+    }),
+    scopes: map.scopes.map((s) => ({
+      ...s,
+      regime: s.entityId ? (regimeOf.get(s.entityId) ?? null) : null,
+    })),
+    numbering: { ...numbering },
+    can: { edit: holds(a, "tax.manage") },
+  };
+}
+
+/** The national-address part of ZATCA readiness (the seller identity part is tenancy's). */
+const addressMissing = (address: ZatcaAddress | null) =>
+  zatcaReadiness({ name: "-", vatNumber: KSA_VAT_SAMPLE, crNumber: "-", address });
+/** A well-formed KSA VAT number — stands in for the seller's so only address gaps are reported. */
+const KSA_VAT_SAMPLE = "300000000000003";

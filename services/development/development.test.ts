@@ -326,6 +326,30 @@ describe("wearable-session-imported → suggestions", () => {
     );
     expect(card.values.pac).toBe(50);
   });
+
+  it("the wearable view carries provider, evidence and the decision (attributeSuggestions)", async () => {
+    const athleteId = w.u12.athletes[0]!;
+    const list = await development.wearableSuggestions(
+      { athleteId, status: "pending" },
+      { authData: w.otherCoach },
+    );
+    const pac = list.suggestions.find((x) => x.attribute === "pac")!;
+    expect(pac).toMatchObject({ provider: "footbar", from: 50, status: "pending", canDecide: true });
+    expect(pac.evidence[0]).toMatchObject({ metric: "max_sprint_speed" });
+    expect(pac.evidence[0]!.sessions).toBeGreaterThan(0);
+    await development.decidePbSuggestion(
+      { idempotencyKey: idem(), suggestionId: pac.id, decision: "reject", note: "Small sample" },
+      { authData: w.otherCoach },
+    );
+    const [after] = (
+      await development.wearableSuggestions({ suggestionId: pac.id }, { authData: w.otherCoach })
+    ).suggestions;
+    expect(after).toMatchObject({ status: "rejected", note: "Small sample", canDecide: false });
+    expect(after!.decidedBy).toBe(w.otherCoach.userID);
+    // families never see drafts
+    const fam = await development.wearableSuggestions({}, { authData: w.guardian });
+    expect(fam.suggestions).toEqual([]);
+  });
 });
 
 describe("gala times", () => {

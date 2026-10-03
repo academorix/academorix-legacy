@@ -261,6 +261,7 @@ export async function applyWearableSession(
       fromValue: d.from,
       toValue: d.to,
       basis: d.evidence.map((x) => x.basis).join(" · ") || "Wearable data",
+      evidence: d.evidence.map((x) => ({ ...x })),
       status: "pending",
       createdAt: at,
       decidedBy: null,

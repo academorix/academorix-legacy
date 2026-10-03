@@ -10,6 +10,7 @@ import { api, APIError } from "encore.dev/api";
 import { getOrm } from "./orm";
 import { SeasonRow, TeamProfileRow } from "./entities";
 import { idempotencyStore } from "./cache";
+import { seasonStatus } from "./season-status";
 
 /**
  * Plan teams rolling from one season to another.
@@ -54,14 +55,14 @@ export const adminRolloverPreview = api(
             name: fromSeason.name,
             startsOn: fromSeason.startsOn.toISOString().split("T")[0],
             organizationScopeId: toPublicId("scope", fromSeason.organizationScopeId),
-            status: fromSeason.status as any,
+            status: seasonStatus(fromSeason.status),
           },
           {
             id: toSeasonId,
             name: toSeason.name,
             startsOn: toSeason.startsOn.toISOString().split("T")[0],
             organizationScopeId: toPublicId("scope", toSeason.organizationScopeId),
-            status: toSeason.status as any,
+            status: seasonStatus(toSeason.status),
           },
         );
 

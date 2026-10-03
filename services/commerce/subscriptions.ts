@@ -1,4 +1,3 @@
-import { invoiceIssuedEntries } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import log from "encore.dev/log";
@@ -12,12 +11,12 @@ import {
 } from "../facilities/events";
 import { authAs } from "../lib/synthetic-auth";
 import { athleteRegistered, type AthleteRegisteredV1 } from "../people/events";
-import { applyTransition } from "./billing";
 import { InvoiceRow, OrderRow, PlanRow } from "./entities";
 import { invoiceChanged, invoiceIssuedForRegistration, type InvoiceChangedV1 } from "./events";
+import { voidExternalOrder } from "./external-orders";
 import { startMembershipCore } from "./internal";
 import { resolveIssuer } from "./issuer";
-import { invoicePayments, post } from "./ledger";
+import { invoicePayments } from "./ledger";
 import { systemActor, tenantRoot, writeOp } from "./op";
 import { createOrder } from "./orders";
 import { getOrm } from "./orm";
@@ -172,44 +171,7 @@ export async function onBookingCancelled(msg: BookingCancelledV1): Promise<void>
       request: { id: msg.bookingId },
     },
     async (tx) => {
-      const o = await tx.em.findOne(OrderRow, { externalRef: `booking:${msg.bookingId}` });
-      if (!o || o.status !== "pending_payment") return; // paid hires are refunded by staff, not voided
-      const inv = o.invoiceId
-        ? await tx.em.findOne(InvoiceRow, { id: o.invoiceId as never })
-        : null;
-      if (inv && (await invoicePayments(tx.em, inv.id)).total === 0 && inv.status !== "void") {
-        // Reverse the issue posting (Dr revenue + vat, Cr receivable); the original stays.
-        await post(tx.em, {
-          kind: "invoice_issued",
-          memo: `Void ${inv.number} (booking cancelled)`,
-          entries: invoiceIssuedEntries(
-            inv.payerUserId,
-            inv.subtotalMinor - inv.discountMinor,
-            inv.taxMinor,
-            inv.currency,
-          ).map((e) => ({
-            ...e,
-            amountMinor: -e.amountMinor,
-          })),
-          ref: { invoiceId: inv.id, orderId: o.id },
-          costCentre: inv.scopePath,
-          key: `invoice_voided:${inv.id}`,
-          at: tx.now,
-        });
-        inv.status = "void";
-        await tx.audit({
-          action: "invoice.voided",
-          scopePath: inv.scopePath,
-          target: { type: "invoice", id: inv.id, label: inv.number },
-          reason: msg.reason,
-          dedupeKey: `invoice.voided:${inv.id}`,
-        });
-      }
-      applyTransition(o, "cancelled", {
-        at: tx.now.toISOString(),
-        byUserId: null,
-        note: `booking cancelled: ${msg.reason}`,
-      });
+      await voidExternalOrder(tx, `booking:${msg.bookingId}`, `booking cancelled: ${msg.reason}`);
     },
   );
 }

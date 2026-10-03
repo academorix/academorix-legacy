@@ -423,6 +423,7 @@ export function trialsModule(ctx: PageModuleContext): { methods: Methods } {
       const t = teamOf(s);
       const r = await ctx.client().submitPublicRegistration({
         idempotencyKey: `trial:${input.idempotencyKey}`,
+        tenantId: ctx.world.tenant.id,
         child: { ...c.child },
         guardian: { ...c.guardian },
         sportKey: t.sportKey,

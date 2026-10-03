@@ -193,6 +193,7 @@ describe("registrations", () => {
     const bad = await code(
       c.submitPublicRegistration({
         idempotencyKey: key(),
+        tenantId: "ten_elite",
         child: { firstName: "Leo", lastName: "Stone", dateOfBirth: "2017-05-05", gender: "male" },
         guardian: {
           firstName: "Ann",
@@ -207,6 +208,7 @@ describe("registrations", () => {
     expect(bad).toBe("invalid_argument"); // terms not accepted
     const { id } = await c.submitPublicRegistration({
       idempotencyKey: key(),
+      tenantId: "ten_elite",
       child: { firstName: "Leo", lastName: "Stone", dateOfBirth: "2017-05-05", gender: "male" },
       guardian: {
         firstName: "Ann",

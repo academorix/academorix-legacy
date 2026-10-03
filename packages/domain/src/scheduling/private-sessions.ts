@@ -1,0 +1,72 @@
+/**
+ * Private sessions (1:1 and small groups of up to four) with a coach inside his weekly
+ * availability. Pure rules shared by the backend (scheduling) and the fixture adapter.
+ */
+import type { Money } from "../billing";
+import type { Iso } from "../ids";
+import { wallInZone } from "./timezone";
+
+/** One weekly availability window in the branch's local time ("16:00"–"19:00"). */
+export interface WeeklyWindow {
+  /** 1 = Monday … 7 = Sunday (ISO). */
+  weekday: number;
+  from: string;
+  to: string;
+}
+
+export const PRIVATE_SESSION_DURATIONS: readonly number[] = [30, 45, 60, 90];
+export const PRIVATE_SESSION_MAX_ATHLETES = 4;
+
+const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+const minutesOf = (hhmm: string) => {
+  const m = HHMM.exec(hhmm);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+};
+
+/** Price for a booking: the hourly rate × hours, +50% per extra athlete. */
+export function privateSessionPrice(rate: Money, minutes: number, athletes: number): Money {
+  const base = Math.round((rate.amountMinor * minutes) / 60);
+  const factor = 1 + 0.5 * Math.max(0, athletes - 1);
+  return { amountMinor: Math.round(base * factor), currency: rate.currency };
+}
+
+/** Problems with a coach's weekly windows (empty when valid). Overlaps on a day are refused. */
+export function availabilityProblems(windows: readonly WeeklyWindow[]): string[] {
+  const out: string[] = [];
+  for (const w of windows) {
+    if (!Number.isInteger(w.weekday) || w.weekday < 1 || w.weekday > 7)
+      out.push("Weekday is 1 (Monday) to 7 (Sunday)");
+    const from = minutesOf(w.from);
+    const to = minutesOf(w.to);
+    if (Number.isNaN(from) || Number.isNaN(to)) out.push("Times are HH:MM");
+    else if (to <= from) out.push(`${w.from}–${w.to} ends before it starts`);
+  }
+  for (const [i, a] of windows.entries())
+    for (const b of windows.slice(i + 1))
+      if (
+        a.weekday === b.weekday &&
+        minutesOf(a.from) < minutesOf(b.to) &&
+        minutesOf(b.from) < minutesOf(a.to)
+      )
+        out.push("Windows on the same day overlap");
+  return [...new Set(out)];
+}
+
+/** Whether [startsAt, +minutes) falls inside one of the windows, read in `timeZone`. */
+export function withinAvailability(
+  windows: readonly WeeklyWindow[],
+  startsAt: Iso,
+  minutes: number,
+  timeZone: string,
+): boolean {
+  const instant = new Date(startsAt);
+  const wall = wallInZone(instant, timeZone);
+  // ISO weekday of the local calendar date (UTC arithmetic on the wall date is exact).
+  const weekday = ((new Date(Date.UTC(wall.year, wall.month - 1, wall.day)).getUTCDay() + 6) % 7) + 1;
+  const start = wall.hour * 60 + wall.minute;
+  const end = start + minutes;
+  return windows.some(
+    (w) => w.weekday === weekday && start >= minutesOf(w.from) && end <= minutesOf(w.to),
+  );
+}

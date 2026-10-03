@@ -293,7 +293,8 @@ export interface AttributeSuggestion {
   evidence: readonly SuggestionEvidence[];
   status: SuggestionStatus;
   createdAt: Iso;
-  decidedBy: Id<"staff"> | null;
+  /** The deciding user — the coach or console staff member. */
+  decidedBy: Id<"user"> | null;
   decidedAt: Iso | null;
   /** Coach's note on reject. */
   note: string | null;

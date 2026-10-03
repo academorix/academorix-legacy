@@ -6,7 +6,12 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import type { GoalTarget, PathwayStage, WatchListEntry } from "@academorix/domain";
+import type {
+  GoalTarget,
+  PathwayStage,
+  SuggestionEvidence,
+  WatchListEntry,
+} from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -176,6 +181,8 @@ export const SuggestionRow = defineEntity({
     fromValue: num().nullable(),
     toValue: num(),
     basis: p.text(),
+    /** Wearable evidence (aggregates: sessions, metric, value, basis); null for tests / galas. */
+    evidence: p.json<SuggestionEvidence[]>().nullable(),
     status: p.text(),
     createdAt: ts(),
     decidedBy: publicIdRef("user").nullable(),

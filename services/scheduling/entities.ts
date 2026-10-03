@@ -312,6 +312,62 @@ export const FacilitySlotRow = defineEntity({
   },
 });
 
+/** A coach's private-session availability (weekly, branch-local) and hourly rate. */
+export interface WeeklyWindowJson {
+  weekday: number;
+  from: string;
+  to: string;
+}
+
+export const PrivateCoachRow = defineEntity({
+  name: "PrivateCoachRow",
+  tableName: "private_coach_profiles",
+  filters: tenantFilters(),
+  properties: {
+    staffId: publicIdPk("staff").fieldName("staff_id"),
+    ...tenantColumns(),
+    availability: p.json<WeeklyWindowJson[]>().defaultRaw("'[]'"),
+    hourlyRateMinor: p.bigint("number"),
+    currency: p.text(),
+    updatedBy: publicIdRef("user").nullable(),
+    updatedAt: ts(),
+  },
+});
+
+/** One commerce order a priced private session placed (refs only; commerce owns the money). */
+export interface PrivateOrderJson {
+  externalRef: string;
+  athleteId: string;
+  payerUserId: string;
+  amountMinor: number;
+}
+
+/** A 1:1 / small-group private session on the coach's branch node. */
+export const PrivateBookingRow = defineEntity({
+  name: "PrivateBookingRow",
+  tableName: "private_bookings",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("privateBooking"),
+    ...scopedColumns(),
+    staffId: publicIdRef("staff"),
+    athleteIds: textArray(),
+    startsAt: ts(),
+    endsAt: ts(),
+    venue: p.text(),
+    status: p.text(),
+    priceMinor: p.bigint("number").nullable(),
+    currency: p.text().nullable(),
+    orders: p.json<PrivateOrderJson[]>().defaultRaw("'[]'"),
+    note: p.text().nullable(),
+    cancelReason: p.text().nullable(),
+    idempotencyKey: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   TeamRow,
   RosterRow,
@@ -326,6 +382,8 @@ export const ENTITIES = [
   FeedTokenRow,
   BusyRow,
   FacilitySlotRow,
+  PrivateCoachRow,
+  PrivateBookingRow,
 ];
 
 export type Team = InferEntity<typeof TeamRow>;
@@ -334,3 +392,5 @@ export type Series = InferEntity<typeof SeriesRow>;
 export type Event = InferEntity<typeof EventRow>;
 export type Rsvp = InferEntity<typeof RsvpRow>;
 export type Feed = InferEntity<typeof FeedRow>;
+export type PrivateCoach = InferEntity<typeof PrivateCoachRow>;
+export type PrivateBooking = InferEntity<typeof PrivateBookingRow>;

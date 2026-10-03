@@ -211,6 +211,37 @@ describe("resolution cases", () => {
     const theirs = await commerce.myCases({ authData: W.family2 });
     expect(theirs.cases.map((c) => c.id)).not.toContain(made.id);
   });
+
+  it("reads one case: the payer without internal notes, staff whole, anyone else not_found", async () => {
+    const made = await commerce.createCase(
+      {
+        idempotencyKey: idem(),
+        payerUserId: W.family.userID,
+        category: "billing",
+        subject: "Refund timing",
+        description: "When will the refund for the cancelled camp arrive?",
+      },
+      { authData: W.finance },
+    );
+    await commerce.updateCase(
+      {
+        idempotencyKey: idem(),
+        id: made.id,
+        note: { body: "Ledger shows pending", internal: true },
+      },
+      { authData: W.finance },
+    );
+    const asPayer = await commerce.resolutionCase({ id: made.id }, { authData: W.family });
+    expect(asPayer.id).toBe(made.id);
+    expect(asPayer.notes).toEqual([]);
+    expect(asPayer.nextStatuses).toEqual([]);
+    const asStaff = await commerce.resolutionCase({ id: made.id }, { authData: W.finance });
+    expect(asStaff.notes.map((n) => n.internal)).toEqual([true]);
+    expect(asStaff.nextStatuses.length).toBeGreaterThan(0);
+    await expect(
+      commerce.resolutionCase({ id: made.id }, { authData: W.family2 }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
 });
 
 describe("payment plans", () => {

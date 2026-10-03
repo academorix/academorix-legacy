@@ -425,3 +425,26 @@ export const myStaff = api(
       });
     }),
 );
+
+/**
+ * Archive a team's profile inside the caller's transaction (the console's archive): the node is
+ * marked archived by the caller; this flips the stored input to `archived` and returns what to
+ * publish once the transaction commits (`publishArchivedTeam`). Null when already archived.
+ */
+export async function archiveTeamProfile(
+  em: EntityManager,
+  teamId: string,
+): Promise<{ snap: TeamSnapshotV1; revision: number } | null> {
+  const input = await readTeam(em, teamId);
+  if (input.status === "archived") return null;
+  const next: TeamInput = { ...input, status: "archived" };
+  const w = await writeTeam(em, next);
+  return { snap: await snapshot(em, next), revision: w.revision };
+}
+
+export async function publishArchivedTeam(
+  tenantId: string,
+  out: { snap: TeamSnapshotV1; revision: number },
+): Promise<void> {
+  await publishTeam(tenantId, out.snap, out.revision, "archived");
+}

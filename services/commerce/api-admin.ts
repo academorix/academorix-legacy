@@ -81,7 +81,7 @@ import {
   type DisputeOutWire,
   type PlanOutWire,
 } from "./present";
-import { tenancy } from "~encore/clients";
+import { iam, tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import type {
   BulkResultWire,
@@ -90,6 +90,7 @@ import type {
   DiscountWire,
   InvoiceWire,
   LedgerSummaryWire,
+  PayerRefWire,
   ProductWire,
   QuotedLineWire,
 } from "./wire";
@@ -992,6 +993,83 @@ export const updateCase = api(
     }),
 );
 
+export interface AssigneeWire {
+  userId: string;
+  name: string;
+  role: string;
+}
+
+/** Console users a case can be assigned to: holders of `cases.manage` (iam), with names. */
+async function caseAssignees(): Promise<AssigneeWire[]> {
+  const { holders } = await iam.permissionHolders({ permission: "cases.manage" });
+  const names = await loadNames(
+    [],
+    holders.map((h) => h.userId),
+  );
+  return holders
+    .map((h) => ({ userId: h.userId, name: names.payer(h.userId).name, role: h.role }))
+    .sort((x, y) => x.name.localeCompare(y.name));
+}
+
+/** `GET /commerce/admin/assignees` — who resolution cases can be assigned to. cases.manage. */
+export const adminAssignees = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/admin/assignees" },
+  async (): Promise<{ assignees: AssigneeWire[] }> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "cases.manage");
+      return { assignees: await caseAssignees() };
+    }),
+);
+
+/**
+ * `POST /commerce/admin/cases/assign` — assign (or clear) many cases at once. cases.manage; the
+ * assignee must be a `cases.manage` holder; a closed case can't be reassigned; an open case
+ * that gets an assignee moves to in progress. Each case succeeds or fails on its own.
+ */
+export const assignCases = api(
+  { expose: true, auth: true, method: "POST", path: "/commerce/admin/cases/assign" },
+  async (req: Idem & { caseIds: string[]; assigneeUserId: string | null }): Promise<BulkResultWire> =>
+    guard(async () => {
+      const a = me();
+      staff(a, "cases.manage");
+      if (!req.caseIds.length) throw APIError.invalidArgument("select at least one case");
+      if (req.caseIds.length > 200) throw APIError.invalidArgument("at most 200 at a time");
+      if (req.assigneeUserId) {
+        fromPublicId("user", req.assigneeUserId);
+        const ok = (await caseAssignees()).some((x) => x.userId === req.assigneeUserId);
+        if (!ok) throw APIError.invalidArgument("Assign to a console user who handles cases");
+      }
+      return bulk([...new Set(req.caseIds)], (id) =>
+        writeOp(
+          userActor(a),
+          {
+            op: "assignCase",
+            key: `${req.idempotencyKey}.${id}`,
+            request: { id, assigneeUserId: req.assigneeUserId },
+          },
+          async (tx) => {
+            const c = await tx.em.findOne(CaseRow, { id });
+            if (!c) throw APIError.notFound("case not found");
+            if (c.status === "closed")
+              throw APIError.failedPrecondition("Closed cases can't be reassigned");
+            const before = c.assigneeUserId ?? null;
+            c.assigneeUserId = req.assigneeUserId;
+            if (c.status === "open" && req.assigneeUserId) c.status = "in_progress";
+            await tx.audit({
+              action: "case.updated",
+              scopePath: await tenantRoot(tx),
+              target: { type: "case", id: c.id, label: c.number },
+              changes: [
+                { field: "assigneeUserId", before, after: req.assigneeUserId, class: "internal" },
+              ],
+            });
+          },
+        ),
+      );
+    }),
+);
+
 async function caseOutcome(tx: Tx, c: import("./entities").CaseE, outcome: CaseOutcomeWire) {
   if (outcome.kind === "credit" && outcome.amount) {
     staff(tx.actor.auth!, "wallet.adjust");
@@ -1413,37 +1491,50 @@ export const cancelPaymentPlans = api(
     }),
 );
 
-/** `GET /commerce/admin/dunning` — open invoices past (or near) their due date with their stage. */
+export interface DunningStepWire {
+  dayOffset: number;
+  action: "reminder" | "retry" | "final_notice" | "suspend";
+  on: string;
+}
+
+export interface DunningRowWire {
+  invoiceId: string;
+  invoiceNumber: string;
+  payer: PayerRefWire;
+  athleteName: string;
+  amountDue: { amountMinor: number; currency: string };
+  dueOn: string;
+  autopay: boolean;
+  state: {
+    daysOverdue: number;
+    last: DunningStepWire | null;
+    next: DunningStepWire | null;
+    stage: "current" | "reminding" | "retrying" | "final_notice" | "suspended";
+  };
+}
+
+/**
+ * `GET /commerce/admin/dunning` — open invoices past (or near) their due date with their dunning
+ * state (`dunningState` under the academy's policy), the payer and the athlete. finance.manage.
+ */
 export const adminDunning = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/dunning" },
-  async (): Promise<{
-    rows: {
-      invoiceId: string;
-      invoiceNumber: string;
-      payerUserId: string;
-      amountDue: { amountMinor: number; currency: string };
-      dueOn: string;
-      autopay: boolean;
-      stage: string;
-      daysOverdue: number;
-      nextAction: string | null;
-      nextOn: string | null;
-    }[];
-  }> =>
+  async (): Promise<{ rows: DunningRowWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "finance.manage");
-      return readScoped(a, async (em) => {
+      const open = await readScoped(a, async (em) => {
         const s = await loadSettings(em);
         const d = today();
-        const open = await em.find(
+        const invoices = await em.find(
           InvoiceRow,
           { status: { $in: ["issued", "partially_paid", "overdue"] } },
           { orderBy: { dueOn: "asc" } },
         );
         const walkIn = await walkInPayerOf(em);
-        const rows = [];
-        for (const inv of open) {
+        const rows: Omit<DunningRowWire, "payer" | "athleteName">[] = [];
+        const refs: { payerUserId: string; athleteId: string | null }[] = [];
+        for (const inv of invoices) {
           if (inv.payerUserId === walkIn) continue; // walk-in sales are settled at the desk, never chased
           const w = await invoiceWire(em, inv);
           const autopay =
@@ -1458,18 +1549,32 @@ export const adminDunning = api(
           rows.push({
             invoiceId: inv.id,
             invoiceNumber: inv.number,
-            payerUserId: inv.payerUserId,
             amountDue: w.amountDue,
             dueOn: inv.dueOn,
             autopay,
-            stage: st.stage,
-            daysOverdue: st.daysOverdue,
-            nextAction: st.next?.action ?? null,
-            nextOn: st.next?.on ?? null,
+            state: {
+              daysOverdue: st.daysOverdue,
+              last: st.last ? { ...st.last } : null,
+              next: st.next ? { ...st.next } : null,
+              stage: st.stage,
+            },
           });
+          refs.push({ payerUserId: inv.payerUserId, athleteId: inv.athleteId ?? null });
         }
-        return { rows };
+        return { rows, refs };
       });
+      // Names outside the transaction (names.ts); a lookup failure degrades to "Unknown".
+      const names = await loadNames(
+        open.refs.map((r) => r.athleteId),
+        open.refs.map((r) => r.payerUserId),
+      );
+      return {
+        rows: open.rows.map((r, i) => ({
+          ...r,
+          payer: names.payer(open.refs[i]!.payerUserId),
+          athleteName: names.athleteName(open.refs[i]!.athleteId),
+        })),
+      };
     }),
 );
 

@@ -1,0 +1,516 @@
+{
+  "scenario": "coach-care-concern",
+  "persona": "coach",
+  "now": 1791034997161,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m4100dtce0as3y5bqfmvs8wf",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "personas": [],
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m4100ehde519wrx6y8hzyzza",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "account": {
+          "id": "acc_01m4100ehde519wrx6y8hzyzza",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "grantedPaths": [
+          "elite.sport.downtown.tea_tennis",
+          "elite.sport.downtown.tea_u10",
+          "elite.sport.downtown.tea_u12g"
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "consoleRole": "coach",
+        "scopes": [
+          {
+            "id": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m4100ehpepeaexz9nb0qxvhv",
+            "name": "Elite Sport",
+            "parentId": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m4100ehqepkvp62w292twk8g",
+            "name": "Downtown Sports Park",
+            "parentId": "scp_01m4100ehpepeaexz9nb0qxvhv",
+            "path": "elite.sport.downtown",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m4100ehsem280btv7t9shs9d",
+            "name": "Junior Tennis Group",
+            "parentId": "scp_01m4100ehqepkvp62w292twk8g",
+            "path": "elite.sport.downtown.tea_tennis",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m4100ehrebnt4y4f8kkcg2r7",
+            "name": "U10 Boys",
+            "parentId": "scp_01m4100ehqepkvp62w292twk8g",
+            "path": "elite.sport.downtown.tea_u10",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "team"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m4100dtce0as3y5bqfmvs8wf",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": "stf_01m4100eteetvbxrr0s446k96n",
+        "consoleRole": "coach",
+        "personas": [
+          "coach"
+        ],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_tennis"
+          },
+          {
+            "expiresAt": null,
+            "role": "coach",
+            "scopePath": "elite.sport.downtown.tea_u10"
+          },
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_u12g"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m4100ehee2nbpshnzw8c00fx"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m4100ehqepkvp62w292twk8g",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T16:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m4100p9med489rf9qcfptjtm",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T15:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "title": "@ Northgate Academy · U10 Development League",
+              "venue": "Northgate Academy ground"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m4100ehqepkvp62w292twk8g",
+              "cancelReason": null,
+              "endsAt": "2026-10-03T16:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m4100h5be2wbs27n5y5rsaaq",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": "Focus session before the weekend.",
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-03T15:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "title": "Extra training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m4100ehqepkvp62w292twk8g",
+              "cancelReason": null,
+              "endsAt": "2026-10-05T14:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m4100h9eembvcbvbkchtzvbw",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "tennis",
+              "startsAt": "2026-10-05T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m4100ehsem280btv7t9shs9d",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 6,
+              "total": 6
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m4100ehsem280btv7t9shs9d",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "sportKey": "tennis"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m4100ehqepkvp62w292twk8g",
+              "cancelReason": null,
+              "endsAt": "2026-10-05T15:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m4100hade01asxwdws16qkf5",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-05T14:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "title": "U10 Boys training",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m4100ehrebnt4y4f8kkcg2r7",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m4100ehqepkvp62w292twk8g",
+              "cancelReason": null,
+              "endsAt": "2026-10-07T14:00:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m4100hbeetpatv5b6p8yjt6y",
+              "kind": "training",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "tennis",
+              "startsAt": "2026-10-07T13:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m4100ehsem280btv7t9shs9d",
+              "title": "Junior Tennis Group practice",
+              "venue": "To be confirmed"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 6,
+              "total": 6
+            },
+            "team": {
+              "ageGroup": "U12",
+              "id": "tea_01m4100ehsem280btv7t9shs9d",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "sportKey": "tennis"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/medical/teams/tea_01m4100ehrebnt4y4f8kkcg2r7/status",
+      "status": 200,
+      "body": {
+        "athletes": [
+          {
+            "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+            "clearance": "unknown",
+            "name": "Aarav Rahimi",
+            "status": {
+              "note": "Cleared to return to play",
+              "status": "cleared"
+            }
+          },
+          {
+            "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+            "clearance": "unknown",
+            "name": "Adam Al Mansoori",
+            "status": {
+              "note": null,
+              "status": "available"
+            }
+          },
+          {
+            "athleteId": "ath_01m4100f6ee4pv9r3qfxrmq26z",
+            "clearance": "unknown",
+            "name": "Ali Rahimi",
+            "status": {
+              "note": null,
+              "status": "available"
+            }
+          },
+          {
+            "athleteId": "ath_01m4100fmmegkta0j4khn3nqvs",
+            "clearance": "unknown",
+            "name": "Faris Hayek",
+            "status": {
+              "note": null,
+              "status": "available"
+            }
+          },
+          {
+            "athleteId": "ath_01m4100fxfegbr2wd2nm8f51my",
+            "clearance": "unknown",
+            "name": "Faris Suleiman",
+            "status": {
+              "note": null,
+              "status": "available"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/safety/concerns",
+      "status": 200,
+      "body": {
+        "routedTo": "Reem Aziz",
+        "reference": "SG-2026-003"
+      }
+    }
+  ]
+}

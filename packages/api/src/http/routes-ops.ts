@@ -10,10 +10,8 @@ import type { HttpRoutes } from "./routes";
  * lanes don't edit the same table. Same rules as routes.ts: one entry per contract method, the
  * wire cast is made honest by `routes-ops.fit.ts` (typecheck) and the contract scenarios.
  *
- * Deliberately NOT mapped (they stay on the fixture):
- *   - safeguarding case management (`safeguardingCases`, `safeguardingCase`,
- *     `updateSafeguardingCase`, `raiseConcern`) — hidden in the pilot;
- *   - the medical card / profile / clinical writes — the pilot reads status counts only.
+ * Safeguarding case management, staff credentials and the medical card / profile / clinical
+ * writes are mapped in `routes-care.ts`.
  */
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;

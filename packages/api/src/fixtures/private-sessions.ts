@@ -9,7 +9,7 @@
  * never opens this page never sees their orders. A coach sees only his own availability and
  * bookings, without payment. Audited as `session.created` / `session.cancelled`.
  */
-import type { Id, Iso, Money, User } from "@academorix/domain";
+import { availabilityProblems, type Id, type Iso, type Money, type User } from "@academorix/domain";
 
 import { ApiError } from "../errors";
 import {
@@ -18,6 +18,7 @@ import {
   type PrivateBookingId,
   type PrivateBookingStatus,
   type PrivateBookingView,
+  type PrivateCoachView,
   type PrivatePaymentStatus,
   type PrivateSessionsApi,
 } from "../private-sessions";
@@ -84,12 +85,18 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
   const { world, now, currentUser, run, idempotent, recordAudit } = ctx;
   const access = pageAccess(world);
   const bookings: Booking[] = [];
+  /** Weekly windows and rates per coach — seeded, then edited through `savePrivateCoach`. */
+  const availability = new Map<string, Omit<AvailabilityWindow, "branchName">[]>(
+    Object.entries(AVAILABILITY).map(([k, v]) => [k, v.map((w) => ({ ...w }))]),
+  );
+  const rates = new Map<string, Money>();
+  const rateOf = (staffId: string): Money => rates.get(staffId) ?? RATE;
   let seq = 0;
   let seeded = false;
 
   const coachStaff = () =>
     world.staff.filter(
-      (s) => AVAILABILITY[s.id] || s.title === "coach" || s.title === "head_coach",
+      (s) => availability.has(s.id) || s.title === "coach" || s.title === "head_coach",
     );
   const homeBranchOf = (staffId: string) => {
     const a = world.assignments.find((x) => x.staffId === staffId && x.endedOn === null);
@@ -97,7 +104,7 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
     return world.branches.find((b) => b.scopeId === t?.branchScopeId) ?? world.branches[0];
   };
   const windowsOf = (staffId: string): AvailabilityWindow[] =>
-    (AVAILABILITY[staffId] ?? []).map((w) => ({
+    (availability.get(staffId) ?? []).map((w) => ({
       ...w,
       branchName: homeBranchOf(staffId)?.name ?? "",
     }));
@@ -172,7 +179,7 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
       ["stf_daniel", "tea_u12g", 6, -1, 1],
     ];
     plan.forEach(([staffId, teamId, weekday, weeks, n], i) => {
-      const w = (AVAILABILITY[staffId] ?? []).find((x) => x.weekday === weekday);
+      const w = (availability.get(staffId) ?? []).find((x) => x.weekday === weekday);
       if (!w) return;
       const ids = athletesOf(teamId).slice(i, i + n) as Id<"athlete">[];
       if (!ids.length) return;
@@ -251,6 +258,27 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
     };
   }
 
+  function coachView(s: (typeof world.staff)[number]): PrivateCoachView {
+    const weekStart = now().toISOString();
+    const weekEnd = new Date(now().getTime() + 7 * DAY).toISOString();
+    return {
+      staffId: s.id,
+      name: s.displayName,
+      sports: s.sports,
+      availability: windowsOf(s.id),
+      hourlyRate: rateOf(s.id),
+      bookedMinutesThisWeek: bookings
+        .filter(
+          (b) =>
+            b.staffId === s.id &&
+            b.status === "booked" &&
+            b.startsAt >= weekStart &&
+            b.startsAt < weekEnd,
+        )
+        .reduce((n, b) => n + (Date.parse(b.endsAt) - Date.parse(b.startsAt)) / 60_000, 0),
+    };
+  }
+
   const ownStaffId = (u: User) => access.staffOf(u)?.id ?? null;
   const visible = (u: User) => {
     if (access.isWorkspace(u)) return null;
@@ -264,26 +292,9 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
         seed();
         const u = currentUser();
         const only = visible(u);
-        const weekStart = now().toISOString();
-        const weekEnd = new Date(now().getTime() + 7 * DAY).toISOString();
         const coaches = coachStaff()
           .filter((s) => only === null || s.id === only)
-          .map((s) => ({
-            staffId: s.id,
-            name: s.displayName,
-            sports: s.sports,
-            availability: windowsOf(s.id),
-            hourlyRate: RATE,
-            bookedMinutesThisWeek: bookings
-              .filter(
-                (b) =>
-                  b.staffId === s.id &&
-                  b.status === "booked" &&
-                  b.startsAt >= weekStart &&
-                  b.startsAt < weekEnd,
-              )
-              .reduce((n, b) => n + (Date.parse(b.endsAt) - Date.parse(b.startsAt)) / 60_000, 0),
-          }));
+          .map(coachView);
         return {
           coaches,
           bookings: bookings
@@ -304,7 +315,7 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
         access.requireWorkspace(u);
         access.need(u, "facilities.book", "book private sessions");
         const coach = world.staff.find((s) => s.id === input.staffId);
-        if (!coach || !AVAILABILITY[coach.id])
+        if (!coach || !availability.get(coach.id)?.length)
           throw new ApiError("invalid_argument", "Choose a coach who takes private sessions", [
             { field: "staffId", message: "Required" },
           ]);
@@ -329,7 +340,7 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
         const endsAt = new Date(start + input.durationMinutes * 60_000).toISOString();
         const a = localParts(startsAt);
         const end = a.minutes + input.durationMinutes;
-        const inWindow = (AVAILABILITY[coach.id] ?? []).some(
+        const inWindow = (availability.get(coach.id) ?? []).some(
           (w) =>
             w.weekday === a.weekday && a.minutes >= toMinutes(w.from) && end <= toMinutes(w.to),
         );
@@ -361,7 +372,7 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
           price:
             input.charge === false
               ? null
-              : privateSessionPrice(RATE, input.durationMinutes, ids.length),
+              : privateSessionPrice(rateOf(coach.id), input.durationMinutes, ids.length),
           orders: [],
           note: input.note?.trim() || null,
           cancelReason: null,
@@ -419,6 +430,37 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
           idempotencyKey: input.idempotencyKey,
         });
         return view(b, u);
+      }),
+
+    savePrivateCoach: (input) =>
+      idempotent("savePrivateCoach", input.idempotencyKey, () => {
+        const u = currentUser();
+        access.requireWorkspace(u);
+        access.need(u, "facilities.book", "set private-session availability");
+        const coach = world.staff.find((s) => s.id === input.staffId);
+        if (!coach) throw new ApiError("not_found", "Coach not found");
+        const problems = availabilityProblems(input.availability);
+        if (problems.length)
+          throw new ApiError("invalid_argument", problems[0]!, [
+            { field: "availability", message: problems[0]! },
+          ]);
+        const r = input.hourlyRate;
+        if (!Number.isSafeInteger(r.amountMinor) || r.amountMinor < 0)
+          throw new ApiError("invalid_argument", "The rate is whole minor units ≥ 0", [
+            { field: "hourlyRate", message: "Whole minor units" },
+          ]);
+        availability.set(
+          coach.id,
+          input.availability.map((w) => ({ weekday: w.weekday, from: w.from, to: w.to })),
+        );
+        rates.set(coach.id, { amountMinor: r.amountMinor, currency: r.currency });
+        recordAudit({
+          action: "settings.updated",
+          target: { type: "settings", id: coach.id, label: `Private sessions · ${coach.displayName}` },
+          after: { availability: input.availability, hourlyRate: r },
+          idempotencyKey: input.idempotencyKey,
+        });
+        return coachView(coach);
       }),
   };
   return { methods };

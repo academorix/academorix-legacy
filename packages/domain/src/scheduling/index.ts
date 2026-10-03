@@ -4,3 +4,4 @@ export * from "./recurrence";
 export * from "./conflicts";
 export * from "./availability";
 export * from "./calendar-feed";
+export * from "./private-sessions";

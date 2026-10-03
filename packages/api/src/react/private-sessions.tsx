@@ -15,3 +15,5 @@ export const useCreatePrivateBooking = () =>
   usePageWrite("createPrivateBooking", ["privateSessions", "commerce"]);
 export const useCancelPrivateBooking = () =>
   usePageWrite("cancelPrivateBooking", ["privateSessions", "commerce"]);
+export const useSavePrivateCoach = () =>
+  usePageWrite("savePrivateCoach", ["privateSessions"]);

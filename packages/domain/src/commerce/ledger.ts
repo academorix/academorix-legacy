@@ -426,3 +426,118 @@ export function checkWalletAdjustment(input: {
   if (input.expiresOn && input.expiresOn < input.today) return "The expiry date is in the past";
   return null;
 }
+
+// --- parsing a ledger row read over the wire -------------------------------------------------
+
+const SYSTEM_ACCOUNTS: readonly SystemAccount[] = [
+  "cash",
+  "revenue",
+  "refunds",
+  "vat",
+  "promotions",
+  "adjustments",
+  "breakage",
+  "vat_input",
+  "payroll_expense",
+  "payroll_withholdings",
+  "bank",
+  "cash_desk",
+  "terminal_clearing",
+];
+const PARTY_ACCOUNT = /^(wallet|receivable|expense|payable|wages_payable):.+$/;
+const TXN_KINDS: readonly LedgerTxnKind[] = [
+  "invoice_issued",
+  "card_payment",
+  "wallet_payment",
+  "refund_to_card",
+  "refund_to_wallet",
+  "credit_grant",
+  "wallet_adjustment",
+  "credit_expiry",
+  "expense_accrued",
+  "expense_paid",
+  "payroll_accrued",
+  "payroll_paid",
+  "desk_payment",
+];
+
+/** A ledger account code, or null when the string isn't one. */
+export function ledgerAccountOf(code: string): LedgerAccount | null {
+  const sys = SYSTEM_ACCOUNTS.find((a) => a === code);
+  if (sys) return sys;
+  if (!PARTY_ACCOUNT.test(code)) return null;
+  const [kind, party] = [code.slice(0, code.indexOf(":")), code.slice(code.indexOf(":") + 1)];
+  switch (kind) {
+    case "wallet":
+      return `wallet:${party}`;
+    case "receivable":
+      return `receivable:${party}`;
+    case "expense":
+      return `expense:${party}`;
+    case "payable":
+      return `payable:${party}`;
+    case "wages_payable":
+      return `wages_payable:${party}`;
+    default:
+      return null;
+  }
+}
+
+/** The fields a stored ledger transaction carries over the wire (commerce's LedgerTxnRow). */
+export interface LedgerTransactionRow {
+  id: string;
+  kind: string;
+  memo: string;
+  at: string;
+  invoiceId: string | null;
+  orderId: string | null;
+  refundId: string | null;
+  grantId: string | null;
+  expenseId: string | null;
+  payRunId: string | null;
+  costCentre: string | null;
+  actorUserId: string | null;
+  entries: readonly { account: string; amountMinor: number; currency: string }[];
+  allocations: readonly { grantId: string; amountMinor: number }[];
+}
+
+/**
+ * A wire row as a `LedgerTransaction`, validated: an unknown kind, account or id prefix is a
+ * `LedgerError` (a row that isn't ours never gets summed into a report).
+ */
+export function ledgerTransactionOf(r: LedgerTransactionRow): LedgerTransaction {
+  const kind = TXN_KINDS.find((k) => k === r.kind);
+  if (!kind) throw new LedgerError(`unknown ledger transaction kind "${r.kind}"`);
+  if (!r.id.startsWith("ltx_")) throw new LedgerError(`not a ledger transaction id: ${r.id}`);
+  const id: LedgerTxnId = `ltx_${r.id.slice(4)}`;
+  const grantId = (g: string): CreditGrantId => {
+    if (!g.startsWith("wcg_")) throw new LedgerError(`not a credit grant id: ${g}`);
+    return `wcg_${g.slice(4)}`;
+  };
+  const ref = {
+    ...(r.invoiceId ? { invoiceId: r.invoiceId } : {}),
+    ...(r.orderId ? { orderId: r.orderId } : {}),
+    ...(r.refundId ? { refundId: r.refundId } : {}),
+    ...(r.grantId ? { grantId: grantId(r.grantId) } : {}),
+    ...(r.expenseId ? { expenseId: r.expenseId } : {}),
+    ...(r.payRunId ? { payRunId: r.payRunId } : {}),
+  };
+  return {
+    id,
+    at: r.at,
+    kind,
+    memo: r.memo,
+    entries: r.entries.map((e) => {
+      const account = ledgerAccountOf(e.account);
+      if (!account) throw new LedgerError(`unknown ledger account "${e.account}"`);
+      return { account, amountMinor: e.amountMinor, currency: e.currency };
+    }),
+    ref: Object.keys(ref).length ? ref : null,
+    costCentre: r.costCentre,
+    allocations: r.allocations.map((x) => ({
+      grantId: grantId(x.grantId),
+      amountMinor: x.amountMinor,
+    })),
+    actorUserId: r.actorUserId,
+  };
+}

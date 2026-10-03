@@ -1,0 +1,804 @@
+{
+  "scenario": "owner-care",
+  "persona": "owner",
+  "now": 1791034997161,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m4100dyee7atkwxeg4hrexf7",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": null,
+        "personas": [],
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m4100ehde519wrx6y8hzyzza",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "account": {
+          "id": "acc_01m4100ehde519wrx6y8hzyzza",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "consoleRole": "owner",
+        "scopes": [
+          {
+            "id": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m4100ehpepevxhn5hk2bkvrv",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m4100ehqepmr31dmnhagtw72",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m4100ehpepevxhn5hk2bkvrv",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m4100ehvervr2mnrzzvm725a",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m4100ehqepmr31dmnhagtw72",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m4100ehpepeaexz9nb0qxvhv",
+            "name": "Elite Sport",
+            "parentId": "scp_01m4100ehhegfbj6xab3z4t84p",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m4100ehee2nbpshnzw8c00fx",
+            "type": "organization"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m4100dyee7atkwxeg4hrexf7",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "staffId": null,
+        "consoleRole": "owner",
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m4100ehee2nbpshnzw8c00fx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m4100j1cecqshz3v1eypzyze",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m4100ehee2nbpshnzw8c00fx"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/safeguarding/cases",
+      "status": 200,
+      "body": {
+        "closed": [],
+        "dslNames": [
+          "Reem Aziz"
+        ],
+        "queue": [
+          {
+            "assignedToName": null,
+            "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+            "athleteName": "Aarav Rahimi",
+            "category": "welfare",
+            "id": "sgc_01m4100pfsedqrna26wrdbb6sa",
+            "overdue": false,
+            "raisedAt": "2026-10-03T13:42:19.898Z",
+            "raisedByName": "Daniel Costa",
+            "reference": "SG-2026-001",
+            "severity": "low",
+            "status": "new",
+            "triageDueAt": "2026-10-10T13:42:19.898Z"
+          },
+          {
+            "assignedToName": null,
+            "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+            "athleteName": "Aarav Rahimi",
+            "category": "welfare",
+            "id": "sgc_01m410173eeavtbg9nxapcxmyx",
+            "overdue": false,
+            "raisedAt": "2026-10-03T13:42:36.910Z",
+            "raisedByName": "Daniel Costa",
+            "reference": "SG-2026-002",
+            "severity": "low",
+            "status": "new",
+            "triageDueAt": "2026-10-10T13:42:36.910Z"
+          },
+          {
+            "assignedToName": null,
+            "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+            "athleteName": "Aarav Rahimi",
+            "category": "welfare",
+            "id": "sgc_01m4102epveejayp11yyxftsdv",
+            "overdue": false,
+            "raisedAt": "2026-10-03T13:43:17.467Z",
+            "raisedByName": "Daniel Costa",
+            "reference": "SG-2026-003",
+            "severity": "low",
+            "status": "new",
+            "triageDueAt": "2026-10-10T13:43:17.467Z"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/credentials",
+      "status": 200,
+      "body": {
+        "rows": [
+          {
+            "assignmentBlocked": "Daniel Costa can't be assigned: background check missing, coaching licence missing",
+            "credentials": [
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "background_check",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "licence",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": "2028-09-02",
+                "issuer": "Red Crescent",
+                "kind": "first_aid",
+                "referenceLast4": "A1B2",
+                "status": "valid"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "safeguarding_training",
+                "referenceLast4": null,
+                "status": "missing"
+              }
+            ],
+            "name": "Daniel Costa",
+            "staffId": "stf_01m4100eteetvbxrr0s446k96n",
+            "teams": [
+              "U10 Boys"
+            ],
+            "title": "Coach",
+            "verified": false
+          },
+          {
+            "assignmentBlocked": "Lina Park can't be assigned: background check missing, coaching licence missing, first aid missing",
+            "credentials": [
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "background_check",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "licence",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "first_aid",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "safeguarding_training",
+                "referenceLast4": null,
+                "status": "missing"
+              }
+            ],
+            "name": "Lina Park",
+            "staffId": "stf_01m4100etkerkv401jjyb0ca21",
+            "teams": [],
+            "title": "Head coach",
+            "verified": false
+          },
+          {
+            "assignmentBlocked": "Omar Haddad can't be assigned: background check missing, coaching licence missing, first aid missing",
+            "credentials": [
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "background_check",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "licence",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "first_aid",
+                "referenceLast4": null,
+                "status": "missing"
+              },
+              {
+                "expiresOn": null,
+                "issuer": null,
+                "kind": "safeguarding_training",
+                "referenceLast4": null,
+                "status": "missing"
+              }
+            ],
+            "name": "Omar Haddad",
+            "staffId": "stf_01m4100et8ew3v9qjkxzjnvw3r",
+            "teams": [
+              "U10 Boys",
+              "U12 Girls"
+            ],
+            "title": "Head coach",
+            "verified": false
+          }
+        ],
+        "kinds": [
+          "background_check",
+          "licence",
+          "first_aid",
+          "safeguarding_training"
+        ],
+        "counts": {
+          "blocked": 3,
+          "expiring": 0,
+          "verified": 0
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/medical/roster",
+      "status": 200,
+      "body": {
+        "counts": {
+          "clearanceExpired": 0,
+          "cleared": 1,
+          "injured": 0,
+          "noClearance": 41
+        },
+        "rows": [
+          {
+            "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+            "clearance": "unknown",
+            "clearanceExpiresOn": null,
+            "immunisationsDue": null,
+            "name": "Aarav Rahimi",
+            "openInjuries": 0,
+            "severeAllergy": null,
+            "status": {
+              "note": "Cleared to return to play",
+              "status": "cleared"
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m4100f3ge1h8s7qrep7be4ha",
+            "clearance": "unknown",
+            "clearanceExpiresOn": null,
+            "immunisationsDue": null,
+            "name": "Adam Al Mansoori",
+            "openInjuries": 0,
+            "severeAllergy": null,
+            "status": {
+              "note": null,
+              "status": "available"
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m4100gm8ekr8j61et73b4gs7",
+            "clearance": "unknown",
+            "clearanceExpiresOn": null,
+            "immunisationsDue": null,
+            "name": "Aisha Youssef",
+            "openInjuries": 0,
+            "severeAllergy": null,
+            "status": {
+              "note": null,
+              "status": "available"
+            },
+            "teamName": "U12 Girls"
+          },
+          {
+            "athleteId": "ath_01m4100f6ee4pv9r3qfxrmq26z",
+            "clearance": "unknown",
+            "clearanceExpiresOn": null,
+            "immunisationsDue": null,
+            "name": "Ali Rahimi",
+            "openInjuries": 0,
+            "severeAllergy": null,
+            "status": {
+              "note": null,
+              "status": "available"
+            },
+            "teamName": "U10 Boys"
+          },
+          {
+            "athleteId": "ath_01m4100fy7e35vfv44txcjqam8",
+            "clearance": "unknown",
+            "clearanceExpiresOn": null,
+            "immunisationsDue": null,
+            "name": "Aya Suleiman",
+            "openInjuries": 0,
+            "severeAllergy": null,
+            "status": {
+              "note": null,
+              "status": "available"
+            },
+            "teamName": "U12 Girls"
+          }
+        ],
+        "clinical": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/cases",
+      "status": 200,
+      "body": {
+        "cases": [
+          {
+            "assigneeName": null,
+            "assigneeUserId": null,
+            "athleteId": null,
+            "athleteName": null,
+            "category": "billing",
+            "description": "Please send the receipt for the spring term membership again.",
+            "id": "cas_01m4102eycepbtae4hwx2wv121",
+            "nextStatuses": [
+              "in_progress",
+              "awaiting_family",
+              "resolved"
+            ],
+            "notes": [],
+            "number": "CASE-00001",
+            "openedAt": "2026-10-03T13:43:17.708Z",
+            "orderId": null,
+            "orderNumber": null,
+            "outcome": null,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m4100dpfedtag2qet7wq4vpz"
+            },
+            "payerUserId": "usr_01m4100dpfedtag2qet7wq4vpz",
+            "priority": "high",
+            "resolvedAt": null,
+            "sla": {
+              "breached": false,
+              "dueAt": "2026-10-04T13:43:17.708Z",
+              "hoursLeft": 23,
+              "state": "on_track"
+            },
+            "slaDueAt": "2026-10-04T13:43:17.708Z",
+            "status": "open",
+            "subject": "Receipt for the spring term"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/safety/safeguarding/cases/sgc_01m4100pfsedqrna26wrdbb6sa",
+      "status": 200,
+      "body": {
+        "reference": "SG-2026-001",
+        "overdue": false,
+        "summary": "Seemed withdrawn at training and skipped the water break twice.",
+        "category": "welfare",
+        "status": "new",
+        "raisedByName": "Daniel Costa",
+        "assignedToName": null,
+        "athleteName": "Aarav Rahimi",
+        "readers": [
+          {
+            "name": "Reem Aziz",
+            "userId": "usr_01m4100dyee7atkwxeg4hrexf7"
+          }
+        ],
+        "id": "sgc_01m4100pfsedqrna26wrdbb6sa",
+        "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+        "triageDueAt": "2026-10-10T13:42:19.898Z",
+        "notes": [
+          {
+            "at": "2026-10-03T13:42:37.128Z",
+            "by": "usr_01m4100dyee7atkwxeg4hrexf7",
+            "byName": "Reem Aziz",
+            "status": null,
+            "text": "Spoke with the coach; monitoring at the next two sessions."
+          },
+          {
+            "at": "2026-10-03T13:42:20.077Z",
+            "by": "usr_01m4100dyee7atkwxeg4hrexf7",
+            "byName": "Reem Aziz",
+            "status": null,
+            "text": "Spoke with the coach; monitoring at the next two sessions."
+          }
+        ],
+        "allowedTransitions": [
+          "triage",
+          "referred"
+        ],
+        "raisedAt": "2026-10-03T13:42:19.898Z",
+        "severity": "low"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/safety/safeguarding/cases/sgc_01m4100pfsedqrna26wrdbb6sa",
+      "status": 200,
+      "body": {
+        "athleteName": "Aarav Rahimi",
+        "athleteId": "ath_01m4100fvkenvr94dv1zrk5zky",
+        "notes": [
+          {
+            "at": "2026-10-03T13:43:17.956Z",
+            "by": "usr_01m4100dyee7atkwxeg4hrexf7",
+            "byName": "Reem Aziz",
+            "status": null,
+            "text": "Spoke with the coach; monitoring at the next two sessions."
+          },
+          {
+            "at": "2026-10-03T13:42:37.128Z",
+            "by": "usr_01m4100dyee7atkwxeg4hrexf7",
+            "byName": "Reem Aziz",
+            "status": null,
+            "text": "Spoke with the coach; monitoring at the next two sessions."
+          },
+          {
+            "at": "2026-10-03T13:42:20.077Z",
+            "by": "usr_01m4100dyee7atkwxeg4hrexf7",
+            "byName": "Reem Aziz",
+            "status": null,
+            "text": "Spoke with the coach; monitoring at the next two sessions."
+          }
+        ],
+        "allowedTransitions": [
+          "triage",
+          "referred"
+        ],
+        "triageDueAt": "2026-10-10T13:42:19.898Z",
+        "reference": "SG-2026-001",
+        "assignedToName": null,
+        "readers": [
+          {
+            "name": "Reem Aziz",
+            "userId": "usr_01m4100dyee7atkwxeg4hrexf7"
+          }
+        ],
+        "severity": "low",
+        "id": "sgc_01m4100pfsedqrna26wrdbb6sa",
+        "raisedByName": "Daniel Costa",
+        "overdue": false,
+        "summary": "Seemed withdrawn at training and skipped the water break twice.",
+        "category": "welfare",
+        "status": "new",
+        "raisedAt": "2026-10-03T13:42:19.898Z"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/safety/credentials",
+      "status": 200,
+      "body": {
+        "name": "Daniel Costa",
+        "assignmentBlocked": "Daniel Costa can't be assigned: background check missing, coaching licence missing",
+        "staffId": "stf_01m4100eteetvbxrr0s446k96n",
+        "credentials": [
+          {
+            "expiresOn": null,
+            "issuer": null,
+            "kind": "background_check",
+            "referenceLast4": null,
+            "status": "missing"
+          },
+          {
+            "expiresOn": null,
+            "issuer": null,
+            "kind": "licence",
+            "referenceLast4": null,
+            "status": "missing"
+          },
+          {
+            "expiresOn": "2028-09-02",
+            "issuer": "Red Crescent",
+            "kind": "first_aid",
+            "referenceLast4": "A1B2",
+            "status": "valid"
+          },
+          {
+            "expiresOn": null,
+            "issuer": null,
+            "kind": "safeguarding_training",
+            "referenceLast4": null,
+            "status": "missing"
+          }
+        ],
+        "teams": [
+          "U10 Boys"
+        ],
+        "title": "Coach",
+        "verified": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/athletes/ath_01m4100fvkenvr94dv1zrk5zky/attendance",
+      "status": 200,
+      "body": {
+        "range": {
+          "from": "2026-07-12",
+          "to": "2026-10-03"
+        },
+        "risk": null,
+        "streaks": {
+          "current": 0,
+          "longest": 0,
+          "missedInARow": 0
+        },
+        "summary": {
+          "absent": 0,
+          "excused": 0,
+          "late": 0,
+          "lateRate": null,
+          "marks": 0,
+          "noShowRate": null,
+          "noShows": 0,
+          "present": 0,
+          "rate": null,
+          "rsvpAccuracy": null,
+          "rsvpConfirmed": 0,
+          "rsvpKept": 0,
+          "sessions": 0,
+          "walkIns": 0
+        },
+        "teams": [
+          "U10 Boys"
+        ],
+        "athlete": {
+          "id": "ath_01m4100fvkenvr94dv1zrk5zky",
+          "name": "Aarav Rahimi",
+          "photoUrl": null
+        },
+        "trend": [
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-06"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-13"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-20"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-27"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-03"
+          }
+        ],
+        "sessions": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/cases/cas_01m4102eycepbtae4hwx2wv121",
+      "status": 200,
+      "body": {
+        "assigneeUserId": null,
+        "category": "billing",
+        "priority": "high",
+        "subject": "Receipt for the spring term",
+        "openedAt": "2026-10-03T13:43:17.708Z",
+        "slaDueAt": "2026-10-04T13:43:17.708Z",
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m4100dpfedtag2qet7wq4vpz"
+        },
+        "sla": {
+          "breached": false,
+          "dueAt": "2026-10-04T13:43:17.708Z",
+          "hoursLeft": 23,
+          "state": "on_track"
+        },
+        "nextStatuses": [
+          "in_progress",
+          "awaiting_family",
+          "resolved"
+        ],
+        "resolvedAt": null,
+        "payerUserId": "usr_01m4100dpfedtag2qet7wq4vpz",
+        "id": "cas_01m4102eycepbtae4hwx2wv121",
+        "description": "Please send the receipt for the spring term membership again.",
+        "assigneeName": null,
+        "number": "CASE-00001",
+        "orderId": null,
+        "outcome": null,
+        "notes": [],
+        "athleteId": null,
+        "athleteName": null,
+        "orderNumber": null,
+        "status": "open"
+      }
+    }
+  ]
+}

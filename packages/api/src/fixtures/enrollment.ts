@@ -1770,7 +1770,11 @@ export function enrollmentModule(ctx: EnrollmentModuleContext) {
     submitPublicRegistration: (input) =>
       once("submitPublicRegistration", input.idempotencyKey, async () => {
         await run(() => null);
-        const r = submit(input, "public_link", null);
+        // The academy is the link's (`/register/<tenant>`); an unknown one answers not_found.
+        if (input.tenantId !== world.tenant.id)
+          throw new ApiError("not_found", "This registration link isn't valid");
+        const { tenantId: _t, ...draft } = input;
+        const r = submit(draft, "public_link", null);
         return { id: r.id };
       }),
 

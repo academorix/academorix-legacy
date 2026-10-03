@@ -230,7 +230,7 @@ describe("walk-in payer, first membership invoice, refund decided at the desk", 
     );
     expect(inv?.status).toBe("issued"); // not overdue, no reminders
     const dunning = await commerce.adminDunning({ authData: W.owner });
-    expect(dunning.rows.map((r) => r.payerUserId)).not.toContain(proposed);
+    expect(dunning.rows.map((r) => r.payer.userId)).not.toContain(proposed);
   });
 
   it("athlete-registered with a plan → membership + first invoice, once", async () => {

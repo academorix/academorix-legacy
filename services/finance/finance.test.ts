@@ -441,3 +441,36 @@ describe("P&L from the ledger", () => {
     for (const x of s.summaries) expect(x.net.amountMinor).toBe(0);
   });
 });
+
+describe("finance overview (financeOverview)", () => {
+  it("P&L per branch id with names, ledger health, payables and the expense queue", async () => {
+    const from = "2026-01-01";
+    const to = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const o = await finance.financeOverview({ from, to }, { authData: W.owner });
+    const pnl = await finance.pnl({ from, to, currency: "AED" }, { authData: W.owner });
+    expect(o.report.total).toEqual(pnl.total);
+    expect(o.report.currency).toBe("AED");
+    // cost-centre paths are attributed to their branch id, which has a name
+    const dubai = o.report.branches.find((b) => b.branchId === W.dubai.id);
+    expect(dubai?.expensesMinor).toBeGreaterThan(0);
+    expect(o.branchNames[W.dubai.id]).toBe("Dubai Marina");
+    expect(o.ledgerBalanced).toBe(true);
+    expect(o.transactions).toBeGreaterThan(0);
+    expect(o.payables.currency).toBe("AED");
+    expect(o.pendingApproval + o.awaitingPayment).toBeGreaterThanOrEqual(0);
+    const only = await finance.financeOverview(
+      { from, to, branchId: W.riyadh.id },
+      { authData: W.owner },
+    );
+    expect(only.report.branches.every((b) => b.branchId === W.riyadh.id)).toBe(true);
+  });
+
+  it("needs finance.manage and a valid period", async () => {
+    await expect(
+      finance.financeOverview({ from: "2026-02-01", to: "2026-01-01" }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      finance.financeOverview({ from: "2026-01-01", to: "2026-02-01" }, { authData: W.family }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});

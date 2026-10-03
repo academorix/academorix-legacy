@@ -102,11 +102,19 @@ export interface PrivateSessionsApi {
   cancelPrivateBooking(
     input: Idempotent & { bookingId: PrivateBookingId; reason: string },
   ): Promise<PrivateBookingView>;
+  /**
+   * Set a coach's weekly availability (branch-local windows, no overlaps on a day) and hourly
+   * rate (integer minor units). Who books (`facilities.book`) sets them; a coach with no
+   * windows takes no private sessions.
+   */
+  savePrivateCoach(
+    input: Idempotent & {
+      staffId: Id<"staff">;
+      availability: readonly { weekday: number; from: string; to: string }[];
+      hourlyRate: Money;
+    },
+  ): Promise<PrivateCoachView>;
 }
 
-/** Price for a booking: the hourly rate × hours, +50% per extra athlete. */
-export function privateSessionPrice(rate: Money, minutes: number, athletes: number): Money {
-  const base = Math.round((rate.amountMinor * minutes) / 60);
-  const factor = 1 + 0.5 * Math.max(0, athletes - 1);
-  return { amountMinor: Math.round(base * factor), currency: rate.currency };
-}
+/** Price for a booking: the hourly rate × hours, +50% per extra athlete (domain rule). */
+export { privateSessionPrice } from "@academorix/domain";

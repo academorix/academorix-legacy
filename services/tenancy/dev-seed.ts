@@ -1,4 +1,4 @@
-import { buildWorld } from "@academorix/api/fixtures";
+import { buildWorld, DSL_USER_IDS } from "@academorix/api/fixtures";
 import { ACADEMORIX_ROLES, fromDomainRole, isTeamScopedConsoleRole } from "@academorix/iam";
 import { newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -171,6 +171,8 @@ export const seed = api(
           if (consoleRole && !isTeamScopedConsoleRole(consoleRole))
             await give(userId, consoleRole, root.path);
           if (personas.includes("family")) await give(userId, "parent_guardian", root.path);
+          // The fixture's DSL rota: a separate, restricted `dsl` grant (owner never implies it).
+          if (DSL_USER_IDS.includes(u.id)) await give(userId, "dsl", root.path);
           if (staff)
             for (const a of world.assignments.filter(
               (x) => x.staffId === staff.id && x.endedOn === null,

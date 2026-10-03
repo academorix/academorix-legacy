@@ -32,7 +32,7 @@ import { userActor, writeOp } from "./op";
 import { orderWire } from "./orders";
 import { createRefund, refundView } from "./refunds";
 import { loadSettings, nextNumber } from "./settings";
-import { me, read, today } from "./shared";
+import { holds, me, read, today } from "./shared";
 import { paymentProvider } from "./stripe";
 import { walletView } from "./wallet";
 import { customerRefOf } from "./stripe-customers";
@@ -665,6 +665,24 @@ export const myCases = api(
           ).map((c) => caseWire(c, false)),
         ),
       };
+    }),
+);
+
+/**
+ * `GET /commerce/cases/:id` — one resolution case: its payer reads it with internal notes stripped;
+ * `cases.manage` staff read it whole (with the next statuses). Anyone else gets `not_found`.
+ */
+export const resolutionCase = api(
+  { expose: true, auth: true, method: "GET", path: "/commerce/cases/:id" },
+  async (req: { id: string }): Promise<CaseOutWire> =>
+    guard(async () => {
+      const a = me();
+      const c = await read(a, (em) => em.findOne(CaseRow, { id: req.id as never }));
+      if (!c) throw APIError.notFound("case not found");
+      const mine = c.payerUserId === a.userID;
+      if (!mine && !holds(a, "cases.manage")) throw APIError.notFound("case not found");
+      const [out] = await presentCases(a, !mine, async () => [caseWire(c, !mine)]);
+      return out!;
     }),
 );
 

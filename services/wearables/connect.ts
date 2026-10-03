@@ -407,7 +407,13 @@ async function importRecent(tenantId: string, conn: Connection, events: EventSou
 
 /** `GET /integrations/footbar/callback/` — PUBLIC by necessity (Footbar redirects the browser here). */
 export const footbarCallback = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/integrations/footbar/callback" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/integrations/footbar/callback",
+    sensitive: true,
+  },
   async (req, resp) => {
     const url = new URL(req.url ?? "/", "http://callback.local");
     let r: CallbackOutcome;

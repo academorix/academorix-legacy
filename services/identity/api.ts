@@ -20,7 +20,7 @@ import { getOrm } from "./orm";
 
 /** Better Auth, mounted at /auth (sign-in, sign-up, sessions, passkeys, 2FA, magic link, JWKS). */
 export const betterAuth = api.raw(
-  { expose: true, auth: false, method: "*", path: "/auth/*path" },
+  { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
   async (req, resp) => {
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);

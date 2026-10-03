@@ -389,7 +389,7 @@ export async function resolveShare(token: string): Promise<ShareSnapshotWire | n
  * revocable); the answer is the snapshot or `null`, never a reason.
  */
 export const publicShare = api(
-  { expose: true, auth: false, method: "GET", path: "/public/shares/:token" },
+  { expose: true, auth: false, method: "GET", path: "/public/shares/:token", sensitive: true },
   async ({ token }: { token: string }): Promise<PublicShareWire> =>
     guard(async () => ({ snapshot: await resolveShare(token) })),
 );

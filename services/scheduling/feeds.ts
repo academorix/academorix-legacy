@@ -423,7 +423,7 @@ export async function renderFeedIcs(feedId: string, file: string): Promise<strin
  * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
  */
 export const calendarFeedIcs = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file" },
+  { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file", sensitive: true },
   async (req, res) => {
     let body: string | null = null;
     try {

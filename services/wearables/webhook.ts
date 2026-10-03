@@ -79,7 +79,13 @@ async function readBody(req: AsyncIterable<Buffer | string>): Promise<string> {
 
 /** `POST /integrations/footbar/webhook/:token` — PUBLIC by necessity (Footbar → us), unsigned. */
 export const footbarWebhook = api.raw(
-  { expose: true, auth: false, method: "POST", path: "/integrations/footbar/webhook/:token" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/integrations/footbar/webhook/:token",
+    sensitive: true,
+  },
   async (req, resp) => {
     let r: IntakeResult;
     try {

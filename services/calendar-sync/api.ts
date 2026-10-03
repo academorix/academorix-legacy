@@ -314,13 +314,25 @@ function callbackEndpoint(p: Provider) {
 
 /** PUBLIC by necessity: Google redirects the browser here after consent. */
 export const googleCallback = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/integrations/calendar/google/callback" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/integrations/calendar/google/callback",
+    sensitive: true,
+  },
   async (req, resp) => callbackEndpoint("google")(req, resp),
 );
 
 /** PUBLIC by necessity: Microsoft redirects the browser here after consent. */
 export const microsoftCallback = api.raw(
-  { expose: true, auth: false, method: "GET", path: "/integrations/calendar/microsoft/callback" },
+  {
+    expose: true,
+    auth: false,
+    method: "GET",
+    path: "/integrations/calendar/microsoft/callback",
+    sensitive: true,
+  },
   async (req, resp) => callbackEndpoint("microsoft")(req, resp),
 );
 

@@ -103,7 +103,7 @@ async function remindExisting(email: string, callbackURL: string): Promise<void>
 
 export const registerAccount = api(
   // Public on purpose: this is how a visitor gets an account. Rate-limited; no enumeration.
-  { expose: true, auth: false, method: "POST", path: "/signup/account" },
+  { expose: true, auth: false, method: "POST", path: "/signup/account", sensitive: true },
   async (req: RegisterAccountRequest): Promise<RegisterAccountResponse> =>
     guard(async () => {
       const email = checkEmail(req.email);
@@ -176,7 +176,7 @@ export interface SignupOutboxResponse {
 
 export const signupOutbox = api(
   // Public but LOCAL ONLY: a 404 anywhere but Encore's local cloud (development / test).
-  { expose: true, auth: false, method: "GET", path: "/dev/signup-outbox" },
+  { expose: true, auth: false, method: "GET", path: "/dev/signup-outbox", sensitive: true },
   async (req: SignupOutboxRequest): Promise<SignupOutboxResponse> => {
     if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
     const e = devOutboxEntry(normalizeEmail(req.email ?? ""));

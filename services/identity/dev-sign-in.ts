@@ -40,7 +40,7 @@ interface DevSignInResult {
 
 export const devSignIn = api(
   // Public on purpose: it is how a local tool gets a session. Outside local it is a 404.
-  { expose: true, auth: false, method: "POST", path: "/dev/sign-in" },
+  { expose: true, auth: false, method: "POST", path: "/dev/sign-in", sensitive: true },
   async (req: DevSignInRequest): Promise<DevSignInResult> => {
     if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
     const email = normalizeEmail(req.email ?? "");

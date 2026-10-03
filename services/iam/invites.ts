@@ -301,7 +301,7 @@ export const revokeStaffInvite = api(
  * invited one. Any mismatch, spent or unknown token answers not_found (no existence leak).
  */
 export const acceptStaffInvite = api(
-  { expose: true, auth: true, method: "POST", path: "/iam/invites/accept" },
+  { expose: true, auth: true, method: "POST", path: "/iam/invites/accept", sensitive: true },
   async (req: Idem & { token: string }): Promise<{ tenantId: string; role: string }> =>
     guard(async () => {
       const a = caller();

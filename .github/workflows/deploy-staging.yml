@@ -79,7 +79,8 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         name: Deploy Worker academorix-web-staging
         working-directory: apps/web
-        run: pnpm exec wrangler deploy --env staging
+        # opennextjs-cloudflare deploy also fills the page cache (KV) and creates the D1 tag table.
+        run: pnpm exec opennextjs-cloudflare deploy --env staging
 
   console:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'

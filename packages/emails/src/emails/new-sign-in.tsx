@@ -68,6 +68,7 @@ export default function NewSignInEmail(p: NewSignInEmailProps) {
       <Paragraph>{t.greeting(p.firstName)}</Paragraph>
       <Paragraph>{t.body}</Paragraph>
       <Facts
+        locale={p.locale}
         rows={[
           [t.device, p.device],
           [t.when, p.at],

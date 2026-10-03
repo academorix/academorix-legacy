@@ -39,7 +39,7 @@ export default function MagicLinkEmail(p: MagicLinkEmailProps) {
       <Title>{t.title}</Title>
       <Paragraph>{t.body}</Paragraph>
       <Cta href={p.url}>{t.cta}</Cta>
-      <LinkFallback href={p.url} />
+      <LinkFallback locale={p.locale} href={p.url} />
       <Note>{t.note}</Note>
     </Layout>
   );

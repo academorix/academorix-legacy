@@ -120,6 +120,16 @@ export const registerAccount = api(
       rememberLocale(email, req.locale === "ar" ? "ar" : "en");
       const name = `${firstName} ${lastName}`;
       const method = req.password === null ? "magic_link" : "password";
+      // An address that already has an account gets the reminder (or a fresh verification link).
+      // Checked here because Better Auth answers a duplicate sign-up with a silent success (no
+      // USER_ALREADY_EXISTS, no email) — the visitor would wait for a link that never comes.
+      const existing = await db.queryRow<{
+        id: string;
+      }>`SELECT id FROM "user" WHERE email = ${email}`;
+      if (existing) {
+        await remindExisting(email, callbackURL);
+        return { status: "verification_sent", email, method };
+      }
       try {
         if (req.password === null)
           await getAuth().api.signInMagicLink({

@@ -66,6 +66,7 @@ export default function PaymentFailedEmail(p: PaymentFailedEmailProps) {
       <Title>{t.title}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
       <Facts
+        locale={p.locale}
         rows={[
           [t.invoice, p.invoiceNumber],
           [t.amount, p.amount],

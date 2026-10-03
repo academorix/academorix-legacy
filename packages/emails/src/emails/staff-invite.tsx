@@ -75,7 +75,7 @@ export default function StaffInviteEmail(p: StaffInviteEmailProps) {
       <Paragraph>{t.body(p)}</Paragraph>
       <Paragraph>{t.how(p.expiresInDays)}</Paragraph>
       <Cta href={p.acceptUrl}>{t.cta}</Cta>
-      <LinkFallback href={p.acceptUrl} />
+      <LinkFallback locale={p.locale} href={p.acceptUrl} />
       <Note>{t.note}</Note>
     </Layout>
   );

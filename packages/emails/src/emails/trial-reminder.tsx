@@ -68,6 +68,7 @@ export default function TrialReminderEmail(p: TrialReminderEmailProps) {
       <Title>{t.title(p)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
       <Facts
+        locale={p.locale}
         rows={[
           [t.academy, p.academyName],
           [t.ends, p.endsOn],

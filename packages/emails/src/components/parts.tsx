@@ -1,7 +1,7 @@
 import { Button, Heading, Link, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
-import { frameCopy, useEmailLocale } from "../i18n";
+import { frameCopy, type EmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
 
 /*
@@ -89,8 +89,8 @@ export function Cta({
  * The link spelled out under a button, for clients that strip buttons (and for the plain-text
  * part). Used where the link is the whole point of the email (account links, invites).
  */
-export function LinkFallback({ href }: { href: string }) {
-  const t = frameCopy(useEmailLocale());
+export function LinkFallback({ href, locale }: { href: string; locale?: EmailLocale }) {
+  const t = frameCopy(locale);
   return (
     <Text style={{ margin: "16px 0 0", fontSize: 13, lineHeight: "20px", color: color.muted }}>
       {t.buttonFallback}
@@ -122,8 +122,15 @@ export function Note({ children }: { children: ReactNode }) {
 }
 
 /** A label/value table (session details, invoice summary): ruled rows, value at the end edge. */
-export function Facts({ rows }: { rows: readonly (readonly [string, ReactNode])[] }) {
-  const rtl = useEmailLocale() === "ar";
+export function Facts({
+  rows,
+  locale,
+}: {
+  rows: readonly (readonly [string, ReactNode])[];
+  /** Aligns values to the reading edge (right-to-left for Arabic). */
+  locale?: EmailLocale;
+}) {
+  const rtl = locale === "ar";
   const cell = {
     padding: "10px 0",
     borderBottom: `1px solid ${color.border}`,

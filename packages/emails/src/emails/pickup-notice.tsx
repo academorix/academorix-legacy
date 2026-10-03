@@ -67,6 +67,7 @@ export default function PickupNoticeEmail(p: PickupNoticeEmailProps) {
     >
       <Title>{t.title(p.athleteName)}</Title>
       <Facts
+        locale={p.locale}
         rows={[
           [t.collectedBy, p.collectedBy],
           [t.time, p.at],

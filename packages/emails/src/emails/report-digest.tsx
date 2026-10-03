@@ -81,7 +81,7 @@ export default function ReportDigestEmail(p: ReportDigestEmailProps) {
       <Title>{p.reportTitle}</Title>
       <Paragraph muted>{t.intro(p.recipientFirstName, p.scopeLabel)}</Paragraph>
       {p.highlights.length ? (
-        <Facts rows={p.highlights.map((h) => [h.label, h.value] as const)} />
+        <Facts locale={p.locale} rows={p.highlights.map((h) => [h.label, h.value] as const)} />
       ) : null}
       {p.preview.rows.length ? (
         <Section

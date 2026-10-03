@@ -26,6 +26,17 @@
   "images": {
     "binding": "IMAGES",
   },
+  // Page cache (OpenNext): prerendered + ISR pages in KV, revalidateTag timestamps in D1, so a
+  // visit serves a cached page instead of rendering (Workers CPU). Populated on deploy
+  // (opennextjs-cloudflare deploy); Sanity publishes refresh pages through /api/revalidate.
+  "kv_namespaces": [{ "binding": "NEXT_INC_CACHE_KV", "id": "aea14efc433e477fad1a4a5ba1622eae" }],
+  "d1_databases": [
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "academorix-web-tags",
+      "database_id": "13e32cb9-03b6-4ac8-b3d6-729d4da4f613",
+    },
+  ],
   "observability": { "enabled": true },
   // academorix.com is attached to this Worker (owner, 2026-09-30); declared here so a deploy
   // keeps it rather than detaching a dashboard-only domain.
@@ -51,6 +62,17 @@
       "images": {
         "binding": "IMAGES",
       },
+      // wrangler does not inherit bindings either: the staging page cache.
+      "kv_namespaces": [
+        { "binding": "NEXT_INC_CACHE_KV", "id": "f40ff087b5df46ca9852ea7e0edfb486" },
+      ],
+      "d1_databases": [
+        {
+          "binding": "NEXT_TAG_CACHE_D1",
+          "database_name": "academorix-web-staging-tags",
+          "database_id": "58c22879-777b-4cb1-a1a7-f03a275e3092",
+        },
+      ],
     },
   },
 }

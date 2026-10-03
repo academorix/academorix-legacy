@@ -91,6 +91,24 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
     expect(await verified(address)).toBe(true);
   });
 
+  it("signing up again before verifying sends a fresh verification link", async () => {
+    // Better Auth answers a duplicate sign-up with a silent success; the visitor still needs a link.
+    const address = email("again");
+    await register(address);
+    const first = (await identity.signupOutbox({ email: address })).entry;
+    expect(first?.kind).toBe("verify_email");
+    await new Promise((r) => setTimeout(r, 1100)); // the link's token is stamped to the second
+    expect(await register(address)).toEqual({
+      status: "verification_sent",
+      email: address,
+      method: "password",
+    });
+    const second = (await identity.signupOutbox({ email: address })).entry;
+    expect(second?.kind).toBe("verify_email");
+    expect(second?.url).not.toBe(first?.url);
+    expect(await verified(address)).toBe(false);
+  });
+
   it("answers the same for an address that already has an account (no enumeration)", async () => {
     const address = email("exists");
     await identity.createUser({

@@ -1,5 +1,3 @@
-import { createContext, useContext } from "react";
-
 /**
  * Email languages. Every template ships English and Arabic copy side by side; `locale: "ar"`
  * also turns the frame right-to-left. Values that arrive in props (names, amounts, dates) are
@@ -18,10 +16,6 @@ export function emailLocale(tag: string | null | undefined): EmailLocale {
 export function bilingual<T>(table: Record<EmailLocale, T>): (locale?: EmailLocale) => T {
   return (locale = "en") => table[locale];
 }
-
-/** The rendering locale, provided by `Layout` so body parts can align to the reading edge. */
-export const LocaleContext = createContext<EmailLocale>("en");
-export const useEmailLocale = () => useContext(LocaleContext);
 
 /** The frame's own words (header, footer). */
 export const frameCopy = bilingual({

@@ -125,7 +125,7 @@ export default function PaymentReceiptEmail(p: PaymentReceiptEmailProps) {
     >
       <Title>{t.title[p.kind]}</Title>
       <Paragraph>{t.body[p.kind](p.payerFirstName)}</Paragraph>
-      <Facts rows={rows} />
+      <Facts locale={p.locale} rows={rows} />
       <Cta href={p.url}>{t.cta}</Cta>
     </Layout>
   );

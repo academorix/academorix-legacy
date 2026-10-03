@@ -59,6 +59,7 @@ export default function PaymentDueEmail(p: PaymentDueEmailProps) {
       <Title>{t.title(p.invoiceNumber)}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
       <Facts
+        locale={p.locale}
         rows={[
           [t.athlete, p.athleteName],
           [t.invoice, p.invoiceNumber],

@@ -77,7 +77,7 @@ export default function SessionChangeEmail(p: SessionChangeEmailProps) {
     >
       <Title>{heading}</Title>
       <Paragraph>{t.body(p)}</Paragraph>
-      <Facts rows={rows} />
+      <Facts locale={p.locale} rows={rows} />
       <Cta href={p.url}>{t.cta[p.change]}</Cta>
     </Layout>
   );

@@ -109,7 +109,7 @@ export default function DocumentRequestEmail(p: DocumentRequestEmailProps) {
     >
       <Title>{subject(p)}</Title>
       <Paragraph>{t.body[p.kind](p.recipientFirstName, p)}</Paragraph>
-      <Facts rows={rows} />
+      <Facts locale={p.locale} rows={rows} />
       <Cta href={p.url}>{t.cta[p.kind]}</Cta>
     </Layout>
   );

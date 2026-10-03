@@ -13,7 +13,7 @@ import {
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, useToast } from "heroui-native";
-import { Check, Lock, ShieldCheck } from "lucide-react-native";
+import { Check, Lock, SearchX, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 
@@ -22,7 +22,8 @@ import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
-import { ListSkeleton } from "@/components/ui/screen";
+import { Empty } from "@/components/ui/empty";
+import { ListSkeleton, QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 
@@ -41,7 +42,15 @@ export default function LinkApprovalSheet() {
   const { toast } = useToast();
   const [fields, setFields] = useState<ShareField[] | null>(null);
 
-  if (!r) return <ListSkeleton rows={4} />;
+  if (!r)
+    return q.data ? (
+      <Empty icon={SearchX} title="Request not found" description="It may have been withdrawn." />
+    ) : (
+      // Loading, or the registry answered an error (switched off = "not available yet").
+      <QueryState query={q} skeleton={<ListSkeleton rows={4} />}>
+        {() => null}
+      </QueryState>
+    );
   const chosen = fields ?? [...r.requestedFields];
   const toggle = (f: ShareField) => {
     void Haptics.selectionAsync();

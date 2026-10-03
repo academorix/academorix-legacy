@@ -14,20 +14,19 @@ import { Icon } from "@/components/ui/icon";
 import { SafeAreaView } from "@/components/ui/styled";
 import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
-import { identityIsLive } from "@/lib/identity";
 import { useSession } from "@/lib/session";
 import { LTR_INPUT } from "@/lib/i18n";
 
 /**
- * Sign-in, through `@academorix/identity`. The fixture adapter signs in by email only
- * (`signInDemo`); the Better Auth adapter adds magic link / passkey here without changing the
- * rest of the app.
+ * Sign-in, through `@academorix/identity` (Better Auth, email + password). In local development
+ * the dev seed's accounts are listed below the form (`useDemoAccounts` — the backend's
+ * local-only endpoint; empty everywhere else): tapping one fills in its email.
  */
 export default function SignIn() {
   const { signIn } = useSession();
   const demo = useDemoAccounts();
+  const demoAccounts = (demo.data ?? []).filter((a) => a.personas.length > 0);
   const [email, setEmail] = useState("");
-  // Live backend (EXPO_PUBLIC_API_MODE=http): email + password; fixtures sign in by email.
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +35,11 @@ export default function SignIn() {
     setError(null);
     setPending(address);
     try {
-      await signIn(address, identityIsLive ? password : undefined);
+      await signIn(address, password);
     } catch (e) {
       setError(
         isIdentityError(e, "invalid_credentials")
-          ? identityIsLive
-            ? "That email and password don't match."
-            : "We couldn't find an account with that email."
+          ? "That email and password don't match."
           : isIdentityError(e, "console_only")
             ? "This account uses the Academorix web dashboard."
             : "Something went wrong. Try again.",
@@ -81,24 +78,22 @@ export default function SignIn() {
               />
               {error ? <FieldError>{error}</FieldError> : null}
             </TextField>
-            {identityIsLive ? (
-              <TextField>
-                <Label className="font-body-semibold">Password</Label>
-                <Input
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoComplete="current-password"
-                  returnKeyType="go"
-                  onSubmitEditing={() => email.trim() && void go(email)}
-                  className="font-body"
-                />
-              </TextField>
-            ) : null}
+            <TextField>
+              <Label className="font-body-semibold">Password</Label>
+              <Input
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+                autoComplete="current-password"
+                returnKeyType="go"
+                onSubmitEditing={() => email.trim() && password && void go(email)}
+                className="font-body"
+              />
+            </TextField>
             <Button
               size="lg"
-              isDisabled={!email.trim() || !!pending}
+              isDisabled={!email.trim() || !password || !!pending}
               onPress={() => void go(email)}
             >
               {pending === email ? (
@@ -109,20 +104,22 @@ export default function SignIn() {
             </Button>
           </View>
 
-          <View className="gap-3">
-            <Eyebrow>Demo accounts · Elite Sports Academy</Eyebrow>
-            <ListGroup className="rounded-md">
-              {(demo.data ?? [])
-                .filter((a) => a.personas.length > 0)
-                .map((a) => {
+          {demoAccounts.length === 0 ? null : (
+            <View className="gap-3">
+              <Eyebrow>Dev seed accounts · local development</Eyebrow>
+              <ListGroup className="rounded-md">
+                {demoAccounts.map((a) => {
                   const [first = "", last = ""] = a.name.split(" ");
                   return (
                     <ListGroup.Item
                       key={a.email}
                       disabled={!!pending}
                       accessibilityRole="button"
-                      accessibilityLabel={`Sign in as ${a.name}, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
-                      onPress={() => void go(a.email)}
+                      accessibilityLabel={`Use ${a.name}'s email, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
+                      onPress={() => {
+                        setEmail(a.email);
+                        setError(null);
+                      }}
                     >
                       <ListGroup.ItemPrefix>
                         <Avatar firstName={first} lastName={last} seed={a.email} />
@@ -145,8 +142,9 @@ export default function SignIn() {
                     </ListGroup.Item>
                   );
                 })}
-            </ListGroup>
-          </View>
+              </ListGroup>
+            </View>
+          )}
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

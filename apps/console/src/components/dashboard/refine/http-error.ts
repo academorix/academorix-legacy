@@ -1,9 +1,15 @@
-import { isApiError, isNotAvailable, planLimitKind, type ApiErrorCode } from "@academorix/api";
+import {
+  isApiError,
+  isNotAvailable,
+  isReadOnlyError,
+  planLimitKind,
+  type ApiErrorCode,
+} from "@academorix/api";
 import type { PlanLimitKind } from "@academorix/domain";
 import type { HttpError } from "@refinedev/core";
 
 /*
- * ApiError (Encore's error codes, mirrored by the fixture adapter) → Refine's HttpError.
+ * ApiError (Encore's error codes, mapped by the http client) → Refine's HttpError.
  * The original code rides along as `code` so screens can still branch on it
  * (`aborted` = someone else changed the record first).
  */
@@ -23,6 +29,8 @@ export interface ConsoleHttpError extends HttpError {
   code: ApiErrorCode | "unknown";
   /** Set when the academy's plan refused the write (show the upgrade prompt). */
   planLimit?: PlanLimitKind | null;
+  /** Set when the academy is read-only (trial ended, no plan): show "Choose a plan". */
+  readOnly?: true;
   /** The backend doesn't serve this yet (strict builds): "not available yet", no retry. */
   notAvailable?: true;
 }
@@ -49,6 +57,7 @@ export function toHttpError(e: unknown): ConsoleHttpError {
       statusCode: STATUS[e.code],
       message: describeError(e),
       planLimit: planLimitKind(e),
+      ...(isReadOnlyError(e) ? { readOnly: true as const } : {}),
       ...(isNotAvailable(e) ? { notAvailable: true as const } : {}),
     };
   return { code: "unknown", statusCode: 500, message: describeError(e) };

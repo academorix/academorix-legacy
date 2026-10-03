@@ -1,9 +1,18 @@
 import {
+  isSignupCountry,
+  isSignupLanguage,
   maskTaxNumber,
   missingTaxDetails,
+  normalizeWorkspaceSlug,
+  SIGNUP_COUNTRIES,
+  SIGNUP_LANGUAGES,
+  SIGNUP_SPORTS,
+  sport,
+  workspaceSlugProblem,
   type Account,
   type BusinessEntity,
   type BusinessEntityType,
+  type SignupLanguage,
 } from "@academorix/domain";
 import { CircleCheck, Clock, Plus, TriangleExclamation } from "@gravity-ui/icons";
 import { Button, Chip, SearchField, Table, Tooltip } from "@heroui/react";
@@ -12,6 +21,7 @@ import { useMemo, useState } from "react";
 import { Outlet, useNavigate, useParams } from "react-router";
 
 import type { AccountAcademy as AcademyRow } from "@academorix/api";
+import { useCreateAcademy } from "@academorix/api/react";
 
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { useConsoleList } from "../refine";
@@ -549,17 +559,48 @@ export function EntityEditRoute() {
   );
 }
 
-const academyFlow = defineCreateFlow({
+interface AcademyValues extends Record<string, unknown> {
+  name: string;
+  slug: string;
+  country: string;
+  language: string;
+  sports: string[];
+  idempotencyKey: string;
+}
+
+const regionName = (code: string) => {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+const LANGUAGE_LABEL: Record<SignupLanguage, string> = { en: "English", ar: "العربية" };
+
+/**
+ * Settings → Organization → Create academy: a real `createAcademy` for the signed-in owner
+ * (`POST /signup/academy` — a new tenant with its own data and staff). The session enters the
+ * new academy, so the console reloads into it.
+ */
+const academyFlow = defineCreateFlow<AcademyValues, Record<string, never>>({
   id: "settings.academy",
-  resource: "academies",
+  // Access: `settings.tenant.edit` — `academies` is read-only in the console policy map.
+  resource: "tenant-settings",
   tier: "drawer",
   module: "M1",
   title: "Create academy",
   description: "A new academy gets its own data, staff and address under this account.",
   submitLabel: "Create academy",
   review: false,
-  stub: true,
-  initialValues: () => ({ name: "", slug: "", businessType: "academy" }),
+  draft: false,
+  initialValues: () => ({
+    name: "",
+    slug: "",
+    country: "",
+    language: "en",
+    sports: [],
+    idempotencyKey: crypto.randomUUID(),
+  }),
   steps: [
     {
       id: "academy",
@@ -571,23 +612,67 @@ const academyFlow = defineCreateFlow({
           label: "Address",
           kind: "text",
           required: true,
-          description: "<address>.academorix.app",
+          description: "Letters, numbers and hyphens — your academy's web address.",
         },
         {
-          name: "businessType",
-          label: "Business type",
+          name: "country",
+          label: "Country",
           kind: "select",
-          options: [
-            { id: "academy", label: "Sports academy" },
-            { id: "club", label: "Club" },
-            { id: "school", label: "School programme" },
-          ],
+          required: true,
+          options: SIGNUP_COUNTRIES.map((c) => ({ id: c, label: regionName(c) })),
+        },
+        {
+          name: "language",
+          label: "Language",
+          kind: "select",
+          required: true,
+          options: SIGNUP_LANGUAGES.map((l) => ({ id: l, label: LANGUAGE_LABEL[l] })),
+        },
+        {
+          name: "sports",
+          label: "Sports",
+          kind: "multiselect",
+          required: true,
+          wide: true,
+          options: SIGNUP_SPORTS.map((k) => ({ id: k, label: sport(k).name })),
         },
       ],
+      validate: (v): Record<string, string> => {
+        const e: Record<string, string> = {};
+        if (!v.name.trim()) e.name = "Name the academy.";
+        const problem = workspaceSlugProblem(normalizeWorkspaceSlug(v.slug));
+        if (problem === "reserved") e.slug = "That address is reserved. Try another.";
+        else if (problem) e.slug = "Use 3+ letters, numbers and single hyphens.";
+        if (!isSignupCountry(v.country)) e.country = "Choose the country.";
+        if (!isSignupLanguage(v.language)) e.language = "Choose the language.";
+        if (v.sports.length === 0) e.sports = "Choose at least one sport.";
+        return e;
+      },
     },
   ],
 });
 
 export function AcademyCreateRoute() {
-  return <CreateFlow data={{}} flow={academyFlow} />;
+  const create = useCreateAcademy();
+  return (
+    <CreateFlow
+      data={{}}
+      flow={academyFlow}
+      onSubmit={async (v) => {
+        if (!isSignupCountry(v.country) || !isSignupLanguage(v.language))
+          throw new Error("Choose the country and language.");
+        const sports = SIGNUP_SPORTS.filter((k) => v.sports.includes(k));
+        await create.mutateAsync({
+          idempotencyKey: v.idempotencyKey,
+          name: v.name.trim(),
+          slug: normalizeWorkspaceSlug(v.slug),
+          country: v.country,
+          language: v.language,
+          sports,
+        });
+        // The session is now in the new academy: load the console fresh inside it.
+        window.location.assign("/?welcome=1");
+      }}
+    />
+  );
 }

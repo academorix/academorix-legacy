@@ -1,16 +1,22 @@
-// Cloudflare Workers static assets for the console SPA — not deployed yet.
-// `pnpm --filter @academorix/console build` then `wrangler deploy` (a human runs it).
+// Cloudflare Workers static assets for the console SPA.
+// CI deploys it (.github/workflows/deploy-staging.yml on push to main, release.yml for
+// production); `pnpm --filter @academorix/console build` then `wrangler deploy` also works by hand.
 //
-// Production build (the Vite env is baked in at build time; none of these are secrets):
-//   VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=https://<api origin> \
-//   VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com \
+// Build (the Vite env is baked in at build time; none of these are secrets). The API origin
+// comes from the environment, per environment:
+//   production  VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com
+//               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://academorix.com
+//   staging     VITE_APP_ENV=staging VITE_API_URL=https://staging-academorix-xt52.encr.app
+//               (https://staging.api.academorix.com once that custom domain exists in Encore)
+//               VITE_COOKIE_DOMAIN=.academorix.com VITE_LANDING_URL=https://staging.academorix.com
 //   pnpm --filter @academorix/console build
-// VITE_APP_ENV=production (or staging) makes the build strict: no demo data, pilot modules only,
-// and vite.config.ts refuses to build without VITE_API_MODE=http and VITE_API_URL.
+// vite.config.ts refuses a staging / production build without VITE_API_URL; the console only
+// ever talks to the API (no demo data), and staging / production show the pilot modules only.
 // VITE_COOKIE_DOMAIN lets the landing read the `amx_signed_in` hint cookie (see README.md).
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "academorix-console",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
   "compatibility_date": "2026-09-28",
   "assets": {
     "directory": "./dist",
@@ -18,14 +24,14 @@
   },
   // The console's custom domain. Cloudflare creates the DNS record and certificate on the
   // first deploy (the academorix.com zone must be on this account).
-  "routes": [{ "pattern": "app.academorix.com", "custom_domain": true }],
+  "routes": [{ "pattern": "console.academorix.com", "custom_domain": true }],
 
   // Staging (test data only): `wrangler deploy --env staging` after a VITE_APP_ENV=staging build.
-  // Production keeps app.academorix.com.
   "env": {
     "staging": {
       "name": "academorix-console-staging",
-      "routes": [{ "pattern": "staging-app.academorix.com", "custom_domain": true }],
+      "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
+      "routes": [{ "pattern": "staging.console.academorix.com", "custom_domain": true }],
     },
   },
 }

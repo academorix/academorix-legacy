@@ -1,21 +1,17 @@
 /**
- * Arabic (landing polish, 2026-09-29): "Start free" as the primary action, the free-plan band,
- * the Solutions menu's screenshot previews and the About page. See `./index.ts` for the voice
- * and the rules.
+ * Arabic (landing polish, 2026-09-29; trial actions 2026-10-03): the free-trial primary actions,
+ * the trial band, the Solutions menu's screenshot previews and the About page. See `./index.ts`
+ * for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
   // Primary actions
-  "Start free": "ابدأ مجاناً",
+  "Start free trial": "ابدأ التجربة المجانية",
+  "Start 15-day free trial": "ابدأ تجربة مجانية لمدة 15 يومًا",
   "Open dashboard": "افتح لوحة التحكم",
-  "Get started": "ابدأ الآن",
   "Learn more": "اعرف المزيد",
-  "Start free with up to 5 athletes, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
-    "ابدأ مجاناً مع ما يصل إلى 5 رياضيين، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
+  "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
+    "ابدأ تجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية ودون بطاقة دفع، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",
   "Academies on Academorix": "أكاديميات تعمل على Academorix",
-
-  // Pricing: the free-plan band
-  "Just starting?": "في البداية؟",
-  "Free for up to 5 athletes and 1 branch.": "مجاني لما يصل إلى 5 رياضيين وفرع واحد.",
 
   // Solutions menu previews (real screens)
   "Real screens from the demo academy.": "شاشات حقيقية من الأكاديمية التجريبية.",
@@ -95,8 +91,8 @@ export const STRINGS: Record<string, string> = {
   "Pitches, pools, dojos and courts share one platform, each with its own words and its own progress card.":
     "الملاعب والمسابح وصالات الفنون القتالية تتشارك منصة واحدة، لكل منها مصطلحاتها وبطاقة تقدّمها.",
   "Visit the Trust center": "زر مركز الثقة",
-  "Our first academies shape what we build next. Start free, or see it with your own squads in a demo.":
-    "أولى أكاديمياتنا تحدد ما نبنيه لاحقاً. ابدأ مجاناً، أو شاهده مع فرقك في عرض توضيحي.",
+  "Our first academies shape what we build next. Start a 15-day free trial, or see it with your own squads in a demo.":
+    "أولى أكاديمياتنا تحدد ما نبنيه لاحقاً. ابدأ تجربة مجانية لمدة 15 يومًا، أو شاهده مع فرقك في عرض توضيحي.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

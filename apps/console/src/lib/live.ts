@@ -1,52 +1,36 @@
-import { createHttpClient, resolveApiMode } from "@academorix/api/http";
+import { createHttpClient } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
-import { APP_ENV } from "./config";
+import { API_MODE } from "./config";
 import { activeScope } from "./tenancy";
 
 /*
- * The console against a running Encore backend (`VITE_API_MODE=http`). Loaded only in that mode
- * (see `api.ts`), so fixture builds never bundle the generated client or Better Auth's client.
+ * The console's backend: the Encore API for this build's environment (`lib/config.ts`).
  *
- *   VITE_API_MODE=http                 fixture (default) | http
- *   VITE_API_URL=http://localhost:4000 the Encore API origin (`encore run`)
- *   VITE_API_SERVICES=all              optional: which mapped services go over http
- *                                      (default tenancy,identity,audit,… — see `pnpm api:coverage`)
- *   VITE_APP_ENV=staging|production    strict: no fixture fallback, no fixture code in the bundle
+ *   VITE_APP_ENV=development (default)   VITE_API_URL, or the local Encore API
+ *                                        (http://localhost:4000, `encore run`)
+ *   VITE_APP_ENV=staging | production    VITE_API_URL (required)
+ *   VITE_API_SERVICES=all                optional: which mapped services are switched on
+ *                                        (default: all but the person registry — `pnpm api:coverage`)
  *
- * Auth is Better Auth's HttpOnly session cookie (`credentials: "include"`): the page never holds a
- * token. In development, methods without an endpoint yet run on the fixture as the same signed-in
- * person; in staging / production they fail with a clear "not available" error instead.
+ * Auth is Better Auth's HttpOnly session cookie (`credentials: "include"`): the page never holds
+ * a token. A method without an endpoint (or of a switched-off service) answers "not available".
  */
 
-export async function createLive() {
-  const mode = resolveApiMode(
-    import.meta.env.VITE_API_MODE as string | undefined,
-    import.meta.env.VITE_API_URL as string | undefined,
-    import.meta.env.VITE_API_SERVICES as string | undefined,
-    APP_ENV,
-  );
-  if (mode.mode !== "http") return null;
-
-  // The shadow fixture only exists in builds that allow it (`__FIXTURES__`): in a strict build
-  // this import is dead code and the fixture world is not bundled.
-  const shadow =
-    __FIXTURES__ && !mode.strict ? (await import("./fixtures")).shadowFixture() : undefined;
-
+export function createLive() {
+  if (API_MODE.mode !== "http") return null;
+  const { baseURL, services, localDevelopment } = API_MODE;
   return {
-    baseURL: mode.baseURL,
+    baseURL,
     api: createHttpClient({
-      baseURL: mode.baseURL,
+      baseURL,
       auth: { kind: "cookie" },
-      ...(shadow ? { fixture: shadow } : { strict: true }),
       scopePath: () => activeScope.path(),
-      ...(mode.services ? { services: mode.services } : {}),
+      localDevelopment,
+      ...(services ? { services } : {}),
     }),
-    identity: createWebIdentityClient({
-      baseURL: `${mode.baseURL}/auth`,
-      apiBaseURL: mode.baseURL,
-    }),
+    identity: createWebIdentityClient({ baseURL: `${baseURL}/auth`, apiBaseURL: baseURL }),
   };
 }
 
-export type LiveBackend = NonNullable<Awaited<ReturnType<typeof createLive>>>;
+export type LiveBackend = NonNullable<ReturnType<typeof createLive>>;

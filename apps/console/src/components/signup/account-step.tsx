@@ -61,7 +61,6 @@ export function AccountStep({ onRegistered }: { onRegistered: (p: PendingSignup)
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         locale: locale === "ar" ? "ar" : "en",
-        plan: "free",
         callbackURL: signupCallbackURL(),
       });
       onRegistered({ email: r.email, method: r.method });

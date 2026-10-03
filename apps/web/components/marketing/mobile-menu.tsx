@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import type { NavGroup, NavItem, NavMenu, NavigationDoc } from "@/lib/marketing/content";
 
 import { localePath } from "@/lib/i18n/locale";
+import { CONSOLE_AVAILABLE } from "@/lib/marketing/site";
 
 import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
@@ -223,7 +224,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const reduce = useReducedMotion();
-  const signedIn = useSignedInHint();
+  const signedIn = useSignedInHint() && CONSOLE_AVAILABLE;
   const { locale, settings } = useSiteCopy();
   const { chrome } = settings;
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -381,12 +382,12 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
             ) : (
               <CtaLink
                 className="w-full sm:flex-1"
-                href={nav.ctas.startFree.href}
+                href={nav.ctas.startTrial.href}
                 size="lg"
-                track="cta.mobileMenu.startFree"
+                track="cta.mobileMenu.startTrial"
                 onClick={close}
               >
-                {nav.ctas.startFree.label}
+                {nav.ctas.startTrial.label}
               </CtaLink>
             )}
             <CtaLink
@@ -398,7 +399,7 @@ export function MobileMenu({ nav, pathname }: { nav: NavigationDoc; pathname: st
             >
               {nav.ctas.demo.label}
             </CtaLink>
-            {signedIn ? null : (
+            {signedIn || !CONSOLE_AVAILABLE ? null : (
               <CtaLink
                 className="w-full sm:flex-1"
                 href={nav.ctas.signIn.href}

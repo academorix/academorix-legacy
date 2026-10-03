@@ -102,7 +102,10 @@ function isStale(doc: AnyDoc): boolean {
       // Pricing before the owner-approved plans (2026-09-29): no plan has the per-plan limits
       // (`includedAthletes`) or a yearly price, so every card would read as unlimited.
       (s._type === "pricingPlans" &&
-        s.plans.every((p) => p.includedAthletes == null && p.yearly == null)),
+        s.plans.every((p) => p.includedAthletes == null && p.yearly == null)) ||
+      // Pricing before the 2026-10-03 decision (no Free plan; a 15-day trial instead): the
+      // snapshot's plans and trial band stand in until the new pricing is imported.
+      (s._type === "pricingPlans" && s.plans.some((p) => p.id === "free")),
   );
 }
 

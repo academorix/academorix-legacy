@@ -114,7 +114,6 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
       country,
       language,
       slug: effectiveSlug,
-      plan: "free" as const,
     };
     const sig = JSON.stringify(input);
     if (attempt.current?.sig !== sig) attempt.current = { sig, key: newIdempotencyKey() };

@@ -2,7 +2,6 @@ import { isApiError } from "@academorix/api";
 import { queryKeys, useApi, useMe } from "@academorix/api/react";
 import type { Me } from "@academorix/domain";
 import {
-  IdentityError,
   isIdentityError,
   refuseOnConsole,
   type SignInMethod,
@@ -20,15 +19,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { clearFixtureAcademy } from "./api";
-import { identity, magicLinkOutbox } from "./identity";
+import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 
 /**
- * Console (web dashboard) session, through `@academorix/identity` (fixture adapter by default,
- * Better Auth cookie session with `VITE_API_MODE=http`). The fixture token lives in localStorage so a reload keeps you
- * signed in — with the in-memory fixture the data itself resets on reload, which is expected.
- * Only accounts whose `Me.consoleRole` is set may stay signed in here (`refuseOnConsole`);
+ * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
+ * cookie session on the API origin). Only accounts whose `Me.consoleRole` is set may stay signed in here (`refuseOnConsole`);
  * families and coaches are sent to the mobile app. The server's answer is the authority: every
  * console read also returns `permission_denied` for them.
  */
@@ -40,10 +36,13 @@ export type SignInResult =
   | { ok: false; reason: "no_console"; name: string }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
-/** How the sign-in page proves the account. `magic_link` opens the link from the demo outbox. */
+/**
+ * How the sign-in page proves the account. A magic link isn't here: it is emailed, and opening
+ * it signs the browser in (the session check on load picks it up).
+ */
 export type ConsoleSignIn =
   | { email: string; method: "password"; password: string }
-  | { email: string; method: Exclude<SignInMethod, "password" | "social"> };
+  | { email: string; method: Exclude<SignInMethod, "password" | "social" | "magic_link"> };
 
 interface ConsoleSession {
   status: ConsoleStatus;
@@ -58,7 +57,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const api = useApi();
   const qc = useQueryClient();
   // Signed in = the identity client has a session. Not "has a token": with Better Auth's
-  // cookie session (VITE_API_MODE=http) the token is always null — the page never sees it.
+  // cookie session the token is always null — the page never sees it.
   // undefined = not checked yet (first client render).
   const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
 
@@ -84,8 +83,6 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     setSignedIn(false);
     qc.removeQueries({ queryKey: queryKeys.me });
     clearSignedInHint();
-    // Fixture: a self-served academy lasts until sign-out; the demo academy comes back next load.
-    clearFixtureAcademy();
   }, [api, qc]);
 
   // A stale token, or a non-console account that slipped in: drop it.
@@ -104,14 +101,15 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
           return {
             ok: false,
             reason: "error",
-            message: "Two-step verification isn't available in the demo.",
+            message:
+              "This account uses two-step verification, which the console can't complete yet.",
           };
         const who = await api.me();
         try {
           refuseOnConsole(Boolean(who.consoleRole));
         } catch {
           await identity.signOut();
-          await api.signOut(); // http mode: drop the fixture shadow for this person too
+          await api.signOut();
           return { ok: false, reason: "no_console", name: who.user.firstName };
         }
         qc.clear();
@@ -120,7 +118,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         return { ok: true };
       } catch (e) {
         if (isIdentityError(e, "invalid_credentials"))
-          return { ok: false, reason: "unknown_account", message: "No account with that email." };
+          return {
+            ok: false,
+            reason: "unknown_account",
+            message: "That email and password don't match.",
+          };
         return {
           ok: false,
           reason: "error",
@@ -171,14 +173,6 @@ function start(input: ConsoleSignIn): Promise<SignInOutcome> {
       return identity.signInPassword({ email: input.email, password: input.password });
     case "passkey":
       return identity.signInPasskey({ email: input.email });
-    case "magic_link": {
-      const token = magicLinkOutbox.take(input.email);
-      if (!token)
-        return Promise.reject(
-          new IdentityError("link_expired", "That link has expired. Send a new one."),
-        );
-      return identity.verifyMagicLink({ token });
-    }
   }
 }
 

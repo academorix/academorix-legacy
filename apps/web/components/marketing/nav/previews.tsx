@@ -2,7 +2,6 @@
 
 import { ArrowRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -102,9 +101,12 @@ export function RailPreview({ preview }: { preview: Exclude<NavPreview, { kind: 
   );
 }
 
-/** Mini engine diagram: records → analysis → drafts, with data dots flowing (static under reduced motion). */
+/**
+ * Mini engine diagram: records → analysis → drafts, with data dots flowing (static under reduced
+ * motion). The dots are a CSS loop on the compositor: an endless decorative loop doesn't need a
+ * JS animation, and Motion's keyframe loop on these circles parked them on the last frame.
+ */
 export function MiniEngine() {
-  const reduce = useReducedMotion();
   const nodes = [
     { x: 24, label: "Records" },
     { x: 120, label: "Analysis" },
@@ -138,20 +140,22 @@ export function MiniEngine() {
           </text>
         </g>
       ))}
+      <style>{`
+        @keyframes mini-engine-flow { from { transform: translateX(0); } to { transform: translateX(72px); } }
+        .mini-engine-dot { transform: translateX(36px); }
+        @media (prefers-reduced-motion: no-preference) {
+          .mini-engine-dot { animation: mini-engine-flow 1.6s linear infinite; }
+        }
+      `}</style>
       {[0, 1].map((seg) =>
         [0, 1].map((k) => (
-          <motion.circle
+          <circle
             key={`${seg}-${k}`}
-            animate={reduce ? { cx: 72 + seg * 96 } : { cx: [36 + seg * 96, 108 + seg * 96] }}
-            className="fill-mark"
+            className="mini-engine-dot fill-mark"
+            cx={36 + seg * 96}
             cy={24}
-            initial={false}
             r={3}
-            transition={
-              reduce
-                ? { duration: 0 }
-                : { duration: 1.6, delay: k * 0.8 + seg * 0.4, repeat: Infinity, ease: "linear" }
-            }
+            style={{ animationDelay: `${k * 0.8 + seg * 0.4}s` }}
           />
         )),
       )}

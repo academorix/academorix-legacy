@@ -1,0 +1,21 @@
+# Session journey — sign in as the parent, sign out, and prove the session is gone: relaunching
+# without clearing state must land on the sign-in form, not on Home.
+appId: app.academorix.mobile
+name: session — sign out and stay signed out
+tags: [journey, session]
+---
+- runFlow:
+    file: ../subflows/sign-in-live.yaml
+    env:
+      NAME: Sara Al Mansoori
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- runFlow: ../subflows/sign-out.yaml
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 30000
+- assertNotVisible: "Home"

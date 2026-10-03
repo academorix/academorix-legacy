@@ -29,7 +29,7 @@ function BrandSymbol() {
 }
 
 /**
- * One volt action per view: the header's "Start free" is volt only while no other volt
+ * One volt action per view: the header's "Start free trial" is volt only while no other volt
  * action (a `data-volt` CTA in the page) is on screen and no menu is open; otherwise it
  * steps down to a secondary button. Starts secondary so the first paint never shows two.
  */

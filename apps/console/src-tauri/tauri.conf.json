@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https://*.academorix.app https://api.academorix.app wss://*.academorix.app; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
+      "csp": "default-src 'self'; connect-src 'self' https://api.academorix.com https://staging.api.academorix.com https://staging-academorix-xt52.encr.app; img-src 'self' data: https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'",
       "dangerousDisableAssetCspModification": false
     }
   },

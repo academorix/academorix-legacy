@@ -296,9 +296,9 @@ export const STRINGS: Record<string, string> = {
   "Live uptime and incident history for the app and the console.":
     "التوافر المباشر وسجل الأعطال للتطبيق ولوحة التحكم.",
   // Home pricing teaser (owner-approved pricing, 2026-09-29).
-  "Start free, grow into it": "ابدأ مجاناً، وانمُ معه",
-  "Five plans, sized by athletes, branches and staff. Guardian safety and the coach, family and athlete apps are in every one.":
-    "خمس خطط بحسب الرياضيين والفروع والموظفين. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل واحدة منها.",
+  "Try it free, then grow into it": "جرّبه مجاناً، ثم انمُ معه",
+  "Four plans, sized by athletes, branches and staff, and a 15-day free trial with every Pro feature. Guardian safety and the coach, family and athlete apps are in every plan.":
+    "أربع خطط بحسب عدد الرياضيين والفروع والموظفين، وتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية. حماية أولياء الأمور وتطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "See pricing and compare plans": "اطّلع على الأسعار وقارِن الخطط",
   "Who we are": "من نحن",
   "Academorix is a brand of Figentra Technologies FZ-LLC, a software company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ) in the United Arab Emirates, under Services Licence No. 47034892.":
@@ -315,7 +315,7 @@ export const STRINGS: Record<string, string> = {
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */
 export const MARKS: Record<string, string> = {
-  "Start free, grow into it": "وانمُ معه",
+  "Try it free, then grow into it": "انمُ معه",
   "Every sport. One academy.": "واحدة",
   "From sign-up to receipt, one thread": "خيط واحد",
   "Families know the moment training ends": "لحظة",

@@ -1,4 +1,4 @@
-import type { PersonLinkView } from "@academorix/api";
+import { isNotAvailable, type PersonLinkView } from "@academorix/api";
 import {
   useLookupAcademorixId,
   usePersonLinks,
@@ -64,6 +64,18 @@ export function GlobalIdLinksView() {
     return (
       <PageShell title="Global ID links" variant="list">
         <EmptyNote title="No access">Your role can't see Academorix ID links.</EmptyNote>
+      </PageShell>
+    );
+
+  // The person registry is switched off (the owner's data-residency decision is pending): the
+  // client answers NotAvailableError without a request. Say so — no tabs, no request button.
+  if (isNotAvailable(q.error))
+    return (
+      <PageShell title="Global ID links" variant="list">
+        <EmptyNote title="Academorix ID links aren't available yet">
+          Linking athletes across academies isn&apos;t switched on yet. Nothing is looked up or
+          shared.
+        </EmptyNote>
       </PageShell>
     );
 

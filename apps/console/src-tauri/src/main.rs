@@ -11,7 +11,7 @@ fn main() {
             .with_state_flags(StateFlags::all())
             .build()
         )
-        // Deep link handling (academorix://app.academorix.com/...)
+        // Deep link handling (academorix://console.academorix.com/...)
         .plugin(tauri_plugin_deep_link::init())
         // Autoupdate
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -29,7 +29,7 @@ fn main() {
             {
                 app.deep_link().on_open_url(|event| {
                     // Handle deep links like:
-                    // academorix://app.academorix.com/athletes/123
+                    // academorix://console.academorix.com/athletes/123
                     // amx-console://athletes/456
                     for url in event.urls() {
                         // Parse URL and navigate within the app

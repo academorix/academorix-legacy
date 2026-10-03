@@ -5,17 +5,16 @@ import { Bell, PersonPlus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 
 import {
   GatedButton,
   ResourceDetail,
-  ResourceForm,
   ResourcePageHeader,
   ResourceTable,
   standardRowActions,
   useResource,
   type BulkAction,
-  type FormField,
   type ResourceColumn,
 } from "./crud";
 import { SummariseChip, useAssistantContext } from "./assistant";
@@ -31,15 +30,6 @@ type TeamForm = {
   level: string | null;
   capacity: number | null;
   headCoach: string;
-};
-
-const BLANK: TeamForm = {
-  name: "",
-  sportKey: null,
-  ageGroup: "",
-  level: null,
-  capacity: null,
-  headCoach: "",
 };
 
 /** Roster fill as a meter: count / capacity, "Full" in words when it is. */
@@ -121,7 +111,7 @@ export function TeamsView() {
     list,
   });
   const [openId, setOpenId] = useState<string | null>(null);
-  const [form, setForm] = useState<{ title: string; values: TeamForm } | null>(null);
+  const navigate = useNavigate();
   const selected = teams.rows?.find((r) => r.team.id === openId) ?? null;
 
   const rows = teams.rows ?? [];
@@ -206,54 +196,13 @@ export function TeamsView() {
     [overlay],
   );
 
-  const fields: FormField<TeamForm>[] = [
-    { name: "name", label: "Team name", kind: "text", required: true, placeholder: "U10 Boys" },
-    {
-      name: "sportKey",
-      label: "Sport",
-      kind: "select",
-      required: true,
-      options: (overlay ?? [])
-        .filter((s) => s.enabled)
-        .map((s) => ({
-          id: s.sportKey,
-          label: sport(s.sportKey).name,
-        })),
-    },
-    { name: "ageGroup", label: "Age group", kind: "text", required: true, placeholder: "U10" },
-    {
-      name: "level",
-      label: "Level",
-      kind: "select",
-      options: Object.entries(LEVEL_LABEL).map(([id, label]) => ({ id, label })),
-    },
-    {
-      name: "capacity",
-      label: "Capacity",
-      kind: "number",
-      min: 1,
-      max: 200,
-      description: "Squad-size rules come from the sport registry.",
-    },
-    { name: "headCoach", label: "Head coach", kind: "text" },
-  ];
-
   return (
     <div className="space-y-6">
       <ResourcePageHeader
         count={teams.rows?.length}
         description="Squads and classes this season — sport, branch, coaches and roster capacity."
         module="M3"
-        primary={{ label: "Add team", module: "M3" }}
-        secondary={
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() => setForm({ title: "Team form", values: BLANK })}
-          >
-            Preview form
-          </Button>
-        }
+        primary={{ label: "Add team", module: "M3", onPress: () => void navigate("/teams/new") }}
         status="live"
         title="Teams"
       />
@@ -344,15 +293,6 @@ export function TeamsView() {
           onOpenChange={(o) => !o && setOpenId(null)}
         />
       ) : null}
-      <ResourceForm<TeamForm>
-        fields={fields}
-        initialValues={form?.values ?? BLANK}
-        isOpen={form !== null}
-        module="M3"
-        submitLabel="Save team"
-        title={form?.title ?? "Team"}
-        onOpenChange={(o) => !o && setForm(null)}
-      />
     </div>
   );
 }

@@ -3,11 +3,11 @@ import type { ComponentType } from "react";
 import type { Locale } from "@/lib/i18n/locale";
 import type {
   AnyDoc,
-  FreeBand,
   LinkRef,
   PriceTable,
   Section,
   SiteSettingsDoc,
+  TrialBand,
 } from "@/lib/marketing/content";
 
 /** A plan as other pages summarise it (home / core `pricingTeaser`), from the pricing document. */
@@ -17,8 +17,6 @@ export interface PlanSummary {
   forWho: string;
   /** Per month, billed monthly, per currency (minor units). `null` = priced with the academy. */
   monthly: PriceTable | null;
-  /** A free-forever plan (says "Free forever" rather than an amount). */
-  freeForever?: boolean;
   /** "From" price per month for a plan priced with the academy. */
   fromPrice?: PriceTable | null;
   limits: string;
@@ -32,8 +30,8 @@ export interface SiteContext {
   settings: SiteSettingsDoc;
   /** Plans from the pricing document (only loaded when the page has a `pricingTeaser`). */
   plans: readonly PlanSummary[];
-  /** The pricing document's free-plan band, when it has one (the teaser shows it too). */
-  freeBand: FreeBand | null;
+  /** The pricing document's free-trial band, when it has one (the teaser shows it too). */
+  trialBand: TrialBand | null;
   /** Sport registry key → the sport document's title in this locale. */
   sportNames: Readonly<Record<string, string>>;
 }

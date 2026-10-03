@@ -110,7 +110,7 @@ check("RTL utilities present", () => {
 
 check("HTTP integration present", () => {
   const liveFile = readFileSync(join(ROOT, "src/lib/live.ts"), "utf-8");
-  const hasHTTP = liveFile.includes("createHttpClient") && liveFile.includes("VITE_API_MODE");
+  const hasHTTP = liveFile.includes("createHttpClient") && liveFile.includes("API_MODE");
   return {
     success: hasHTTP,
     message: hasHTTP ? "HTTP client configured" : "HTTP integration incomplete",
@@ -131,8 +131,8 @@ check("Production build succeeds", async () => {
     const env = {
       ...process.env,
       VITE_APP_ENV: "production",
-      VITE_API_MODE: "http",
-      VITE_API_URL: "https://api.academorix.app",
+      // The production API origin comes from the environment (CI sets it).
+      VITE_API_URL: process.env.VITE_API_URL || "https://api.academorix.com",
     };
 
     await execAsync("pnpm build", {
@@ -162,19 +162,18 @@ check("Bundle size within budget", async () => {
   }
 });
 
-check("Fixtures stripped in production", async () => {
+check("No fixture data in the bundle", async () => {
   try {
-    const { stdout } = await execAsync('grep -r "__FIXTURES__" dist/assets/*.js | head -1', {
+    const { stdout } = await execAsync('grep -l "createFixtureClient" dist/assets/*.js | head -1', {
       cwd: ROOT,
     });
-    // Should not find fixtures in production build
     return {
-      success: !stdout || stdout.includes("false"),
-      message: stdout ? "Fixtures found in bundle!" : "Fixtures stripped",
+      success: !stdout,
+      message: stdout ? "Fixture code found in bundle!" : "No fixture code",
     };
   } catch {
     // No matches is good
-    return { success: true, message: "Fixtures stripped" };
+    return { success: true, message: "No fixture code" };
   }
 });
 

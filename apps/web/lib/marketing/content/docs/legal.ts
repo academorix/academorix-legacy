@@ -149,6 +149,7 @@ const TERMS = legal({
     "These terms are a contract between your academy and Figentra Technologies FZ-LLC, which operates Academorix.",
     "Your academy owns its data. We process athlete, family and staff data only to run the service for you.",
     "Families and athletes use the apps free of charge. The academy pays for its plan.",
+    "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.",
     "Families pay your academy through Stripe. Your academy is the merchant and sets its own refund policy.",
     "Plans are billed monthly or yearly in advance. Prices exclude VAT, and monthly plans can be cancelled at the end of any billing month.",
     "Use the service lawfully and safely, especially where children are involved.",
@@ -186,8 +187,9 @@ const TERMS = legal({
       anchor: "service",
       heading: "The Service and plans",
       body: [
-        "We provide the Service under the plan you choose: Free, Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.",
-        "The Free plan is free of charge, within its limits (currently 5 athletes, 1 branch and 1 staff login). It comes without a service level commitment.",
+        "We provide the Service under the plan you choose: Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.",
+        "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 10 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.",
+        "If no plan is chosen by the end of the trial, the Academy's account becomes read-only: Customer Data is kept and can still be viewed and exported, but changes are refused until a plan is chosen. We do not delete Customer Data because a trial has ended.",
         "We improve the Service over time and may change it. We will not materially reduce the core functionality of a paid plan during the paid period you have already bought, and we will give reasonable notice of material changes.",
         "Features marked “beta”, “preview” or “coming soon”, including AI features, are provided as they are, may change or be withdrawn, and are not covered by any service level commitment.",
         "Support is available through the help center. We publish service status at status.academorix.com. We aim for high availability and give advance notice of planned maintenance where we can. A service level agreement applies only if your Order Form includes one.",
@@ -214,7 +216,7 @@ const TERMS = legal({
         "If the Academy switches on online payments, families pay the Academy's fees through the Service using Stripe Connect.",
         "The Academy is the merchant for these payments. It sets its fees, is responsible for the programmes and services it sells, issues any receipts or tax invoices to families, accounts for its own taxes, and handles families' questions and complaints.",
         "To accept payments, the Academy must accept Stripe's terms for connected accounts and complete Stripe's identity and business checks. Payments are processed and settled by Stripe under Stripe's terms. We are not a bank or a payment service provider.",
-        "For each online payment, we charge the Academorix payment fee for your plan: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and the rate agreed in the Order Form on Enterprise. The fee is deducted from the payment. Card processing fees charged by Stripe apply on top and are shown before you switch payments on.",
+        "For each online payment, we charge the Academorix payment fee for your plan: 1.5% on Starter, 1% on Pro, 0.75% on Business, and the rate agreed in the Order Form on Enterprise. The fee is deducted from the payment. Card processing fees charged by Stripe apply on top and are shown before you switch payments on.",
         "Refunds follow the Academy's own refund and cancellation policy, which the Academy must make available to families before they pay. The following platform rules also apply:",
         [
           "a refund is made to the original payment method and cannot exceed the amount paid;",
@@ -331,7 +333,7 @@ const TERMS = legal({
       body: [
         "These Terms start when you accept them and continue while you have a subscription. Monthly and yearly subscriptions renew automatically for the same period unless cancelled before the renewal date, in the console or by notice to us.",
         "Either party may end these Terms by notice if the other commits a material breach and does not fix it within 30 days of being told, or immediately if the other becomes insolvent or stops doing business.",
-        "We may end a paid plan for our convenience only by giving at least 90 days' notice, and we will refund any prepaid fees for the period after it ends. We may close a Free account that has been inactive for 12 months after giving 30 days' notice.",
+        "We may end a paid plan for our convenience only by giving at least 90 days' notice, and we will refund any prepaid fees for the period after it ends. A trial that ends without a plan does not end these Terms: the account stays read-only, with Customer Data kept, until a plan is chosen or you close the account.",
         "When these Terms end, access to the Service ends and any unpaid fees become due. You can export Customer Data for 30 days. After that, we delete it within 90 days, except for data the law requires us to keep. Copies in backups are deleted as the backups are overwritten on their normal cycle.",
         "Sections that by their nature should survive, including those on fees owed, confidentiality, liability, indemnities and governing law, survive the end of these Terms.",
       ],
@@ -351,7 +353,7 @@ const TERMS = legal({
       body: [
         "Nothing in these Terms limits liability that cannot be limited by law, including liability for fraud, wilful misconduct, or death or personal injury caused by negligence.",
         "Neither party is liable for loss of profit, revenue, goodwill or anticipated savings, or for any indirect or consequential loss.",
-        "Each party's total liability arising out of or in connection with these Terms in any 12-month period is limited to the fees paid and payable by the Academy for the Service in the 12 months before the event giving rise to the claim. For an Academy on the Free plan, the limit is [USD 100 — for counsel to confirm].",
+        "Each party's total liability arising out of or in connection with these Terms in any 12-month period is limited to the fees paid and payable by the Academy for the Service in the 12 months before the event giving rise to the claim. For an Academy in its free trial, or read-only after it, the limit is [USD 100 — for counsel to confirm].",
         "[For counsel to confirm: a higher cap for breaches of the DPA, and whether the payment of fees and the indemnities in section 17 sit outside the cap.]",
       ],
     },

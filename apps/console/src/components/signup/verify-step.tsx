@@ -4,20 +4,18 @@ import { isIdentityError } from "@academorix/identity";
 import { Envelope } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
-import { identity, identityIsLive } from "@/lib/identity";
+import { identity } from "@/lib/identity";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 
 /*
  * Sign-up step 2 — "check your inbox". Resend (rate-limited server-side), and:
- *   · the dev shortcut: the last link "emailed" to this address, from the fixture's outbox or
- *     a LOCAL backend's (`GET /dev/signup-outbox`). A deployed backend answers not_found, so
- *     an error hides the shortcut. Fixture links are console-relative (`/sign-up?verify=…`,
- *     navigated inside the SPA); a local backend's is Better Auth's absolute URL.
- *   · "I verified on another device" (http, password accounts): sign in here with the password
+ *   · the dev shortcut: the last link "emailed" to this address, from a LOCAL backend's outbox
+ *     (`GET /dev/signup-outbox`). A deployed backend answers not_found, so an error hides the
+ *     shortcut. The link is Better Auth's absolute URL.
+ *   · "I verified on another device" (password accounts): sign in here with the password
  *     through the identity client directly — not the console session, which needs an academy.
  */
 
@@ -31,7 +29,6 @@ export function VerifyStep({
   onSignedIn: () => void;
 }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const resend = useResendVerification();
   const outbox = useSignupOutbox(pending.email);
   const [resent, setResent] = useState(false);
@@ -46,7 +43,6 @@ export function VerifyStep({
       const url = data?.url;
       if (!url) return;
       if (/^https?:\/\//i.test(url)) window.location.assign(url);
-      else void navigate(url);
     });
   }
 
@@ -128,7 +124,7 @@ export function VerifyStep({
         </section>
       ) : null}
 
-      {identityIsLive && pending.method === "password" ? (
+      {pending.method === "password" ? (
         otherDevice ? (
           <OtherDevice email={pending.email} onSignedIn={onSignedIn} />
         ) : (

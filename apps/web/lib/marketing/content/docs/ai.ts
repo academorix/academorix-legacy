@@ -255,7 +255,7 @@ export const AI_HOME_SECTION: AiTeaserSection = {
   _type: "aiTeaser",
   _key: "ai-teaser",
   eyebrow: "Academorix Intelligence",
-  badge: "New",
+  badge: "✦ Soon",
   status: "Coming soon",
   title: "An assistant for everyone at the academy",
   titleMark: "everyone",

@@ -35,7 +35,7 @@ import { AthleteScreen, CoachScreen, FamilyScreen, Phone } from "../phone";
 import { PhoneCarousel } from "../phone-carousel";
 import { Pictogram } from "../pictogram";
 import { PlanFromPrice } from "../preferences/plan-price";
-import { FreeBand } from "../pricing/free-band";
+import { TrialBand } from "../pricing/trial-band";
 import { SpeedBar } from "../speed-bar";
 import { SportPattern } from "../sport-pattern";
 import { StoreBadges } from "../store-badges";
@@ -623,18 +623,16 @@ function Testimonials({ section }: SectionProps<TestimonialsSection>) {
 
 /** Plan summaries from the pricing document (`site.plans`, loaded through the loader). */
 function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
-  // The paid plans in one row (the recommended one highlighted); the free plan as a band below.
-  const free = site.freeBand ? site.plans.find((p) => p.freeForever) : undefined;
-  const cards = free ? site.plans.filter((p) => p !== free) : site.plans;
+  // The plans in one row (the most popular one highlighted); the free trial as a band below.
   return (
     <SectionShell section={section}>
       <ul
         className={cn(
           "grid gap-4 sm:grid-cols-2",
-          cards.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5",
+          site.plans.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-5",
         )}
       >
-        {cards.map((p) => (
+        {site.plans.map((p) => (
           <li
             key={p.id}
             className={cn(
@@ -645,23 +643,12 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
             <h3 className="type-title italic">{p.name}</h3>
             <p className="text-sm text-muted">{p.limits}</p>
             <p className="type-data mt-2 text-lg">
-              <PlanFromPrice
-                freeForever={p.freeForever}
-                fromPrice={p.fromPrice}
-                monthly={p.monthly}
-              />
+              <PlanFromPrice fromPrice={p.fromPrice} monthly={p.monthly} />
             </p>
           </li>
         ))}
       </ul>
-      {free && site.freeBand ? (
-        <FreeBand
-          band={site.freeBand}
-          className="mt-4"
-          cta={free.cta}
-          ctaLabelSuffix={fill(site.settings.labels.pricing.planCta, { plan: free.name })}
-        />
-      ) : null}
+      {site.trialBand ? <TrialBand band={site.trialBand} className="mt-4" /> : null}
       <p className="mt-8">
         <Link className={textLinkCls} href={section.link.href}>
           {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />

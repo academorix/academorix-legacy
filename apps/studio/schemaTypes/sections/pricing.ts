@@ -59,7 +59,7 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
     [
       str("id", {
         required: true,
-        description: "Stable id: /demo?plan=<id>, referenced by other sections.",
+        description: "Stable id: ?plan=<id> in links, referenced by other sections.",
       }),
       str("name", { required: true }),
       str("forWho", { required: true }),
@@ -69,7 +69,6 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
       typed("yearly", "priceTable", {
         description: "Per month, billed yearly (the year is 12 of these). Empty = a contract.",
       }),
-      bool("freeForever", { description: 'Free plan: the card says "Free" instead of 0.' }),
       typed("fromPrice", "priceTable", {
         description: 'Per month, "From …" for a plan priced with the academy (Enterprise).',
       }),
@@ -97,7 +96,7 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
       strList("features", { required: true }),
       typed("cta", "linkRef", { required: true }),
       bool("featured", {
-        description: "The one recommended plan: its CTA is the page's one volt action.",
+        description: "The one most popular plan: its CTA is the page's one volt action.",
       }),
       str("badge"),
     ],
@@ -105,11 +104,19 @@ export const pricingPlans = defineSection("pricingPlans", "Pricing plans", [
   ),
   strList("assurances"),
   text("note"),
-  obj("freeBand", [str("title", { required: true }), str("body", { required: true })], {
-    title: "Free plan band",
-    description:
-      'The free plan as a slim band under the paid cards ("Just starting?" + "Free for up to 5 athletes and 1 branch"), with the free plan\'s action. Empty = the free plan is a card.',
-  }),
+  obj(
+    "trialBand",
+    [
+      str("title", { required: true }),
+      str("body", { required: true }),
+      typed("cta", "linkRef", { required: true }),
+    ],
+    {
+      title: "Free trial band",
+      description:
+        'The free trial as a slim band under the plan cards ("Not sure yet?" + "Try every Pro feature free for 15 days"), with the trial sign-up (console:/sign-up). Empty = no band.',
+    },
+  ),
 ]);
 
 export const pricingEstimator = defineSection("pricingEstimator", "Pricing estimator", [

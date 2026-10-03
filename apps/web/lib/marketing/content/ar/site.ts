@@ -32,6 +32,7 @@ export const STRINGS: Record<string, string> = {
   "Every sport, one academy.": "كل الرياضات، أكاديمية واحدة.",
   "Explore the platform": "استكشف المنصة",
   New: "جديد",
+  "✦ Soon": "✦ قريباً",
   "Translation pending": "الترجمة قيد الإعداد",
   "Parts of this page are still in English.": "بعض أجزاء هذه الصفحة ما زالت بالإنجليزية.",
   "Pending legal review": "بانتظار المراجعة القانونية",
@@ -127,8 +128,6 @@ export const STRINGS: Record<string, string> = {
     "أوافق على أن تتواصل معي Academorix بخصوص هذا العرض. لا نشرات بريدية إلا إذا طلبتُ ذلك.",
   "Book my demo": "احجز عرضي التوضيحي",
   "You're asking about the {plan} plan.": "أنت تسأل عن خطة {plan}.",
-  "The Free plan isn't self-serve yet: we set it up with you. Send this form and we'll get your academy started.":
-    "لا يمكن تفعيل الخطة المجانية ذاتياً بعد: نُعدّها معك. أرسل هذا النموذج وسنبدأ مع أكاديميتك.",
   "Thanks, {name}": "شكراً، {name}",
   "We'll email {email} to find a time that suits {academy}. Bring your questions — and your trickiest timetable.":
     "سنراسلك على {email} لنتفق على موعد يناسب {academy}. أحضِر أسئلتك — وأصعب جدول لديك.",
@@ -229,8 +228,6 @@ export const STRINGS: Record<string, string> = {
   "{title}, grouped by module": "{title}، مجمّعة حسب الوحدة",
   Feature: "الميزة",
   "Not priced yet": "لم يُسعَّر بعد",
-  Free: "مجاني",
-  "Free forever": "مجاني للأبد",
   Custom: "مخصّص",
   "Annual contract": "عقد سنوي",
   "{count} athletes": "{count} رياضياً",

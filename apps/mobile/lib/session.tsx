@@ -14,7 +14,7 @@ import {
 } from "react";
 
 import { api } from "./api";
-import { identity, signInDemo } from "./identity";
+import { identity } from "./identity";
 
 const PERSONA_KEY = "academorix.persona";
 
@@ -25,8 +25,8 @@ interface SessionValue {
   me: Me | null;
   /** The experience the user is in; one of `me.personas`. */
   persona: Persona | null;
-  /** `password` is required against a live backend (`identityIsLive`); fixtures ignore it. */
-  signIn: (email: string, password?: string) => Promise<void>;
+  /** Better Auth email + password. */
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
 }
@@ -82,16 +82,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const signIn = useCallback(
-    async (email: string, password?: string) => {
-      const outcome = signInDemo
-        ? await signInDemo(email)
-        : await identity.signInPassword({ email, password: password ?? "" });
+    async (email: string, password: string) => {
+      const outcome = await identity.signInPassword({ email, password });
       if (outcome.status !== "signed_in")
         throw new IdentityError(
           "unknown",
           "This sign-in needs a step the app doesn't support yet.",
         );
-      if (!signInDemo) await api.signOut(); // http: drop the previous person's fixture shadow
+      await api.signOut(); // forget any bearer pinned for the previous person
       qc.clear();
       await load(await store.get(PERSONA_KEY));
     },

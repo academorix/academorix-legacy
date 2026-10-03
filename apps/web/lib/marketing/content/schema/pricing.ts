@@ -2,8 +2,8 @@
  * Pricing-page sections. Owned by the pricing work stream.
  *
  * Money is integer minor units per currency, authored per region in the content — never
- * FX-converted at runtime. Prices are content, authored in `docs/pricing.ts` (owner-approved
- * 2026-09-29).
+ * FX-converted at runtime. Prices are content, authored in `docs/pricing.ts` (owner decision
+ * 2026-10-03: no Free plan; every academy starts with a 15-day free trial of Pro).
  *
  * The plans section is the page's source of truth for regions and plans (prices, limits,
  * overage, payment fee, storage); the estimator and comparison sections reference plans by id.
@@ -29,7 +29,7 @@ export interface PricingRegion {
 }
 
 export interface PricingPlan {
-  /** Stable id: used in `/demo?plan=<id>` and referenced by other sections. */
+  /** Stable id: used in `?plan=<id>` links and referenced by other sections. */
   id: string;
   name: string;
   forWho: string;
@@ -40,8 +40,6 @@ export interface PricingPlan {
    * (a contract). Authored, not derived: yearly prices are rounded by the owner.
    */
   yearly: PriceTable | null;
-  /** A free-forever plan: the card says "Free" instead of an amount. */
-  freeForever?: boolean;
   /** "From" price per month for a plan priced with the academy (Enterprise). */
   fromPrice?: PriceTable | null;
   /** One-line limits summary, e.g. "50 athletes · 1 branch · 3 staff logins". */
@@ -85,16 +83,17 @@ export interface PricingPlansSection extends SectionBase {
   assurances?: string[];
   note?: string;
   /**
-   * The free-forever plan as a slim band under the paid cards ("Just starting? Free for up to 5
-   * athletes and 1 branch") with the free plan's action. Without it the free plan is a card.
+   * The free trial as a slim band under the plan cards ("Not sure yet? 15 days of every Pro
+   * feature, no card needed") with the trial sign-up.
    */
-  freeBand?: FreeBand;
+  trialBand?: TrialBand;
 }
 
-/** The slim "start free" band under the paid plan cards (pricing page and home teaser). */
-export interface FreeBand {
+/** The slim free-trial band under the plan cards (pricing page and home teaser). */
+export interface TrialBand {
   title: string;
   body: string;
+  cta: LinkRef;
 }
 
 export interface PricingEstimatorSection extends SectionBase {

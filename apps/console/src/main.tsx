@@ -20,12 +20,9 @@ import { router } from "./app/router";
 import { installBackend } from "./lib/api";
 import { installIdentity } from "./lib/identity";
 
-/**
- * Pick the backend (live http or the demo fixtures) BEFORE the first render, then render.
- * Not a top-level `await`: see `installBackend` in lib/api.ts.
- */
-async function boot() {
-  await installBackend();
+/** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
+function boot() {
+  installBackend();
   installIdentity();
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
@@ -36,4 +33,4 @@ async function boot() {
   );
 }
 
-void boot();
+boot();

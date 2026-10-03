@@ -2,7 +2,7 @@ import type { DemoAccount } from "@academorix/api";
 import { useApi, useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import { Button, Card, FieldError, Input, Label, Link, Skeleton, TextField } from "@heroui/react";
+import { Button, Card, FieldError, Input, Label, Link, TextField } from "@heroui/react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
@@ -11,12 +11,7 @@ import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { identity } from "@/lib/identity";
-import {
-  lookupWorkspaces,
-  markWorkspaceActive,
-  workspaceBySlug,
-  type Workspace,
-} from "@/lib/workspace-directory";
+import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import { currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
@@ -28,12 +23,18 @@ import { currentWorkspaceHint } from "@/lib/workspace-host";
  *   4. session    → the active tenant comes from the SESSION after a membership check,
  *                   never from the host.
  *
- * Every step goes through `@academorix/identity` (`lookup` → `routeLookup` → `signIn*`), the
- * fixture adapter today and Better Auth later. Demo: any password works, a passkey needs the
- * email, and the magic link lands in an in-memory outbox that "Open the link" reads.
+ * Every step goes through `@academorix/identity` (`lookup` → `routeLookup` → `signIn*`, Better
+ * Auth). The live lookup never discloses an account's academies (no enumeration): it answers no
+ * workspaces, so the method step runs without one and the academy comes from the session's
+ * memberships after sign-in (`me`). The magic link is emailed and signs this browser in when
+ * opened (it returns to this page).
+ *
+ * Local development only: the dev seed's accounts are listed under the form
+ * (`useDemoAccounts` — the backend's local-only endpoint; empty everywhere else).
  */
 
-type Chosen = { email: string; workspace: Workspace; workspaces: readonly Workspace[] };
+/** `workspace` is null when the lookup didn't disclose one (the session decides). */
+type Chosen = { email: string; workspace: Workspace | null; workspaces: readonly Workspace[] };
 type Step =
   | { kind: "identify" }
   | { kind: "workspace"; email: string; workspaces: readonly Workspace[] }
@@ -41,18 +42,10 @@ type Step =
   | ({ kind: "magic-sent" } & Chosen)
   | { kind: "find" };
 
-function Shell({
-  children,
-  brand,
-}: {
-  children: ReactNode;
-  brand: ReturnType<typeof workspaceBySlug>;
-}) {
+function Shell({ children }: { children: ReactNode }) {
   return (
     <>
-      <title>
-        {brand ? `Sign in to ${brand.name} · Academorix` : "Sign in · Academorix Console"}
-      </title>
+      <title>Sign in · Academorix Console</title>
       <main
         className="relative isolate grid min-h-dvh place-items-center bg-background px-4 py-10"
         id="main"
@@ -64,19 +57,7 @@ function Shell({
         />
         <div className="w-full max-w-md space-y-6">
           <div className="flex flex-col items-start gap-4">
-            {brand ? (
-              <div className="flex items-center gap-3">
-                <WorkspaceLogo size={44} workspace={brand} />
-                <div>
-                  <p className="font-semibold">{brand.name}</p>
-                  <p className="type-small flex items-center gap-1.5 text-muted">
-                    on <Wordmark className="h-3 text-xs" />
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <Wordmark className="h-7 text-[28px]" />
-            )}
+            <Wordmark className="h-7 text-[28px]" />
             <div>
               <h1 className="type-title text-[28px] leading-none italic">Academy console</h1>
               <p className="type-small mt-2 text-muted">
@@ -100,7 +81,6 @@ export default function SignInPage() {
   const demo = useDemoAccounts();
 
   const hint = currentWorkspaceHint();
-  const brand = workspaceBySlug(hint);
 
   const [step, setStep] = useState<Step>({ kind: "identify" });
   const [email, setEmail] = useState("");
@@ -123,6 +103,9 @@ export default function SignInPage() {
       const workspaces = result.workspaces;
       const route = routeLookup(result, { surface: "console", hint });
       if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
+      else if (route.next === "not_found" && result.audience === "unknown")
+        // The server doesn't disclose academies before sign-in: prove the account first.
+        setStep({ kind: "method", email: address, workspace: null, workspaces: [] });
       else if (route.next === "app_only" || route.next === "not_found")
         setError("We couldn't find a console account for that email.");
       else if (route.next === "method")
@@ -149,17 +132,22 @@ export default function SignInPage() {
       setError(r.reason === "no_console" ? `${r.name} uses the mobile app.` : r.message);
       return;
     }
-    // The session decides the tenant: it must be the academy that was chosen.
+    // The session decides the tenant: it must be the academy that was chosen, if one was.
     const me = await api.me();
     setBusy(null);
-    try {
-      validateTenantSwitch(me.memberships, target.workspace.tenantId);
-    } catch (e) {
-      if (!isIdentityError(e, "not_a_member")) throw e;
-      setError(`You're not a member of ${target.workspace.name}.`);
-      return;
+    const chosen = target.workspace;
+    if (chosen) {
+      try {
+        validateTenantSwitch(me.memberships, chosen.tenantId);
+      } catch (e) {
+        if (!isIdentityError(e, "not_a_member")) throw e;
+        setError(`You're not a member of ${chosen.name}.`);
+        return;
+      }
     }
-    markWorkspaceActive(target.workspace.slug);
+    const active = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
+    const slug = chosen?.slug ?? active?.tenant.slug;
+    if (slug) markWorkspaceActive(slug);
     void navigate(next, { replace: true });
   }
 
@@ -179,14 +167,21 @@ export default function SignInPage() {
 
   if (step.kind === "find")
     return (
-      <Shell brand={brand}>
-        <FindYourAcademy onBack={() => setStep({ kind: "identify" })} />
+      <Shell>
+        <FindYourAcademy
+          onBack={() => setStep({ kind: "identify" })}
+          onFind={(address) => {
+            setEmail(address);
+            setStep({ kind: "identify" });
+            void identify(address);
+          }}
+        />
       </Shell>
     );
 
   if (step.kind === "workspace")
     return (
-      <Shell brand={brand}>
+      <Shell>
         <Card className="space-y-4 p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -214,18 +209,25 @@ export default function SignInPage() {
     const w = step.workspace;
     const chosen: Chosen = { email: step.email, workspace: w, workspaces: step.workspaces };
     return (
-      <Shell brand={brand}>
+      <Shell>
         <Card className="space-y-5 p-5">
           <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <WorkspaceLogo size={36} workspace={w} />
-              <div className="min-w-0">
-                <h2 className="truncate font-semibold">{w.name}</h2>
-                <p className="type-small truncate text-muted">
-                  {step.email} · {ROLE_LABEL[w.role] ?? w.role}
-                </p>
+            {w ? (
+              <div className="flex min-w-0 items-center gap-3">
+                <WorkspaceLogo size={36} workspace={w} />
+                <div className="min-w-0">
+                  <h2 className="truncate font-semibold">{w.name}</h2>
+                  <p className="type-small truncate text-muted">
+                    {step.email} · {ROLE_LABEL[w.role] ?? w.role}
+                  </p>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="min-w-0">
+                <h2 className="type-h3">Sign in</h2>
+                <p className="type-small truncate text-muted">{step.email}</p>
+              </div>
+            )}
             {back(
               step.workspaces.length > 1
                 ? { kind: "workspace", email: step.email, workspaces: step.workspaces }
@@ -243,16 +245,9 @@ export default function SignInPage() {
                 </span>
               </p>
               <p className="type-small text-muted">
-                Demo: nothing is emailed — open the link here.
+                Open it on this device to finish signing in. No email? Check spam, or go back and
+                send a new one.
               </p>
-              <Button
-                fullWidth
-                isPending={busy === "magic_link"}
-                variant="secondary"
-                onPress={() => void complete("magic_link", chosen)}
-              >
-                Open the link (demo)
-              </Button>
             </div>
           ) : (
             <>
@@ -280,7 +275,6 @@ export default function SignInPage() {
                   <Input autoComplete="current-password" />
                   <FieldError>{!password ? error : null}</FieldError>
                 </TextField>
-                <p className="type-caption text-muted">Demo: any password signs you in.</p>
                 <Button fullWidth isPending={busy === "password"} type="submit">
                   Sign in
                 </Button>
@@ -303,7 +297,10 @@ export default function SignInPage() {
                   variant="secondary"
                   onPress={() => {
                     void identity
-                      .requestMagicLink({ email: chosen.email, callbackURL: "/sign-in" })
+                      .requestMagicLink({
+                        email: chosen.email,
+                        callbackURL: `${window.location.origin}/sign-in`,
+                      })
                       .then(() => setStep({ kind: "magic-sent", ...chosen }))
                       .catch(() => setError("We couldn't send the link. Try again."));
                   }}
@@ -327,7 +324,7 @@ export default function SignInPage() {
   // --- identify ---
   const consoleAccounts = (demo.data ?? []).filter((a: DemoAccount) => a.consoleRole);
   return (
-    <Shell brand={brand}>
+    <Shell>
       <Card className="p-5">
         <form
           noValidate
@@ -382,55 +379,62 @@ export default function SignInPage() {
         ) : null}
       </Card>
 
-      <section aria-labelledby="demo-accounts" className="space-y-2">
-        <h2 className="type-label text-muted" id="demo-accounts">
-          Demo accounts
-        </h2>
-        {demo.isPending ? (
-          <Skeleton className="h-16 rounded-md" />
-        ) : consoleAccounts.length === 0 ? (
-          <p className="type-small text-muted">No demo accounts on this server.</p>
-        ) : (
-          <ul className="space-y-2">
-            {consoleAccounts.map((a) => (
-              <li key={a.email}>
-                <Button
-                  fullWidth
-                  className="h-auto justify-between py-3 text-start"
-                  isPending={busy === "identify" && email === a.email}
-                  variant="secondary"
-                  onPress={() => {
-                    setEmail(a.email);
-                    void identify(a.email);
-                  }}
-                >
-                  <span className="min-w-0">
-                    <span className="block font-semibold">
-                      {a.name}
-                      {a.consoleRole ? (
-                        <span className="type-small ms-2 font-normal text-muted">
-                          {ROLE_LABEL[a.consoleRole] ?? a.consoleRole}
-                        </span>
-                      ) : null}
+      {consoleAccounts.length === 0 ? null : (
+        <section aria-labelledby="demo-accounts" className="space-y-2">
+          <h2 className="type-label text-muted" id="demo-accounts">
+            Dev seed accounts · local development
+          </h2>
+          {
+            <ul className="space-y-2">
+              {consoleAccounts.map((a) => (
+                <li key={a.email}>
+                  <Button
+                    fullWidth
+                    className="h-auto justify-between py-3 text-start"
+                    isPending={busy === "identify" && email === a.email}
+                    variant="secondary"
+                    onPress={() => {
+                      setEmail(a.email);
+                      void identify(a.email);
+                    }}
+                  >
+                    <span className="min-w-0">
+                      <span className="block font-semibold">
+                        {a.name}
+                        {a.consoleRole ? (
+                          <span className="type-small ms-2 font-normal text-muted">
+                            {ROLE_LABEL[a.consoleRole] ?? a.consoleRole}
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="type-small block truncate font-normal text-muted">
+                        {a.email}
+                      </span>
                     </span>
-                    <span className="type-small block truncate font-normal text-muted">
-                      {a.email}
-                    </span>
-                  </span>
-                  <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          }
+        </section>
+      )}
     </Shell>
   );
 }
 
-function FindYourAcademy({ onBack }: { onBack: () => void }) {
+/**
+ * "Find your academy": the academies an account belongs to are never disclosed before sign-in,
+ * so this signs in with the email; the academy list comes from the session afterwards.
+ */
+function FindYourAcademy({
+  onBack,
+  onFind,
+}: {
+  onBack: () => void;
+  onFind: (email: string) => void;
+}) {
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
     <Card className="space-y-4 p-5">
@@ -441,48 +445,38 @@ function FindYourAcademy({ onBack }: { onBack: () => void }) {
           Back
         </Button>
       </div>
-      {sent ? (
-        <p className="flex items-start gap-2" role="status">
-          <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <span>
-            If <span className="font-semibold">{email}</span> belongs to any academies, we&apos;ve
-            emailed you a list of them with a sign-in link for each. (Demo: nothing is sent.)
-          </span>
+      <form
+        noValidate
+        className="space-y-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
+            return setError("Enter a valid email address.");
+          onFind(email.trim());
+        }}
+      >
+        <p className="type-small text-muted">
+          Forgot your academy&apos;s address? Sign in with your work email — once you&apos;re in,
+          the console lists every academy your account belongs to.
         </p>
-      ) : (
-        <form
-          noValidate
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-              return setError("Enter a valid email address.");
-            setSent(true);
+        <TextField
+          fullWidth
+          isInvalid={Boolean(error)}
+          type="email"
+          value={email}
+          onChange={(v) => {
+            setEmail(v);
+            setError(null);
           }}
         >
-          <p className="type-small text-muted">
-            Forgot which academies you belong to, or your academy&apos;s address? Enter your email
-            and we&apos;ll send you a list of your workspaces.
-          </p>
-          <TextField
-            fullWidth
-            isInvalid={Boolean(error)}
-            type="email"
-            value={email}
-            onChange={(v) => {
-              setEmail(v);
-              setError(null);
-            }}
-          >
-            <Label>Email</Label>
-            <Input autoComplete="email" placeholder="you@academy.com" />
-            <FieldError>{error}</FieldError>
-          </TextField>
-          <Button fullWidth type="submit">
-            Email me my academies
-          </Button>
-        </form>
-      )}
+          <Label>Email</Label>
+          <Input autoComplete="email" placeholder="you@academy.com" />
+          <FieldError>{error}</FieldError>
+        </TextField>
+        <Button fullWidth type="submit">
+          Continue
+        </Button>
+      </form>
     </Card>
   );
 }

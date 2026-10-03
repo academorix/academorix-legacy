@@ -3,15 +3,16 @@
  * freely — the seed (`pnpm --filter @academorix/studio seed`) checks every entry is used and
  * every English string has one. See `./index.ts` for the voice and the rules.
  *
- * Owner-approved pricing, 2026-09-29 (five plans). Short labels shared with the site copy
- * ("Branches", "Unlimited", "Free"…) live in `./site.ts`.
+ * Owner decision 2026-10-03: four plans and a 15-day free trial (no Free plan). Short labels
+ * shared with the site copy ("Branches", "Unlimited"…) live in `./site.ts`; the trial buttons
+ * ("Start free trial", "Start 15-day free trial") live in `./landing.ts`.
  */
 export const STRINGS: Record<string, string> = {
-  "Five plans for sports academies, from Free to Enterprise, in AED, SAR or USD. The coach, family and athlete apps and guardian safety are in every plan.":
-    "خمس خطط للأكاديميات الرياضية، من المجانية إلى المؤسسات، بالدرهم أو الريال أو الدولار. تطبيقات المدرّب والعائلة والرياضي وحماية أولياء الأمور في كل خطة.",
+  "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
+    "أربع خطط للأكاديميات الرياضية، من البداية إلى المؤسسات، بالدرهم أو الريال أو الدولار، مع تجربة مجانية لمدة 15 يومًا. تطبيقات المدرّب والعائلة والرياضي في كل خطة.",
   "Pay for the academy you run": "ادفع مقابل الأكاديمية التي تديرها",
-  "Start free, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
-    "ابدأ مجاناً، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
+  "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
+    "ابدأ بتجربة مجانية لمدة 15 يومًا بكل مزايا الخطة الاحترافية، ثم اختر الخطة التي تناسب رياضييك وفروعك وموظفيك. كل خطة تشمل تطبيقات المدرّب والعائلة والرياضي، وحماية أولياء الأمور.",
   "Prices in UAE dirhams.": "الأسعار بالدرهم الإماراتي.",
   SAR: "SAR",
   "Prices in Saudi riyals.": "الأسعار بالريال السعودي.",
@@ -20,20 +21,14 @@ export const STRINGS: Record<string, string> = {
   "Prices in US dollars.": "الأسعار بالدولار الأمريكي.",
 
   // Plans
-  "Try it with a tiny squad.": "جرّبه مع فريق صغير.",
-  "5 athletes · 1 branch · 1 staff login": "5 رياضيين · فرع واحد · حساب دخول واحد للموظفين",
   "Schedule & attendance": "الجدول والحضور",
   "Family, coach & athlete apps": "تطبيقات العائلة والمدرّب والرياضي",
   "Guardian safety & safe pickup": "حماية أولياء الأمور والاستلام الآمن",
   "Online payments & invoices": "المدفوعات الإلكترونية والفواتير",
-  "Basic player cards and reports": "بطاقات لاعبين وتقارير أساسية",
-  "In-app notifications": "إشعارات داخل التطبيق",
-  "Get started free": "ابدأ مجاناً",
+  "Player cards and notifications": "بطاقات اللاعبين والإشعارات",
   Starter: "البداية",
   "Small academies getting off spreadsheets.": "أكاديميات صغيرة تودّع جداول البيانات.",
   "50 athletes · 1 branch · 3 staff logins": "50 رياضياً · فرع واحد · 3 حسابات دخول للموظفين",
-  "Everything in Free": "كل ما في الخطة المجانية",
-  "Full player cards and notifications": "بطاقات لاعبين وإشعارات كاملة",
   "Memberships & payment plans": "العضويات وخطط الدفع",
   "Coach Studio (tactics)": "استوديو المدرّب (التكتيك)",
   "Your crest & colours in the apps": "شعارك وألوانك في التطبيقات",
@@ -48,7 +43,7 @@ export const STRINGS: Record<string, string> = {
   "Full reports": "تقارير كاملة",
   "Footbar & wearables add-on": "Footbar والأجهزة القابلة للارتداء كإضافة",
   "Email & chat support": "دعم عبر البريد الإلكتروني والمحادثة",
-  Recommended: "موصى بها",
+  "Most popular": "الأكثر شيوعاً",
   Business: "الأعمال",
   "Multi-branch academies.": "أكاديميات متعددة الفروع.",
   "750 athletes · 5 branches · unlimited staff logins":
@@ -70,13 +65,16 @@ export const STRINGS: Record<string, string> = {
   "Footbar & wearables included": "Footbar والأجهزة القابلة للارتداء مشمولة",
   "Custom reports": "تقارير مخصّصة",
   "Dedicated support": "دعم مخصّص",
-  "Talk to us": "تحدّث إلينا",
-  "Free plan, free forever": "الخطة المجانية مجانية للأبد",
+  "Contact sales": "تواصل مع المبيعات",
+  "15-day free trial, no card needed": "تجربة مجانية لمدة 15 يومًا بلا بطاقة دفع",
   "No setup fee": "بلا رسوم إعداد",
   "Monthly plans cancel any time": "الخطط الشهرية تُلغى في أي وقت",
   "Free for families to use": "مجاني للعائلات",
   "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
     "الأسعار لا تشمل ضريبة القيمة المضافة. شركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
+  "Not sure yet?": "لم تقرّر بعد؟",
+  "Try every Pro feature free for 15 days. No card needed.":
+    "جرّب كل مزايا الخطة الاحترافية مجاناً لمدة 15 يومًا، بلا بطاقة دفع.",
 
   // Estimator
   Estimator: "حاسبة السعر",
@@ -100,7 +98,6 @@ export const STRINGS: Record<string, string> = {
   "Player cards": "بطاقات اللاعبين",
   Basic: "أساسية",
   Notifications: "الإشعارات",
-  "In-app only": "داخل التطبيق فقط",
   Grow: "النمو",
   "Academy crest & colours in the apps": "شعار الأكاديمية وألوانها في التطبيقات",
   Reports: "التقارير",
@@ -131,21 +128,24 @@ export const STRINGS: Record<string, string> = {
 
   // FAQ
   "Pricing questions": "أسئلة الأسعار",
-  "Can I start free?": "هل يمكنني البدء مجاناً؟",
-  "Yes. The Free plan is free forever for up to 5 athletes, 1 branch and 1 staff login, with schedules, attendance, guardian safety, online payments and the coach, family and athlete apps. Upgrade whenever you outgrow it.":
-    "نعم. الخطة المجانية مجانية للأبد لما يصل إلى 5 رياضيين وفرع واحد وحساب دخول واحد للموظفين، مع الجداول والحضور وحماية أولياء الأمور والمدفوعات الإلكترونية وتطبيقات المدرّب والعائلة والرياضي. رقِّ خطتك متى تجاوزتها.",
+  "Is there a free trial?": "هل هناك تجربة مجانية؟",
+  "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 10 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.":
+    "نعم. تحصل كل أكاديمية جديدة على 15 يومًا مجاناً بكل مزايا الخطة الاحترافية: حتى 200 رياضي وفرعين و10 حسابات دخول للموظفين، دون الحاجة إلى بطاقة دفع للبدء. نذكّرك عبر البريد الإلكتروني وداخل التطبيق في اليومين العاشر والرابع عشر، ويمكنك اختيار خطة في أي وقت خلال التجربة.",
+  "What happens when the trial ends?": "ماذا يحدث عند انتهاء التجربة؟",
+  "If you haven't chosen a plan after 15 days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.":
+    "إذا لم تختر خطة بعد 15 يومًا، تصبح أكاديميتك للقراءة فقط. تُحفظ كل بياناتك ويبقى كل شيء متاحاً للاطلاع، من الجداول والرياضيين إلى الفواتير والتقارير. وتتوقف التعديلات مع رسالة «اختر خطة لمواصلة العمل» إلى أن تختار خطة، ثم تكمل من حيث توقفت. لا يُحذف أي شيء.",
   "What happens when I pass my athlete limit?": "ماذا يحدث عندما أتجاوز حدّ الرياضيين؟",
-  "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The Free plan stops at 5 athletes, so you upgrade to add more. Enterprise has no athlete limit.":
-    "في خطط البداية والاحترافية والأعمال لا يتوقف شيء: كل رياضي فوق حدّ خطتك يُفوتَر شهرياً بسعر الرياضي الإضافي في خطتك، ويمكنك الانتقال إلى خطة أعلى متى كان ذلك أقل تكلفة. الخطة المجانية تتوقف عند 5 رياضيين، فترقّي خطتك لإضافة المزيد. وخطة المؤسسات بلا حدّ للرياضيين.",
+  "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at 200 athletes, so you choose a plan to add more. Enterprise has no athlete limit.":
+    "في خطط البداية والاحترافية والأعمال لا يتوقف شيء: كل رياضي فوق حدّ خطتك يُفوتَر شهرياً بسعر الرياضي الإضافي في خطتك، ويمكنك الانتقال إلى خطة أعلى متى كان ذلك أقل تكلفة. التجربة المجانية تتوقف عند 200 رياضي، فتختار خطة لإضافة المزيد. وخطة المؤسسات بلا حدّ للرياضيين.",
   "What is the payment fee?": "ما رسوم الدفع؟",
-  "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.":
-    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏2% في المجانية، و1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، وتُتّفق معك في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتُعرض قبل تفعيل المدفوعات.",
+  "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.":
+    "نسبة من كل دفعة إلكترونية تدفعها العائلات لأكاديميتك عبر Academorix: ‏1.5% في البداية، و1% في الاحترافية، و0.75% في الأعمال، وتُتّفق معك في المؤسسات. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix، وتُعرض قبل تفعيل المدفوعات.",
   "Can I switch plans?": "هل يمكنني تغيير الخطة؟",
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "نعم. الترقية تُطبَّق فوراً وتُحتسب بالتناسب، والانتقال إلى خطة أدنى يُطبَّق في نهاية فترة الفوترة. وبياناتك وسجلّك وإعداداتك تنتقل معك.",
   "Is safeguarding included on every plan?": "هل الحماية مشمولة في كل خطة؟",
-  "Yes. Guardian safety and safe pickup are part of every plan, including Free, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.":
-    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة، بما فيها المجانية، ويستطيع أولياء الأمور في كل خطة معرفة من فتح ملف طفلهم. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية لموظفيك وسجل الوصول الكامل.",
+  "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.":
+    "نعم. حماية أولياء الأمور والاستلام الآمن جزء من كل خطة ومن التجربة المجانية، ويستطيع أولياء الأمور في كل خطة معرفة من فتح ملف طفلهم. وتضيف خطتا الأعمال والمؤسسات إدارة حالات الحماية لموظفيك وسجل الوصول الكامل.",
   "How does yearly billing work?": "كيف تعمل الفوترة السنوية؟",
   "Pay yearly and get about two months free: each plan shows its lower per-month price, billed once a year. Monthly plans can be cancelled at the end of any billing month.":
     "ادفع سنوياً واحصل على نحو شهرين مجاناً: تعرض كل خطة سعرها الشهري الأقل، ويُفوتَر مرة واحدة في السنة. ويمكن إلغاء الخطط الشهرية في نهاية أي شهر فوترة.",
@@ -165,8 +165,8 @@ export const STRINGS: Record<string, string> = {
 
   // Closing call to action
   "Get a price for your academy": "احصل على سعر لأكاديميتك",
-  "Start free, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.":
-    "ابدأ مجاناً، أو احجز عرضاً توضيحياً: سنحدّد الخطة وفق رياضييك وفروعك، ونعرض لك التطبيق برياضاتك أنت.",
+  "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.":
+    "ابدأ تجربتك المجانية لمدة 15 يومًا، أو احجز عرضاً توضيحياً: سنحدّد الخطة وفق رياضييك وفروعك، ونعرض لك التطبيق برياضاتك أنت.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

@@ -1,20 +1,29 @@
 import { isStrictEnv, moduleFlags, resolveAppEnv } from "@academorix/api";
+import { resolveApiMode } from "@academorix/api/http";
 
 /*
  * Build-time configuration (Vite inlines these; none is secret).
  *
  *   VITE_APP_ENV        development (default) | staging | production
+ *   VITE_API_URL        the Encore API origin; development defaults to http://localhost:4000
+ *                       (`encore run`), staging / production require it
+ *   VITE_API_SERVICES   optional: which mapped services are switched on (`all` or a comma list)
  *   VITE_MODULES_ON     optional: comma list of module keys to force on  (see MODULE_FLAGS)
  *   VITE_MODULES_OFF    optional: comma list of module keys to force off
  *
- * staging / production: no fixture data, ever (the http client is `strict`, the fixture code
- * is not in the bundle — vite.config.ts refuses to build without an API URL) and only the
- * pilot modules are on.
+ * Every build talks only to the API; staging / production show only the pilot modules.
  */
 export const APP_ENV = resolveAppEnv(import.meta.env.VITE_APP_ENV as string | undefined);
 
-/** staging / production: refuse the fixture fallback; a missing backend is a config error. */
+/** staging / production: a missing API URL is a config error; only pilot modules are on. */
 export const STRICT = isStrictEnv(APP_ENV);
+
+/** Which backend this build talks to (see `resolveApiMode`). */
+export const API_MODE = resolveApiMode(
+  import.meta.env.VITE_API_URL as string | undefined,
+  import.meta.env.VITE_API_SERVICES as string | undefined,
+  APP_ENV,
+);
 
 /** Whether a module (a key of `MODULE_FLAGS`) is shown in this build. */
 export const moduleOn = moduleFlags(APP_ENV, {
@@ -23,15 +32,9 @@ export const moduleOn = moduleFlags(APP_ENV, {
 });
 
 /**
- * Why this build can't run, or null. In staging / production a build without an API origin is
- * a configuration error — the app shows it instead of quietly serving demo data
- * (vite.config.ts refuses to build one; this is the runtime backstop).
+ * Why this build can't run, or null: a staging / production build without an API origin (or
+ * a URL that isn't http(s)). The app shows it instead of any data (vite.config.ts refuses to
+ * build one; this is the runtime backstop).
  */
 export const CONFIG_ERROR: string | null =
-  STRICT &&
-  !(
-    String(import.meta.env.VITE_API_MODE ?? "").toLowerCase() === "http" &&
-    String(import.meta.env.VITE_API_URL ?? "").trim()
-  )
-    ? `VITE_API_MODE=http and VITE_API_URL are required when VITE_APP_ENV=${APP_ENV}.`
-    : null;
+  API_MODE.mode === "misconfigured" ? API_MODE.reason : null;

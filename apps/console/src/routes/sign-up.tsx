@@ -1,9 +1,7 @@
-import { isApiError } from "@academorix/api";
-import { useVerifyAccount } from "@academorix/api/react";
-import { isAcademyPlanId, isSelfServePlan, type AcademyPlanId } from "@academorix/domain";
+import { isAcademyPlanId, isSelfServePlan } from "@academorix/domain";
 import { ArrowLeft, CircleCheck, Rocket } from "@gravity-ui/icons";
 import { Button, Card, Link, Spinner } from "@heroui/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
 import { AccountStep } from "@/components/signup/account-step";
@@ -13,24 +11,24 @@ import { readPending, writePending, type PendingSignup } from "@/components/sign
 import { VerifyStep } from "@/components/signup/verify-step";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
-import { adoptFixtureSessionToken, identity } from "@/lib/identity";
+import { identity } from "@/lib/identity";
 import { landingUrl } from "@/lib/landing";
 
 /*
- * /sign-up — self-serve sign-up (Free plan), outside the console gate:
+ * /sign-up — self-serve sign-up: a 15-day free trial with every Pro feature and no card
+ * (owner decision 2026-10-03; there is no Free plan), outside the console gate:
  *
  *   1. account   name, work email, password (≥ 12) or "email me a link" → registerAccount
- *   2. verify    "check your inbox" + resend. The link completes it:
- *                  fixture  /sign-up?verify=<token>  → verifyAccount → adopt the session token
- *                  http     Better Auth's own link    → signs the browser in (HttpOnly cookie)
- *                                                      → redirects to /sign-up?verified=1
- *                Dev shortcut (fixture / local backend): open the last "emailed" link here.
+ *   2. verify    "check your inbox" + resend. Better Auth's link completes it: it signs the
+ *                browser in (HttpOnly cookie) and redirects to /sign-up?verified=1.
+ *                Dev shortcut (local backend only): open the last "emailed" link here.
  *   3. academy   name, sports, country, language, workspace slug (live availability) →
- *                createAcademy (plan "free"; the session enters the new academy)
- *   4. done      then a FULL page load of /?welcome=1, so the console session (and, on the
- *                fixture, the new blank academy) load fresh.
+ *                createAcademy (a 15-day Pro trial; the session enters the new academy)
+ *   4. done      then a FULL page load of /?welcome=1, so the console session loads fresh.
  *
- * `?plan=` other than a self-serve plan shows "This plan starts with a demo" instead. The
+ * `?plan=starter|pro|business` (from the pricing page) still starts the trial — the plan is
+ * chosen in Settings → Plan before the trial ends; `?plan=enterprise` (or an unknown plan) shows
+ * "This plan starts with a demo" with the trial as the alternative. The
  * console session is NOT used before the academy exists: an academy-less account has no
  * console role yet (console-session.tsx leaves /sign-up alone).
  */
@@ -38,14 +36,13 @@ import { landingUrl } from "@/lib/landing";
 export default function SignUpPage() {
   const [params] = useSearchParams();
   const planParam = params.get("plan");
-  const verifyToken = params.get("verify");
   const verified = params.get("verified") === "1";
 
   const [pending, setPending] = useState<PendingSignup | null>(() =>
-    verifyToken || verified ? null : readPending(),
+    verified ? null : readPending(),
   );
   const [step, setStep] = useState<SignupStepId>(() =>
-    verifyToken || verified || readPending() ? "verify" : "account",
+    verified || readPending() ? "verify" : "account",
   );
   const [created, setCreated] = useState<string | null>(null);
 
@@ -54,7 +51,7 @@ export default function SignUpPage() {
     setPending(p);
   };
 
-  // A plan that isn't self-serve is sold through a demo.
+  // Enterprise is sold through a demo; every other plan starts with the trial.
   if (planParam && !isSelfServePlan(planParam))
     return <DemoPlan plan={isAcademyPlanId(planParam) ? planParam : null} />;
 
@@ -72,9 +69,7 @@ export default function SignUpPage() {
           />
         </>
       ) : step === "verify" ? (
-        verifyToken ? (
-          <FixtureVerification token={verifyToken} onVerified={() => setStep("academy")} />
-        ) : verified ? (
+        verified ? (
           <ReturnedVerified onVerified={() => setStep("academy")} />
         ) : pending ? (
           <VerifyStep
@@ -139,49 +134,7 @@ function AlreadySignedIn() {
   );
 }
 
-/** Fixture: `/sign-up?verify=<token>` — complete it and adopt the new session. */
-function FixtureVerification({ token, onVerified }: { token: string; onVerified: () => void }) {
-  const { t } = useI18n();
-  const navigate = useNavigate();
-  const verify = useVerifyAccount();
-  const [error, setError] = useState<string | null>(null);
-  const ran = useRef(false);
-
-  useEffect(() => {
-    if (ran.current) return; // StrictMode runs effects twice; the token works once
-    ran.current = true;
-    verify
-      .mutateAsync({ token })
-      .then(async (r) => {
-        await adoptFixtureSessionToken(r.token);
-        void navigate("/sign-up", { replace: true });
-        onVerified();
-      })
-      .catch((e: unknown) =>
-        setError(isApiError(e) ? e.message : t("console.signup.verify.failed")),
-      );
-  }, [token, verify, navigate, onVerified, t]);
-
-  if (error)
-    return (
-      <Card className="space-y-4 p-5">
-        <p className="text-danger" role="alert">
-          {error}
-        </p>
-        <Button variant="secondary" onPress={() => window.location.assign("/sign-up")}>
-          {t("console.signup.startAgain")}
-        </Button>
-      </Card>
-    );
-  return (
-    <Card className="flex items-center gap-3 p-5" role="status">
-      <Spinner aria-hidden size="sm" />
-      <span>{t("console.signup.verify.verifying")}</span>
-    </Card>
-  );
-}
-
-/** Http: back from Better Auth's verification link (`?verified=1`) — the cookie is set. */
+/** Back from Better Auth's verification link (`?verified=1`) — the cookie is set. */
 function ReturnedVerified({ onVerified }: { onVerified: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -244,8 +197,8 @@ function Done({ name }: { name: string }) {
   );
 }
 
-/** `?plan=starter|pro|business|enterprise` — sold through "Book a demo". */
-function DemoPlan({ plan }: { plan: AcademyPlanId | null }) {
+/** `?plan=enterprise` (or an unknown plan) — sold through "Book a demo"; or start the trial. */
+function DemoPlan({ plan }: { plan: string | null }) {
   const { t, locale } = useI18n();
   const demo = landingUrl(
     `${locale === "ar" ? "/ar" : ""}/demo${plan ? `?plan=${encodeURIComponent(plan)}` : ""}`,
@@ -264,7 +217,7 @@ function DemoPlan({ plan }: { plan: AcademyPlanId | null }) {
           </a>
           <RouterLink
             className="button button--secondary w-full justify-center sm:w-auto"
-            to="/sign-up?plan=free"
+            to="/sign-up"
           >
             {t("console.signup.demo.startFree")}
           </RouterLink>

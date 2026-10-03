@@ -8,6 +8,13 @@ const nextConfig = {
   async redirects() {
     const status = "https://status.academorix.com";
     return [
+      // www → apex (the Worker serves both hosts; production only, staging has no www).
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.academorix.com" }],
+        destination: "https://academorix.com/:path*",
+        permanent: true,
+      },
       { source: "/resources/status", destination: status, permanent: true },
       { source: "/ar/resources/status", destination: status, permanent: true },
       // 2026-09-29: the family solution page moved from `parents` to `families` (owner

@@ -65,7 +65,8 @@ export function OnboardingChecklist() {
     if (canManage) void qc.invalidateQueries({ queryKey: signupKeys.plan });
   }, [qc, canManage]);
 
-  const selfServed = plan.data?.plan === "free";
+  // A self-served academy is on its 15-day trial (sales-provisioned ones have no plan record).
+  const selfServed = plan.data?.status === "trialing";
   if (!canManage || !(selfServed || welcome) || dismissed || !tenantId) return null;
   return (
     <Checklist

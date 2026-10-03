@@ -193,11 +193,11 @@ export interface NavigationDoc {
   footerLinks: LinkRef[];
   footer: { heading: string; items: NavItem[] }[];
   /**
-   * Header and mobile-menu actions. `startFree` is the primary action (the console's self-serve
-   * sign-up, `console:/sign-up?plan=free`); `dashboard` replaces sign in and start free for a
-   * visitor the console has marked as signed in (`amx_signed_in=1`).
+   * Header and mobile-menu actions. `startTrial` is the primary action (the console's self-serve
+   * sign-up that starts the free trial, `console:/sign-up`); `dashboard` replaces sign in and
+   * the trial action for a visitor the console has marked as signed in (`amx_signed_in=1`).
    */
-  ctas: { demo: LinkRef; signIn: LinkRef; startFree: LinkRef; dashboard: LinkRef };
+  ctas: { demo: LinkRef; signIn: LinkRef; startTrial: LinkRef; dashboard: LinkRef };
 }
 
 export interface DocTypeMap {

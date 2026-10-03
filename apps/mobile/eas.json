@@ -15,6 +15,10 @@
       "environment": "development",
       "ios": {
         "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_API_URL": "http://localhost:4000"
       }
     },
     "development-device": {
@@ -30,8 +34,11 @@
       "environment": "preview",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_API_MODE": "http"
+        "EXPO_PUBLIC_API_URL": "https://staging-academorix-xt52.encr.app"
       }
+    },
+    "staging": {
+      "extends": "preview"
     },
     "production": {
       "extends": "base",
@@ -40,7 +47,7 @@
       "environment": "production",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_API_MODE": "http"
+        "EXPO_PUBLIC_API_URL": "https://api.academorix.com"
       }
     }
   },

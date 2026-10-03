@@ -440,15 +440,15 @@ export const navigation = defineType({
       [
         typed("demo", "linkRef", { required: true }),
         typed("signIn", "linkRef", { required: true }),
-        typed("startFree", "linkRef", {
+        typed("startTrial", "linkRef", {
           required: true,
           description:
-            "The header's primary action: the console sign-up (console:/sign-up?plan=free).",
+            'The header\'s primary action: the console sign-up that starts the free trial ("Start free trial", console:/sign-up).',
         }),
         typed("dashboard", "linkRef", {
           required: true,
           description:
-            'Shown instead of sign in / start free to a visitor the console marks signed in ("Open dashboard", console:/).',
+            'Shown instead of sign in / start free trial to a visitor the console marks signed in ("Open dashboard", console:/).',
         }),
       ],
       { required: true },

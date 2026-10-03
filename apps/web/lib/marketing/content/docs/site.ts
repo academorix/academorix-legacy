@@ -161,8 +161,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       consent: "Academorix may contact me about this demo. No newsletters unless I ask.",
       submit: "Book my demo",
       planNotice: "You're asking about the {plan} plan.",
-      freePlanNotice:
-        "The Free plan isn't self-serve yet: we set it up with you. Send this form and we'll get your academy started.",
       successTitle: "Thanks, {name}",
       successBody:
         "We'll email {email} to find a time that suits {academy}. Bring your questions — and your trickiest timetable.",
@@ -269,8 +267,6 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       comparisonCaption: "{title}, grouped by module",
       feature: "Feature",
       notPricedYet: "Not priced yet",
-      free: "Free",
-      freeForever: "Free forever",
       custom: "Custom",
       annualContract: "Annual contract",
       athletesCount: "{count} athletes",

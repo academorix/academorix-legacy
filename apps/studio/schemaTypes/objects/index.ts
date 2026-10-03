@@ -20,7 +20,7 @@ import {
 
 const HREF_RULE = {
   pattern: /^(\/|#|https?:\/\/|mailto:|tel:|console:\/)/,
-  name: "a path (/…), an anchor (#…), an absolute URL or a console link (console:/sign-up?plan=free)",
+  name: "a path (/…), an anchor (#…), an absolute URL or a console link (console:/sign-up?plan=pro)",
 };
 
 /** An image with hotspot/crop and required alt text. */

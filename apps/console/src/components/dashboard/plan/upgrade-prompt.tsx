@@ -1,4 +1,4 @@
-import { isPlanLimitError, planLimitKind } from "@academorix/api";
+import { isPlanLimitError, isReadOnlyError, planLimitKind } from "@academorix/api";
 import type { PlanLimitKind } from "@academorix/domain";
 import { ArrowUpRightFromSquare, Rocket } from "@gravity-ui/icons";
 import { Button, Link } from "@heroui/react";
@@ -10,8 +10,9 @@ import { landingUrl } from "@/lib/landing";
 import { isHttpError } from "../refine/http-error";
 
 /*
- * The academy's Academorix plan refused a write (a 6th athlete on Free, a 2nd branch): an
- * upgrade prompt instead of a plain error. Works for an `ApiError` from a hook and for the
+ * The academy's Academorix plan refused a write — a limit (a 3rd branch in the trial, a 4th
+ * staff login on Starter) or the read-only state after the 15-day trial ended: a "choose a
+ * plan" prompt instead of a plain error. Works for an `ApiError` from a hook and for the
  * Refine `HttpError` a data-provider write rethrows (`planLimit` rides along on it).
  */
 
@@ -22,12 +23,23 @@ export function planLimitOf(e: unknown): PlanLimitKind | null {
   return null;
 }
 
-/** Whether `e` is a plan-limit refusal (kind known or not). */
-export function isPlanLimitFailure(e: unknown): boolean {
-  return isPlanLimitError(e) || planLimitOf(e) !== null;
+/** Whether `e` was refused because the academy is read-only (its trial ended, no plan yet). */
+export function isReadOnlyFailure(e: unknown): boolean {
+  return isReadOnlyError(e) || (isHttpError(e) && "readOnly" in e && e.readOnly === true);
 }
 
-export function UpgradePrompt({ message }: { message: string }) {
+/** Whether `e` is a plan refusal: a limit (kind known or not) or the read-only state. */
+export function isPlanLimitFailure(e: unknown): boolean {
+  return isPlanLimitError(e) || planLimitOf(e) !== null || isReadOnlyFailure(e);
+}
+
+export function UpgradePrompt({
+  message,
+  readOnly = false,
+}: {
+  message: string;
+  readOnly?: boolean;
+}) {
   const t = useT();
   const navigate = useNavigate();
   return (
@@ -38,7 +50,9 @@ export function UpgradePrompt({ message }: { message: string }) {
     >
       <Rocket aria-hidden className="mt-0.5 size-5 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="font-semibold">{t("console.plan.limit.title")}</p>
+        <p className="font-semibold">
+          {t(readOnly ? "console.plan.readOnly.title" : "console.plan.limit.title")}
+        </p>
         <p className="type-small">{message}</p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <Button size="sm" onPress={() => void navigate("/settings/plan")}>

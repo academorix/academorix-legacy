@@ -1,0 +1,16 @@
+# Launch signed out against the REAL local backend (no fixture world). clearState + clearKeychain
+# drop the SecureStore session; the dev client then shows its launcher, so connect it to Metro
+# (:8082) and wait for the app's own sign-in form (the "Password" field is unique to it).
+appId: app.academorix.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow:
+    when:
+      visible: "http://.*:8082"
+    commands:
+      - tapOn: "http://.*:8082"
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 90000

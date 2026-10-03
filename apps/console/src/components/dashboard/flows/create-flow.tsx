@@ -23,7 +23,7 @@ import {
   type ProgressStatus,
 } from "../drawer";
 import { formatDate } from "../format";
-import { isPlanLimitFailure, UpgradePrompt } from "../plan/upgrade-prompt";
+import { isPlanLimitFailure, isReadOnlyFailure, UpgradePrompt } from "../plan/upgrade-prompt";
 import { describeError } from "../refine/http-error";
 import type { CreateFlowDefinition, FlowStep, FlowValues, SummaryRow } from "./types";
 
@@ -175,6 +175,7 @@ function FlowBody<V extends FlowValues, D>({
   const [serverError, setServerError] = useState<string | null>(null);
   // The academy's plan refused the write: an upgrade prompt instead of a plain error.
   const [planLimited, setPlanLimited] = useState(false);
+  const [readOnly, setReadOnly] = useState(false);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(initial);
   const done = useRef(false);
@@ -234,6 +235,7 @@ function FlowBody<V extends FlowValues, D>({
       track("form_submit_failed", { form_id: flow.id, error_code: String(code ?? "unknown") });
       setServerError(describeError(e));
       setPlanLimited(isPlanLimitFailure(e));
+      setReadOnly(isReadOnlyFailure(e));
     } finally {
       setBusy(false);
     }
@@ -325,11 +327,6 @@ function FlowBody<V extends FlowValues, D>({
       }
     >
       <div className={clsx("space-y-5", focus && "mx-auto max-w-2xl py-2")}>
-        {flow.stub ? (
-          <p className="type-small rounded-md bg-surface-secondary px-3 py-2 text-muted">
-            Preview of the flow — saving arrives with {flow.module}. Nothing you enter is sent.
-          </p>
-        ) : null}
         {showRestored ? (
           <div className="type-small flex flex-wrap items-center gap-2 rounded-md bg-surface-secondary px-3 py-2">
             <ClockArrowRotateLeft aria-hidden className="size-3.5 text-muted" />
@@ -351,7 +348,7 @@ function FlowBody<V extends FlowValues, D>({
           </div>
         ) : null}
         {serverError && planLimited ? (
-          <UpgradePrompt message={serverError} />
+          <UpgradePrompt message={serverError} readOnly={readOnly} />
         ) : serverError ? (
           <p
             className="type-small flex items-start gap-1.5 rounded-md bg-danger-soft px-3 py-2 text-danger-soft-foreground"

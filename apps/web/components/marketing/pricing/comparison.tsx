@@ -52,7 +52,6 @@ function PlanPrice({
   billing: "monthly" | "annual";
 }) {
   const t = useSiteCopy().settings.labels.pricing;
-  if (plan.freeForever) return <span className="text-sm text-muted">{t.freeForever}</span>;
   const p = billed(plan, billing, currency);
   if (!p) {
     return (

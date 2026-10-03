@@ -7,8 +7,8 @@
   "scripts": {
     "dev": "vite --port 3200 --strictPort",
     "build": "vite build",
-    "build:prod": "VITE_APP_ENV=production VITE_API_MODE=http VITE_API_URL=https://api.academorix.app pnpm build",
-    "build:staging": "VITE_APP_ENV=staging VITE_API_MODE=http VITE_API_URL=https://staging-api.academorix.app pnpm build",
+    "build:prod": "VITE_APP_ENV=production pnpm build",
+    "build:staging": "VITE_APP_ENV=staging pnpm build",
     "preview": "vite preview --port 3200 --strictPort",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint -c ../../.oxlintrc.json . && node scripts/check-pickers.mjs && node ../../ci/scripts/check-rtl.mjs src",

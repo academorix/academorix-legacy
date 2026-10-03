@@ -15,8 +15,15 @@ export const CONSOLE_ORIGIN: string | undefined =
   process.env.NEXT_PUBLIC_CONSOLE_URL?.replace(/\/$/, "") ||
   (process.env.NODE_ENV === "development" ? "http://localhost:3200" : undefined);
 
-/** The academy console. Sign in lives there. */
-export const CONSOLE_URL = CONSOLE_ORIGIN ?? "http://localhost:3200";
+/**
+ * Whether this build knows the console's address. A production build without
+ * `NEXT_PUBLIC_CONSOLE_URL` (no production console yet) hides Sign in and "Open dashboard" and
+ * sends every console link to the demo request instead of a dead or local address.
+ */
+export const CONSOLE_AVAILABLE = CONSOLE_ORIGIN !== undefined;
+
+/** The academy console. Sign in lives there; the demo request while it isn't available. */
+export const CONSOLE_URL = CONSOLE_ORIGIN ?? "/demo";
 
 export const SITE_NAME = "Academorix";
 export const DEMO_HREF = "/demo";
@@ -27,24 +34,25 @@ export const SIGN_IN_HREF = CONSOLE_URL;
 
 /**
  * Content links into the console are written `console:/<path>` (in Sanity and the snapshot), so
- * no environment's origin is ever stored in content. `START_FREE_HREF` is the self-serve
- * sign-up; `CONSOLE_HOME_HREF` is the console itself ("Open dashboard").
+ * no environment's origin is ever stored in content. `START_TRIAL_HREF` is the self-serve
+ * sign-up that starts the free trial (a paid plan's card adds `?plan=<id>`, a preference the
+ * console keeps for after the trial); `CONSOLE_HOME_HREF` is the console itself ("Open dashboard").
  */
-export const START_FREE_HREF = "console:/sign-up?plan=free";
+export const START_TRIAL_HREF = "console:/sign-up";
 export const SIGN_IN_CONTENT_HREF = "console:/sign-in";
 export const CONSOLE_HOME_HREF = "console:/";
 
 /**
  * Where a `console:` path goes when the console's URL is unknown (a build without the
- * variable): sign-up becomes the demo request for the same plan.
+ * variable): sign-up becomes the demo request (for the same plan, when one is named).
  */
 const CONSOLE_FALLBACK: Record<string, (query: string) => string> = {
-  "/sign-up": (query) => `/demo${query || "?plan=free"}`,
+  "/sign-up": (query) => `/demo${query}`,
 };
 
 /**
- * The browser href for a content href. `console:/sign-up?plan=free` becomes
- * `${NEXT_PUBLIC_CONSOLE_URL}/sign-up?plan=free`, or `/demo?plan=free` when the console URL is
+ * The browser href for a content href. `console:/sign-up?plan=pro` becomes
+ * `${NEXT_PUBLIC_CONSOLE_URL}/sign-up?plan=pro`, or `/demo?plan=pro` when the console URL is
  * unknown. Every other href is returned as it is.
  */
 export function resolveHref(href: string): string {
@@ -53,7 +61,7 @@ export function resolveHref(href: string): string {
   if (CONSOLE_ORIGIN) return `${CONSOLE_ORIGIN}${path === "/" ? "" : path}`;
   const [pathname = "/", query = ""] = path.split(/(?=\?)/);
   const fallback = CONSOLE_FALLBACK[pathname];
-  return fallback ? fallback(query) : `${CONSOLE_URL}${path === "/" ? "" : path}`;
+  return fallback ? fallback(query) : `/demo${query}`;
 }
 
 /** Absolute URL for a site path. */

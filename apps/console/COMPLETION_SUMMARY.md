@@ -23,7 +23,7 @@
 ```bash
 VITE_APP_ENV=production \
 VITE_API_MODE=http \
-VITE_API_URL=https://api.academorix.app \
+VITE_API_URL=https://api.academorix.com \
 pnpm build
 ```
 
@@ -126,7 +126,7 @@ pnpm build
 
 **Features**:
 1. **Deep Links**:
-   - `academorix://app.academorix.com/athletes/123`
+   - `academorix://console.academorix.com/athletes/123`
    - Handled in `src-tauri/src/main.rs`
 
 2. **Window State**:
@@ -161,8 +161,8 @@ pnpm tauri:build     # Production build
 - ✅ Configuration: `wrangler.jsonc`
 - ✅ SPA fallback enabled
 - ✅ Custom domains:
-  - `app.academorix.com` (production)
-  - `staging-app.academorix.app` (staging)
+  - `console.academorix.com` (production)
+  - `staging.console.academorix.com` (staging)
 
 **PWA Manifest**:
 - ✅ Icons present in `public/`

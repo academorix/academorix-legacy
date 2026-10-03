@@ -1,7 +1,13 @@
 import { newIdempotencyKey, type CalendarSyncState } from "@academorix/api";
-import { PROVIDER_LABEL, type CalendarProvider, type Id } from "@academorix/domain";
+import {
+  CALENDAR_PROVIDERS,
+  PROVIDER_LABEL,
+  type CalendarProvider,
+  type Id,
+} from "@academorix/domain";
 import { Button, Chip, Label, Switch, toast } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { describeError } from "../refine/http-error";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "../settings/kit";
@@ -17,7 +23,40 @@ import { SubscribeDrawer } from "./subscribe-drawer";
  *     OAuth per coach (a client secret is an application secret a human sets); over
  *     http "Connect" sends the coach to the provider's consent page.
  *  3. The console's free/busy overlay toggle.
+ *
+ * Connecting from here asks the backend to return to this page (`returnTo: "console"`, a name
+ * from its allow-list): the callback lands on `/settings/calendar?provider=…&state=…[&error=…]`.
+ * `useOAuthReturn` reports the outcome once, refreshes the state and drops the query.
  */
+
+/** Why a provider round trip came back without a connection, in words. */
+function returnError(code: string): string {
+  if (code === "access_denied" || code === "cancelled") return "You cancelled the connection.";
+  return "The calendar couldn't be connected. Try again.";
+}
+
+function useOAuthReturn(onReturn: () => void) {
+  const [params, setParams] = useSearchParams();
+  const provider = params.get("provider");
+  const error = params.get("error");
+  const returned = params.has("state") && provider !== null;
+  useEffect(() => {
+    if (!returned) return;
+    const known = CALENDAR_PROVIDERS.find((x) => x === provider);
+    const label = known ? PROVIDER_LABEL[known] : "Calendar";
+    if (error) toast.danger(`${label}: ${returnError(error)}`);
+    else toast.success(`${label} connected`);
+    onReturn();
+    setParams(
+      (p) => {
+        const next = new URLSearchParams(p);
+        for (const k of ["provider", "state", "error"]) next.delete(k);
+        return next;
+      },
+      { replace: true },
+    );
+  }, [returned, provider, error, onReturn, setParams]);
+}
 
 function SyncSwitch({
   label,
@@ -47,6 +86,7 @@ export function CalendarSyncSettingsPage() {
   const command = useScheduleCommand<CalendarSyncState>();
   const [subscribe, setSubscribe] = useState(false);
   const s = sync.data;
+  useOAuthReturn(sync.refetch);
 
   const run = async (url: string, values: object, ok: string) => {
     try {

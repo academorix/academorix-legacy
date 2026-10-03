@@ -75,9 +75,10 @@ export type Checklist = {
   items: Array<string>;
 };
 
-export type FreeBand = {
+export type TrialBand = {
   title: string;
   body: string;
+  cta: LinkRef;
 };
 
 export type Athletes = {
@@ -448,7 +449,6 @@ export type PricingPlans = {
     forWho: string;
     monthly?: PriceTable;
     yearly?: PriceTable;
-    freeForever?: boolean;
     fromPrice?: PriceTable;
     limits: string;
     includedAthletes?: number;
@@ -466,7 +466,7 @@ export type PricingPlans = {
   }>;
   assurances?: Array<string>;
   note?: string;
-  freeBand?: FreeBand;
+  trialBand?: TrialBand;
 };
 
 export type SolutionIntegrations = {
@@ -2783,7 +2783,6 @@ export type SiteSettings = {
       consent: string;
       submit: string;
       planNotice: string;
-      freePlanNotice: string;
       successTitle: string;
       successBody: string;
       successLink: LinkRef;
@@ -2891,8 +2890,6 @@ export type SiteSettings = {
       notPricedYet: string;
       included: string;
       notIncluded: string;
-      free: string;
-      freeForever: string;
       custom: string;
       annualContract: string;
       athletesCount: string;
@@ -3147,7 +3144,7 @@ export type Navigation = {
   ctas: {
     demo: LinkRef;
     signIn: LinkRef;
-    startFree: LinkRef;
+    startTrial: LinkRef;
     dashboard: LinkRef;
   };
 };
@@ -4593,7 +4590,7 @@ export type AllSanitySchemaTypes =
   | Alert
   | Pickup
   | Checklist
-  | FreeBand
+  | TrialBand
   | Athletes
   | Branches
   | OverLimit
@@ -7204,7 +7201,7 @@ export type NAVIGATION_QUERY_RESULT = {
   ctas: {
     demo: LinkRef;
     signIn: LinkRef;
-    startFree: LinkRef;
+    startTrial: LinkRef;
     dashboard: LinkRef;
   };
 } | null;
@@ -7374,7 +7371,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       consent: string;
       submit: string;
       planNotice: string;
-      freePlanNotice: string;
       successTitle: string;
       successBody: string;
       successLink: LinkRef;
@@ -7482,8 +7478,6 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       notPricedYet: string;
       included: string;
       notIncluded: string;
-      free: string;
-      freeForever: string;
       custom: string;
       annualContract: string;
       athletesCount: string;

@@ -1,6 +1,5 @@
 import type { Role } from "@academorix/domain";
 import type { LookupResult, WorkspaceHint } from "@academorix/identity";
-import { fixtures } from "./api";
 import { identity } from "./identity";
 
 /*
@@ -9,9 +8,7 @@ import { identity } from "./identity";
  *
  * The lookup is `identity.lookup` (`@academorix/identity`). A live identity service answers it
  * unauthenticated and rate-limited, the same shape whether or not the email exists, and emails
- * the list ("Find your academy"). The fixture's directory (Elite with data, plus a
- * picker-only Coastal) moved into `@academorix/identity/fixtures`. This file adds only the
- * device-local "last active" memory.
+ * the list ("Find your academy"). This file adds only the device-local "last active" memory.
  */
 
 /** A workspace the account can see in the console picker (always has a console role). */
@@ -44,12 +41,6 @@ export function markWorkspaceActive(slug: string) {
   } catch {
     /* storage blocked */
   }
-}
-
-/** Public branding for a workspace slug (subdomain / `?workspace=` hint). */
-export function workspaceBySlug(slug: string | null) {
-  // Demo branding only in builds that carry the demo directory; a real backend answers `lookup`.
-  return fixtures ? fixtures.fixtureWorkspaceBySlug(slug) : null;
 }
 
 /** Identifier-first lookup, with this device's "last active" per workspace folded in. */

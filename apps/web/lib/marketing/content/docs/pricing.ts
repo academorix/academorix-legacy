@@ -1,17 +1,42 @@
 /**
  * Pricing page document. Owned by the pricing work stream.
  *
- * Owner-approved pricing, 2026-09-29: five plans (Free, Starter, Pro, Business, Enterprise),
- * yearly billing at "2 months free" shown per month, per-athlete overage above each plan's
- * allowance, and an online payment fee per plan.
+ * Owner decision, 2026-10-03 (replacing the 2026-09-29 pricing): four plans (Starter, Pro,
+ * Business, Enterprise) and no Free plan. Every new academy starts a 15-day free trial with Pro
+ * features and no card; after it the academy is read-only until a plan is chosen. Yearly billing
+ * is "2 months free" shown per month, with per-athlete overage above each plan's allowance and
+ * an online payment fee per plan.
  *
- * Every amount is integer minor units, authored per currency (not FX-converted at runtime).
+ * Every amount is integer minor units, per currency (not FX-converted at runtime). AED comes from
+ * the platform price list in `@academorix/domain` (`ACADEMY_PLANS`); SAR uses the same numbers;
+ * USD is authored from the AED peg (÷ 3.6725, whole dollars; yearly = monthly × 10 ÷ 12, rounded
+ * down).
  */
-import { START_FREE_HREF } from "../../site";
+import {
+  ANNUAL_MONTHS_CHARGED,
+  MOST_POPULAR_PLAN,
+  academyPlanAnnualMonthlyPrice,
+  academyPlanMonthlyPrice,
+  type AcademyPlanId,
+} from "@academorix/domain";
+
+import { START_TRIAL_HREF } from "../../site";
 import type { PageDoc, PriceTable, PricingCell } from "../schema";
 
-/** Minor units per currency, e.g. `p(99_00, 99_00, 29_00)` = AED 99 / SAR 99 / USD 29. */
+/** Minor units per currency, e.g. `p(3_00, 3_00, 1_00)` = AED 3 / SAR 3 / USD 1. */
 const p = (AED: number, SAR: number, USD: number): PriceTable => ({ AED, SAR, USD });
+
+/** A plan's monthly price: AED (and SAR) from the platform price list, `usd` in cents. */
+const monthly = (plan: AcademyPlanId, usd: number): PriceTable => {
+  const aed = academyPlanMonthlyPrice(plan).amountMinor;
+  return p(aed, aed, usd);
+};
+
+/** A plan's per-month price on yearly billing: AED (and SAR) from the price list, `usd` in cents. */
+const yearly = (plan: AcademyPlanId, usd: number): PriceTable => {
+  const aed = academyPlanAnnualMonthlyPrice(plan).amountMinor;
+  return p(aed, aed, usd);
+};
 
 /** A comparison row: ✓ = "yes", — = "no", anything else is text. */
 const row = (feature: string, ...cells: (boolean | string)[]) => ({
@@ -29,7 +54,7 @@ export const PRICING_PAGES: PageDoc[] = [
     seo: {
       title: "Pricing",
       description:
-        "Five plans for sports academies, from Free to Enterprise, in AED, SAR or USD. The coach, family and athlete apps and guardian safety are in every plan.",
+        "Four plans for sports academies, Starter to Enterprise, in AED, SAR or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.",
     },
     sections: [
       {
@@ -41,8 +66,8 @@ export const PRICING_PAGES: PageDoc[] = [
         eyebrow: "Pricing",
         title: "Pay for the academy you run",
         titleMark: "you run",
-        lede: "Start free, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.",
-        annualMonthsCharged: 10,
+        lede: "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.",
+        annualMonthsCharged: ANNUAL_MONTHS_CHARGED,
         regions: [
           {
             currency: "AED",
@@ -65,35 +90,11 @@ export const PRICING_PAGES: PageDoc[] = [
         ],
         plans: [
           {
-            id: "free",
-            name: "Free",
-            forWho: "Try it with a tiny squad.",
-            monthly: p(0, 0, 0),
-            yearly: p(0, 0, 0),
-            freeForever: true,
-            limits: "5 athletes · 1 branch · 1 staff login",
-            includedAthletes: 5,
-            maxBranches: 1,
-            staffLogins: 1,
-            overage: null,
-            paymentFeeBps: 200,
-            storageGb: 1,
-            features: [
-              "Schedule & attendance",
-              "Family, coach & athlete apps",
-              "Guardian safety & safe pickup",
-              "Online payments & invoices",
-              "Basic player cards and reports",
-              "In-app notifications",
-            ],
-            cta: { label: "Get started free", href: START_FREE_HREF },
-          },
-          {
             id: "starter",
             name: "Starter",
             forWho: "Small academies getting off spreadsheets.",
-            monthly: p(99_00, 99_00, 29_00),
-            yearly: p(79_00, 79_00, 22_00),
+            monthly: monthly("starter", 68_00),
+            yearly: yearly("starter", 56_00),
             limits: "50 athletes · 1 branch · 3 staff logins",
             includedAthletes: 50,
             maxBranches: 1,
@@ -102,21 +103,24 @@ export const PRICING_PAGES: PageDoc[] = [
             paymentFeeBps: 150,
             storageGb: 10,
             features: [
-              "Everything in Free",
-              "Full player cards and notifications",
+              "Schedule & attendance",
+              "Family, coach & athlete apps",
+              "Guardian safety & safe pickup",
+              "Online payments & invoices",
+              "Player cards and notifications",
               "Memberships & payment plans",
               "Coach Studio (tactics)",
               "Your crest & colours in the apps",
               "Email support",
             ],
-            cta: { label: "Get started", href: "console:/sign-up?plan=starter" },
+            cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=starter` },
           },
           {
             id: "pro",
             name: "Pro",
             forWho: "Growing academies with more squads and programmes.",
-            monthly: p(299_00, 299_00, 79_00),
-            yearly: p(249_00, 249_00, 69_00),
+            monthly: monthly("pro", 122_00),
+            yearly: yearly("pro", 101_00),
             limits: "200 athletes · 2 branches · 10 staff logins",
             includedAthletes: 200,
             maxBranches: 2,
@@ -133,16 +137,17 @@ export const PRICING_PAGES: PageDoc[] = [
               "Footbar & wearables add-on",
               "Email & chat support",
             ],
-            cta: { label: "Get started", href: "console:/sign-up?plan=pro" },
-            featured: true,
-            badge: "Recommended",
+            cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=pro` },
+            // MOST_POPULAR_PLAN in @academorix/domain; the free trial runs on this plan too.
+            featured: MOST_POPULAR_PLAN === "pro",
+            badge: "Most popular",
           },
           {
             id: "business",
             name: "Business",
             forWho: "Multi-branch academies.",
-            monthly: p(799_00, 799_00, 219_00),
-            yearly: p(649_00, 649_00, 179_00),
+            monthly: monthly("business", 218_00),
+            yearly: yearly("business", 181_00),
             limits: "750 athletes · 5 branches · unlimited staff logins",
             includedAthletes: 750,
             maxBranches: 5,
@@ -160,7 +165,7 @@ export const PRICING_PAGES: PageDoc[] = [
               "Reports with export",
               "Priority support",
             ],
-            cta: { label: "Book a demo", href: "/demo?plan=business" },
+            cta: { label: "Start free trial", href: `${START_TRIAL_HREF}?plan=business` },
           },
           {
             id: "enterprise",
@@ -168,7 +173,7 @@ export const PRICING_PAGES: PageDoc[] = [
             forWho: "Groups, federations and schools.",
             monthly: null,
             yearly: null,
-            fromPrice: p(2_500_00, 2_500_00, 699_00),
+            fromPrice: monthly("enterprise", 681_00),
             limits: "Unlimited athletes, branches and staff logins",
             includedAthletes: null,
             maxBranches: null,
@@ -184,19 +189,20 @@ export const PRICING_PAGES: PageDoc[] = [
               "Custom reports",
               "Dedicated support",
             ],
-            cta: { label: "Talk to us", href: "/demo?plan=enterprise" },
+            cta: { label: "Contact sales", href: "/demo?plan=enterprise" },
           },
         ],
         assurances: [
-          "Free plan, free forever",
+          "15-day free trial, no card needed",
           "No setup fee",
           "Monthly plans cancel any time",
           "Free for families to use",
         ],
         note: "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.",
-        freeBand: {
-          title: "Just starting?",
-          body: "Free for up to 5 athletes and 1 branch.",
+        trialBand: {
+          title: "Not sure yet?",
+          body: "Try every Pro feature free for 15 days. No card needed.",
+          cta: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
         },
       },
       {
@@ -226,7 +232,7 @@ export const PRICING_PAGES: PageDoc[] = [
         title: "Everything in each plan",
         titleMark: "each plan",
         lede: "Limits are per academy account. Extra athletes are billed monthly at each plan's rate.",
-        planIds: ["free", "starter", "pro", "business", "enterprise"],
+        planIds: ["starter", "pro", "business", "enterprise"],
         limitsTitle: "Plan limits",
         limitsPictogram: "venue",
         groups: [
@@ -234,55 +240,48 @@ export const PRICING_PAGES: PageDoc[] = [
             module: "Every plan",
             pictogram: "guardian",
             rows: [
-              row("Schedule & attendance", true, true, true, true, true),
-              row("Family, coach & athlete apps", true, true, true, true, true),
-              row("Guardian safety & safe pickup", true, true, true, true, true),
-              row("Guardian view of who opened their child's record", true, true, true, true, true),
-              row("Online payments & invoices", true, true, true, true, true),
-              row("Player cards", "Basic", true, true, true, true),
-              row("Notifications", "In-app only", true, true, true, true),
+              row("Schedule & attendance", true, true, true, true),
+              row("Family, coach & athlete apps", true, true, true, true),
+              row("Guardian safety & safe pickup", true, true, true, true),
+              row("Guardian view of who opened their child's record", true, true, true, true),
+              row("Online payments & invoices", true, true, true, true),
+              row("Player cards", true, true, true, true),
+              row("Notifications", true, true, true, true),
+              row("Memberships & payment plans", true, true, true, true),
+              row("Coach Studio (tactics)", true, true, true, true),
+              row("Academy crest & colours in the apps", true, true, true, true),
             ],
           },
           {
             module: "Grow",
             pictogram: "athlete",
             rows: [
-              row("Memberships & payment plans", false, true, true, true, true),
-              row("Coach Studio (tactics)", false, true, true, true, true),
-              row("Academy crest & colours in the apps", false, true, true, true, true),
-              row("Trials, leads & waitlist", false, false, true, true, true),
-              row("Private sessions", false, false, true, true, true),
-              row("AI assistants (coming soon)", false, false, true, true, true),
-              row("Reports", "Basic", "Basic", "Full", "Full + export", "Custom"),
-              row("Footbar & wearables", false, false, "Add-on", "Add-on", true),
+              row("Trials, leads & waitlist", false, true, true, true),
+              row("Private sessions", false, true, true, true),
+              row("AI assistants (coming soon)", false, true, true, true),
+              row("Reports", "Basic", "Full", "Full + export", "Custom"),
+              row("Footbar & wearables", false, "Add-on", "Add-on", true),
             ],
           },
           {
             module: "Run",
             pictogram: "report",
             rows: [
-              row("Multi-branch & regions", false, false, false, true, true),
-              row("Finance, expenses & payroll", false, false, false, true, true),
-              row(
-                "Safeguarding case management & full access log",
-                false,
-                false,
-                false,
-                true,
-                true,
-              ),
-              row("API & integrations", false, false, false, true, true),
-              row("Custom domain for sign-up", false, false, false, true, true),
+              row("Multi-branch & regions", false, false, true, true),
+              row("Finance, expenses & payroll", false, false, true, true),
+              row("Safeguarding case management & full access log", false, false, true, true),
+              row("API & integrations", false, false, true, true),
+              row("Custom domain for sign-up", false, false, true, true),
             ],
           },
           {
             module: "Enterprise",
             pictogram: "class",
             rows: [
-              row("SSO & choice of data location", false, false, false, false, true),
-              row("SLA & dedicated manager", false, false, false, false, true),
-              row("Onboarding", "Help center", "Help center", "Guided", "Guided", "Dedicated"),
-              row("Support", "Help center", "Email", "Email & chat", "Priority", "Dedicated"),
+              row("SSO & choice of data location", false, false, false, true),
+              row("SLA & dedicated manager", false, false, false, true),
+              row("Onboarding", "Help center", "Guided", "Guided", "Dedicated"),
+              row("Support", "Email", "Email & chat", "Priority", "Dedicated"),
             ],
           },
         ],
@@ -313,16 +312,20 @@ export const PRICING_PAGES: PageDoc[] = [
         structuredData: true,
         items: [
           {
-            q: "Can I start free?",
-            a: "Yes. The Free plan is free forever for up to 5 athletes, 1 branch and 1 staff login, with schedules, attendance, guardian safety, online payments and the coach, family and athlete apps. Upgrade whenever you outgrow it.",
+            q: "Is there a free trial?",
+            a: "Yes. Every new academy gets 15 days free with every Pro feature: up to 200 athletes, 2 branches and 10 staff logins, and no card needed to start. We remind you by email and in the app on day 10 and day 14, and you can choose a plan at any time during the trial.",
+          },
+          {
+            q: "What happens when the trial ends?",
+            a: "If you haven't chosen a plan after 15 days, your academy becomes read-only. All your data is kept and everything stays readable, from schedules and athletes to invoices and reports. Changes are paused with a “Choose a plan to keep working” message until you choose a plan, and then you carry on where you left off. Nothing is deleted.",
           },
           {
             q: "What happens when I pass my athlete limit?",
-            a: "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The Free plan stops at 5 athletes, so you upgrade to add more. Enterprise has no athlete limit.",
+            a: "On Starter, Pro and Business nothing stops: each athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate, and you can move up a plan whenever that costs less. The free trial stops at 200 athletes, so you choose a plan to add more. Enterprise has no athlete limit.",
           },
           {
             q: "What is the payment fee?",
-            a: "A percentage of each online payment families make to your academy through Academorix: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.",
+            a: "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business, and agreed with you on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on.",
           },
           {
             q: "Can I switch plans?",
@@ -330,7 +333,7 @@ export const PRICING_PAGES: PageDoc[] = [
           },
           {
             q: "Is safeguarding included on every plan?",
-            a: "Yes. Guardian safety and safe pickup are part of every plan, including Free, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.",
+            a: "Yes. Guardian safety and safe pickup are part of every plan and the free trial, and on every plan guardians can see who opened their child's record. Business and Enterprise add safeguarding case management for your staff and the full access log.",
           },
           {
             q: "How does yearly billing work?",
@@ -358,8 +361,8 @@ export const PRICING_PAGES: PageDoc[] = [
         _type: "cta",
         _key: "cta",
         title: "Get a price for your academy",
-        body: "Start free, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.",
-        primary: { label: "Start free", href: START_FREE_HREF },
+        body: "Start your 15-day free trial, or book a demo: we'll size the plan to your athletes and branches, and show you the app with your own sports.",
+        primary: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
         secondary: { label: "Book a demo", href: "/demo" },
       },
     ],

@@ -23,6 +23,8 @@ export const STRINGS: Record<string, string> = {
     "تملك أكاديميتك بياناتها. ونحن لا نعالج بيانات الرياضيين والعائلات والموظفين إلا لتشغيل الخدمة لصالحك.",
   "Families and athletes use the apps free of charge. The academy pays for its plan.":
     "تستخدم العائلات والرياضيون التطبيقات مجاناً، وتدفع الأكاديمية رسوم خطّتها.",
+  "A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.":
+    "تحصل كل أكاديمية جديدة على تجربة مجانية لمدة 15 يوماً. وإذا لم تُختر خطة بحلول نهايتها، يصبح حسابها للقراءة فقط ولا يُحذف أي شيء.",
   "Families pay your academy through Stripe. Your academy is the merchant and sets its own refund policy.":
     "تدفع العائلات لأكاديميتك عبر Stripe. وأكاديميتك هي التاجر، وهي التي تضع سياسة الاسترداد الخاصة بها.",
   "Plans are billed monthly or yearly in advance. Prices exclude VAT, and monthly plans can be cancelled at the end of any billing month.":
@@ -59,10 +61,12 @@ export const STRINGS: Record<string, string> = {
   "Guardian and athlete accounts are created only by invitation from the Academy. The Academy decides who is invited and what each person can see, within the controls the Service provides.":
     "لا تُنشأ حسابات أولياء الأمور والرياضيين إلا بدعوة من الأكاديمية. وتُقرّر الأكاديمية من تتم دعوته وما يمكن لكل شخص الاطلاع عليه، في حدود أدوات التحكم التي توفّرها الخدمة.",
   "3. The Service and plans": "3. الخدمة والخطط",
-  "We provide the Service under the plan you choose: Free, Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.":
-    "نُقدّم الخدمة وفق الخطة التي تختارها: Free أو Starter أو Pro أو Business أو Enterprise. وتكون مزايا كل خطة وحدودها هي تلك الموضّحة في صفحة الأسعار لدينا وقت الطلب، أو في نموذج الطلب الخاص بك.",
-  "The Free plan is free of charge, within its limits (currently 5 athletes, 1 branch and 1 staff login). It comes without a service level commitment.":
-    "خطة Free مجانية ضمن حدودها (حالياً 5 رياضيين، وفرع واحد، وحساب دخول واحد للموظفين). ولا تتضمّن أي التزام بمستوى الخدمة.",
+  "We provide the Service under the plan you choose: Starter, Pro, Business or Enterprise. Each plan's features and limits are those described on our pricing page when you order, or in your Order Form.":
+    "نُقدّم الخدمة وفق الخطة التي تختارها: Starter أو Pro أو Business أو Enterprise. وتكون مزايا كل خطة وحدودها هي تلك الموضّحة في صفحة الأسعار لدينا وقت الطلب، أو في نموذج الطلب الخاص بك.",
+  "A new Academy starts with a free trial of 15 days, with the features and limits of the Pro plan (currently 200 athletes, 2 branches and 10 staff logins). The trial is free of charge, needs no payment card and comes without a service level commitment. We remind you by email and in the console on day 10 and day 14 of the trial.":
+    "تبدأ كل أكاديمية جديدة بتجربة مجانية مدتها 15 يوماً، بمزايا خطة Pro وحدودها (حالياً 200 رياضي، وفرعان، و10 حسابات دخول للموظفين). والتجربة مجانية، ولا تتطلّب بطاقة دفع، ولا تتضمّن أي التزام بمستوى الخدمة. ونذكّرك عبر البريد الإلكتروني وفي لوحة التحكم في اليومين العاشر والرابع عشر من التجربة.",
+  "If no plan is chosen by the end of the trial, the Academy's account becomes read-only: Customer Data is kept and can still be viewed and exported, but changes are refused until a plan is chosen. We do not delete Customer Data because a trial has ended.":
+    "إذا لم تُختر خطة بحلول نهاية التجربة، يصبح حساب الأكاديمية للقراءة فقط: تُحفظ بيانات العميل ويظل بالإمكان عرضها وتصديرها، لكن تُرفض أي تعديلات إلى أن تُختار خطة. ولا نحذف بيانات العميل بسبب انتهاء التجربة.",
   "We improve the Service over time and may change it. We will not materially reduce the core functionality of a paid plan during the paid period you have already bought, and we will give reasonable notice of material changes.":
     "نعمل على تحسين الخدمة بمرور الوقت، وقد نُجري تغييرات عليها. ولن نُقلّل جوهرياً من الوظائف الأساسية لأي خطة مدفوعة خلال الفترة المدفوعة التي اشتريتها بالفعل، وسنُقدّم إشعاراً معقولاً بأي تغييرات جوهرية.",
   "Features marked “beta”, “preview” or “coming soon”, including AI features, are provided as they are, may change or be withdrawn, and are not covered by any service level commitment.":
@@ -93,8 +97,8 @@ export const STRINGS: Record<string, string> = {
     "الأكاديمية هي التاجر في هذه المدفوعات. فهي التي تُحدّد رسومها، وتتحمّل المسؤولية عن البرامج والخدمات التي تبيعها، وتُصدر أي إيصالات أو فواتير ضريبية للعائلات، وتتولّى المحاسبة عن ضرائبها، وتتعامل مع استفسارات العائلات وشكاواها.",
   "To accept payments, the Academy must accept Stripe's terms for connected accounts and complete Stripe's identity and business checks. Payments are processed and settled by Stripe under Stripe's terms. We are not a bank or a payment service provider.":
     "لقبول المدفوعات، يجب على الأكاديمية قبول شروط Stripe الخاصة بالحسابات المرتبطة واستكمال إجراءات Stripe للتحقق من الهوية والنشاط التجاري. وتتولّى Stripe معالجة المدفوعات وتسويتها وفقاً لشروطها. ولسنا مصرفاً ولا مزوّداً لخدمات الدفع.",
-  "For each online payment, we charge the Academorix payment fee for your plan: 2% on Free, 1.5% on Starter, 1% on Pro, 0.75% on Business, and the rate agreed in the Order Form on Enterprise. The fee is deducted from the payment. Card processing fees charged by Stripe apply on top and are shown before you switch payments on.":
-    "عن كل دفعة إلكترونية، نتقاضى رسوم الدفع الخاصة بـAcademorix وفقاً لخطتك: 2% في خطة Free، و1.5% في خطة Starter، و1% في خطة Pro، و0.75% في خطة Business، والنسبة المتفق عليها في نموذج الطلب في خطة Enterprise. وتُقتطع الرسوم من الدفعة. وتُضاف إليها رسوم معالجة البطاقات التي تتقاضاها Stripe، وتُعرض قبل تفعيلك للمدفوعات.",
+  "For each online payment, we charge the Academorix payment fee for your plan: 1.5% on Starter, 1% on Pro, 0.75% on Business, and the rate agreed in the Order Form on Enterprise. The fee is deducted from the payment. Card processing fees charged by Stripe apply on top and are shown before you switch payments on.":
+    "عن كل دفعة إلكترونية، نتقاضى رسوم الدفع الخاصة بـAcademorix وفقاً لخطتك: 1.5% في خطة Starter، و1% في خطة Pro، و0.75% في خطة Business، والنسبة المتفق عليها في نموذج الطلب في خطة Enterprise. وتُقتطع الرسوم من الدفعة. وتُضاف إليها رسوم معالجة البطاقات التي تتقاضاها Stripe، وتُعرض قبل تفعيلك للمدفوعات.",
   "Refunds follow the Academy's own refund and cancellation policy, which the Academy must make available to families before they pay. The following platform rules also apply:":
     "تخضع المبالغ المستردة لسياسة الاسترداد والإلغاء الخاصة بالأكاديمية، والتي يجب على الأكاديمية إتاحتها للعائلات قبل الدفع. وتسري أيضاً قواعد المنصة التالية:",
   "a refund is made to the original payment method and cannot exceed the amount paid;":
@@ -214,8 +218,8 @@ export const STRINGS: Record<string, string> = {
     "تبدأ هذه الشروط عند قبولك لها، وتظل سارية ما دام لديك اشتراك. وتتجدّد الاشتراكات الشهرية والسنوية تلقائياً لمدة مماثلة ما لم تُلغَ قبل تاريخ التجديد، من خلال لوحة التحكم أو بموجب إشعار يُوجَّه إلينا.",
   "Either party may end these Terms by notice if the other commits a material breach and does not fix it within 30 days of being told, or immediately if the other becomes insolvent or stops doing business.":
     "يجوز لأي من الطرفين إنهاء هذه الشروط بموجب إشعار إذا ارتكب الطرف الآخر مخالفة جوهرية ولم يُعالجها خلال 30 يوماً من إبلاغه بها، أو فوراً إذا أصبح الطرف الآخر معسراً أو توقّف عن مزاولة نشاطه.",
-  "We may end a paid plan for our convenience only by giving at least 90 days' notice, and we will refund any prepaid fees for the period after it ends. We may close a Free account that has been inactive for 12 months after giving 30 days' notice.":
-    "لا يجوز لنا إنهاء أي خطة مدفوعة لدواعي ملاءمتنا إلا بموجب إشعار مسبق لا تقل مدته عن 90 يوماً، وسنردّ أي رسوم مدفوعة مقدّماً عن الفترة التالية لانتهائها. ويجوز لنا إغلاق أي حساب Free ظلّ غير نشط لمدة 12 شهراً بعد تقديم إشعار مدته 30 يوماً.",
+  "We may end a paid plan for our convenience only by giving at least 90 days' notice, and we will refund any prepaid fees for the period after it ends. A trial that ends without a plan does not end these Terms: the account stays read-only, with Customer Data kept, until a plan is chosen or you close the account.":
+    "لا يجوز لنا إنهاء أي خطة مدفوعة لدواعي ملاءمتنا إلا بموجب إشعار مسبق لا تقل مدته عن 90 يوماً، وسنردّ أي رسوم مدفوعة مقدّماً عن الفترة التالية لانتهائها. ولا يُنهي انتهاءُ التجربة دون اختيار خطة هذه الشروطَ: يبقى الحساب للقراءة فقط، مع الاحتفاظ ببيانات العميل، إلى أن تُختار خطة أو تُغلق الحساب.",
   "When these Terms end, access to the Service ends and any unpaid fees become due. You can export Customer Data for 30 days. After that, we delete it within 90 days, except for data the law requires us to keep. Copies in backups are deleted as the backups are overwritten on their normal cycle.":
     "عند انتهاء هذه الشروط، ينتهي الوصول إلى الخدمة وتُصبح أي رسوم غير مسدّدة مستحقة. ويمكنك تصدير بيانات العميل خلال 30 يوماً. وبعد ذلك، نحذفها خلال 90 يوماً، باستثناء البيانات التي يُلزمنا القانون بالاحتفاظ بها. وتُحذف النسخ الموجودة في النسخ الاحتياطية عند استبدال تلك النسخ الاحتياطية وفق دورتها المعتادة.",
   "Sections that by their nature should survive, including those on fees owed, confidentiality, liability, indemnities and governing law, survive the end of these Terms.":
@@ -232,8 +236,8 @@ export const STRINGS: Record<string, string> = {
     "ليس في هذه الشروط ما يُقيّد المسؤولية التي لا يجوز تقييدها قانوناً، بما في ذلك المسؤولية عن الاحتيال أو سوء السلوك المتعمّد أو الوفاة أو الإصابة الشخصية الناجمة عن الإهمال.",
   "Neither party is liable for loss of profit, revenue, goodwill or anticipated savings, or for any indirect or consequential loss.":
     "لا يكون أي من الطرفين مسؤولاً عن خسارة الأرباح أو الإيرادات أو السمعة التجارية أو الوفورات المتوقعة، أو عن أي خسارة غير مباشرة أو تبعية.",
-  "Each party's total liability arising out of or in connection with these Terms in any 12-month period is limited to the fees paid and payable by the Academy for the Service in the 12 months before the event giving rise to the claim. For an Academy on the Free plan, the limit is [USD 100 — for counsel to confirm].":
-    "تقتصر المسؤولية الإجمالية لكل طرف، الناشئة عن هذه الشروط أو المتعلقة بها، خلال أي فترة مدتها 12 شهراً، على الرسوم المدفوعة والمستحقة الدفع من الأكاديمية مقابل الخدمة خلال الأشهر الـ12 السابقة للواقعة التي نشأت عنها المطالبة. وبالنسبة إلى الأكاديمية المشتركة في خطة Free، يكون الحد الأقصى [100 USD — للتأكيد من المستشار القانوني].",
+  "Each party's total liability arising out of or in connection with these Terms in any 12-month period is limited to the fees paid and payable by the Academy for the Service in the 12 months before the event giving rise to the claim. For an Academy in its free trial, or read-only after it, the limit is [USD 100 — for counsel to confirm].":
+    "تقتصر المسؤولية الإجمالية لكل طرف، الناشئة عن هذه الشروط أو المتعلقة بها، خلال أي فترة مدتها 12 شهراً، على الرسوم المدفوعة والمستحقة الدفع من الأكاديمية مقابل الخدمة خلال الأشهر الـ12 السابقة للواقعة التي نشأت عنها المطالبة. وبالنسبة إلى الأكاديمية في فترة التجربة المجانية، أو في وضع القراءة فقط بعدها، يكون الحد الأقصى [100 USD — للتأكيد من المستشار القانوني].",
   "[For counsel to confirm: a higher cap for breaches of the DPA, and whether the payment of fees and the indemnities in section 17 sit outside the cap.]":
     "[للتأكيد من المستشار القانوني: حدّ أقصى أعلى لمخالفات اتفاقية معالجة البيانات، وما إذا كان سداد الرسوم والتعويضات الواردة في البند 17 يقعان خارج نطاق الحد الأقصى.]",
   "17. Indemnities": "17. التعويضات",

@@ -1,0 +1,27 @@
+# Athlete journey — Zain Rahman (the seed's only athlete account; he is 15, so this covers the
+# athlete persona, not an adult athlete — no adult athlete account is seeded, see README):
+# sign in → Home → Progress (player card) → Me (profile) → sign out.
+appId: app.academorix.mobile
+name: athlete — profile and sign-out
+tags: [journey, athlete]
+---
+- runFlow:
+    file: ../subflows/sign-in-live.yaml
+    env:
+      NAME: Zain Rahman
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- tapOn: "Progress"
+- extendedWaitUntil:
+    visible: ".*personal bests recorded.*|.*of \\d+.*"
+    timeout: 20000
+- takeScreenshot: athlete-player-card
+- tapOn: "Me"
+- extendedWaitUntil:
+    visible: "Zain Rahman.*"
+    timeout: 20000
+- assertVisible: "Settings"
+- takeScreenshot: athlete-profile
+- runFlow: ../subflows/sign-out.yaml

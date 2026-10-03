@@ -98,7 +98,7 @@ export function WorkspacePicker({
                 </span>
                 <span className="type-small block truncate text-muted" id={`ws-${w.slug}-meta`}>
                   {ROLE_LABEL[w.role] ?? w.role} ·{" "}
-                  {w.available ? lastActiveLabel(w.lastActiveAt) : "Not in this demo"}
+                  {w.available ? lastActiveLabel(w.lastActiveAt) : "Not available yet"}
                   <span className="font-mono"> · {w.slug}.academorix.app</span>
                 </span>
               </span>

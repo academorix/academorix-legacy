@@ -60,28 +60,21 @@ const PRO_GROUP: Readonly<Record<string, string>> = {
 };
 
 /**
- * staging / production builds are strict: no demo data. `VITE_APP_ENV` says which; this file
- * (1) refuses to build one without an API origin and (2) defines `__FIXTURES__` = false, which
- * makes every dynamic import of the fixture world dead code (see src/lib/api.ts), so the
- * production bundle carries none of it. Mirrors `resolveAppEnv` / `isStrictEnv` in
- * @academorix/api (not imported: this file runs in Node before the workspace TS is built).
+ * staging / production builds need their API origin (`VITE_API_URL`): this file refuses to
+ * build one without it. Development defaults to the local Encore API at runtime
+ * (`resolveApiMode` in @academorix/api — not imported: this file runs in Node before the
+ * workspace TS is built).
  */
-function fixturePolicy(env: Record<string, string>) {
+function apiPolicy(env: Record<string, string>) {
   const appEnv = (env.VITE_APP_ENV ?? "").trim().toLowerCase();
   const strict = ["production", "prod", "staging", "stage"].includes(appEnv);
-  if (strict && (env.VITE_API_MODE ?? "").trim().toLowerCase() !== "http")
-    throw new Error(
-      `VITE_APP_ENV=${appEnv} needs VITE_API_MODE=http (no fixture data in ${appEnv}).`,
-    );
   if (strict && !(env.VITE_API_URL ?? "").trim())
     throw new Error(`VITE_APP_ENV=${appEnv} needs VITE_API_URL (the API origin).`);
-  return { strict };
 }
 
 export default defineConfig(({ mode }) => {
-  const { strict } = fixturePolicy(loadEnv(mode, process.cwd(), "VITE_"));
+  apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
   return {
-    define: { __FIXTURES__: JSON.stringify(!strict) },
     plugins: [
       react(),
       tailwindcss(),
@@ -157,8 +150,7 @@ export default defineConfig(({ mode }) => {
         output: {
           // Long-lived vendor chunks, so a console deploy doesn't re-download the UI kit.
           manualChunks(id) {
-            if (!id.includes("node_modules"))
-              return id.includes("packages/api/src/fixtures") ? "fixtures" : undefined;
+            if (!id.includes("node_modules")) return undefined;
             // Match on the package path after the LAST node_modules/ — pnpm's store directory
             // names carry peer deps (`@heroui+react@3_react-aria@…`) and would match anything.
             const pkg = id.slice(id.lastIndexOf("node_modules/") + "node_modules/".length);

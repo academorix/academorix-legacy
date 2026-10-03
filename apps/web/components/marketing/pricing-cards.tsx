@@ -12,12 +12,12 @@ import { useSiteCopy } from "../site/site-copy";
 import { Badge } from "./badge";
 import { CtaLink } from "./cta-link";
 import { CurrencyHint } from "./preferences/currency-hint";
-import { FreeBand } from "./pricing/free-band";
 import { BillingSwitch, usePricingState } from "./pricing/controls";
 import { LIMIT_KEYS, limitLine } from "./pricing/plan-limits";
 import { billed, monthsSaved, priceIn, type Billing } from "./pricing/pricing-math";
+import { TrialBand } from "./pricing/trial-band";
 
-type Props = Pick<PricingPlansSection, "plans" | "regions" | "assurances" | "note" | "freeBand">;
+type Props = Pick<PricingPlansSection, "plans" | "regions" | "assurances" | "note" | "trialBand">;
 
 /**
  * Billing switch and the display-currency hint (the currency itself is picked in the footer).
@@ -78,12 +78,7 @@ function PlanCard({
       {/* Two lines reserved at four columns, so the prices line up across the cards. */}
       <p className="type-body text-muted xl:min-h-[2lh]">{plan.forWho}</p>
       <div className="min-h-[92px]">
-        {plan.freeForever ? (
-          <>
-            <p className={priceCls}>{t.free}</p>
-            <p className="mt-2 text-sm text-muted">{t.freeForever}</p>
-          </>
-        ) : p ? (
+        {p ? (
           <>
             <p className="flex flex-wrap items-baseline gap-x-2">
               <span className={priceCls}>{formatMoney(p.perMonth)}</span>
@@ -142,13 +137,10 @@ function PlanCard({
 }
 
 /** The plan cards, reading the shared billing/currency selection. */
-export function PricingCards({ plans, regions, assurances, note, freeBand }: Props) {
+export function PricingCards({ plans, regions, assurances, note, trialBand }: Props) {
   const s = usePricingState(regions);
   const t = useSiteCopy().settings.labels.pricing;
   const { region } = s;
-  // With a free band, the free-forever plan leaves the row of cards and becomes the band.
-  const free = freeBand ? plans.find((p) => p.freeForever) : undefined;
-  const cards = free ? plans.filter((p) => p !== free) : plans;
   return (
     <div className="flex flex-col gap-8">
       <p className="sr-only" role="status">
@@ -160,20 +152,14 @@ export function PricingCards({ plans, regions, assurances, note, freeBand }: Pro
       <ul
         className={cn(
           "grid gap-4 md:grid-cols-2 lg:items-stretch",
-          cards.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-5",
+          plans.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3 xl:grid-cols-5",
         )}
       >
-        {cards.map((plan) => (
+        {plans.map((plan) => (
           <PlanCard key={plan.id} billing={s.billing} currency={s.currency} plan={plan} />
         ))}
       </ul>
-      {free && freeBand ? (
-        <FreeBand
-          band={freeBand}
-          cta={free.cta}
-          ctaLabelSuffix={fill(t.planCta, { plan: free.name })}
-        />
-      ) : null}
+      {trialBand ? <TrialBand band={trialBand} /> : null}
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         {assurances?.length ? (
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm">

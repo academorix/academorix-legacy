@@ -49,6 +49,8 @@ export const SCHEDULE_ROUTES: Readonly<Record<string, Route>> = {
     api.connectCalendar({
       idempotencyKey: key,
       provider: body<{ provider: CalendarProvider }>(p).provider,
+      // The provider's consent page sends the browser back to Settings → Calendar here.
+      returnTo: "console",
     }),
   "post schedule/sync/disconnect": (api, p, key) =>
     api.disconnectCalendar({

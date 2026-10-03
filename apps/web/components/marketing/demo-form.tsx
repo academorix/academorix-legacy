@@ -218,7 +218,6 @@ export function DemoForm({
       {planLabel ? (
         <p className="type-small rounded-(--radius) bg-accent-soft px-3 py-2 text-accent-soft-foreground">
           {fillNodes(demo.planNotice, { plan: <strong>{planLabel}</strong> })}
-          {plan === "free" ? <> {demo.freePlanNotice}</> : null}
         </p>
       ) : null}
       <p aria-live="polite" className="sr-only">

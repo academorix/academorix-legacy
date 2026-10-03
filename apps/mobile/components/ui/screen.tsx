@@ -1,4 +1,4 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, isNotAvailable } from "@academorix/api";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Button, Skeleton } from "heroui-native";
 import { CloudOff, SearchX } from "lucide-react-native";
@@ -54,6 +54,15 @@ export function QueryState<T>({
 }) {
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.isError) {
+    // Switched off or not built: a fact about this build, not a fault — no retry.
+    if (isNotAvailable(query.error))
+      return (
+        <Empty
+          icon={CloudOff}
+          title="Not available yet"
+          description="This part of Academorix isn't switched on yet."
+        />
+      );
     if (isApiError(query.error, "not_found"))
       return (
         <Empty

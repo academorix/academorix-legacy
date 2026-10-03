@@ -1,0 +1,57 @@
+# Parent journey — Sara (pays Adam's membership), against the real backend:
+# sign in → Home → Payments → open an invoice → pay it with Stripe's TEST card 4242… → paid.
+#
+# Prerequisites (README.md in this folder): `encore run` + dev seed, the Stripe TEST secret key
+# set on the local backend by a human, EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…, and
+# `stripe listen --forward-to localhost:4000/webhooks/stripe` so the signed webhook settles the
+# invoice. Face ID must be "not enrolled" in the simulator (the payment gate is then skipped).
+# Only Stripe's published test card values are typed here: 4242 4242 4242 4242, any future expiry, any CVC.
+appId: app.academorix.mobile
+name: parent — pay an invoice with a Stripe test card
+tags: [journey, family, payments]
+---
+- runFlow:
+    file: ../subflows/sign-in-live.yaml
+    env:
+      NAME: Sara Al Mansoori
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 30000
+- tapOn: "Payments"
+- extendedWaitUntil:
+    visible: "Open invoices"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "Invoice .*"
+    direction: DOWN
+- tapOn: "Invoice .*"
+- assertVisible: "Amount due"
+- tapOn: "Pay .*"
+- extendedWaitUntil:
+    visible: "Card for the rest|Use a new card|Pay AED.*"
+    timeout: 20000
+- assertNotVisible: "Card payments aren't set up" # else the Stripe test keys are missing
+- runFlow:
+    when:
+      visible: "Use a new card"
+    commands:
+      - tapOn: "Use a new card"
+- tapOn: "Pay AED.*"
+# Stripe's PaymentSheet (native). Card number auto-advances to expiry, then CVC.
+- extendedWaitUntil:
+    visible: "Card number"
+    timeout: 30000
+- tapOn: "Card number"
+- inputText: "4242424242424242"
+- inputText: "1234"
+- inputText: "123"
+- hideKeyboard
+- tapOn: "Pay AED.*"
+# The webhook settles the invoice asynchronously; the screen refreshes itself.
+- extendedWaitUntil:
+    visible: "Paid.*"
+    timeout: 60000
+- takeScreenshot: parent-invoice-paid
+- assertVisible: "Total"
+- runFlow: ../subflows/sign-out.yaml

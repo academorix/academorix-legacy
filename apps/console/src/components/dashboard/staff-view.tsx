@@ -2,6 +2,7 @@ import type { AdminStaffRow } from "@academorix/api";
 import { sport } from "@academorix/domain";
 import { Envelope, Handset } from "@gravity-ui/icons";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 
 import {
   GatedButton,
@@ -125,6 +126,7 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
     module,
     list: { ...list, data },
   });
+  const navigate = useNavigate();
   const [openId, setOpenId] = useState<string | null>(null);
   const selected = staff.rows?.find((r) => r.staff.id === openId) ?? null;
   const titles = [...new Set((staff.rows ?? []).map((r) => r.staff.title))];
@@ -140,7 +142,11 @@ export function StaffView({ coaches = false }: { coaches?: boolean }) {
             : "Everyone who works at the academy — coaches, front desk and admins."
         }
         module={module}
-        primary={{ label: coaches ? "Assign coach" : "Add staff member", module }}
+        primary={{
+          label: coaches ? "Invite a coach" : "Invite staff",
+          module,
+          onPress: () => void navigate(coaches ? "/coaches/invite" : "/staff/invite"),
+        }}
         status={coaches ? "partial" : "live"}
         title={coaches ? "Coaches" : "Staff"}
       />

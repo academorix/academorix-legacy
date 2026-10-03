@@ -4,7 +4,7 @@
  */
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
-import { DEMO_HREF, START_FREE_HREF, STATUS_URL } from "../../site";
+import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
@@ -33,7 +33,7 @@ const HOME: PageDoc = {
       titleMark: "One",
       body: "Schedules, squads, attendance, progress, safe pickup and payments — for football pitches and swimming pools, dojos and courts, across every branch.",
       ctas: [
-        { label: "Start free", href: START_FREE_HREF, variant: "primary" },
+        { label: "Start 15-day free trial", href: START_TRIAL_HREF, variant: "primary" },
         { label: "Book a demo", href: DEMO_HREF, variant: "secondary" },
         { label: "Explore the platform", href: "/features", variant: "tertiary" },
       ],
@@ -268,9 +268,9 @@ const HOME: PageDoc = {
       _type: "pricingTeaser",
       _key: "pricing",
       eyebrow: "Pricing",
-      title: "Start free, grow into it",
+      title: "Try it free, then grow into it",
       titleMark: "grow into it",
-      lede: "Five plans, sized by athletes, branches and staff. Guardian safety and the coach, family and athlete apps are in every one.",
+      lede: "Four plans, sized by athletes, branches and staff, and a 15-day free trial with every Pro feature. Guardian safety and the coach, family and athlete apps are in every plan.",
       link: { label: "See pricing and compare plans", href: "/pricing" },
     },
     {
@@ -306,8 +306,8 @@ const HOME: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Bring your whole academy with you",
-      body: "Start free with up to 5 athletes, or see Academorix with your own sports, branches and squads in a 30-minute demo.",
-      primary: { label: "Start free", href: START_FREE_HREF },
+      body: "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.",
+      primary: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
       secondary: { label: "Book a demo", href: DEMO_HREF },
     },
   ],

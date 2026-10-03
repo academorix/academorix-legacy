@@ -186,8 +186,6 @@ export interface DemoFormCopy {
   submit: string;
   /** `{plan}` is filled in. */
   planNotice: string;
-  /** Shown with `planNotice` for `?plan=free`: the Free plan is set up with the academy, not self-serve. */
-  freePlanNotice: string;
   /** `{name}`. */
   successTitle: string;
   /** `{email}`, `{academy}`. */
@@ -318,9 +316,6 @@ export interface UiLabels {
     comparisonCaption: string;
     feature: string;
     notPricedYet: string;
-    /** Free-forever plan: the amount, and the line under it. */
-    free: string;
-    freeForever: string;
     /** Plan priced with the academy: the amount, and its billing line. */
     custom: string;
     annualContract: string;

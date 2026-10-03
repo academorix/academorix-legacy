@@ -70,8 +70,6 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   review: boolean;
   steps: readonly FlowStep<V, D>[];
   initialValues: (data: D) => V;
-  /** The module hasn't shipped its write API: the flow is browsable, saving is gated. */
-  stub?: boolean;
   /** `edit` reuses the flow machinery for an edit drawer (access = edit, no draft). */
   action?: "create" | "edit";
   /** Keep a local draft (default: true for creates, false for edits). */

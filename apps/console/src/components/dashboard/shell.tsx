@@ -36,6 +36,7 @@ import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/defi
 import { useTenant } from "@academorix/tenancy";
 import { useTheme } from "@/lib/theme";
 
+import { PlanBanner } from "./plan/plan-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
 import { WorkspaceSwitcher } from "./workspace/workspace-switcher";
 
@@ -763,6 +764,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <NotificationBell />
               <UserMenu />
             </header>
+            <PlanBanner />
             {inSettings ? (
               // The settings shell brings its own secondary sidebar and centred column.
               children

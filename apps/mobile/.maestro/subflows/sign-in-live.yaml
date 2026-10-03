@@ -1,0 +1,23 @@
+# Sign in through the real Better Auth backend as one of the dev seed's accounts.
+# The sign-in screen lists the accounts from the backend's local-only GET /dev/demo-accounts;
+# tapping one fills the email, so no address is hard-coded here.
+#
+# env:
+#   NAME           the account's display name, e.g. "Sara Al Mansoori" (as the list shows it)
+#   DEMO_PASSWORD  the seed's password — pass it from your shell, never write it in a flow:
+#                    maestro test -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" …
+appId: app.academorix.mobile
+---
+- runFlow: launch-live.yaml
+- scrollUntilVisible:
+    element: "Use ${NAME}.*"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Use ${NAME}.*"
+- scrollUntilVisible:
+    element: "Password"
+    direction: UP
+- tapOn: "Password"
+- inputText: ${DEMO_PASSWORD}
+- hideKeyboard
+- tapOn: "Continue"

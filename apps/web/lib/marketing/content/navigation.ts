@@ -7,7 +7,7 @@ import {
   CONSOLE_HOME_HREF,
   DEMO_HREF,
   SIGN_IN_CONTENT_HREF,
-  START_FREE_HREF,
+  START_TRIAL_HREF,
   STATUS_URL,
 } from "../site";
 import { SPORT_DOCS } from "./docs/sports";
@@ -264,7 +264,7 @@ export const NAVIGATION: NavigationDoc = {
   ctas: {
     demo: { label: "Book a demo", href: DEMO_HREF },
     signIn: { label: "Sign in", href: SIGN_IN_CONTENT_HREF },
-    startFree: { label: "Start free", href: START_FREE_HREF },
+    startTrial: { label: "Start free trial", href: START_TRIAL_HREF },
     dashboard: { label: "Open dashboard", href: CONSOLE_HOME_HREF },
   },
   footerLinks: [
@@ -335,7 +335,7 @@ export const NAVIGATION: NavigationDoc = {
         note: "Illustrative athlete, first name only.",
       },
     },
-    { key: "ai", title: "AI", href: "/ai", badge: "New" },
+    { key: "ai", title: "AI", href: "/ai", badge: "✦ Soon" },
     { key: "pricing", title: "Pricing", href: "/pricing" },
     {
       key: "resources",
@@ -353,7 +353,7 @@ export const NAVIGATION: NavigationDoc = {
             title: "The Academorix Engine waitlist is open",
             body: "AI built for the people who coach kids. Join to hear first.",
             href: "/ai",
-            badge: "New",
+            badge: "✦ Soon",
           },
           {
             label: "From the blog",
@@ -385,7 +385,7 @@ export const NAVIGATION: NavigationDoc = {
       heading: "Product",
       items: [
         ...links(MODULES.slice(0, 5)),
-        { title: "AI", href: "/ai", badge: "New" },
+        { title: "AI", href: "/ai", badge: "✦ Soon" },
         { title: "Pricing", href: "/pricing" },
       ],
     },

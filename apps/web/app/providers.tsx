@@ -1,6 +1,5 @@
 "use client";
 
-import { ApiProvider } from "@academorix/api/react";
 import { Toast } from "@heroui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
@@ -9,7 +8,6 @@ import { RouterProvider } from "react-aria-components";
 import { useState, type ReactNode } from "react";
 
 import { LandingAnalytics } from "@/lib/analytics";
-import { api } from "@/lib/api";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -45,12 +43,10 @@ export function Providers({ children }: { children: ReactNode }) {
     >
       <RouterProvider navigate={router.push}>
         <QueryClientProvider client={queryClient}>
-          <ApiProvider client={api}>
-            <LandingAnalytics>
-              {children}
-              <Toast.Provider placement="bottom end" />
-            </LandingAnalytics>
-          </ApiProvider>
+          <LandingAnalytics>
+            {children}
+            <Toast.Provider placement="bottom end" />
+          </LandingAnalytics>
         </QueryClientProvider>
       </RouterProvider>
     </ThemeProvider>

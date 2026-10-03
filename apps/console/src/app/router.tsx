@@ -30,7 +30,15 @@ const Families = named(familiesPage, "FamiliesView");
 const Household = named(familiesPage, "HouseholdRoute");
 const LinkGuardian = named(familiesPage, "LinkGuardianRoute");
 const Staff = named(() => import("@/components/dashboard/staff-view"), "StaffView");
+const StaffInvite = named(
+  () => import("@/components/dashboard/staff/staff-invite-flow"),
+  "StaffInviteRoute",
+);
 const Teams = named(() => import("@/components/dashboard/teams-view"), "TeamsView");
+const TeamCreate = named(
+  () => import("@/components/dashboard/teams/team-create-flow"),
+  "TeamCreateRoute",
+);
 // Console pages that left "planned" (regions, rosters, trials, private sessions, registers,
 // memberships) — one chunk per page.
 const regionsPage = () => import("@/components/dashboard/regions/regions-view");
@@ -415,7 +423,11 @@ const routes: RouteObject[] = [
             element: page("Matches", <Matches />),
             children: [{ path: "new", element: <NewSession /> }],
           },
-          { path: "staff", element: page("Staff", <Staff />) },
+          {
+            path: "staff",
+            element: page("Staff", <Staff />),
+            children: [{ path: "invite", element: <StaffInvite /> }],
+          },
           { path: "development/team-load", element: page("Team load", <TeamLoad />) },
           {
             path: "development/suggestions",
@@ -465,11 +477,19 @@ const routes: RouteObject[] = [
             children: [{ path: ":fixtureId", element: <FixtureDetail /> }],
           },
           { path: "competition/standings", element: page("Standings", <Standings />) },
-          { path: "coaches", element: page("Coaches", <Staff coaches />) },
+          {
+            path: "coaches",
+            element: page("Coaches", <Staff coaches />),
+            children: [{ path: "invite", element: <StaffInvite coaches /> }],
+          },
           { path: "facilities", element: page("Facilities & resources", <Facilities />) },
           { path: "schedule/bookings", element: page("Facility bookings", <FacilityBookings />) },
           { path: "people/links", element: page("Global ID links", <GlobalIdLinks />) },
-          { path: "teams", element: page("Teams", <Teams />) },
+          {
+            path: "teams",
+            element: page("Teams", <Teams />),
+            children: [{ path: "new", element: <TeamCreate /> }],
+          },
           {
             path: "teams/rosters",
             element: page("Rosters", <Rosters />),

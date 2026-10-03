@@ -140,6 +140,16 @@ const REPLACE_EN = new Set([
   // `trustLogos` slot; page-about was restructured (story, beliefs, company, how we build);
   // siteSettings-en gained `careersVisible: false` and `labels.nav.learnMore`. All of these ids
   // are already listed above.
+  // 2026-10-03: owner pricing decision — the Free plan is gone; every new academy starts a
+  // 15-day free trial with Pro features (read-only after it until a plan is chosen). Prices are
+  // AED 249 / 449 / 799 / from 2,500 (SAR same numbers; USD 68 / 122 / 218 / from 681), Pro is
+  // "Most popular", and every paid card starts the trial (`console:/sign-up?plan=<id>`).
+  // page-pricing lost the Free card and `freeForever`, and `freeBand` became `trialBand` (with
+  // its own `cta`); navigation-en's `ctas.startFree` (`console:/sign-up?plan=free`) became
+  // `ctas.startTrial` ("Start free trial", `console:/sign-up`); siteSettings-en lost
+  // `forms.demo.freePlanNotice` and `labels.pricing.free` / `freeForever`; page-home's hero,
+  // pricing teaser and CTA band, page-about's CTA and legal-terms (trial + read-only clauses)
+  // were reworded. All of these ids are already listed above.
 ]);
 /**
  * Documents that were imported before and no longer exist in the snapshot. A human deletes

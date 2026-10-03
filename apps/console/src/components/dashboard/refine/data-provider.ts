@@ -44,7 +44,7 @@ import type {
 
 /*
  * Refine's DataProvider over `AcademorixClient` — the one client the app already talks
- * to (fixture today, Encore later). Not a JSON/simple-rest provider: each resource maps
+ * to (the Encore API). Not a JSON/simple-rest provider: each resource maps
  * onto the typed client method that serves it. The API returns whole read models, so
  * filters the API doesn't take are applied here, as are sort and paging.
  *

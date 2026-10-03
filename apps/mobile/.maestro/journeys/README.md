@@ -1,0 +1,64 @@
+# Maestro journeys — real backend
+
+End-to-end flows for the iPhone 17 Pro simulator against the **real local backend**. The
+fixture-era smoke flows one folder up (`family.yaml`, `coach.yaml`, `athlete.yaml`,
+`complete-qa.yaml`, `subflows/launch.yaml`, `subflows/sign-in.yaml`) sign in through a fixture
+list that no longer exists; use these instead. Plan and persona list: `docs/TESTING.md`.
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `parent-pay-invoice.yaml` | Sara Al Mansoori (parent) | sign in → Home → Payments → open invoice → pay with the Stripe **test** card 4242… → invoice shows Paid |
+| `coach-attendance-message.yaml` | Lina Park (head coach) | Today → take attendance → submit → message a parent |
+| `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
+| `sign-out.yaml` | Sara | sign out, relaunch without clearing state, still signed out |
+
+Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
+(pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.
+
+## Run
+
+```bash
+# 1. backend (terminal 1) + seed once (password from YOUR shell; never write it in a file)
+cd services && encore run
+export ACADEMORIX_DEMO_PASSWORD='…12+ characters…'
+pnpm --filter @academorix/backend seed:dev
+
+# 2. Metro for the dev client (terminal 2) — development points at http://localhost:4000
+pnpm mobile                       # Metro on :8082, EXPO_PUBLIC_APP_ENV=development
+
+# 3. the flows (iPhone 17 Pro simulator only; the Pro Max belongs to another session)
+maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
+  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" \
+  apps/mobile/.maestro/journeys
+# one flow:  …test -e DEMO_PASSWORD=… apps/mobile/.maestro/journeys/coach-attendance-message.yaml
+```
+
+The dev client must already be installed on the simulator (`pnpm --filter @academorix/mobile ios`
+once). The account is chosen from the list on the sign-in screen, which the backend fills from its
+local-only `GET /dev/demo-accounts`, so a changed seed email does not break a flow; a changed
+display name does (edit `NAME:` in the flow).
+
+## Prerequisites per flow
+
+- **All:** simulator language English, "Face ID" under Features **not enrolled** (the payment
+  gate is skipped when the phone has no biometrics; an enrolled Face ID would need a manual
+  match and is covered by the physical-device checklist).
+- **parent-pay-invoice:** the backend's Stripe **test** secret key set by a human
+  (`encore secret set --type dev StripeSecretKey`), `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…`
+  in the Metro shell, and `stripe listen --forward-to localhost:4000/webhooks/stripe` so the signed
+  webhook settles the invoice. Without them the Pay screen says "Card payments aren't set up" and
+  the flow fails there on purpose. Apple Pay and real cards are **not** automated.
+- **coach-attendance-message:** the seed has a session for Lina today and the Al Mansoori family
+  in her squad. The deep link shows iOS's "Open in Academorix?" prompt; the flow taps through it.
+
+## Gaps and cautions
+
+- No **adult** athlete account is seeded (Zain is 15), so `athlete-profile` covers the athlete
+  persona only. Needs a seeded adult athlete to cover "adult athlete".
+- The PaymentSheet is Stripe's native UI; the card entry relies on its auto-advance (number →
+  expiry → CVC). If Stripe changes the sheet, adjust the three `inputText` lines in
+  `parent-pay-invoice.yaml`.
+- Re-running the pay flow needs another open invoice (the seed has a few for Sara; issue more
+  from the console journey `02-owner-invoice`, or re-seed).
+- Screenshots land in `~/.maestro/tests/…`; none of these flows type a card number outside the
+  Stripe test value above, and the password is only ever read from `-e DEMO_PASSWORD`.

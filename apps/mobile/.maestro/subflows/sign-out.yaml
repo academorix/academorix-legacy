@@ -1,0 +1,16 @@
+# Sign out from the Me tab (works for every persona: the tab is labelled "Me") and land on the
+# sign-in form again.
+appId: app.academorix.mobile
+---
+- tapOn: "Me"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Sign out"
+- tapOn:
+    text: "Sign out"
+    index: 1 # the destructive action in the "Sign out?" alert
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 20000

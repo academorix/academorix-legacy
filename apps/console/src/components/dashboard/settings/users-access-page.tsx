@@ -38,8 +38,8 @@ import { ComingSoonCard, SettingsCard, SettingsPage, SettingsRow, SettingsRows }
 /*
  * Settings → Users & access: everyone with access, with their grants (role @ scope), drawers to
  * give / edit / revoke a grant, and "Explain access" — iam's own explanation of why a person
- * may or may not do something at a scope. Grants are the iam service's (`/iam/grants`) — the
- * fixture keeps them in memory in development; decisions come only from @academorix/iam.
+ * may or may not do something at a scope. Grants are the iam service's (`/iam/grants`);
+ * decisions come only from @academorix/iam.
  *
  * Who is listed: everyone holding a grant, plus staff records without one. Names and emails
  * come from the staff list when the backend serves it (it doesn't yet — see MODULE_FLAGS.staff);

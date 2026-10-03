@@ -20,7 +20,7 @@ const isOrganization = (n: ScopeNode) => n.type === "organization";
 
 /*
  * M1 — Structure & Seasons create flows (live: they write through Refine's data
- * provider). Region is a drawer-tier stub until a region write API exists.
+ * provider). The region flow lives with its page (`regions/regions-view.tsx`).
  */
 
 const pct = (bps: number) => `${(bps / 100).toLocaleString("en", { maximumFractionDigits: 2 })}%`;
@@ -542,51 +542,6 @@ export const branchFlow = defineCreateFlow<BranchFlowValues, AdminStructure>({
       title: "Sports & facilities",
       fields: (s) => stepFields(branchForm, "sports", s),
       validate: (v, s) => branchForm.validateStep("sports", v, s),
-    },
-  ],
-});
-
-// --- region (drawer, stub) ---------------------------------------------------------------
-
-export const regionFlow = defineCreateFlow({
-  id: "m1.region",
-  resource: "regions",
-  tier: "drawer",
-  module: "M1",
-  title: "New region",
-  submitLabel: "Add region",
-  review: false,
-  stub: true,
-  initialValues: () => ({ name: "", currency: "", taxBps: null, timezone: "", countries: "" }),
-  steps: [
-    {
-      id: "region",
-      title: "Region",
-      fields: () => [
-        { name: "name", label: "Name", kind: "text", required: true },
-        {
-          name: "currency",
-          label: "Currency (ISO 4217)",
-          kind: "text",
-          required: true,
-          placeholder: "AED",
-        },
-        {
-          name: "taxBps",
-          label: "VAT (basis points)",
-          kind: "number",
-          min: 0,
-          description: "500 = 5%.",
-        },
-        { name: "timezone", label: "Time zone", kind: "text", placeholder: "Asia/Dubai" },
-        {
-          name: "countries",
-          label: "Countries (ISO codes)",
-          kind: "text",
-          placeholder: "AE",
-          wide: true,
-        },
-      ],
     },
   ],
 });

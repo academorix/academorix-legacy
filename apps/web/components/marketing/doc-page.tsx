@@ -13,14 +13,14 @@ export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteCont
   );
   const [settings, pricing, sports] = await Promise.all([
     getSiteSettings(locale),
-    needsPlans ? getPlanSummaries(locale) : Promise.resolve({ plans: [], freeBand: null }),
+    needsPlans ? getPlanSummaries(locale) : Promise.resolve({ plans: [], trialBand: null }),
     getAll("sport", locale),
   ]);
   return {
     locale,
     settings,
     plans: pricing.plans,
-    freeBand: pricing.freeBand,
+    trialBand: pricing.trialBand,
     sportNames: Object.fromEntries(sports.map((s) => [s.slug, s.title])),
   };
 }

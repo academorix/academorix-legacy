@@ -8,7 +8,7 @@ import type { SettingsScope } from "./scope";
 /*
  * Coded settings pages: each is cards of inline fields and clickable rows (a row with a
  * `drawer` opens a route drawer with its own fields). Values save to the settings store
- * (fixture adapter via Refine `scope-settings`). Pages with real domain data draw on it
+ * (Refine `scope-settings` → the settings API). Pages with real domain data draw on it
  * (region, branch, sports, terminology); everything else is stated as what it will be.
  */
 
@@ -195,41 +195,6 @@ export const SETTINGS_SPECS: Readonly<Record<string, PageSpec>> = {
     comingSoon:
       "Sign-in policy (passkeys, two-factor, single sign-on, idle timeout) isn't configurable yet. Staff sign in with their own account and Academorix's standard protections.",
     cards: [],
-  },
-  audit: {
-    id: "audit",
-    title: "Audit log",
-    description: "Every change to settings, money and people's data — who, what and when.",
-    cards: [
-      {
-        id: "log",
-        title: "Recent activity",
-        helper:
-          "The audit service lands with the Encore backend; events are recorded from day one.",
-        render: () => (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[520px] text-sm">
-              <thead className="text-muted">
-                <tr>
-                  {["When", "Who", "What", "Record"].map((h) => (
-                    <th key={h} className="py-2 text-start font-medium">
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="py-6 text-center text-muted" colSpan={4}>
-                    No events in this demo.
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        ),
-      },
-    ],
   },
   privacy: {
     id: "privacy",

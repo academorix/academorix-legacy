@@ -70,38 +70,39 @@ Target: < 1.4MB gzipped total
 
 ## Backend Integration
 
-### HTTP Mode (Production)
+The console only ever talks to the Encore API — there is no fixture or demo mode. Which API
+is set by the environment (`VITE_APP_ENV`), each with its origin:
 
-Set environment variables:
+| `VITE_APP_ENV`          | API origin                                                           |
+| ----------------------- | -------------------------------------------------------------------- |
+| `development` (default) | `VITE_API_URL`, or the local Encore API `http://localhost:4000`      |
+| `staging`               | `VITE_API_URL` (required — the build fails without it)               |
+| `production`            | `VITE_API_URL` (required — the build fails without it)               |
 
 ```bash
-VITE_APP_ENV=production
-VITE_API_MODE=http
-VITE_API_URL=https://api.academorix.app
-VITE_COOKIE_DOMAIN=.academorix.com
-VITE_LANDING_URL=https://academorix.com
+# local: run the backend and load the dev seed, then the console
+cd services && encore run            # http://localhost:4000
+curl -X POST http://localhost:4000/dev/seed   # once: the demo academies + accounts
+pnpm --filter @academorix/console dev   # http://localhost:3200
+
+# staging / production — the API origin always comes from the environment
+VITE_APP_ENV=staging VITE_API_URL=https://staging-academorix-xt52.encr.app pnpm build   # → staging.console.academorix.com
+VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build                      # → console.academorix.com
 ```
 
-Build behavior:
-
-- `__FIXTURES__=false` — Fixture code stripped
-- Strict mode — no fallback to demo data
-- Better Auth cookie session (`credentials: "include"`)
-
-### Fixture Mode (Development)
-
-Default mode runs on in-memory fixture adapter:
-
-- Demo accounts: `reem@elite.academy`, `hessa@elite.academy`
-- Elite Sports Academy demo tenant
-- No backend required
+- Better Auth cookie session (`credentials: "include"`); the page never holds a token.
+- A method without an endpoint (or of a switched-off service, like the person registry)
+  shows "not available" — never demo data.
+- Development only: the sign-in page lists the dev seed's accounts from the backend's
+  local-only `GET /dev/demo-accounts` (a 404 anywhere but `encore run`).
+- Calendar connect returns to `/settings/calendar` (the backend's `CONSOLE_PUBLIC_URL`).
 
 ## Desktop Features (Tauri)
 
 ### Deep Links
 
 ```
-academorix://app.academorix.com/athletes/123
+academorix://console.academorix.com/athletes/123
 amx-console://athletes/456
 ```
 
@@ -165,8 +166,8 @@ npx axe http://localhost:3200 --tags wcag2aa
 
 Configuration in `wrangler.jsonc`:
 
-- `app.academorix.com` — Production
-- `staging-app.academorix.com` — Staging
+- `console.academorix.com` — Production
+- `staging.console.academorix.com` — Staging
 - SPA fallback enabled
 - PWA manifest auto-generated
 
@@ -177,8 +178,7 @@ Production builds require:
 | Variable | Example | Description |
 |----------|---------|-------------|
 | `VITE_APP_ENV` | `production` | Build mode |
-| `VITE_API_MODE` | `http` | Backend adapter |
-| `VITE_API_URL` | `https://api.academorix.app` | API origin |
+| `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging-academorix-xt52.encr.app`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
 
@@ -208,7 +208,7 @@ GitHub Actions workflows:
 
 ```
 default-src 'self';
-connect-src 'self' https://*.academorix.app wss://*.academorix.app;
+connect-src 'self' https://api.academorix.com https://staging.api.academorix.com https://staging-academorix-xt52.encr.app;
 img-src 'self' data: https:;
 font-src 'self' data:;
 style-src 'self' 'unsafe-inline'
@@ -227,7 +227,7 @@ style-src 'self' 'unsafe-inline'
 1. **Route-level lazy loading** — Every route is `lazy()`
 2. **Vendor chunks** — Long-lived shared bundles
 3. **Pro component splitting** — Heavy components lazy load
-4. **No fixture code** — Stripped in production builds
+4. **No fixture code** — The console has no demo data at all
 5. **PWA caching** — Shell only, not API data
 
 ### Monitoring

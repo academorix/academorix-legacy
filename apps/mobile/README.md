@@ -9,26 +9,29 @@ pnpm --filter @academorix/mobile lint
 pnpm --filter @academorix/mobile test
 ```
 
-## Run modes
+## Environments
 
-| Mode                     | How                                                                                       | What answers                                                                                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| fixture (default)        | nothing to set                                                                            | the in-memory fixture adapter (Elite Sports Academy demo, `signInDemo` by email). Data resets on every launch.                                         |
-| http (development)       | `EXPO_PUBLIC_API_MODE=http EXPO_PUBLIC_API_URL=http://localhost:4000`                     | the Encore backend for mapped services (Better Auth bearer token in SecureStore); unmapped methods still run on a fixture as the same person.          |
-| **staging / production** | `EXPO_PUBLIC_APP_ENV=staging` or `production` (+ `EXPO_PUBLIC_API_MODE=http` and the URL) | the Encore backend only. **Never demo data**: a method without an endpoint fails with a "not available yet" error, and the fixture code isn't bundled. |
+The app only ever talks to the Encore API — there is no fixture or demo mode. The environment
+(`EXPO_PUBLIC_APP_ENV`) picks the API origin (`EXPO_PUBLIC_API_URL`):
+
+| Environment             | API origin                                                                    | EAS profile              |
+| ----------------------- | ----------------------------------------------------------------------------- | ------------------------ |
+| `development` (default) | `EXPO_PUBLIC_API_URL`, or the local Encore API `http://localhost:4000`        | `development`            |
+| `staging`               | `https://staging-academorix-xt52.encr.app` (later `staging.api.academorix.com`) | `staging` / `preview` |
+| `production`            | `https://api.academorix.com`                                                  | `production`             |
 
 `localhost` works in the iOS simulator. On a device use the machine's LAN address
-(`http://192.168.1.20:4000`).
+(`EXPO_PUBLIC_API_URL=http://192.168.1.20:4000`); the Android emulator reaches the host at
+`http://10.0.2.2:4000`.
 
-## No demo data in staging / production
+Locally: `cd services && encore run`, then `curl -X POST http://localhost:4000/dev/seed` once.
+In development the sign-in screen lists the dev seed's accounts (the backend's local-only
+`GET /dev/demo-accounts`); tapping one fills in its email, and you sign in with its password
+(the seed's `ACADEMORIX_DEMO_PASSWORD`, from your shell — never in the repo).
 
-`lib/api.ts`, `lib/identity.ts` and `lib/live.ts` only `require("./fixtures")` behind literal
-`process.env.EXPO_PUBLIC_APP_ENV` checks. Metro inlines the variable and folds the dead branch away
-before it collects dependencies, so a staging or production bundle contains none of the demo world.
-The http client is `strict` (`createHttpClient({ strict: true })`).
-
-A build with `EXPO_PUBLIC_APP_ENV=staging|production` but no `EXPO_PUBLIC_API_MODE=http` /
-`EXPO_PUBLIC_API_URL` shows a configuration error screen (`app/_layout.tsx`), not the demo.
+A method without an endpoint (or of a switched-off service, like the person registry) fails with
+a "not available" error. A staging / production build without `EXPO_PUBLIC_API_URL` shows a
+configuration error screen (`app/_layout.tsx`).
 
 ## Module flags ("Coming soon")
 
@@ -46,18 +49,16 @@ Force one on or off without a code change: `EXPO_PUBLIC_MODULES_ON=studio`,
 
 | Variable                                  | Purpose                                                                              | Staging / production                        |
 | ----------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules            | set in `eas.json` (preview / production)    |
-| `EXPO_PUBLIC_API_MODE`                    | `fixture` (default in development) or `http`                                         | `http` (set in `eas.json`)                  |
-| `EXPO_PUBLIC_API_URL`                     | Encore API origin                                                                    | an EAS environment variable (required)      |
+| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules            | set in `eas.json`                           |
+| `EXPO_PUBLIC_API_URL`                     | Encore API origin (development default: `http://localhost:4000`)                     | set in `eas.json` (required)                |
 | `EXPO_PUBLIC_API_SERVICES`                | optional: which mapped services go over http                                         |                                             |
 | `EXPO_PUBLIC_MODULES_ON` / `_MODULES_OFF` | optional: module keys to force on / off                                              |                                             |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`      | Stripe **test** publishable key (`pk_test_…`, a public value; live keys are refused) | an EAS environment variable, set by a human |
 | `EXPO_PUBLIC_POSTHOG_KEY`                 | product analytics (only after consent)                                               | set by a human                              |
 
-`eas.json`: the `preview` profile is **staging** (`EXPO_PUBLIC_APP_ENV=staging`) and `production` is
-production. The API origin is not in the file: set `EXPO_PUBLIC_API_URL` in the matching EAS
-environment (`eas env:create --environment preview` / `production`), for example the Encore Cloud
-staging URL. A human does that; none of these values is a secret.
+`eas.json`: the `staging` (alias of `preview`) profile is **staging** and `production` is
+production; each sets `EXPO_PUBLIC_APP_ENV` and its `EXPO_PUBLIC_API_URL` (public origins, not
+secrets).
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
@@ -68,9 +69,8 @@ with a bearer token, so they don't apply here.
 
 | State        | When                                                            | Behaviour                                                                                                                                                                                                                                                                                                                                                 |
 | ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ready`      | live backend and `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…` | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
-| `not_set_up` | live backend, no usable key                                     | "Card payments aren't set up" note; wallet credit still works; nothing fakes a card.                                                                                                                                                                                                                                                                      |
-| `demo`       | fixture mode                                                    | the existing demo screens.                                                                                                                                                                                                                                                                                                                                |
+| `ready`      | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_…`                  | **Pay** (`app/pay-split.tsx`, also `app/pay/[invoiceId].tsx`): Face ID, then `payWithSplit`; the card part with no saved card opens Stripe's PaymentSheet with the returned `paymentIntent.clientSecret`, and the signed webhook settles the invoice. **Add a card**: `createCardSetup`, then the SetupIntent PaymentSheet, then the card list refreshes. |
+| `not_set_up` | no usable key                                                   | "Card payments aren't set up" note; wallet credit still works; nothing fakes a card.                                                                                                                                                                                                                                                                      |
 
 Until Stripe Connect is approved, the pilot's main payment path is the academy recording a bank
 transfer or cash payment against the invoice in the console (Finance › Invoices).

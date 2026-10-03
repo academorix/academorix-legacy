@@ -32,7 +32,7 @@
 ```bash
 VITE_APP_ENV=production \
 VITE_API_MODE=http \
-VITE_API_URL=https://api.academorix.app \
+VITE_API_URL=https://api.academorix.com \
 pnpm build
 ```
 
@@ -205,7 +205,7 @@ pnpm tauri init
 ```
 
 #### C. Deep Links:
-- `academorix://app.academorix.com/athletes/123`
+- `academorix://console.academorix.com/athletes/123`
 - Handle in `src-tauri/src/main.rs`
 
 #### D. Auto-Update:
@@ -237,8 +237,8 @@ fn main() {
 **File**: `wrangler.jsonc`
 
 - ✅ SPA fallback configured
-- ✅ Custom domain: `app.academorix.com`
-- ✅ Staging environment: `staging-app.academorix.com`
+- ✅ Custom domain: `console.academorix.com`
+- ✅ Staging environment: `staging.console.academorix.com`
 
 ### B. PWA Manifest ✅ DONE
 
@@ -286,14 +286,14 @@ export default {
 # Staging
 VITE_APP_ENV=staging \
 VITE_API_MODE=http \
-VITE_API_URL=https://staging-api.academorix.app \
+VITE_API_URL=https://staging-academorix-xt52.encr.app \
 pnpm build
 wrangler deploy --env staging
 
 # Production
 VITE_APP_ENV=production \
 VITE_API_MODE=http \
-VITE_API_URL=https://api.academorix.app \
+VITE_API_URL=https://api.academorix.com \
 VITE_COOKIE_DOMAIN=.academorix.com \
 VITE_LANDING_URL=https://academorix.com \
 pnpm build

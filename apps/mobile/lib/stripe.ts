@@ -1,7 +1,5 @@
 import { initPaymentSheet, presentPaymentSheet } from "@stripe/stripe-react-native";
 
-import { liveBackend } from "./api";
-
 /*
  * Card payments through Stripe's PaymentSheet, TEST MODE ONLY.
  *
@@ -9,21 +7,16 @@ import { liveBackend } from "./api";
  * sets it; none is invented here). A live key (`pk_live_…`) is refused so this build can never
  * take a real card. The card number and CVC stay inside Stripe's SDK.
  *
- *   ready        a live backend and a `pk_test_…` key: pay and save cards with the sheet.
- *   not_set_up   a live backend but no usable key: card payments are off (a clear note).
- *   demo         fixture mode: the existing demo behaviour.
+ *   ready        a `pk_test_…` key: pay and save cards with the sheet.
+ *   not_set_up   no usable key: card payments are off (a clear note).
  */
 export const STRIPE_KEY = process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
 
 export const stripeKeyIsTest = STRIPE_KEY.startsWith("pk_test_");
 
-export type CardPayments = "ready" | "not_set_up" | "demo";
+export type CardPayments = "ready" | "not_set_up";
 
-export const cardPayments: CardPayments = !liveBackend
-  ? "demo"
-  : stripeKeyIsTest
-    ? "ready"
-    : "not_set_up";
+export const cardPayments: CardPayments = stripeKeyIsTest ? "ready" : "not_set_up";
 
 export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
 

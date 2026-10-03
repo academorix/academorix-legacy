@@ -15,7 +15,7 @@ names=(SANITY_API_READ_TOKEN SANITY_REVALIDATE_SECRET ResendApiKey)
 root="$(git rev-parse --show-toplevel)"
 cd "$root/apps/web"
 
-env_flag=()
+env_flag=(--env "")  # "" = the top-level (production) Worker; silences wrangler's multi-env warning
 [[ -n "$wrangler_env" ]] && env_flag=(--env "$wrangler_env")
 
 for name in "${names[@]}"; do

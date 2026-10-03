@@ -151,14 +151,24 @@ describe("staff invites", () => {
     ).toBe("permission_denied");
   });
 
-  it("Free plan: the owner is the one staff login — an invite is refused with the upgrade prompt", async () => {
-    const F = await academy("invf", "free");
+  it("Starter plan: owner + two pending invites fill its 3 logins — a third invite is refused", async () => {
+    const F = await academy("invf", "starter");
+    for (const n of ["one", "two"])
+      await iam.createStaffInvite(
+        {
+          idempotencyKey: idem(),
+          email: `${testSlug(n)}@example.test`,
+          name: "Starter Desk",
+          role: "front_desk",
+        },
+        { authData: F.owner },
+      );
     const e = await iam
       .createStaffInvite(
         {
           idempotencyKey: idem(),
           email: `${testSlug("f")}@example.test`,
-          name: "Free Desk",
+          name: "Third Desk",
           role: "front_desk",
         },
         { authData: F.owner },

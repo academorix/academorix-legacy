@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { readOnlyGuard } from "../lib/read-only";
+
 /**
  * safety — Guardian safety & compliance (M11 special category):
  *   - Pickup authorisations + one-time codes (HMAC, single-use, expiry)
@@ -13,4 +15,4 @@ import { Service } from "encore.dev/service";
  * Every medical read is logged, never cached on clients (gcTime: 0), and shown in the family
  * access log (minus safeguarding reads). Owner / admin never read safeguarding cases (tested).
  */
-export default new Service("safety");
+export default new Service("safety", { middlewares: [readOnlyGuard] });

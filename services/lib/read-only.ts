@@ -1,0 +1,60 @@
+import { PLAN_STATUS_FIELD, READ_ONLY_REASON } from "@academorix/domain";
+import { APIError, middleware } from "encore.dev/api";
+import { getAuthData } from "~encore/auth";
+
+/*
+ * Read-only academies (owner decision 2026-10-03). When an academy's 15-day trial ends without a
+ * chosen plan, every READ keeps working and every WRITE is refused here — one middleware every
+ * tenant-data service mounts in its encore.service.ts — with `failed_precondition`,
+ * "Choose a plan to keep working" and one field error `{ field: "plan_status", message:
+ * "read_only" }`, which the apps turn into the "Choose plan" prompt. Nothing is deleted.
+ *
+ *   - Whether the tenant is read-only is resolved once per request by the authHandler
+ *     (`AuthData.tenantReadOnly`, from tenancy's plan record) — never from client input.
+ *   - A write is any exposed, authenticated call whose method is not GET / HEAD / OPTIONS.
+ *     Internal service-to-service calls are not checked here: they run inside a request that
+ *     already passed (or was refused at) the edge, or inside system jobs.
+ *   - Endpoints tagged READ_ONLY_EXEMPT stay open: choosing a plan (the way out).
+ *   - Public endpoints (auth: false: sign-up, webhooks) are untouched; identity (account-level:
+ *     sessions, switching academies, profile) does not mount the guard.
+ */
+
+/** Tag for the few writes that must keep working while an academy is read-only. */
+export const READ_ONLY_EXEMPT = "read-only-exempt";
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** The refusal every write gets while the academy is read-only. */
+export function readOnlyError(): APIError {
+  return APIError.failedPrecondition(READ_ONLY_REASON).withDetails({
+    fields: [{ field: PLAN_STATUS_FIELD, message: "read_only" }],
+  });
+}
+
+/** Whether a call is a write the read-only state refuses. */
+export function refusedWhileReadOnly(call: {
+  method: string;
+  tags: readonly string[];
+  readOnly: boolean;
+}): boolean {
+  return call.readOnly && !SAFE_METHODS.has(call.method) && !call.tags.includes(READ_ONLY_EXEMPT);
+}
+
+export const readOnlyGuard = middleware(
+  { target: { expose: true, auth: true } },
+  async (req, next) => {
+    const meta = req.requestMeta;
+    if (meta?.type === "api-call") {
+      const a = getAuthData();
+      if (
+        refusedWhileReadOnly({
+          method: meta.method,
+          tags: meta.api.tags,
+          readOnly: a?.tenantReadOnly === true,
+        })
+      )
+        throw readOnlyError();
+    }
+    return next(req);
+  },
+);

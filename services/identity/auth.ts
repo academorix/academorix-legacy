@@ -4,7 +4,7 @@ import { isLtreePath, toPublicId, tryFromPublicId } from "@academorix/db";
 import { APIError, Gateway, type Header } from "encore.dev/api";
 import { authHandler } from "encore.dev/auth";
 import log from "encore.dev/log";
-import { iam } from "~encore/clients";
+import { iam, tenancy } from "~encore/clients";
 
 import type { AuthData, AuthMethod } from "../lib/auth-data";
 import { toIamGrants } from "../lib/grants";
@@ -15,7 +15,8 @@ import { membershipOf } from "./membership-store";
 /*
  * The one authHandler. A session cookie, a bearer session token or a JWKS-verified JWT
  * becomes AuthData. The tenant is the session's `activeTenantId` (or the JWT's claim) and is
- * re-checked against an active membership; grants come from iam (cached per user × tenant).
+ * re-checked against an active membership; grants come from iam (cached per user × tenant),
+ * and whether the academy is read-only (trial ended, no plan) from tenancy.
  * The only client header read besides credentials is X-Scope-Path, kept only inside a grant.
  */
 
@@ -93,7 +94,10 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
       permissions: [],
       grantsVersion: 0,
     };
-  const r = await iam.resolve({ userID, tenantID });
+  const [r, plan] = await Promise.all([
+    iam.resolve({ userID, tenantID }),
+    tenancy.planState({ tenantId: tenantID }),
+  ]);
   const activeScopePath =
     scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))
       ? scopeHeader
@@ -109,6 +113,8 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     grantedPaths: r.grantedPaths,
     permissions: [...permissions],
     grantsVersion: r.version,
+    // A trial that ended without a plan: writes are refused centrally (lib/read-only.ts).
+    tenantReadOnly: plan.readOnly,
   };
 }
 

@@ -1,4 +1,4 @@
-import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import {
   validateSeason,
   checkSeasonTransition,
@@ -7,8 +7,8 @@ import {
   registrationState,
   parseId,
 } from "@academorix/domain";
-import type { Id, IsoDate, Iso } from "@academorix/domain";
-import { requirePermission, tenantCaller } from "../lib/authz";
+import type { Id, IsoDate, Iso, WindowScope } from "@academorix/domain";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { api, APIError } from "encore.dev/api";
@@ -16,11 +16,13 @@ import { api, APIError } from "encore.dev/api";
 import { getOrm } from "./orm";
 import {
   OrganizationRow,
-  BranchRow,
   RegionRow,
   SeasonRow,
   RegistrationWindowRow,
   AgeRuleRow,
+  TeamProfileRow,
+  type RegistrationWindow,
+  type AgeRule,
 } from "./entities";
 import { seasonChanged, registrationWindowChanged, ageRuleChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -32,6 +34,23 @@ import type {
   AgeRuleWire,
 } from "./wire";
 import { seasonStatus } from "./season-status";
+
+/** The domain's view of a stored season (status narrowed from text). */
+function seasonView(s: {
+  name: string;
+  startsOn: IsoDate;
+  endsOn: IsoDate;
+  status: string;
+  organizationScopeId: Id<"scope">;
+}) {
+  return {
+    name: s.name,
+    startsOn: s.startsOn,
+    endsOn: s.endsOn,
+    status: seasonStatus(s.status),
+    organizationScopeId: s.organizationScopeId,
+  };
+}
 
 // ============================================================================
 // Structure Tree API
@@ -53,17 +72,17 @@ export const adminStructure = api(
           em.find(RegionRow, {}),
         ]);
 
-        const canManage = requirePermission(a, "structure.edit", null);
+        const canManage = can(a, "structure.edit", null);
 
         return {
           organizations: orgRows.map((o) => ({
-            scopeId: o.scopeId as Id<"scope">,
+            scopeId: o.scopeId,
             name: o.name,
             isDefault: o.isDefault,
             canManage,
           })),
           regions: regionRows.map((r) => ({
-            id: r.id as Id<"region">,
+            id: r.id,
             name: r.name,
             currency: r.currency,
             taxRate: r.taxRate,
@@ -91,17 +110,17 @@ export const adminSeasons = api(
 
       return withTenant(orm, a, async (em) => {
         const rows = await em.find(SeasonRow, {});
-        const canManage = requirePermission(a, "structure.edit", null);
+        const canManage = can(a, "structure.edit", null);
 
         return {
           seasons: rows.map((s) => ({
-            id: toPublicId("season", s.id) as Id<"season">,
-            organizationScopeId: toPublicId("scope", s.organizationScopeId) as Id<"scope">,
+            id: s.id,
+            organizationScopeId: s.organizationScopeId,
             name: s.name,
             status: s.status,
-            startsOn: s.startsOn.toISOString().split("T")[0] as IsoDate,
-            endsOn: s.endsOn.toISOString().split("T")[0] as IsoDate,
-            ageCutoff: s.ageCutoff.toISOString().split("T")[0] as IsoDate,
+            startsOn: s.startsOn,
+            endsOn: s.endsOn,
+            ageCutoff: s.ageCutoff,
             canManage,
           })),
         };
@@ -136,30 +155,29 @@ export const createSeason = api(
           return withTenant(orm, a, async (em) => {
             // Validate against existing seasons
             const existing = await em.find(SeasonRow, {
-              organizationScopeId: fromPublicId("scope", orgScopeId),
+              organizationScopeId: orgScopeId,
             });
 
             const draft = {
-              organizationScopeId: req.organizationScopeId,
+              organizationScopeId: orgScopeId,
               name: req.name,
               startsOn: req.startsOn,
               endsOn: req.endsOn,
               ageCutoff: req.ageCutoff,
             };
 
-            const reason = validateSeason(draft, existing);
+            const reason = validateSeason(draft, existing.map(seasonView));
             if (reason) throw APIError.invalidArgument(reason);
 
-            const seasonId = fromPublicId("season", toPublicId("season", crypto.randomUUID()));
             const season = em.create(SeasonRow, {
-              tenantId: fromPublicId("tenant", a.tenantID),
-              id: seasonId,
-              organizationScopeId: fromPublicId("scope", req.organizationScopeId),
+              tenantId: parseId("tenant", a.tenantID),
+              id: newPublicId("season"),
+              organizationScopeId: orgScopeId,
               name: req.name.trim(),
               status: "upcoming",
-              startsOn: new Date(req.startsOn),
-              endsOn: new Date(req.endsOn),
-              ageCutoff: new Date(req.ageCutoff),
+              startsOn: req.startsOn,
+              endsOn: req.endsOn,
+              ageCutoff: req.ageCutoff,
               createdAt: new Date(),
               updatedAt: new Date(),
             });
@@ -170,28 +188,26 @@ export const createSeason = api(
             await seasonChanged.publish({
               version: 1,
               dedupeKey: `season:${season.id}:${Date.now()}`,
-              tenantId: a.tenantID as Id<"tenant">,
-              revision: 1,
+              tenantId: a.tenantID,
               season: {
-                id: toPublicId("season", season.id) as Id<"season">,
+                id: season.id,
                 name: season.name,
                 status: season.status,
-                startsOn: req.startsOn,
-                endsOn: req.endsOn,
-                organizationScopeId: req.organizationScopeId,
+                startsOn: season.startsOn,
+                endsOn: season.endsOn,
               },
               teamIds: [],
               occurredAt: new Date().toISOString() as Iso,
             });
 
             return {
-              id: toPublicId("season", season.id) as Id<"season">,
-              organizationScopeId: req.organizationScopeId,
+              id: season.id,
+              organizationScopeId: orgScopeId,
               name: season.name,
               status: season.status,
-              startsOn: req.startsOn,
-              endsOn: req.endsOn,
-              ageCutoff: req.ageCutoff,
+              startsOn: season.startsOn,
+              endsOn: season.endsOn,
+              ageCutoff: season.ageCutoff,
               canManage: true,
             };
           });
@@ -215,7 +231,7 @@ export const updateSeasonStatus = api(
 
       return withTenant(orm, a, async (em) => {
         const season = await em.findOne(SeasonRow, {
-          id: fromPublicId("season", seasonId),
+          id: seasonId,
         });
 
         if (!season) throw APIError.notFound("season not found");
@@ -223,52 +239,52 @@ export const updateSeasonStatus = api(
         const allSeasons = await em.find(SeasonRow, {});
         const reason = checkSeasonTransition(
           {
-            id: req.id,
+            id: season.id,
             name: season.name,
             status: seasonStatus(season.status),
-            organizationScopeId: toPublicId("scope", season.organizationScopeId) as Id<"scope">,
+            organizationScopeId: season.organizationScopeId,
           },
           seasonStatus(req.status),
           allSeasons.map((s) => ({
-            id: toPublicId("season", s.id) as Id<"season">,
+            id: s.id,
             name: s.name,
             status: seasonStatus(s.status),
-            organizationScopeId: toPublicId("scope", s.organizationScopeId) as Id<"scope">,
+            organizationScopeId: s.organizationScopeId,
           })),
         );
 
         if (reason) throw APIError.failedPrecondition(reason);
 
-        season.status = req.status;
+        season.status = seasonStatus(req.status);
         season.updatedAt = new Date();
         await em.flush();
+
+        const teams = await em.find(TeamProfileRow, { seasonId: season.id });
 
         // Publish event
         await seasonChanged.publish({
           version: 1,
           dedupeKey: `season:${season.id}:${Date.now()}`,
-          tenantId: a.tenantID as Id<"tenant">,
-          revision: Date.now(),
+          tenantId: a.tenantID,
           season: {
-            id: req.id,
+            id: season.id,
             name: season.name,
             status: season.status,
-            startsOn: season.startsOn.toISOString().split("T")[0] as IsoDate,
-            endsOn: season.endsOn.toISOString().split("T")[0] as IsoDate,
-            organizationScopeId: toPublicId("scope", season.organizationScopeId) as Id<"scope">,
+            startsOn: season.startsOn,
+            endsOn: season.endsOn,
           },
-          teamIds: [],
-          occurredAt: new Date().toISOString() as Iso,
+          teamIds: teams.map((t) => t.teamId),
+          occurredAt: new Date().toISOString(),
         });
 
         return {
-          id: req.id,
-          organizationScopeId: toPublicId("scope", season.organizationScopeId) as Id<"scope">,
+          id: season.id,
+          organizationScopeId: season.organizationScopeId,
           name: season.name,
           status: season.status,
-          startsOn: season.startsOn.toISOString().split("T")[0] as IsoDate,
-          endsOn: season.endsOn.toISOString().split("T")[0] as IsoDate,
-          ageCutoff: season.ageCutoff.toISOString().split("T")[0] as IsoDate,
+          startsOn: season.startsOn,
+          endsOn: season.endsOn,
+          ageCutoff: season.ageCutoff,
           canManage: true,
         };
       });
@@ -297,63 +313,69 @@ export const upsertRegistrationWindow = api(
 
       const orm = await getOrm();
       const seasonId = parseId("season", req.seasonId);
+      const teamId = req.teamId ? parseId("team", req.teamId) : null;
+      if (req.scope !== undefined && req.scope !== "team" && req.scope !== "season")
+        throw APIError.invalidArgument(`unknown window scope "${req.scope}"`);
+      if (req.scope === "team" && !teamId)
+        throw APIError.invalidArgument("a team window needs a teamId");
+      const scope: "team" | "season" = teamId ? "team" : "season";
 
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, op: "upsertRegistrationWindow", key: req.idempotencyKey },
         async () => {
           return withTenant(orm, a, async (em) => {
-            const season = await em.findOne(SeasonRow, {
-              id: fromPublicId("season", seasonId),
-            });
+            const season = await em.findOne(SeasonRow, { id: seasonId });
 
             if (!season) throw APIError.notFound("season not found");
 
+            const current = req.id
+              ? await em.findOne(RegistrationWindowRow, { id: parseId("window", req.id) })
+              : null;
+            if (req.id && !current) throw APIError.notFound("registration window not found");
+
+            const windowScope: WindowScope = teamId ? { kind: "team", teamId } : { kind: "season" };
             const draft = {
               name: req.name,
               opensAt: req.opensAt,
               closesAt: req.closesAt,
               capacity: req.capacity ?? null,
-              registered: 0,
-              scope: req.scope ?? "season",
+              registered: current?.registered ?? 0,
+              scope: windowScope,
             };
 
             const reason = validateRegistrationWindow(draft, {
               status: seasonStatus(season.status),
-              endsOn: season.endsOn.toISOString().split("T")[0],
+              endsOn: season.endsOn,
               name: season.name,
             });
 
             if (reason) throw APIError.invalidArgument(reason);
 
-            let window: RegistrationWindowRow;
-            let created = false;
+            let window: RegistrationWindow;
 
-            if (req.id) {
-              window = await em.findOneOrFail(RegistrationWindowRow, {
-                id: fromPublicId("window", req.id),
-              });
+            if (current) {
+              window = current;
               Object.assign(window, {
                 name: req.name.trim(),
                 opensAt: new Date(req.opensAt),
                 closesAt: new Date(req.closesAt),
                 capacity: req.capacity ?? null,
-                scope: draft.scope,
+                scope,
                 updatedAt: new Date(),
               });
             } else {
-              created = true;
               window = em.create(RegistrationWindowRow, {
-                tenantId: fromPublicId("tenant", a.tenantID),
-                id: fromPublicId("window", crypto.randomUUID()),
-                seasonId: fromPublicId("season", req.seasonId),
-                teamId: req.teamId ? fromPublicId("team", req.teamId) : null,
+                tenantId: parseId("tenant", a.tenantID),
+                id: newPublicId("window"),
+                seasonId,
+                teamId,
                 name: req.name.trim(),
                 opensAt: new Date(req.opensAt),
                 closesAt: new Date(req.closesAt),
                 capacity: req.capacity ?? null,
                 registered: 0,
-                scope: draft.scope,
+                scope,
                 createdAt: new Date(),
                 updatedAt: new Date(),
               });
@@ -365,41 +387,39 @@ export const upsertRegistrationWindow = api(
               {
                 opensAt: window.opensAt.toISOString(),
                 closesAt: window.closesAt.toISOString(),
-                capacity: window.capacity,
+                capacity: window.capacity ?? null,
                 registered: window.registered,
               },
               new Date(),
             );
 
-            // Publish event
-            await registrationWindowChanged.publish({
-              version: 1,
-              dedupeKey: `window:${window.id}:${Date.now()}`,
-              tenantId: a.tenantID as Id<"tenant">,
-              revision: Date.now(),
-              windowId: toPublicId("window", window.id) as Id<"window">,
-              window: {
-                id: toPublicId("window", window.id) as Id<"window">,
-                seasonId: req.seasonId,
-                teamId: req.teamId ?? null,
-                name: window.name,
-                opensAt: window.opensAt.toISOString() as Iso,
-                closesAt: window.closesAt.toISOString() as Iso,
-                capacity: window.capacity,
-                registered: window.registered,
-                scope: window.scope,
-              },
-              occurredAt: new Date().toISOString() as Iso,
-            });
+            // The shared event is per team: a season-wide window has no team to patch.
+            if (window.teamId) {
+              await registrationWindowChanged.publish({
+                version: 1,
+                dedupeKey: `window:${window.id}:${Date.now()}`,
+                tenantId: a.tenantID,
+                teamId: window.teamId,
+                revision: Date.now(),
+                registrationWindow: {
+                  id: window.id,
+                  name: window.name,
+                  capacity: window.capacity ?? null,
+                  registered: window.registered,
+                  closesAt: window.closesAt.toISOString(),
+                },
+                occurredAt: new Date().toISOString(),
+              });
+            }
 
             return {
-              id: toPublicId("window", window.id) as Id<"window">,
-              seasonId: req.seasonId,
-              teamId: req.teamId ?? null,
+              id: window.id,
+              seasonId: window.seasonId,
+              teamId: window.teamId ?? null,
               name: window.name,
-              opensAt: window.opensAt.toISOString() as Iso,
-              closesAt: window.closesAt.toISOString() as Iso,
-              capacity: window.capacity,
+              opensAt: window.opensAt.toISOString(),
+              closesAt: window.closesAt.toISOString(),
+              capacity: window.capacity ?? null,
               registered: window.registered,
               scope: window.scope,
               state,
@@ -438,18 +458,14 @@ export const upsertAgeRule = api(
         { tenant: a.tenantID, op: "upsertAgeRule", key: req.idempotencyKey },
         async () => {
           return withTenant(orm, a, async (em) => {
-            const season = await em.findOne(SeasonRow, {
-              id: fromPublicId("season", seasonId),
-            });
+            const season = await em.findOne(SeasonRow, { id: seasonId });
 
             if (!season) throw APIError.notFound("season not found");
 
-            const existing = await em.find(AgeRuleRow, {
-              seasonId: fromPublicId("season", seasonId),
-            });
+            const existing = await em.find(AgeRuleRow, { seasonId });
 
             const draft = {
-              id: req.id,
+              id: req.id ?? undefined,
               ageGroup: req.ageGroup,
               cutoff: req.cutoff,
               minAge: req.minAge ?? null,
@@ -459,28 +475,24 @@ export const upsertAgeRule = api(
             const reason = validateAgeRule(draft, existing);
             if (reason) throw APIError.invalidArgument(reason);
 
-            let rule: AgeRuleRow;
-            let created = false;
+            let rule: AgeRule;
 
             if (req.id) {
-              rule = await em.findOneOrFail(AgeRuleRow, {
-                id: fromPublicId("ageRule", req.id),
-              });
+              rule = await em.findOneOrFail(AgeRuleRow, { id: parseId("ageRule", req.id) });
               Object.assign(rule, {
                 ageGroup: req.ageGroup.trim(),
-                cutoff: new Date(req.cutoff),
+                cutoff: req.cutoff,
                 minAge: req.minAge ?? null,
                 maxAge: req.maxAge,
                 updatedAt: new Date(),
               });
             } else {
-              created = true;
               rule = em.create(AgeRuleRow, {
-                tenantId: fromPublicId("tenant", a.tenantID),
-                id: fromPublicId("ageRule", crypto.randomUUID()),
-                seasonId: fromPublicId("season", req.seasonId),
+                tenantId: parseId("tenant", a.tenantID),
+                id: newPublicId("ageRule"),
+                seasonId,
                 ageGroup: req.ageGroup.trim(),
-                cutoff: new Date(req.cutoff),
+                cutoff: req.cutoff,
                 minAge: req.minAge ?? null,
                 maxAge: req.maxAge,
                 createdAt: new Date(),
@@ -490,30 +502,27 @@ export const upsertAgeRule = api(
 
             await em.flush();
 
-            // Publish event
-            await ageRuleChanged.publish({
-              version: 1,
-              dedupeKey: `age-rule:${rule.id}:${Date.now()}`,
-              tenantId: a.tenantID as Id<"tenant">,
-              revision: Date.now(),
-              ruleId: toPublicId("ageRule", rule.id) as Id<"ageRule">,
-              rule: {
-                id: toPublicId("ageRule", rule.id) as Id<"ageRule">,
-                seasonId: req.seasonId,
-                ageGroup: rule.ageGroup,
-                cutoff: rule.cutoff.toISOString().split("T")[0] as IsoDate,
-                minAge: rule.minAge,
-                maxAge: rule.maxAge,
-              },
-              occurredAt: new Date().toISOString() as Iso,
-            });
+            // The shared event is per team: the rule applies to the season's teams in that age group.
+            const teams = await em.find(TeamProfileRow, { seasonId });
+            const group = rule.ageGroup.toLowerCase();
+            for (const team of teams.filter((t) => t.ageGroup.toLowerCase() === group)) {
+              await ageRuleChanged.publish({
+                version: 1,
+                dedupeKey: `age-rule:${rule.id}:${team.teamId}:${Date.now()}`,
+                tenantId: a.tenantID,
+                teamId: team.teamId,
+                revision: Date.now(),
+                ageRule: { cutoff: rule.cutoff, minAge: rule.minAge ?? null, maxAge: rule.maxAge },
+                occurredAt: new Date().toISOString(),
+              });
+            }
 
             return {
-              id: toPublicId("ageRule", rule.id) as Id<"ageRule">,
-              seasonId: req.seasonId,
+              id: rule.id,
+              seasonId: rule.seasonId,
               ageGroup: rule.ageGroup,
-              cutoff: rule.cutoff.toISOString().split("T")[0] as IsoDate,
-              minAge: rule.minAge,
+              cutoff: rule.cutoff,
+              minAge: rule.minAge ?? null,
               maxAge: rule.maxAge,
               canManage: true,
             };

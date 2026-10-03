@@ -29,6 +29,7 @@ import { error as logError } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { seedAllowed } from "../lib/seed/policy";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -964,7 +965,8 @@ export async function settleAfterWrite(
 export const seedGoals = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-goals" },
   async (): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
-    if (appMeta().environment.cloud !== "local") throw APIError.notFound("not found");
+    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
     let tenants = 0;
     let goals = 0;
     let alreadySeeded = 0;

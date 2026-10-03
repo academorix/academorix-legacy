@@ -35,4 +35,4 @@ and magic-link (15 min) emails go through notifications' internal `sendTransacti
 `ResendApiKey` — declared in notifications; without it the email is skipped and logged redacted).
 Locally and in `encore test` the link is also kept in an in-memory dev outbox read by
 `GET /dev/signup-outbox`. Links are credentials: never logged. The email's `callbackURL` must be
-on a trusted origin (`https://app.academorix.com`, `https://*.academorix.app`, local dev ports).
+on a trusted origin (`https://console.academorix.com`, `https://staging.console.academorix.com`, `https://*.academorix.app`, local dev ports).

@@ -12,7 +12,7 @@ import {
   type ScopeNode,
   type TenantScopeConfig,
 } from "@academorix/domain";
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
@@ -332,9 +332,10 @@ export async function planLevels(
       // Paths: rewrite bottom-up is unsafe with the live unique index, so park moved nodes first.
       const moves = preview.moves.filter((m) => byId.has(m.nodeId));
       for (const m of moves)
+        // Raw SQL bypasses the entity's public-id mapping: the column is the uuid.
         await em.execute(`UPDATE scopes SET path = ?::ltree WHERE id = ?`, [
           `tmp_${m.nodeId.slice(4)}`,
-          byId.get(m.nodeId)!.id,
+          fromPublicId("scope", byId.get(m.nodeId)!.id),
         ]);
       const created: Scope[] = [];
       for (const c of preview.created) {

@@ -7,7 +7,7 @@ import { idem } from "../lib/testing";
 import { getOrm } from "./orm";
 
 /*
- * Ported from packages/api/src/fixtures/finance.test.ts: expenses (VAT split + reclaim, four
+ * Ported from the retired fixture adapter's finance tests: expenses (VAT split + reclaim, four
  * eyes, the large-expense threshold, own reimbursement), payment, pay profiles (masked bank
  * details), pay runs (four eyes, bank CSV / WPS SIF), and the P&L read from the one ledger —
  * which nets to zero with commerce's postings.
@@ -174,6 +174,12 @@ describe("expenses", () => {
       { authData: W.owner },
     );
     expect(r.failed[0]?.message).toMatch(/why/);
+  });
+
+  it("validates drafts (description, a future date, a missing receipt) before writing", async () => {
+    const future = new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10);
+    for (const over of [{ description: "x" }, { incurredOn: future }, { receipt: null }])
+      await expect(submit(W.finance, over)).rejects.toMatchObject({ code: "invalid_argument" });
   });
 });
 

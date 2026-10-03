@@ -237,3 +237,27 @@ describe("share links: public resolve + revoke", () => {
     expect((await development.publicShare({ token: other.token })).snapshot).toBeNull();
   });
 });
+
+describe("share links: replay + junior privacy (ported from the fixture suite)", () => {
+  it("is idempotent per key, writes Arabic words, and hides a junior's numbers", async () => {
+    await development.savePlayerCardSettings(
+      { idempotencyKey: idem(), settings: { hideNumbersUnderAge: 12 } },
+      { authData: w.owner },
+    );
+    const key = idem();
+    const req = {
+      idempotencyKey: key,
+      kind: "card",
+      locale: "ar",
+      athleteId: w.u10.athletes[1]!,
+      sportKey: "football",
+    };
+    const a = await development.createShareLink(req, { authData: w.otherGuardian });
+    const b = await development.createShareLink(req, { authData: w.otherGuardian });
+    expect(b.token).toBe(a.token);
+    expect(a.url).toBe(`https://academorix.com/ar/s/${a.token}`);
+    expect(a.snapshot).toMatchObject({ headline: "بطاقة اللاعب", sportName: "كرة القدم" });
+    // A 9-year-old's public card carries no "Overall" while the academy hides numbers under 12.
+    expect(a.snapshot.detail).toBeNull();
+  });
+});

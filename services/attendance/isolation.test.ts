@@ -28,7 +28,13 @@ describe("attendance isolation", () => {
         idempotencyKey: idem(),
         eventId: eventA,
         marks: [
-          { athleteId: athleteA, status: "present", method: "manual", note: null, minutesLate: null },
+          {
+            athleteId: athleteA,
+            status: "present",
+            method: "manual",
+            note: null,
+            minutesLate: null,
+          },
         ],
         version: sheet.version,
         submit: false,
@@ -40,7 +46,10 @@ describe("attendance isolation", () => {
   it("list: B's staff see none of A's registers", async () => {
     const mine = await attendance.registerSummaries({ eventIds: [eventA] }, { authData: B.owner });
     expect(mine.registers).toEqual([]);
-    const theirs = await attendance.registerSummaries({ eventIds: [eventA] }, { authData: A.owner });
+    const theirs = await attendance.registerSummaries(
+      { eventIds: [eventA] },
+      { authData: A.owner },
+    );
     expect(theirs.registers.length).toBe(1);
   });
 

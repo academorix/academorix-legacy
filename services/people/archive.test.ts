@@ -1,10 +1,11 @@
+import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { people } from "~encore/clients";
+import { people, tenancy } from "~encore/clients";
 
-import { buildWorld, draft, idem, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
- * Port of the athlete half of packages/api/src/fixtures/archive.test.ts: archiving is the
+ * Port of the athlete half of the retired fixture adapter's archive tests: archiving is the
  * console's only "delete" — a reason is required, enrollments end, each id succeeds or fails
  * on its own, and archiving twice is a no-op. Teams / branches / seasons belong to structure;
  * its archive guard asks `teamEnrollmentCounts`.
@@ -18,7 +19,7 @@ const code = (p: Promise<unknown>) =>
 
 let W: TestWorld;
 beforeAll(async () => {
-  W = await buildWorld("arc");
+  W = await buildTestWorld("arc");
 });
 
 describe("archive athletes", () => {
@@ -94,5 +95,72 @@ describe("archive athletes", () => {
       teamIds: [W.teams.swim.id],
     });
     expect(after.counts[W.teams.swim.id]).toBe(before.counts[W.teams.swim.id]! - 1);
+  });
+});
+
+/*
+ * The structure half of the fixture's archiveRecords (tenancy.archiveStructure): a team whose id
+ * is its scope node's, known to people, so the guard sees real enrollments. (Archiving an empty
+ * team, and replays of it, are in tenancy/tenant-context.test.ts.)
+ */
+describe("archive teams (tenancy guard over people's enrollments)", () => {
+  async function structureTeam(name: string) {
+    const node = await tenancy.saveScopeNode(
+      { idempotencyKey: idem(), type: "team", parentId: W.branch.id, name },
+      { authData: W.owner },
+    );
+    const teamId = toPublicId("team", fromPublicId("scope", node.id));
+    await people.syncTeam({
+      tenantId: W.tenantId,
+      team: {
+        id: teamId,
+        scopeId: node.id,
+        scopePath: node.path,
+        branchScopeId: W.branch.id,
+        branchPath: W.branch.path,
+        branchName: "Downtown",
+        seasonId: W.seasonId,
+        seasonName: "2026/27",
+        seasonStatus: "active",
+        name,
+        sportKey: "football",
+        ageGroup: "U10",
+        level: "development",
+        capacity: 20,
+        status: "active",
+        ageRule: null,
+        coachUserIds: [],
+        plan: null,
+        registrationWindow: null,
+      },
+    });
+    return teamId;
+  }
+
+  it("refuses a team with athletes enrolled (the reason says why), replaying per key", async () => {
+    const full = await structureTeam("Archive Full");
+    await people.createAthlete(draft(full), { authData: W.frontDesk });
+    const k = idem();
+    const r = await tenancy.archiveStructure(
+      { idempotencyKey: k, resource: "teams", ids: [full] },
+      { authData: W.owner },
+    );
+    expect(r).toEqual({
+      archived: [],
+      failed: [{ id: full, reason: "Archive Full has 1 athlete enrolled — transfer them first" }],
+    });
+    const again = await tenancy.archiveStructure(
+      { idempotencyKey: k, resource: "teams", ids: [full] },
+      { authData: W.owner },
+    );
+    expect(again).toEqual(r);
+    expect(
+      await code(
+        tenancy.archiveStructure(
+          { idempotencyKey: idem(), resource: "teams", ids: [full] },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
   });
 });

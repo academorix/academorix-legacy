@@ -4,7 +4,7 @@ import { people } from "~encore/clients";
 
 import { AthleteRow } from "./entities";
 import { getOrm } from "./orm";
-import { buildWorld, draft, idem, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
  * Tenant isolation: tenant B gets not_found / zero rows for tenant A's athletes, documents,
@@ -21,8 +21,8 @@ describe("people isolation", () => {
   let guardianUserId = "";
 
   beforeAll(async () => {
-    A = await buildWorld("a");
-    B = await buildWorld("b");
+    A = await buildTestWorld("a");
+    B = await buildTestWorld("b");
     const r = await people.createAthlete(draft(A.teams.u10.id), { authData: A.frontDesk });
     athleteId = r.athlete.id;
     documentId = r.documents[0]!.id;

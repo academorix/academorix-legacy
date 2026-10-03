@@ -4,12 +4,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people, scheduling, studio, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
-import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { BoardRow, MedicalRow } from "./entities";
 import { getOrm } from "./orm";
 
-/* Ported from packages/api/src/fixtures/studio.test.ts, against the real services. */
+/* Ported from the retired fixture adapter's studio tests, against the real services. */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -100,17 +100,17 @@ describe("studio access", () => {
 describe("boards", () => {
   let id: string;
   it("saves a validated board and keeps optimistic locking", async () => {
-    const b = await studio.saveStudioBoard(
-      {
-        idempotencyKey: idem(),
-        title: "Pressing shape",
-        sportKey: "football",
-        teamId: w.u10.id,
-        content: board([{ id: "t1", athleteId: w.u10.athletes[0]!, role: "CB", note: "Step up" }]),
-        sharedWithAthletes: true,
-      },
-      { authData: w.headCoach },
-    );
+    const draft = {
+      idempotencyKey: idem(),
+      title: "Pressing shape",
+      sportKey: "football",
+      teamId: w.u10.id,
+      content: board([{ id: "t1", athleteId: w.u10.athletes[0]!, role: "CB", note: "Step up" }]),
+      sharedWithAthletes: true,
+    };
+    const b = await studio.saveStudioBoard(draft, { authData: w.headCoach });
+    // the same Idempotency-Key replays: no second board
+    expect((await studio.saveStudioBoard(draft, { authData: w.headCoach })).id).toBe(b.id);
     id = b.id;
     expect(b).toMatchObject({ version: 1, canEdit: true, teamId: w.u10.id });
     const v2 = await studio.saveStudioBoard(
@@ -314,6 +314,32 @@ describe("plans, lineups and sessions", () => {
     expect(
       (await scheduling.sessionInfo({ eventId: event }, { authData: w.owner })).event.sessionPlanId,
     ).toBeNull();
+    // A plan must be valid.
+    const base = {
+      id: p.id,
+      version: p.version,
+      title: p.title,
+      sportKey: "football",
+      teamId: w.u10.id,
+      objectives: p.objectives,
+    };
+    const block = {
+      id: "b1",
+      phase: "warm_up",
+      title: "Rondo",
+      drillId: null,
+      durationMin: 10,
+      intensity: 2,
+      notes: null,
+    };
+    expect(
+      await code(
+        studio.saveStudioPlan(
+          { ...base, idempotencyKey: idem(), blocks: [{ ...block, durationMin: 0 }] },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("invalid_argument");
   });
 
   it("saves a lineup for the match, refusing outsiders and duplicates", async () => {
@@ -393,7 +419,7 @@ describe("my role (athletes and guardians)", () => {
   let teamId: string;
   let coach: ReturnType<typeof authAs>;
   beforeAll(async () => {
-    P = await buildWorld("studiop");
+    P = await buildTestWorld("studiop");
     // A team whose id is its scope node's (scheduling's convention), known to people and scheduling.
     const node = await tenancy.saveScopeNode(
       { idempotencyKey: idem(), type: "team", parentId: P.branch.id, name: "Studio U10" },

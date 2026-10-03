@@ -27,7 +27,7 @@ Needs the Encore CLI and Docker (OrbStack) for local Postgres + Redis.
 ```bash
 pnpm install
 pnpm --filter @academorix/backend dev            # encore run → http://127.0.0.1:4000, dashboard :9400
-ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # fixture world (local only)
+ACADEMORIX_DEMO_PASSWORD=… pnpm --filter @academorix/backend seed:dev   # demo world (local / development only)
 pnpm --filter @academorix/backend test           # encore test (all services; zero secrets)
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm --filter @academorix/backend gen:client     # typed client → packages/api/src/generated/ (commit it)
@@ -69,9 +69,12 @@ Sign in with a demo account's email and the password you seeded (`reem@elite.aca
 Local CORS (`encore.app`) and Better Auth's trusted origins include the console dev server
 (`:3200`).
 
-`seed:dev` loads Elite Sports Academy and Ace Tennis Club (scope trees, the fixture users,
-memberships, grants, and — on the first run for Elite — the demo world: teams, staff, athletes,
-invoices, sessions) through the services. The world is loaded once, when Elite is created: a
+`seed:dev` loads the demo world (`lib/seed/demo-world.ts`: Elite Sports Academy and Ace Tennis
+Club — scope trees, the demo users, memberships, grants, and on the first run for Elite: teams,
+staff, athletes, memberships, sessions) through the services. Where seed data may load is one rule,
+`lib/seed/policy.ts` against Encore's environment: the demo world locally and in the Encore
+development environment only; staging holds at most one labelled test academy, created on
+explicit request (private `tenancy.seedTestAcademy`); production never seeds. The world is loaded once, when Elite is created: a
 database seeded by an older seed has the academy but no athletes (use a fresh Encore namespace,
 as the smoke test does). Without a demo password, local tools get a session from
 `POST /dev/sign-in` (`identity/dev-sign-in.ts`: Encore's local cloud in a development / test

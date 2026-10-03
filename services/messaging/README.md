@@ -1,6 +1,6 @@
 # messaging
 
-Threads under the safeguarding rules, ported from `packages/api/src/fixtures/messaging.ts`.
+Threads under the safeguarding rules, ported from the retired fixture adapter.
 
 | Endpoint          | Method | Path                                                        |
 | ----------------- | ------ | ----------------------------------------------------------- |

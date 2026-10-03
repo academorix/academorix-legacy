@@ -154,8 +154,8 @@ describe("service isolation", () => {
 
   beforeAll(async () => {
     // Create tenant A and B
-    worldA = await buildWorld("a");
-    worldB = await buildWorld("b");
+    worldA = await buildTestWorld("a");
+    worldB = await buildTestWorld("b");
     
     // Create resource in tenant A
     const resource = await service.createResource({...}, { authData: worldA.owner });
@@ -214,7 +214,7 @@ encore test --coverage
 
 ## Test Data Management
 
-- **Fixtures**: Test worlds are created via `buildWorld()` utility
+- **Fixtures**: Test worlds are created via `buildTestWorld()` utility
 - **Cleanup**: Tests use isolated tenants (testSlug with unique label)
 - **Idempotency**: All writes use `idem()` for unique idempotency keys
 - **Auth**: Synthetic Auth via `authAs()` (no credentials/secrets)
@@ -232,7 +232,7 @@ Every service with tenant-scoped data has **proven isolation**:
 ## Compliance
 
 ### PII Protection
-- Tests use fake data (fixtures)
+- Tests use fake data (seeded per test)
 - No production PII in tests
 - Special category data isolated
 

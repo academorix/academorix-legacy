@@ -8,7 +8,7 @@ import { MessageRow, ThreadRow } from "./entities";
 import { getOrm } from "./orm";
 import { purgeTenant } from "./api";
 
-/* Ported from packages/api/src/fixtures/messaging.test.ts. */
+/* Ported from the retired fixture adapter's messaging tests. */
 
 let w: CareWorld;
 beforeAll(async () => {

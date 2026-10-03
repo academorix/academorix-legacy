@@ -3,6 +3,7 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { competition, tenancy } from "~encore/clients";
 
+import { seedAllowed } from "../lib/seed/policy";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { knownTenants } from "./core";
 
@@ -26,7 +27,9 @@ async function seedTenant(tenantId: string): Promise<boolean> {
   const existing = await competition.competitions({}, owner);
   if (existing.competitions.length > 0) return false;
   const teams = (await tenancy.adminTeams(owner)).teams;
-  const team = teams.find((t) => t.team.sportKey === "football" && t.team.status === "active")?.team;
+  const team = teams.find(
+    (t) => t.team.sportKey === "football" && t.team.status === "active",
+  )?.team;
   if (!team) {
     log.warn("seed-competition: no active football team", {
       teams: teams.map((t) => `${t.team.sportKey}/${t.team.status}`).join(","),
@@ -80,7 +83,8 @@ async function seedTenant(tenantId: string): Promise<boolean> {
 export const seedCompetition = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-competition" },
   async (req: { tenantIds?: string[] }): Promise<{ seeded: number }> => {
-    if (appMeta().environment.cloud !== "local") throw APIError.notFound("not found");
+    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
     let seeded = 0;
     // The ids `/dev/seed` returned (this service only learns a tenant once someone uses it).
     for (const t of req.tenantIds?.length ? req.tenantIds : await knownTenants()) {

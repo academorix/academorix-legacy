@@ -47,6 +47,12 @@ export const TenantPlanRow = defineEntity({
     tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     plan: p.text(),
     source: p.text(),
+    /** trialing | active | read_only (@academorix/domain AcademyPlanStatus). */
+    status: p.text(),
+    /** When the 15-day trial ends; null for an academy that never had one. */
+    trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The last trial-day reminder sent (10, 14); null = none yet. */
+    trialReminderDay: p.integer().nullable(),
     startedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

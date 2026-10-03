@@ -1,6 +1,6 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { tenancy } from "~encore/clients";
+import { commerce, reports, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
@@ -185,6 +185,14 @@ describe("console structure", () => {
     expect(detail.coaches[0]).toMatchObject({ displayName: "Omar Head", role: "head_coach" });
   });
 
+  // Ported from the retired fixture adapter's assistant tests ("the coach console").
+  it("a coach is refused academy-wide data: structure, staff, invoices, the owner snapshot", async () => {
+    expect(await code(tenancy.adminStructure({ authData: coach }))).toBe("permission_denied");
+    expect(await code(tenancy.adminStaff({ authData: coach }))).toBe("permission_denied");
+    expect(await code(commerce.adminInvoices({}, { authData: coach }))).toBe("permission_denied");
+    expect(await code(reports.ownerSnapshot({ authData: coach }))).toBe("permission_denied");
+  });
+
   it("regions: a region node takes a branch and gives it back; archive refuses while it holds one", async () => {
     const root = (await tenancy.adminRegions({ authData: A.owner })).parents[0]!;
     const region = await tenancy.saveScopeNode(
@@ -214,6 +222,53 @@ describe("console structure", () => {
       { authData: A.owner },
     );
     expect(archived.status).toBe("archived");
+  });
+});
+
+// Ported from the retired fixture adapter's console-pages tests ("regions").
+describe("regions: level and access", () => {
+  it("a region needs the Region level turned on", async () => {
+    const t = await tenancy.provisionTenant({
+      accountId: null,
+      accountName: "noreg group",
+      slug: testSlug("noreg"),
+      name: "noreg academy",
+      businessType: "academy",
+      brandColor: "#123456",
+      reportingCurrency: "AED",
+      sports: [],
+      flags: {},
+      scopeConfig: { enabled: ["academy", "branch", "team"] },
+    });
+    const owner = authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] });
+    expect((await tenancy.adminRegions({ authData: owner })).levelEnabled).toBe(false);
+    expect(
+      await code(
+        tenancy.saveScopeNode(
+          { idempotencyKey: idem(), type: "region", parentId: t.rootScopeId, name: "UAE" },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  // The fixture let the front desk read regions; the backend gives `structure.view` to branch
+  // managers (and owners / admins), not the desk — so the reader here is a branch manager.
+  it("a branch manager reads; only owners and admins write; the desk and a coach can't open it", async () => {
+    const bm = authAs({ tenantID: A.tenantId, grants: [grant("branch_manager", A.rootPath)] });
+    const board = await tenancy.adminRegions({ authData: bm });
+    expect(board.canManage).toBe(false);
+    expect(
+      await code(
+        tenancy.saveScopeNode(
+          { idempotencyKey: idem(), type: "region", parentId: A.rootScopeId, name: "X" },
+          { authData: bm },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const desk = authAs({ tenantID: A.tenantId, grants: [grant("front_desk", A.rootPath)] });
+    expect(await code(tenancy.adminRegions({ authData: desk }))).toBe("permission_denied");
+    expect(await code(tenancy.adminRegions({ authData: coach }))).toBe("permission_denied");
   });
 });
 

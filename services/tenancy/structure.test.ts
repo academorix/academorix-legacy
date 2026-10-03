@@ -217,8 +217,30 @@ function inputOf(t: TeamSnapshotV1) {
 }
 
 describe("subscribers follow team-changed / season / age-rule / window / staff-changed", () => {
+  /*
+   * The setup above makes tenancy publish real events that the live subscriptions apply
+   * asynchronously (and redeliver on conflict). These tests call the handlers directly, so they
+   * work on their own team / staff / user / season ids: nothing else writes those rows, and a late
+   * real delivery can neither race an insert nor overwrite what a handler just wrote.
+   */
+  const gTeamId = newPublicId("team");
+  const gStaffId = newPublicId("staff");
+  const gUserId = newPublicId("user");
+  const gSeasonId = newPublicId("season");
+  let ghost: TeamSnapshotV1;
+
+  beforeAll(async () => {
+    const real = (await tenancy.structureTeams({ authData: owner })).teams[0]!;
+    ghost = {
+      ...real,
+      teamId: gTeamId,
+      season: real.season && { ...real.season, id: gSeasonId },
+      coaches: real.coaches.map((c) => ({ ...c, staffId: gStaffId, userId: gUserId })),
+    };
+  });
+
   it("people, scheduling, development, competition and reports upsert the team; a stale revision is dropped", async () => {
-    const snap = (await tenancy.structureTeams({ authData: owner })).teams[0]!;
+    const snap = ghost;
     const msg = teamMsg(snap, 5);
     for (const h of [peopleTeam, schedulingTeam, devTeam, competitionTeam, reportsTeam]) {
       await h(msg);
@@ -226,7 +248,7 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
     }
     const t = { tenantID: tenantId };
     const ref = await withTenant(await peopleOrm(), t, (em) =>
-      em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } }),
+      em.findOne(TeamRefRow, { id: gTeamId as never }, { filters: { scope: false } }),
     );
     expect(ref).toMatchObject({
       name: "U10 Boys",
@@ -236,32 +258,32 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
       structureRevision: 5,
     });
     expect(ref?.ageRule?.maxAge).toBe(10);
-    expect(ref?.coachUserIds).toEqual([coachUser]);
+    expect(ref?.coachUserIds).toEqual([gUserId]);
     const sch = await withTenant(await schedulingOrm(), t, (em) =>
-      em.findOne(TeamRow, { id: teamId as never }, { filters: { scope: false } }),
+      em.findOne(TeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
     );
     expect(sch).toMatchObject({
       level: "Development",
-      coachStaffIds: [headId],
+      coachStaffIds: [gStaffId],
       branchName: "Downtown",
     });
     expect(
       await withTenant(await devOrm(), t, (em) =>
-        em.findOne(DevTeamRow, { id: teamId as never }, { filters: { scope: false } }),
+        em.findOne(DevTeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
       ),
     ).toMatchObject({ seasonName: "2026/27", level: "Development" });
     expect(
       await withTenant(await competitionOrm(), t, (em) =>
-        em.findOne(CompTeamRow, { id: teamId as never }, { filters: { scope: false } }),
+        em.findOne(CompTeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
       ),
     ).toMatchObject({ name: "U10 Boys" });
     expect(
       await withTenant(await reportsOrm(), t, (em) =>
-        em.findOne(RptTeamRow, { id: teamId as never }, { filters: { scope: false } }),
+        em.findOne(RptTeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
       ),
     ).toMatchObject({
       capacity: 18,
-      coaches: [{ id: headId, name: "Omar Head", title: "Head coach" }],
+      coaches: [{ id: gStaffId, name: "Omar Head", title: "Head coach" }],
     });
 
     // An older revision redelivered late never wins (people / scheduling hold revisions).
@@ -270,14 +292,14 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
     expect(
       (
         await withTenant(await peopleOrm(), t, (em) =>
-          em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } }),
+          em.findOne(TeamRefRow, { id: gTeamId as never }, { filters: { scope: false } }),
         )
       )?.name,
     ).toBe("U10 Boys");
     expect(
       (
         await withTenant(await schedulingOrm(), t, (em) =>
-          em.findOne(TeamRow, { id: teamId as never }, { filters: { scope: false } }),
+          em.findOne(TeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
         )
       )?.name,
     ).toBe("U10 Boys");
@@ -291,13 +313,13 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
       dedupeKey: "s1",
       tenantId,
       season: {
-        id: season.id,
+        id: gSeasonId,
         name: "2026/27 (closed)",
         status: "closed",
         startsOn: "2026-09-01",
         endsOn: "2027-06-30",
       },
-      teamIds: [teamId],
+      teamIds: [gTeamId],
       occurredAt: at,
     });
     await devSeason({
@@ -305,20 +327,20 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
       dedupeKey: "s1",
       tenantId,
       season: {
-        id: season.id,
+        id: gSeasonId,
         name: "2026/27 (closed)",
         status: "closed",
         startsOn: "2026-09-01",
         endsOn: "2027-06-30",
       },
-      teamIds: [teamId],
+      teamIds: [gTeamId],
       occurredAt: at,
     });
     await onAgeRuleChanged({
       version: 1,
       dedupeKey: "a1",
       tenantId,
-      teamId,
+      teamId: gTeamId,
       revision: 6,
       ageRule: null,
       occurredAt: at,
@@ -327,13 +349,13 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
       version: 1,
       dedupeKey: "w1",
       tenantId,
-      teamId,
+      teamId: gTeamId,
       revision: 7,
       registrationWindow: null,
       occurredAt: at,
     });
     const ref = await withTenant(await peopleOrm(), t, (em) =>
-      em.findOne(TeamRefRow, { id: teamId as never }, { filters: { scope: false } }),
+      em.findOne(TeamRefRow, { id: gTeamId as never }, { filters: { scope: false } }),
     );
     expect(ref).toMatchObject({
       seasonName: "2026/27 (closed)",
@@ -345,7 +367,7 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
     expect(
       (
         await withTenant(await devOrm(), t, (em) =>
-          em.findOne(DevTeamRow, { id: teamId as never }, { filters: { scope: false } }),
+          em.findOne(DevTeamRow, { id: gTeamId as never }, { filters: { scope: false } }),
         )
       )?.seasonName,
     ).toBe("2026/27 (closed)");
@@ -359,13 +381,13 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
       kind: "saved",
       revision: 1,
       staff: {
-        staffId: headId,
-        userId: coachUser,
+        staffId: gStaffId,
+        userId: gUserId,
         name: "Omar Head",
         title: "Head coach",
         email: "omar@example.test",
         office: false,
-        teamIds: [teamId],
+        teamIds: [gTeamId],
         status: "active",
       },
       occurredAt: new Date().toISOString(),
@@ -376,24 +398,26 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
     }
     const t = { tenantID: tenantId };
     expect(
-      await withTenant(await safetyOrm(), t, (em) => em.findOne(StaffRow, { id: headId as never })),
+      await withTenant(await safetyOrm(), t, (em) =>
+        em.findOne(StaffRow, { id: gStaffId as never }),
+      ),
     ).toMatchObject({
-      userId: coachUser,
-      teamIds: [teamId],
+      userId: gUserId,
+      teamIds: [gTeamId],
     });
     expect(
       await withTenant(await calendarOrm(), t, (em) =>
-        em.find(StaffLinkRow, { staffId: headId as never }),
+        em.find(StaffLinkRow, { staffId: gStaffId as never }),
       ),
     ).toHaveLength(1);
     expect(
       await withTenant(await schedulingOrm(), t, (em) =>
-        em.find(PersonLinkRow, { userId: coachUser as never, relation: "staff" }),
+        em.find(PersonLinkRow, { userId: gUserId as never, relation: "staff" }),
       ),
     ).toHaveLength(1);
     expect(
       await withTenant(await reportsOrm(), t, (em) =>
-        em.findOne(RptPersonRow, { userId: coachUser as never }),
+        em.findOne(RptPersonRow, { userId: gUserId as never }),
       ),
     ).toMatchObject({ name: "Omar Head", email: "omar@example.test" });
 
@@ -408,12 +432,12 @@ describe("subscribers follow team-changed / season / age-rule / window / staff-c
     await schedulingStaff(left);
     expect(
       await withTenant(await calendarOrm(), t, (em) =>
-        em.find(StaffLinkRow, { staffId: headId as never }),
+        em.find(StaffLinkRow, { staffId: gStaffId as never }),
       ),
     ).toHaveLength(0);
     expect(
       await withTenant(await schedulingOrm(), t, (em) =>
-        em.find(PersonLinkRow, { userId: coachUser as never, relation: "staff" }),
+        em.find(PersonLinkRow, { userId: gUserId as never, relation: "staff" }),
       ),
     ).toHaveLength(0);
   });

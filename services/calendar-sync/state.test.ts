@@ -6,7 +6,7 @@ import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 import { handleCalendarCallback, onStaffChanged } from "./api";
 import { setCalendarFetchForTests } from "./config";
-import { recordedProviders } from "./test-fixtures";
+import { recordedProviders } from "./test-recordings";
 
 /*
  * The calendar state the settings screen reads (`calendarSync` / `setCalendarSyncPrefs`):
@@ -32,8 +32,16 @@ beforeAll(async () => {
   setCalendarFetchForTests(recordedProviders().fetch);
   tenantId = newPublicId("tenant");
   const root = testSlug("cst");
-  coach = authAs({ tenantID: tenantId, grants: [grant("coach", `${root}.u10`)], name: "Carl Coach" });
-  coach2 = authAs({ tenantID: tenantId, grants: [grant("coach", `${root}.u12`)], name: "Dana Coach" });
+  coach = authAs({
+    tenantID: tenantId,
+    grants: [grant("coach", `${root}.u10`)],
+    name: "Carl Coach",
+  });
+  coach2 = authAs({
+    tenantID: tenantId,
+    grants: [grant("coach", `${root}.u12`)],
+    name: "Dana Coach",
+  });
   owner = authAs({ tenantID: tenantId, grants: [grant("owner", root)], name: "Olive Owner" });
   outsider = authAs({
     tenantID: newPublicId("tenant"),
@@ -124,7 +132,10 @@ describe("calendarSync state", () => {
     ).toBe("not_found");
     expect(
       await code(
-        calendar_sync.setCalendarSyncPrefs({ idempotencyKey: idem(), pushSessions: true }, { authData: coach }),
+        calendar_sync.setCalendarSyncPrefs(
+          { idempotencyKey: idem(), pushSessions: true },
+          { authData: coach },
+        ),
       ),
     ).toBe("invalid_argument");
   });

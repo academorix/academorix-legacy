@@ -227,7 +227,13 @@ describe("development isolation", () => {
     expect(
       await code(
         development.awardSpecialCard(
-          { idempotencyKey: idem(), athleteId: kid, sportKey: "football", kind: "graduate", title: null },
+          {
+            idempotencyKey: idem(),
+            athleteId: kid,
+            sportKey: "football",
+            kind: "graduate",
+            title: null,
+          },
           { authData: B.owner },
         ),
       ),

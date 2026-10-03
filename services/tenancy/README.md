@@ -19,12 +19,16 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `tenantSummaries`           | POST   | `/internal/tenancy/tenant-summaries`       | internal |                                                                                                      |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
 | `reconcileProvisioning`     | POST   | `/internal/tenancy/reconcile-provisioning` | internal | cron every 5 min                                                                                     |
-| `seed`                      | POST   | `/dev/seed`                                | none     | **local only** (not_found elsewhere)                                                                 |
+| `seed`                      | POST   | `/dev/seed`                                | none     | demo world; **local / development only** (`lib/seed/policy.ts`; not_found elsewhere)                 |
+| `seedTestAcademy`           | POST   | `/internal/tenancy/seed-test-academy`      | internal | one labelled test academy; staging (explicit operator call), local, development — never production   |
 | `workspaceSlugAvailability` | GET    | `/signup/slug-availability`                | none     | format / reserved / taken + a suggestion; 120 / h per IP                                             |
-| `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → Free academy (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
-| `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, limits and branch usage                                                          |
-| `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id (people / iam enforce the limits)                                               |
-| `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | billing (later) and tests                                                                            |
+| `createAcademy`             | POST   | `/signup/academy`                          | yes      | verified account → academy on a 15-day Pro trial (see below); `Idempotency-Key`; 3 / day per account, 10 / day per IP |
+| `academyPlan`               | GET    | `/tenancy/plan`                            | yes      | the academy's plan, status (trialing / active / read_only), trial end, days left, limits, branch usage |
+| `choosePlan`                | POST   | `/tenancy/plan/choose`                     | yes      | Starter / Pro / Business (`settings.billing.manage`); active at once; works while read-only (tag `read-only-exempt`) |
+| `planLimits`                | POST   | `/internal/tenancy/plan-limits`            | internal | the caller's plan id + status (people / iam enforce the limits)                                      |
+| `planState`                 | POST   | `/internal/tenancy/plan-state`             | internal | whether a tenant is read-only — called by identity's authHandler                                     |
+| `setAcademyPlan`            | POST   | `/internal/tenancy/plan`                   | internal | sales and tests (`status: "trialing"` starts a fresh trial)                                          |
+| `trialSweep`                | POST   | `/internal/tenancy/trial-sweep`            | internal | cron hourly (`jobs.ts`): day-10 / day-14 reminders, `read_only` after day 15                         |
 
 **Creating a node** inserts it `provisioning`, publishes `scope-changed` (`created`), activates
 it, publishes `activated`. A crash between the two steps leaves it `provisioning`; the
@@ -33,11 +37,11 @@ reconcile cron activates nodes stuck for more than 2 minutes.
 **Moving a node** rewrites every path under it in one statement and publishes `moved` with
 `oldPath`; iam (and every future service with a `scope_path` column) rewrites its copies.
 
-Events: `scope-changed` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
+Events: `scope-changed` v1, `trial-reminder` v1 (`events.ts`). Publishes `audit-recorded` v1 for every write.
 
 **Self-serve sign-up** (`signup.ts`): a verified account (identity's `accountStatus`) founds an
 academy — `provisionTenant` (country, language, currency from the country, sports; levels academy
-→ branch → team), one "Main branch", the `tenant_plans` row (`free`, `self_serve`), the founder's
+→ branch → team), one "Main branch", the `tenant_plans` row (`pro`, `trialing`, `self_serve`, trial ends in 15 days), the founder's
 membership (identity) and owner grant (iam's `grantFounder`, only while the academy has no grants),
 the session switched into it (identity's `switchTenant`), and `academy.created` + `plan.changed`
 audit events. Steps 2+ run with AuthData the server builds for the new tenant.
@@ -47,6 +51,18 @@ we provisioned (no limits). Limits come from `@academorix/domain` `ACADEMY_PLANS
 where things are created: branches here (`saveScopeNode`, `setScopeLevels`), athletes in people
 (`placeChild`, import, reactivate), staff logins in iam (`createGrant` of a staff role). A refusal
 is `failed_precondition` with field error `plan_limit` (`lib/plan-limits.ts`).
+
+**Trial and read-only** (owner decision 2026-10-03, migration 6): no Free plan. Sign-up starts a
+15-day trial on Pro (its limits; the athlete allowance is a stop while trialing). The hourly
+`tenancy-trial-sweep` publishes `trial-reminder` v1 on day 10 and day 14 (once each,
+`trial_reminder_day`) to the academy's `settings.billing.manage` holders — notifications sends it
+in-app + email — and writes `read_only` once the trial has passed (the clock already counts it as
+read-only before that). Read-only is enforced centrally: identity's authHandler sets
+`AuthData.tenantReadOnly` from `planState`, and `lib/read-only.ts`'s `readOnlyGuard` middleware
+(mounted by every service except identity) refuses every exposed, authenticated non-GET call with
+`failed_precondition` "Choose a plan to keep working" + field error `plan_status`/`read_only`;
+reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
+the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 
 ## Console structure (BE-2, 2026-09-30) — `console.ts`
 

@@ -1,12 +1,23 @@
-import type { buildWorld } from "@academorix/api/fixtures";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import log from "encore.dev/log";
-import { commerce, development, finance, people, scheduling, tenancy } from "~encore/clients";
+import {
+  attendance,
+  commerce,
+  development,
+  finance,
+  frontdesk,
+  people,
+  scheduling,
+  tenancy,
+} from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
+import { authAs, grant } from "../lib/synthetic-auth";
+import type { DemoWorld } from "../lib/seed/demo-world";
 
 /*
- * The demo world beyond the tree / accounts / grants (dev seed only, local only): loaded
+ * The demo world beyond the tree / accounts / grants (dev seed only — local / development,
+ * see services/lib/seed/policy.ts): loaded
  * through the owners' endpoints so every downstream read model is built by the same events
  * production uses —
  *
@@ -28,15 +39,21 @@ import type { AuthData } from "../lib/auth-data";
  * idempotent upserts, so the team-changed delivery that follows is a no-op.
  */
 
-type World = ReturnType<typeof buildWorld>;
-
 export interface DemoWorldResult {
   staff: number;
   seasons: number;
   plans: number;
   teams: number;
   athletes: number;
+  /** Athletes linked to their own login (older and adult athletes). */
+  athleteLogins: number;
   sessions: number;
+  /** Today's sessions, starting in about 20 minutes (the U10s and Lina's swim squad). */
+  todaySessions: number;
+  /** Attendance registers saved / submitted on today's sessions. */
+  registers: number;
+  /** Front-desk arrivals recorded today. */
+  arrivals: number;
   skipped: string[];
 }
 
@@ -67,12 +84,12 @@ const STAFF_TITLES: Record<string, string> = {
 };
 
 export async function seedDemoWorld(opts: {
-  world: World;
+  world: DemoWorld;
   tenantId: string;
   seeder: AuthData;
-  /** fixture scope id → real scope id */
+  /** demo-world scope key → real scope id */
   scopeIds: Map<string, string>;
-  /** fixture user id → real user id */
+  /** demo-world user key → real user id */
   userIds: Map<string, string>;
   emails: Map<string, string>;
 }): Promise<DemoWorldResult> {
@@ -84,7 +101,11 @@ export async function seedDemoWorld(opts: {
     plans: 0,
     teams: 0,
     athletes: 0,
+    athleteLogins: 0,
     sessions: 0,
+    todaySessions: 0,
+    registers: 0,
+    arrivals: 0,
     skipped: [],
   };
   const key = (...p: string[]) => `seed-${tenantId}-${p.join("-")}`.slice(0, 128);
@@ -133,7 +154,7 @@ export async function seedDemoWorld(opts: {
       {
         idempotencyKey: key("plan", p.id),
         name: p.name,
-        cadence: p.cadence as "monthly",
+        cadence: p.cadence,
         priceMinor: p.price.amountMinor,
         currency: p.price.currency,
         description: p.description,
@@ -239,12 +260,12 @@ export async function seedDemoWorld(opts: {
     out.teams++;
   }
 
-  const guardianIdentity = (fixtureUserId: string) => {
-    const u = world.users.find((x) => x.id === fixtureUserId);
+  const guardianIdentity = (seedUserId: string) => {
+    const u = world.users.find((x) => x.id === seedUserId);
     return {
       firstName: u?.firstName ?? "Guardian",
       lastName: u?.lastName ?? "",
-      email: opts.emails.get(fixtureUserId) ?? "",
+      email: opts.emails.get(seedUserId) ?? "",
       phone: u?.phone ?? null,
     };
   };
@@ -254,7 +275,9 @@ export async function seedDemoWorld(opts: {
     const links = world.guardians
       .filter((g) => g.athleteId === x.id && userIds.has(g.userId))
       .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary) || a.order - b.order);
-    if (!links.length) {
+    // An athlete with their own login and no guardians is an adult: no guardian to copy in.
+    const login = [...world.athleteLogins].find(([, athleteId]) => athleteId === x.id)?.[0];
+    if (!links.length && !login) {
       out.skipped.push(`athlete ${x.firstName}: no guardian account`);
       continue;
     }
@@ -264,7 +287,7 @@ export async function seedDemoWorld(opts: {
     const payer = m ? links.findIndex((g) => g.userId === m.payerUserId) : -1;
     const planId = m ? planIds.get(m.planId)?.id : undefined;
     try {
-      await people.createAthlete(
+      const created = await people.createAthlete(
         {
           idempotencyKey: key("athlete", x.id),
           athlete: {
@@ -299,10 +322,21 @@ export async function seedDemoWorld(opts: {
         as,
       );
       out.athletes++;
+      const loginUserId = login ? userIds.get(login) : undefined;
+      if (loginUserId) {
+        await people.linkAthleteLogin({ athleteId: created.athlete.id, userId: loginUserId }, as);
+        out.athleteLogins++;
+      }
     } catch (e) {
       out.skipped.push(`athlete ${x.firstName}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+
+  // Today's sessions (6b) start in about 20 minutes and last an hour; the demo schedule keeps
+  // that hour free so their coaches aren't double-booked.
+  const soon = new Date(Date.now() + 20 * 60_000);
+  soon.setUTCSeconds(0, 0);
+  const soonEnd = soon.getTime() + 60 * 60_000;
 
   // 6. Upcoming sessions (the next three weeks) → session-changed.
   const now = Date.now();
@@ -311,6 +345,7 @@ export async function seedDemoWorld(opts: {
     const at = Date.parse(ev.startsAt);
     const teamId = teamIds.get(ev.teamId);
     if (!teamId || ev.status === "cancelled" || at <= now || at > horizon) continue;
+    if (at < soonEnd && Date.parse(ev.endsAt) > soon.getTime()) continue;
     const coaches = world.assignments
       .filter((a) => a.teamId === ev.teamId && a.endedOn === null && staffIds.has(a.staffId))
       .map((a) => staffIds.get(a.staffId)!);
@@ -343,6 +378,168 @@ export async function seedDemoWorld(opts: {
       out.skipped.push(`session ${ev.id}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // 6b. Today: a session starting in about 20 minutes for the U10s (Omar) and Lina's swim
+  //     squad, so the desk has arrivals, coaches have registers open (attendance opens 30
+  //     minutes before the start) and Lina has a session today. Sessions can't be placed in
+  //     the past, so "today" starts now. Daniel (the console coach) is left free to book.
+  const todayIds = new Map<string, string>();
+  for (const seedTeamId of ["tea_u10", "tea_swim"]) {
+    const teamId = teamIds.get(seedTeamId);
+    const head = world.assignments.find(
+      (a) => a.teamId === seedTeamId && a.role === "head_coach" && a.endedOn === null,
+    );
+    const coachStaffId = head ? staffIds.get(head.staffId) : undefined;
+    if (!teamId || !coachStaffId) continue;
+    try {
+      const r = await scheduling.createSessions(
+        {
+          idempotencyKey: key("today", seedTeamId),
+          teamId,
+          kind: "training",
+          title: "Today's session",
+          startLocal: localOf(soon.toISOString()),
+          durationMinutes: 60,
+          resourceIds: [],
+          coachStaffIds: [coachStaffId],
+          recurrence: null,
+          skipBreaks: false,
+          rsvp: {
+            required: false,
+            opensDaysBefore: 7,
+            closesHoursBefore: 0,
+            reminderHoursBefore: 0,
+          },
+          notes: null,
+          acknowledgeWarnings: true,
+        },
+        as,
+      );
+      const eventId = r.eventIds[0];
+      if (eventId) {
+        todayIds.set(seedTeamId, eventId);
+        out.todaySessions++;
+      }
+    } catch (e) {
+      out.skipped.push(`today ${seedTeamId}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  // Scheduling learns rosters from people's enrollment events (asynchronous); like the team
+  // syncs above, push today's teams' rosters directly — an idempotent replace — so the
+  // registers and the desk below see the athletes created a moment ago.
+  const rosterOf = async (seedTeamId: string) => {
+    const teamId = teamIds.get(seedTeamId);
+    const eventId = todayIds.get(seedTeamId);
+    if (!teamId || !eventId) return [];
+    const { roster } = await people.teamRoster({ teamId }, as);
+    await scheduling.syncRoster(
+      {
+        teamId,
+        members: roster.map((r) => ({
+          athleteId: r.athleteId,
+          firstName: r.firstName,
+          lastName: r.lastName,
+          dateOfBirth: r.dateOfBirth,
+          jerseyNumber: r.jerseyNumber,
+        })),
+      },
+      as,
+    );
+    return (await scheduling.sessionInfo({ eventId }, as)).roster;
+  };
+  const coachAs = (seedTeamId: string) => {
+    const head = world.assignments.find(
+      (a) => a.teamId === seedTeamId && a.role === "head_coach" && a.endedOn === null,
+    );
+    const staff = head ? world.staff.find((s) => s.id === head.staffId) : undefined;
+    const userId = staff ? userIds.get(staff.userId) : undefined;
+    const team = world.teams.find((t) => t.id === seedTeamId);
+    if (!staff || !userId || !team) return null;
+    return {
+      authData: authAs({
+        tenantID: tenantId,
+        userID: userId,
+        name: staff.displayName,
+        grants: [grant("head_coach", team.scopePath)],
+      }),
+    };
+  };
+
+  // Registers: the U10s submitted (a head coach's submit confirms it), the swim squad saved
+  // as a draft — both with a late and an absent mark.
+  for (const [seedTeamId, submit] of [
+    ["tea_u10", true],
+    ["tea_swim", false],
+  ] as const) {
+    const eventId = todayIds.get(seedTeamId);
+    const coach = coachAs(seedTeamId);
+    if (!eventId || !coach) continue;
+    try {
+      const roster = await rosterOf(seedTeamId);
+      if (!roster.length) throw new Error("the team has no roster");
+      await attendance.saveAttendance(
+        {
+          idempotencyKey: key("register", seedTeamId),
+          eventId,
+          version: 0,
+          submit,
+          marks: roster.map((r, i) =>
+            i === 1
+              ? { athleteId: r.athleteId, status: "late", minutesLate: 10, note: null }
+              : i === 2
+                ? { athleteId: r.athleteId, status: "absent", note: "No message from home" }
+                : { athleteId: r.athleteId, status: "present", note: null },
+          ),
+        },
+        coach,
+      );
+      out.registers++;
+    } catch (e) {
+      out.skipped.push(`register ${seedTeamId}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  // Front desk: the swim squad arriving — four arrived, two of them already checked in.
+  const deskEventId = todayIds.get("tea_swim");
+  const deskUserId = userIds.get("usr_hessa");
+  if (deskEventId && deskUserId) {
+    const desk = {
+      authData: authAs({
+        tenantID: tenantId,
+        userID: deskUserId,
+        name: "Hessa Al Suwaidi",
+        grants: [grant("front_desk", world.tenant.slug)],
+      }),
+    };
+    try {
+      const roster = await rosterOf("tea_swim");
+      const arrived = roster.slice(0, 4).map((r) => r.athleteId);
+      if (arrived.length) {
+        await frontdesk.deskCheckIn(
+          {
+            idempotencyKey: key("desk", "arrived"),
+            eventId: deskEventId,
+            athleteIds: arrived,
+            stage: "arrived",
+          },
+          desk,
+        );
+        await frontdesk.deskCheckIn(
+          {
+            idempotencyKey: key("desk", "checked-in"),
+            eventId: deskEventId,
+            athleteIds: arrived.slice(0, 2),
+            stage: "checked_in",
+          },
+          desk,
+        );
+        out.arrivals += arrived.length;
+      }
+    } catch (e) {
+      out.skipped.push(`front desk: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
   // 7. Teams › Trials: an upcoming trial session per active team with two invited children.
   const trialAt = new Date(now + 4 * 86_400_000);
   trialAt.setUTCHours(14, 0, 0, 0);

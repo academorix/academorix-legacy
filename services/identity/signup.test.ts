@@ -24,7 +24,6 @@ const register = (address: string, password: string | null = "correct horse batt
     firstName: "Layla",
     lastName: "Haddad",
     locale: "ar",
-    plan: "free",
     callbackURL: CALLBACK,
   });
 
@@ -35,7 +34,7 @@ async function verified(address: string): Promise<boolean> {
 }
 
 describe("POST /signup/account → verify → POST /signup/academy", () => {
-  it("signs up with a password, verifies, founds a Free academy and enters it", async () => {
+  it("signs up with a password, verifies, founds an academy on a 15-day trial and enters it", async () => {
     const address = email("happy");
     expect(await register(address)).toEqual({
       status: "verification_sent",
@@ -67,11 +66,13 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
         country: "AE",
         language: "en",
         slug,
-        plan: "free",
       },
       { authData: before },
     );
-    expect(created.plan.plan).toBe("free");
+    // Every new academy starts a 15-day trial on Pro (owner decision 2026-10-03).
+    expect(created.plan).toMatchObject({ plan: "pro", status: "trialing", daysLeft: 15 });
+    // …and is not read-only on the session that created it.
+    expect((await resolveAuth({ authorization: `Bearer ${token}` })).tenantReadOnly).toBe(false);
 
     // The same session is now in the new academy, as its owner.
     const after = await resolveAuth({ authorization: `Bearer ${token}` });
@@ -120,21 +121,9 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
         firstName: "A",
         lastName: "B",
         locale: "en",
-        plan: "free",
         callbackURL: "https://evil.example/steal",
       }),
     ).rejects.toMatchObject({ code: "invalid_argument" });
-    await expect(
-      identity.registerAccount({
-        email: email("pro"),
-        password: null,
-        firstName: "A",
-        lastName: "B",
-        locale: "en",
-        plan: "pro",
-        callbackURL: CALLBACK,
-      }),
-    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
   it("rate-limits one address (5 an hour), across sign-up and resend", async () => {

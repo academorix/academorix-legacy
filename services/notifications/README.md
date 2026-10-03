@@ -36,7 +36,9 @@ payments; `session-changed` (scheduling) → schedule / rsvp for the athletes' g
 announcements.place_offer; `guardian-linked` keeps the `guardian_links` read model. Goals
 (`goals.ts`): `goal-proposed` → the team's coaches; `goal-status-changed`, `goal-achieved`,
 `goal-due-soon` → the athlete and guardians; `goal-cheered` → the athlete — all as
-`progress.goal_updated` (a title and a link, never a number or a note). Categories
+`progress.goal_updated` (a title and a link, never a number or a note). Trial (`trial.ts`):
+`trial-reminder` (tenancy, day 10 and day 14 of the 15-day trial) → `account.trial_reminder`,
+in-app + email, to the academy's billing managers (mandatory; deduped per trial day). Categories
 come from `@academorix/domain` (`NOTIFICATION_CATEGORIES`), so a new one (e.g. Documents & forms)
 needs no change here beyond its producer.
 
@@ -53,5 +55,4 @@ real Expo token from a device build (`registerPushDevice`); without `ExpoAccessT
 accepts it. The console's delivery log (`/notifications/admin/deliveries`) shows every attempt,
 its status and provider ref (`mailpit:…`, Resend id, Expo ticket id).
 
-Settings → Notifications' template list is `NOTIFICATION_TEMPLATES` in `@academorix/api` (the
-fixture reads the same list); `sent30d` counts deliveries per `category.kind` in the last 30 days.
+Settings → Notifications' template list is `NOTIFICATION_TEMPLATES` in `templates.ts`; `sent30d` counts deliveries per `category.kind` in the last 30 days.

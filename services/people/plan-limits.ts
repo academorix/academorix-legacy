@@ -6,8 +6,8 @@ import { authAs } from "../lib/synthetic-auth";
 import { AthleteRow } from "./entities";
 
 /*
- * The academy plan's athlete limit (Free: 5 athletes, a hard stop — paid plans bill extra
- * athletes instead, so they never block). Checked inside the creating transaction, under a
+ * The academy plan's athlete limit. During the 15-day trial the Pro allowance (200 athletes) is
+ * a hard stop; chosen plans bill extra athletes instead, so they never block. Checked inside the creating transaction, under a
  * per-tenant advisory lock so two concurrent adds can't both take the last place.
  *
  * The plan comes from tenancy for the tenant `em` is bound to (AuthData the server builds
@@ -18,7 +18,7 @@ export async function assertAthleteRoom(
   tenantId: string,
   adding = 1,
 ): Promise<void> {
-  const { plan } = await tenancy.planLimits({
+  const { plan, status } = await tenancy.planLimits({
     authData: authAs({ tenantID: tenantId, name: "Plan limits" }),
   });
   if (!plan) return;
@@ -28,5 +28,5 @@ export async function assertAthleteRoom(
     { status: { $ne: "archived" } },
     { filters: { scope: false } },
   );
-  assertPlanRoom(plan, "athletes", used, adding);
+  assertPlanRoom(plan, "athletes", used, adding, status);
 }

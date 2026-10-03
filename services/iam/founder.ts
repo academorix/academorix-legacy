@@ -48,11 +48,11 @@ export async function assertStaffLoginRoom(
   userId: string,
 ): Promise<void> {
   if (!isStaffRole(role)) return;
-  const { plan } = await tenancy.planLimits();
+  const { plan, status } = await tenancy.planLimits();
   if (!plan) return;
   const logins = await staffLoginUserIds(em);
   if (logins.has(userId)) return;
-  assertPlanRoom(plan, "staffLogins", logins.size);
+  assertPlanRoom(plan, "staffLogins", logins.size, 1, status);
 }
 
 export const grantFounder = api(

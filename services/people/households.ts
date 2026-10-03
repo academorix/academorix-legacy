@@ -1,4 +1,3 @@
-import { buildHouseholds, pageHouseholds, type HouseholdMember } from "@academorix/api";
 import type { CommunicationChannel, ConsentKind, Relationship } from "@academorix/domain";
 import { withTenant } from "@academorix/db";
 import { api, APIError, type Query } from "encore.dev/api";
@@ -8,6 +7,7 @@ import { commerce } from "~encore/clients";
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { athleteReach, visibleAthletes } from "./access";
+import { buildHouseholds, pageHouseholds, type HouseholdMember } from "./household-grouping";
 import { getOrm } from "./orm";
 import { adminRow, consentSummary, guardianViews, loadBundle } from "./views";
 import type { AdminHouseholdPageWire } from "./wire";
@@ -15,8 +15,7 @@ import type { AdminHouseholdPageWire } from "./wire";
 /*
  * `GET /people/households` — the console's Families page in one read (it used to fetch the
  * athlete list and then every athlete's page). Households are the connected components over
- * guardian ↔ athlete links, grouped by the same rule as the fixture adapter
- * (`buildHouseholds` in @academorix/api). Visibility is the athlete list's: the athletes the
+ * guardian ↔ athlete links (`buildHouseholds`, ./household-grouping.ts). Visibility is the athlete list's: the athletes the
  * caller may see (staff scope, or the teams a coach holds a grant on) — a household shows only
  * those children. Balances are commerce's (sum of what is still due on payable invoices), fetched
  * best effort: if commerce can't answer, balances are null and the page still loads.

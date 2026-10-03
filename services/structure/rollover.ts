@@ -1,16 +1,12 @@
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { withTenant } from "@academorix/db";
 import { planRollover, checkRollover, parseId } from "@academorix/domain";
-import type { Id } from "@academorix/domain";
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
-import { idempotent } from "../lib/idempotency";
-import { recordAudit } from "./audit-publish";
 import { api, APIError } from "encore.dev/api";
 
 import { getOrm } from "./orm";
 import { SeasonRow, TeamProfileRow } from "./entities";
-import { idempotencyStore } from "./cache";
-import { seasonStatus } from "./season-status";
+import { seasonStatus, sportKey, teamLevel } from "./season-status";
 
 /**
  * Plan teams rolling from one season to another.
@@ -45,23 +41,23 @@ export const adminRolloverPreview = api(
 
       return withTenant(orm, a, async (em) => {
         const [fromSeason, toSeason] = await Promise.all([
-          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", fromSeasonId) }),
-          em.findOneOrFail(SeasonRow, { id: fromPublicId("season", toSeasonId) }),
+          em.findOneOrFail(SeasonRow, { id: fromSeasonId }),
+          em.findOneOrFail(SeasonRow, { id: toSeasonId }),
         ]);
 
         const reason = checkRollover(
           {
             id: fromSeasonId,
             name: fromSeason.name,
-            startsOn: fromSeason.startsOn.toISOString().split("T")[0],
-            organizationScopeId: toPublicId("scope", fromSeason.organizationScopeId),
+            startsOn: fromSeason.startsOn,
+            organizationScopeId: fromSeason.organizationScopeId,
             status: seasonStatus(fromSeason.status),
           },
           {
             id: toSeasonId,
             name: toSeason.name,
-            startsOn: toSeason.startsOn.toISOString().split("T")[0],
-            organizationScopeId: toPublicId("scope", toSeason.organizationScopeId),
+            startsOn: toSeason.startsOn,
+            organizationScopeId: toSeason.organizationScopeId,
             status: seasonStatus(toSeason.status),
           },
         );
@@ -69,37 +65,37 @@ export const adminRolloverPreview = api(
         if (reason) throw APIError.failedPrecondition(reason);
 
         const teams = await em.find(TeamProfileRow, {
-          seasonId: fromPublicId("season", fromSeasonId),
+          seasonId: fromSeasonId,
         });
 
         const existingInTarget = await em.find(TeamProfileRow, {
-          seasonId: fromPublicId("season", toSeasonId),
+          seasonId: toSeasonId,
         });
 
         const items = planRollover(
           teams.map((t) => ({
-            id: toPublicId("team", t.teamId),
+            id: t.teamId,
             name: t.name,
-            sportKey: t.sportKey,
-            branchScopeId: t.scopeId as Id<"scope">,
+            sportKey: sportKey(t.sportKey),
+            branchScopeId: t.scopeId,
             ageGroup: t.ageGroup,
-            level: t.level,
+            level: teamLevel(t.level),
             capacity: t.capacity,
-            seasonId: req.fromSeasonId,
+            seasonId: fromSeasonId,
           })),
           {
-            id: req.fromSeasonId,
-            startsOn: fromSeason.startsOn.toISOString().split("T")[0],
+            id: fromSeasonId,
+            startsOn: fromSeason.startsOn,
           },
           {
-            id: req.toSeasonId,
-            startsOn: toSeason.startsOn.toISOString().split("T")[0],
+            id: toSeasonId,
+            startsOn: toSeason.startsOn,
             name: toSeason.name,
           },
           existingInTarget.map((t) => ({
             name: t.name,
-            sportKey: t.sportKey,
-            branchScopeId: t.scopeId as Id<"scope">,
+            sportKey: sportKey(t.sportKey),
+            branchScopeId: t.scopeId,
           })),
         );
 

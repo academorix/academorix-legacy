@@ -15,7 +15,6 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
-import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "@academorix/api";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -47,6 +46,7 @@ import {
   type NotificationE,
 } from "./entities";
 import { getOrm } from "./orm";
+import { ANNOUNCEMENT_PERSONA_LABELS, NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
  * Inbox, preferences, push devices, academy defaults, announcements, the delivery log — plus the

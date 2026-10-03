@@ -4,7 +4,7 @@ import { commerce, people, scheduling } from "~encore/clients";
 
 import { authAs, grant, idem } from "../lib/testing";
 import type { AuthData } from "../lib/auth-data";
-import { buildWorld, letters, type TestWorld } from "../people/testing";
+import { buildTestWorld, letters, type TestWorld } from "../people/testing";
 import { PrivateBookingRow } from "./entities";
 import { getOrm } from "./orm";
 import { at } from "./test-world";
@@ -79,8 +79,8 @@ async function coachTeam(w: TestWorld, coaches: string[]) {
 const allWeek = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, from: "06:00", to: "22:00" }));
 
 beforeAll(async () => {
-  P = await buildWorld("pvs");
-  Q = await buildWorld("pvsq");
+  P = await buildTestWorld("pvs");
+  Q = await buildTestWorld("pvsq");
   await coachTeam(P, [staffId, otherStaff]);
   await coachTeam(Q, [newPublicId("staff")]);
   a1 = await athlete(P, P.teams.u10.id);

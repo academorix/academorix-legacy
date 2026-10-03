@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { readOnlyGuard } from "../lib/read-only";
+
 /**
  * medical — special-category data in its own database: the medical card, the profile extension
  * (immunisations, emergency plan), clinical notes (medical staff only, behind a restrictive RLS
@@ -8,4 +10,4 @@ import { Service } from "encore.dev/service";
  * Every read is audited (`record.viewed`) and reaches the family's access log (via
  * `medical-accessed`); status changes publish `medical-status-changed`.
  */
-export default new Service("medical");
+export default new Service("medical", { middlewares: [readOnlyGuard] });

@@ -11,7 +11,7 @@ import {
   onRegistrationInvoiced,
   onTrialSessionChanged,
 } from "./subscriptions";
-import { buildWorld, draft, type TestWorld } from "./testing";
+import { buildTestWorld, draft, type TestWorld } from "./testing";
 
 /*
  * people ← commerce (first invoice / pay link), scheduling (trial sessions), development (card
@@ -21,7 +21,7 @@ import { buildWorld, draft, type TestWorld } from "./testing";
 
 let W: TestWorld;
 beforeAll(async () => {
-  W = await buildWorld("pwire");
+  W = await buildTestWorld("pwire");
 });
 
 const inTenant = async <T>(fn: Parameters<typeof withTenant<T>>[2]) =>

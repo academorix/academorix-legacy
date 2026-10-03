@@ -17,6 +17,7 @@ import {
 import { renderEmail, type EmailTemplateName, type EmailTemplates } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
+import { appMeta } from "encore.dev";
 import log from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
@@ -38,7 +39,14 @@ import { getOrm } from "./orm";
  * on RETRY_POLICY (1m → 5m → 30m → 2h, 5 attempts) from the retry cron.
  */
 
-export const APP_URL = "https://academorix.app";
+/** The console origin notification links point at: production, staging, or local dev. */
+export const APP_URL = ((): string => {
+  const env = appMeta().environment;
+  if (env.cloud === "local") return "http://localhost:3200";
+  return env.type === "production"
+    ? "https://console.academorix.com"
+    : "https://staging.console.academorix.com";
+})();
 
 export interface AcademyDefaults {
   matrix: Preference["matrix"];

@@ -27,4 +27,4 @@ suggestions), `wearable-cost-incurred` (money posts the pass-through fee). Inter
 | `FOOTBAR_TIER`, `FOOTBAR_BASE_URL`          | env config | `starter` by default; sandbox override                         |
 
 Tests need none: local / test use a development keyring and a scripted fetch
-(`setFootbarFetchForTests`) over `packages/footbar/src/fixtures`.
+(`setFootbarFetchForTests`) over `packages/footbar/src/__recorded__`.

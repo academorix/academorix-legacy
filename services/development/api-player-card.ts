@@ -93,7 +93,14 @@ async function access(em: Em, a: Caller, athleteId: string): Promise<AthleteAcce
   const athlete = await athleteOr404(em, athleteId);
   const ens = await activeEnrollments(em, [athlete.id]);
   if (!canSeeAthlete(v, athlete.id, ens)) throw APIError.notFound("athlete not found");
-  const teams = [...(await teamsById(em, ens.map((e) => e.teamId))).values()];
+  const teams = [
+    ...(
+      await teamsById(
+        em,
+        ens.map((e) => e.teamId),
+      )
+    ).values(),
+  ];
   return {
     v,
     athlete,

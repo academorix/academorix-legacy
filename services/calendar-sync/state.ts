@@ -64,7 +64,9 @@ const STATUS: Record<string, string> = {
 };
 
 /** The caller's calendar state in the active tenant. Exported for the preferences endpoint and tests. */
-export async function calendarState(a: AuthData & { tenantID: string }): Promise<CalendarSyncStateWire> {
+export async function calendarState(
+  a: AuthData & { tenantID: string },
+): Promise<CalendarSyncStateWire> {
   const orm = await getOrm();
   const manager = can(a, "events.manage", null);
   return withTenant(orm, a, async (em) => {
@@ -137,7 +139,10 @@ export const setCalendarSyncPrefs = api(
   async (req: PrefsRequest): Promise<CalendarSyncStateWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (req.linkId === undefined && (req.pushSessions !== undefined || req.readFreeBusy !== undefined))
+      if (
+        req.linkId === undefined &&
+        (req.pushSessions !== undefined || req.readFreeBusy !== undefined)
+      )
         throw APIError.invalidArgument("pushSessions / readFreeBusy need a linkId");
       return idempotent(
         idempotencyStore,
@@ -165,7 +170,8 @@ export const setCalendarSyncPrefs = api(
                 id: req.linkId as never,
                 userId: a.userID as never,
               });
-              if (!row || row.status === "pending") throw APIError.notFound("calendar link not found");
+              if (!row || row.status === "pending")
+                throw APIError.notFound("calendar link not found");
               if (req.pushSessions !== undefined) row.pushEnabled = req.pushSessions;
               if (req.readFreeBusy !== undefined) row.freeBusyEnabled = req.readFreeBusy;
               row.updatedAt = now;
@@ -185,13 +191,31 @@ export const setCalendarSyncPrefs = api(
             },
             changes: [
               ...(req.overlayEnabled !== undefined
-                ? [{ field: "overlayEnabled", after: String(req.overlayEnabled), class: "internal" as const }]
+                ? [
+                    {
+                      field: "overlayEnabled",
+                      after: String(req.overlayEnabled),
+                      class: "internal" as const,
+                    },
+                  ]
                 : []),
               ...(req.pushSessions !== undefined
-                ? [{ field: "pushSessions", after: String(req.pushSessions), class: "internal" as const }]
+                ? [
+                    {
+                      field: "pushSessions",
+                      after: String(req.pushSessions),
+                      class: "internal" as const,
+                    },
+                  ]
                 : []),
               ...(req.readFreeBusy !== undefined
-                ? [{ field: "readFreeBusy", after: String(req.readFreeBusy), class: "internal" as const }]
+                ? [
+                    {
+                      field: "readFreeBusy",
+                      after: String(req.readFreeBusy),
+                      class: "internal" as const,
+                    },
+                  ]
                 : []),
             ],
             idempotencyKey: req.idempotencyKey ?? null,

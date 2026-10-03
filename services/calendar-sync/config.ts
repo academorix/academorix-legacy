@@ -15,6 +15,9 @@ import { keyringFrom, type Keyring } from "../lib/token-crypto";
  *   GOOGLE_CALENDAR_CLIENT_ID, MICROSOFT_CALENDAR_CLIENT_ID
  *   CALENDAR_PUBLIC_BASE_URL   https base for callbacks + push notifications
  *                              (…/integrations/calendar/<provider>/callback|notify)
+ *   CONSOLE_PUBLIC_URL         the console's origin, where a connect started from the console
+ *                              returns (`<origin>/settings/calendar`); local default
+ *                              http://localhost:3200, unset elsewhere = console connect refused
  *
  * Tests need none: local / test use a development keyring and placeholder client ids, and every
  * provider call goes through `setCalendarFetchForTests` (recorded payloads, zero network).
@@ -70,6 +73,25 @@ export function providerConfig(p: Provider): ProviderConfig {
     redirectUri: base ? `${base}/integrations/calendar/${p}/callback` : "",
     notifyUrl: base ? `${base}/integrations/calendar/${p}/notify` : "",
   };
+}
+
+/**
+ * Where the OAuth callback sends the browser back to — a named target, never a URL from the
+ * request (the callback is public; a caller-chosen URL would make it an open redirect).
+ */
+export type CalendarReturn = "app" | "console";
+export const CALENDAR_RETURNS: readonly CalendarReturn[] = ["app", "console"];
+
+/** The mobile app's deep link (its `academorix://` scheme). */
+const APP_RETURN = "academorix://integrations/calendar/connected";
+
+/** The base URL for a return target, or "" when that target isn't configured here. */
+export function calendarReturnUrl(target: CalendarReturn): string {
+  if (target === "app") return APP_RETURN;
+  const origin = (process.env.CONSOLE_PUBLIC_URL ?? (isLocal() ? "http://localhost:3200" : ""))
+    .trim()
+    .replace(/\/+$/, "");
+  return origin ? `${origin}/settings/calendar` : "";
 }
 
 let ring: Keyring | null = null;

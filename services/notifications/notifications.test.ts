@@ -8,7 +8,7 @@ import { getOrm } from "./orm";
 import { onGuardianLinks, onInvoices, onSessions } from "./subscriptions";
 
 /*
- * Ported from packages/api/src/fixtures/notifications.test.ts: intents → inbox + delivery log
+ * Ported from the retired fixture adapter's notifications tests: intents → inbox + delivery log
  * under shouldDeliver (mandatory, mutes, quiet hours, digest), dedupe, locked cells, push
  * devices, email without ResendApiKey (skipped, redacted), retries, announcements, and a
  * commerce event turned into a payments notification.
@@ -365,5 +365,169 @@ describe("announcements", () => {
         { authData: W.family },
       ),
     ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+});
+
+// Remaining behaviours from the retired fixture adapter's notifications tests (fixture-removal audit).
+describe("inbox ownership, preferences, sends and the delivery log (fixture parity)", () => {
+  const codeOf = (p: Promise<unknown>) =>
+    p.then(
+      () => "ok",
+      (e: { code?: string }) => e.code ?? `unknown: ${String(e)}`,
+    );
+
+  it("never exposes another user's notification; only offered actions are accepted", async () => {
+    await notifications.emitIntents(
+      { intents: [intent({ title: "Invoice INV-OWN" })] },
+      { authData: W.owner },
+    );
+    const mine = (await notifications.notifications({}, { authData: W.family })).items.find(
+      (n) => n.title === "Invoice INV-OWN",
+    )!;
+    const other = await notifications.markNotifications(
+      { idempotencyKey: idem(), ids: [mine.id], action: "read" },
+      { authData: W.family2 },
+    );
+    expect(other.updated).toBe(0);
+    expect(
+      await codeOf(
+        notifications.actOnNotification(
+          { idempotencyKey: idem(), id: mine.id, action: "acknowledge" },
+          { authData: W.family2 },
+        ),
+      ),
+    ).toBe("not_found");
+    const still = (await notifications.notifications({}, { authData: W.family })).items.find(
+      (n) => n.id === mine.id,
+    )!;
+    expect(still.readAt).toBeNull();
+    expect(
+      await codeOf(
+        notifications.actOnNotification(
+          { idempotencyKey: idem(), id: mine.id, action: "rsvp_going" },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("saves quiet hours, digest and per-child settings; refuses bad times and locked cells", async () => {
+    const kid = W.athleteId;
+    const v = await notifications.updateNotificationPreferences(
+      {
+        idempotencyKey: idem(),
+        patch: {
+          quietHours: { enabled: true, start: "21:30", end: "06:30" },
+          mode: { progress: "digest" },
+          matrix: { marketing: { email: true } },
+          children: { [kid]: { paused: true } },
+        },
+      },
+      { authData: W.family },
+    );
+    expect(v.preference.quietHours.start).toBe("21:30");
+    expect(v.preference.mode.progress).toBe("digest");
+    expect(v.preference.matrix.marketing!.email).toBe(true);
+    expect(v.preference.children[kid]?.paused).toBe(true);
+    expect(
+      await codeOf(
+        notifications.updateNotificationPreferences(
+          {
+            idempotencyKey: idem(),
+            patch: { quietHours: { enabled: true, start: "25:00", end: "07:00" } },
+          },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const prefs = await notifications.notificationPreferences({ authData: W.family });
+    expect(prefs.categories.find((c) => c.category === "account")?.locked).toEqual(
+      expect.arrayContaining(["in_app", "push", "email"]),
+    );
+  });
+
+  it("validates announcements and gates the delivery log to staff", async () => {
+    const base = {
+      audience: { scopeIds: [], teamIds: [], personas: ["guardian"] },
+      channels: ["in_app"],
+      title: "Hello all",
+      body: "There is news",
+      sendAt: null,
+    };
+    expect(
+      await codeOf(
+        notifications.sendAnnouncement(
+          { ...base, idempotencyKey: idem(), title: " " },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await codeOf(
+        notifications.sendAnnouncement(
+          { ...base, idempotencyKey: idem(), channels: ["fax"] },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(await codeOf(notifications.adminDeliveryLog({}, { authData: W.family }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("only a failed delivery can be retried", async () => {
+    await notifications.emitIntents(
+      { intents: [intent({ title: "Invoice INV-RETRY" })] },
+      { authData: W.owner },
+    );
+    const log = await notifications.adminDeliveryLog({ q: "INV-RETRY" }, { authData: W.owner });
+    const inApp = log.items.find((x) => x.channel === "in_app")!;
+    expect(inApp.status).toBe("delivered");
+    expect(inApp.canRetry).toBe(false);
+    expect(
+      await codeOf(
+        notifications.retryDelivery({ idempotencyKey: idem(), id: inApp.id }, { authData: W.owner }),
+      ),
+    ).toBe("failed_precondition");
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(`UPDATE deliveries SET status = 'failed' WHERE id = ?`, [
+        fromPublicId("delivery", inApp.id),
+      ]),
+    );
+    const failed = (
+      await notifications.adminDeliveryLog({ status: "failed" }, { authData: W.owner })
+    ).items.find((x) => x.id === inApp.id)!;
+    expect(failed.canRetry).toBe(true);
+    const retried = await notifications.retryDelivery(
+      { idempotencyKey: idem(), id: inApp.id },
+      { authData: W.owner },
+    );
+    expect(retried.status).not.toBe("failed");
+  });
+
+  it("academy defaults can open optional cells but never unlock mandatory ones", async () => {
+    const s = await notifications.adminNotificationSettings({ authData: W.owner });
+    expect(s.canEdit).toBe(true);
+    const next = await notifications.updateNotificationDefaults(
+      { idempotencyKey: idem(), matrix: { marketing: { push: true } } },
+      { authData: W.owner },
+    );
+    expect(next.defaults.marketing!.push).toBe(true);
+    expect(
+      await codeOf(
+        notifications.updateNotificationDefaults(
+          { idempotencyKey: idem(), matrix: { account: { email: false } } },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await codeOf(
+        notifications.updateNotificationDefaults(
+          { idempotencyKey: idem(), matrix: { marketing: { push: false } } },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("permission_denied");
   });
 });

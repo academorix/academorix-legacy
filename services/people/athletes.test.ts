@@ -2,10 +2,10 @@ import { toIsoDate } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
-import { buildWorld, draft, idem, letters, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, letters, type TestWorld } from "./testing";
 
 /*
- * Port of packages/api/src/fixtures/athletes.test.ts to the Encore service: reads (console +
+ * Port of the retired fixture adapter's athletes tests to the Encore service: reads (console +
  * mobile), authorization per role, lifecycle, transfers, guardian guards, the create flow,
  * eligibility preview, idempotency, bulk + CSV import. Relationship-based access (guardian,
  * coach, self) is resolved from people's own rows; staff access from iam grants.
@@ -21,7 +21,7 @@ const TODAY = day(0);
 
 let W: TestWorld;
 beforeAll(async () => {
-  W = await buildWorld("ath");
+  W = await buildTestWorld("ath");
 });
 
 const create = (
@@ -86,6 +86,24 @@ describe("athlete reads (console)", () => {
     expect(await code(people.listAthletes({ cursor: "nope" }, { authData: W.owner }))).toBe(
       "invalid_argument",
     );
+  });
+
+  // Ported from the retired fixture adapter's client tests ("filters athletes by name, team and membership").
+  it("filters by name, team and membership status", async () => {
+    const swim = await create({}, W.frontDesk, W.teams.swim.id);
+    const named = await people.listAthletes(
+      { q: swim.athlete.lastName.toLowerCase() },
+      { authData: W.owner },
+    );
+    expect(named.items.map((x) => x.athlete.id)).toEqual([swim.athlete.id]);
+    const byTeam = await people.listAthletes({ teamId: W.teams.swim.id }, { authData: W.owner });
+    expect(byTeam.items.map((x) => x.athlete.id)).toContain(swim.athlete.id);
+    expect(byTeam.items.every((x) => x.teams.some((t) => t.id === W.teams.swim.id))).toBe(true);
+    // A new athlete has no membership yet, so a membership filter leaves them out.
+    expect(named.items[0]!.membershipStatus).toBeNull();
+    const pastDue = await people.listAthletes({ membership: "past_due" }, { authData: W.owner });
+    expect(pastDue.items.every((x) => x.membershipStatus === "past_due")).toBe(true);
+    expect(pastDue.items.map((x) => x.athlete.id)).not.toContain(swim.athlete.id);
   });
 
   it("returns the full profile: guardians, masked documents, enrollments, timeline, eligibility", async () => {
@@ -991,5 +1009,53 @@ describe("bulk + import", () => {
         ),
       ),
     ).toBe("permission_denied");
+  });
+});
+
+// From the retired fixture adapter's athletes tests: open transfers on rows and the profile, and the queue.
+describe("open transfers on reads", () => {
+  it("rows and the profile carry the open transfer; the queue lists only open ones", async () => {
+    const r = await create();
+    const t = await people.requestTransfer(
+      {
+        idempotencyKey: idem(),
+        enrollmentId: r.enrollment!.id,
+        toTeamId: W.teams.u10b.id,
+        effectiveOn: day(10),
+        reason: "Closer to home",
+      },
+      { authData: W.frontDesk },
+    );
+    const row = (
+      await people.listAthletes({ q: r.athlete.lastName }, { authData: W.owner })
+    ).items.find((x) => x.athlete.id === r.athlete.id)!;
+    expect(row.openTransfer).toMatchObject({
+      id: t.id,
+      status: "requested",
+      toTeamName: "U10 Marina",
+    });
+    const desk = await people.getAthlete({ id: r.athlete.id }, { authData: W.frontDesk });
+    expect(desk.transfers[0]).toMatchObject({
+      id: t.id,
+      kind: "branch",
+      status: "requested",
+      canDecide: false,
+      canComplete: false,
+    });
+    const owner = await people.getAthlete({ id: r.athlete.id }, { authData: W.owner });
+    expect(owner.transfers[0]!.canDecide).toBe(true);
+
+    await people.decideTransfer(
+      { idempotencyKey: idem(), transferId: t.id, decision: "reject", note: "Squad is full" },
+      { authData: W.owner },
+    );
+    const open = await people.listTransfers({ status: "open" }, { authData: W.frontDesk });
+    expect(open.transfers.map((x) => x.id)).not.toContain(t.id);
+    const all = await people.listTransfers({}, { authData: W.frontDesk });
+    expect(all.transfers.find((x) => x.id === t.id)?.status).toBe("rejected");
+    const after = (
+      await people.listAthletes({ q: r.athlete.lastName }, { authData: W.owner })
+    ).items.find((x) => x.athlete.id === r.athlete.id)!;
+    expect(after.openTransfer).toBeNull();
   });
 });

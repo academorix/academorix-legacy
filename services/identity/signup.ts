@@ -1,4 +1,3 @@
-import { isSelfServePlan } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -76,7 +75,6 @@ interface RegisterAccountRequest {
   firstName: string;
   lastName: string;
   locale: string;
-  plan: string;
   callbackURL: string;
 }
 
@@ -113,8 +111,6 @@ export const registerAccount = api(
       const lastName = (req.lastName ?? "").trim();
       if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60)
         throw APIError.invalidArgument("enter your first and last name");
-      if (!isSelfServePlan(req.plan))
-        throw APIError.failedPrecondition("this plan starts with a demo");
       if (req.password !== null && (req.password.length < 12 || req.password.length > 128))
         throw APIError.invalidArgument("use 12 to 128 characters").withDetails({
           fields: [{ field: "password", message: "Use at least 12 characters" }],

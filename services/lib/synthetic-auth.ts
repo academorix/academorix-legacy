@@ -25,6 +25,8 @@ export function authAs(opts: {
   grants?: GrantData[];
   userID?: string;
   name?: string;
+  /** The academy is read-only (its trial ended without a plan). */
+  readOnly?: boolean;
 }): AuthData {
   const grants = opts.grants ?? [];
   return {
@@ -39,5 +41,6 @@ export function authAs(opts: {
     grantedPaths: [...new Set(grants.map((g) => g.scopePath))],
     permissions: [],
     grantsVersion: 1,
+    tenantReadOnly: opts.readOnly ?? false,
   };
 }

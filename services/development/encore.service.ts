@@ -1,9 +1,11 @@
 import { Service } from "encore.dev/service";
 
+import { readOnlyGuard } from "../lib/read-only";
+
 /**
  * development — the player card (current values + assessment history per season), performance
  * tests (bulk atomic results, norms, PB detection), the card-suggestion queue (coach approval;
  * applied only when an assessment is saved), pathways (promotion opens a transfer in people),
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
-export default new Service("development");
+export default new Service("development", { middlewares: [readOnlyGuard] });

@@ -1,11 +1,13 @@
+import { fromPublicId, toPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { development } from "~encore/clients";
+import { development, people, tenancy } from "~encore/clients";
 
 import { idem } from "../lib/testing";
+import { buildTestWorld, draft } from "../people/testing";
 import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
 
 /*
- * Ported from packages/api/src/fixtures/development.test.ts (+ the player-card / suggestion
+ * Ported from the retired fixture adapter's development tests (+ the player-card / suggestion
  * cases of athletes.test.ts and wearables.test.ts): the same rules, now against the real
  * handlers, RLS and iam grants.
  */
@@ -75,6 +77,14 @@ describe("performance tests", () => {
         ]),
       ),
     ).toBe("not_found");
+    // staff without the record permission (finance) can't record either
+    expect(
+      await code(
+        record(w.finance, w.u10.id, daysAgo(1), [
+          { athleteId: w.u10.athletes[0]!, testKey: "sprint_20m", value: 3.9 },
+        ]),
+      ),
+    ).toMatch(/^(permission_denied|not_found)$/);
   });
 
   it("first result is a baseline; a better one is a PB that queues a card suggestion", async () => {
@@ -462,6 +472,29 @@ describe("scouting (restricted)", () => {
         ),
       ),
     ).toBe("failed_precondition");
+    // with a contact: the invite is recorded and, where the CRM is on, a lead is opened
+    const withContact = await development.saveProspect(
+      {
+        idempotencyKey: idem(),
+        firstName: "Leo",
+        lastName: "Haddad",
+        birthYear: new Date().getUTCFullYear() - 10,
+        sportKey: "football",
+        currentClub: null,
+        position: null,
+        contactName: "Rana Haddad",
+        contactEmail: `rana.${idem().slice(0, 8)}@example.com`,
+      },
+      { authData: w.coach },
+    );
+    const trialOn = daysAgo(-10);
+    const invited = await development.inviteProspectToTrial(
+      { idempotencyKey: idem(), prospectId: withContact.id, trialOn },
+      { authData: w.owner },
+    );
+    expect(invited.invite?.trialOn).toBe(trialOn);
+    if ((await development.scoutingOverview({ authData: w.owner })).crm)
+      expect(invited.invite?.leadHref).toMatch(/^\/enrollment\/leads\//);
   });
 });
 
@@ -647,5 +680,121 @@ describe("pathways", () => {
       ),
     ).toBe("invalid_argument");
     expect(await code(development.pathways({ authData: w.guardian }))).toBe("permission_denied");
+  });
+});
+
+/*
+ * From the retired fixture adapter's development tests: promoting with an override reason opens a
+ * pending transfer in people. The athlete and both teams are real people records (team ids are
+ * their scope node's), mirrored into development as people's events would.
+ */
+describe("pathways → people transfer", () => {
+  it("promotes with an override reason into a pending transfer", async () => {
+    const P = await buildTestWorld("devpromo");
+    const as = { authData: P.owner };
+    const team = async (name: string) => {
+      const node = await tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "team", parentId: P.branch.id, name },
+        as,
+      );
+      const id = toPublicId("team", fromPublicId("scope", node.id));
+      await people.syncTeam({
+        tenantId: P.tenantId,
+        team: {
+          id,
+          scopeId: node.id,
+          scopePath: node.path,
+          branchScopeId: P.branch.id,
+          branchPath: P.branch.path,
+          branchName: "Downtown",
+          seasonId: P.seasonId,
+          seasonName: "2026/27",
+          seasonStatus: "active",
+          name,
+          sportKey: "football",
+          ageGroup: "U10",
+          level: "development",
+          capacity: 20,
+          status: "active",
+          ageRule: null,
+          coachUserIds: [],
+          plan: null,
+          registrationWindow: null,
+        },
+      });
+      await development.syncTeam({
+        tenantId: P.tenantId,
+        team: {
+          id,
+          scopePath: node.path,
+          name,
+          sportKey: "football",
+          ageGroup: "U10",
+          level: "development",
+          seasonId: P.seasonId,
+          seasonName: "2026/27",
+          seasonStartsOn: "2026-09-01",
+          status: "active",
+        },
+      });
+      return id;
+    };
+    const dev = await team("Pathway Dev");
+    const elite = await team("Pathway Elite");
+    const r = await people.createAthlete(draft(dev), { authData: P.frontDesk });
+    await development.syncAthlete({
+      tenantId: P.tenantId,
+      athlete: {
+        id: r.athlete.id,
+        firstName: r.athlete.firstName,
+        lastName: r.athlete.lastName,
+        dateOfBirth: r.athlete.dateOfBirth,
+      },
+    });
+    await development.syncEnrollment({
+      tenantId: P.tenantId,
+      enrollment: {
+        id: r.enrollment!.id,
+        athleteId: r.athlete.id,
+        teamId: dev,
+        sportKey: "football",
+        seasonId: P.seasonId,
+        startedOn: r.enrollment!.startedOn,
+        endedOn: null,
+      },
+    });
+    const pathwayId = (
+      await development.savePathway(
+        {
+          idempotencyKey: idem(),
+          name: "Football promo",
+          sportKey: "football",
+          stages: [
+            { key: "dev", label: "Development", teamIds: [dev], criteria: { coachRecommendation: true } },
+            { key: "elite", label: "Elite", teamIds: [elite], criteria: {} },
+          ],
+        },
+        as,
+      )
+    ).id;
+    const promote = (overrideReason?: string) =>
+      development.promoteAthlete(
+        {
+          idempotencyKey: idem(),
+          pathwayId,
+          athleteId: r.athlete.id,
+          toTeamId: elite,
+          effectiveOn: daysAgo(-7),
+          overrideReason,
+        },
+        as,
+      );
+    expect(await code(promote())).toBe("failed_precondition");
+    const after = await promote("Selected by the panel");
+    expect(after.candidates.find((x) => x.athleteId === r.athlete.id)?.pendingTransfer).toBe(true);
+    const t = (await people.listTransfers({ athleteId: r.athlete.id }, as)).transfers[0]!;
+    expect(t).toMatchObject({ status: "requested", toTeam: { id: elite } });
+    expect(t.reason).toMatch(/override: Selected by the panel/);
+    expect(await code(promote("Again"))).toBe("failed_precondition");
   });
 });

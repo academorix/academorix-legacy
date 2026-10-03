@@ -3,13 +3,13 @@ import { people } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant } from "../lib/testing";
-import { buildWorld, draft, letters, type TestWorld } from "./testing";
+import { buildTestWorld, draft, letters, type TestWorld } from "./testing";
 
 /*
  * Coach scoping on the console athlete reads (list, page, households): a coach sees only the
  * athletes placed on teams they hold a coach / head_coach grant on — never the academy — and a
  * coach who is also a parent (a tenant-wide guardian grant) is not widened by it. Staff keep
- * their scope. Mirrors the fixture adapter's coach console (`packages/api/src/fixtures`).
+ * their scope. Mirrors the retired fixture adapter's coach console.
  */
 describe("people · coach scoping", () => {
   let W: TestWorld;
@@ -25,7 +25,7 @@ describe("people · coach scoping", () => {
     page.items.map((r) => r.athlete.id).sort();
 
   beforeAll(async () => {
-    W = await buildWorld("coach");
+    W = await buildTestWorld("coach");
     guardianEmail = `hana.${letters()}@example.com`;
     const shared = (teamId: string, dob: string) => {
       const body = draft(teamId, {});

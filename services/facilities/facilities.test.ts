@@ -6,7 +6,7 @@ import { at, dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/t
 import { BookingRow } from "./entities";
 import { getOrm } from "./orm";
 
-/* Ported from packages/api/src/fixtures/facilities.test.ts, against the real services. */
+/* Ported from the retired fixture adapter's facilities tests, against the real services. */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -49,7 +49,7 @@ const hire = (
   start: at(days, from).toISOString(),
   end: at(days, to).toISOString(),
   headcount: 12,
-  customer: { kind: "external", name: "Gulf Corporate League", email: "fixtures@gcl.example" },
+  customer: { kind: "external", name: "Gulf Corporate League", email: "bookings@gcl.example" },
   ...over,
 });
 

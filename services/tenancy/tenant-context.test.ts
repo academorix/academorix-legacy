@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { tenancy } from "~encore/clients";
 
@@ -199,5 +200,53 @@ describe("invoicingMap", () => {
     expect(m.scopes.every((s) => s.kind !== "team")).toBe(true);
     const other = await tenancy.invoicingMap({ authData: B.owner });
     expect(other.entities.map((x) => x.id)).not.toContain(e.id);
+  });
+});
+
+/* The business-entity half of the fixture's archiveRecords (the retired fixture adapter's archive tests). */
+describe("business entities archive through their own status endpoint", () => {
+  it("archives an entity (idempotent), keeps it listed as archived; unknown ids are not found", async () => {
+    const as = { authData: A.owner };
+    const e = await tenancy.createBusinessEntity(
+      {
+        idempotencyKey: idem(),
+        legalName: "TCtx Archive LLC",
+        country: "AE",
+        type: "company",
+        vatNumber: "100765432100003",
+        crNumber: "CN-445566",
+        address: "Dubai",
+      },
+      as,
+    );
+    const r = await tenancy.setBusinessEntityStatus(
+      { idempotencyKey: idem(), id: e.id, status: "archived" },
+      as,
+    );
+    expect(r.status).toBe("archived");
+    const again = await tenancy.setBusinessEntityStatus(
+      { idempotencyKey: idem(), id: e.id, status: "archived" },
+      as,
+    );
+    expect(again.status).toBe("archived");
+    const list = await tenancy.businessEntities(as);
+    expect(list.entities.find((x) => x.id === e.id)?.status).toBe("archived");
+    expect(
+      await code(
+        tenancy.setBusinessEntityStatus(
+          { idempotencyKey: idem(), id: newPublicId("entity"), status: "archived" },
+          as,
+        ),
+      ),
+    ).toBe("not_found");
+    const coach = authAs({ tenantID: A.tenantId, grants: [grant("coach", A.rootPath)] });
+    expect(
+      await code(
+        tenancy.setBusinessEntityStatus(
+          { idempotencyKey: idem(), id: e.id, status: "archived" },
+          { authData: coach },
+        ),
+      ),
+    ).toBe("permission_denied");
   });
 });

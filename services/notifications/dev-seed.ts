@@ -4,6 +4,7 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { documents, notifications, people, safety, tenancy } from "~encore/clients";
 
+import { seedAllowed } from "../lib/seed/policy";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { knownTenants } from "./core";
 import { AnnouncementRow } from "./entities";
@@ -136,8 +137,8 @@ async function seedTenant(tenantId: string): Promise<boolean> {
 export const seedOps = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-ops" },
   async (): Promise<{ seeded: number }> => {
-    const env = appMeta().environment;
-    if (env.cloud !== "local") throw APIError.notFound("not found");
+    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
     const tenants = await knownTenants();
     let seeded = 0;
     for (const t of tenants) {

@@ -11,7 +11,7 @@ import { makeWorld, type World } from "./test-world";
 import { handleStripeWebhook } from "./webhook";
 
 /*
- * Ported from packages/api/src/fixtures/commerce.test.ts + desk-payment.test.ts: VAT by entity,
+ * Ported from the retired fixture adapter's commerce tests + desk-payment.test.ts: VAT by entity,
  * orders → invoice → wallet/card split, signed Stripe webhooks (fake signer, recorded payloads),
  * refunds (threshold, four eyes, never more than paid, credit notes), wallet credit (FIFO,
  * expiry), desk payments, promo codes, instalments, returns, dunning, durable idempotency.
@@ -259,6 +259,26 @@ describe("desk payments", () => {
         { authData: W.frontDesk },
       ),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
+  // Ported from the retired fixture adapter's desk-payment tests (card terminal, reference, replay).
+  it("a card-terminal payment needs a reference, replays safely and leaves the ledger balanced", async () => {
+    const o = await order([{ productId: kit, quantity: 1 }]);
+    await expect(
+      commerce.recordDeskPayment(
+        { idempotencyKey: idem(), id: o.id, method: "card_terminal", reference: "" },
+        { authData: W.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    const body = { idempotencyKey: idem(), id: o.id, method: "card_terminal" as const, reference: "AUTH 482913" };
+    const paid = await commerce.recordDeskPayment(body, { authData: W.frontDesk });
+    expect(paid.status).toBe("paid");
+    expect(paid.invoice?.status).toBe("paid");
+    expect(paid.refundable.amountMinor).toBe(paid.paidAtDesk?.amountMinor);
+    expect(paid.can.takePayment).toBe(false);
+    expect((await commerce.recordDeskPayment(body, { authData: W.frontDesk })).status).toBe("paid");
+    const summary = await commerce.adminLedgerSummary({ authData: W.finance });
+    for (const x of summary.summaries) expect(x.net.amountMinor).toBe(0);
   });
 
   it("a family can't record a desk payment", async () => {
@@ -511,5 +531,360 @@ describe("promo codes, instalments, returns, dunning", () => {
     expect(inv.status).toBe("overdue");
     const r2 = await commerce.runDunning({ day });
     expect(r2.stepsTaken).toBe(0);
+  });
+});
+
+// Remaining behaviours from the retired fixture adapter's commerce tests (fixture-removal audit).
+describe("wallet adjustments, orders, cards, discounts and settings (fixture parity)", () => {
+  const codeOf = (p: Promise<unknown>) =>
+    p.then(
+      () => "ok",
+      (e: { code?: string }) => e.code ?? `unknown: ${String(e)}`,
+    );
+
+  it("manual adjustments need wallet.adjust, a reason, and never go below zero; the wallet is the ledger", async () => {
+    const args = {
+      payerUserId: W.family2.userID,
+      amountMinor: 1_000,
+      source: "manual_adjustment" as const,
+      reason: "Goodwill for the rain-out",
+    };
+    expect(
+      await codeOf(commerce.adjustWallet({ ...args, idempotencyKey: idem() }, { authData: W.frontDesk })),
+    ).toBe("permission_denied");
+    expect(
+      await codeOf(
+        commerce.adjustWallet({ ...args, idempotencyKey: idem(), reason: "x" }, { authData: W.owner }),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await codeOf(
+        commerce.adjustWallet(
+          { ...args, idempotencyKey: idem(), amountMinor: -9_999_999 },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const before = (await commerce.adminWallet({ payerUserId: W.family2.userID }, { authData: W.owner }))
+      .balance.amountMinor;
+    await commerce.adjustWallet({ ...args, idempotencyKey: idem() }, { authData: W.owner });
+    await commerce.adjustWallet(
+      {
+        ...args,
+        idempotencyKey: idem(),
+        amountMinor: -500,
+        reason: "Correction of duplicate credit",
+      },
+      { authData: W.owner },
+    );
+    const w = await commerce.wallet({}, { authData: W.family2 });
+    expect(w.balance.amountMinor).toBe(before + 500);
+    expect(w.usable.amountMinor).toBe(
+      w.grants.filter((g) => !g.expired).reduce((s, g) => s + g.remainingMinor, 0),
+    );
+    expect(w.history[0]!.balanceAfter.amountMinor).toBe(w.balance.amountMinor);
+    // the breakage test above expired a lot: it is in the history and out of `usable`
+    expect(w.history.some((h) => h.kind === "credit_expiry")).toBe(true);
+  });
+
+  it("the family sees its orders with a status timeline; another family doesn't", async () => {
+    const o = await order([{ productId: kit, quantity: 1 }]);
+    const mine = await commerce.myOrders({}, { authData: W.family });
+    expect(mine.orders.map((r) => r.id)).toContain(o.id);
+    const theirs = await commerce.myOrders({}, { authData: W.family2 });
+    expect(theirs.orders.map((r) => r.id)).not.toContain(o.id);
+    const v = await commerce.order({ id: o.id }, { authData: W.family });
+    expect(v.timeline.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("quotes a draft with VAT per line, refuses bad lines with field errors, and guards manual transitions", async () => {
+    const shirt = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Training shirt",
+        description: "Sized",
+        priceMinor: 9_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: ["YM", "YL"],
+        sessions: null,
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const q = await commerce.quoteOrder(
+      {
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [
+          { productId: shirt.id, variant: "YM", quantity: 1 },
+          { productId: pack, quantity: 1 },
+        ],
+      },
+      { authData: W.owner },
+    );
+    expect(q.problems).toEqual([]);
+    expect(q.tax.amountMinor).toBe(q.lines.reduce((s, l) => s + l.tax.amountMinor, 0));
+    expect(q.total.amountMinor).toBe(
+      q.subtotal.amountMinor - q.discount.amountMinor + q.tax.amountMinor,
+    );
+    expect(q.issuer?.regime.rateBps).toBe(500);
+    const bad = await commerce.quoteOrder(
+      {
+        payerUserId: W.family.userID,
+        scopeId: W.dubai.id,
+        lines: [{ productId: shirt.id, quantity: 0 }],
+      },
+      { authData: W.owner },
+    );
+    expect(bad.problems.map((p) => p.field)).toEqual(
+      expect.arrayContaining(["lines.0.quantity", "lines.0.variant"]),
+    );
+
+    const o = await order([{ productId: kit, quantity: 1 }]);
+    const r = await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [o.id], to: "fulfilled" },
+      { authData: W.owner },
+    );
+    expect(r.ok).toEqual([]); // unpaid: the bulk reports the failure, nothing moved
+    expect((await commerce.adminOrder({ id: o.id }, { authData: W.owner })).status).toBe(
+      "pending_payment",
+    );
+    expect(
+      await codeOf(
+        commerce.transitionOrders(
+          { idempotencyKey: idem(), orderIds: [o.id], to: "refunded" },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("front desk can't approve refunds or void invoices; families can't void", async () => {
+    const o = await order([{ productId: kit, quantity: 4 }]);
+    await commerce.recordDeskPayment(
+      { idempotencyKey: idem(), id: o.id, method: "card_terminal", reference: "T-FD" },
+      { authData: W.frontDesk },
+    );
+    const r = await commerce.issueRefund(
+      {
+        idempotencyKey: idem(),
+        orderId: o.id,
+        amountMinor: 60_000,
+        destination: "card",
+        reason: "billing_error",
+        note: "Charged twice",
+      },
+      { authData: W.finance },
+    );
+    expect(r.status).toBe("pending_approval");
+    expect(
+      await codeOf(
+        commerce.decideRefunds(
+          { idempotencyKey: idem(), refundIds: [r.id], approve: true },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const open = await order([{ productId: kit, quantity: 1 }]);
+    for (const who of [W.family, W.frontDesk])
+      expect(
+        await codeOf(
+          commerce.voidInvoices(
+            { idempotencyKey: idem(), invoiceIds: [open.invoiceId!], reason: "Dup" },
+            { authData: who },
+          ),
+        ),
+      ).toBe("permission_denied");
+  });
+
+  it("families can only return kit inside the window (a camp has none)", async () => {
+    const camp = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "camp",
+        name: "Winter camp",
+        description: "5 days",
+        priceMinor: 50_000,
+        currency: "AED",
+        returnWindowDays: null,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const o = await order([{ productId: camp.id, quantity: 1 }]);
+    await commerce.recordDeskPayment(
+      { idempotencyKey: idem(), id: o.id, method: "cash", reference: "R-CAMP" },
+      { authData: W.frontDesk },
+    );
+    await commerce.transitionOrders(
+      { idempotencyKey: idem(), orderIds: [o.id], to: "fulfilled" },
+      { authData: W.frontDesk },
+    );
+    expect(
+      await codeOf(
+        commerce.requestReturn(
+          {
+            idempotencyKey: idem(),
+            orderId: o.id,
+            lineId: o.lines[0]!.id,
+            quantity: 1,
+            reason: "other",
+            resolution: "refund",
+            note: "",
+          },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+
+  it("stores only brand / last 4 / expiry + provider ref; one default; one autopay", async () => {
+    const card = {
+      provider: "stripe" as const,
+      brand: "visa",
+      last4: "12",
+      expMonth: 1,
+      expYear: 2031,
+      providerRef: "pm_test_visa",
+    };
+    expect(
+      await codeOf(
+        commerce.addPaymentMethod({ ...card, idempotencyKey: idem() }, { authData: W.family2 }),
+      ),
+    ).toBe("invalid_argument");
+    const first = await commerce.addPaymentMethod(
+      { ...card, idempotencyKey: idem(), last4: "4242" },
+      { authData: W.family2 },
+    );
+    const pm = await commerce.addPaymentMethod(
+      {
+        ...card,
+        idempotencyKey: idem(),
+        brand: "mastercard",
+        last4: "5454",
+        expMonth: 3,
+        providerRef: "pm_test_mc",
+        makeDefault: true,
+      },
+      { authData: W.family2 },
+    );
+    expect(Object.keys(pm).sort()).toEqual([
+      "addedAt",
+      "autopay",
+      "brand",
+      "expMonth",
+      "expYear",
+      "id",
+      "isDefault",
+      "last4",
+      "provider",
+      "providerRef",
+    ]);
+    let { methods } = await commerce.savedPaymentMethods({ authData: W.family2 });
+    expect(methods.filter((p) => p.isDefault).map((p) => p.id)).toEqual([pm.id]);
+    ({ methods } = await commerce.setAutopay(
+      { idempotencyKey: idem(), id: first.id, enabled: true },
+      { authData: W.family2 },
+    ));
+    ({ methods } = await commerce.setAutopay(
+      { idempotencyKey: idem(), id: pm.id, enabled: true },
+      { authData: W.family2 },
+    ));
+    expect(methods.filter((p) => p.autopay).map((p) => p.id)).toEqual([pm.id]);
+    ({ methods } = await commerce.removePaymentMethod(
+      { idempotencyKey: idem(), id: pm.id },
+      { authData: W.family2 },
+    ));
+    expect(methods.filter((p) => p.isDefault).map((p) => p.id)).toEqual([first.id]);
+    expect(
+      await codeOf(
+        commerce.setDefaultPaymentMethod(
+          { idempotencyKey: idem(), id: first.id },
+          { authData: W.family },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("validates discounts (unique, normalised codes) and toggles them in bulk", async () => {
+    const base = {
+      kind: "percent" as const,
+      currency: null,
+      appliesTo: ["camp"],
+      validFrom: null,
+      validUntil: null,
+      maxRedemptions: 10,
+      perPayerLimit: 1,
+      minSubtotalMinor: 0,
+      active: true,
+    };
+    const d = await commerce.upsertDiscount(
+      { ...base, idempotencyKey: idem(), name: "Eid", code: "eid 20", value: 2_000 },
+      { authData: W.owner },
+    );
+    expect(d.code).toBe("EID20");
+    expect(
+      await codeOf(
+        commerce.upsertDiscount(
+          { ...base, idempotencyKey: idem(), name: "Dup", code: "EID20", value: 500 },
+          { authData: W.owner },
+        ),
+      ),
+    ).toBe("already_exists");
+    const r = await commerce.setDiscountsActive(
+      { idempotencyKey: idem(), ids: [d.id, "dsc_nope"], active: false },
+      { authData: W.owner },
+    );
+    expect(r.ok).toEqual([d.id]);
+    expect(r.failed).toHaveLength(1);
+  });
+
+  it("settings need tax.manage (the front desk can't touch ZATCA or the refund threshold)", async () => {
+    const inv = await commerce.invoicingSettings({ authData: W.owner });
+    const ksa = inv.entities.find((e) => e.entity.country === "SA")!;
+    expect(ksa.regime.rateBps).toBe(1500);
+    expect(
+      await codeOf(
+        commerce.updateZatcaProfile(
+          {
+            idempotencyKey: idem(),
+            entityId: ksa.entity.id,
+            enabled: true,
+            defaultKind: "simplified",
+            address: {
+              street: "King Fahd Rd",
+              buildingNumber: "1234",
+              district: "Al Olaya",
+              city: "Riyadh",
+              postalCode: "12345",
+              country: "SA",
+            },
+            invoicePrefix: "RUH",
+            onboarding: "not_started",
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
+    const patch = { refundApprovalThreshold: { amountMinor: 100_000, currency: "AED" } };
+    expect(
+      await codeOf(
+        commerce.updateCommerceSettings({ idempotencyKey: idem(), patch }, { authData: W.frontDesk }),
+      ),
+    ).toBe("permission_denied");
+    const was = (await commerce.commerceSettings({ authData: W.owner })).refundApprovalThreshold;
+    const s = await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch },
+      { authData: W.owner },
+    );
+    expect(s.refundApprovalThreshold.amountMinor).toBe(100_000);
+    await commerce.updateCommerceSettings(
+      { idempotencyKey: idem(), patch: { refundApprovalThreshold: was } },
+      { authData: W.owner },
+    );
   });
 });

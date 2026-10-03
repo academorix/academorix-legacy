@@ -7,7 +7,7 @@ import { idem } from "../lib/testing";
 import { code, draftFor, past, world, type World } from "./test-world";
 
 /*
- * Ported from packages/api/src/fixtures/competition.test.ts: fixture generation, sport-rule
+ * Ported from the retired fixture adapter's competition tests: fixture generation, sport-rule
  * validation, standings, knockout advancement, gala times → PBs (through development), and
  * tenant isolation. Read models are loaded through the internal sync endpoints.
  */
@@ -270,6 +270,20 @@ describe("competitions", () => {
     const detail = await competition.fixture({ id: fam.fixtures[0]!.id }, { authData: w.guardian });
     expect(detail.roster).toEqual([]);
     expect(detail.canEnterResult).toBe(false);
+    // …and the server refuses a family's result, whatever the client shows.
+    expect(
+      await code(
+        competition.enterFixtureResult(
+          {
+            idempotencyKey: idem(),
+            fixtureId: detail.id,
+            version: detail.version,
+            result: { kind: "score", home: 1, away: 0, decider: null },
+          },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toMatch(/^(permission_denied|not_found)$/);
   });
 
   it("scheduling links the match event back", async () => {

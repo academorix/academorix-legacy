@@ -1,8 +1,9 @@
+import { newPublicId } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { authAs, grant } from "../lib/testing";
-import { buildWorld, draft, idem, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
  * Rosters (rosters.ts): the board per season (a coach: their team only), eligibility from the
@@ -24,7 +25,7 @@ let athleteId: string;
 let other: string;
 
 beforeAll(async () => {
-  W = await buildWorld("ros");
+  W = await buildTestWorld("ros");
   const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.owner });
   athleteId = r.athlete.id;
   other = (await people.createAthlete(draft(null) as never, { authData: W.owner })).athlete.id;
@@ -110,8 +111,16 @@ describe("rosters", () => {
     ).toBe("not_found");
   });
 
+  // Ported from the retired fixture adapter's client tests ("families never see the roster; coaches do").
+  it("families never see the team roster", async () => {
+    const parent = W.guardianAuth(newPublicId("user"), "Sara Parent");
+    expect(
+      await code(people.teamRosterEntries({ teamId: W.teams.u10.id }, { authData: parent })),
+    ).toBe("not_found");
+  });
+
   it("isolation: another academy's staff see no teams and get not_found on A's", async () => {
-    const B = await buildWorld("rosb");
+    const B = await buildTestWorld("rosb");
     const board = await people.adminRosters({}, { authData: B.owner });
     expect(board.teams.map((t) => t.teamId)).not.toContain(W.teams.u10.id);
     expect(

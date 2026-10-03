@@ -19,7 +19,7 @@ TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# Test data (would normally come from fixtures)
+# Test data (would normally come from the dev seed)
 TEST_TENANT_A="tenant_test_a"
 TEST_TENANT_B="tenant_test_b"
 TEST_USER_A="usr_test_a"

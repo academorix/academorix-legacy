@@ -5,7 +5,9 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 
 import { getAuth } from "./better-auth";
+import { DEMO_ACCOUNTS } from "../lib/seed/demo-accounts";
 import { db } from "./db";
+import { localDevOnly } from "../lib/dev-only";
 
 /*
  * `POST /dev/sign-in` — a Better Auth session for a seeded account without its password, for
@@ -21,15 +23,10 @@ import { db } from "./db";
  * authHandler, switch-tenant, grants — runs exactly as after a password sign-in.
  */
 
-export interface EncoreEnvironment {
-  type: string;
-  cloud: string;
-}
+export type { EncoreEnvironment } from "../lib/dev-only";
 
 /** Whether this environment may mint dev sessions: local cloud + development / test only. */
-export function devSignInAllowed(env: EncoreEnvironment): boolean {
-  return env.cloud === "local" && (env.type === "development" || env.type === "test");
-}
+export const devSignInAllowed = localDevOnly;
 
 interface DevSignInRequest {
   email: string;
@@ -55,5 +52,51 @@ export const devSignIn = api(
     if (!session) throw APIError.internal("could not create a session");
     log.info("dev session minted", { emailDomain: email.split("@")[1] ?? "" });
     return { token: session.token, userId: toPublicId("user", user.id) };
+  },
+);
+
+/*
+ * `GET /dev/demo-accounts` — the dev seed's demo accounts (`POST /dev/seed`), for the sign-in
+ * screens' "demo accounts" list against a local backend. Same guard as `/dev/sign-in`: outside
+ * Encore's local cloud (development / test) it answers `not_found`. Only accounts the seed
+ * actually created in this database are listed, so a fresh database answers an empty list.
+ */
+
+interface DemoAccountWire {
+  email: string;
+  name: string;
+  description: string;
+  personas: string[];
+  /** Academy staff who use the web console; null for app-only accounts. */
+  consoleRole: string | null;
+}
+
+interface DemoAccountsResponse {
+  accounts: DemoAccountWire[];
+}
+
+export const demoAccounts = api(
+  // Public on purpose: the sign-in screen reads it before anyone is signed in. Outside local it is a 404.
+  { expose: true, auth: false, method: "GET", path: "/dev/demo-accounts" },
+  async (): Promise<DemoAccountsResponse> => {
+    if (!devSignInAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    const seeded = DEMO_ACCOUNTS;
+    const emails = seeded.map((a) => normalizeEmail(a.email));
+    const rows = await db.rawQueryAll<{ email: string }>(
+      `SELECT lower(email) AS email FROM "user" WHERE lower(email) = ANY($1::text[])`,
+      emails,
+    );
+    const present = new Set(rows.map((r) => r.email));
+    return {
+      accounts: seeded
+        .filter((a) => present.has(normalizeEmail(a.email)))
+        .map((a) => ({
+          email: normalizeEmail(a.email),
+          name: a.name,
+          description: a.description,
+          personas: [...a.personas],
+          consoleRole: a.consoleRole ?? null,
+        })),
+    };
   },
 );

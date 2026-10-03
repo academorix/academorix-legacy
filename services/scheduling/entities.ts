@@ -387,6 +387,7 @@ export const ENTITIES = [
 ];
 
 export type Team = InferEntity<typeof TeamRow>;
+export type Roster = InferEntity<typeof RosterRow>;
 export type Resource = InferEntity<typeof ResourceRow>;
 export type Series = InferEntity<typeof SeriesRow>;
 export type Event = InferEntity<typeof EventRow>;

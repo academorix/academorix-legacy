@@ -1,5 +1,7 @@
 import { Service } from "encore.dev/service";
 
+import { readOnlyGuard } from "../lib/read-only";
+
 /**
  * person-registry — the Academorix ID (Global ID): a platform-level registry OUTSIDE every
  * tenant, holding only the ID, a DOB hash and the home tenant pointer. Lookups answer `{found}`
@@ -8,4 +10,4 @@ import { Service } from "encore.dev/service";
  * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
  * PERSON_REGISTRY_ENABLED=true (tests run with it enabled).
  */
-export default new Service("person-registry");
+export default new Service("person-registry", { middlewares: [readOnlyGuard] });

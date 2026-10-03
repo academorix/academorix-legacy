@@ -15,7 +15,6 @@
     "jsx": "react-jsx",
     "paths": {
       "~encore/*": ["./encore.gen/*"],
-      "@academorix/api/fixtures": ["../packages/api/src/fixtures/index.ts"],
       "@academorix/identity/server": ["../packages/identity/src/server/index.ts"],
       "@academorix/*": ["../packages/*/src/index.ts"]
     }

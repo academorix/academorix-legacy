@@ -4,7 +4,7 @@ import { people } from "~encore/clients";
 
 import { TrialCandidateRow, TrialSlotRow } from "../entities";
 import { getOrm } from "../orm";
-import { buildWorld, idem, letters, type TestWorld } from "../testing";
+import { buildTestWorld, idem, letters, type TestWorld } from "../testing";
 
 /*
  * Teams › Trials: schedule → invite → attended → offer → convert (a registration request on
@@ -49,8 +49,8 @@ describe("trials board", () => {
   let otherTeamSlotId = "";
 
   beforeAll(async () => {
-    A = await buildWorld("ta");
-    B = await buildWorld("tb");
+    A = await buildTestWorld("ta");
+    B = await buildTestWorld("tb");
     const s = await people.createTrialSlot(
       {
         idempotencyKey: idem(),

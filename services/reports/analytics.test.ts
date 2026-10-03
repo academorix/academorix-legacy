@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { reports } from "~encore/clients";
 
-import { code, reportsWorld, type ReportsWorld } from "./test-world";
+import { newPublicId } from "@academorix/db";
+
+import { authAs, grant } from "../lib/testing";
+import { code, isoDay, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
  * Dashboard analytics (analytics.ts) over the same read models as the reports: who may see
@@ -114,5 +117,52 @@ describe("enrollment stats", () => {
     expect(await code(reports.enrollmentStats({}, { authData: w.coach }))).toBe(
       "permission_denied",
     );
+  });
+});
+
+/* Ported from the retired fixture adapter's analytics tests (cases the suites above don't pin). */
+describe("analytics overview (fixture ports)", () => {
+  it("every KPI carries its previous period; money KPIs for the owner", async () => {
+    const o = await reports.analyticsOverview({}, { authData: w.owner });
+    expect(o.kpis.activeAthletes.previous).not.toBeNull();
+    expect(o.kpis.overdue).not.toBeNull();
+  });
+
+  it("agrees with the attendance report over the same 30 days", async () => {
+    const o = await reports.analyticsOverview({}, { authData: w.owner });
+    const r = await reports.attendanceAnalytics(
+      { period: "custom", from: isoDay(29), to: isoDay(0), groupBy: "team" },
+      { authData: w.owner },
+    );
+    expect(o.kpis.attendanceRate.value).toBeCloseTo(r.summary.rate ?? 0, 5);
+  });
+
+  it("one branch is labelled by name and matches its row in the all-branches view", async () => {
+    const all = await reports.analyticsOverview({}, { authData: w.owner });
+    const one = await reports.analyticsOverview(
+      { branchScopeId: w.branch1.id },
+      { authData: w.owner },
+    );
+    expect(one.scopeLabel).toBe("Downtown");
+    expect(one.kpis.activeAthletes.value).toBe(
+      all.branches.find((b) => b.branchScopeId === w.branch1.id)!.activeAthletes,
+    );
+  });
+
+  it("refuses the front desk; a branch that doesn't exist is not_found", async () => {
+    const desk = authAs({ tenantID: w.tenantId, grants: [grant("front_desk", w.branch1.path)] });
+    expect(await code(reports.analyticsOverview({}, { authData: desk }))).toBe(
+      "permission_denied",
+    );
+    expect(
+      await code(
+        reports.analyticsOverview({ branchScopeId: newPublicId("scope") }, { authData: w.owner }),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("finance stats: overdue equals the sum of the ageing buckets", async () => {
+    const f = await reports.financeStats({}, { authData: w.finance });
+    expect(f.overdue.value).toBe(f.ageing.reduce((a, b) => a + b.amountMinor, 0));
   });
 });

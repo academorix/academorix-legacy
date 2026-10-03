@@ -16,7 +16,7 @@ import {
   INVALID_GRANT,
   recordedProviders,
   type Recorded,
-} from "./test-fixtures";
+} from "./test-recordings";
 import {
   acceptGoogleNotification,
   acceptMicrosoftNotification,
@@ -123,6 +123,33 @@ describe("Google", () => {
       em.execute("SELECT * FROM busy_items"),
     );
     expect(JSON.stringify(raw)).not.toMatch(/Dentist|g-busy-1/);
+  });
+
+  it("returns to the caller's allow-listed target — the console page — never a caller URL", async () => {
+    const r = await calendar_sync.connectCalendar(
+      { idempotencyKey: idem(), provider: "google", returnTo: "console" },
+      { authData: coach },
+    );
+    const out = await handleCalendarCallback(
+      "google",
+      { error: "access_denied", state: r.state },
+      sink,
+    );
+    expect(out.outcome).toBe("failed");
+    const back = new URL(out.location!);
+    expect(back.protocol).toMatch(/^https?:$/);
+    expect(back.pathname).toBe("/settings/calendar");
+    expect(back.searchParams.get("provider")).toBe("google");
+    expect(back.searchParams.get("error")).toBe("access_denied");
+    for (const returnTo of ["https://evil.example/steal", "//evil.example", "Console"])
+      expect(
+        await code(
+          calendar_sync.connectCalendar(
+            { idempotencyKey: idem(), provider: "google", returnTo },
+            { authData: coach },
+          ),
+        ),
+      ).toBe("invalid_argument");
   });
 
   it("incremental sync applies deletions with the stored sync token", async () => {

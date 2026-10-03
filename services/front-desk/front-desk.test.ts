@@ -5,14 +5,14 @@ import { onGuardianLinked as onSafetyGuardianLinked } from "../safety/internal";
 import { onRosterChanged } from "../safety/wiring";
 
 import { authAs, grant, idem } from "../lib/testing";
-import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "../scheduling/test-world";
 import { VisitorRow } from "./entities";
 import { getOrm } from "./orm";
 import { redactVisitors } from "./visitors";
 import { withTenant } from "@academorix/db";
 
-/* Ported from packages/api/src/fixtures/front-desk.test.ts, against the real services. */
+/* Ported from the retired fixture adapter's front-desk tests, against the real services. */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -206,7 +206,7 @@ describe("walk-in lookup (people)", () => {
   let P: TestWorld;
   let athleteName: string;
   beforeAll(async () => {
-    P = await buildWorld("deskp");
+    P = await buildTestWorld("deskp");
     const r = await people.createAthlete(draft(P.teams.u10.id) as never, { authData: P.owner });
     athleteName = `${r.athlete.firstName} ${r.athlete.lastName}`;
   });
@@ -228,6 +228,11 @@ describe("walk-in lookup (people)", () => {
     expect(await code(frontdesk.walkInLookupEndpoint({ q: "Tariq" }, { authData: P.coach }))).toBe(
       "permission_denied",
     );
+    // a one-letter query finds nobody; matches carry the payer's open balance fields
+    expect(
+      (await frontdesk.walkInLookupEndpoint({ q: "a" }, { authData: P.frontDesk })).matches,
+    ).toEqual([]);
+    expect(byName.matches[0]).toMatchObject({ openInvoices: 0, amountDue: null });
   });
 
   it("lists a requested transfer and decides it through people (note needed to decline)", async () => {
@@ -291,6 +296,70 @@ describe("walk-in lookup (people)", () => {
       (x) => !x.rows.some((row) => row.id === id),
     );
     expect(after.rows.map((row) => row.id)).not.toContain(id);
+  });
+
+  it("declining a document is a real rejection in people, with the note as the reason", async () => {
+    const r = await people.createAthlete({ ...draft(P.teams.u10.id), documents: [] }, {
+      authData: P.owner,
+    });
+    const doc = await people.addDocument(
+      { idempotencyKey: idem(), athleteId: r.athlete.id, type: "birth_certificate" },
+      { authData: P.owner },
+    );
+    const id = `document:${doc.id}`;
+    await until(
+      () => frontdesk.approvals({}, { authData: P.owner }),
+      (x) => x.rows.some((row) => row.id === id),
+    );
+    const done = await frontdesk.decideApprovals(
+      {
+        idempotencyKey: idem(),
+        approvalIds: [id],
+        approve: false,
+        note: "Name doesn't match the athlete",
+      },
+      { authData: P.owner },
+    );
+    expect(done).toEqual({ ok: [id], failed: [] });
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: P.owner });
+    expect(d.documents.find((x) => x.id === doc.id)?.rejection?.reason).toBe(
+      "Name doesn't match the athlete",
+    );
+  });
+
+  it("approving a playing-up request enrolls the athlete in the older team through people", async () => {
+    const r = await people.createAthlete({ ...draft(P.teams.u10.id), documents: [] }, {
+      authData: P.owner,
+    });
+    const req = await frontdesk.raiseApprovalRequest(
+      {
+        idempotencyKey: idem(),
+        kind: "playing_up",
+        reason: "Ready for the older group",
+        athleteId: r.athlete.id,
+        athleteName: `${r.athlete.firstName} ${r.athlete.lastName}`,
+        teamId: P.teams.u12.id,
+        teamName: "U12 Girls",
+        scopePath: P.teams.u12.scopePath,
+      },
+      { authData: P.frontDesk },
+    );
+    const desk = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [req.id], approve: true },
+      { authData: P.frontDesk },
+    );
+    expect(desk.ok).toEqual([]); // athletes.override_age is the owner's / admin's
+    const done = await frontdesk.decideApprovals(
+      { idempotencyKey: idem(), approvalIds: [req.id], approve: true },
+      { authData: P.owner },
+    );
+    expect(done).toEqual({ ok: [req.id], failed: [] });
+    const d = await people.getAthlete({ id: r.athlete.id }, { authData: P.owner });
+    expect(d.enrollments.some((e) => e.teamId === P.teams.u12.id && e.endedOn === null)).toBe(
+      true,
+    );
+    const left = await frontdesk.approvals({}, { authData: P.owner });
+    expect(left.rows.map((row) => row.id)).not.toContain(req.id);
   });
 });
 

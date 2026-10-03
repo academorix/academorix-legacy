@@ -1,4 +1,9 @@
-import { PLAN_LIMIT_FIELD, planLimitFailure, type PlanLimitKind } from "@academorix/domain";
+import {
+  PLAN_LIMIT_FIELD,
+  isAcademyPlanStatus,
+  planLimitFailure,
+  type PlanLimitKind,
+} from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 
 /*
@@ -6,7 +11,8 @@ import { APIError } from "encore.dev/api";
  * numbers are @academorix/domain's (`ACADEMY_PLANS`); the academy's plan is tenancy's
  * (`tenancy.planOf`, tenant from AuthData). A refusal is `failed_precondition` with one field
  * error `{ field: "plan_limit", message: <kind> }`, which the apps turn into an upgrade prompt.
- * `plan === null` (an academy we provisioned, no plan record) never blocks.
+ * `plan === null` (an academy we provisioned, no plan record) never blocks. During the trial
+ * (`status` trialing / read_only) the Pro allowance is a stop for athletes too.
  */
 
 export function planLimitError(message: string, kind: PlanLimitKind): APIError {
@@ -21,8 +27,15 @@ export function assertPlanRoom(
   kind: PlanLimitKind,
   used: number,
   adding = 1,
+  status?: string | null,
 ): void {
   if (!plan) return;
-  const why = planLimitFailure(plan, kind, used, adding);
+  const why = planLimitFailure(
+    plan,
+    kind,
+    used,
+    adding,
+    isAcademyPlanStatus(status) ? status : "active",
+  );
   if (why) throw planLimitError(why, kind);
 }

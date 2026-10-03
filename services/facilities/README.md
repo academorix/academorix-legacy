@@ -35,7 +35,7 @@ Every write takes an `Idempotency-Key` (24 h, per tenant) and publishes `audit-r
 
 **Events.** Publishes `facility-occupancy-changed` v1 (scheduling's conflict engine sees
 bookings and blocks), `booking-created` v1 and `booking-cancelled` v1. **Commerce must
-subscribe** to the last two (TASKS.md, Backend events): open the member hire's order and call
+subscribe** to the last two (docs/TASKS.md, Backend events): open the member hire's order and call
 `attachBookingOrder`, call `confirmBookingPayment` when it's paid, void the unpaid order on
 cancel.
 

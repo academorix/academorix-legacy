@@ -9,14 +9,14 @@ import {
   SESSION_DETAIL_SPARSE,
   SESSION_LIST,
   TOKEN_RESPONSE,
-} from "../../packages/footbar/src/fixtures/recorded";
+} from "../../packages/footbar/src/__recorded__/recorded";
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, testSlug } from "../lib/testing";
 import { applyEnrollment } from "./readmodel";
 
 /*
  * Test world for wearables: a tenant with one football team, an athlete placed on it, an
- * owner and a coach — plus a scripted Footbar (recorded fixtures, fake tokens, zero network).
+ * owner and a coach — plus a scripted Footbar (recorded responses, fake tokens, zero network).
  * Tests only; never imported by a handler.
  */
 

@@ -6,12 +6,12 @@ import type { AuthData } from "../lib/auth-data";
 import { idem } from "../lib/testing";
 import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/api";
-import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { onDocumentChanged } from "./api";
 import { DocRow, SignatureRow } from "./entities";
 import { getOrm } from "./orm";
 
-/* Ported from packages/api/src/fixtures/documents.test.ts, over people's real records. */
+/* Ported from the retired fixture adapter's documents tests, over people's real records. */
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -32,7 +32,7 @@ export interface DocWorld {
 
 /** A people world with one athlete (+ guardian + passport record) mirrored into safety + documents. */
 export async function docWorld(label: string): Promise<DocWorld> {
-  const W = await buildWorld(label);
+  const W = await buildTestWorld(label);
   const make = async () => {
     const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
     const g = r.guardians[0]!.userId;
@@ -189,6 +189,46 @@ describe("review queue", () => {
     const all = await withTenant(await getOrm(), w.W.owner, (em) => em.find(DocRow, {}));
     expect(all.filter((x) => x.remindersSent.includes(14))).toHaveLength(first.documents);
   });
+
+  it("verification happens in people (M2); a verified record can't then be rejected here", async () => {
+    await people.verifyDocument(
+      { idempotencyKey: idem(), documentId: w.documentId },
+      { authData: w.W.frontDesk },
+    );
+    // people.document-changed, as the subscription would deliver it.
+    await onDocumentChanged({
+      version: 1,
+      dedupeKey: `verified:${w.documentId}`,
+      tenantId: w.W.tenantId,
+      scopePath: w.W.teams.u10.scopePath,
+      documentId: w.documentId,
+      state: "verified",
+      athleteId: w.athleteId,
+      athleteName: "Verified Kid",
+      type: "passport",
+      label: null,
+      expiresOn: new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10),
+      uploadedByName: "Hessa Desk",
+      uploadedAt: new Date().toISOString(),
+      occurredAt: new Date().toISOString(),
+      details: {
+        issuedOn: "2026-01-10",
+        uploadedBy: w.W.frontDesk.userID,
+        verifiedBy: w.W.frontDesk.userID,
+        verifiedByName: "Hessa Desk",
+        verifiedAt: new Date().toISOString(),
+        numberMasked: "•••• 5678",
+      },
+    });
+    expect(
+      await code(
+        documents.rejectDocument(
+          { idempotencyKey: idem(), documentId: w.documentId, reason: "Changed my mind" },
+          { authData: w.W.frontDesk },
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
 });
 
 describe("templates + e-signature", () => {
@@ -296,6 +336,32 @@ describe("templates + e-signature", () => {
     ).rejects.toThrow(/append-only/);
     const n = await withTenant(await getOrm(), w.W.owner, (em) => em.count(SignatureRow, {}));
     expect(n).toBe(1);
+    // The new version goes out again; the earlier signature still binds to its own version.
+    const v2 = await documents.sendForSignature(
+      { idempotencyKey: idem(), templateId: t.id, athleteIds: [w.athleteId] },
+      o,
+    );
+    expect(v2.sent).toHaveLength(1);
+    expect(v2.sent[0]!.templateVersion).toBe(2);
+    const old = await documents.signatureRequest({ id: reqId }, g);
+    expect(old.templateVersion).toBe(1);
+    expect(old.documentHash).toBe(old.signature!.documentHash);
+    // Only template managers edit forms.
+    expect(
+      await code(
+        documents.saveDocumentTemplate(
+          {
+            idempotencyKey: idem(),
+            kind: "waiver",
+            title: "X form",
+            body: "x".repeat(50),
+            validForMonths: null,
+            requiredForRegistration: false,
+          },
+          { authData: w.W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
   });
 });
 

@@ -39,7 +39,7 @@ export interface TestWorld {
   guardianAuth: (userId: string, name?: string) => AuthData;
 }
 
-export async function buildWorld(label = "p"): Promise<TestWorld> {
+export async function buildTestWorld(label = "p"): Promise<TestWorld> {
   const slug = testSlug(label);
   const t = await tenancy.provisionTenant({
     accountId: null,

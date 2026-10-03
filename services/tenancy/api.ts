@@ -136,7 +136,10 @@ export const setScopeLevels = api(
           const changes = await plan.apply();
           // A level change that adds branches past the plan rolls back with the upgrade prompt.
           const added = (await liveBranchCount(em)) - before;
-          if (added > 0) assertPlanRoom(await planOf(em), "branches", before, added);
+          if (added > 0) {
+            const s = await planOf(em);
+            assertPlanRoom(s?.plan ?? null, "branches", before, added, s?.status);
+          }
           return { preview: plan.preview, changes };
         });
         if (applied.changes) {

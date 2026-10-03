@@ -50,7 +50,7 @@ export interface FootbarConfig {
   redirectUri: string;
   baseUrl: string | undefined;
   tier: ProviderTier;
-  /** Neither a client id nor a secret: the flow runs against the sandbox / recorded fixtures. */
+  /** Neither a client id nor a secret: the flow runs against the sandbox / recorded responses. */
   sandbox: boolean;
 }
 

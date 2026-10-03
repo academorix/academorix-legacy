@@ -24,7 +24,7 @@ import type {
  * Tests cover the core domain logic from @academorix/domain/scheduling.
  */
 
-// --- test fixtures ----------------------------------------------------------------------------
+// --- test helpers -----------------------------------------------------------------------------
 
 const makeResource = (
   id: string,
@@ -160,11 +160,9 @@ describe("recurrence", () => {
       from: "2026-10-01T00:00:00Z",
       to: "2026-10-31T23:59:59Z",
       calendar: {
-        seasonId: "season_1" as Id<"season">,
         name: "Fall 2026",
         startsOn: "2026-09-01",
         endsOn: "2026-12-31",
-        timeZone: "Asia/Dubai",
         breaks,
       },
     });

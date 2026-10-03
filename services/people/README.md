@@ -38,7 +38,7 @@ Placements: `POST /people/enrollments`, `PUT /people/enrollments/:id/end`,
 `PUT /people/transfers/:id/decision`, `PUT /people/transfers/:id/complete`.
 Households (console Families): `GET /people/households` — paginated (`q`, `branchScopeId`, `owing`,
 `missingConsents`, `cursor`, `limit`), grouped by shared guardians (`buildHouseholds` in
-`@academorix/api`), balances from commerce's internal `athleteBalances` (best effort).
+`household-grouping.ts`), balances from commerce's internal `athleteBalances` (best effort).
 Visibility — here and on the athlete list / page — is `athleteReach` (`access.ts`): athletes
 homed under a path with `athletes.view` unconditionally, plus athletes placed on a team the
 caller holds a `coach` / `head_coach` grant on (`lib/coach-scope.ts`).

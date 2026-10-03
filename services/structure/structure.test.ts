@@ -28,7 +28,7 @@ describe("structure seasons", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         endsOn: "2026-06-30",
-        status: "active",
+        status: "active" as const,
         organizationScopeId: "scp_test",
       },
     ];
@@ -59,7 +59,7 @@ describe("structure seasons", () => {
       {
         id: "sea_test",
         name: "Test Season",
-        status: "archived",
+        status: "archived" as const,
         organizationScopeId: "scp_test",
       },
       "active",

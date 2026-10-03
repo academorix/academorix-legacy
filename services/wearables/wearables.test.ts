@@ -7,8 +7,8 @@ import {
   INVALID_GRANT,
   WEBHOOK_DEAUTHORIZED,
   WEBHOOK_SESSION_CREATE,
-} from "../../packages/footbar/src/fixtures/recorded";
-import { idem } from "../lib/testing";
+} from "../../packages/footbar/src/__recorded__/recorded";
+import { authAs, grant, idem } from "../lib/testing";
 import { setFootbarFetchForTests } from "./config";
 import { handleFootbarCallback } from "./connect";
 import { ConnectionRow, EptsRow, SessionRow } from "./entities";
@@ -397,5 +397,92 @@ describe("revocation", () => {
     const s = await wearables.footbarStatus({ athleteId: w2.athleteId }, { authData: w2.owner });
     expect(s.status).toBe("revoked");
     fromPublicId("athlete", w2.athleteId);
+  });
+});
+
+describe("ported from the fixture suite (overview, roles, load, single-use EPTS)", () => {
+  let w3: WearablesWorld;
+  let viewer: ReturnType<typeof authAs>;
+  let frontDesk: ReturnType<typeof authAs>;
+
+  beforeAll(async () => {
+    w3 = await wearablesWorld("wfx");
+    viewer = authAs({
+      tenantID: w3.tenantId,
+      grants: [grant("branch_manager", w3.teamPath.split(".")[0]!)],
+    });
+    frontDesk = authAs({
+      tenantID: w3.tenantId,
+      grants: [grant("front_desk", w3.teamPath.split(".")[0]!)],
+    });
+    const r = await wearables.connectFootbar(
+      { idempotencyKey: idem(), athleteId: w3.athleteId, consent: true },
+      { authData: w3.owner },
+    );
+    expect((await handleFootbarCallback({ code: "c3", state: r.state }, noEvents)).outcome).toBe(
+      "connected",
+    );
+  });
+
+  it("the integration overview counts connections, names the scope and the weekly meter", async () => {
+    const o = await wearables.footbarIntegration({ authData: w3.owner });
+    expect(o.scope).toBe("read_from_trackers");
+    expect(o.connections.map((c) => [c.athleteId, c.status])).toEqual([
+      [w3.athleteId, "connected"],
+    ]);
+    expect(o.counts).toMatchObject({ connected: 1 });
+    expect(o.budget.used).toBeGreaterThanOrEqual(0);
+    expect(await code(wearables.footbarIntegration({ authData: w3.coach }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("staff who only view can't disconnect; staff without the view get not_found", async () => {
+    expect(
+      await code(
+        wearables.disconnectFootbar(
+          { idempotencyKey: idem(), athleteId: w3.athleteId, keepImported: true },
+          { authData: viewer },
+        ),
+      ),
+    ).toBe("permission_denied");
+    expect(
+      await code(wearables.footbarStatus({ athleteId: w3.athleteId }, { authData: frontDesk })),
+    ).toBe("not_found");
+  });
+
+  it("team load: weekly rows add up for the coach; others don't see the team", async () => {
+    const r = await wearables.teamLoad({ teamId: w3.teamId, weeks: 6 }, { authData: w3.coach });
+    expect(r.weekStarts).toHaveLength(6);
+    const row = r.rows.find((x) => x.athleteId === w3.athleteId)!;
+    expect(row.weekly.reduce((s, x) => s + x.sessions, 0)).toBe(row.sessions);
+    expect(await code(wearables.teamLoad({ teamId: w3.teamId }, { authData: frontDesk }))).toBe(
+      "not_found",
+    );
+  });
+
+  it("an EPTS confirmation is single-use; staff without the fetch permission can't quote", async () => {
+    const list = await wearables.wearableSessions(
+      { athleteId: w3.athleteId },
+      { authData: w3.coach },
+    );
+    const match = list.sessions.find((s) => s.activity === "match")!;
+    const detail = await wearables.wearableSession({ id: match.id }, { authData: viewer });
+    expect(detail.canFetchEpts).toBe(false);
+    expect(
+      await code(wearables.quoteEpts({ wearableSessionId: match.id }, { authData: viewer })),
+    ).toBe("permission_denied");
+    const q = await wearables.quoteEpts({ wearableSessionId: match.id }, { authData: w3.coach });
+    const fetch = () =>
+      wearables.fetchEpts(
+        {
+          idempotencyKey: idem(),
+          wearableSessionId: match.id,
+          confirmationToken: q.confirmationToken,
+        },
+        { authData: w3.coach },
+      );
+    expect((await fetch()).status).toBe("preparing");
+    expect(await code(fetch())).toBe("failed_precondition");
   });
 });

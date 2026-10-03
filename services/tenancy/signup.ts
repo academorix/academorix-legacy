@@ -1,8 +1,10 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
   SIGNUP_COUNTRY_CURRENCY,
-  isSelfServePlan,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
   normalizeWorkspaceSlug,
+  parseId,
   validateAcademySignup,
   workspaceSlugProblem,
   type SignupCountry,
@@ -22,7 +24,7 @@ import { idempotencyStore, signupCounters } from "./cache";
 import { TenantPlanRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
 import { getOrm } from "./orm";
-import { planView, type AcademyPlanWire } from "./plans";
+import { newTrial, planView, type AcademyPlanWire } from "./plans";
 import { activateNode, publishScope, saveNode } from "./tree";
 
 /*
@@ -32,7 +34,8 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
  *        and the root node (provisionTenant);
- *     2. one branch ("Main branch") and the plan record (`free`) in the new tenant;
+ *     2. one branch ("Main branch") and the plan record — a 15-day trial on Pro, no card
+ *        (owner decision 2026-10-03; the plan is chosen later, `POST /tenancy/plan/choose`);
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
@@ -99,7 +102,6 @@ interface CreateAcademyRequest {
   country: string;
   language: string;
   slug: string;
-  plan: string;
 }
 
 export interface CreatedAcademyWire {
@@ -117,8 +119,6 @@ export const createAcademy = api(
       const errors = validateAcademySignup(req);
       if (errors.length)
         throw APIError.invalidArgument(errors[0]!.message).withDetails({ fields: errors });
-      if (!isSelfServePlan(req.plan))
-        throw APIError.failedPrecondition("this plan starts with a demo");
       return idempotent(
         idempotencyStore,
         { tenant: null, op: `createAcademy:${a.userID}`, key: req.idempotencyKey },
@@ -181,8 +181,8 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
   const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     if (!(await em.findOne(TenantPlanRow, {})))
       em.create(TenantPlanRow, {
-        tenantId: t.tenantId as never,
-        plan: req.plan,
+        tenantId: parseId("tenant", t.tenantId),
+        ...newTrial(now),
         source: "self_serve",
         startedAt: now,
         updatedAt: now,
@@ -221,8 +221,11 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
     action: "plan.changed",
     scopePath: t.rootPath,
     target: { type: "settings", id: `${t.tenantId}:plan`, label: "Plan" },
-    changes: [{ field: "plan", after: req.plan, class: "public" }],
-    reason: "Self-serve sign-up",
+    changes: [
+      { field: "plan", after: TRIAL_PLAN, class: "public" },
+      { field: "status", after: "trialing", class: "public" },
+    ],
+    reason: `Self-serve sign-up: ${TRIAL_DAYS}-day trial`,
   });
 
   // Enter the new academy on this session (membership-checked by identity). A JWT caller has
@@ -230,6 +233,6 @@ async function founderFlow(a: AuthData, req: CreateAcademyRequest): Promise<Crea
   if (a.sessionID)
     await identity.switchTenant({ idempotencyKey: `signup-${t.tenantId}`, tenantId: t.tenantId });
 
-  const plan = await withTenant(orm, { tenantID: t.tenantId }, planView);
+  const plan = await withTenant(orm, { tenantID: t.tenantId }, (em) => planView(em));
   return { tenantId: t.tenantId, slug, name, plan };
 }

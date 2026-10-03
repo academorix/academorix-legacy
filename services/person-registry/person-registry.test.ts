@@ -290,6 +290,37 @@ describe("link requests + consent", () => {
     const sent = await person_registry.sentLinks({ authData: requester });
     expect(sent.links.find((x) => x.id === l.id)?.status).toBe("expired");
   });
+
+  // Ported from the retired fixture adapter's person-links tests.
+  it("the requester can withdraw a pending request; a coach can't look people up", async () => {
+    const l = await person_registry.requestLink(
+      {
+        idempotencyKey: idem(),
+        academorixId: pid,
+        dateOfBirth: DOB,
+        fields: ["name"],
+        purpose: "Joining our U12 squad next term",
+      },
+      { authData: requester },
+    );
+    expect(l.status).toBe("pending");
+    const overview = await person_registry.linksOverview({ authData: requester });
+    expect(overview.sent.find((x) => x.id === l.id)?.canWithdraw).toBe(true);
+    const w = await person_registry.endLinkRequest(
+      { idempotencyKey: idem(), id: l.id },
+      { authData: requester },
+    );
+    expect(w.status).toBe("withdrawn");
+    const coach = authAs({
+      tenantID: requester.tenantID,
+      grants: [grant("coach", requester.grantedPaths[0]!)],
+    });
+    expect(
+      await code(
+        person_registry.lookupPerson({ academorixId: pid, dateOfBirth: DOB }, { authData: coach }),
+      ),
+    ).toBe("permission_denied");
+  });
 });
 
 describe("person-registry migrations", () => {

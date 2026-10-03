@@ -5,7 +5,7 @@ import { idem } from "../lib/testing";
 import { code, reportsWorld, type ReportsWorld } from "./test-world";
 
 /*
- * Ported from packages/api/src/fixtures/reports.test.ts: the catalog and its permissions,
+ * Ported from the retired fixture adapter's reports tests: the catalog and its permissions,
  * attendance analytics (rates, risk, breakdowns), finance-restricted reports, CSV export,
  * saved reports, schedules (recipient checks) and the digest cron — over read models fed by
  * the owners' event payloads.
@@ -171,6 +171,17 @@ describe("CSV export", () => {
     expect(x.filename).toMatch(/^arrears-.*\.csv$/);
     expect(x.csv.split("\r\n")[0]).toContain("Amount due (AED)");
     expect(x.csv).toContain("400.00");
+    // once per key: the same Idempotency-Key replays the same file
+    const k = idem();
+    const a = await reports.exportReport(
+      { idempotencyKey: k, key: "arrears", filters: f4w },
+      { authData: w.finance },
+    );
+    const b = await reports.exportReport(
+      { idempotencyKey: k, key: "arrears", filters: f4w },
+      { authData: w.finance },
+    );
+    expect(b).toEqual(a);
     expect(
       await code(
         reports.exportReport(

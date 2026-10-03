@@ -1,32 +1,54 @@
 import { PLAN_LIMIT_FIELD } from "@academorix/domain";
+import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { people, tenancy } from "~encore/clients";
 
-import { buildWorld, draft, idem, type TestWorld } from "./testing";
+import { getOrm } from "./orm";
+import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
 
 /*
- * The Free plan's athlete limit (5, a hard stop) where athletes are created: the console
- * create flow, the CSV import (all or nothing) and reactivating an archived athlete. An
- * academy without a plan record (provisioned by us) has no limit.
+ * The trial's athlete limit (Pro's 200, a hard stop while trialing — a chosen plan bills extra
+ * athletes instead) where athletes are created: the console create flow, the CSV import (all or
+ * nothing) and reactivating an archived athlete. An academy without a plan record (provisioned
+ * by us) has no limit.
  */
 
 let W: TestWorld;
 beforeAll(async () => {
-  W = await buildWorld("plan");
-  await tenancy.setAcademyPlan({ plan: "free", source: "self_serve" }, { authData: W.owner });
+  W = await buildTestWorld("plan");
+  await tenancy.setAcademyPlan(
+    { plan: "pro", source: "self_serve", status: "trialing" },
+    { authData: W.owner },
+  );
 });
+
+/** Copies of the first athlete until the academy holds `total` (fast, same tenant, via RLS). */
+async function fillTo(total: number) {
+  const orm = await getOrm();
+  await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+    em.execute(
+      `INSERT INTO athletes
+       SELECT (jsonb_populate_record(NULL::athletes, to_jsonb(a) || jsonb_build_object('id', gen_random_uuid()))).*
+         FROM athletes a,
+              generate_series(1, ? - (SELECT count(*)::int FROM athletes WHERE status <> 'archived'))
+        WHERE a.id = (SELECT id FROM athletes WHERE status <> 'archived' LIMIT 1)`,
+      [total],
+    ),
+  );
+}
 
 const create = () => people.createAthlete(draft(null) as never, { authData: W.owner });
 const fields = (e: unknown) =>
   (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
 
-describe("Free plan: 5 athletes", () => {
-  it("creates five, then refuses the sixth with an upgrade prompt", async () => {
+describe("trial: 200 athletes", () => {
+  it("fills to 200, then refuses the next with the choose-a-plan prompt", async () => {
     const made = [];
-    for (let i = 0; i < 5; i++) made.push(await create());
+    for (let i = 0; i < 2; i++) made.push(await create());
+    await fillTo(200);
     const e = await create().catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
-    expect((e as Error).message).toMatch(/Free plan includes 5 athletes\. Upgrade to add more/);
+    expect((e as Error).message).toMatch(/15-day trial includes 200 athletes\. Choose a plan/);
     expect(fields(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "athletes" }]);
 
     // Archiving frees a place; reactivating needs one back.
@@ -57,14 +79,14 @@ describe("Free plan: 5 athletes", () => {
     expect(sixth.athlete.status).toBe("active");
   });
 
-  it("paid plans bill extra athletes instead of blocking", async () => {
+  it("a chosen plan bills extra athletes instead of blocking", async () => {
     await tenancy.setAcademyPlan({ plan: "starter" }, { authData: W.owner });
     await expect(create()).resolves.toMatchObject({ athlete: { status: "active" } });
-    await tenancy.setAcademyPlan({ plan: "free" }, { authData: W.owner });
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: W.owner });
   });
 
   it("an academy with no plan record has no limit", async () => {
-    const other = await buildWorld("noplan");
+    const other = await buildTestWorld("noplan");
     const made = [];
     for (let i = 0; i < 6; i++)
       made.push(await people.createAthlete(draft(null) as never, { authData: other.owner }));

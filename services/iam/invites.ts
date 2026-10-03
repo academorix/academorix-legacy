@@ -105,9 +105,11 @@ export function devInviteToken(email: string): string | null {
 }
 
 function consoleUrl(): string {
-  return appMeta().environment.cloud === "local"
-    ? "http://localhost:3200"
-    : "https://app.academorix.com";
+  const env = appMeta().environment;
+  if (env.cloud === "local") return "http://localhost:3200";
+  return env.type === "production"
+    ? "https://console.academorix.com"
+    : "https://staging.console.academorix.com";
 }
 
 async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager) {
@@ -119,10 +121,10 @@ async function pendingCount(em: import("@mikro-orm/postgresql").EntityManager) {
 
 /** Room for one more staff login: existing logins + open invites against the plan. */
 async function assertInviteRoom(em: import("@mikro-orm/postgresql").EntityManager) {
-  const { plan } = await tenancy.planLimits();
+  const { plan, status } = await tenancy.planLimits();
   if (!plan) return;
   const used = (await staffLoginUserIds(em)).size + (await pendingCount(em));
-  assertPlanRoom(plan, "staffLogins", used);
+  assertPlanRoom(plan, "staffLogins", used, 1, status);
 }
 
 /** `GET /iam/invites` — pending and past invites, and the plan's staff-login room. */
@@ -336,10 +338,16 @@ export const acceptStaffInvite = api(
           const grants = await withTenant(orm, bound, async (em) => {
             const logins = await staffLoginUserIds(em);
             if (!logins.has(a.userID)) {
-              const { plan } = await tenancy.planLimits({ authData: bound });
+              const { plan, status } = await tenancy.planLimits({ authData: bound });
               // This invite's own seat was held while pending: count it out before checking.
               if (plan)
-                assertPlanRoom(plan, "staffLogins", logins.size + (await pendingCount(em)) - 1);
+                assertPlanRoom(
+                  plan,
+                  "staffLogins",
+                  logins.size + (await pendingCount(em)) - 1,
+                  1,
+                  status,
+                );
             }
             const now = new Date();
             const out = [];

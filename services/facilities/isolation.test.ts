@@ -39,7 +39,11 @@ describe("facilities isolation", () => {
         start: at(3, "09:00").toISOString(),
         end: at(3, "10:00").toISOString(),
         headcount: 12,
-        customer: { kind: "external", name: "Gulf Corporate League", email: "fixtures@gcl.example" },
+        customer: {
+          kind: "external",
+          name: "Gulf Corporate League",
+          email: "bookings@gcl.example",
+        },
       },
       { authData: A.owner },
     );
@@ -60,14 +64,17 @@ describe("facilities isolation", () => {
 
   it("list: B's staff see none of A's spaces, bookings or blocks", async () => {
     const mine = await facilities.facilities({}, { authData: A.owner });
-    expect(mine.facilities.find((f) => f.resource.id === A.resources.pitch1)?.blocks.map((b) => b.id)).toContain(
-      blockA,
-    );
+    expect(
+      mine.facilities.find((f) => f.resource.id === A.resources.pitch1)?.blocks.map((b) => b.id),
+    ).toContain(blockA);
     const theirs = await facilities.facilities({}, { authData: B.owner });
     const ids = theirs.facilities.map((f) => f.resource.id);
     expect(ids).not.toContain(A.resources.pitch1);
     expect(theirs.facilities.flatMap((f) => f.blocks.map((b) => b.id))).not.toContain(blockA);
-    const day = await facilities.facilityDay({ date: at(3, "09:00").toISOString().slice(0, 10) }, { authData: B.owner });
+    const day = await facilities.facilityDay(
+      { date: at(3, "09:00").toISOString().slice(0, 10) },
+      { authData: B.owner },
+    );
     expect(JSON.stringify(day)).not.toContain(bookingA);
   });
 
@@ -108,7 +115,10 @@ describe("facilities isolation", () => {
       ),
     ).rejects.toMatchObject({ code: "not_found" });
     await expect(
-      facilities.removeFacilityBlock({ idempotencyKey: idem(), blockId: blockA }, { authData: B.owner }),
+      facilities.removeFacilityBlock(
+        { idempotencyKey: idem(), blockId: blockA },
+        { authData: B.owner },
+      ),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 

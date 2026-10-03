@@ -19,7 +19,7 @@ TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# Test data - using fixture patterns from packages/api/src/fixtures/facilities.ts
+# Test data (same shapes as the retired fixture adapter)
 TENANT_ID="ten_test_fac"
 BRANCH_SCOPE_ID="scope_branch_downtown"
 USER_ID="usr_test_owner"

@@ -3,10 +3,10 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { people } from "~encore/clients";
 
 import { getOrm } from "./orm";
-import { buildWorld, draft, idem, letters, type TestTeam, type TestWorld } from "./testing";
+import { buildTestWorld, draft, idem, letters, type TestTeam, type TestWorld } from "./testing";
 
 /*
- * Port of packages/api/src/fixtures/enrollment.test.ts: waitlists with auto-offers, offer
+ * Port of the retired fixture adapter's enrollment tests: waitlists with auto-offers, offer
  * expiry (the sweep — scheduled and on demand), accept / decline, registrations (family app,
  * public link, review), leads (board, trials, consent-aware messaging, roles). The fixture
  * moves a clock; here deadlines and session times are moved in the database instead.
@@ -20,7 +20,7 @@ const code = (p: Promise<unknown>) =>
 
 let W: TestWorld;
 beforeAll(async () => {
-  W = await buildWorld("enr");
+  W = await buildTestWorld("enr");
 });
 
 /** A family (guardian account + one child on the swim squad). */

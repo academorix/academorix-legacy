@@ -4,6 +4,7 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
+import { seedAllowed } from "../lib/seed/policy";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { InvoiceRow } from "./entities";
 import { getOrm } from "./orm";
@@ -208,7 +209,8 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
 export const seedCommerce = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-commerce" },
   async (): Promise<{ tenants: number; skipped: number; errors: string[] }> => {
-    if (appMeta().environment.cloud !== "local") throw APIError.notFound("not found");
+    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
     let tenants = 0;
     let skipped = 0;
     const errors: string[] = [];

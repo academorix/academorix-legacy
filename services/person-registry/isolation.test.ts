@@ -4,7 +4,7 @@ import { people, person_registry } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
-import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { setRegistryRelationsForTests } from "./registry";
 
 /*
@@ -40,7 +40,7 @@ let personId: string;
 let linkId: string;
 
 beforeAll(async () => {
-  home = await buildWorld("prisohome");
+  home = await buildTestWorld("prisohome");
   const body = draft(home.teams.u10.id);
   lastName = body.athlete.lastName;
   const created = await people.createAthlete(body as never, { authData: home.owner });

@@ -6,9 +6,9 @@ import { iam, tenancy } from "~encore/clients";
 import { authAs, grant, idem, testSlug } from "../lib/testing";
 
 /*
- * The plan's staff-login limit where console access is given (a staff role grant). Free: one
- * login — the owner. Family and athlete roles are not logins; a user who already signs in to
- * the console never counts twice.
+ * The plan's staff-login limit where console access is given (a staff role grant). Starter:
+ * three logins; the 15-day trial runs on Pro's ten. Family and athlete roles are not logins; a
+ * user who already signs in to the console never counts twice.
  */
 
 let T: { tenantId: string; rootScopeId: string; rootPath: string };
@@ -35,13 +35,15 @@ beforeAll(async () => {
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   caller = authAs({ tenantID: T.tenantId, grants: [grant("owner", T.rootPath)] });
-  await tenancy.setAcademyPlan({ plan: "free", source: "self_serve" }, { authData: caller });
+  await tenancy.setAcademyPlan({ plan: "starter", source: "self_serve" }, { authData: caller });
 });
 
-describe("Free plan: 1 staff login", () => {
-  it("the first staff login fits; a second person is refused with the upgrade prompt", async () => {
+describe("Starter plan: 3 staff logins", () => {
+  it("three staff logins fit; a fourth person is refused with the upgrade prompt", async () => {
     const owner = newPublicId("user");
     await give(owner, "owner");
+    await give(newPublicId("user"), "coach");
+    await give(newPublicId("user"), "front_desk");
     // The same person again (another role) is not a new login.
     await expect(give(owner, "finance")).resolves.toMatchObject({ role: "finance" });
     // Families and athletes are not staff logins.
@@ -50,13 +52,15 @@ describe("Free plan: 1 staff login", () => {
     });
     const e = await give(newPublicId("user"), "coach").catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
-    expect((e as Error).message).toMatch(/1 staff login\. Upgrade to add more/);
+    expect((e as Error).message).toMatch(
+      /Starter plan includes 3 staff logins\. Upgrade to add more/,
+    );
     expect(fields(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "staffLogins" }]);
   });
 
-  it("Pro allows ten", async () => {
-    await tenancy.setAcademyPlan({ plan: "pro" }, { authData: caller });
+  it("the trial runs on Pro's ten", async () => {
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: caller });
     await expect(give(newPublicId("user"), "coach")).resolves.toMatchObject({ role: "coach" });
-    await tenancy.setAcademyPlan({ plan: "free" }, { authData: caller });
+    await tenancy.setAcademyPlan({ plan: "starter" }, { authData: caller });
   });
 });

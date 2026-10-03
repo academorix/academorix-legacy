@@ -8,9 +8,10 @@ import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Self-serve sign-up, the academy half: a verified account founds a Free academy (tenant,
- * academy → one branch, plan, membership, owner grant), duplicate / reserved slugs, the
- * per-account rate limit, the Free branch limit, and the new tenant isolated from others.
+ * Self-serve sign-up, the academy half: a verified account founds an academy on a 15-day Pro
+ * trial (tenant, academy → one branch, the trial plan record, membership, owner grant),
+ * duplicate / reserved slugs, the per-account rate limit, the trial's branch limit, and the new
+ * tenant isolated from others.
  * Accounts are made verified by identity.createUser; no credential or secret is involved.
  */
 
@@ -38,7 +39,6 @@ const input = (slug: string, over: Record<string, unknown> = {}) => ({
   country: "SA",
   language: "ar",
   slug,
-  plan: "free",
   ...over,
 });
 
@@ -56,16 +56,20 @@ describe("POST /signup/academy", () => {
     created = await tenancy.createAcademy(input(slug), { authData: founder.auth });
   });
 
-  it("creates a Free academy: tenant, academy → one branch, the plan", async () => {
+  it("creates an academy on a 15-day Pro trial: tenant, academy → one branch, the plan", async () => {
     expect(created).toMatchObject({
       slug,
       name: "Al Noor Academy",
       plan: {
-        plan: "free",
-        limits: { athletes: 5, athletesHardCap: true, branches: 1, staffLogins: 1 },
+        plan: "pro",
+        status: "trialing",
+        daysLeft: 15,
+        limits: { athletes: 200, athletesHardCap: true, branches: 2, staffLogins: 10 },
         usage: { branches: 1 },
       },
     });
+    const ends = Date.parse(created.plan.trialEndsAt ?? "");
+    expect(Math.abs(ends - (Date.now() + 15 * 86_400_000))).toBeLessThan(120_000);
     const orm = await getOrm();
     const tenant = await orm.em.fork().findOneOrFail(TenantRow, { id: created.tenantId as never });
     expect(tenant).toMatchObject({
@@ -85,7 +89,12 @@ describe("POST /signup/academy", () => {
     const plan = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
       em.findOneOrFail(TenantPlanRow, {}),
     );
-    expect(plan).toMatchObject({ plan: "free", source: "self_serve" });
+    expect(plan).toMatchObject({
+      plan: "pro",
+      source: "self_serve",
+      status: "trialing",
+      trialReminderDay: null,
+    });
   });
 
   it("makes the founder a member and the owner of the root", async () => {
@@ -139,7 +148,7 @@ describe("POST /signup/academy", () => {
     ).toBe(true);
   });
 
-  it("validates the details and refuses plans that need a demo", async () => {
+  it("validates the details", async () => {
     const other = await account("bad");
     await expect(
       tenancy.createAcademy(input("admin"), { authData: other.auth }),
@@ -149,9 +158,6 @@ describe("POST /signup/academy", () => {
         authData: other.auth,
       }),
     ).rejects.toMatchObject({ code: "invalid_argument" });
-    await expect(
-      tenancy.createAcademy(input(`x-${testSlug("x")}`, { plan: "pro" }), { authData: other.auth }),
-    ).rejects.toMatchObject({ code: "failed_precondition" });
   });
 
   it("rate-limits one account to 3 academies a day", async () => {
@@ -163,7 +169,7 @@ describe("POST /signup/academy", () => {
     ).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 
-  it("the Free plan allows one branch: a second is refused with the upgrade prompt", async () => {
+  it("the trial allows Pro's two branches: a third is refused with the choose-a-plan prompt", async () => {
     const orm = await getOrm();
     const root = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
       em.findOneOrFail(ScopeRow, { parentId: null }),
@@ -173,18 +179,24 @@ describe("POST /signup/academy", () => {
       userID: founder.userId,
       grants: [grant("owner", root.path)],
     });
+    await expect(
+      tenancy.saveScopeNode(
+        { idempotencyKey: idem(), type: "branch", parentId: root.id, name: "North" },
+        { authData: owner },
+      ),
+    ).resolves.toMatchObject({ type: "branch" });
     const e = await tenancy
       .saveScopeNode(
-        { idempotencyKey: idem(), type: "branch", parentId: root.id, name: "North" },
+        { idempotencyKey: idem(), type: "branch", parentId: root.id, name: "South" },
         { authData: owner },
       )
       .catch((x: unknown) => x);
     expect(e).toMatchObject({ code: "failed_precondition" });
     expect(detailsOf(e)).toEqual([{ field: PLAN_LIMIT_FIELD, message: "branches" }]);
-    expect((e as Error).message).toMatch(/upgrade to add more/i);
-    // Renaming the one branch is not adding one.
+    expect((e as Error).message).toMatch(/15-day trial includes 2 branches\. Choose a plan/);
+    // Renaming a branch is not adding one.
     const branch = await withTenant(orm, { tenantID: created.tenantId }, (em) =>
-      em.findOneOrFail(ScopeRow, { type: "branch" }),
+      em.findOneOrFail(ScopeRow, { type: "branch", name: "Main branch" }),
     );
     await expect(
       tenancy.saveScopeNode(
@@ -198,15 +210,15 @@ describe("POST /signup/academy", () => {
         { authData: owner },
       ),
     ).resolves.toMatchObject({ name: "Riyadh" });
-    // An upgrade lifts the cap (billing drives this internally).
-    await tenancy.setAcademyPlan({ plan: "pro" }, { authData: owner });
+    // Choosing a bigger plan lifts the cap.
+    await tenancy.setAcademyPlan({ plan: "business" }, { authData: owner });
     await expect(
       tenancy.saveScopeNode(
         { idempotencyKey: idem(), type: "branch", parentId: root.id, name: "Jeddah" },
         { authData: owner },
       ),
     ).resolves.toMatchObject({ type: "branch" });
-    await tenancy.setAcademyPlan({ plan: "free" }, { authData: owner });
+    await tenancy.setAcademyPlan({ plan: "pro", status: "trialing" }, { authData: owner });
   });
 
   it("an unverified account can't found an academy", async () => {
@@ -217,7 +229,6 @@ describe("POST /signup/academy", () => {
       firstName: "Omar",
       lastName: "Unverified",
       locale: "en",
-      plan: "free",
       callbackURL: "http://localhost:3200/sign-up?verified=1",
     });
     const { userId } = await identity.devSignIn({ email });

@@ -12,7 +12,15 @@ import { idempotent } from "../lib/idempotency";
 import { pkcePair, randomToken, sha256Hex } from "../lib/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { PROVIDERS, providerConfig, tokenKeyring, type Provider } from "./config";
+import {
+  CALENDAR_RETURNS,
+  calendarReturnUrl,
+  PROVIDERS,
+  providerConfig,
+  tokenKeyring,
+  type CalendarReturn,
+  type Provider,
+} from "./config";
 import {
   accessToken,
   calendarSyncRequested,
@@ -41,13 +49,14 @@ import { authorizeUrl, exchangeCode } from "./providers";
  *   connect    PKCE + state (SHA-256 stored with the sealed verifier, 10 min) → authorize URL
  *   callback   PUBLIC https GET per provider: state consumed once, code exchanged server-side
  *              with the provider's client secret, tokens sealed, first sync + push channel,
- *              302 → academorix://integrations/calendar/connected?provider=…&state=…
+ *              302 → the caller's return target (`returnTo`, from an allow-list — never a URL):
+ *                `app`      academorix://integrations/calendar/connected?provider=…&state=…
+ *                `console`  <CONSOLE_PUBLIC_URL>/settings/calendar?provider=…&state=…
  *   settings   push (write our sessions) / free-busy (read busy times) switches
  *   disconnect channel stopped, tokens purged, busy times withdrawn from scheduling
  */
 
 const STATE_TTL_MS = 10 * 60_000;
-const APP_RETURN = "academorix://integrations/calendar/connected";
 
 export interface CalendarConnectionWire {
   id: string;
@@ -70,6 +79,13 @@ const wire = (c: CalendarConnection): CalendarConnectionWire => ({
   channelExpiresAt: c.channelExpiresAt?.toISOString() ?? null,
   statusReason: c.statusReason ?? null,
 });
+
+function returnTarget(r: string | undefined): CalendarReturn {
+  const t = r ?? "app";
+  if (!(CALENDAR_RETURNS as readonly string[]).includes(t))
+    throw APIError.invalidArgument("returnTo is app or console");
+  return t as CalendarReturn;
+}
 
 function provider(p: string): Provider {
   if (!(PROVIDERS as readonly string[]).includes(p))
@@ -94,6 +110,11 @@ export const myCalendars = api(
 interface ConnectRequest {
   idempotencyKey?: Header<"Idempotency-Key">;
   provider: string;
+  /**
+   * Where the browser lands after consent: `app` (default, the mobile app's deep link) or
+   * `console` (the console's Settings → Calendar). A name from an allow-list, never a URL.
+   */
+  returnTo?: string;
 }
 
 /** Start connecting the caller's own calendar: returns the provider's authorize URL. */
@@ -105,9 +126,12 @@ export const connectCalendar = api(
     guard(async () => {
       const a = tenantCaller();
       const p = provider(req.provider);
+      const returnTo = returnTarget(req.returnTo);
+      if (!calendarReturnUrl(returnTo))
+        throw APIError.failedPrecondition(`the ${returnTo} return URL is not configured`);
       return idempotent(
         idempotencyStore,
-        { tenant: a.tenantID, op: `connectCalendar:${p}`, key: req.idempotencyKey },
+        { tenant: a.tenantID, op: `connectCalendar:${p}:${returnTo}`, key: req.idempotencyKey },
         async () => {
           const cfg = providerConfig(p);
           if (!cfg.clientId || !cfg.redirectUri)
@@ -143,7 +167,8 @@ export const connectCalendar = api(
           await withGlobal(orm, (em) =>
             em.execute(
               `INSERT INTO calendar_oauth_states (state_hash, provider, tenant_id, connection_id, user_id,
-               verifier_key_id, verifier_blob, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())`,
+               verifier_key_id, verifier_blob, expires_at, return_to, created_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())`,
               [
                 hash,
                 p,
@@ -153,6 +178,7 @@ export const connectCalendar = api(
                 sealed.keyId,
                 sealed.blob,
                 expiresAt,
+                returnTo,
               ],
             ),
           );
@@ -190,18 +216,23 @@ export async function handleCalendarCallback(
         user_id: string;
         verifier_key_id: string;
         verifier_blob: string;
+        return_to: string;
       }[]
     >(
       `UPDATE calendar_oauth_states SET completed_at = now()
         WHERE state_hash = ? AND provider = ? AND completed_at IS NULL AND expires_at > now()
-        RETURNING tenant_id::text, connection_id::text, user_id::text, verifier_key_id, verifier_blob`,
+        RETURNING tenant_id::text, connection_id::text, user_id::text, verifier_key_id, verifier_blob,
+                  return_to`,
       [hash, p],
     ),
   );
   const s = rows[0];
   if (!s) return { status: 400, location: null, outcome: "invalid" };
+  // The stored target was checked against the allow-list at connect (and by the column's CHECK).
+  const base = calendarReturnUrl(s.return_to === "console" ? "console" : "app");
+  if (!base) return { status: 400, location: null, outcome: "invalid" };
   const back = (err?: string) =>
-    `${APP_RETURN}?provider=${p}&state=${encodeURIComponent(state)}${err ? `&error=${encodeURIComponent(err)}` : ""}`;
+    `${base}?provider=${p}&state=${encodeURIComponent(state)}${err ? `&error=${encodeURIComponent(err)}` : ""}`;
   const finish = (o: string) =>
     withGlobal(orm, (em) =>
       em.execute("UPDATE calendar_oauth_states SET outcome = ? WHERE state_hash = ?", [o, hash]),

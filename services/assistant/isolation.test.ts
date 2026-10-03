@@ -83,6 +83,28 @@ describe("assistant interest", () => {
       code: "invalid_argument",
     });
   });
+
+  // Ported from the retired fixture adapter's assistant tests.
+  it("replays the same request for the same Idempotency-Key; limit caps the list; incident is refused too", async () => {
+    const who = authAs({
+      tenantID: A.tenantId,
+      userID: newPublicId("user"),
+      grants: [grant("owner", A.rootPath)],
+    });
+    const key = idem();
+    const first = await ask(who, { idempotencyKey: key, prompt: "Summarise Adam" });
+    const again = await ask(who, { idempotencyKey: key, prompt: "Summarise Adam" });
+    expect(again.id).toBe(first.id);
+    await ask(who, { prompt: "Who's missing this week?" });
+    expect((await assistant.assistantRequests({}, { authData: who })).requests).toHaveLength(2);
+    expect(
+      (await assistant.assistantRequests({ limit: 1 }, { authData: who })).requests,
+    ).toHaveLength(1);
+    for (const kind of ["safeguarding", "incident"])
+      await expect(
+        ask(who, { context: { route: "/health/x", kind, recordId: "x" } }),
+      ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
 });
 
 describe("isolation", () => {

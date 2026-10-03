@@ -169,3 +169,26 @@ export interface StaffChangedV1 {
 export const staffChanged = new Topic<StaffChangedV1>("staff-changed", {
   deliveryGuarantee: "at-least-once",
 });
+
+// --- plan trial (plans.ts) ---------------------------------------------------------------------
+
+/**
+ * `tenancy.trial-reminder` v1 — the academy's 15-day trial reached a reminder day (10 or 14).
+ * notifications tells each recipient (the academy's `settings.billing.manage` holders) by email
+ * and in-app. Emitted at most once per (tenant, day) by the hourly trial sweep.
+ */
+export interface TrialReminderV1 {
+  version: 1;
+  tenantId: string;
+  /** The trial day reached: 10 or 14 (@academorix/domain TRIAL_REMINDER_DAYS). */
+  day: number;
+  /** Whole days left before the academy turns read-only. */
+  daysLeft: number;
+  trialEndsAt: string;
+  recipientUserIds: string[];
+  occurredAt: string;
+}
+
+export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
+  deliveryGuarantee: "at-least-once",
+});

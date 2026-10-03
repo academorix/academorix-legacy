@@ -40,4 +40,9 @@ export interface AuthData {
   permissions: string[];
   /** Bumped on every grant change for (user, tenant); caches compare it. */
   grantsVersion: number;
+  /**
+   * The active tenant's trial ended without a chosen plan: reads work, writes are refused by
+   * lib/read-only.ts. Resolved by the authHandler from tenancy; absent = false.
+   */
+  tenantReadOnly?: boolean;
 }

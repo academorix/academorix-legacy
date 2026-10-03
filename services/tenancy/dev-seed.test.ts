@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { iam, tenancy } from "~encore/clients";
 
+import { TEST_ACADEMY } from "./dev-seed";
+
 describe("dev seed", () => {
   it("loads Elite + Ace with memberships and grants, and is re-runnable", async () => {
     const first = await tenancy.seed({});
@@ -14,6 +16,16 @@ describe("dev seed", () => {
     expect(first.world).toMatchObject({ staff: 3, teams: 9 });
     expect(first.world!.athletes).toBeGreaterThan(30);
     expect(first.world!.sessions).toBeGreaterThan(5);
+    // The e2e journeys' extras: athlete logins (Zain, adult Maya), today's sessions for the
+    // U10s and Lina's swim squad, two registers and the desk's arrivals.
+    expect(first.world).toMatchObject({
+      athleteLogins: 2,
+      todaySessions: 2,
+      registers: 2,
+      arrivals: 4,
+    });
+    for (const email of ["farah@elite.academy", "karim@elite.academy", "maya@elite.academy"])
+      expect(first.users.map((u) => u.email)).toContain(email);
 
     const reem = first.users.find((u) => u.email === "reem@elite.academy")!;
     const r = await iam.resolve({ userID: reem.userId, tenantID: elite.tenantId });
@@ -26,4 +38,23 @@ describe("dev seed", () => {
       first.users.map((u) => u.userId).sort(),
     );
   }, 180_000); // the demo world goes through the services: allow for a loaded machine
+});
+
+describe("staging test academy", () => {
+  it("creates one clearly labelled academy, owned by the named operator, and only once", async () => {
+    const first = await tenancy.seedTestAcademy({
+      ownerEmail: "operator@test-academy.example",
+      ownerName: "Test Operator",
+    });
+    expect(first).toMatchObject({ slug: TEST_ACADEMY.slug, created: true });
+    const r = await iam.resolve({ userID: first.ownerUserId, tenantID: first.tenantId });
+    expect(r.grants.map((g) => g.role)).toContain("owner");
+
+    const again = await tenancy.seedTestAcademy({
+      ownerEmail: "operator@test-academy.example",
+      ownerName: "Test Operator",
+    });
+    expect(again).toMatchObject({ tenantId: first.tenantId, created: false });
+    expect(TEST_ACADEMY.name).toMatch(/TEST ACADEMY/);
+  });
 });

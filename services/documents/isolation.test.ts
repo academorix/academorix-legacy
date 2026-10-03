@@ -4,7 +4,7 @@ import { documents, people, safety } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 import { idem } from "../lib/testing";
-import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { buildTestWorld, draft, type TestWorld } from "../people/testing";
 import { onDocumentChanged } from "./api";
 import { DocRow, RequestRow, SignatureRow, TemplateRow } from "./entities";
 import { getOrm } from "./orm";
@@ -23,7 +23,7 @@ interface Side {
 
 /** A people world with one athlete (+ guardian + passport record) mirrored into safety + documents. */
 async function side(label: string): Promise<Side> {
-  const W = await buildWorld(label);
+  const W = await buildTestWorld(label);
   const r = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
   const g = r.guardians[0]!.userId;
   await safety.syncAthlete(
@@ -133,7 +133,11 @@ describe("documents isolation", () => {
   it("update: B rejecting A's document is not_found", async () => {
     await expect(
       documents.rejectDocument(
-        { idempotencyKey: idem(), documentId: A.documentId, reason: "The photo is blurred or cut off" },
+        {
+          idempotencyKey: idem(),
+          documentId: A.documentId,
+          reason: "The photo is blurred or cut off",
+        },
         { authData: B.W.owner },
       ),
     ).rejects.toMatchObject({ code: "not_found" });

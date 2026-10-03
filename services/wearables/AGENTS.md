@@ -1,7 +1,7 @@
 # wearables — agent notes
 
 - Tokens never leave `footbar.ts` / `connect.ts`: never returned, logged, put in an event or a fixture.
-  Real tokens never go into tests; the fixtures use obviously fake placeholders.
+  Real tokens never go into tests; the recordings use obviously fake placeholders.
 - Every refresh goes through `tokenManager(tenant)`. It adds an advisory lock around the per-process
   single flight, because refresh tokens are single-use. Never call `refreshTokens` directly.
 - Webhook bodies are hints. Always re-fetch through the API. Never trust a body's metrics.

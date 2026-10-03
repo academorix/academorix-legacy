@@ -8,7 +8,7 @@ import { handleCalendarCallback } from "./api";
 import { setCalendarFetchForTests } from "./config";
 import { CalendarConnectionRow } from "./entities";
 import { getOrm } from "./orm";
-import { recordedProviders } from "./test-fixtures";
+import { recordedProviders } from "./test-recordings";
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -50,7 +50,9 @@ describe("calendar-sync isolation", () => {
     const mine = (await calendar_sync.calendarSync({ authData: A })).links;
     expect(mine).toHaveLength(1);
     expect((await calendar_sync.calendarSync({ authData: B })).links).toHaveLength(0);
-    expect((await calendar_sync.calendarSync({ authData: sameUserOtherTenant })).links).toHaveLength(0);
+    expect(
+      (await calendar_sync.calendarSync({ authData: sameUserOtherTenant })).links,
+    ).toHaveLength(0);
     await calendar_sync.setCalendarSyncPrefs(
       { idempotencyKey: idem(), overlayEnabled: false },
       { authData: A },

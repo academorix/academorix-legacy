@@ -8,7 +8,7 @@ import { careWorld, code, type CareWorld } from "../safety/test-world";
 import { ClinicalRow } from "./entities";
 import { getOrm } from "./orm";
 
-/* Ported from packages/api/src/fixtures/medical.test.ts (+ safety's medical-card cases). */
+/* Ported from the retired fixture adapter's medical tests (+ safety's medical-card cases). */
 
 let w: CareWorld;
 let adam: string;

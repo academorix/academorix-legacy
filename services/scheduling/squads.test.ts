@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { idem } from "../lib/testing";
-import { EventRow, RosterRow, TeamRow } from "./entities";
+import { EventRow, RosterRow, TeamRow, type Roster } from "./entities";
 import { getOrm } from "./orm";
 import { dayFromNow, oneOff, opsWorld, type OpsWorld } from "./test-world";
 
@@ -23,7 +23,7 @@ describe("scheduling.squads", () => {
   const inTenant = async <T>(fn: Parameters<typeof withTenant<T>>[2]) =>
     withTenant(await getOrm(), w.owner, fn);
 
-  const newMember = (athleteId: string, over: Partial<Parameters<typeof RosterRow>[0]> = {}) => ({
+  const newMember = (athleteId: string, over: Partial<Roster> = {}) => ({
     teamId: w.u10.id,
     athleteId,
     tenantId: w.tenantId,
@@ -113,7 +113,12 @@ describe("scheduling.squads", () => {
           coachStaffIds: [w.staff.head],
           recurrence: null,
           skipBreaks: false,
-          rsvp: { required: false, opensDaysBefore: 7, closesHoursBefore: 2, reminderHoursBefore: 24 },
+          rsvp: {
+            required: false,
+            opensDaysBefore: 7,
+            closesHoursBefore: 2,
+            reminderHoursBefore: 24,
+          },
           acknowledgeWarnings: true,
         },
         { authData: w.owner },
@@ -152,7 +157,12 @@ describe("scheduling.squads", () => {
         points: { win: 3, draw: 1, loss: 0 },
         tieBreakers: ["points", "score_difference", "score_for", "head_to_head"],
       };
-      const fixture = (home: Id<"competitionEntry">, away: Id<"competitionEntry">, h: number, aw: number) => ({
+      const fixture = (
+        home: Id<"competitionEntry">,
+        away: Id<"competitionEntry">,
+        h: number,
+        aw: number,
+      ) => ({
         homeEntryId: home,
         awayEntryId: away,
         status: "completed",

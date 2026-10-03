@@ -1,13 +1,13 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
-import { idem } from "../lib/testing";
+import { authAs, grant, idem } from "../lib/testing";
 import { runGoalsFor, seedGoalsFor } from "./api-goals";
 import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
 
 /*
  * Goals against the real handlers, RLS and iam grants — the rules of
- * packages/api/src/fixtures/goals.test.ts: coaches set, athletes / guardians of under-12s
+ * the retired fixture adapter's goals tests: coaches set, athletes / guardians of under-12s
  * propose, approval at the limit, auto-achievement from check-ins / results / assessments,
  * junior privacy, the daily job.
  */
@@ -118,6 +118,37 @@ describe("goals: who sets them", () => {
     expect(
       await code(development.athleteGoals({ athleteId: self }, { authData: w.guardian })),
     ).toBe("not_found");
+  });
+
+  it("a guardian of a 15-year-old can't propose (only the athlete does)", async () => {
+    const teen = w.u12.athletes[0]!;
+    await development.syncAthlete({
+      tenantId: w.tenantId,
+      athlete: {
+        id: teen,
+        firstName: "Teen",
+        lastName: "Family0",
+        dateOfBirth: `${new Date().getUTCFullYear() - 15}-01-15`,
+        gender: "female",
+        photoConsent: true,
+      },
+    });
+    const parent = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("guardian", w.rootPath)],
+      name: "Nadia Parent",
+    });
+    await development.syncGuardian({
+      tenantId: w.tenantId,
+      userId: parent.userID,
+      athleteId: teen,
+      linked: true,
+    });
+    const g = await development.athleteGoals({ athleteId: teen }, { authData: parent });
+    expect(g.can.propose).toBe(false);
+    expect(await code(create(parent, { athleteId: teen, title: "Swim 50m" }))).toBe(
+      "permission_denied",
+    );
   });
 
   it("the active-goal limit blocks approval and coach goals, not proposals", async () => {
@@ -294,6 +325,15 @@ describe("goals: junior privacy, cheers, team overview", () => {
       { authData: w.guardian },
     );
     expect(cheered.cheerList[0]?.message).toBe("Yalla!");
+    expect(
+      await code(
+        development.cheerGoal(
+          { idempotencyKey: idem(), goalId: g.id, message: " " },
+          { authData: w.guardian },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect((await development.goalSettings({ authData: w.coach })).canManage).toBe(false);
     expect(
       await code(
         development.cheerGoal(

@@ -1,6 +1,6 @@
 {
   "$schema": "https://encore.dev/schemas/appfile.schema.json",
-  "id": "academorix-backend-xff2",
+  "id": "academorix-xt52",
   "lang": "typescript",
   "global_cors": {
     "allow_headers": ["Idempotency-Key", "X-Scope-Path", "X-Request-Id"],
@@ -10,7 +10,10 @@
       "http://localhost:5174",
       "http://localhost:3200",
       "http://localhost:3000",
-      "https://app.academorix.com",
+      "https://console.academorix.com",
+      "https://staging.console.academorix.com",
+      "https://academorix.com",
+      "https://staging.academorix.com",
       "https://academorix.app",
       "https://*.academorix.app"
     ]

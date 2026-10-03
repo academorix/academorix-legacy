@@ -20,7 +20,7 @@ TESTS_PASSED=0
 TESTS_FAILED=0
 
 # Test data (using fixture IDs from test world)
-# Note: These would come from fixtures in a real test run
+# Note: These would come from the dev seed in a real test run
 TEST_TENANT_A="tenant_test_a"
 TEST_TENANT_B="tenant_test_b"
 TEST_BRANCH_SCOPE="scope_branch_test"

@@ -128,7 +128,10 @@ describe("player card extras", () => {
     expect(x.portrait).toEqual({ kind: "cutout", uri: "files/fil_cutout" });
 
     const noConsent = W.u10.athletes[0]!;
-    const y = await development.playerCardExtras({ athleteId: noConsent }, { authData: W.guardian });
+    const y = await development.playerCardExtras(
+      { athleteId: noConsent },
+      { authData: W.guardian },
+    );
     expect(y.portrait).toEqual({ kind: "silhouette", reason: "no_consent" });
     expect(y.can.setPhoto).toBe(false);
     expect(
@@ -143,5 +146,46 @@ describe("player card extras", () => {
     expect(
       await code(development.playerCardExtras({ athleteId: kid }, { authData: W.guardian })),
     ).toBe("not_found");
+  });
+});
+
+// Ported from the retired fixture adapter's player-card tests (cases the tests above don't pin).
+describe("player card: older athletes, consent withdrawal, the athlete's own photo", () => {
+  it("an athlete above the age shows numbers and can't change their own card photo", async () => {
+    const self = W.u12.athletes[1]!; // born 2015, older than the hide-numbers age
+    const x = await development.playerCardExtras({ athleteId: self }, { authData: W.athleteSelf });
+    expect(x.numbersHidden).toBe(false);
+    expect(
+      await code(
+        development.setCardPhoto(
+          { idempotencyKey: idem(), athleteId: self, photoUri: "files/fil_me", cutoutUri: null },
+          { authData: W.athleteSelf },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
+  it("withdrawing photo consent hides a stored photo", async () => {
+    const kid = W.u10.athletes[2]!;
+    await development.setCardPhoto(
+      { idempotencyKey: idem(), athleteId: kid, photoUri: "files/fil_p2", cutoutUri: null },
+      { authData: W.coach },
+    );
+    // The guardians' latest decision arrives from people (athlete-updated).
+    await development.syncAthlete({
+      tenantId: W.tenantId,
+      athlete: {
+        id: kid,
+        firstName: "Kid2",
+        lastName: "Family2",
+        dateOfBirth: "2017-03-01",
+        gender: "male",
+        photoConsent: false,
+      },
+    });
+    const x = await development.playerCardExtras({ athleteId: kid }, { authData: W.coach });
+    expect(x.photoConsent).toBe(false);
+    expect(x.portrait).toEqual({ kind: "silhouette", reason: "no_consent" });
+    expect(x.can.setPhoto).toBe(false);
   });
 });

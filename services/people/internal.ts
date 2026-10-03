@@ -1,7 +1,7 @@
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 
-import { tenantCaller } from "../lib/authz";
+import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { retryOnConflict } from "../lib/retry";
 import { loadViewer } from "./access";
@@ -13,6 +13,7 @@ import {
   TeamRefRow,
   TrialSessionRow,
 } from "./entities";
+import { publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
 
 /*
@@ -25,6 +26,8 @@ import { getOrm } from "./orm";
  *   teamRoster, athleteSummaries  names + placements for scheduling / attendance / commerce
  *   relationships                 the caller's children / coached teams / own athlete (iam
  *                                 conditions `own-children`, `own-teams`, `self` elsewhere)
+ *   linkAthleteLogin              give an athlete their own login (`self` access); the dev seed
+ *                                 links its adult / older demo athletes
  */
 
 export interface TeamSyncWire {
@@ -484,5 +487,37 @@ export const billingNames = api(
           })),
         };
       });
+    }),
+);
+
+/**
+ * Link an athlete to their own login (older and adult athletes: `self` access — their own
+ * schedule, documents, medical profile). Staff with `athletes.edit` only; a login already linked
+ * to another athlete, or an athlete linked to another login, is `already_exists`. Idempotent for
+ * the same pair. Publishes `athlete-updated` so read models learn `selfUserId`.
+ */
+export const linkAthleteLogin = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/people/athletes/link-login" },
+  async (req: { athleteId: string; userId: string }): Promise<{ linked: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      fromPublicId("user", req.userId);
+      const orm = await getOrm();
+      const changed = await withTenant(orm, a, async (em) => {
+        const athlete = await em.findOne(AthleteRow, { id: req.athleteId });
+        if (!athlete) throw APIError.notFound("athlete not found");
+        requirePermission(a, "athletes.edit", athlete.scopePath);
+        if (athlete.userId === req.userId) return false;
+        if (athlete.userId) throw APIError.alreadyExists("this athlete already has a login");
+        const other = await em.findOne(AthleteRow, { userId: req.userId });
+        if (other) throw APIError.alreadyExists("that login belongs to another athlete");
+        athlete.userId = req.userId;
+        athlete.updatedAt = new Date();
+        await em.flush();
+        return true;
+      });
+      if (changed) await publishAthleteUpdated(a.tenantID, req.athleteId);
+      return { linked: changed };
     }),
 );

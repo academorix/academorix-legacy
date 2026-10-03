@@ -9,7 +9,7 @@ import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
 import { careWorld, code, inYears, type CareWorld } from "./test-world";
 
-/* Ported from packages/api/src/fixtures/safety.test.ts, against the real handlers + Postgres. */
+/* Ported from the retired fixture adapter's safety tests, against the real handlers + Postgres. */
 
 let w: CareWorld;
 let adam: string;
@@ -163,6 +163,51 @@ describe("safe pickup", () => {
         ),
       ),
     ).toBe("not_found");
+    // A U10 coach can't verify a pickup at a U12 session.
+    const u12Session = await soonSession(w, 25, { teamId: w.u12.id });
+    expect(
+      await code(
+        safety.verifyPickup(
+          {
+            idempotencyKey: idem(),
+            eventId: u12Session,
+            athleteId: w.u12.athletes[0]!,
+            presented: { kind: "code", code: "482913" },
+          },
+          { authData: w.coach },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
+  it("adds and revokes a pickup person; revoking cancels their live codes", async () => {
+    const g = { authData: w.guardian };
+    const person = {
+      athleteId: adam,
+      relationship: "nanny",
+      phone: "+971 50 999 8888",
+      photoRef: null,
+      validFrom: "2026-09-01",
+      validUntil: null,
+      days: null,
+    };
+    expect(
+      await code(safety.savePickupPerson({ ...person, idempotencyKey: idem(), name: "X" }, g)),
+    ).toBe("invalid_argument");
+    const nanny = await safety.savePickupPerson(
+      { ...person, idempotencyKey: idem(), name: "Maria Santos" },
+      g,
+    );
+    expect(nanny.state).toBe("active");
+    const issued = await safety.issuePickupCode(
+      { idempotencyKey: idem(), athleteId: adam, authorisationId: nanny.id },
+      g,
+    );
+    expect(issued).toMatchObject({ state: "live", forName: "Maria Santos" });
+    await safety.revokePickupPerson({ idempotencyKey: idem(), id: nanny.id }, g);
+    const after = await safety.pickupOverview({ athleteId: adam }, g);
+    expect(after.people.some((x) => x.id === nanny.id)).toBe(false);
+    expect(after.codes.find((x) => x.codeId === issued.codeId)?.state).toBe("cancelled");
   });
 });
 
@@ -333,6 +378,27 @@ describe("credentials, ratio and the session", () => {
       em.findOneOrFail(StaffRow, { id: w.staff.head as never }),
     );
     expect(s.assignmentBlocked).toMatch(/first aid expired/);
+    // The credentials board shows the block; only safety.manage records credentials.
+    const board = await safety.credentialBoard({ authData: w.frontDesk });
+    expect(board.rows.find((x) => x.staffId === w.staff.head)?.assignmentBlocked).toMatch(
+      /first aid expired/,
+    );
+    expect(
+      await code(
+        safety.saveCredential(
+          {
+            idempotencyKey: idem(),
+            staffId: w.staff.head,
+            kind: "first_aid",
+            issuer: "Red Crescent",
+            referenceLast4: "0001",
+            issuedOn: "2024-01-01",
+            expiresOn: inYears(2),
+          },
+          { authData: w.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
     expect(
       await code(
         safety.advanceSession(

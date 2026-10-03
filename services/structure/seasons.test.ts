@@ -97,7 +97,7 @@ describe("season validation", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         endsOn: "2026-06-30",
-        status: "active",
+        status: "active" as const,
         organizationScopeId: "scp_test",
       },
     ];
@@ -122,7 +122,7 @@ describe("season validation", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         endsOn: "2026-06-30",
-        status: "active",
+        status: "active" as const,
         organizationScopeId: "scp_other",
       },
     ];
@@ -147,7 +147,7 @@ describe("season validation", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         endsOn: "2026-06-30",
-        status: "closed",
+        status: "closed" as const,
         organizationScopeId: "scp_test",
       },
     ];
@@ -171,7 +171,7 @@ describe("season status transitions", () => {
   it("upcoming → active is valid", () => {
     expect(
       checkSeasonTransition(
-        { id: "sea_1", name: "Test", status: "upcoming", organizationScopeId: "scp_1" },
+        { id: "sea_1", name: "Test", status: "upcoming" as const, organizationScopeId: "scp_1" },
         "active",
         [],
       ),
@@ -181,7 +181,7 @@ describe("season status transitions", () => {
   it("active → closed is valid", () => {
     expect(
       checkSeasonTransition(
-        { id: "sea_1", name: "Test", status: "active", organizationScopeId: "scp_1" },
+        { id: "sea_1", name: "Test", status: "active" as const, organizationScopeId: "scp_1" },
         "closed",
         [],
       ),
@@ -191,7 +191,7 @@ describe("season status transitions", () => {
   it("closed → archived is valid", () => {
     expect(
       checkSeasonTransition(
-        { id: "sea_1", name: "Test", status: "closed", organizationScopeId: "scp_1" },
+        { id: "sea_1", name: "Test", status: "closed" as const, organizationScopeId: "scp_1" },
         "archived",
         [],
       ),
@@ -201,7 +201,7 @@ describe("season status transitions", () => {
   it("rejects skipping steps", () => {
     expect(
       checkSeasonTransition(
-        { id: "sea_1", name: "Test", status: "upcoming", organizationScopeId: "scp_1" },
+        { id: "sea_1", name: "Test", status: "upcoming" as const, organizationScopeId: "scp_1" },
         "closed",
         [],
       ),
@@ -211,7 +211,7 @@ describe("season status transitions", () => {
   it("rejects going backwards", () => {
     expect(
       checkSeasonTransition(
-        { id: "sea_1", name: "Test", status: "closed", organizationScopeId: "scp_1" },
+        { id: "sea_1", name: "Test", status: "closed" as const, organizationScopeId: "scp_1" },
         "active",
         [],
       ),
@@ -220,11 +220,16 @@ describe("season status transitions", () => {
 
   it("rejects activating when another season is active", () => {
     const existing = [
-      { id: "sea_active", name: "Current", status: "active", organizationScopeId: "scp_1" },
+      {
+        id: "sea_active",
+        name: "Current",
+        status: "active" as const,
+        organizationScopeId: "scp_1",
+      },
     ];
 
     const result = checkSeasonTransition(
-      { id: "sea_2", name: "New", status: "upcoming", organizationScopeId: "scp_1" },
+      { id: "sea_2", name: "New", status: "upcoming" as const, organizationScopeId: "scp_1" },
       "active",
       existing,
     );
@@ -234,12 +239,17 @@ describe("season status transitions", () => {
 
   it("allows activating in different org", () => {
     const existing = [
-      { id: "sea_active", name: "Current", status: "active", organizationScopeId: "scp_2" },
+      {
+        id: "sea_active",
+        name: "Current",
+        status: "active" as const,
+        organizationScopeId: "scp_2",
+      },
     ];
 
     expect(
       checkSeasonTransition(
-        { id: "sea_2", name: "New", status: "upcoming", organizationScopeId: "scp_1" },
+        { id: "sea_2", name: "New", status: "upcoming" as const, organizationScopeId: "scp_1" },
         "active",
         existing,
       ),
@@ -257,7 +267,7 @@ describe("registration windows", () => {
         opensAt: "2026-09-01T00:00:00Z",
         closesAt: "2026-10-31T23:59:59Z",
         capacity: 50,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -271,7 +281,7 @@ describe("registration windows", () => {
         opensAt: "2026-09-01T00:00:00Z",
         closesAt: "2026-10-31T23:59:59Z",
         capacity: null,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -285,7 +295,7 @@ describe("registration windows", () => {
         opensAt: "2026-10-01T00:00:00Z",
         closesAt: "2026-09-01T00:00:00Z",
         capacity: null,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -299,7 +309,7 @@ describe("registration windows", () => {
         opensAt: "2027-06-01T00:00:00Z",
         closesAt: "2027-07-31T23:59:59Z",
         capacity: null,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -313,7 +323,7 @@ describe("registration windows", () => {
         opensAt: "2026-09-01T00:00:00Z",
         closesAt: "2026-10-31T23:59:59Z",
         capacity: 0,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -328,7 +338,7 @@ describe("registration windows", () => {
         closesAt: "2026-10-31T23:59:59Z",
         capacity: 5,
         registered: 10,
-        scope: "season",
+        scope: { kind: "season" },
       },
       season,
     );
@@ -342,9 +352,9 @@ describe("registration windows", () => {
         opensAt: "2026-09-01T00:00:00Z",
         closesAt: "2026-10-31T23:59:59Z",
         capacity: null,
-        scope: "season",
+        scope: { kind: "season" },
       },
-      { status: "closed", endsOn: "2026-12-31", name: "Closed Season" },
+      { status: "closed" as const, endsOn: "2026-12-31", name: "Closed Season" },
     );
     expect(result).toContain("is closed");
   });
@@ -534,14 +544,14 @@ describe("rollover", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         organizationScopeId: "scp_1",
-        status: "closed",
+        status: "closed" as const,
       },
       {
         id: "sea_2",
         name: "2024/25",
         startsOn: "2024-09-01",
         organizationScopeId: "scp_1",
-        status: "archived",
+        status: "archived" as const,
       },
     );
     expect(result).toContain("must start in a later year");
@@ -554,14 +564,14 @@ describe("rollover", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         organizationScopeId: "scp_1",
-        status: "closed",
+        status: "closed" as const,
       },
       {
         id: "sea_2",
         name: "2026/27",
         startsOn: "2026-09-01",
         organizationScopeId: "scp_1",
-        status: "active",
+        status: "active" as const,
       },
     );
     expect(result).toContain("only be rolled into an upcoming season");
@@ -574,14 +584,14 @@ describe("rollover", () => {
         name: "2025/26",
         startsOn: "2025-09-01",
         organizationScopeId: "scp_1",
-        status: "closed",
+        status: "closed" as const,
       },
       {
         id: "sea_2",
         name: "2026/27",
         startsOn: "2026-09-01",
         organizationScopeId: "scp_2",
-        status: "upcoming",
+        status: "upcoming" as const,
       },
     );
     expect(result).toContain("different organizations");
@@ -592,10 +602,10 @@ describe("rollover", () => {
       {
         id: "tea_1",
         name: "U10 Boys",
-        sportKey: "football",
+        sportKey: "football" as const,
         branchScopeId: "scp_branch1",
         ageGroup: "U10",
-        level: "recreational",
+        level: "foundation" as const,
         capacity: 20,
         seasonId: "sea_1",
       },
@@ -617,10 +627,10 @@ describe("rollover", () => {
       {
         id: "tea_1",
         name: "U19 Boys",
-        sportKey: "football",
+        sportKey: "football" as const,
         branchScopeId: "scp_branch1",
         ageGroup: "U19",
-        level: "competitive",
+        level: "advanced" as const,
         capacity: 22,
         seasonId: "sea_1",
       },
@@ -640,16 +650,18 @@ describe("rollover", () => {
       {
         id: "tea_1",
         name: "U10 Boys",
-        sportKey: "football",
+        sportKey: "football" as const,
         branchScopeId: "scp_branch1",
         ageGroup: "U10",
-        level: "recreational",
+        level: "foundation" as const,
         capacity: 20,
         seasonId: "sea_1",
       },
     ];
 
-    const existing = [{ name: "U11 Boys", sportKey: "football", branchScopeId: "scp_branch1" }];
+    const existing = [
+      { name: "U11 Boys", sportKey: "football" as const, branchScopeId: "scp_branch1" },
+    ];
 
     const plan = planRollover(teams, fromSeason, toSeason, existing);
 

@@ -124,62 +124,71 @@ describe("authorization", () => {
     const as = { authData: viewer };
     expect((await tenancy.adminStructure(as)).canManage).toBe(false);
     expect((await tenancy.adminSeasons(as)).canManage).toBe(false);
-    const writes = [
-      tenancy.createSeason(
-        {
-          idempotencyKey: idem(),
-          name: "2030/31",
-          startsOn: "2030-09-01",
-          endsOn: "2031-06-30",
-          ageCutoff: "2030-12-31",
-        },
-        as,
-      ),
-      tenancy.updateSeasonStatus(
-        { idempotencyKey: idem(), seasonId: A.current, status: "closed" },
-        as,
-      ),
-      tenancy.upsertRegistrationWindow(
-        {
-          idempotencyKey: idem(),
-          seasonId: A.next,
-          name: "X",
-          opensAt: "2027-05-01T00:00:00Z",
-          closesAt: "2027-06-01T00:00:00Z",
-          capacity: 5,
-          scope: { kind: "season" },
-        },
-        as,
-      ),
-      tenancy.upsertAgeRule(
-        { idempotencyKey: idem(), seasonId: A.next, ageGroup: "U9", minAge: 7, maxAge: 8 },
-        as,
-      ),
-      tenancy.rolloverSeason(
-        { idempotencyKey: idem(), fromSeasonId: A.current, toSeasonId: A.next },
-        as,
-      ),
-      tenancy.setSportEnabled({ idempotencyKey: idem(), sportKey: "karate", enabled: true }, as),
-      tenancy.setSportTerminology(
-        { idempotencyKey: idem(), sportKey: "football", terminology: { event: "Fixture" } },
-        as,
-      ),
-      tenancy.upsertBranch(
-        {
-          idempotencyKey: idem(),
-          organizationScopeId: A.org,
-          regionId: A.regionId,
-          name: "New",
-          address: "",
-          city: "Dubai",
-          sports: ["tennis"],
-          capacity: null,
-          facilities: [],
-        },
-        as,
-      ),
+    // Thunks: each write starts only when awaited, so none rejects unobserved.
+    const writes: Array<() => Promise<unknown>> = [
+      () =>
+        tenancy.createSeason(
+          {
+            idempotencyKey: idem(),
+            name: "2030/31",
+            startsOn: "2030-09-01",
+            endsOn: "2031-06-30",
+            ageCutoff: "2030-12-31",
+          },
+          as,
+        ),
+      () =>
+        tenancy.updateSeasonStatus(
+          { idempotencyKey: idem(), seasonId: A.current, status: "closed" },
+          as,
+        ),
+      () =>
+        tenancy.upsertRegistrationWindow(
+          {
+            idempotencyKey: idem(),
+            seasonId: A.next,
+            name: "X",
+            opensAt: "2027-05-01T00:00:00Z",
+            closesAt: "2027-06-01T00:00:00Z",
+            capacity: 5,
+            scope: { kind: "season" },
+          },
+          as,
+        ),
+      () =>
+        tenancy.upsertAgeRule(
+          { idempotencyKey: idem(), seasonId: A.next, ageGroup: "U9", minAge: 7, maxAge: 8 },
+          as,
+        ),
+      () =>
+        tenancy.rolloverSeason(
+          { idempotencyKey: idem(), fromSeasonId: A.current, toSeasonId: A.next },
+          as,
+        ),
+      () =>
+        tenancy.setSportEnabled({ idempotencyKey: idem(), sportKey: "karate", enabled: true }, as),
+      () =>
+        tenancy.setSportTerminology(
+          { idempotencyKey: idem(), sportKey: "football", terminology: { event: "Fixture" } },
+          as,
+        ),
+      () =>
+        tenancy.upsertBranch(
+          {
+            idempotencyKey: idem(),
+            organizationScopeId: A.org,
+            regionId: A.regionId,
+            name: "New",
+            address: "",
+            city: "Dubai",
+            sports: ["tennis"],
+            capacity: null,
+            facilities: [],
+          },
+          as,
+        ),
     ];
-    for (const w of writes) expect(await code(w)).toBe("permission_denied");
+    for (const w of writes) expect(await code(w())).toBe("permission_denied");
   });
 });
 

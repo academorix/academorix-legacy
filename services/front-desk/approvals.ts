@@ -383,6 +383,11 @@ async function upsert(
 ) {
   const orm = await getOrm();
   await withTenant(orm, { tenantID: tenantId }, async (em) => {
+    // Pub/sub is at-least-once: two deliveries of one source event can run at once. Serialise them
+    // per approval (released at commit) so the second updates the first's row instead of inserting.
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+      `front-desk:approval:${id}`,
+    ]);
     const r = await em.findOne(ApprovalRow, { id });
     const now = new Date();
     if (!r) {

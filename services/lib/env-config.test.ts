@@ -21,14 +21,14 @@ describe("selectEnvName", () => {
 describe("configFor", () => {
   it("staging: real origins, Footbar staging app on Discovery, Apple sign-in on", () => {
     const c = configFor("staging", API);
-    expect(c.apiBaseUrl).toBe("https://staging-academorix-abcd.encr.app");
+    expect(c.apiBaseUrl).toBe("https://staging.api.academorix.com");
     expect(c.consoleUrl).toBe("https://staging.console.academorix.com");
     expect(c.siteUrl).toBe("https://staging.academorix.com");
     expect(c.footbar.clientId).not.toBe("");
     expect(c.footbar.sandbox).toBe(false);
     expect(c.footbar.tier).toBe("discovery");
     expect(c.footbar.redirectUri).toBe(
-      "https://staging-academorix-abcd.encr.app/integrations/footbar/callback",
+      "https://staging.api.academorix.com/integrations/footbar/callback",
     );
     expect(c.signIn).toEqual({
       google: "689451457252-jhves0lc8uu512jfdtf73n1lck1iq1ul.apps.googleusercontent.com",

@@ -1,8 +1,8 @@
-import { appMeta } from "encore.dev";
 import { importJWK, jwtVerify, type JWTPayload } from "jose";
 
 type VerifyKey = Awaited<ReturnType<typeof importJWK>>;
 
+import { envConfig } from "../lib/env-config";
 import { db } from "./db";
 
 /*
@@ -46,7 +46,7 @@ export async function verifyAccessJwt(token: string): Promise<AccessClaims | nul
       k = (await keys()).get(header.kid);
     }
     if (!k) return null;
-    const origin = appMeta().apiBaseUrl;
+    const origin = envConfig().apiBaseUrl;
     const { payload } = await jwtVerify(token, k.key, {
       issuer: origin,
       audience: origin,

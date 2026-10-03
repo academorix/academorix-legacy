@@ -4,7 +4,6 @@ import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { uuidv7 } from "@academorix/db";
 import { betterAuth } from "better-auth";
 import { bearer, jwt, magicLink, twoFactor } from "better-auth/plugins";
-import { appMeta } from "encore.dev";
 import log from "encore.dev/log";
 import pg from "pg";
 
@@ -75,7 +74,7 @@ function socialProviders() {
 function create() {
   const dashKey = dashApiKey();
   const plan = ACADEMORIX_AUTH_SERVER;
-  const baseURL = appMeta().apiBaseUrl;
+  const baseURL = envConfig().apiBaseUrl;
   return betterAuth({
     appName: "Academorix",
     baseURL,

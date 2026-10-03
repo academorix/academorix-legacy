@@ -86,7 +86,7 @@ curl -X POST http://localhost:4000/dev/seed   # once: the demo academies + accou
 pnpm --filter @academorix/console dev   # http://localhost:3200
 
 # staging / production — the API origin always comes from the environment
-VITE_APP_ENV=staging VITE_API_URL=https://staging-academorix-xt52.encr.app pnpm build   # → staging.console.academorix.com
+VITE_APP_ENV=staging VITE_API_URL=https://staging.api.academorix.com pnpm build   # → staging.console.academorix.com
 VITE_APP_ENV=production VITE_API_URL=https://api.academorix.com pnpm build                      # → console.academorix.com
 ```
 
@@ -178,7 +178,7 @@ Production builds require:
 | Variable | Example | Description |
 |----------|---------|-------------|
 | `VITE_APP_ENV` | `production` | Build mode |
-| `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging-academorix-xt52.encr.app`, later `https://staging.api.academorix.com`) |
+| `VITE_API_URL` | `https://api.academorix.com` | API origin (staging: `https://staging.api.academorix.com`, later `https://staging.api.academorix.com`) |
 | `VITE_COOKIE_DOMAIN` | `.academorix.com` | Cookie scope |
 | `VITE_LANDING_URL` | `https://academorix.com` | Marketing site |
 
@@ -208,7 +208,7 @@ GitHub Actions workflows:
 
 ```
 default-src 'self';
-connect-src 'self' https://api.academorix.com https://staging.api.academorix.com https://staging-academorix-xt52.encr.app;
+connect-src 'self' https://api.academorix.com https://staging.api.academorix.com https://staging.api.academorix.com;
 img-src 'self' data: https:;
 font-src 'self' data:;
 style-src 'self' 'unsafe-inline'

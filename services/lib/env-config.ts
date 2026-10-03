@@ -22,7 +22,12 @@ export type EnvName = "local" | "test" | "staging" | "production";
 
 export interface EnvConfig {
   readonly name: EnvName;
-  /** This environment's public API origin (Encore's own `apiBaseUrl`, never hard-coded), no trailing slash. */
+  /**
+   * This environment's public API origin, no trailing slash: the custom domain when one is set
+   * (PUBLIC_API_ORIGIN — same site as the console, so Better Auth's session cookie is first-party),
+   * else Encore's own `apiBaseUrl`. Better Auth's baseURL, JWT issuer/audience, OAuth callbacks
+   * and emailed links all use it.
+   */
   readonly apiBaseUrl: string;
   /** The console web app's origin (calendar connect returns here). */
   readonly consoleUrl: string;
@@ -86,6 +91,16 @@ const FOOTBAR_PRODUCTION_CLIENT_ID = "";
 /** The local / test sandbox client id (no real Footbar app). */
 const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
 
+/**
+ * Custom API domains (Encore → Settings → Custom Domains, CNAME → custom-domain.encr.app). The
+ * browser console needs the API on the same site (academorix.com): a cookie set by *.encr.app is a
+ * third-party cookie and is blocked. "" = use Encore's default URL.
+ */
+const PUBLIC_API_ORIGIN = {
+  staging: "https://staging.api.academorix.com",
+  production: "",
+} as const;
+
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;
 
@@ -117,7 +132,8 @@ export function selectEnvName(env: EnvironmentLike): EnvName {
 
 /** The configuration for an environment name and API origin (pure; `envConfig()` calls it). */
 export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
-  const api = apiBaseUrl.replace(/\/+$/, "");
+  const custom = name === "staging" || name === "production" ? PUBLIC_API_ORIGIN[name] : "";
+  const api = (custom || apiBaseUrl).replace(/\/+$/, "");
   const origins = name === "test" ? ORIGINS.local : ORIGINS[name];
   const sandbox = name === "local" || name === "test";
   const footbarClientId = sandbox

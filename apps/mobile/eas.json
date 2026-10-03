@@ -35,7 +35,7 @@
       "environment": "preview",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_API_URL": "https://staging-academorix-xt52.encr.app",
+        "EXPO_PUBLIC_API_URL": "https://staging.api.academorix.com",
         "EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY": "pk_test_51ULBRTDmTrZ35Pgoc0WgsJJcc71Izv284w02WG9smbm6Fc16f1v8iay88qDgyx7KnxGb0cEjqEg1u9CJYHO7qo6B00L3aNbJZQ"
       }
     },

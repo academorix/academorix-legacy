@@ -31,7 +31,7 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TELEMETRY_DISABLED: 1
   PREVIEW_ALIAS: pr-${{ github.event.pull_request.number }}
-  STAGING_API_URL: https://staging-academorix-xt52.encr.app # -> https://staging.api.academorix.com later
+  STAGING_API_URL: https://staging.api.academorix.com
 
 jobs:
   landing:

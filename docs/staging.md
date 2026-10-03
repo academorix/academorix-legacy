@@ -13,7 +13,7 @@ Decided by the owner on 2026-10-03.
 | ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
 | Landing | `https://academorix.com` (`www.` redirects to the apex) | `https://staging.academorix.com`                                            |
 | Console | `https://console.academorix.com`     | `https://staging.console.academorix.com`                                                       |
-| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging-academorix-xt52.encr.app` is the configured value |
+| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging.api.academorix.com` is the configured value |
 | Studio  | `https://academorix.sanity.studio`   | `https://academorix-staging.sanity.studio` (only when `SANITY_DEPLOY_TOKEN` exists)            |
 
 Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.

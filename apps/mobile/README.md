@@ -17,7 +17,7 @@ The app only ever talks to the Encore API — there is no fixture or demo mode. 
 | Environment             | API origin                                                                    | EAS profile              |
 | ----------------------- | ----------------------------------------------------------------------------- | ------------------------ |
 | `development` (default) | `EXPO_PUBLIC_API_URL`, or the local Encore API `http://localhost:4000`        | `development`            |
-| `staging`               | `https://staging-academorix-xt52.encr.app` (later `staging.api.academorix.com`) | `staging` / `preview` |
+| `staging`               | `https://staging.api.academorix.com` (later `staging.api.academorix.com`) | `staging` / `preview` |
 | `production`            | `https://api.academorix.com`                                                  | `production`             |
 
 `localhost` works in the iOS simulator. On a device use the machine's LAN address

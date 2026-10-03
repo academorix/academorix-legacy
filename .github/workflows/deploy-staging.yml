@@ -34,7 +34,7 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TELEMETRY_DISABLED: 1
   # Public, non-secret build-time values for staging.
-  STAGING_API_URL: https://staging-academorix-xt52.encr.app # -> https://staging.api.academorix.com once that Encore custom domain exists
+  STAGING_API_URL: https://staging.api.academorix.com # Encore custom domain (same site as the console: first-party session cookie)
 
 jobs:
   landing:

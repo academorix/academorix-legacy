@@ -7,7 +7,7 @@ import { View, Text, ScrollView, Pressable, Alert } from "react-native";
 import { Card, Button, Chip, Separator, Switch } from "heroui-native";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
-import { sport, type Id,formatMoney } from "@academorix/domain";
+import { sport, type Id, formatMoney } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { useApi, useTeam } from "@academorix/api/react";
 import { router } from "expo-router";
@@ -33,7 +33,7 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
     Alert.alert(
       "Private Sessions",
       "Private session booking requires calendar integration and payment processing features.",
-      [{ text: "OK" }]
+      [{ text: "OK" }],
     );
   };
 
@@ -76,10 +76,7 @@ export function PrivateSessionBookingScreen({ route }: PrivateSessionBookingScre
             <Text className="text-base font-semibold text-foreground">Use Make-up Credit</Text>
             <Text className="text-sm text-muted">Credit system requires billing integration</Text>
           </View>
-          <Switch
-            isSelected={useMakeUpCredit}
-            onValueChange={setUseMakeUpCredit}
-          />
+          <Switch isSelected={useMakeUpCredit} onValueChange={setUseMakeUpCredit} />
         </View>
       </Card>
 

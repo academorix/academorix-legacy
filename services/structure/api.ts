@@ -23,7 +23,7 @@ import {
   AgeRuleRow,
 } from "./entities";
 import { seasonChanged, registrationWindowChanged, ageRuleChanged } from "./events";
-import { store } from "./cache";
+import { idempotencyStore } from "./cache";
 import type {
   OrganizationWire,
   RegionWire,
@@ -129,7 +129,7 @@ export const createSeason = api(
       const orgScopeId = parseId("scope", req.organizationScopeId);
 
       return idempotent(
-        store,
+        idempotencyStore,
         { tenant: a.tenantID, op: "createSeason", key: req.idempotencyKey },
         async () => {
           return withTenant(orm, a, async (em) => {
@@ -298,7 +298,7 @@ export const upsertRegistrationWindow = api(
       const seasonId = parseId("season", req.seasonId);
 
       return idempotent(
-        store,
+        idempotencyStore,
         { tenant: a.tenantID, op: "upsertRegistrationWindow", key: req.idempotencyKey },
         async () => {
           return withTenant(orm, a, async (em) => {
@@ -433,7 +433,7 @@ export const upsertAgeRule = api(
       const seasonId = parseId("season", req.seasonId);
 
       return idempotent(
-        store,
+        idempotencyStore,
         { tenant: a.tenantID, op: "upsertAgeRule", key: req.idempotencyKey },
         async () => {
           return withTenant(orm, a, async (em) => {

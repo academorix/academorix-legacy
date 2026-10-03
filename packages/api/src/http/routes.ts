@@ -8,8 +8,13 @@ import type { ShareSnapshot } from "../shares";
 import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
+import { ASSISTANT_ROUTES } from "./routes-assistant";
+import { CALENDAR_ROUTES } from "./routes-calendar";
+import { COMPETITION_ROUTES } from "./routes-competition";
+import { MEDICAL_ROUTES } from "./routes-medical";
 import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
+import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 
 /*
@@ -1038,6 +1043,302 @@ export const HTTP_ROUTES: HttpRoutes = {
         .snapshot,
   },
 
+  // --- remaining fixture methods that need endpoints -----------------------------------
+
+  // Auth methods (these stay fixture - Better Auth handles them)
+  signIn: {
+    service: "identity",
+    endpoint: "POST /auth/sign-in (Better Auth)",
+    impl: () => async () => {
+      throw new Error("Use Better Auth for sign-in");
+    },
+  },
+  signOut: {
+    service: "identity",
+    endpoint: "POST /auth/sign-out (Better Auth)",
+    impl: () => async () => {
+      throw new Error("Use Better Auth for sign-out");
+    },
+  },
+  setToken: {
+    service: "identity",
+    endpoint: "(internal session management)",
+    impl: () => async () => {
+      throw new Error("Internal method - not an HTTP endpoint");
+    },
+  },
+  demoAccounts: {
+    service: "identity",
+    endpoint: "GET /auth/demo-accounts",
+    impl: (c) => async () => {
+      throw new Error("Demo accounts are fixture-only");
+    },
+  },
+
+  // Tenant context (stays fixture - derived from session)
+  tenantContext: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/context",
+    impl: (c) => async () => wire(c.enc.tenancy.context()),
+  },
+
+  // Commerce settings
+  commerceSettings: {
+    service: "commerce",
+    endpoint: "GET /commerce/settings",
+    impl: (c) => async () => {
+      throw new Error("Commerce settings endpoint not yet implemented");
+    },
+  },
+  updateCommerceSettings: {
+    service: "commerce",
+    endpoint: "PATCH /commerce/settings",
+    impl: (c) => async (input) => {
+      throw new Error("Update commerce settings endpoint not yet implemented");
+    },
+  },
+  invoicingSettings: {
+    service: "commerce",
+    endpoint: "GET /commerce/settings/invoicing",
+    impl: (c) => async () => {
+      throw new Error("Invoicing settings endpoint not yet implemented");
+    },
+  },
+
+  // Disputes and cases (M7+ features)
+  adminDisputes: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/disputes",
+    impl: (c) => async () => {
+      throw new Error("Admin disputes endpoint not yet implemented");
+    },
+  },
+  adminCases: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/cases",
+    impl: (c) => async () => {
+      throw new Error("Admin cases endpoint not yet implemented");
+    },
+  },
+  myCases: {
+    service: "commerce",
+    endpoint: "GET /commerce/cases/my-cases",
+    impl: (c) => async () => {
+      throw new Error("My cases endpoint not yet implemented");
+    },
+  },
+  adminAssignees: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/cases/assignees",
+    impl: (c) => async () => {
+      throw new Error("Admin assignees endpoint not yet implemented");
+    },
+  },
+  assignCases: {
+    service: "commerce",
+    endpoint: "PUT /commerce/admin/cases/:caseId/assign",
+    impl: (c) => async (input) => {
+      throw new Error("Assign cases endpoint not yet implemented");
+    },
+  },
+  myRole: {
+    service: "iam",
+    endpoint: "GET /iam/my-role",
+    impl: (c) => async () => {
+      throw new Error("My role endpoint not yet implemented");
+    },
+  },
+  myRoles: {
+    service: "iam",
+    endpoint: "GET /iam/my-roles",
+    impl: (c) => async () => {
+      throw new Error("My roles endpoint not yet implemented");
+    },
+  },
+
+  // Payment plans (M7+)
+  adminPaymentPlans: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/payment-plans",
+    impl: (c) => async () => {
+      throw new Error("Admin payment plans endpoint not yet implemented");
+    },
+  },
+
+  // Dunning (M7+)
+  adminDunning: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/dunning",
+    impl: (c) => async () => {
+      throw new Error("Admin dunning endpoint not yet implemented");
+    },
+  },
+
+  // Rollover (M3)
+  adminRolloverPreview: {
+    service: "structure",
+    endpoint: "GET /admin/seasons/rollover/preview",
+    impl: (c) => async (input) => {
+      throw new Error("Admin rollover preview endpoint not yet implemented");
+    },
+  },
+  rolloverSeason: {
+    service: "structure",
+    endpoint: "POST /admin/seasons/rollover",
+    impl: (c) => async (input) => {
+      throw new Error("Rollover season endpoint not yet implemented");
+    },
+  },
+  upsertRegistrationWindow: {
+    service: "structure",
+    endpoint: "POST /admin/seasons/:seasonId/windows",
+    impl: (c) => async (input) => {
+      throw new Error("Upsert registration window endpoint not yet implemented");
+    },
+  },
+  upsertAgeRule: {
+    service: "structure",
+    endpoint: "POST /admin/seasons/:seasonId/age-rules",
+    impl: (c) => async (input) => {
+      throw new Error("Upsert age rule endpoint not yet implemented");
+    },
+  },
+
+  // Approvals workflow (M5+)
+  approvals: {
+    service: "people",
+    endpoint: "GET /people/approvals",
+    impl: (c) => async () => {
+      throw new Error("Approvals endpoint not yet implemented");
+    },
+  },
+  decideApprovals: {
+    service: "people",
+    endpoint: "POST /people/approvals/decide",
+    impl: (c) => async (input) => {
+      throw new Error("Decide approvals endpoint not yet implemented");
+    },
+  },
+
+  // Owner snapshot (M8)
+  ownerSnapshot: {
+    service: "tenancy",
+    endpoint: "GET /admin/owner-snapshot",
+    impl: (c) => async () => {
+      throw new Error("Owner snapshot endpoint not yet implemented");
+    },
+  },
+
+  // Athletics
+  athleteAttendance: {
+    service: "attendance",
+    endpoint: "GET /attendance/athlete/:athleteId",
+    impl: (c) => async (athleteId: string) => {
+      throw new Error("Athlete attendance endpoint not yet implemented");
+    },
+  },
+  updateAttributes: {
+    service: "people",
+    endpoint: "PUT /people/enrollments/:enrollmentId/attributes",
+    impl: (c) => async (input) => {
+      throw new Error("Update attributes endpoint not yet implemented");
+    },
+  },
+  attributeSuggestions: {
+    service: "people",
+    endpoint: "GET /people/attribute-suggestions",
+    impl: (c) => async () => {
+      throw new Error("Attribute suggestions endpoint not yet implemented");
+    },
+  },
+
+  // Safeguarding (M6 - hidden until DSL arrives for real)
+  safeguardingCase: {
+    service: "safety",
+    endpoint: "GET /safety/safeguarding/:caseId",
+    impl: (c) => async (caseId: string) => {
+      throw new Error("Safeguarding case endpoint not yet implemented");
+    },
+  },
+  safeguardingCases: {
+    service: "safety",
+    endpoint: "GET /safety/safeguarding",
+    impl: (c) => async () => {
+      throw new Error("Safeguarding cases endpoint not yet implemented");
+    },
+  },
+  updateSafeguardingCase: {
+    service: "safety",
+    endpoint: "PATCH /safety/safeguarding/:caseId",
+    impl: (c) => async (input) => {
+      throw new Error("Update safeguarding case endpoint not yet implemented");
+    },
+  },
+  raiseConcern: {
+    service: "safety",
+    endpoint: "POST /safety/safeguarding",
+    impl: (c) => async (input) => {
+      throw new Error("Raise concern endpoint not yet implemented");
+    },
+  },
+  resolutionCase: {
+    service: "safety",
+    endpoint: "GET /safety/resolution/:caseId",
+    impl: (c) => async (caseId: string) => {
+      throw new Error("Resolution case endpoint not yet implemented");
+    },
+  },
+  saveWatchList: {
+    service: "safety",
+    endpoint: "PUT /safety/watchlist",
+    impl: (c) => async (input) => {
+      throw new Error("Save watchlist endpoint not yet implemented");
+    },
+  },
+  setWatchListEntry: {
+    service: "safety",
+    endpoint: "PUT /safety/watchlist/:entryId",
+    impl: (c) => async (input) => {
+      throw new Error("Set watchlist entry endpoint not yet implemented");
+    },
+  },
+
+  // Submit public registration (needs tenant in path)
+  submitPublicRegistration: {
+    service: "people",
+    endpoint: "POST /public/:workspace/registrations",
+    impl: (c) => async (input) => {
+      throw new Error("Submit public registration endpoint not yet implemented");
+    },
+  },
+
+  // Decide suggestion (M5+)
+  decideSuggestion: {
+    service: "development",
+    endpoint: "PUT /development/suggestions/:suggestionId/decide",
+    impl: (c) => async (input) => {
+      throw new Error("Decide suggestion endpoint not yet implemented");
+    },
+  },
+
+  // Archive records (M8)
+  archiveRecords: {
+    service: "tenancy",
+    endpoint: "PUT /admin/archive/records",
+    impl: (c) => async (input) => {
+      throw new Error("Archive records endpoint not yet implemented");
+    },
+  },
+
+  // ZATCA (M7+ - Saudi e-invoicing)
+  updateZatcaProfile: {
+    service: "commerce",
+    endpoint: "PATCH /commerce/admin/zatca/profile",
+    impl: (c) => async (input) => {
+      throw new Error("Update ZATCA profile endpoint not yet implemented");
+    },
+  },
+
   // Operations (BE-2): notifications, safety, medical status, documents + files.
   ...OPS_ROUTES,
   // Structure, staff + invites, rosters, registers, the coach's teams (BE-2, afternoon).
@@ -1045,6 +1346,21 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Money (BE-1): invoices, payments, memberships, wallets, orders, refunds, returns, discounts.
   ...MONEY_ROUTES,
+
+  // Competition: fixtures, matches, results, league tables.
+  ...COMPETITION_ROUTES,
+
+  // Medical: clearances, injuries, profiles (beyond safety routes).
+  ...MEDICAL_ROUTES,
+
+  // Calendar sync: Google/Outlook integration.
+  ...CALENDAR_ROUTES,
+
+  // Person registry: identity resolution, Academorix IDs.
+  ...PERSON_REGISTRY_ROUTES,
+
+  // Assistant: AI feature interest, waitlist.
+  ...ASSISTANT_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

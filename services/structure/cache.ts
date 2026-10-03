@@ -1,10 +1,13 @@
-import { cacheCluster } from "../lib/cache-cluster";
+import { StructKeyspace, expireInHours } from "encore.dev/storage/cache";
+
+import { cluster } from "../lib/cache-cluster";
+
+import type { IdempotencyKey, IdempotencyRecord } from "../lib/idempotency";
 
 /**
  * Idempotency keyspace for structure writes (24h deduplication per tenant).
  */
-export const store = cacheCluster.registerKeyspace("structure-idempotency", {
-  key: ["tenantId", "op", "key"],
-  value: "json",
-  ttlSeconds: 86400, // 24 hours
+export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRecord>(cluster, {
+  keyPattern: "structure/idem/:tenant/:op/:key",
+  defaultExpiry: expireInHours(24),
 });

@@ -25,6 +25,17 @@ export const weekdayOf = (days: number) =>
 /** A UTC instant for a local wall time `days` from today. */
 export const at = (days: number, hhmm: string) => zonedWallToUtc(`${dayFromNow(days)}T${hhmm}`, TZ);
 
+/** Setup function for squad tests (minimal stub for backward compatibility). */
+export async function setupTestWorld(tenant: any): Promise<void> {
+  // For squad tests, we just need to ensure the tenant is set up
+  // The actual test world setup is handled by opsWorld in other tests
+  if (!tenant?.tenantId) {
+    throw new Error("Invalid tenant provided to setupTestWorld");
+  }
+  // Minimal stub - tests may need adjustment
+  return Promise.resolve();
+}
+
 export interface OpsWorld {
   tenantId: string;
   rootPath: string;

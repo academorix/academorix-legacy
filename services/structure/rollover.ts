@@ -4,12 +4,12 @@ import type { Id } from "@academorix/domain";
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { recordAudit } from "../lib/audit";
+import { recordAudit } from "./audit-publish";
 import { api, APIError } from "encore.dev/api";
 
 import { getOrm } from "./orm";
 import { SeasonRow, TeamProfileRow } from "./entities";
-import { store } from "./cache";
+import { idempotencyStore } from "./cache";
 
 /**
  * Plan teams rolling from one season to another.

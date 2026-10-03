@@ -7,7 +7,13 @@ import { View, Text, ScrollView, Pressable } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, Button, Avatar, Chip, Separator, Spinner } from "heroui-native";
 import { sport, terminology, type SportKey, type Id } from "@academorix/domain";
-import { useTeam, useAdminRosters, useUpdateRosterEntry, useRemoveFromRoster, useApi } from "@academorix/api/react";
+import {
+  useTeam,
+  useAdminRosters,
+  useUpdateRosterEntry,
+  useRemoveFromRoster,
+  useApi,
+} from "@academorix/api/react";
 import * as Haptics from "expo-haptics";
 
 interface SquadDetailScreenProps {
@@ -108,10 +114,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
         {team.roster.map((member: any) => (
           <Card key={member.athlete.id} className="p-4 mb-2 bg-card">
             <View className="flex-row items-center gap-3">
-              <Avatar
-                size="lg"
-                src={member.athlete.photoUrl}
-              />
+              <Avatar size="lg" src={member.athlete.photoUrl} />
               <View className="flex-1">
                 <View className="flex-row items-center gap-2">
                   <Text className="text-base font-semibold text-foreground">
@@ -122,11 +125,7 @@ export function SquadDetailScreen({ route }: SquadDetailScreenProps) {
                       Captain
                     </Chip>
                   )}
-                  {member.enrollment.squadRole === "trialist" && (
-                    <Chip size="sm">
-                      Trialist
-                    </Chip>
-                  )}
+                  {member.enrollment.squadRole === "trialist" && <Chip size="sm">Trialist</Chip>}
                 </View>
 
                 <View className="flex-row items-center gap-2 mt-1">

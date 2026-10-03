@@ -245,6 +245,166 @@ export const ConsentRecordRow = defineEntity({
   },
 });
 
+// --- Read model entities (projected from people service) --------------------------------
+
+export const AthleteRow = defineEntity({
+  name: "AthleteRow",
+  tableName: "athletes",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("athlete"),
+    ...scopedColumns(),
+    fullName: p.text(),
+    preferredName: p.text().nullable(),
+    dateOfBirth: p.date(),
+    sex: p.text().nullable(),
+    photoRef: p.text().nullable(),
+    medicalAlert: p.boolean().default(false),
+    status: p.text(),
+    enrolledOn: p.date().nullable(),
+    archivedOn: p.date().nullable(),
+  },
+});
+
+export const AthleteTeamRow = defineEntity({
+  name: "AthleteTeamRow",
+  tableName: "athlete_teams",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("athleteTeam"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    teamId: publicIdRef("team"),
+    joinedOn: p.date(),
+    leftOn: p.date().nullable(),
+    status: p.text(),
+  },
+});
+
+export const GuardianRow = defineEntity({
+  name: "GuardianRow",
+  tableName: "athlete_guardians",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("guardian"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    userId: publicIdRef("user"),
+    relationship: p.text(),
+    isPrimary: p.boolean(),
+    canAuthorisePickup: p.boolean(),
+    canViewMedical: p.boolean(),
+    addedAt: ts(),
+  },
+});
+
+export const DirectoryRow = defineEntity({
+  name: "DirectoryRow",
+  tableName: "directory",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("directory"),
+    ...scopedColumns(),
+    personId: publicIdRef("person"),
+    fullName: p.text(),
+    email: p.text().nullable(),
+    phone: p.text().nullable(),
+    role: p.text(),
+    status: p.text(),
+  },
+});
+
+export const StaffRow = defineEntity({
+  name: "StaffRow",
+  tableName: "staff",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("staff"),
+    ...scopedColumns(),
+    userId: publicIdRef("user").nullable(),
+    fullName: p.text(),
+    email: p.text().nullable(),
+    phone: p.text().nullable(),
+    role: p.text(),
+    status: p.text(),
+    hiredOn: p.date().nullable(),
+    leftOn: p.date().nullable(),
+  },
+});
+
+export const DslRow = defineEntity({
+  name: "DslRow",
+  tableName: "dsl_rota",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("dsl"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    fullName: p.text(),
+    email: p.text(),
+    phone: p.text(),
+    onDutyFrom: ts().nullable(),
+    onDutyUntil: ts().nullable(),
+    lastSyncAt: ts().nullable(),
+  },
+});
+
+export const SettingsRow = defineEntity({
+  name: "SettingsRow",
+  tableName: "safety_settings",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("safetySettings").fieldName("tenant_id"),
+    ...tenantColumns(),
+    ratioRules: p.json().nullable(),
+    pickupPolicy: p.json().nullable(),
+    autonomy: p.json().nullable(),
+    region: p.text(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
+export const CounterRow = defineEntity({
+  name: "CounterRow",
+  tableName: "case_counters",
+  filters: tenantFilters(),
+  properties: {
+    key: p.text().primary(),
+    ...tenantColumns(),
+    value: p.integer(),
+  },
+});
+
+export const MarkRow = defineEntity({
+  name: "MarkRow",
+  tableName: "timeline_marks",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("timelineMark"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    note: p.text().nullable(),
+    markedAt: ts(),
+    markedBy: publicIdRef("user"),
+  },
+});
+
+export const StartRow = defineEntity({
+  name: "StartRow",
+  tableName: "session_starts",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("sessionStart"),
+    ...scopedColumns(),
+    athleteId: publicIdRef("athlete"),
+    sessionId: publicIdRef("session"),
+    startedAt: ts(),
+    startedBy: publicIdRef("user"),
+  },
+});
+
 export const ENTITIES = [
   PickupAuthorisationRow,
   PickupCodeRow,
@@ -257,6 +417,17 @@ export const ENTITIES = [
   AccessLogRow,
   IncidentReportRow,
   ConsentRecordRow,
+  // Read model entities
+  AthleteRow,
+  AthleteTeamRow,
+  GuardianRow,
+  DirectoryRow,
+  StaffRow,
+  DslRow,
+  SettingsRow,
+  CounterRow,
+  MarkRow,
+  StartRow,
 ];
 
 export type PickupAuthorisation = InferEntity<typeof PickupAuthorisationRow>;
@@ -270,3 +441,41 @@ export type EmergencyAcknowledgement = InferEntity<typeof EmergencyAcknowledgeme
 export type AccessLog = InferEntity<typeof AccessLogRow>;
 export type IncidentReport = InferEntity<typeof IncidentReportRow>;
 export type ConsentRecord = InferEntity<typeof ConsentRecordRow>;
+// Read model types
+export type Athlete = InferEntity<typeof AthleteRow>;
+export type AthleteTeam = InferEntity<typeof AthleteTeamRow>;
+export type Guardian = InferEntity<typeof GuardianRow>;
+export type Directory = InferEntity<typeof DirectoryRow>;
+export type Staff = InferEntity<typeof StaffRow>;
+export type Dsl = InferEntity<typeof DslRow>;
+export type Settings = InferEntity<typeof SettingsRow>;
+export type Counter = InferEntity<typeof CounterRow>;
+export type Mark = InferEntity<typeof MarkRow>;
+export type Start = InferEntity<typeof StartRow>;
+
+// Convenience aliases for backward compatibility
+export const AuthorisationRow = PickupAuthorisationRow;
+export type Authorisation = PickupAuthorisation;
+
+export const CodeRow = PickupCodeRow;
+export type Code = PickupCode;
+
+export const CaseRow = SafeguardingCaseRow;
+export type Case = SafeguardingCase;
+
+export const BroadcastRow = EmergencyBroadcastRow;
+export type Broadcast = EmergencyBroadcast;
+
+export const CredentialRow = StaffCredentialRow;
+
+export const IncidentRow = IncidentReportRow;
+export type Incident = IncidentReport;
+
+export const ConsentRow = ConsentRecordRow;
+
+// For emergency acknowledgements (recipients)
+export const RecipientRow = EmergencyAcknowledgementRow;
+export type Recipient = EmergencyAcknowledgement;
+
+// Access log alias
+export const AccessRow = AccessLogRow;

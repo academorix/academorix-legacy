@@ -3,7 +3,8 @@ import { Topic } from "encore.dev/pubsub";
 import type { Iso } from "@academorix/domain";
 
 // Re-export topics from tenancy (they are defined there, not here)
-export { seasonChanged, ageRuleChanged, registrationWindowChanged } from "../tenancy/events";
+export { seasonChanged, ageRuleChanged, windowChanged as registrationWindowChanged } from "../tenancy/events";
+export type { RegistrationWindowV1 } from "../tenancy/events";
 
 /**
  * Structure events (published by structure, subscribed by people, scheduling,

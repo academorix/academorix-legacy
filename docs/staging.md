@@ -38,7 +38,7 @@ Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in 
 | ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pull request                  | `verify.yml`, `preview.yml` | checks; landing + console built with the staging env and uploaded as **preview versions** (`pr-<n>`) of the staging Workers; EAS Update to `preview` |
 | Push to `main`                | `verify.yml` then `deploy-staging.yml` (on `Verify` success) | landing → `academorix-web-staging`, console → `academorix-console-staging`, Studio → `academorix-staging` (token present only) |
-| Push to `main` (Encore side)  | Encore's GitHub integration | backend build and rollout to the Encore staging environment — **not** duplicated in Actions                                       |
+| Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
 | Manual (`workflow_dispatch`)  | `release.yml`        | production: landing, console, Studio, each behind the `production` environment's required reviewer; optional EAS Build + Submit behind `mobile-production` |
 | Manual, in Encore Cloud       | —                    | backend production promotion, until AWS is connected                                                                                         |
 
@@ -58,7 +58,10 @@ Microsoft calendar client ids (empty = provider off), and the production Footbar
 ## One-time owner setup
 
 1. **Encore GitHub integration:** Encore Cloud, app `academorix-xt52`, connect GitHub repo
-   `academorix/academorix`, root directory `services`, branch `main` → the staging environment.
+   `academorix/academorix`, root directory `services`, with **push-to-deploy OFF** for staging
+   (`backend.yml` triggers the rollout). Create an Encore **OAuth client** (Settings → OAuth Clients)
+   and put `ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET` into Infisical `/ci` (staging; prod later) —
+   without them `backend.yml` tests but skips the deploy with a notice.
 2. **Cloudflare API token** from the `Academorix` account (permissions: Workers Scripts edit, Workers
    Routes edit, DNS edit on the `academorix.com` zone) into Infisical `/ci` as `CLOUDFLARE_API_TOKEN`,
    with `CLOUDFLARE_ACCOUNT_ID=8c6048c0174bc3ae148c88792e7db5a9`, in both `staging` and `prod`. The

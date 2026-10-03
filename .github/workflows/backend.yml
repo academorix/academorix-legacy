@@ -1,0 +1,129 @@
+# backend — test the Encore backend ONCE in GitHub, then roll it out to Encore staging WITHOUT
+# re-running the suite in Encore's build (`skip_tests: true`). Encore's own push-to-deploy for
+# staging is turned OFF (Encore → app → Settings → Git: no auto-deploy), so this is the only path:
+#
+#   pull_request → test                     (gate for merging)
+#   push to main → test → deploy staging    (the commit that passed, by SHA)
+#   manual run   → test → deploy staging    (or deploy only: skip-tests input, for a redeploy of a
+#                                            commit that already passed)
+#
+# Production is not rolled out from here (no production environment yet); release.yml will call
+# the same API with env prod.
+#
+# Secrets by NAME only — ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET: an Encore OAuth client
+# (Encore → Settings → OAuth Clients) in the Infisical vault /ci, env staging, via GitHub OIDC.
+# Without them the deploy job skips with a notice. Tests need no secrets (`encore test` runs on
+# local infrastructure).
+name: backend
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - services/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/backend.yml
+  push:
+    branches: [main]
+    paths:
+      - services/**
+      - packages/**
+      - pnpm-lock.yaml
+      - .github/workflows/backend.yml
+  workflow_dispatch:
+    inputs:
+      skip-tests:
+        description: Deploy without running the suite (only for a commit that already passed)
+        type: boolean
+        default: false
+
+concurrency:
+  # One backend run per ref; a newer push to main supersedes a queued older one.
+  group: backend-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  ENCORE_APP: academorix-xt52
+  ENCORE_ENV: staging
+
+jobs:
+  test:
+    if: github.event_name != 'workflow_dispatch' || !inputs.skip-tests
+    name: encore test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Install Encore CLI
+        run: |
+          curl -fsSL https://encore.dev/install.sh | bash
+          echo "$HOME/.encore/bin" >> "$GITHUB_PATH"
+      - name: encore test (all services)
+        working-directory: services
+        run: encore test
+
+  deploy:
+    name: deploy staging (Encore, skip_tests)
+    needs: [test]
+    # Deploy after a green test run on main, or on a manual run (tests passed or deliberately skipped).
+    if: >-
+      always() &&
+      (needs.test.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.skip-tests)) &&
+      (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: staging
+    concurrency:
+      group: encore-rollout-staging
+      cancel-in-progress: false # never cancel a half-done rollout
+    permissions:
+      contents: read
+      id-token: write # OIDC → vault
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/vault-secrets
+        with:
+          identity-id: ${{ vars.INFISICAL_IDENTITY_ID }}
+          project-slug: ${{ vars.INFISICAL_PROJECT_SLUG }}
+          env-slug: staging
+      - id: guard
+        run: |
+          if [ -n "${ENCORE_CLIENT_ID:-}" ] && [ -n "${ENCORE_CLIENT_SECRET:-}" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::ENCORE_CLIENT_ID / ENCORE_CLIENT_SECRET not in the vault — backend deploy skipped."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.guard.outputs.ok == 'true'
+        name: Roll out ${{ github.sha }} to Encore ${{ env.ENCORE_ENV }}
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          api=https://api.encore.dev
+          token=$(curl -fsS -X POST "$api/api/oauth/token" \
+            --data-urlencode "client_id=$ENCORE_CLIENT_ID" \
+            --data-urlencode "client_secret=$ENCORE_CLIENT_SECRET" | jq -r .access_token)
+          [ -n "$token" ] && [ "$token" != null ] || { echo "::error::Encore OAuth token request failed"; exit 1; }
+          echo "::add-mask::$token"
+          rollout=$(curl -fsS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" \
+            -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
+            -d "{\"sha\":\"$SHA\",\"skip_tests\":true}" | jq -r .id)
+          echo "rollout $rollout → https://app.encore.dev/$ENCORE_APP/envs/$ENCORE_ENV/deploys/${rollout#roll_}"
+          # Follow it to the end so this job's status is the rollout's (tokens last 1h; cap 40 min).
+          for _ in $(seq 1 240); do
+            r=$(curl -fsS "$api/api/apps/$ENCORE_APP/rollouts/$rollout" -H "Authorization: Bearer $token")
+            status=$(jq -r .status <<<"$r"); conclusion=$(jq -r .conclusion <<<"$r")
+            echo "$(date -u +%H:%M:%S) $status / $conclusion  (build $(jq -r .build.status <<<"$r"), infra $(jq -r .infra.status <<<"$r"), deploy $(jq -r .deploy.status <<<"$r"))"
+            if [ "$status" = completed ]; then
+              [ "$conclusion" = success ] && exit 0
+              echo "::error::Encore rollout $rollout ended: $conclusion"; exit 1
+            fi
+            sleep 10
+          done
+          echo "::error::Encore rollout $rollout still running after 40 minutes"; exit 1

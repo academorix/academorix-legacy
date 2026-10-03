@@ -7,8 +7,8 @@
 #   studio   → `sanity deploy` to https://academorix-staging.sanity.studio, only when
 #              SANITY_DEPLOY_TOKEN exists in the vault.
 #
-# The BACKEND is not deployed here: Encore's own GitHub integration (root `services`, branch
-# main → the staging environment) builds and rolls it out. See docs/staging.md.
+# The BACKEND is not deployed here: backend.yml runs `encore test` once and then triggers the
+# Encore staging rollout with skip_tests (Encore's own push-to-deploy is off). See docs/staging.md.
 #
 # Secrets are referenced by NAME only (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # SANITY_DEPLOY_TOKEN). Values come from the Infisical vault (/ci, env staging) via GitHub OIDC

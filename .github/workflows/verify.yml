@@ -47,7 +47,8 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: "pnpm"
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
+      # The Encore backend has its own workflow (backend.yml: encore test, then the staging rollout).
+      - run: pnpm exec turbo run test --filter=!@academorix/backend
 
   build:
     name: Build

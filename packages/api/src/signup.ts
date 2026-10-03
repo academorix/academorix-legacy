@@ -49,7 +49,33 @@ export interface RegisterAccountResult {
   status: "verification_sent";
   email: string;
   method: "password" | "magic_link";
+  /**
+   * Opaque sign-up claim for `signupStatus` (≥ 128 random bits). Keep it in the signing-up tab
+   * only (memory / sessionStorage) — never in a URL, a log or analytics. It answers one bit and
+   * is never exchanged for a session.
+   */
+  claim: string;
 }
+
+/** How long a sign-up claim answers (and how long the verify step polls). */
+export const SIGNUP_CLAIM_TTL_MS = 30 * 60_000;
+/** How often the verify step asks while its tab is visible. */
+export const SIGNUP_STATUS_POLL_MS = 4_000;
+
+/** Is a claim issued at `issuedAt` (epoch ms) past its 30 minutes? No issue time → yes. */
+export const signupClaimExpired = (issuedAt: number | null, now: number): boolean =>
+  issuedAt === null || now - issuedAt >= SIGNUP_CLAIM_TTL_MS;
+
+/**
+ * The verify step's poll: every 4 s until the address is verified or the claim expired, then
+ * stop (`false`). A hidden tab is paused by React Query itself (`refetchIntervalInBackground`).
+ */
+export const signupStatusPollInterval = (
+  answer: { verified: boolean } | undefined,
+  issuedAt: number | null,
+  now: number,
+): number | false =>
+  answer?.verified || signupClaimExpired(issuedAt, now) ? false : SIGNUP_STATUS_POLL_MS;
 
 /** A link "emailed" by the fixture or a local backend (never available in a live environment). */
 export interface SignupOutboxEntry {
@@ -103,6 +129,11 @@ export interface CreatedAcademy {
 export interface SignupApi {
   /** `POST /signup/account` (public, rate-limited). */
   registerAccount(input: RegisterAccountInput): Promise<RegisterAccountResult>;
+  /**
+   * `POST /signup/status` (public, rate-limited): has the address this claim was issued for been
+   * verified, on any device? Unknown / expired claim → `{ verified: false }` (same shape).
+   */
+  signupStatus(input: { claim: string }): Promise<{ verified: boolean }>;
   /** `POST /signup/resend` (public, rate-limited). Same answer for every address. */
   resendVerification(input: {
     email: string;

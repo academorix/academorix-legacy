@@ -1,3 +1,5 @@
+import { createHash, randomBytes } from "node:crypto";
+
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId } from "@academorix/db";
 import { appMeta } from "encore.dev";
@@ -24,11 +26,25 @@ import { getOrm } from "./orm";
  *                            account gets an "account exists" email (or a fresh verification
  *                            link if it never verified) — never an error that says so.
  *   POST /signup/resend      public. A new verification link, same answer for every address.
+ *   POST /signup/status      public. `{ claim }` → `{ verified }`: has the address the claim was
+ *                            issued for been verified (on any device)? The tab that signed up
+ *                            polls it so it can continue by itself when the link is opened on a
+ *                            phone. Unknown / expired / malformed claim → `{ verified: false }`.
  *   GET  /dev/signup-outbox  LOCAL / TEST ONLY (not_found elsewhere): the last link emailed to
  *                            an address, so a developer can open it without an email provider.
  *
  * Rate limits (cache, hashed keys): 20 / hour per IP and 5 / hour per email, shared by both
- * public endpoints. Better Auth's own limiter stays on outside local.
+ * public endpoints. Better Auth's own limiter stays on outside local. The status poll has its own
+ * counters (`SIGNUP_STATUS_LIMITS`): it runs every 4 s for up to 30 minutes.
+ *
+ * Sign-up claims (`signup_claims`, migration 4): `registerAccount` returns a random opaque claim
+ * (256 bits, base64url) and stores only its SHA-256, bound to the new account (password sign-up,
+ * or an unverified address signing up again) or to the address (magic link: the account is created
+ * when the link is opened). It expires after 30 minutes and only ever answers one bit — it is NOT
+ * exchanged for a session: the password tab signs in with the password it still holds, a
+ * magic-link tab is told to continue on the other device or ask for a sign-in link. A claim for
+ * an address that already had a VERIFIED account is stored unbound, so it never answers true —
+ * the response can't tell the two apart (no enumeration).
  */
 
 export const SIGNUP_LIMITS = {
@@ -82,6 +98,49 @@ export interface RegisterAccountResponse {
   status: "verification_sent";
   email: string;
   method: "password" | "magic_link";
+  /**
+   * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
+   * sessionStorage) — never in a URL, a log or analytics.
+   */
+  claim: string;
+}
+
+/** A claim answers for 30 minutes (the console stops polling then too). */
+export const SIGNUP_CLAIM_TTL_MS = 30 * 60_000;
+
+export const SIGNUP_STATUS_LIMITS = {
+  // A poll every 4 s for 30 min is 450 calls, plus focus re-checks; an office NAT may carry a few.
+  ip: { bucket: "signup-status-ip", max: 1_200, windowMs: 3_600_000 },
+  claim: { bucket: "signup-status-claim", max: 600, windowMs: 3_600_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+/** Count one status check for this IP and this claim (exported for tests). */
+export async function limitSignupStatus(
+  ip: string | null,
+  claim: string,
+  now = Date.now(),
+): Promise<void> {
+  if (ip) await hit(signupAttempts, SIGNUP_STATUS_LIMITS.ip, ip, now);
+  await hit(signupAttempts, SIGNUP_STATUS_LIMITS.claim, claim, now);
+}
+
+const claimHash = (claim: string) => createHash("sha256").update(claim).digest("hex");
+const CLAIM_SHAPE = /^[A-Za-z0-9_-]{22,128}$/;
+
+/** What a claim is bound to: the account, the address (magic link), or nothing (dead). */
+type ClaimBinding = { userId: string } | { email: string } | null;
+
+/** Issue a claim; only its hash is stored. Also sweeps claims that expired a day ago. */
+async function issueClaim(binding: ClaimBinding): Promise<string> {
+  const claim = randomBytes(32).toString("base64url");
+  const expires = new Date(Date.now() + SIGNUP_CLAIM_TTL_MS);
+  const userId = binding && "userId" in binding ? binding.userId : null;
+  const email = binding && "email" in binding ? binding.email : null;
+  await db.exec`
+    INSERT INTO signup_claims (claim_hash, user_id, email, expires_at)
+    VALUES (${claimHash(claim)}, ${userId}, ${email}, ${expires})`;
+  await db.exec`DELETE FROM signup_claims WHERE expires_at < now() - interval '1 day'`;
+  return claim;
 }
 
 const errorCode = (e: unknown): string => {
@@ -125,21 +184,31 @@ export const registerAccount = api(
       // USER_ALREADY_EXISTS, no email) — the visitor would wait for a link that never comes.
       const existing = await db.queryRow<{
         id: string;
-      }>`SELECT id FROM "user" WHERE email = ${email}`;
+        emailVerified: boolean;
+      }>`SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
       if (existing) {
         await remindExisting(email, callbackURL);
-        return { status: "verification_sent", email, method };
+        // An unverified address signing up again may follow its new link; a verified one never
+        // answers true (the claim is unbound) — the same response either way.
+        const claim = await issueClaim(existing.emailVerified ? null : { userId: existing.id });
+        return { status: "verification_sent", email, method, claim };
       }
+      let binding: ClaimBinding = null;
       try {
-        if (req.password === null)
+        if (req.password === null) {
           await getAuth().api.signInMagicLink({
             body: { email, name, callbackURL },
             headers: new Headers(),
           });
-        else
+          binding = { email };
+        } else {
           await getAuth().api.signUpEmail({
             body: { email, name, password: req.password, callbackURL },
           });
+          const created = await db.queryRow<{ id: string; emailVerified: boolean }>`
+            SELECT id, "emailVerified" FROM "user" WHERE email = ${email}`;
+          binding = created && !created.emailVerified ? { userId: created.id } : null;
+        }
       } catch (e) {
         const code = errorCode(e);
         if (code.includes("USER_ALREADY_EXISTS") || code.toLowerCase().includes("already exists"))
@@ -151,7 +220,55 @@ export const registerAccount = api(
           throw APIError.unavailable("sign-up is unavailable; try again");
         }
       }
-      return { status: "verification_sent", email, method };
+      return { status: "verification_sent", email, method, claim: await issueClaim(binding) };
+    }),
+);
+
+interface SignupStatusRequest {
+  claim: string;
+}
+
+export interface SignupStatusResponse {
+  verified: boolean;
+}
+
+/** Has the claim's address been verified? false for anything unknown, expired or malformed. */
+async function claimVerified(claim: string): Promise<boolean> {
+  if (typeof claim !== "string" || !CLAIM_SHAPE.test(claim)) return false;
+  const hash = claimHash(claim);
+  const row = await db.queryRow<{ user_id: string | null; email: string | null; created_at: Date }>`
+    SELECT user_id, email, created_at FROM signup_claims
+    WHERE claim_hash = ${hash} AND expires_at > now()`;
+  if (!row) return false;
+  let verified = false;
+  if (row.user_id) {
+    const u = await db.queryRow<{ emailVerified: boolean }>`
+      SELECT "emailVerified" FROM "user" WHERE id = ${row.user_id}`;
+    verified = u?.emailVerified ?? false;
+  } else if (row.email) {
+    // Magic link: the link creates the account (already verified) — only one created after the
+    // claim counts (a minute's slack for clock skew between Better Auth and Postgres).
+    const u = await db.queryRow<{ ok: boolean }>`
+      SELECT true AS ok FROM "user"
+      WHERE email = ${row.email} AND "emailVerified"
+        AND "createdAt" >= ${row.created_at}::timestamptz - interval '1 minute'`;
+    verified = u?.ok ?? false;
+  }
+  if (verified)
+    await db.exec`
+      UPDATE signup_claims SET used_at = now() WHERE claim_hash = ${hash} AND used_at IS NULL`;
+  return verified;
+}
+
+export const signupStatus = api(
+  // Public on purpose: the signing-up tab has no session yet. Answers one bit for a claim only
+  // that tab holds; rate-limited; the same shape for every input.
+  { expose: true, auth: false, method: "POST", path: "/signup/status", sensitive: true },
+  async (req: SignupStatusRequest): Promise<SignupStatusResponse> =>
+    guard(async () => {
+      const claim = typeof req.claim === "string" ? req.claim : "";
+      await limitSignupStatus(signupIp(), claim.slice(0, 128));
+      return { verified: await claimVerified(claim) };
     }),
 );
 

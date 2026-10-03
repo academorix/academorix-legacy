@@ -76,7 +76,7 @@ describe("account emails (React Email)", () => {
         expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
         expect(out.text.length).toBeGreaterThan(20);
         // Academorix's own frame: the wordmark, never an academy's "on behalf of".
-        expect(out.html).toContain("wordmark-en-dark@2x.png");
+        expect(out.html).toContain("wordmark-en-dark-2x.png");
         expect(out.html).not.toContain("on behalf of");
       });
 

@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import { Wordmark } from "@/components/dashboard/wordmark";
+import { PasswordField } from "@/components/password-field";
 import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
@@ -262,21 +263,18 @@ export default function SignInPage() {
                   void complete("password", chosen);
                 }}
               >
-                <TextField
-                  fullWidth
+                <PasswordField
+                  autoComplete="current-password"
+                  errorMessage={!password ? error : null}
                   isInvalid={Boolean(error) && !password}
+                  label="Password"
                   name="password"
-                  type="password"
                   value={password}
                   onChange={(v) => {
                     setPassword(v);
                     setError(null);
                   }}
-                >
-                  <Label>Password</Label>
-                  <Input autoComplete="current-password" />
-                  <FieldError>{!password ? error : null}</FieldError>
-                </TextField>
+                />
                 {/* The email travels in router state, never in the URL. */}
                 <p className="text-end">
                   <Link

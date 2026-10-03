@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
 
@@ -5,7 +7,13 @@ import { idem, testSlug } from "../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { limitSignup, SIGNUP_LIMITS } from "./signup";
+import {
+  limitSignup,
+  limitSignupStatus,
+  SIGNUP_CLAIM_TTL_MS,
+  SIGNUP_LIMITS,
+  SIGNUP_STATUS_LIMITS,
+} from "./signup";
 
 /*
  * Self-serve sign-up end to end on the backend: register → the "emailed" link (the local dev
@@ -16,6 +24,8 @@ import { limitSignup, SIGNUP_LIMITS } from "./signup";
 
 const CALLBACK = "http://localhost:3200/sign-up?verified=1";
 const email = (label: string) => `${testSlug(label)}@example.test`;
+/** 32 random bytes, base64url. */
+const CLAIM = /^[A-Za-z0-9_-]{43}$/;
 
 const register = (address: string, password: string | null = "correct horse battery staple") =>
   identity.registerAccount({
@@ -40,6 +50,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       status: "verification_sent",
       email: address,
       method: "password",
+      claim: expect.stringMatching(CLAIM),
     });
     expect(await verified(address)).toBe(false);
 
@@ -102,6 +113,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       status: "verification_sent",
       email: address,
       method: "password",
+      claim: expect.stringMatching(CLAIM),
     });
     const second = (await identity.signupOutbox({ email: address })).entry;
     expect(second?.kind).toBe("verify_email");
@@ -122,6 +134,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       status: "verification_sent",
       email: address,
       method: "password",
+      claim: expect.stringMatching(CLAIM),
     });
     // Nothing that verifies or signs in was sent: only an "account exists" notice.
     expect((await identity.signupOutbox({ email: address })).entry).toBeNull();
@@ -164,5 +177,127 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
   it("the dev outbox exists only in local / test (it is a 404 elsewhere)", async () => {
     // Covered by devSignInAllowed's own test (the same guard); here: an unknown address is empty.
     expect((await identity.signupOutbox({ email: email("nobody") })).entry).toBeNull();
+  });
+});
+
+describe("POST /signup/status (the signing-up tab learns the link was opened elsewhere)", () => {
+  const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
+  const status = (claim: string) => identity.signupStatus({ claim });
+
+  /** Open the last emailed link (as the phone would). */
+  async function openLink(address: string) {
+    const { entry } = await identity.signupOutbox({ email: address });
+    const token = new URL(entry!.url).searchParams.get("token")!;
+    if (entry!.kind === "magic_link")
+      await getAuth().api.magicLinkVerify({ query: { token }, headers: new Headers() });
+    else await getAuth().api.verifyEmail({ query: { token } });
+  }
+
+  it("password sign-up: false until the link is opened, then true", async () => {
+    const address = email("claim-pw");
+    const { claim } = await register(address);
+    expect(claim).toMatch(CLAIM);
+    expect(await status(claim)).toEqual({ verified: false });
+    await openLink(address);
+    expect(await status(claim)).toEqual({ verified: true });
+    // Asking again still answers (a reload of the tab); the first "true" is recorded.
+    expect(await status(claim)).toEqual({ verified: true });
+    const row = await db.queryRow<{ used_at: Date | null }>`
+      SELECT used_at FROM signup_claims WHERE claim_hash = ${sha256(claim)}`;
+    expect(row?.used_at).toBeInstanceOf(Date);
+  });
+
+  it("magic-link sign-up: true once the link has created the (verified) account", async () => {
+    const address = email("claim-ml");
+    const { claim } = await register(address, null);
+    expect(await status(claim)).toEqual({ verified: false });
+    await openLink(address);
+    expect(await status(claim)).toEqual({ verified: true });
+  });
+
+  it("stores only the claim's hash, bound to the new account, expiring in 30 minutes", async () => {
+    const address = email("claim-row");
+    const { claim } = await register(address);
+    // The raw claim is never stored.
+    expect(
+      await db.queryRow`SELECT 1 AS hit FROM signup_claims WHERE claim_hash = ${claim}`,
+    ).toBeNull();
+    const row = await db.queryRow<{
+      user_id: string | null;
+      ttl_ms: number;
+    }>`SELECT user_id,
+        (EXTRACT(EPOCH FROM expires_at - created_at) * 1000)::int AS ttl_ms
+      FROM signup_claims WHERE claim_hash = ${sha256(claim)}`;
+    const user = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${address}`;
+    expect(row?.user_id).toBe(user!.id);
+    expect(Math.abs(row!.ttl_ms - SIGNUP_CLAIM_TTL_MS)).toBeLessThan(5_000);
+  });
+
+  it("an expired claim answers false even after verification", async () => {
+    const address = email("claim-exp");
+    const { claim } = await register(address);
+    await openLink(address);
+    await db.exec`
+      UPDATE signup_claims SET expires_at = now() - interval '1 second'
+      WHERE claim_hash = ${sha256(claim)}`;
+    expect(await status(claim)).toEqual({ verified: false });
+  });
+
+  it("an unknown or malformed claim answers false, with the same shape", async () => {
+    expect(await status("A".repeat(43))).toEqual({ verified: false });
+    expect(await status("")).toEqual({ verified: false });
+    expect(await status("not a claim!")).toEqual({ verified: false });
+    expect(await status("x".repeat(5000))).toEqual({ verified: false });
+  });
+
+  it("never answers true for an address that already had a verified account (no enumeration)", async () => {
+    const address = email("claim-exists");
+    await identity.createUser({
+      email: address,
+      name: "Existing Person",
+      password: null,
+      givenName: "Existing",
+      familyName: "Person",
+    });
+    await db.exec`UPDATE "user" SET "emailVerified" = true WHERE email = ${address}`;
+    const { claim } = await register(address);
+    expect(claim).toMatch(CLAIM);
+    expect(await status(claim)).toEqual({ verified: false });
+    const { claim: magic } = await register(address, null);
+    expect(await status(magic)).toEqual({ verified: false });
+  });
+
+  it("an unverified address signing up again can follow its new link", async () => {
+    const address = email("claim-again");
+    await register(address);
+    await new Promise((r) => setTimeout(r, 1100)); // the link's token is stamped to the second
+    const { claim } = await register(address);
+    expect(await status(claim)).toEqual({ verified: false });
+    await openLink(address);
+    expect(await status(claim)).toEqual({ verified: true });
+  });
+
+  it("rate-limits one claim and one network", async () => {
+    const now = Date.now();
+    const claim = `rl${testSlug("c")}`.replace(/[^A-Za-z0-9_-]/g, "").padEnd(43, "x");
+    for (let i = 0; i < SIGNUP_STATUS_LIMITS.claim.max; i++)
+      await limitSignupStatus(null, claim, now);
+    await expect(limitSignupStatus(null, claim, now)).rejects.toMatchObject({
+      code: "resource_exhausted",
+    });
+    const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
+    for (let i = 0; i < SIGNUP_STATUS_LIMITS.ip.max; i++)
+      await limitSignupStatus(ip, `${claim}${i}`, now);
+    await expect(limitSignupStatus(ip, `${claim}-last`, now)).rejects.toMatchObject({
+      code: "resource_exhausted",
+    });
+  });
+
+  it("the endpoint itself is rate-limited per claim", async () => {
+    const claim = "Z".repeat(30) + testSlug("e").replace(/[^A-Za-z0-9_-]/g, "");
+    const now = Date.now();
+    for (let i = 0; i < SIGNUP_STATUS_LIMITS.claim.max; i++)
+      await limitSignupStatus(null, claim, now);
+    await expect(status(claim)).rejects.toMatchObject({ code: "resource_exhausted" });
   });
 });

@@ -9482,6 +9482,11 @@ export namespace identity {
         status: "verification_sent"
         email: string
         method: "password" | "magic_link"
+        /**
+         * Opaque sign-up claim for `POST /signup/status`. Keep it in the signing-up tab only (memory /
+         * sessionStorage) — never in a URL, a log or analytics.
+         */
+        claim: string
     }
 
     export interface ResendRequest {
@@ -9513,6 +9518,14 @@ export namespace identity {
         } | null
     }
 
+    export interface SignupStatusRequest {
+        claim: string
+    }
+
+    export interface SignupStatusResponse {
+        verified: boolean
+    }
+
     export interface SwitchTenantRequest {
         idempotencyKey: string
         /**
@@ -9536,6 +9549,7 @@ export namespace identity {
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
+            this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
         }
 
@@ -9611,6 +9625,12 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/dev/signup-outbox`, undefined, {query})
             return await resp.json() as SignupOutboxResponse
+        }
+
+        public async signupStatus(params: SignupStatusRequest): Promise<SignupStatusResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/signup/status`, JSON.stringify(params))
+            return await resp.json() as SignupStatusResponse
         }
 
         /**

@@ -26,6 +26,7 @@ describe("identity migrations", () => {
         "account",
         "jwks",
         "known_devices",
+        "signup_claims",
         "passkey",
         "persons",
         "session",

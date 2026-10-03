@@ -13,6 +13,7 @@ import {
 } from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
 import { color, TOKEN_SOURCE } from "./tokens";
+import { DARK_HOOK, DARK_MODE_CSS } from "./components/dark-mode";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
@@ -73,8 +74,8 @@ describe("templates", () => {
     it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
       const out = await renderEmail(name, preview(name));
       const platform = PLATFORM.includes(name);
-      expect(out.html.includes("wordmark-en-dark@2x.png")).toBe(platform);
-      expect(out.html.includes("wordmark-en-light@2x.png")).toBe(!platform);
+      expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(platform);
+      expect(out.html.includes("wordmark-en-light-2x.png")).toBe(!platform);
       expect(out.html.includes("Sent by Academorix on behalf of")).toBe(!platform);
     });
   }
@@ -134,5 +135,36 @@ describe("templates", () => {
     const out = await renderEmail("incident-report", preview("incident-report"));
     expect(Object.keys(preview("incident-report"))).not.toContain("athleteName");
     expect(out.text).toContain("details are only in the app");
+  });
+});
+
+describe("dark mode (Outlook recolouring)", () => {
+  it("every template locks the light scheme and carries the Outlook overrides", async () => {
+    for (const name of names) {
+      const { html } = await renderEmail(name, preview(name));
+      expect(html, name).toContain('<meta name="color-scheme" content="light only"');
+      expect(html, name).toContain('<meta name="supported-color-schemes" content="light only"');
+      expect(html, name).toContain(":root { color-scheme: light only;");
+      expect(html, name).toContain(`[data-ogsb] .${DARK_HOOK.header}`);
+      expect(html, name).toContain(`[data-ogsc] .${DARK_HOOK.headerText}`);
+      // The header band keeps the night ground even where background-color is rewritten.
+      expect(html, name).toContain(`class="${DARK_HOOK.header}"`);
+      expect(html, name).toContain(`linear-gradient(${color.night}, ${color.night})`);
+    }
+  });
+
+  it("the volt button keeps its colours in Outlook's dark mode", async () => {
+    const { html } = await renderEmail("verify-email", preview("verify-email"));
+    expect(html).toContain(
+      `[data-ogsb] .${DARK_HOOK.cta} { background-color: ${color.volt} !important`,
+    );
+    expect(html).toContain(`[data-ogsc] .${DARK_HOOK.cta} { color: ${color.graphite} !important`);
+    expect(html).toMatch(
+      new RegExp(`class="${DARK_HOOK.cta}"[^>]*linear-gradient\\(${color.volt}`),
+    );
+  });
+
+  it("the overrides are static CSS (no template value reaches the style sheet)", () => {
+    expect(DARK_MODE_CSS).not.toMatch(/[<>]/);
   });
 });

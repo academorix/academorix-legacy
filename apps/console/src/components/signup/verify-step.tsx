@@ -1,10 +1,11 @@
 import { isApiError } from "@academorix/api";
-import { useResendVerification, useSignupOutbox } from "@academorix/api/react";
+import { useResendVerification, useSignupOutbox, useSignupStatus } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
-import { Envelope } from "@gravity-ui/icons";
-import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
-import { useState, type FormEvent } from "react";
+import { CircleCheck, Envelope } from "@gravity-ui/icons";
+import { Button, Card, Spinner } from "@heroui/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { PasswordField } from "@/components/password-field";
 import { STRICT } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -16,20 +17,36 @@ import { signupCallbackURL, type PendingSignup } from "./pending";
  *   · the dev shortcut: the last link "emailed" to this address, from a LOCAL backend's outbox
  *     (`GET /dev/signup-outbox`). A deployed backend answers not_found, so an error hides the
  *     shortcut. The link is Better Auth's absolute URL.
- *   · "I verified on another device" (password accounts): sign in here with the password
- *     through the identity client directly — not the console session, which needs an academy.
+ *   · cross-device: `useSignupStatus` polls the sign-up claim (every 4 s while visible, at once
+ *     on focus, for 30 minutes). Once the address is verified anywhere this tab continues:
+ *     already signed in (link opened in this browser) → on; password sign-up → signs in with the
+ *     password still held in memory (then forgets it); magic link → "continue on the other
+ *     device, or email me a sign-in link here" (no password to sign in with, and the claim is
+ *     never exchanged for a session).
+ *   · "I verified on another device" (password accounts): the manual fallback — sign in here
+ *     with the password through the identity client directly — not the console session, which
+ *     needs an academy.
  */
+
+type AutoState = "waiting" | "signing_in" | "needs_password" | "magic_elsewhere";
 
 export function VerifyStep({
   pending,
+  takePassword,
   onRestart,
   onSignedIn,
 }: {
   pending: PendingSignup;
+  /**
+   * Hands over (and forgets) the password chosen in this tab — memory only; null for a magic
+   * link or after a reload.
+   */
+  takePassword: () => string | null;
   onRestart: () => void;
   onSignedIn: () => void;
 }) {
   const { t } = useI18n();
+  const auto = useAutoContinue(pending, takePassword, onSignedIn);
   const resend = useResendVerification();
   // The dev outbox exists only on a local backend; a staging / production build never asks for it
   // (a refetch after "Resend" used to clear the 404 and flash the demo panel there).
@@ -60,7 +77,12 @@ export function VerifyStep({
             : t("console.signup.verify.body", { email: `\u2068${pending.email}\u2069` })}
         </p>
         <p className="type-small text-muted">{t("console.signup.verify.spam")}</p>
+        {pending.claim && auto.state === "waiting" ? (
+          <p className="type-small text-muted">{t("console.signup.verify.waiting")}</p>
+        ) : null}
       </div>
+
+      <AutoContinueNotice email={pending.email} state={auto.state} />
 
       <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -128,7 +150,7 @@ export function VerifyStep({
       ) : null}
 
       {pending.method === "password" ? (
-        otherDevice ? (
+        otherDevice || auto.state === "needs_password" ? (
           <OtherDevice email={pending.email} onSignedIn={onSignedIn} />
         ) : (
           <Button size="sm" variant="ghost" onPress={() => setOtherDevice(true)}>
@@ -137,6 +159,115 @@ export function VerifyStep({
         )
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * Watches the claim and, once the address is verified (on any device), continues this tab:
+ * an existing session (the link was opened in this browser) → on; a password sign-up → sign in
+ * with the in-memory password; otherwise say what to do. Runs the continuation once.
+ */
+function useAutoContinue(
+  pending: PendingSignup,
+  takePassword: () => string | null,
+  onSignedIn: () => void,
+): { state: AutoState } {
+  const status = useSignupStatus(pending.claim, pending.issuedAt);
+  const [state, setState] = useState<AutoState>("waiting");
+  const started = useRef(false);
+  const take = useRef(takePassword);
+  const done = useRef(onSignedIn);
+  useEffect(() => {
+    take.current = takePassword;
+    done.current = onSignedIn;
+  }, [takePassword, onSignedIn]);
+  const verified = status.data?.verified === true;
+
+  useEffect(() => {
+    if (!verified || started.current) return;
+    started.current = true;
+    let live = true;
+    void (async () => {
+      setState("signing_in");
+      if (await identity.session().catch(() => null)) return live && done.current();
+      if (pending.method === "magic_link") return live && setState("magic_elsewhere");
+      const pw = take.current();
+      if (!pw) return live && setState("needs_password");
+      try {
+        const outcome = await identity.signInPassword({ email: pending.email, password: pw });
+        if (!live) return;
+        if (outcome.status === "signed_in") done.current();
+        else setState("needs_password");
+      } catch {
+        if (live) setState("needs_password");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [verified, pending.email, pending.method]);
+
+  return { state };
+}
+
+/** What the cross-device check found (nothing while still waiting). */
+function AutoContinueNotice({ state, email }: { state: AutoState; email: string }) {
+  const { t } = useI18n();
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (state === "waiting") return null;
+  if (state === "signing_in")
+    return (
+      <p aria-live="polite" className="type-small flex items-center gap-2" role="status">
+        <Spinner aria-hidden size="sm" />
+        {t("console.signup.verify.autoContinuing")}
+      </p>
+    );
+  if (state === "needs_password")
+    return (
+      <p
+        aria-live="polite"
+        className="type-small flex items-start gap-2 text-success"
+        role="status"
+      >
+        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {t("console.signup.verify.autoSignInFailed")}
+      </p>
+    );
+  return (
+    <div aria-live="polite" className="space-y-3" role="status">
+      <p className="type-small flex items-start gap-2 text-success">
+        <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
+        {t("console.signup.verify.magicElsewhere")}
+      </p>
+      {sent ? (
+        <p className="type-small text-success">{t("console.signup.verify.signInLinkSent")}</p>
+      ) : (
+        <Button
+          isPending={busy}
+          size="sm"
+          variant="secondary"
+          onPress={() => {
+            setBusy(true);
+            setFailed(false);
+            identity
+              .requestMagicLink({ email, callbackURL: signupCallbackURL() })
+              .then(() => setSent(true))
+              .catch(() => setFailed(true))
+              .finally(() => setBusy(false));
+          }}
+        >
+          <Envelope aria-hidden className="size-4" />
+          {t("console.signup.verify.emailSignInLink")}
+        </Button>
+      )}
+      {failed ? (
+        <p className="type-small text-danger" role="alert">
+          {t("console.signup.error.generic")}
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -178,21 +309,18 @@ function OtherDevice({ email, onSignedIn }: { email: string; onSignedIn: () => v
       onSubmit={(e) => void submit(e)}
     >
       <p className="type-small text-muted">{t("console.signup.verify.otherDeviceHint")}</p>
-      <TextField
-        fullWidth
+      <PasswordField
+        autoComplete="current-password"
+        errorMessage={error}
         isInvalid={Boolean(error)}
+        label={t("console.signup.password")}
         name="password"
-        type="password"
         value={password}
         onChange={(v) => {
           setPassword(v);
           setError(null);
         }}
-      >
-        <Label>{t("console.signup.password")}</Label>
-        <Input autoComplete="current-password" dir="ltr" />
-        <FieldError>{error}</FieldError>
-      </TextField>
+      />
       <Button fullWidth isPending={busy} type="submit">
         {t("console.signup.verify.signInContinue")}
       </Button>

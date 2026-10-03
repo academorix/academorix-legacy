@@ -1,7 +1,7 @@
 import { isAcademyPlanId, isSelfServePlan } from "@academorix/domain";
 import { ArrowLeft, CircleCheck, Rocket } from "@gravity-ui/icons";
 import { Button, Card, Link, Spinner } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
 import { AccountStep } from "@/components/signup/account-step";
@@ -20,8 +20,12 @@ import { landingUrl } from "@/lib/landing";
  *
  *   1. account   name, work email, password (≥ 12) or "email me a link" → registerAccount
  *   2. verify    "check your inbox" + resend. Better Auth's link completes it: it signs the
- *                browser in (HttpOnly cookie) and redirects to /sign-up?verified=1.
- *                Dev shortcut (local backend only): open the last "emailed" link here.
+ *                browser in (HttpOnly cookie) and redirects to /sign-up?verified=1 — on
+ *                whichever device opened it. That device: signed in → "Email confirmed" and
+ *                on to the academy; no session (an in-app mail browser that drops cookies) →
+ *                "Email confirmed, go back to where you started or sign in here" — never an
+ *                error. The tab that started polls its sign-up claim and continues by itself
+ *                (verify-step.tsx). Dev shortcut (local backend only): open the last link here.
  *   3. academy   name, sports, country, language, workspace slug (live availability) →
  *                createAcademy (a 15-day Pro trial; the session enters the new academy)
  *   4. done      then a FULL page load of /?welcome=1, so the console session loads fresh.
@@ -45,6 +49,9 @@ export default function SignUpPage() {
     verified || readPending() ? "verify" : "account",
   );
   const [created, setCreated] = useState<string | null>(null);
+  // The password chosen in step 1, kept in memory only (never storage, a URL or a log) so this
+  // tab can sign itself in once the address is verified on another device. Cleared once used.
+  const password = useRef<string | null>(null);
 
   const remember = (p: PendingSignup | null) => {
     writePending(p);
@@ -62,7 +69,8 @@ export default function SignUpPage() {
         <>
           <AlreadySignedIn />
           <AccountStep
-            onRegistered={(p) => {
+            onRegistered={(p, pw) => {
+              password.current = pw;
               remember(p);
               setStep("verify");
             }}
@@ -74,11 +82,20 @@ export default function SignUpPage() {
         ) : pending ? (
           <VerifyStep
             pending={pending}
+            takePassword={() => {
+              const pw = password.current;
+              password.current = null;
+              return pw;
+            }}
             onRestart={() => {
+              password.current = null;
               remember(null);
               setStep("account");
             }}
-            onSignedIn={() => setStep("academy")}
+            onSignedIn={() => {
+              password.current = null;
+              setStep("academy");
+            }}
           />
         ) : null
       ) : step === "academy" ? (
@@ -134,27 +151,40 @@ function AlreadySignedIn() {
   );
 }
 
-/** Back from Better Auth's verification link (`?verified=1`) — the cookie is set. */
+/**
+ * Back from Better Auth's verification link (`?verified=1`) — on whichever device opened it. The
+ * link only lands here after a successful verification, so this never shows an error: signed in
+ * (the usual case — Better Auth's auto sign-in set the cookie) → "Email confirmed" and on to the
+ * academy; no session (an in-app mail browser that blocks cookies, or a different browser) →
+ * "go back to the device where you started — it continues by itself — or sign in here".
+ */
 function ReturnedVerified({ onVerified }: { onVerified: () => void }) {
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [state, setState] = useState<"checking" | "missing">("checking");
+  const [state, setState] = useState<"checking" | "confirmed" | "elsewhere">("checking");
+  const next = useRef(onVerified);
+  useEffect(() => {
+    next.current = onVerified;
+  }, [onVerified]);
   useEffect(() => {
     let live = true;
     identity
       .session()
-      .then((s) => {
-        if (!live) return;
-        if (s) {
-          void navigate("/sign-up", { replace: true });
-          onVerified();
-        } else setState("missing");
-      })
-      .catch(() => live && setState("missing"));
+      .then((s) => live && setState(s ? "confirmed" : "elsewhere"))
+      .catch(() => live && setState("elsewhere"));
     return () => {
       live = false;
     };
-  }, [navigate, onVerified]);
+  }, []);
+  const proceed = useCallback(() => {
+    void navigate("/sign-up", { replace: true });
+    next.current();
+  }, [navigate]);
+  useEffect(() => {
+    if (state !== "confirmed") return;
+    const id = window.setTimeout(proceed, 1500);
+    return () => window.clearTimeout(id);
+  }, [state, proceed]);
 
   if (state === "checking")
     return (
@@ -164,14 +194,25 @@ function ReturnedVerified({ onVerified }: { onVerified: () => void }) {
       </Card>
     );
   return (
-    <Card className="space-y-4 p-5">
-      <p role="alert">{t("console.signup.verify.notSignedIn")}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button onPress={() => void navigate("/sign-in")}>{t("console.signup.signIn")}</Button>
-        <Button variant="secondary" onPress={() => window.location.assign("/sign-up")}>
-          {t("console.signup.startAgain")}
-        </Button>
+    <Card className="space-y-4 p-5" data-testid="signup-verified">
+      <div aria-live="polite" className="space-y-2" role="status">
+        <CircleCheck aria-hidden className="size-8 text-success" />
+        <h1 className="type-h3">{t("console.signup.verify.confirmedTitle")}</h1>
+        <p className="type-small text-muted">
+          {state === "confirmed"
+            ? t("console.signup.verify.confirmedContinue")
+            : t("console.signup.verify.confirmedElsewhere")}
+        </p>
       </div>
+      {state === "confirmed" ? (
+        <Button fullWidth onPress={proceed}>
+          {t("console.signup.verify.continue")}
+        </Button>
+      ) : (
+        <Button variant="secondary" onPress={() => void navigate("/sign-in")}>
+          {t("console.signup.verify.signInHere")}
+        </Button>
+      )}
     </Card>
   );
 }

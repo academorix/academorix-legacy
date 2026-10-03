@@ -38,9 +38,16 @@ Every email is a React Email template in `packages/emails/src/emails/`, rendered
   `Facts` and tables align to the reading edge). Subjects, preheaders and frame copy are translated.
 - **Preheader** on every email (`preview`).
 - Brand images (absolute URLs, served by the landing from `apps/web/public/brand/email/`):
-  `wordmark-en-light@2x.png`, `wordmark-ar-light@2x.png` (footer, on paper) and
-  `wordmark-en-dark@2x.png` (header band, rendered from `brand/wordmark.dark.svg`). **They show
-  once the landing is deployed** — until then clients show the alt text.
+  `wordmark-en-light-2x.png`, `wordmark-ar-light-2x.png` (footer, on paper) and
+  `wordmark-en-dark-2x.png` (header band, rendered from `brand/wordmark.dark.svg`). **They show
+  once the landing is deployed** — until then clients show the alt text. No `@` in a file name:
+  on Cloudflare Workers `@2x.png` answers 307 → `%402x.png`, which some email image proxies
+  don't follow.
+  - The old `wordmark-*@2x.png` files stay as copies for one release so emails already sent keep
+    their logo — **remove the @2x copies after 2026-11-03**.
+- Dark mode: light-only (`color-scheme: light only` meta + `:root`); Outlook's recolouring is
+  undone by `src/components/dark-mode.ts` (`[data-ogsc]` / `[data-ogsb]` overrides and a
+  same-colour gradient on the night header and the volt button).
 
 ### Templates
 

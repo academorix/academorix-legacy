@@ -3,7 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { newIdempotencyKey } from "../idempotency";
 import type { AcademyPlanId } from "@academorix/domain";
 
-import type { CreateAcademyInput, RegisterAccountInput } from "../signup";
+import {
+  signupClaimExpired,
+  signupStatusPollInterval,
+  type CreateAcademyInput,
+  type RegisterAccountInput,
+} from "../signup";
 import { useApi } from "./api-context";
 
 /*
@@ -15,6 +20,8 @@ import { useApi } from "./api-context";
 export const signupKeys = {
   slug: (slug: string) => ["signup", "slug", slug] as const,
   outbox: (email: string) => ["signup", "outbox", email] as const,
+  // The claim stays out of the key (React Query devtools / persisters); one sign-up per tab.
+  status: ["signup", "status"] as const,
   plan: ["academyPlan"] as const,
 };
 
@@ -43,6 +50,31 @@ export const useResetPassword = () => {
   const api = useApi();
   return useMutation({
     mutationFn: (input: { token: string; newPassword: string }) => api.resetPassword(input),
+  });
+};
+
+/**
+ * The verify step: has the address been verified on any device? Polls every 4 s while the tab is
+ * visible (React Query pauses `refetchInterval` in a hidden tab), re-checks at once on window
+ * focus, and stops on `verified: true` or once the claim is older than 30 minutes (`issuedAt`,
+ * epoch ms). Never retried on error — the next tick asks again.
+ */
+export const useSignupStatus = (claim: string | null, issuedAt: number | null, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: signupKeys.status,
+    // Past 30 minutes the claim answers false anyway: don't ask.
+    queryFn: () =>
+      signupClaimExpired(issuedAt, Date.now())
+        ? Promise.resolve({ verified: false })
+        : api.signupStatus({ claim: claim! }),
+    enabled: enabled && !!claim && issuedAt !== null,
+    refetchInterval: (q) => signupStatusPollInterval(q.state.data, issuedAt, Date.now()),
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: "always",
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   });
 };
 

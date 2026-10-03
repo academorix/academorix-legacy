@@ -1,10 +1,11 @@
 import { isApiError } from "@academorix/api";
 import { useResetPassword } from "@academorix/api/react";
-import { CircleCheck, CircleExclamation, Eye, EyeSlash } from "@gravity-ui/icons";
-import { Button, Card, FieldError, InputGroup, Label, TextField } from "@heroui/react";
+import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
+import { Button, Card } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
+import { PasswordField } from "@/components/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
 
@@ -89,25 +90,6 @@ export default function ResetPasswordPage() {
     );
   };
 
-  const toggle = (
-    <Button
-      isIconOnly
-      aria-label={t(
-        visible ? "console.passwordReset.reset.hide" : "console.passwordReset.reset.show",
-      )}
-      aria-pressed={visible}
-      size="sm"
-      variant="ghost"
-      onPress={() => setVisible((v) => !v)}
-    >
-      {visible ? (
-        <EyeSlash aria-hidden className="size-4" />
-      ) : (
-        <Eye aria-hidden className="size-4" />
-      )}
-    </Button>
-  );
-
   return (
     <SignupShell docTitle={t("console.passwordReset.docTitle")}>
       {view === "invalid" ? (
@@ -150,43 +132,40 @@ export default function ResetPasswordPage() {
             </p>
           </div>
           <form noValidate className="space-y-3" onSubmit={submit}>
-            <TextField
-              fullWidth
-              isInvalid={Boolean(errors.password)}
+            <PasswordField
+              autoFocus
               isRequired
+              autoComplete="new-password"
+              errorMessage={errors.password}
+              isInvalid={Boolean(errors.password)}
+              label={t("console.passwordReset.reset.newPassword")}
+              maxLength={MAX}
               name="new-password"
-              type={visible ? "text" : "password"}
               value={password}
+              visible={visible}
               onChange={(v) => {
                 setPassword(v);
                 setErrors((e) => ({ ...e, password: undefined }));
               }}
-            >
-              <Label>{t("console.passwordReset.reset.newPassword")}</Label>
-              <InputGroup fullWidth>
-                <InputGroup.Input autoFocus autoComplete="new-password" dir="ltr" maxLength={MAX} />
-                <InputGroup.Suffix>{toggle}</InputGroup.Suffix>
-              </InputGroup>
-              <FieldError>{errors.password}</FieldError>
-            </TextField>
-            <TextField
-              fullWidth
-              isInvalid={Boolean(errors.confirm)}
+              onVisibleChange={setVisible}
+            />
+            {/* One toggle shows both fields (the confirmation follows the new password). */}
+            <PasswordField
               isRequired
+              autoComplete="new-password"
+              errorMessage={errors.confirm}
+              isInvalid={Boolean(errors.confirm)}
+              label={t("console.passwordReset.reset.confirmPassword")}
+              maxLength={MAX}
               name="confirm-password"
-              type={visible ? "text" : "password"}
+              showToggle={false}
               value={confirm}
+              visible={visible}
               onChange={(v) => {
                 setConfirm(v);
                 setErrors((e) => ({ ...e, confirm: undefined }));
               }}
-            >
-              <Label>{t("console.passwordReset.reset.confirmPassword")}</Label>
-              <InputGroup fullWidth>
-                <InputGroup.Input autoComplete="new-password" dir="ltr" maxLength={MAX} />
-              </InputGroup>
-              <FieldError>{errors.confirm}</FieldError>
-            </TextField>
+            />
             {formError ? (
               <p aria-live="assertive" className="type-small text-danger" role="alert">
                 {formError}

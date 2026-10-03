@@ -196,6 +196,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /signup/account",
     impl: (c) => (input) => wire(c.enc.identity.registerAccount(input)),
   },
+  signupStatus: {
+    service: "identity",
+    endpoint: "POST /signup/status",
+    impl: (c) => (input) => wire(c.enc.identity.signupStatus(input)),
+  },
   resendVerification: {
     service: "identity",
     endpoint: "POST /signup/resend",

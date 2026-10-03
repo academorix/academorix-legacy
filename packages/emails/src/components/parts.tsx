@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, radius } from "../tokens";
+import { DARK_HOOK, solidBackground } from "./dark-mode";
 
 /*
  * Body parts in the brand kit's email style (email/<lang>/*.html): 26px/700 heading, 16px/26px
@@ -66,9 +67,10 @@ export function Cta({
   return (
     <Section style={{ margin: "8px 0 0" }}>
       <Button
+        className={danger ? DARK_HOOK.ctaDanger : DARK_HOOK.cta}
         href={href}
         style={{
-          backgroundColor: danger ? color.danger : color.volt,
+          ...solidBackground(danger ? color.danger : color.volt),
           color: danger ? "#ffffff" : color.graphite,
           border: `2px solid ${danger ? color.danger : color.graphite}`,
           borderRadius: radius + 2,

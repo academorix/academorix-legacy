@@ -1,10 +1,11 @@
 import { isApiError } from "@academorix/api";
 import { useRegisterAccount } from "@academorix/api/react";
 import { Envelope, Key } from "@gravity-ui/icons";
-import { Button, Card, Description, FieldError, Input, Label, TextField } from "@heroui/react";
+import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
+import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -23,7 +24,15 @@ export const PASSWORD_MIN = 12;
 
 type Field = "firstName" | "lastName" | "email" | "password";
 
-export function AccountStep({ onRegistered }: { onRegistered: (p: PendingSignup) => void }) {
+export function AccountStep({
+  onRegistered,
+}: {
+  /**
+   * `password` is null for a magic-link sign-up. The caller keeps it in memory only (to sign
+   * this tab in once the address is verified elsewhere) — never storage, a URL or a log.
+   */
+  onRegistered: (p: PendingSignup, password: string | null) => void;
+}) {
   const { t, locale } = useI18n();
   const register = useRegisterAccount();
   const session = useConsoleSession();
@@ -63,7 +72,11 @@ export function AccountStep({ onRegistered }: { onRegistered: (p: PendingSignup)
         locale: locale === "ar" ? "ar" : "en",
         callbackURL: signupCallbackURL(),
       });
-      onRegistered({ email: r.email, method: r.method });
+      onRegistered(
+        { email: r.email, method: r.method, claim: r.claim, issuedAt: Date.now() },
+        magicLink ? null : password,
+      );
+      setPassword("");
     } catch (err) {
       if (isApiError(err, "invalid_argument") && err.details.length) {
         const byField: Partial<Record<Field, string>> = {};
@@ -151,23 +164,21 @@ export function AccountStep({ onRegistered }: { onRegistered: (p: PendingSignup)
             {t("console.signup.magicLinkNote")}
           </p>
         ) : (
-          <TextField
-            fullWidth
-            isInvalid={Boolean(show("password"))}
+          <PasswordField
             isRequired
+            autoComplete="new-password"
+            description={t("console.signup.passwordHint", { min: PASSWORD_MIN })}
+            errorMessage={show("password")}
+            isInvalid={Boolean(show("password"))}
+            label={t("console.signup.password")}
+            maxLength={128}
             name="password"
-            type="password"
             value={password}
             onChange={(v) => {
               setPassword(v);
               clearServer("password");
             }}
-          >
-            <Label>{t("console.signup.password")}</Label>
-            <Input autoComplete="new-password" dir="ltr" />
-            <Description>{t("console.signup.passwordHint", { min: PASSWORD_MIN })}</Description>
-            <FieldError>{show("password")}</FieldError>
-          </TextField>
+          />
         )}
         <Button
           size="sm"

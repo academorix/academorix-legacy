@@ -17,6 +17,7 @@ import type { ReactNode } from "react";
 
 import { frameCopy, type EmailLocale } from "../i18n";
 import { color, font, radius } from "../tokens";
+import { DARK_HOOK, DARK_MODE_CSS, solidBackground } from "./dark-mode";
 
 export interface Academy {
   name: string;
@@ -60,13 +61,13 @@ const tones: Record<Tone, { bg: string; fg: string }> = {
 export const BRAND_EMAIL_ASSETS = "https://academorix.com/brand/email";
 
 const POWERED_BY = {
-  en: { wordmark: "wordmark-en-light@2x.png", alt: "Academorix", width: 132 },
+  en: { wordmark: "wordmark-en-light-2x.png", alt: "Academorix", width: 132 },
   // Arabic name spelling is the brand kit's working draft (ARABIC-REVIEW.md).
-  ar: { wordmark: "wordmark-ar-light@2x.png", alt: "أكاديموريكس", width: 124 },
+  ar: { wordmark: "wordmark-ar-light-2x.png", alt: "أكاديموريكس", width: 124 },
 } as const;
 
 /** The volt + chalk wordmark for the night header band (`wordmark.dark.svg`, outlined). */
-const HEADER_WORDMARK = { src: "wordmark-en-dark@2x.png", alt: "Academorix", width: 158 };
+const HEADER_WORDMARK = { src: "wordmark-en-dark-2x.png", alt: "Academorix", width: 158 };
 
 const small = { margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: color.muted } as const;
 
@@ -80,8 +81,10 @@ const small = { margin: "0 0 10px", fontSize: 13, lineHeight: "21px", color: col
  * - Academorix mail (`academy: null`): the wordmark in the band; footer = why it was sent and the
  *   legal line.
  *
- * Light-only by design: `color-scheme: light` + explicit `bgcolor` on every ground, so clients
- * that force a dark mode invert a complete palette rather than half of one.
+ * Light-only by design: `color-scheme: light only` (meta + `:root`), explicit `bgcolor` on every
+ * ground, and `dark-mode.ts`'s Outlook overrides (`[data-ogsc]` / `[data-ogsb]`) plus a
+ * same-colour gradient on the brand surfaces, so Outlook's dark mode can't turn the volt button
+ * dark green or grey out the night header.
  */
 export function Layout({
   academy,
@@ -109,7 +112,9 @@ export function Layout({
           }}
         />
         <meta name="color-scheme" content="light only" />
-        <meta name="supported-color-schemes" content="light" />
+        <meta name="supported-color-schemes" content="light only" />
+        {/* Static CSS from tokens (no user input): locks the scheme, undoes Outlook's recolouring. */}
+        <style dangerouslySetInnerHTML={{ __html: DARK_MODE_CSS }} />
       </Head>
       <Preview>{preview}</Preview>
       <Body
@@ -125,8 +130,9 @@ export function Layout({
           {/* Header band: night, volt rule; the academy's crest + name, or the wordmark. */}
           <Section
             bgcolor={color.night}
+            className={DARK_HOOK.header}
             style={{
-              backgroundColor: color.night,
+              ...solidBackground(color.night),
               borderRadius: `${radius * 2}px ${radius * 2}px 0 0`,
               borderBottom: `4px solid ${color.volt}`,
               padding: "20px 32px",
@@ -146,6 +152,7 @@ export function Layout({
                 ) : null}
                 <Column style={{ verticalAlign: "middle", textAlign: start }}>
                   <Text
+                    className={DARK_HOOK.headerText}
                     style={{
                       margin: 0,
                       fontFamily: bodyFont,

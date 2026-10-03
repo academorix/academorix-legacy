@@ -12,6 +12,7 @@ import { SpeedBar } from "@/components/brand/speed-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
+import { PasswordField } from "@/components/ui/password-field";
 import { SafeAreaView } from "@/components/ui/styled";
 import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
@@ -80,19 +81,14 @@ export default function SignIn() {
               />
               {error ? <FieldError>{error}</FieldError> : null}
             </TextField>
-            <TextField>
-              <Label className="font-body-semibold">Password</Label>
-              <Input
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-                autoComplete="current-password"
-                returnKeyType="go"
-                onSubmitEditing={() => email.trim() && password && void go(email)}
-                className="font-body"
-              />
-            </TextField>
+            <PasswordField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              autoComplete="current-password"
+              returnKeyType="go"
+              onSubmitEditing={() => email.trim() && password && void go(email)}
+            />
             {/* The reset link is emailed; it opens the console's reset page in the browser. */}
             <Pressable
               accessibilityRole="button"

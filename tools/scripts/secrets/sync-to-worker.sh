@@ -10,7 +10,7 @@ set -euo pipefail
 infisical_env="${1:?infisical env (staging|prod)}"
 wrangler_env="${2:-}"
 vault_path="/apps/web"
-names=(SANITY_API_READ_TOKEN SANITY_REVALIDATE_SECRET)
+names=(SANITY_API_READ_TOKEN SANITY_REVALIDATE_SECRET ResendApiKey)
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root/apps/web"

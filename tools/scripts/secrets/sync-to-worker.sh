@@ -24,7 +24,7 @@ for name in "${names[@]}"; do
     echo "  missing  $name"
     continue
   fi
-  printf '%s' "$value" | pnpm exec wrangler secret put "$name" "${env_flag[@]}" >/dev/null
+  printf '%s' "$value" | pnpm exec wrangler secret put "$name" ${env_flag[@]+"${env_flag[@]}"} >/dev/null
   unset value
   echo "set  $name  ->  worker academorix-web ${wrangler_env:-(default)}"
 done

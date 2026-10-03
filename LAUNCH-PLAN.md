@@ -153,6 +153,28 @@ The data model already has the shape: `accounts` (`acc_…`) = organization, `te
 
 Order: switcher + two-option dialog first (accounts already exist), then org members, then the roll-up.
 
+### Apple Wallet and Google Wallet passes (owner-approved 2026-10-03, post-launch)
+
+One product-agnostic passes service (issue, sign, update, revoke, scan); each pass type below builds on it.
+
+| # | Pass | For | Builds on |
+| --- | --- | --- | --- |
+| 1 | Membership card — check-in QR, status updates on renew/lapse | athletes / guardians | front-desk check-in, memberships |
+| 2 | Day passes and event tickets — single-use scan, lock-screen near venue/time | walk-ins, families | day passes, events |
+| 3 | Next-session card — updates live on reschedule/cancel | families, coaches | scheduling, notifications |
+| 4 | Pickup pass — time-limited, revocable, coach scans at release (extra safety review) | authorised pickup people | safety pickup codes |
+| 5 | Wallet credit / gift card — live balance | families | commerce wallet |
+| 6 | Trial invitation → converts to membership card | prospects | trials board |
+| 7 | Player card and awards (collectible) | athletes | player cards, awards |
+| 8 | Staff pass | coaches, staff | staff records |
+
+- **Order:** 1–2 first, then 3–4, then 5–8.
+- **Apple:** Pass Type ID + signing certificate (Encore `secret()`, value set by a human) and the pass web service for push updates.
+- **Google:** Wallet issuer account + Google Cloud service account; "Add to Google Wallet" save links.
+- **Privacy:** no special-category data (medical, child photo, safeguarding); first name + initial only on the face; the QR is a random token checked server-side, so a revoked pass's screenshot fails; every scan logged.
+- **Owner can start now:** create the Apple Pass Type ID and apply for the Google Wallet issuer account (approval takes time).
+- Card payments with Apple Pay / Google Pay are separate: enable them in Stripe and the PaymentSheet.
+
 ## 9. Owner decisions (2026-09-30)
 
 - Plan and locked team approved; Day 1 wave starts on 2026-09-30 evening (ahead of schedule).

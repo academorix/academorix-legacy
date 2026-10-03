@@ -12,6 +12,9 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-28",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // esbuild keep_names wraps functions in __name(); functions Next stringifies into inline
+  // <script> tags (theme / consent bootstraps) then throw "__name is not defined" in the browser.
+  "keep_names": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS",
@@ -51,6 +54,7 @@
   "env": {
     "staging": {
       "name": "academorix-web-staging",
+      "keep_names": false,
       "account_id": "8c6048c0174bc3ae148c88792e7db5a9",
       "routes": [{ "pattern": "staging.academorix.com", "custom_domain": true }],
       "services": [

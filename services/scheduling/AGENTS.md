@@ -6,6 +6,10 @@
 - Calendar feeds carry revocable tokens (hash + last 4 stored; token shown once at creation).
 - Publish `session-changed` after every write; attendance and notifications subscribe.
 - Season calendar, breaks and the branch's time zone live here.
+- Private sessions (`private-sessions.ts`): bookings inside the coach's weekly availability,
+  clear of his bookings / sessions / busy blocks. Priced bookings place commerce orders through
+  `commerce.placeExternalOrder` (one per paying family; payer = people's registration payer,
+  else the primary guardian); cancelling calls `commerce.cancelExternalOrder`. Never charge here.
 
 ## PII
 
@@ -14,6 +18,9 @@
 | Coach staff ids                   | `scheduling_sessions` | internal | sessions reference staff                              |
 | Guardian user id in calendar feed | `scheduling_feeds`    | internal | who created the feed                                  |
 | Feed token hashes (not tokens)    | `scheduling_feeds`    | internal | tokens shown once at creation, never stored in full |
+| Private-session athletes + coach  | `private_bookings`    | internal | athlete / staff ids only; names come from people / the team read model |
+| Private-session price + order refs | `private_bookings`   | internal | refs into commerce (`private:<booking>:<athlete>`); payment status is read from commerce, shown to `facilities.book` staff only — never to the coach |
+| Coach availability + hourly rate  | `private_coach_profiles` | internal | weekly windows (branch-local) and the rate in minor units |
 
 ## Tests
 

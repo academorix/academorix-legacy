@@ -133,6 +133,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "frontdesk",
   // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
   "calendar-sync",
+  // Assistant interest capture (OPS, 2026-10-03): ask, launch list, own saved requests.
+  "assistant",
   // Share links (card / award / goal): the records they name are http now.
   "shares",
   // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,

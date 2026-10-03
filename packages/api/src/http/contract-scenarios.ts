@@ -7,6 +7,7 @@ import { ENGAGE_SCENARIOS } from "./contract-scenarios-engage";
 import { FINANCE_SCENARIOS } from "./contract-scenarios-finance";
 import { MONEY_OPS_SCENARIOS } from "./contract-scenarios-money";
 import { OPS_SCENARIOS } from "./contract-scenarios-ops";
+import { OPS2_SCENARIOS } from "./contract-scenarios-ops2";
 import { SEASON_SCENARIOS } from "./contract-scenarios-seasons";
 import { TRIALS_SCENARIOS } from "./contract-scenarios-trials";
 import { WEARABLES_SCENARIOS } from "./contract-scenarios-wearables";
@@ -206,4 +207,7 @@ export const SCENARIOS: readonly Scenario[] = [
   ...ENGAGE_SCENARIOS,
   // Care: medical card / profile / clinical writes, safeguarding, credentials (routes-care.ts).
   ...CARE_SCENARIOS,
+  // OPS round 2: tenant context, settings, approvals, dunning, finance overview, private
+  // sessions, assistant (contract-scenarios-ops2.ts).
+  ...OPS2_SCENARIOS,
 ];

@@ -1,15 +1,47 @@
 /**
- * Assistant (interest capture, waitlist, saved requests) — NO routes, on purpose.
+ * Assistant (interest capture, waitlist, saved requests) — services/assistant (OPS, 2026-10-03).
  *
- * There is no assistant backend and none is warranted yet: the contract (`../assistant.ts`) is
- * "FIXTURE ONLY TODAY — there is no model behind the ✨ assistant", and the engine's home is
- * `os/ai` (Basalt ADR-0083), which is not built. A tenant-scoped "interest" table bolted onto an
- * unrelated service (notifications / tenancy) would be demand telemetry in the wrong place — the
- * product team's "who asked" view is cross-tenant, and the prompts are free text (PII). So
- * `assistantInterest`, `assistantRequests` and `assistantWaitlist` stay on the fixture
- * (coverage: `fixture`) until `os/ai` lands with `/assistant/*`; map them here then.
+ * There is still no model behind the ✨ assistant: these endpoints record who asked (route +
+ * record kind + id, the prompt as typed) and the "tell me when it's live" list, tenant-scoped
+ * with RLS; reads are the caller's own rows. Safeguarding / medical kinds are refused server-side
+ * too. The engine belongs in `os/ai` when it is built (Basalt ADR-0083).
  */
 import type { AcademorixClient } from "../client";
 import type { HttpRoute } from "./routes";
 
-export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {};
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+
+export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
+  assistantInterest: {
+    service: "assistant",
+    endpoint: "POST /assistant/interest",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.assistantInterest({
+          idempotencyKey: i.idempotencyKey,
+          context: {
+            route: i.context.route,
+            ...(i.context.kind !== undefined ? { kind: i.context.kind } : {}),
+            ...(i.context.recordId !== undefined ? { recordId: i.context.recordId } : {}),
+          },
+          ...(i.prompt !== undefined ? { prompt: i.prompt } : {}),
+          ...(i.assistant !== undefined ? { assistant: i.assistant } : {}),
+          notify: i.notify,
+        }),
+      ),
+  },
+  assistantWaitlist: {
+    service: "assistant",
+    endpoint: "GET /assistant/waitlist",
+    impl: (c) => () => wire(c.enc.assistant.assistantWaitlist()),
+  },
+  assistantRequests: {
+    service: "assistant",
+    endpoint: "GET /assistant/requests",
+    impl: (c) => async (q) =>
+      wire(
+        (await c.enc.assistant.assistantRequests(q?.limit !== undefined ? { limit: q.limit } : {}))
+          .requests,
+      ),
+  },
+};

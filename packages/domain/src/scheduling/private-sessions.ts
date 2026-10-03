@@ -63,7 +63,8 @@ export function withinAvailability(
   const instant = new Date(startsAt);
   const wall = wallInZone(instant, timeZone);
   // ISO weekday of the local calendar date (UTC arithmetic on the wall date is exact).
-  const weekday = ((new Date(Date.UTC(wall.year, wall.month - 1, wall.day)).getUTCDay() + 6) % 7) + 1;
+  const weekday =
+    ((new Date(Date.UTC(wall.year, wall.month - 1, wall.day)).getUTCDay() + 6) % 7) + 1;
   const start = wall.hour * 60 + wall.minute;
   const end = start + minutes;
   return windows.some(

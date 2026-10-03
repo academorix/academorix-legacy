@@ -44,3 +44,11 @@ evidence, through the domain's `deliveredSessions`.
 Events: subscribes `attendance-submitted`; publishes `audit-recorded` (`expense.*`, `vendor.saved`,
 `pay_profile.saved`, `pay_run.*`, `settings.updated`). Crons: `finance-deliver` (5 min).
 Secrets: none.
+
+## Finance overview (OPS, 2026-10-03) — `overview.ts`
+
+`GET /finance/overview?from&to&branchId` (`financeOverview`, finance.manage): P&L from commerce's
+ledger (internal `ledgerTransactions`, never its database; rows parsed by the domain's
+`ledgerTransactionOf`), cost-centre paths attributed to their branch id, branch names from
+`tenancy.context`, ledger balance, payables / net wages / reclaimable VAT, and the expense queue counts.
+

@@ -285,9 +285,10 @@ describe("isolation", () => {
 
   it("RLS fails closed: without the tenant set, no rows", async () => {
     const orm = await getOrm();
-    const n = await orm.em.fork().getConnection().execute<{ n: string }[]>(
-      "SELECT count(*)::text AS n FROM private_bookings",
-    );
+    const n = await orm.em
+      .fork()
+      .getConnection()
+      .execute<{ n: string }[]>("SELECT count(*)::text AS n FROM private_bookings");
     expect(n[0]!.n).toBe("0");
     const mine = await withTenant(orm, { tenantID: P.tenantId }, (em) =>
       em.count(PrivateBookingRow, {}, { filters: { scope: false } }),

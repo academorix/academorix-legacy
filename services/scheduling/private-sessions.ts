@@ -393,7 +393,11 @@ export const createPrivateBooking = api(
               { status: "booked", ...overlap },
               { filters: { scope: false } },
             );
-            if (clash.some((b) => b.staffId === req.staffId || b.athleteIds.some((x) => ids.includes(x))))
+            if (
+              clash.some(
+                (b) => b.staffId === req.staffId || b.athleteIds.some((x) => ids.includes(x)),
+              )
+            )
               throw APIError.failedPrecondition("That time clashes with another private session");
             const sessions = await em.find(
               EventRow,

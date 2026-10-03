@@ -456,7 +456,11 @@ export function privateSessionsModule(ctx: PageModuleContext): { methods: Method
         rates.set(coach.id, { amountMinor: r.amountMinor, currency: r.currency });
         recordAudit({
           action: "settings.updated",
-          target: { type: "settings", id: coach.id, label: `Private sessions · ${coach.displayName}` },
+          target: {
+            type: "settings",
+            id: coach.id,
+            label: `Private sessions · ${coach.displayName}`,
+          },
           after: { availability: input.availability, hourlyRate: r },
           idempotencyKey: input.idempotencyKey,
         });

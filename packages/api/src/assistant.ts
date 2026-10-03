@@ -11,22 +11,13 @@
  * refused (`invalid_argument`): the assistant never receives those records, not even
  * their ids — the console's context registry drops them first; this is the backstop.
  */
-import type { Iso } from "@academorix/domain";
+import { isDeniedAssistantKind, type Iso } from "@academorix/domain";
 
 /** The four assistants the console's "What I can do" grid shows. */
 export type AssistantKind = "coach" | "academy" | "athlete" | "parent";
 
-/** Record kinds the assistant may never be given, on either side of the wire. */
-export const ASSISTANT_DENIED_KINDS = [
-  "safeguarding",
-  "safeguarding-case",
-  "concern",
-  "medical",
-  "medical-profile",
-  "injury",
-  "incident",
-  "clearance",
-] as const;
+/** Record kinds the assistant may never be given, on either side of the wire (domain rule). */
+export { ASSISTANT_DENIED_KINDS, isDeniedAssistantKind } from "@academorix/domain";
 
 export interface AssistantContextRef {
   /** The console route the assistant was opened from ("/athletes/ath_adam"). */
@@ -86,15 +77,6 @@ export interface AssistantContext {
 }
 
 export type AssistantContextInput = Partial<Omit<AssistantContext, "route">> & { route?: string };
-
-const DENIED = new Set<string>(ASSISTANT_DENIED_KINDS);
-
-/** True when a kind (or a route) touches safeguarding or medical records. */
-export function isDeniedAssistantKind(kind: string | null | undefined): boolean {
-  if (!kind) return false;
-  const k = kind.trim().toLowerCase();
-  return DENIED.has(k) || k.startsWith("safeguarding") || k.startsWith("medical");
-}
 
 /** Routes whose records are never context, whatever kind a page claims. */
 const DENIED_ROUTES = [

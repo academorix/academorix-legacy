@@ -87,6 +87,21 @@ sibling rule, instalment plans, membership billing and dunning, ZATCA invoice da
 Names come from people (`/internal/people/billing-names`) and identity (`/internal/identity/contacts`)
 after the transaction (`names.ts`, `present.ts`); a lookup failure degrades to "Unknown".
 
+### OPS round 2 (2026-10-03)
+
+| Method                    | Verb | Path                                         | Notes                                                                 |
+| ------------------------- | ---- | -------------------------------------------- | --------------------------------------------------------------------- |
+| `invoicingSettings`       | GET  | `/commerce/admin/invoicing`                  | entities (tenancy `invoicingMap`, numbers masked there) + ZATCA profiles + numbering; finance.manage |
+| `adminAssignees`          | GET  | `/commerce/admin/assignees`                  | `cases.manage` holders (iam `permissionHolders`) with names             |
+| `assignCases`             | POST | `/commerce/admin/cases/assign`               | bulk; assignee must hold `cases.manage`; closed cases refused           |
+| `adminDunning` (reshaped) | GET  | `/commerce/admin/dunning`                    | rows now carry `payer`, `athleteName` and the full `state` (contract `DunningRow`) |
+| `placeExternalOrder`      | POST | `/internal/commerce/external-orders`         | internal: an order + invoice on another service's behalf, idempotent by `externalRef` |
+| `externalOrders`          | POST | `/internal/commerce/external-orders/lookup`  | internal: order / invoice status + payer name per ref                 |
+| `cancelExternalOrder`     | POST | `/internal/commerce/external-orders/cancel`  | internal: cancel; an unpaid invoice is voided (reversing posting); paid stays for a refund |
+
+`updateZatcaProfile` now validates the prefix (2–6 A–Z/0–9), a Saudi address and that the entity is
+a ZATCA (SA) entity. The facility-hire cancel path shares `voidExternalOrder` (external-orders.ts).
+
 ## Events
 
 Publishes (outbox, at-least-once): `invoice-changed` v1, `refund-changed` v1, `wallet-credited` v1,

@@ -1,0 +1,693 @@
+{
+  "scenario": "owner-ops2",
+  "persona": "owner",
+  "now": 1791036337791,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "staffId": null,
+        "activeTenantId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40yhywfefwb1xr85q8c8gza",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "personas": [],
+        "grants": [],
+        "consoleRole": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "scopes": [
+          {
+            "id": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40ym6ekervv38cawa8j8b5p",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40ym6eze8d8j16eb8mb7xg7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40ym6ekervv38cawa8j8b5p",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40ym6h3e2bsde87yrga5j6r",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40ym6eze8d8j16eb8mb7xg7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "organization"
+          }
+        ],
+        "account": {
+          "id": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "name": "Elite Group"
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "consoleRole": "owner",
+        "scopeConfig": {
+          "enabled": ["academy", "organization", "branch", "team"],
+          "labels": {}
+        },
+        "grantedPaths": ["elite"],
+        "tenant": {
+          "accountId": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "staffId": null,
+        "activeTenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40yhywfefwb1xr85q8c8gza",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "consoleRole": "owner",
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/tenant-context",
+      "status": 200,
+      "body": {
+        "branches": [
+          {
+            "address": "",
+            "capacity": null,
+            "city": "",
+            "facilities": [],
+            "location": null,
+            "name": "Downtown Sports Park",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "regionId": "reg_01m40ym6cye8m9fvwxjwbmvxeg",
+            "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+            "sports": ["football", "swimming", "tennis"]
+          },
+          {
+            "address": "",
+            "capacity": null,
+            "city": "",
+            "facilities": [],
+            "location": null,
+            "name": "Marina Aquatics Centre",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "regionId": "reg_01m40ym6cye8m9fvwxjwbmvxeg",
+            "scopeId": "scp_01m40ym6exe4ev7g18kbfhpzw7",
+            "sports": ["football", "swimming", "tennis"]
+          },
+          {
+            "address": "",
+            "capacity": null,
+            "city": "",
+            "facilities": [],
+            "location": null,
+            "name": "Riyadh Aquatics Club",
+            "organizationScopeId": "scp_01m40ym6ekervv38cawa8j8b5p",
+            "regionId": "reg_01m40ym6cye8m9fvwxjwbmvxeg",
+            "scopeId": "scp_01m40ym6eze8d8j16eb8mb7xg7",
+            "sports": ["football", "swimming", "tennis"]
+          }
+        ],
+        "activeSeasonId": "sea_01m40ym7zde91a1n47x1dwqza9",
+        "seasons": [
+          {
+            "ageCutoff": "2026-12-31",
+            "endsOn": "2027-06-30",
+            "id": "sea_01m40ym7zde91a1n47x1dwqza9",
+            "name": "2026/27",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "registrationClosesAt": null,
+            "registrationOpensAt": null,
+            "startsOn": "2026-09-01",
+            "status": "active"
+          },
+          {
+            "ageCutoff": "2025-12-31",
+            "endsOn": "2026-06-30",
+            "id": "sea_01m40ym804ez8sxdq490g4sjdf",
+            "name": "2025/26",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "registrationClosesAt": null,
+            "registrationOpensAt": null,
+            "startsOn": "2025-09-01",
+            "status": "closed"
+          },
+          {
+            "ageCutoff": "2027-12-31",
+            "endsOn": "2028-06-30",
+            "id": "sea_01m40ym81pez68yk2v989k617p",
+            "name": "2027/28",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "registrationClosesAt": null,
+            "registrationOpensAt": null,
+            "startsOn": "2027-09-01",
+            "status": "upcoming"
+          },
+          {
+            "ageCutoff": "2027-12-31",
+            "endsOn": "2027-06-30",
+            "id": "sea_01m40ym823ehvscagf2742aykn",
+            "name": "Riyadh launch 2027",
+            "organizationScopeId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "registrationClosesAt": null,
+            "registrationOpensAt": null,
+            "startsOn": "2027-01-10",
+            "status": "upcoming"
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "regions": [
+          {
+            "countries": ["AE"],
+            "currency": "AED",
+            "id": "reg_01m40ym6cye8m9fvwxjwbmvxeg",
+            "locale": "en-AE",
+            "name": "UAE",
+            "taxBps": 500,
+            "timezone": "Asia/Dubai"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/settings",
+      "status": 200,
+      "body": {
+        "prorateFirstPeriod": true,
+        "invoiceDueDays": 7,
+        "currency": "AED",
+        "sibling": {
+          "secondChildBps": 1000,
+          "thirdPlusBps": 1500
+        },
+        "dunning": {
+          "reminderDays": [-3, 0, 3, 7],
+          "retryDays": [1, 3, 7],
+          "suspendAfterDays": 14
+        },
+        "refundApprovalThreshold": {
+          "amountMinor": 50000,
+          "currency": "AED"
+        },
+        "makeUpCreditExpiryDays": 90,
+        "freeze": {
+          "maxDays": 60,
+          "maxDaysPerYear": 90,
+          "minDays": 7,
+          "noticeDays": 2
+        },
+        "can": {
+          "edit": true
+        },
+        "numbering": {
+          "creditNotePrefix": "CN",
+          "invoicePrefix": "INV",
+          "orderPrefix": "ORD"
+        },
+        "maxInstalments": 6
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/invoicing",
+      "status": 200,
+      "body": {
+        "can": {
+          "edit": true
+        },
+        "numbering": {
+          "creditNotePrefix": "CN",
+          "invoicePrefix": "INV",
+          "orderPrefix": "ORD"
+        },
+        "entities": [],
+        "scopes": [
+          {
+            "depth": 0,
+            "entityId": null,
+            "inheritedFrom": null,
+            "kind": "academy",
+            "name": "Elite Sports Academy",
+            "regime": null,
+            "scopeId": "scp_01m40ym6d9e4fraqj3xh3yz4sg"
+          },
+          {
+            "depth": 1,
+            "entityId": null,
+            "inheritedFrom": null,
+            "kind": "organization",
+            "name": "Elite Aquatics",
+            "regime": null,
+            "scopeId": "scp_01m40ym6ekervv38cawa8j8b5p"
+          },
+          {
+            "depth": 2,
+            "entityId": null,
+            "inheritedFrom": null,
+            "kind": "branch",
+            "name": "Riyadh Aquatics Club",
+            "regime": null,
+            "scopeId": "scp_01m40ym6eze8d8j16eb8mb7xg7"
+          },
+          {
+            "depth": 1,
+            "entityId": null,
+            "inheritedFrom": null,
+            "kind": "organization",
+            "name": "Elite Sport",
+            "regime": null,
+            "scopeId": "scp_01m40ym6ehev2a37rzd792wyyn"
+          },
+          {
+            "depth": 2,
+            "entityId": null,
+            "inheritedFrom": null,
+            "kind": "branch",
+            "name": "Downtown Sports Park",
+            "regime": null,
+            "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/approvals",
+      "status": 200,
+      "body": {
+        "hiddenKinds": [],
+        "rows": [
+          {
+            "amount": {
+              "amountMinor": 2000,
+              "currency": "AED"
+            },
+            "athlete": null,
+            "can": {
+              "blocker": null,
+              "decide": true
+            },
+            "href": "/refunds",
+            "id": "refund:rfd_01m40ymq0fexavxxkd7sqgzpcq",
+            "kind": "refund",
+            "noteRequiredToReject": true,
+            "overdue": false,
+            "priority": "normal",
+            "requestedAt": "2026-10-03T13:18:18.633Z",
+            "requestedByName": "Commerce",
+            "sourceId": "rfd_01m40ymq0fexavxxkd7sqgzpcq",
+            "summary": "To the family's wallet",
+            "title": "Refund AED 20 · ord_01m40ymphveydbhy1gm7zytsw6"
+          },
+          {
+            "amount": null,
+            "athlete": {
+              "id": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+              "name": "Adam Al Mansoori"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true
+            },
+            "href": "/athletes/ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+            "id": "document:doc_01m40ymrwdeeh8qtwtc64pmbgp",
+            "kind": "document",
+            "noteRequiredToReject": true,
+            "overdue": false,
+            "priority": "normal",
+            "requestedAt": "2026-10-03T13:18:20.557Z",
+            "requestedByName": "Test User",
+            "sourceId": "doc_01m40ymrwdeeh8qtwtc64pmbgp",
+            "summary": "Passport · expires 2026-10-23 · added by Test User",
+            "title": "Verify passport · Adam Al Mansoori"
+          }
+        ],
+        "counts": {
+          "byKind": {
+            "discount": 0,
+            "document": 1,
+            "leave": 0,
+            "playing_up": 0,
+            "refund": 1,
+            "transfer": 0
+          },
+          "decidable": 2,
+          "overdue": 0,
+          "total": 2
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/snapshot",
+      "status": 200,
+      "body": {
+        "arrears": {
+          "href": "/reports/arrears",
+          "over60": {
+            "amountMinor": 0,
+            "currency": "AED"
+          },
+          "payers": 0,
+          "total": {
+            "amountMinor": 0,
+            "currency": "AED"
+          }
+        },
+        "capacity": {
+          "fullSquads": 0,
+          "href": "/reports/venue_occupancy",
+          "occupancy": null,
+          "rosterFill": 0.36363636363636365
+        },
+        "attendance": {
+          "atRisk": 0,
+          "delta": null,
+          "href": "/attendance/analytics",
+          "rate30d": null
+        },
+        "collections": {
+          "collectedThisMonth": {
+            "amountMinor": 18000,
+            "currency": "AED"
+          },
+          "href": "/reports/revenue",
+          "invoicedThisMonth": {
+            "amountMinor": 1330000,
+            "currency": "AED"
+          },
+          "rate": 0.013533834586466165
+        },
+        "asOf": "2026-10-03T14:05:38.024Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/development/wearable-suggestions",
+      "status": 200,
+      "body": {
+        "suggestions": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/assignees",
+      "status": 200,
+      "body": {
+        "assignees": [
+          {
+            "name": "Hessa Al Suwaidi",
+            "role": "front_desk",
+            "userId": "usr_01m40ym68aetyszdfvw7r583yq"
+          },
+          {
+            "name": "Reem Aziz",
+            "role": "owner",
+            "userId": "usr_01m40yhywfefwb1xr85q8c8gza"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/dunning",
+      "status": 200,
+      "body": {
+        "rows": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/overview",
+      "status": 200,
+      "body": {
+        "transactions": 28,
+        "branchNames": {
+          "scp_01m40ym6eretjvetc1hvwnrzbq": "Downtown Sports Park",
+          "scp_01m40ym6exe4ev7g18kbfhpzw7": "Marina Aquatics Centre",
+          "scp_01m40ym6eze8d8j16eb8mb7xg7": "Riyadh Aquatics Club"
+        },
+        "awaitingPayment": 0,
+        "ledgerBalanced": true,
+        "pendingApproval": 0,
+        "vatInput": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "payables": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "wagesPayable": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "report": {
+          "branches": [
+            {
+              "branchId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+              "expensesMinor": 0,
+              "netMinor": 970000,
+              "payrollMinor": 0,
+              "refundsMinor": 0,
+              "revenueMinor": 970000
+            },
+            {
+              "branchId": "scp_01m40ym6exe4ev7g18kbfhpzw7",
+              "expensesMinor": 0,
+              "netMinor": 360000,
+              "payrollMinor": 0,
+              "refundsMinor": 0,
+              "revenueMinor": 360000
+            }
+          ],
+          "currency": "AED",
+          "expensesByCategory": [],
+          "from": "2026-01-01",
+          "months": [
+            {
+              "expensesMinor": 0,
+              "month": "2026-10",
+              "netMinor": 1330000,
+              "payrollMinor": 0,
+              "refundsMinor": 0,
+              "revenueMinor": 1330000
+            }
+          ],
+          "to": "2026-10-03",
+          "total": {
+            "expensesMinor": 0,
+            "netMinor": 1330000,
+            "payrollMinor": 0,
+            "refundsMinor": 0,
+            "revenueMinor": 1330000
+          }
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/private-sessions",
+      "status": 200,
+      "body": {
+        "coaches": [
+          {
+            "availability": [],
+            "bookedMinutesThisWeek": 0,
+            "hourlyRate": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "name": "Daniel Costa",
+            "sports": ["football", "tennis"],
+            "staffId": "stf_01m40ym7wae7dbwvjde7ak64b4"
+          },
+          {
+            "availability": [],
+            "bookedMinutesThisWeek": 0,
+            "hourlyRate": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "name": "Lina Park",
+            "sports": ["swimming"],
+            "staffId": "stf_01m40ym7wte36t4ymtnn3zcrp5"
+          },
+          {
+            "availability": [],
+            "bookedMinutesThisWeek": 0,
+            "hourlyRate": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "name": "Omar Haddad",
+            "sports": ["football"],
+            "staffId": "stf_01m40ym7vbe29r3sd2m1779rz6"
+          }
+        ],
+        "bookings": [],
+        "can": {
+          "book": true,
+          "seePayments": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/assistant/waitlist",
+      "status": 200,
+      "body": {
+        "notifying": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/assistant/requests",
+      "status": 200,
+      "body": {
+        "requests": []
+      }
+    }
+  ]
+}

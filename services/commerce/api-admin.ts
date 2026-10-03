@@ -1029,7 +1029,9 @@ export const adminAssignees = api(
  */
 export const assignCases = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/cases/assign" },
-  async (req: Idem & { caseIds: string[]; assigneeUserId: string | null }): Promise<BulkResultWire> =>
+  async (
+    req: Idem & { caseIds: string[]; assigneeUserId: string | null },
+  ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");

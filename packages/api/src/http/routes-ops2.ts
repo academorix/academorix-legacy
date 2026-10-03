@@ -130,7 +130,8 @@ export const OPS2_ROUTES: HttpRoutes = {
   // --- player card: assessments + measured-data suggestions ----------------------------------
   updateAttributes: {
     service: "development",
-    endpoint: "POST /development/cards/:enrollmentId/assessments + GET /people/teams/:teamId/roster",
+    endpoint:
+      "POST /development/cards/:enrollmentId/assessments + GET /people/teams/:teamId/roster",
     impl: (c) => async (i) => {
       const out = await c.enc.development.saveAssessment(i.enrollmentId, {
         idempotencyKey: i.idempotencyKey,

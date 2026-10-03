@@ -4,7 +4,9 @@ import {
   missingTaxDetails,
   taxRegimeFor,
   zatcaReadiness,
-  type BusinessEntity as DomainEntity, type Id } from "@academorix/domain";
+  type BusinessEntity as DomainEntity,
+  type Id,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
 
@@ -14,7 +16,13 @@ import { idempotent } from "../lib/idempotency";
 import type { TenantWire } from "../lib/contracts/tenancy";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { enrollmentCounts, read, type BranchWire, type RegionWire, type SeasonWire } from "./console";
+import {
+  enrollmentCounts,
+  read,
+  type BranchWire,
+  type RegionWire,
+  type SeasonWire,
+} from "./console";
 import { BusinessEntityRow, ScopeRow, type BusinessEntity, type Scope } from "./entities";
 import { getOrm } from "./orm";
 import { archiveTeamProfile, publishArchivedTeam } from "./structure";

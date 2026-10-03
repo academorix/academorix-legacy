@@ -334,7 +334,12 @@ describe("wearable-session-imported → suggestions", () => {
       { authData: w.otherCoach },
     );
     const pac = list.suggestions.find((x) => x.attribute === "pac")!;
-    expect(pac).toMatchObject({ provider: "footbar", from: 50, status: "pending", canDecide: true });
+    expect(pac).toMatchObject({
+      provider: "footbar",
+      from: 50,
+      status: "pending",
+      canDecide: true,
+    });
     expect(pac.evidence[0]).toMatchObject({ metric: "max_sprint_speed" });
     expect(pac.evidence[0]!.sessions).toBeGreaterThan(0);
     await development.decidePbSuggestion(

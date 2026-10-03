@@ -62,3 +62,12 @@ one derived from the country until saved) and `structure_nodes` (branch / organi
 RLS ENABLE + FORCE. Season windows / age rules are not stored per season yet (answered empty).
 Fixed: moving a scope node (`saveNode`) failed with "invalid positions" (ltree `subpath` on the
 node itself).
+
+## Tenant context, archive, invoicing map (OPS, 2026-10-03) — `tenant-context.ts`
+
+| Method                  | Verb | Path                                  | Notes                                                        |
+| ----------------------- | ---- | ------------------------------------- | ------------------------------------------------------------ |
+| `tenantContext`         | GET  | `/tenancy/tenant-context`             | tenant, regions, branches, seasons, active season; any member |
+| `archiveStructure`      | POST | `/tenancy/archive/:resource`          | `teams` / `branches`; structure.edit on the node; refused while athletes are enrolled / teams are active |
+| `invoicingMap`          | POST | `/internal/tenancy/invoicing-map`     | internal (commerce): entities with masked tax numbers + each node's invoicing entity |
+

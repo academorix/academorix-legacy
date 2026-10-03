@@ -37,3 +37,9 @@ Resend, Mailpit locally) links to `/invite/accept?token=…` on the console. Acc
 signed-in account's email to match; it adds the membership (identity), the grant(s) and the staff
 record (tenancy `joinStaff`). Open invites count against the plan's staff logins. Only a SHA-256
 of the token is stored (`staff_invites`, RLS ENABLE + FORCE). Local only: `devInviteToken(email)`.
+
+## Permission holders (OPS, 2026-10-03) — `holders.ts`
+
+`POST /internal/iam/holders { permission }` — console users holding the permission through an
+active console-role grant in the caller's tenant (ids + role only). Used for case assignees.
+

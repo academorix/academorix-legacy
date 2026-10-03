@@ -56,9 +56,7 @@ export const OPS2_ROUTE_SERVES = {
   attributeSuggestions: fits<Serves<Suggestions, Out<"attributeSuggestions">>>(true),
   decideSuggestion: fits<Serves<Suggestions[number], Out<"decideSuggestion">>>(true),
   submitPublicRegistration:
-    fits<Serves<Wire<"people", "submitPublicRegistration">, Out<"submitPublicRegistration">>>(
-      true,
-    ),
+    fits<Serves<Wire<"people", "submitPublicRegistration">, Out<"submitPublicRegistration">>>(true),
   archiveAthletes: fits<Serves<Wire<"people", "archiveAthletes">, Out<"archiveRecords">>>(true),
   archiveStructure: fits<Serves<Wire<"tenancy", "archiveStructure">, Out<"archiveRecords">>>(true),
   adminAssignees:
@@ -74,4 +72,12 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"scheduling", "cancelPrivateBooking">, Out<"cancelPrivateBooking">>>(true),
   savePrivateCoach:
     fits<Serves<Wire<"scheduling", "savePrivateCoach">, Out<"savePrivateCoach">>>(true),
+  assistantInterest:
+    fits<Serves<Wire<"assistant", "assistantInterest">, Out<"assistantInterest">>>(true),
+  assistantWaitlist:
+    fits<Serves<Wire<"assistant", "assistantWaitlist">, Out<"assistantWaitlist">>>(true),
+  assistantRequests:
+    fits<Serves<Wire<"assistant", "assistantRequests">["requests"], Out<"assistantRequests">>>(
+      true,
+    ),
 } as const;

@@ -224,7 +224,10 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
     );
     return {
       profiles: new Map(
-        rows.map((r) => [toPublicId("entity", r.entity_id), { ...r.profile, nextIcv: Number(r.icv) }]),
+        rows.map((r) => [
+          toPublicId("entity", r.entity_id),
+          { ...r.profile, nextIcv: Number(r.icv) },
+        ]),
       ),
       numbering: (await loadSettings(em)).numbering,
     };
@@ -260,10 +263,7 @@ async function invoicingView(a: ReturnType<typeof me>): Promise<InvoicingSetting
           : null,
         zatcaMissing:
           regime.eInvoicing === "zatca"
-            ? [
-                ...e.zatcaIdentityMissing,
-                ...addressMissing(p?.address ?? null),
-              ]
+            ? [...e.zatcaIdentityMissing, ...addressMissing(p?.address ?? null)]
             : [],
       };
     }),

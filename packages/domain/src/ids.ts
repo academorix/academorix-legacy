@@ -187,6 +187,8 @@ export const ID_PREFIX = {
   trialCandidate: "tcd",
   /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
   privateBooking: "pvb",
+  /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
+  assistantRequest: "air",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---

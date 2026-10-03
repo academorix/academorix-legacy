@@ -102,3 +102,11 @@ Arabic; default `https://academorix.com`, config, not a secret). `match` shares 
 rating — it pre-fills the coach's assessment (`suggested`), and saving that assessment applies
 it (`appliedAt`). The fixture adapter wrote the rating on approval for PBs; the backend
 follows the domain's `approvedSuggestionValues` rule for every source.
+
+## Wearable suggestions (OPS, 2026-10-03)
+
+`GET /development/wearable-suggestions` (`attributeSuggestions`): Footbar suggestions with their
+evidence (`card_suggestions.evidence`, migration 5 — aggregates only) for coaches and console staff.
+Decisions use `PUT /development/suggestions/:id/decision`. `updateAttributes` is served by
+`saveAssessment` (development is the one writer of attributes).
+

@@ -32,6 +32,7 @@ const BROWSER = typeof globalThis === "object" && ("window" in globalThis);
  * Client is an API client for the academorix Encore application.
  */
 export default class Client {
+    public readonly assistant: assistant.ServiceClient
     public readonly attendance: attendance.ServiceClient
     public readonly audit: audit.ServiceClient
     public readonly calendar_sync: calendar_sync.ServiceClient
@@ -71,6 +72,7 @@ export default class Client {
         this.target = target
         this.options = options ?? {}
         const base = new BaseClient(this.target, this.options)
+        this.assistant = new assistant.ServiceClient(base)
         this.attendance = new attendance.ServiceClient(base)
         this.audit = new audit.ServiceClient(base)
         this.calendar_sync = new calendar_sync.ServiceClient(base)
@@ -131,6 +133,97 @@ export interface ClientOptions {
      * a function which returns a new object for each request.
      */
     auth?: identity.AuthParams | AuthDataGenerator
+}
+
+/**
+ * assistant — interest capture for the ✨ assistant before any engine exists: who asked, from
+ * which page (route + record kind + id), what they typed, and the "tell me when it's live" list.
+ * It never answers a prompt and never receives safeguarding or medical records. The engine's
+ * home is `os/ai` when it is built; this service is product-agnostic demand capture.
+ */
+export namespace assistant {
+    export interface AssistantInterestWire {
+        id: string
+        savedAt: string
+        notifying: boolean
+    }
+
+    export interface AssistantSavedRequestWire {
+        id: string
+        savedAt: string
+        prompt: string
+        route: string
+        kind: string | null
+    }
+
+    export interface InterestRequest {
+        idempotencyKey: string
+        context: {
+            route: string
+            kind?: string | null
+            recordId?: string | null
+        }
+        prompt?: string
+        assistant?: string | null
+        notify: boolean
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.assistantInterest = this.assistantInterest.bind(this)
+            this.assistantRequests = this.assistantRequests.bind(this)
+            this.assistantWaitlist = this.assistantWaitlist.bind(this)
+        }
+
+        public async assistantInterest(params: InterestRequest): Promise<AssistantInterestWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                assistant: params.assistant,
+                context:   params.context,
+                notify:    params.notify,
+                prompt:    params.prompt,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/interest`, JSON.stringify(body), {headers})
+            return await resp.json() as AssistantInterestWire
+        }
+
+        public async assistantRequests(params: {
+    limit?: number
+}): Promise<{
+    requests: AssistantSavedRequestWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/requests`, undefined, {query})
+            return await resp.json() as {
+    requests: AssistantSavedRequestWire[]
+}
+        }
+
+        public async assistantWaitlist(): Promise<{
+    notifying: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/waitlist`)
+            return await resp.json() as {
+    notifying: boolean
+}
+        }
+    }
 }
 
 /**

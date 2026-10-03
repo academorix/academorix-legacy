@@ -49,7 +49,10 @@ export interface ExternalOrderWire {
 
 const REF = /^[a-z_]+:[A-Za-z0-9_:.-]{4,150}$/;
 
-async function wiresFor(em: Tx["em"], orders: Order[]): Promise<Omit<ExternalOrderWire, "payerName">[]> {
+async function wiresFor(
+  em: Tx["em"],
+  orders: Order[],
+): Promise<Omit<ExternalOrderWire, "payerName">[]> {
   const invoiceIds = orders.flatMap((o) => (o.invoiceId ? [o.invoiceId] : []));
   const invoices = invoiceIds.length
     ? await em.find(InvoiceRow, { id: { $in: invoiceIds } }, { filters: { scope: false } })

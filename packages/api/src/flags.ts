@@ -2,7 +2,7 @@
  * Module flags: which product modules an environment shows. A coded list, not a schema engine
  * (ADR "not built": no runtime schema/resource engine) — adding a module is one line here.
  *
- *   development  everything on (fixtures and a local backend, so every screen can be worked on)
+ *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      the pilot set only
  *   production   the pilot set only
  *

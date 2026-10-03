@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { academyPlanLimits, planLimitFailure } from "./academy-plans";
+import {
+  ACADEMY_PLANS,
+  TRIAL_DAYS,
+  TRIAL_PLAN,
+  academyPlanAnnualMonthlyPrice,
+  academyPlanLimits,
+  academyPlanMonthlyPrice,
+  effectivePlanStatus,
+  isAcademyPlanId,
+  isSelfServePlan,
+  planLimitFailure,
+  trialDay,
+  trialDaysLeft,
+  trialEndsAt,
+} from "./academy-plans";
 import { suggestWorkspaceSlug, validateAcademySignup, workspaceSlugProblem } from "./signup";
 
 describe("workspace slugs", () => {
@@ -49,21 +63,51 @@ describe("workspace slugs", () => {
 });
 
 describe("academy plan limits", () => {
-  it("Free stops at 5 athletes, 1 branch and 1 staff login", () => {
-    expect(academyPlanLimits("free")).toMatchObject({ athletes: 5, branches: 1, staffLogins: 1 });
-    expect(planLimitFailure("free", "athletes", 4)).toBeNull();
-    expect(planLimitFailure("free", "athletes", 5)).toMatch(/upgrade to add more/i);
-    expect(planLimitFailure("free", "branches", 1)).toMatch(/1 branch\b/);
-    expect(planLimitFailure("free", "staffLogins", 1)).toMatch(/1 staff login\b/);
+  it("there is no Free plan; prices are integer fils", () => {
+    expect(isAcademyPlanId("free")).toBe(false);
+    expect(academyPlanMonthlyPrice("starter")).toEqual({ amountMinor: 24_900, currency: "AED" });
+    expect(academyPlanMonthlyPrice("pro").amountMinor).toBe(44_900);
+    expect(academyPlanMonthlyPrice("business").amountMinor).toBe(79_900);
+    expect(academyPlanMonthlyPrice("enterprise").amountMinor).toBe(250_000);
+    expect(ACADEMY_PLANS.enterprise.priceFrom).toBe(true);
+    expect(academyPlanAnnualMonthlyPrice("starter").amountMinor).toBe(20_700);
+    expect(isSelfServePlan("enterprise")).toBe(false);
   });
 
   it("paid athlete allowances are billed, never blocked; branches still are", () => {
     expect(planLimitFailure("starter", "athletes", 500)).toBeNull();
-    expect(planLimitFailure("pro", "branches", 2)).not.toBeNull();
+    expect(planLimitFailure("pro", "branches", 2)).toMatch(/Pro plan includes 2 branches/);
     expect(planLimitFailure("enterprise", "branches", 99)).toBeNull();
   });
 
-  it("an unknown plan is treated as Free", () => {
-    expect(planLimitFailure("mystery", "athletes", 5)).not.toBeNull();
+  it("a trial runs on Pro limits and stops at the athlete allowance", () => {
+    expect(planLimitFailure(TRIAL_PLAN, "athletes", 199, 1, "trialing")).toBeNull();
+    expect(planLimitFailure(TRIAL_PLAN, "athletes", 200, 1, "trialing")).toMatch(
+      /15-day trial includes 200 athletes\. Choose a plan/,
+    );
+    expect(planLimitFailure(TRIAL_PLAN, "branches", 2, 1, "trialing")).not.toBeNull();
+  });
+
+  it("an unknown plan gets the trial's Pro limits", () => {
+    expect(academyPlanLimits("mystery")).toEqual(ACADEMY_PLANS.pro.limits);
+  });
+});
+
+describe("trial clock", () => {
+  const start = new Date("2026-10-03T08:00:00Z");
+  const end = trialEndsAt(start);
+
+  it("lasts 15 days", () => {
+    expect(TRIAL_DAYS).toBe(15);
+    expect(end.toISOString()).toBe("2026-10-18T08:00:00.000Z");
+    expect(trialDaysLeft(end, start)).toBe(15);
+    expect(trialDay(start, new Date("2026-10-12T09:00:00Z"))).toBe(10);
+  });
+
+  it("turns read-only once the end passes, whatever is stored", () => {
+    expect(effectivePlanStatus("trialing", end, new Date(end.getTime() - 1))).toBe("trialing");
+    expect(effectivePlanStatus("trialing", end, end)).toBe("read_only");
+    expect(effectivePlanStatus("active", end, new Date(end.getTime() + 1e9))).toBe("active");
+    expect(trialDaysLeft(end, new Date(end.getTime() + 1))).toBe(0);
   });
 });

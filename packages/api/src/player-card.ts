@@ -15,8 +15,7 @@ import type {
  * allows.
  *
  * Served by services/development (`/development/player-card/settings`,
- * `/development/athletes/:athleteId/card-{extras,specials,photo}`); the fixture adapter
- * (`fixtures/player-card.ts`) mirrors the same rules.
+ * `/development/athletes/:athleteId/card-{extras,specials,photo}`).
  */
 
 interface Idempotent {

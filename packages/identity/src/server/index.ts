@@ -72,10 +72,15 @@ export function defineAuthServerConfig(config: AuthServerConfigSketch): AuthServ
 /** The plan today. The backend identity service translates this into `betterAuth({ … })`. */
 export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
   basePath: "/auth",
-  // The console (app.academorix.com) uses the cookie session; the landing (academorix.com) only
-  // reads the console's non-secret `amx_signed_in` hint cookie and never holds a session.
+  // The console (console.academorix.com, staging.console.academorix.com) uses the cookie
+  // session; the landing (academorix.com) only reads the console's non-secret `amx_signed_in`
+  // hint cookie and never holds a session.
   // `*.academorix.app` = workspace console hosts (`<slug>.academorix.app`), still used as a hint.
-  trustedOrigins: ["https://app.academorix.com", "https://*.academorix.app"],
+  trustedOrigins: [
+    "https://console.academorix.com",
+    "https://staging.console.academorix.com",
+    "https://*.academorix.app",
+  ],
   secret: "BetterAuthSecret",
   emailAndPassword: { enabled: true, minPasswordLength: 12, requireEmailVerification: true },
   session: {

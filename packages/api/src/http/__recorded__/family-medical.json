@@ -24,9 +24,7 @@
         "grants": [],
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m4100ehee2nbpshnzw8c00fx",
@@ -46,9 +44,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m4100ehee2nbpshnzw8c00fx",
@@ -87,17 +83,10 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "flags": {
           "aiPreview": true,
           "multiBranch": true,
@@ -170,9 +159,7 @@
         "athleteId": null,
         "staffId": null,
         "consoleRole": null,
-        "personas": [
-          "family"
-        ],
+        "personas": ["family"],
         "grants": [
           {
             "expiresAt": null,
@@ -182,9 +169,7 @@
         ],
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m4100ehee2nbpshnzw8c00fx",

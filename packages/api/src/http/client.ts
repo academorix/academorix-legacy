@@ -1,6 +1,6 @@
-import type { Me } from "@academorix/domain";
+import type { Persona, Role } from "@academorix/domain";
 
-import type { AcademorixClient } from "../client";
+import type { AcademorixClient, DemoAccount } from "../client";
 import { ApiError, NotAvailableError } from "../errors";
 import Client from "../generated/encore-client";
 import type { TenancySnapshot } from "../tenancy";
@@ -9,20 +9,26 @@ import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext } from "./routes";
 
 /*
- * `createHttpClient` — `AcademorixClient` over the Encore API, per method:
+ * `createHttpClient` — `AcademorixClient` over the Encore API, and nothing else:
  *
- *   - a method in `HTTP_ROUTES` calls its endpoint through the generated client
- *     (`src/generated/encore-client.ts`, `pnpm --filter @academorix/backend gen:client`);
- *   - every other method falls back to the fixture adapter, signed in as the same person
- *     (the "fixture shadow": `GET /auth/get-session` → email → `fixture.signIn`). The dev seed
- *     loads the fixture world into the backend, so the same demo accounts exist on both sides.
+ *   - a method in `HTTP_ROUTES` whose service is switched on calls its endpoint through the
+ *     generated client (`src/generated/encore-client.ts`,
+ *     `pnpm --filter @academorix/backend gen:client`);
+ *   - every other method — unmapped, or mapped to a service that is switched off (the person
+ *     registry until the data-residency decision) — rejects with `NotAvailableError`, without
+ *     making a request. There is no fixture fallback: screens show "not available".
  *
- * Auth: `cookie` (console — Better Auth's HttpOnly session cookie, `credentials: "include"`) or
- * `bearer` (mobile — a session token or JWT from secure storage, refreshed once on a 401).
- * Every request carries `X-Scope-Path` from the active scope when there is one (the server keeps
- * it only inside a granted path). Writes carry the contract's `idempotencyKey` as the
- * `Idempotency-Key` header (the generated client maps it). 429 / 503 are retried with backoff.
- * Errors are `ApiError` with the contract's codes (`HttpApiError` keeps Encore's own).
+ * Session plumbing is real or absent: signing in is Better Auth through `@academorix/identity`
+ * (the console's HttpOnly cookie, the mobile app's bearer token); `me` is `GET /identity/me`;
+ * `setToken` pins a bearer; `demoAccounts` lists the local dev seed's accounts
+ * (`GET /dev/demo-accounts`, local backends only) and is `[]` everywhere else.
+ *
+ * Auth: `cookie` (console — `credentials: "include"`) or `bearer` (mobile — a session token or
+ * JWT from secure storage, refreshed once on a 401). Every request carries `X-Scope-Path` from
+ * the active scope when there is one (the server keeps it only inside a granted path). Writes
+ * carry the contract's `idempotencyKey` as the `Idempotency-Key` header (the generated client
+ * maps it). 429 / 503 are retried with backoff. Errors are `ApiError` with the contract's codes
+ * (`HttpApiError` keeps Encore's own).
  */
 
 export type HttpAuth =
@@ -46,54 +52,62 @@ export interface HttpClientOptions {
   fetch?: typeof fetch;
   /** The active scope's ltree path, sent as `X-Scope-Path` (null / undefined = "All"). */
   scopePath?: () => string | null | undefined;
-  /**
-   * Serves every method without an endpoint yet. Usually `createFixtureClient(...)`. Omit it
-   * with `strict` (staging / production builds, which then never bundle the fixture code).
-   */
-  fixture?: AcademorixClient;
-  /**
-   * No fixture fallback, ever: a method without an endpoint (or whose service is switched off)
-   * rejects with `ApiError("unavailable")` — a clear error state, never demo data. Set for
-   * staging and production (`resolveApiMode(...).strict`).
-   */
-  strict?: boolean;
   retry?: RetryOptions;
   /** Clock for date-relative reads (default `Date.now`); the contract test pins it. */
   now?: () => number;
   /** The method map (tests pass their own). Default `HTTP_ROUTES`. */
   routes?: HttpRoutes;
   /**
-   * Encore services whose mapped methods go over http; the rest of the map stays on the
-   * fixture. Default `DEFAULT_HTTP_SERVICES`; `"all"` switches on everything mapped.
+   * Encore services whose mapped methods are switched on; a mapped method of any other service
+   * is not available. Default `DEFAULT_HTTP_SERVICES`; `"all"` switches on everything mapped.
    */
   services?: readonly string[] | "all";
+  /**
+   * A development build against a local backend: `demoAccounts` asks the backend for the dev
+   * seed's accounts (the endpoint itself answers only on Encore's local cloud). Off = `[]`.
+   */
+  localDevelopment?: boolean;
 }
 
+/**
+ * What an instance does per method: `http` (an endpoint), `session` (local session plumbing),
+ * `off` (mapped, but its service is switched off — rejects with `NotAvailableError`). Methods
+ * with no endpoint at all are absent and reject the same way.
+ */
+export type MethodBacking = "http" | "session" | "off";
+
 export type HttpAcademorixClient = AcademorixClient & {
-  /** `http` or `fixture`, per method — what this instance actually does. */
-  readonly backing: Readonly<Record<string, "http" | "fixture">>;
+  readonly backing: Readonly<Record<string, MethodBacking>>;
 };
 
-/**
- * Contract methods every instance handles itself (session plumbing), whatever the map says.
- * `me` is a route (`GET /identity/me`) when identity is switched on; otherwise the fixture
- * shadow's, with the real tenancy snapshot's tenant and memberships.
- */
-const SESSION_METHODS = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
+/** Contract methods every instance handles itself, whatever the map says. */
+const SESSION_METHODS = ["signIn", "signOut", "setToken", "demoAccounts"] as const;
+const isSessionMethod = (name: string) => SESSION_METHODS.some((m) => m === name);
 
 /** Property reads a Proxy must pass through (promise / serializer probes), never as methods. */
 const PROBES = new Set(["then", "toJSON", "constructor", "asymmetricMatch", "nodeType"]);
 
-const notAvailable = (what: string) => new NotAvailableError(what);
+const PERSONAS = ["coach", "family", "athlete"] as const satisfies readonly Persona[];
+const ROLES = [
+  "owner",
+  "admin",
+  "branch_manager",
+  "head_coach",
+  "coach",
+  "parent_guardian",
+  "athlete",
+  "front_desk",
+  "finance",
+  "medical",
+  "viewer",
+] as const satisfies readonly Role[];
+const asPersona = (x: string): Persona | undefined => PERSONAS.find((p) => p === x);
+const asRole = (x: string | null): Role | undefined => ROLES.find((r) => r === x);
 
 export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient {
   const routes = opts.routes ?? HTTP_ROUTES;
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
   const enabled = (service: string) => services === "all" || services.includes(service);
-  const strict = opts.strict === true;
-  if (!strict && !opts.fixture)
-    throw new Error("createHttpClient: `fixture` is required unless `strict` is set.");
-  const fixture = strict ? undefined : opts.fixture;
   const baseFetch: UrlFetch = (url, init) => (opts.fetch ?? fetch)(url, init);
   const auth = opts.auth;
   let staticToken: string | null = null;
@@ -110,18 +124,24 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     if (res.status === 401 && auth.refresh && !staticToken) {
       const fresh = await auth.refresh().catch(() => null);
       if (fresh) {
-        const headers = { ...(init?.headers as Record<string, string> | undefined) };
-        for (const k of Object.keys(headers))
-          if (k.toLowerCase() === "authorization") delete headers[k];
-        headers["authorization"] = `Bearer ${fresh}`;
-        res = await baseFetch(input, { ...init, headers });
+        const headers = new Headers(init?.headers);
+        headers.set("authorization", `Bearer ${fresh}`);
+        res = await baseFetch(input, { ...init, headers: Object.fromEntries(headers) });
       }
     }
     return res;
   };
 
+  const retrying = retryingFetch(authFetch, opts.retry);
+  /** The generated client calls `fetcher(url, init)`; any other input shape is normalised. */
+  const fetcher: typeof fetch = (input, init) =>
+    retrying(
+      typeof input === "string" ? input : input instanceof URL ? input.href : input.url,
+      init,
+    );
+
   const enc = new Client(opts.baseURL.replace(/\/$/, ""), {
-    fetcher: retryingFetch(authFetch, opts.retry) as unknown as typeof fetch,
+    fetcher,
     requestInit: { credentials: auth.kind === "cookie" ? "include" : "omit" },
     auth: async () => {
       const token = await bearerToken();
@@ -133,57 +153,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     },
   });
 
-  // --- the fixture shadow -----------------------------------------------------------------
   let snapshot: TenancySnapshot | null = null;
-  let shadow: Promise<void> | null = null;
-  let alignedSlug: string | null = null;
-
-  async function sessionEmail(): Promise<string | null> {
-    const res = await enc.identity.betterAuth("GET", ["get-session"]);
-    const body = (await res.json().catch(() => null)) as { user?: { email?: unknown } } | null;
-    return typeof body?.user?.email === "string" ? body.user.email : null;
-  }
-
-  function ensureShadow(): Promise<void> {
-    if (!fixture) return Promise.reject(notAvailable("This screen"));
-    shadow ??= (async () => {
-      const email = await sessionEmail().catch((e: unknown) => {
-        throw toApiError(e);
-      });
-      if (!email) throw new ApiError("unauthenticated", "Not signed in");
-      try {
-        await fixture!.signIn({ email });
-      } catch {
-        throw new ApiError(
-          "failed_precondition",
-          "Signed in, but this screen still runs on fixture data and this account isn't in it.",
-        );
-      }
-    })().catch((e: unknown) => {
-      shadow = null;
-      throw e;
-    });
-    return shadow.then(alignShadowTenant);
-  }
-
-  /** Keep the shadow in the tenant the real session is in (matched by slug; best effort). */
-  async function alignShadowTenant(): Promise<void> {
-    const slug = snapshot?.tenant.slug;
-    if (!slug || slug === alignedSlug) return;
-    try {
-      const me = await fixture!.me();
-      const target = me.memberships.find((m) => m.tenant.slug === slug);
-      if (target && target.tenant.id !== me.activeTenantId)
-        await fixture!.switchTenant({
-          idempotencyKey: `shadow-${slug}`,
-          tenantId: target.tenant.id,
-        });
-      alignedSlug = slug;
-    } catch {
-      /* the shadow keeps its tenant; fixture reads still answer */
-    }
-  }
-
   const ctx: RouteContext = {
     enc,
     now: opts.now ?? Date.now,
@@ -194,81 +164,76 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     },
   };
 
-  // --- assemble ----------------------------------------------------------------------------
+  // --- the method map ----------------------------------------------------------------------
   const out: Record<string, unknown> = {};
-  const backing: Record<string, "http" | "fixture"> = {};
-  const fx = (fixture ?? {}) as unknown as Record<string, unknown>;
-  const names = new Set([...Object.keys(fx), ...Object.keys(routes)]);
+  const backing: Record<string, MethodBacking> = {};
 
-  for (const name of names) {
-    if (SESSION_METHODS.has(name)) continue;
+  for (const name of Object.keys(routes)) {
+    if (isSessionMethod(name)) continue;
     const route = routes[name as keyof AcademorixClient];
-    if (route && enabled(route.service)) {
-      const impl = (route.impl as (c: RouteContext) => (...a: unknown[]) => Promise<unknown>)(ctx);
-      out[name] = async (...args: unknown[]) => {
-        try {
-          return await impl(...args);
-        } catch (e) {
-          throw toApiError(e);
-        }
-      };
-      backing[name] = "http";
-    } else if (typeof fx[name] === "function") {
-      const method = fx[name] as (...a: unknown[]) => Promise<unknown>;
-      out[name] = async (...args: unknown[]) => {
-        await ensureShadow();
-        return method.apply(fixture, args);
-      };
-      backing[name] = "fixture";
+    if (!route) continue;
+    // `me` is the session's own identity: always `GET /identity/me`, whatever is switched on.
+    if (!enabled(route.service) && name !== "me") {
+      backing[name] = "off";
+      continue;
     }
+    const impl = (route.impl as (c: RouteContext) => (...a: unknown[]) => Promise<unknown>)(ctx);
+    out[name] = async (...args: unknown[]) => {
+      try {
+        return await impl(...args);
+      } catch (e) {
+        throw toApiError(e);
+      }
+    };
+    backing[name] = "http";
   }
 
-  // Session plumbing. Signing in happens in `@academorix/identity` (Better Auth); these keep
-  // the fixture shadow in step and let a native caller pin a bearer token.
+  // --- session plumbing ----------------------------------------------------------------------
   out["setToken"] = (t: string | null) => {
     staticToken = t;
   };
-  out["signIn"] = async (input: { email: string }) => {
-    if (!fixture) throw notAvailable("Demo sign-in");
-    shadow = null;
-    alignedSlug = null;
-    const r = await fixture.signIn(input);
-    shadow = Promise.resolve();
-    return r;
+  out["signIn"] = async () => {
+    // Signing in is Better Auth's (`@academorix/identity`): password, magic link, passkey.
+    throw new NotAvailableError("Demo sign-in");
   };
   out["signOut"] = async () => {
-    shadow = null;
-    alignedSlug = null;
+    // The session itself is ended by `@academorix/identity`; this forgets the client's state.
     snapshot = null;
     staticToken = null;
-    await fixture?.signOut();
   };
-  out["demoAccounts"] = async () => [];
-  if (backing["me"] !== "http")
-    out["me"] = async (): Promise<Me> => {
-      await ensureShadow();
-      const me = await fixture!.me();
-      if (!snapshot) return me;
-      return {
-        ...me,
-        activeTenantId: snapshot.tenant.id,
-        memberships: snapshot.memberships,
-      };
-    };
-  for (const n of SESSION_METHODS) backing[n] = "fixture";
+  out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
+    if (!opts.localDevelopment) return [];
+    try {
+      const { accounts } = await enc.identity.demoAccounts();
+      return accounts.map((a): DemoAccount => {
+        const consoleRole = asRole(a.consoleRole);
+        return {
+          email: a.email,
+          name: a.name,
+          description: a.description,
+          personas: a.personas.flatMap((p) => asPersona(p) ?? []),
+          ...(consoleRole ? { consoleRole } : {}),
+        };
+      });
+    } catch (e) {
+      const err = toApiError(e);
+      // Not a local backend (the endpoint answers 404 outside Encore's local cloud): no demo list.
+      if (err instanceof ApiError && err.code === "not_found") return [];
+      throw err;
+    }
+  };
+  for (const n of SESSION_METHODS) backing[n] = "session";
 
-  if (!strict) return Object.assign(out as unknown as AcademorixClient, { backing });
-
-  // Strict: every method without an endpoint (the fixture would have named them) is a clear
-  // "not available" rejection instead of demo data. A Proxy, because without the fixture the
-  // contract's method names aren't known here.
-  return new Proxy(Object.assign(out, { backing }), {
-    get(target, prop, receiver) {
-      if (prop in target || typeof prop !== "string" || PROBES.has(prop))
-        return Reflect.get(target, prop, receiver);
+  // Anything without an endpoint is a clear "not available", never demo data. A Proxy, because
+  // the contract's method names aren't known at runtime beyond the map.
+  const target: object = Object.assign(out, { backing });
+  return new Proxy(target, {
+    get(t, prop, receiver) {
+      if (prop in t || typeof prop !== "string" || PROBES.has(prop))
+        return Reflect.get(t, prop, receiver);
       return async () => {
-        throw notAvailable(prop);
+        throw new NotAvailableError(prop);
       };
     },
-  }) as unknown as HttpAcademorixClient;
+  }) as HttpAcademorixClient;
 }

@@ -1,5 +1,5 @@
 /*
- * @academorix/api/http — the Encore adapter. A separate subpath so fixture-only builds never
+ * @academorix/api/http — the Encore adapter. A separate subpath so fixture-only test builds never
  * bundle the generated client.
  */
 export {
@@ -7,6 +7,7 @@ export {
   type HttpAcademorixClient,
   type HttpAuth,
   type HttpClientOptions,
+  type MethodBacking,
 } from "./client";
 export { apiCoverage, type Backing, type CoverageReport, type CoverageRow } from "./coverage";
 export { HttpApiError, toApiError } from "./errors";
@@ -19,5 +20,5 @@ export {
   type HttpRoutes,
   type RouteContext,
 } from "./routes";
-export { resolveApiMode, type ApiMode } from "./mode";
+export { LOCAL_API_URL, resolveApiMode, type ApiMode } from "./mode";
 export { createUnavailableClient } from "./unavailable";

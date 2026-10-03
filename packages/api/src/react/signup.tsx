@@ -1,6 +1,8 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { newIdempotencyKey } from "../idempotency";
+import type { AcademyPlanId } from "@academorix/domain";
+
 import type { CreateAcademyInput, RegisterAccountInput } from "../signup";
 import { useApi } from "./api-context";
 
@@ -69,4 +71,24 @@ export const useCreateAcademy = () => {
 export const useAcademyPlan = (enabled = true) => {
   const api = useApi();
   return useQuery({ queryKey: signupKeys.plan, queryFn: () => api.academyPlan(), enabled });
+};
+
+/**
+ * Choose Starter / Pro / Business. Works while the academy is read-only; on success every query
+ * is refetched, since writes (and anything that showed the read-only state) open up again.
+ */
+export const useChooseAcademyPlan = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { plan: AcademyPlanId; idempotencyKey?: string }) =>
+      api.chooseAcademyPlan({
+        plan: input.plan,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSuccess: (view) => {
+      qc.setQueryData(signupKeys.plan, view);
+      void qc.invalidateQueries();
+    },
+  });
 };

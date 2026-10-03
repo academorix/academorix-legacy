@@ -1,7 +1,9 @@
 import {
   PLAN_LIMIT_FIELD,
+  PLAN_STATUS_FIELD,
   type AcademyPlanId,
   type AcademyPlanLimits,
+  type AcademyPlanStatus,
   type Id,
   type PlanLimitKind,
   type SignupCountry,
@@ -12,7 +14,10 @@ import {
 import { isApiError } from "./errors";
 
 /*
- * Self-serve sign-up (`?plan=free`) and the academy's Academorix plan.
+ * Self-serve sign-up and the academy's Academorix plan. Owner decision 2026-10-03: there is no
+ * Free plan — every new academy starts a 15-day trial with Pro features (no card), then turns
+ * read-only (reads work, writes answer `failed_precondition` "Choose a plan to keep working")
+ * until a plan is chosen with `chooseAcademyPlan`. Nothing is deleted.
  *
  *   1. registerAccount   → identity: Better Auth account + a verification email (or a magic
  *                          link when `password` is null). Same answer whether or not the
@@ -22,7 +27,8 @@ import { isApiError } from "./errors";
  *                          the browser in and redirects to `callbackURL`; the fixture's link is
  *                          `/sign-up?verify=<token>`, completed with `verifyAccount`.
  *   3. createAcademy     → tenancy: tenant + academy → one branch, the caller as owner, the
- *                          plan record (`free`), audit. Needs a verified, signed-in account.
+ *                          plan record (a 15-day Pro trial), audit. Needs a verified,
+ *                          signed-in account.
  *
  * Tenant and scope are never inputs: `createAcademy` makes the session enter the new academy.
  */
@@ -35,8 +41,6 @@ export interface RegisterAccountInput {
   lastName: string;
   /** The language the emails are written in. */
   locale: SignupLanguage;
-  /** Must be a self-serve plan (`free`); other plans are sold through "Book a demo". */
-  plan: AcademyPlanId;
   /** Where the emailed link lands — a console URL (a trusted origin server-side). */
   callbackURL: string;
 }
@@ -69,13 +73,21 @@ export interface CreateAcademyInput {
   country: SignupCountry;
   language: SignupLanguage;
   slug: string;
-  plan: AcademyPlanId;
 }
 
 export interface AcademyPlanView {
-  /** null for an academy provisioned by us (sales / demo) with no plan record: no limits. */
+  /**
+   * null for an academy provisioned by us (sales / demo) with no plan record: no limits. During
+   * the trial this is the trial's plan (Pro).
+   */
   plan: AcademyPlanId | null;
   name: string;
+  /** trialing → active once a plan is chosen; read_only when the trial ended without one. */
+  status: AcademyPlanStatus | null;
+  /** ISO time the trial ends (kept after it ended); null when there was no trial. */
+  trialEndsAt: string | null;
+  /** Whole days left in a running trial; null when not trialing. */
+  daysLeft: number | null;
   limits: AcademyPlanLimits | null;
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
@@ -111,8 +123,24 @@ export interface SignupApi {
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `POST /signup/academy` — a verified, signed-in account without an academy of this slug. */
   createAcademy(input: CreateAcademyInput): Promise<CreatedAcademy>;
-  /** `GET /tenancy/plan` — the active academy's plan, limits and usage. */
+  /** `GET /tenancy/plan` — the active academy's plan, trial state, limits and usage. */
   academyPlan(): Promise<AcademyPlanView>;
+  /**
+   * `POST /tenancy/plan/choose` — choose Starter, Pro or Business (`settings.billing.manage`).
+   * Makes the plan active at once and lifts read-only; Enterprise answers
+   * `failed_precondition` (arranged with sales). Works while the academy is read-only.
+   */
+  chooseAcademyPlan(input: {
+    idempotencyKey: string;
+    plan: AcademyPlanId;
+  }): Promise<AcademyPlanView>;
+}
+
+/** A write refused because the academy is read-only (trial ended, no plan chosen yet). */
+export function isReadOnlyError(e: unknown): boolean {
+  return (
+    isApiError(e, "failed_precondition") && e.details.some((d) => d.field === PLAN_STATUS_FIELD)
+  );
 }
 
 /** A write refused by the academy's plan limit (show an upgrade prompt, not a plain error). */

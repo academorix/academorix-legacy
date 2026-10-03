@@ -57,6 +57,6 @@ SessionChangeEmail.PreviewProps = {
   when: "Sat 3 Oct, 10:00–11:30",
   previousWhen: "Sat 3 Oct, 09:30–11:00",
   venue: "Pitch 3, Al Barsha",
-  url: "https://app.academorix.com/events/evt_1",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  url: "https://console.academorix.com/events/evt_1",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies SessionChangeEmailProps;

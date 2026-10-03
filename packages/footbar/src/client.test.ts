@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createFootbarClient } from "./client";
 import { FootbarHttpError } from "./errors";
-import { fakeFetch, json, text } from "./fixtures/fake-fetch";
+import { fakeFetch, json, text } from "./testing/fake-fetch";
 import {
   EPTS_EVENTS,
   EPTS_METADATA,
@@ -11,7 +11,7 @@ import {
   SESSION_DETAIL,
   SESSION_DETAIL_SPARSE,
   SESSION_LIST,
-} from "./fixtures/recorded";
+} from "./__recorded__/recorded";
 import { summarizeEptsEvents } from "./epts-events";
 import { aggregateTracking } from "./epts-tracking";
 import { parseRetryAfter, withRetry } from "./retry";

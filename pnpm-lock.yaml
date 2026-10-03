@@ -858,9 +858,6 @@ importers:
 
   packages/identity:
     dependencies:
-      '@academorix/api':
-        specifier: workspace:^
-        version: link:../api
       '@academorix/domain':
         specifier: workspace:^
         version: link:../domain

@@ -24,9 +24,7 @@
         "staffId": null,
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -36,9 +34,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",
@@ -63,9 +59,7 @@
         },
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -75,9 +69,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",
@@ -121,12 +113,7 @@
           ]
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "consoleRole": "coach",
@@ -184,9 +171,7 @@
       "path": "/identity/me",
       "status": 200,
       "body": {
-        "personas": [
-          "coach"
-        ],
+        "personas": ["coach"],
         "grants": [
           {
             "expiresAt": null,
@@ -218,9 +203,7 @@
         "staffId": "stf_01m40yjbgxej9a40bws3g497m8",
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -230,9 +213,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",

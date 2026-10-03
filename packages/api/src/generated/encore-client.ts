@@ -709,6 +709,11 @@ export namespace calendar_sync {
     export interface ConnectRequest {
         idempotencyKey?: string
         provider: string
+        /**
+         * Where the browser lands after consent: `app` (default, the mobile app's deep link) or
+         * `console` (the console's Settings → Calendar). A name from an allow-list, never a URL.
+         */
+        returnTo?: string
     }
 
     export interface DisconnectRequest {
@@ -807,6 +812,7 @@ export namespace calendar_sync {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 provider: params.provider,
+                returnTo: params.returnTo,
             }
 
             // Now make the actual call to the API
@@ -9361,6 +9367,21 @@ export namespace identity {
         scopePath?: string
     }
 
+    export interface DemoAccountWire {
+        email: string
+        name: string
+        description: string
+        personas: string[]
+        /**
+         * Academy staff who use the web console; null for app-only accounts.
+         */
+        consoleRole: string | null
+    }
+
+    export interface DemoAccountsResponse {
+        accounts: DemoAccountWire[]
+    }
+
     export interface DevSignInRequest {
         email: string
     }
@@ -9442,7 +9463,6 @@ export namespace identity {
         firstName: string
         lastName: string
         locale: string
-        plan: string
         callbackURL: string
     }
 
@@ -9482,6 +9502,7 @@ export namespace identity {
         constructor(baseClient: BaseClient) {
             this.baseClient = baseClient
             this.betterAuth = this.betterAuth.bind(this)
+            this.demoAccounts = this.demoAccounts.bind(this)
             this.devSignIn = this.devSignIn.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
@@ -9496,6 +9517,12 @@ export namespace identity {
          */
         public async betterAuth(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", path: string[], body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
             return this.baseClient.callAPI(method, `/auth/${path.map(encodeURIComponent).join("/")}`, body, options)
+        }
+
+        public async demoAccounts(): Promise<DemoAccountsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/demo-accounts`)
+            return await resp.json() as DemoAccountsResponse
         }
 
         public async devSignIn(params: DevSignInRequest): Promise<DevSignInResult> {
@@ -18069,6 +18096,21 @@ export namespace tenancy {
     export interface AcademyPlanWire {
         plan: string | null
         name: string
+        /**
+         * trialing | active | read_only; null with no plan record (sales-provisioned).
+         */
+        status: string | null
+
+        /**
+         * ISO time the trial ends (also kept after it ended); null when there was no trial.
+         */
+        trialEndsAt: string | null
+
+        /**
+         * Whole days left in a running trial; null when not trialing.
+         */
+        daysLeft: number | null
+
         limits: {
             athletes: number | null
             athletesHardCap: boolean
@@ -18155,6 +18197,11 @@ export namespace tenancy {
         } | null
     }
 
+    export interface ChoosePlanRequest {
+        idempotencyKey: string
+        plan: string
+    }
+
     export interface CreateAcademyRequest {
         idempotencyKey: string
         name: string
@@ -18162,7 +18209,6 @@ export namespace tenancy {
         country: string
         language: string
         slug: string
-        plan: string
     }
 
     export interface CreateEntityRequest {
@@ -18442,10 +18488,12 @@ export namespace tenancy {
             this.archiveRegion = this.archiveRegion.bind(this)
             this.archiveStructure = this.archiveStructure.bind(this)
             this.businessEntities = this.businessEntities.bind(this)
+            this.choosePlan = this.choosePlan.bind(this)
             this.context = this.context.bind(this)
             this.createAcademy = this.createAcademy.bind(this)
             this.createBusinessEntity = this.createBusinessEntity.bind(this)
             this.createSeason = this.createSeason.bind(this)
+            this.devExpireTrial = this.devExpireTrial.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
@@ -18470,7 +18518,7 @@ export namespace tenancy {
         }
 
         /**
-         * `GET /tenancy/plan` — the active academy's plan, its limits and the branches it uses.
+         * `GET /tenancy/plan` — the active academy's plan, trial state, limits and branches used.
          */
         public async academyPlan(): Promise<AcademyPlanWire> {
             // Now make the actual call to the API
@@ -18883,6 +18931,27 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/plan/choose` — the owner (or whoever holds `settings.billing.manage`) picks
+         * Starter, Pro or Business. The academy becomes `active` at once (lifting read-only); Enterprise
+         * is arranged with sales. Exempt from the read-only guard: it is how an expired trial resumes.
+         */
+        public async choosePlan(params: ChoosePlanRequest): Promise<AcademyPlanWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                plan: params.plan,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/plan/choose`, JSON.stringify(body), {headers})
+            return await resp.json() as AcademyPlanWire
+        }
+
+        /**
          * `GET /tenancy/context` — the active tenant's structure for TenantProvider.
          */
         public async context(): Promise<contracts.TenancySnapshotWire> {
@@ -18902,7 +18971,6 @@ export namespace tenancy {
                 country:  params.country,
                 language: params.language,
                 name:     params.name,
-                plan:     params.plan,
                 slug:     params.slug,
                 sports:   params.sports,
             }
@@ -18964,6 +19032,19 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/seasons`, JSON.stringify(body), {headers})
             return await resp.json() as SeasonWire
+        }
+
+        /**
+         * `POST /dev/expire-trial` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts; `not_found`
+         * anywhere but Encore's local cloud). Ends the caller's trial now — tenant from the session,
+         * never from input — so the read-only path can be exercised end to end (e2e journey 05). The
+         * row keeps its plan; status becomes `read_only`; nothing else changes. Exempt from the
+         * read-only guard so it can be repeated.
+         */
+        public async devExpireTrial(): Promise<AcademyPlanWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/expire-trial`)
+            return await resp.json() as AcademyPlanWire
         }
 
         /**

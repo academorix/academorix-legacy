@@ -248,6 +248,13 @@ export interface CalendarSyncState {
   authorizeUrl?: string;
 }
 
+/**
+ * Where the provider's consent page sends the browser back to (`connectCalendar` over http):
+ * the mobile app's deep link (default) or the console's Settings → Calendar page. A name from
+ * the backend's allow-list, never a URL.
+ */
+export type CalendarReturn = "app" | "console";
+
 export interface CalendarSyncPrefs {
   overlayEnabled?: boolean;
   linkId?: Id<"calendarLink">;

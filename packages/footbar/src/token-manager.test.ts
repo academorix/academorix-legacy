@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { FootbarOAuthError, FootbarReconnectRequired } from "./errors";
-import { REFRESHED_TOKEN_RESPONSE, TOKEN_RESPONSE, INVALID_GRANT } from "./fixtures/recorded";
-import { fakeFetch, json } from "./fixtures/fake-fetch";
+import { REFRESHED_TOKEN_RESPONSE, TOKEN_RESPONSE, INVALID_GRANT } from "./__recorded__/recorded";
+import { fakeFetch, json } from "./testing/fake-fetch";
 import { exchangeCode, refreshTokens } from "./oauth";
 import { tokenResponseSchema } from "./schemas";
 import {

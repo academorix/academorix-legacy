@@ -213,6 +213,8 @@ export interface NotificationPayloads {
     new_sign_in: { device: string; at: Iso };
     password_changed: { at: Iso };
     access_changed: { summary: string };
+    /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
+    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
   };
   marketing: {
     promotion: { campaignId: string; url?: string };
@@ -745,6 +747,7 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.new_sign_in": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
+  "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
 };
 
 export function deepLinkFor(n: {

@@ -155,16 +155,9 @@
             }
           }
         ],
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         }
       }
@@ -249,11 +242,7 @@
             "category": "session_quality",
             "description": "The Saturday session finished twenty minutes before the scheduled end.",
             "id": "cas_01m40y9ps1emyscms6yqsnbxbt",
-            "nextStatuses": [
-              "in_progress",
-              "awaiting_family",
-              "resolved"
-            ],
+            "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
             "notes": [
               {
                 "at": "2026-10-03T13:12:19.895Z",
@@ -294,11 +283,7 @@
             "category": "session_quality",
             "description": "The Saturday session finished twenty minutes before the scheduled end.",
             "id": "cas_01m40yazczersvcg9khkhpy6n3",
-            "nextStatuses": [
-              "in_progress",
-              "awaiting_family",
-              "resolved"
-            ],
+            "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
             "notes": [
               {
                 "at": "2026-10-03T13:12:59.638Z",
@@ -339,11 +324,7 @@
             "category": "session_quality",
             "description": "The Saturday session finished twenty minutes before the scheduled end.",
             "id": "cas_01m40ybpf2epz8hk7680qgg5ge",
-            "nextStatuses": [
-              "in_progress",
-              "awaiting_family",
-              "resolved"
-            ],
+            "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
             "notes": [
               {
                 "at": "2026-10-03T13:13:23.245Z",
@@ -384,11 +365,7 @@
             "category": "session_quality",
             "description": "The Saturday session finished twenty minutes before the scheduled end.",
             "id": "cas_01m40ycf04e4ftkcp84s94zjg3",
-            "nextStatuses": [
-              "in_progress",
-              "awaiting_family",
-              "resolved"
-            ],
+            "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
             "notes": [
               {
                 "at": "2026-10-03T13:13:48.328Z",
@@ -470,11 +447,7 @@
         "category": "billing",
         "athleteName": null,
         "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
-        "nextStatuses": [
-          "in_progress",
-          "awaiting_family",
-          "resolved"
-        ],
+        "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
         "description": "Raised from the contract scenario to exercise the case lifecycle.",
         "id": "cas_01m40ycwaresys3b8gq6qvva55",
         "notes": [],
@@ -517,10 +490,7 @@
         "number": "CASE-00005",
         "category": "billing",
         "priority": "high",
-        "nextStatuses": [
-          "awaiting_family",
-          "resolved"
-        ],
+        "nextStatuses": ["awaiting_family", "resolved"],
         "assigneeName": null,
         "subject": "Duplicate charge on the kit order",
         "description": "Raised from the contract scenario to exercise the case lifecycle.",

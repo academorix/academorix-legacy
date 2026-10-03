@@ -77,9 +77,7 @@
             }
           ]
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
             "personas": [],
@@ -107,12 +105,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [

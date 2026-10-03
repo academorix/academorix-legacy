@@ -34,13 +34,11 @@ type ServedCalendarState = Omit<CalendarState, "links"> & {
 export const INTEGRATION_FITS = {
   // `authorizeUrl` is route-only (connectCalendar over http).
   calendarSync: fits<Fits<Out<"calendarSync">, ServedCalendarState>>(true),
-  connectCalendar: fits<Fits<Out<"connectCalendar">, ServedCalendarState & { authorizeUrl?: string }>>(
-    true,
-  ),
+  connectCalendar:
+    fits<Fits<Out<"connectCalendar">, ServedCalendarState & { authorizeUrl?: string }>>(true),
   setCalendarSyncPrefs: fits<Fits<Out<"setCalendarSyncPrefs">, ServedCalendarState>>(true),
-  myAcademorixIds: fits<Fits<Out<"myAcademorixIds">, Wire<"person_registry", "myAcademorixIds">>>(
-    true,
-  ),
+  myAcademorixIds:
+    fits<Fits<Out<"myAcademorixIds">, Wire<"person_registry", "myAcademorixIds">>>(true),
   lookupAcademorixId:
     fits<Fits<Out<"lookupAcademorixId">, Wire<"person_registry", "lookupPerson">>>(true),
 };

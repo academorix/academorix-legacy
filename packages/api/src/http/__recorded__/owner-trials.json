@@ -52,9 +52,7 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "account": {
           "id": "acc_01m40yq4mreyqv4ztcc6hysxmp",
           "name": "Elite Group"
@@ -137,12 +135,7 @@
           }
         ],
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "memberships": [

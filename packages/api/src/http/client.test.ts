@@ -1,11 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { isApiError } from "../errors";
-import { createFixtureClient } from "../fixtures";
+import { isApiError, isRetryableError, NotAvailableError } from "../errors";
 import { createHttpClient, type HttpAuth } from "./client";
 import { apiCoverage } from "./coverage";
 import { HttpApiError } from "./errors";
-import { resolveApiMode } from "./mode";
+import { LOCAL_API_URL, resolveApiMode } from "./mode";
 import { clampLimit, collectAll } from "./pagination";
 import { retryAfterMs } from "./retry";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES } from "./routes";
@@ -67,20 +66,20 @@ function client(
     auth?: HttpAuth;
     scopePath?: () => string | null;
     services?: readonly string[];
+    localDevelopment?: boolean;
   } = {},
 ) {
   const f = mockFetch(handler);
-  const fixture = createFixtureClient({ latencyMs: 0 });
   const api = createHttpClient({
     baseURL: `${BASE}/`,
     auth: extra.auth ?? { kind: "cookie" },
     fetch: f.fetch,
-    fixture,
     retry: noSleep,
     ...(extra.scopePath ? { scopePath: extra.scopePath } : {}),
     ...(extra.services ? { services: extra.services } : {}),
+    ...(extra.localDevelopment ? { localDevelopment: true } : {}),
   });
-  return { api, fixture, ...f };
+  return { api, ...f };
 }
 
 describe("createHttpClient — http-backed methods", () => {
@@ -250,25 +249,41 @@ describe("createHttpClient — errors", () => {
   });
 });
 
-describe("createHttpClient — fixture fallback", () => {
-  // Studio switched off, so its (mapped) methods are the fixture-served example here.
+describe("createHttpClient — no fixture, ever", () => {
+  // Studio switched off: its mapped methods are the example of a switched-off service here.
   const noStudio = { services: DEFAULT_HTTP_SERVICES.filter((s) => s !== "studio") };
 
-  it("serves unmapped methods from the fixture, signed in as the session's person", async () => {
-    const fixture = createFixtureClient({ latencyMs: 0 });
-    const email = (await fixture.demoAccounts()).find((a) => a.consoleRole === "owner")!.email;
-    const { api, calls } = client(
-      (c) =>
-        c.url.endsWith("/auth/get-session")
-          ? json({ session: { id: "s" }, user: { email } })
-          : json(snapshot("ten_real", "elite")),
-      noStudio,
-    );
-    const teams = await api.studioTeams();
-    expect(teams.length).toBeGreaterThan(0);
-    expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1);
-    await api.studioBoards();
-    expect(calls.filter((c) => c.url.endsWith("/auth/get-session"))).toHaveLength(1); // cached
+  it("a switched-off service's methods reject with NotAvailableError and make no request", async () => {
+    const { api, calls } = client(() => json({}), noStudio);
+    const err = await api.studioBoards().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NotAvailableError);
+    expect(isApiError(err, "unavailable")).toBe(true);
+    expect(isRetryableError(err)).toBe(false);
+    expect(api.backing["studioBoards"]).toBe("off");
+    expect(calls).toHaveLength(0);
+  });
+
+  it("an unmapped method rejects the same way", async () => {
+    const { api, calls } = client(() => json({}));
+    const other: unknown = Reflect.get(api, "someFutureMethod");
+    expect(typeof other).toBe("function");
+    const err = await (other as () => Promise<unknown>)().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(NotAvailableError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("the person registry is switched off by default", async () => {
+    const { api, calls } = client(() => json({}));
+    expect(DEFAULT_HTTP_SERVICES).not.toContain("person-registry");
+    for (const [name, route] of Object.entries(HTTP_ROUTES))
+      if (route?.service === "person-registry") expect(api.backing[name]).toBe("off");
+    await expect(api.myAcademorixIds()).rejects.toBeInstanceOf(NotAvailableError);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("stays awaitable (promise probes pass through)", async () => {
+    const { api } = client(() => json({}));
+    expect(await Promise.resolve(api)).toBe(api);
   });
 
   it("me() is GET /identity/me, entering the first academy when the session has none", async () => {
@@ -328,51 +343,98 @@ describe("createHttpClient — fixture fallback", () => {
     await expect(lonely.api.me()).rejects.toSatisfy((e) => isApiError(e, "permission_denied"));
   });
 
-  it("is unauthenticated when there is no session", async () => {
-    const { api } = client(() => json(null), noStudio);
-    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
-  });
-
-  it("refuses an account the fixture world doesn't know", async () => {
-    const { api } = client(
-      () => json({ session: {}, user: { email: "nobody@example.com" } }),
-      noStudio,
-    );
-    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "failed_precondition"));
-  });
-
-  it("signOut drops the shadow session", async () => {
-    const fixture = createFixtureClient({ latencyMs: 0 });
-    const email = (await fixture.demoAccounts())[0]!.email;
-    let signedIn = true;
-    const { api } = client(
-      () => json(signedIn ? { session: {}, user: { email } } : null),
-      noStudio,
-    );
-    await api.studioTeams();
-    await api.signOut();
-    signedIn = false;
-    await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
-  });
-
-  it("reports what each method is backed by", () => {
-    const { api } = client(() => json({}), noStudio);
-    expect(api.backing["tenancy"]).toBe("http");
-    expect(api.backing["studioTeams"]).toBe("fixture");
-    expect(client(() => json({})).api.backing["studioTeams"]).toBe("http");
+  it("me() is served over http even when identity isn't in the switched-on list", () => {
+    const { api } = client(() => json({}), { services: ["people"] });
     expect(api.backing["me"]).toBe("http");
-    expect(api.backing["signIn"]).toBe("fixture");
+    expect(api.backing["tenancy"]).toBe("off");
+  });
+});
+
+describe("createHttpClient — session plumbing", () => {
+  it("signIn is not a client method: Better Auth signs in (no request is made)", async () => {
+    const { api, calls } = client(() => json({}));
+    await expect(api.signIn({ email: "sara@elite.academy" })).rejects.toBeInstanceOf(
+      NotAvailableError,
+    );
+    expect(calls).toHaveLength(0);
+    expect(api.backing["signIn"]).toBe("session");
+  });
+
+  it("setToken pins a bearer; signOut forgets it", async () => {
+    const { api, calls } = client(() => json(snapshot()), {
+      auth: { kind: "bearer", token: async () => "stored" },
+    });
+    api.setToken("pinned");
+    await api.tenancy();
+    expect(calls[0]!.headers["authorization"]).toBe("Bearer pinned");
+    await api.signOut();
+    await api.tenancy();
+    expect(calls[1]!.headers["authorization"]).toBe("Bearer stored");
+  });
+
+  it("demoAccounts is [] unless a local development build asks the backend", async () => {
+    const { api, calls } = client(() => json({ accounts: [] }));
+    expect(await api.demoAccounts()).toEqual([]);
+    expect(calls).toHaveLength(0);
+  });
+
+  it("demoAccounts lists the dev seed's accounts from GET /dev/demo-accounts", async () => {
+    const { api, calls } = client(
+      () =>
+        json({
+          accounts: [
+            {
+              email: "reem@elite.academy",
+              name: "Reem Aziz",
+              description: "Owner",
+              personas: [],
+              consoleRole: "owner",
+            },
+            {
+              email: "sara@elite.academy",
+              name: "Sara Haddad",
+              description: "Coach and parent",
+              personas: ["coach", "family", "not-a-persona"],
+              consoleRole: null,
+            },
+          ],
+        }),
+      { localDevelopment: true },
+    );
+    expect(await api.demoAccounts()).toEqual([
+      {
+        email: "reem@elite.academy",
+        name: "Reem Aziz",
+        description: "Owner",
+        personas: [],
+        consoleRole: "owner",
+      },
+      {
+        email: "sara@elite.academy",
+        name: "Sara Haddad",
+        description: "Coach and parent",
+        personas: ["coach", "family"],
+      },
+    ]);
+    expect(calls[0]!.url).toBe(`${BASE}/dev/demo-accounts`);
+  });
+
+  it("demoAccounts is [] when the backend isn't local (the endpoint is a 404 there)", async () => {
+    const { api } = client(() => json({ code: "not_found", message: "not found" }, 404), {
+      localDevelopment: true,
+    });
+    expect(await api.demoAccounts()).toEqual([]);
   });
 });
 
 describe("apiCoverage", () => {
-  it("lists every contract method once, mapped rows with their endpoint", () => {
-    const r = apiCoverage(createFixtureClient({ latencyMs: 0 }));
-    expect(r.total).toBe(r.http + r.ready + r.fixture);
+  it("lists every mapped method once, with its endpoint, plus the session plumbing", () => {
+    const r = apiCoverage();
+    expect(r.total).toBe(r.http + r.off + r.none);
     expect(new Set(r.rows.map((x) => x.method)).size).toBe(r.total);
     for (const name of Object.keys(HTTP_ROUTES))
-      expect(r.rows.find((x) => x.method === name)?.backing).toMatch(/^(http|ready)$/);
-    expect(r.rows.find((x) => x.method === "signIn")).toMatchObject({ backing: "fixture" });
+      expect(r.rows.find((x) => x.method === name)?.backing).toMatch(/^(http|off)$/);
+    expect(r.rows.find((x) => x.method === "signIn")).toMatchObject({ backing: "none" });
     expect(r.rows.find((x) => x.method === "auditLog")).toMatchObject({
       backing: "http",
       endpoint: "GET /audit/log",
@@ -380,29 +442,19 @@ describe("apiCoverage", () => {
     });
   });
 
-  it("keeps a mapped service on the fixture until it is switched on", async () => {
-    const fx = createFixtureClient({ latencyMs: 0 });
-    // Any mapped-but-not-switched-on service stays on the fixture (which one changes as lanes land).
-    const ready = apiCoverage(fx).rows.find((x) => x.backing === "ready")!;
-    expect(ready).toBeDefined();
-    expect(apiCoverage(fx).rows.find((x) => x.method === "enrollAthlete")?.backing).toBe("http");
-    const all = apiCoverage(fx, { services: "all" });
-    expect(all.ready).toBe(0);
-    expect(all.rows.find((x) => x.method === ready.method)?.backing).toBe("http");
+  it("a mapped service is off until it is switched on, and agrees with the client", () => {
+    const off = apiCoverage().rows.find((x) => x.backing === "off")!;
+    expect(off).toBeDefined();
+    const all = apiCoverage({ services: "all" });
+    expect(all.off).toBe(0);
+    expect(all.rows.find((x) => x.method === off.method)?.backing).toBe("http");
 
     const { api } = client(() => json({}));
-    expect(api.backing[ready.method]).toBe("fixture");
+    expect(api.backing[off.method]).toBe("off");
     expect(api.backing["adminAthletePage"]).toBe("http");
-    const f = mockFetch(() => json({ entries: [] }));
-    const wide = createHttpClient({
-      baseURL: BASE,
-      auth: { kind: "cookie" },
-      fetch: f.fetch,
-      fixture: fx,
-      services: [ready.service!],
-    });
-    expect(wide.backing[ready.method]).toBe("http");
-    expect(wide.backing["tenancy"]).toBe("fixture");
+    const wide = client(() => json({}), { services: [off.service!] });
+    expect(wide.api.backing[off.method]).toBe("http");
+    expect(wide.api.backing["tenancy"]).toBe("off");
   });
 });
 
@@ -419,92 +471,34 @@ describe("pagination + mode", () => {
     expect(clampLimit(undefined)).toBeUndefined();
   });
 
-  it("defaults to fixture unless http has a URL", () => {
-    expect(resolveApiMode(undefined, undefined)).toEqual({ mode: "fixture" });
-    expect(resolveApiMode("fixture", "http://x")).toEqual({ mode: "fixture" });
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect(resolveApiMode("http", "")).toEqual({ mode: "fixture" });
-    warn.mockRestore();
-    expect(resolveApiMode("http", "http://x", "all")).toEqual({
+  it("development defaults to the local Encore API; the URL overrides it", () => {
+    expect(resolveApiMode(undefined, undefined)).toEqual({
       mode: "http",
-      baseURL: "http://x",
-      services: "all",
-      strict: false,
+      baseURL: LOCAL_API_URL,
+      localDevelopment: true,
     });
-    expect(resolveApiMode("http", "http://x", " tenancy, people ")).toMatchObject({
+    expect(resolveApiMode("")).toMatchObject({ baseURL: "http://localhost:4000" });
+    expect(resolveApiMode("http://192.168.1.20:4000/")).toEqual({
+      mode: "http",
+      baseURL: "http://192.168.1.20:4000",
+      localDevelopment: true,
+    });
+    expect(resolveApiMode("http://x", "all")).toMatchObject({ services: "all" });
+    expect(resolveApiMode("http://x", " tenancy, people ")).toMatchObject({
       services: ["tenancy", "people"],
     });
-    expect(resolveApiMode("HTTP", "http://localhost:4000/")).toEqual({
-      mode: "http",
-      baseURL: "http://localhost:4000",
-      strict: false,
-    });
+    expect(resolveApiMode("localhost:4000")).toMatchObject({ mode: "misconfigured" });
   });
 
-  it("is strict in staging / production: no fixture default, ever", () => {
+  it("staging / production need their API URL — no fallback", () => {
     for (const env of ["staging", "production"] as const) {
-      expect(resolveApiMode(undefined, undefined, undefined, env)).toMatchObject({
-        mode: "misconfigured",
-      });
-      expect(resolveApiMode("fixture", "http://x", undefined, env)).toMatchObject({
-        mode: "misconfigured",
-      });
-      expect(resolveApiMode("http", "", undefined, env)).toMatchObject({ mode: "misconfigured" });
-      expect(resolveApiMode("http", "https://api.x/", undefined, env)).toEqual({
+      expect(resolveApiMode(undefined, undefined, env)).toMatchObject({ mode: "misconfigured" });
+      expect(resolveApiMode("  ", undefined, env)).toMatchObject({ mode: "misconfigured" });
+      expect(resolveApiMode("https://api.x/", undefined, env)).toEqual({
         mode: "http",
         baseURL: "https://api.x",
-        strict: true,
+        localDevelopment: false,
       });
     }
-  });
-});
-
-describe("createHttpClient strict", () => {
-  const strictClient = (fetchImpl: typeof fetch) =>
-    createHttpClient({ baseURL: BASE, auth: { kind: "cookie" }, strict: true, fetch: fetchImpl });
-
-  it("needs a fixture unless strict", () => {
-    expect(() => createHttpClient({ baseURL: BASE, auth: { kind: "cookie" } })).toThrow(/fixture/);
-  });
-
-  it("refuses the fixture fallback: unmapped methods reject with 'unavailable', no request is made", async () => {
-    const { fetch, calls } = mockFetch(() => json({}));
-    // Studio switched off: its methods have no live endpoint, and a fixture-backed client
-    // would answer with demo boards.
-    const api = createHttpClient({
-      baseURL: BASE,
-      auth: { kind: "cookie" },
-      strict: true,
-      fetch,
-      services: DEFAULT_HTTP_SERVICES.filter((s) => s !== "studio"),
-    });
-    const err = await api.studioBoards().catch((e: unknown) => e);
-    expect(isApiError(err, "unavailable")).toBe(true);
-    // an unmapped method the client never heard of is refused the same way
-    const other = await (api as unknown as Record<string, () => Promise<unknown>>)
-      .someFutureMethod!().catch((e: unknown) => e);
-    expect(isApiError(other, "unavailable")).toBe(true);
-    expect(calls).toHaveLength(0);
-  });
-
-  it("stays awaitable and keeps mapped methods on http", async () => {
-    const { fetch } = mockFetch(() => json({}));
-    const api = strictClient(fetch);
-    expect(await Promise.resolve(api)).toBe(api);
-    expect(api.backing["me"]).toBe("http");
-    await expect(api.signIn({ email: "a@b.c" })).rejects.toMatchObject({ code: "unavailable" });
-  });
-
-  it("routes of a switched-off service are refused too, not sent to the fixture", async () => {
-    const { fetch, calls } = mockFetch(() => json({}));
-    const api = createHttpClient({
-      baseURL: BASE,
-      auth: { kind: "cookie" },
-      strict: true,
-      services: ["identity"],
-      fetch,
-    });
-    await expect(api.adminAthletes({})).rejects.toMatchObject({ code: "unavailable" });
-    expect(calls).toHaveLength(0);
   });
 });

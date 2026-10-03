@@ -13,9 +13,7 @@
         "staffId": null,
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
@@ -76,9 +74,7 @@
         },
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
@@ -145,12 +141,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         }
       }
@@ -181,9 +172,7 @@
         "staffId": "stf_01m40ym7wae7dbwvjde7ak64b4",
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
@@ -194,9 +183,7 @@
           }
         ],
         "activeTenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
-        "personas": [
-          "coach"
-        ],
+        "personas": ["coach"],
         "user": {
           "avatarUrl": null,
           "email": "daniel@elite.academy",
@@ -258,9 +245,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -321,9 +306,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -375,9 +358,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -429,9 +410,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -483,9 +462,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -651,10 +628,7 @@
             "displayName": "Daniel Costa",
             "id": "stf_01m40ym7wae7dbwvjde7ak64b4",
             "role": "head_coach",
-            "sports": [
-              "football",
-              "tennis"
-            ],
+            "sports": ["football", "tennis"],
             "title": "coach",
             "userId": "usr_01m40yhyv0ea2s5j5xmn939pq4"
           },
@@ -663,9 +637,7 @@
             "displayName": "Omar Haddad",
             "id": "stf_01m40ym7vbe29r3sd2m1779rz6",
             "role": "assistant",
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "title": "head_coach",
             "userId": "usr_01m40yhytfe6pt2c1bq6z8fctz"
           }
@@ -938,10 +910,7 @@
       "status": 200,
       "body": {
         "lastChasedAt": null,
-        "coachStaffIds": [
-          "stf_01m40ym7vbe29r3sd2m1779rz6",
-          "stf_01m40ym7wae7dbwvjde7ak64b4"
-        ],
+        "coachStaffIds": ["stf_01m40ym7vbe29r3sd2m1779rz6", "stf_01m40ym7wae7dbwvjde7ak64b4"],
         "event": {
           "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
           "cancelReason": null,
@@ -1065,9 +1034,7 @@
             "displayName": "Omar Haddad",
             "id": "stf_01m40ym7vbe29r3sd2m1779rz6",
             "role": "head_coach",
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "title": "head_coach",
             "userId": "usr_01m40yhytfe6pt2c1bq6z8fctz"
           },
@@ -1076,9 +1043,7 @@
             "displayName": "Daniel Costa",
             "id": "stf_01m40ym7wae7dbwvjde7ak64b4",
             "role": "assistant",
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "title": "assistant_coach",
             "userId": "usr_01m40yhyv0ea2s5j5xmn939pq4"
           }
@@ -1100,9 +1065,7 @@
       "status": 200,
       "body": {
         "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
-        "weekStarts": [
-          "2026-09-28T00:00:00.000Z"
-        ],
+        "weekStarts": ["2026-09-28T00:00:00.000Z"],
         "rows": [
           {
             "athleteId": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",

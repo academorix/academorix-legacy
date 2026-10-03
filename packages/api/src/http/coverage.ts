@@ -2,22 +2,22 @@ import type { AcademorixClient } from "../client";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes } from "./routes";
 
 /*
- * Which contract methods the HTTP adapter serves from Encore and which still run on the
- * fixture. Derived from `HTTP_ROUTES` — nothing to keep in sync by hand except TASKS.md,
- * which `pnpm api:coverage --markdown` prints.
+ * Which contract methods the HTTP adapter serves from Encore and which are not available.
+ * Derived from `HTTP_ROUTES` — nothing to keep in sync by hand except TASKS.md, which
+ * `pnpm api:coverage --markdown` prints.
  */
 
 /**
- * `http` — served by Encore with the given services switched on; `ready` — mapped to an
- * endpoint, but its service is still off (its read models are not all there yet);
- * `fixture` — no endpoint yet.
+ * `http` — served by Encore with the given services switched on; `off` — mapped to an
+ * endpoint, but its service is switched off (rejects with `NotAvailableError`); `none` — no
+ * endpoint (session plumbing: signIn / signOut / setToken / demoAccounts).
  */
-export type Backing = "http" | "ready" | "fixture";
+export type Backing = "http" | "off" | "none";
 
 export interface CoverageRow {
   method: string;
   backing: Backing;
-  /** `METHOD /path` for http / ready rows. */
+  /** `METHOD /path` for http / off rows. */
   endpoint: string | null;
   service: string | null;
 }
@@ -25,8 +25,8 @@ export interface CoverageRow {
 export interface CoverageReport {
   rows: readonly CoverageRow[];
   http: number;
-  ready: number;
-  fixture: number;
+  off: number;
+  none: number;
   total: number;
 }
 
@@ -34,29 +34,23 @@ export interface CoverageReport {
 const SESSION_ONLY = new Set(["signIn", "signOut", "setToken", "demoAccounts"]);
 
 /**
- * @param client any `AcademorixClient` instance whose own keys are the contract's methods —
- * the fixture client is the complete one (`createFixtureClient({ latencyMs: 0 })`).
+ * The report over the method map plus the session plumbing. Contract methods with no endpoint
+ * at all aren't listed (the contract is a TypeScript interface — there is no runtime list of it
+ * without an implementation); the client rejects them with `NotAvailableError` all the same.
  */
 export function apiCoverage(
-  client: AcademorixClient,
   opts: { routes?: HttpRoutes; services?: readonly string[] | "all" } = {},
 ): CoverageReport {
   const routes = opts.routes ?? HTTP_ROUTES;
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
-  const fx = client as unknown as Record<string, unknown>;
-  const names = [
-    ...new Set([
-      ...Object.keys(fx).filter((k) => typeof fx[k] === "function"),
-      ...Object.keys(routes),
-    ]),
-  ].sort();
+  const names = [...new Set([...Object.keys(routes), ...SESSION_ONLY])].sort();
   const rows = names.map((method): CoverageRow => {
     const route = SESSION_ONLY.has(method) ? undefined : routes[method as keyof AcademorixClient];
-    if (!route) return { method, backing: "fixture", endpoint: null, service: null };
+    if (!route) return { method, backing: "none", endpoint: null, service: null };
     const on = services === "all" || services.includes(route.service);
     return {
       method,
-      backing: on ? "http" : "ready",
+      backing: on || method === "me" ? "http" : "off",
       endpoint: route.endpoint,
       service: route.service,
     };
@@ -65,8 +59,8 @@ export function apiCoverage(
   return {
     rows,
     http: count("http"),
-    ready: count("ready"),
-    fixture: count("fixture"),
+    off: count("off"),
+    none: count("none"),
     total: rows.length,
   };
 }

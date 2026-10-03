@@ -86,7 +86,7 @@ DigestEmail.PreviewProps = {
         {
           title: "New assessment for Adam",
           body: "Coach shared this month's skills assessment",
-          url: "https://app.academorix.com/players/ath_adam",
+          url: "https://console.academorix.com/players/ath_adam",
           at: "11:20",
         },
       ],
@@ -97,18 +97,18 @@ DigestEmail.PreviewProps = {
         {
           title: "Is Layla coming?",
           body: "Squad training, Wed 30 Sep",
-          url: "https://app.academorix.com/events/evt_2",
+          url: "https://console.academorix.com/events/evt_2",
           at: "09:05",
         },
         {
           title: "Is Adam coming?",
           body: "U10 Boys match, Sat 3 Oct",
-          url: "https://app.academorix.com/events/evt_3",
+          url: "https://console.academorix.com/events/evt_3",
           at: "08:40",
         },
       ],
     },
   ],
-  inboxUrl: "https://app.academorix.com/notifications",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  inboxUrl: "https://console.academorix.com/notifications",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies DigestEmailProps;

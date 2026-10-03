@@ -98,9 +98,7 @@
             }
           ]
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "consoleRole": "owner",
         "account": {
           "id": "acc_01m40ywf83ez9raf9temkx6tsc",
@@ -112,12 +110,7 @@
           "onlinePayments": true
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -594,9 +587,7 @@
             "currency": "AED",
             "endsOn": null,
             "id": "ppf_01m40ywp1qeb99c8qx9gjrr9rn",
-            "models": [
-              "salary"
-            ],
+            "models": ["salary"],
             "perMatch": null,
             "perSession": {
               "amountMinor": 0,

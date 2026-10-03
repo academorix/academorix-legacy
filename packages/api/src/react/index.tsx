@@ -429,6 +429,7 @@ export * from "./player-card";
 // --- console pages: regions, rosters, trials, private sessions, registers, memberships ----
 export * from "./regions";
 export * from "./rosters";
+export * from "./staff";
 export * from "./trials";
 export * from "./private-sessions";
 export * from "./registers";

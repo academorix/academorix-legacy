@@ -3,9 +3,8 @@
  *
  *   "@academorix/identity"              platform-agnostic core: session types, IdentityClient,
  *                                       error codes, sign-in policy, BiometricGate
- *   "@academorix/identity/fixtures"     createFixtureIdentityClient — the demo world
  *   "@academorix/identity/better-auth"  createBetterAuthIdentityClient — better-auth/client
- *   "@academorix/identity/web"          console: cookie sessions + localStorage token store (fixture)
+ *   "@academorix/identity/web"          console: cookie sessions + localStorage token store
  *   "@academorix/identity/native"       Expo: bearer tokens in pluggable secure storage
  *   "@academorix/identity/server"       defineAuthServerConfig — a typed SKETCH, not a server
  *

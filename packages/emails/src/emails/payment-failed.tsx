@@ -55,6 +55,6 @@ PaymentFailedEmail.PreviewProps = {
   amount: "AED 450.00",
   reason: "Card declined",
   pausesOn: "8 Oct 2026",
-  updateCardUrl: "https://app.academorix.com/pay/inv_1",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  updateCardUrl: "https://console.academorix.com/pay/inv_1",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies PaymentFailedEmailProps;

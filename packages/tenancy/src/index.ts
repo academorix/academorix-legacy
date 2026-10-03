@@ -5,8 +5,8 @@
  *   "@academorix/tenancy/web"     TenantSwitcher + ScopeSwitcher for the console (React DOM)
  *   "@academorix/tenancy/native"  TenantList, ScopeChip, ScopeList for the app (React Native)
  *
- * The scope-type factory and the Academorix preset live in @academorix/domain (the API
- * fixtures need them too) and are re-exported here.
+ * The scope-type factory and the Academorix preset live in @academorix/domain (the backend
+ * needs them too) and are re-exported here.
  */
 export {
   TenantProvider,

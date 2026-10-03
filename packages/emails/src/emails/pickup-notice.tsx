@@ -48,6 +48,6 @@ PickupNoticeEmail.PreviewProps = {
   at: "Mon 28 Sep, 18:42",
   location: "Aquatics centre, main gate",
   recordedBy: "Hessa, front desk",
-  url: "https://app.academorix.com/notifications",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  url: "https://console.academorix.com/notifications",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies PickupNoticeEmailProps;

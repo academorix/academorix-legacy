@@ -11,9 +11,7 @@
         "activeTenantId": null,
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -23,9 +21,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",
@@ -58,9 +54,7 @@
       "body": {
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -70,9 +64,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",
@@ -83,12 +75,7 @@
           }
         ],
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "flags": {
@@ -187,9 +174,7 @@
         "activeTenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
@@ -199,9 +184,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40ykq5yedw8sm0w7jda37df",
@@ -240,9 +223,7 @@
         ],
         "consoleRole": "coach",
         "staffId": "stf_01m40yjbgxej9a40bws3g497m8",
-        "personas": [
-          "coach"
-        ]
+        "personas": ["coach"]
       }
     },
     {
@@ -294,9 +275,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -348,9 +327,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -402,9 +379,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -465,9 +440,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",
@@ -519,9 +492,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",

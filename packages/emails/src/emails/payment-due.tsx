@@ -47,6 +47,6 @@ PaymentDueEmail.PreviewProps = {
   athleteName: "Adam Al Mansoori",
   amount: "AED 450.00",
   dueOn: "1 Oct 2026",
-  payUrl: "https://app.academorix.com/pay/inv_1",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  payUrl: "https://console.academorix.com/pay/inv_1",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies PaymentDueEmailProps;

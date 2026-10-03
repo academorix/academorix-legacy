@@ -1,6 +1,5 @@
 import type { TenancySnapshot } from "@academorix/api";
-import { createFixtureClient } from "@academorix/api/fixtures";
-import type { ScopeNode } from "@academorix/domain";
+import type { Persona, Role, ScopeNode, Tenant, TenantMembership } from "@academorix/domain";
 import { useEffect } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -17,17 +16,184 @@ import {
 } from "./context";
 import { buildTenancyModel, inActiveScope, resolveActiveScope } from "./model";
 
-const NOW = new Date("2026-09-23T13:00:00");
-async function snapshotFor(email: string, tenantId?: string): Promise<TenancySnapshot> {
-  const c = createFixtureClient({ latencyMs: 0, now: NOW });
-  await c.signIn({ email });
-  if (tenantId) await c.switchTenant({ idempotencyKey: `k-${email}-${tenantId}`, tenantId });
-  return c.tenancy();
+/*
+ * Tenancy snapshots as `GET /tenancy/context` answers them (domain-level test data): two
+ * academies under one account — Elite (academy → organization → branch → team) and Ace Tennis
+ * Club (academy → team, "Squad" labels).
+ */
+const ELITE: Tenant = {
+  id: "ten_elite",
+  accountId: "acc_elite_group",
+  slug: "elite",
+  name: "Elite Sports Academy",
+  businessType: "multi_sport",
+  logoUrl: null,
+  brandColor: "#0E7C66",
+  reportingCurrency: "AED",
+  sports: [
+    { sportKey: "football", enabled: true },
+    { sportKey: "swimming", enabled: true },
+    { sportKey: "tennis", enabled: true },
+  ],
+};
+const ACE: Tenant = {
+  id: "ten_ace",
+  accountId: "acc_elite_group",
+  slug: "ace",
+  name: "Ace Tennis Club",
+  businessType: "club",
+  logoUrl: null,
+  brandColor: "#7A3FD1",
+  reportingCurrency: "AED",
+  sports: [{ sportKey: "tennis", enabled: true }],
+};
+const node = (
+  tenantId: string,
+  id: string,
+  type: string,
+  name: string,
+  path: string,
+  parentId: string | null,
+): ScopeNode => ({ id, tenantId, type, name, path, parentId, status: "active" });
+const ELITE_TREE: readonly ScopeNode[] = [
+  node("ten_elite", "scp_elite", "academy", "Elite Sports Academy", "elite", null),
+  node("ten_elite", "scp_org_sport", "organization", "Elite Sport", "elite.sport", "scp_elite"),
+  node(
+    "ten_elite",
+    "scp_org_aquatics",
+    "organization",
+    "Elite Aquatics",
+    "elite.aquatics",
+    "scp_elite",
+  ),
+  node(
+    "ten_elite",
+    "scp_downtown",
+    "branch",
+    "Downtown Sports Park",
+    "elite.sport.downtown",
+    "scp_org_sport",
+  ),
+  node(
+    "ten_elite",
+    "scp_marina",
+    "branch",
+    "Marina Aquatics Centre",
+    "elite.sport.marina",
+    "scp_org_sport",
+  ),
+  node(
+    "ten_elite",
+    "scp_riyadh",
+    "branch",
+    "Riyadh Aquatics Club",
+    "elite.aquatics.riyadh",
+    "scp_org_aquatics",
+  ),
+  node(
+    "ten_elite",
+    "scp_tea_u10",
+    "team",
+    "U10 Boys",
+    "elite.sport.downtown.tea_u10",
+    "scp_downtown",
+  ),
+  node(
+    "ten_elite",
+    "scp_tea_swim",
+    "team",
+    "Advanced Swim Squad",
+    "elite.sport.marina.tea_swim",
+    "scp_marina",
+  ),
+];
+const ACE_TREE: readonly ScopeNode[] = [
+  node("ten_ace", "scp_ace", "academy", "Ace Tennis Club", "ace", null),
+  node("ten_ace", "scp_ace_mini", "team", "Mini tennis", "ace.mini", "scp_ace"),
+  node("ten_ace", "scp_ace_perf", "team", "Performance squad", "ace.performance", "scp_ace"),
+  node("ten_ace", "scp_ace_adults", "team", "Adult cardio", "ace.adults", "scp_ace"),
+];
+const membership = (t: Tenant, personas: readonly Persona[] = []): TenantMembership => ({
+  tenant: { id: t.id, name: t.name, slug: t.slug, logoUrl: t.logoUrl, brandColor: t.brandColor },
+  personas,
+});
+const ACCOUNT = { id: "acc_elite_group", name: "Elite Group" };
+
+function eliteSnapshot(o: {
+  memberships: readonly TenantMembership[];
+  grantedPaths: readonly string[];
+  consoleRole: Role | null;
+}): TenancySnapshot {
+  return {
+    account: ACCOUNT,
+    tenant: ELITE,
+    memberships: o.memberships,
+    scopeConfig: { enabled: ["academy", "organization", "branch", "team"] },
+    scopes: ELITE_TREE,
+    grantedPaths: o.grantedPaths,
+    consoleRole: o.consoleRole,
+    flags: { multiBranch: true, aiPreview: true, onlinePayments: true },
+  };
+}
+function aceSnapshot(o: {
+  memberships: readonly TenantMembership[];
+  grantedPaths: readonly string[];
+  consoleRole: Role | null;
+}): TenancySnapshot {
+  // The visible tree: granted subtrees plus their ancestors.
+  const scopes = ACE_TREE.filter((n) =>
+    o.grantedPaths.some(
+      (g) => n.path === g || n.path.startsWith(`${g}.`) || g.startsWith(`${n.path}.`),
+    ),
+  );
+  return {
+    account: ACCOUNT,
+    tenant: ACE,
+    memberships: o.memberships,
+    scopeConfig: {
+      enabled: ["academy", "team"],
+      labels: { team: { label: "Squad", pluralLabel: "Squads" } },
+    },
+    scopes,
+    grantedPaths: o.grantedPaths,
+    consoleRole: o.consoleRole,
+    flags: { multiBranch: false, aiPreview: false, onlinePayments: false },
+  };
 }
 
+/** The account owner runs both academies. */
+const ownerAtElite = eliteSnapshot({
+  memberships: [membership(ELITE), membership(ACE)],
+  grantedPaths: ["elite"],
+  consoleRole: "owner",
+});
+const ownerAtAce = aceSnapshot({
+  memberships: [membership(ELITE), membership(ACE)],
+  grantedPaths: ["ace"],
+  consoleRole: "owner",
+});
+/** A coach at both academies: two Ace squads. */
+const coachAtAce = aceSnapshot({
+  memberships: [membership(ELITE, ["coach"]), membership(ACE, ["coach"])],
+  grantedPaths: ["ace.mini", "ace.performance"],
+  consoleRole: null,
+});
+/** A parent with a child at each academy. */
+const parentAtElite = eliteSnapshot({
+  memberships: [membership(ELITE, ["family"]), membership(ACE, ["family"])],
+  grantedPaths: ["elite"],
+  consoleRole: null,
+});
+/** Front desk at Elite only. */
+const frontDeskAtElite = eliteSnapshot({
+  memberships: [membership(ELITE)],
+  grantedPaths: ["elite"],
+  consoleRole: "front_desk",
+});
+
 describe("tenancy model", () => {
-  it("Elite owner: branding, flags, a tenant switcher and 'All branches' options", async () => {
-    const m = buildTenancyModel(await snapshotFor("reem@elite.academy"));
+  it("Elite owner: branding, flags, a tenant switcher and 'All branches' options", () => {
+    const m = buildTenancyModel(ownerAtElite);
     expect(m.branding).toEqual({ name: "Elite Sports Academy", logoUrl: null, color: "#0E7C66" });
     expect(m.canSwitchTenant).toBe(true);
     expect(m.multiScope).toBe(false);
@@ -48,8 +214,8 @@ describe("tenancy model", () => {
     );
   });
 
-  it("Ace (academy → team) uses the tenant's 'Squad' label for its options", async () => {
-    const m = buildTenancyModel(await snapshotFor("reem@elite.academy", "ten_ace"));
+  it("Ace (academy → team) uses the tenant's 'Squad' label for its options", () => {
+    const m = buildTenancyModel(ownerAtAce);
     expect(m.levels.enabled.map((l) => l.key)).toEqual(["academy", "team"]);
     expect(m.scopeOptions.map((o) => o.label)).toEqual([
       "All squads",
@@ -59,26 +225,26 @@ describe("tenancy model", () => {
     ]);
   });
 
-  it("a coach with two teams gets the multi-scope chip; a parent does not", async () => {
-    const coach = buildTenancyModel(await snapshotFor("daniel@elite.academy", "ten_ace"));
+  it("a coach with two teams gets the multi-scope chip; a parent does not", () => {
+    const coach = buildTenancyModel(coachAtAce);
     expect(coach.multiScope).toBe(true);
     expect(coach.scopeOptions.map((o) => o.label)).toEqual([
       "All squads",
       "Mini tennis",
       "Performance squad",
     ]);
-    const parent = buildTenancyModel(await snapshotFor("sara@elite.academy"));
+    const parent = buildTenancyModel(parentAtElite);
     expect(parent.multiScope).toBe(false);
     expect(parent.canSwitchTenant).toBe(true);
   });
 
-  it("a single-membership user has no tenant switcher", async () => {
-    const m = buildTenancyModel(await snapshotFor("hessa@elite.academy"));
+  it("a single-membership user has no tenant switcher", () => {
+    const m = buildTenancyModel(frontDeskAtElite);
     expect(m.canSwitchTenant).toBe(false);
   });
 
-  it("only honours an active scope inside the caller's grants", async () => {
-    const coach = buildTenancyModel(await snapshotFor("daniel@elite.academy", "ten_ace"));
+  it("only honours an active scope inside the caller's grants", () => {
+    const coach = buildTenancyModel(coachAtAce);
     expect(resolveActiveScope(coach, "scp_ace_mini")?.id).toBe("scp_ace_mini");
     expect(resolveActiveScope(coach, "scp_ace")).toBeNull(); // an ancestor is context, not a grant
     expect(resolveActiveScope(coach, "scp_ace_adults")).toBeNull(); // not granted
@@ -116,8 +282,8 @@ describe("TenantProvider + hooks", () => {
     expect(seen!.status).toBe("loading");
   });
 
-  it("exposes the tenant, labels and the injected permission check", async () => {
-    const snapshot = await snapshotFor("reem@elite.academy", "ten_ace");
+  it("exposes the tenant, labels and the injected permission check", () => {
+    const snapshot = ownerAtAce;
     function Probe() {
       const { tenant, canSwitchTenant } = useTenant();
       const label = useScopeLabel();
@@ -138,8 +304,8 @@ describe("TenantProvider + hooks", () => {
     expect(html).toBe("<span>Ace Tennis Club|true|Squad|Squads|true|false</span>");
   });
 
-  it("reads a remembered scope from storage and ignores one outside the grants", async () => {
-    const snapshot = await snapshotFor("daniel@elite.academy", "ten_ace");
+  it("reads a remembered scope from storage and ignores one outside the grants", () => {
+    const snapshot = coachAtAce;
     const store = new Map<string, string | null>([["academorix.scope.ten_ace", "scp_ace_adults"]]);
     const storage = {
       get: (k: string) => store.get(k) ?? null,
@@ -162,14 +328,12 @@ describe("TenantProvider + hooks", () => {
     expect(api!.options.map((o) => o.id)).toEqual([null, "scp_ace_mini", "scp_ace_perf"]);
   });
 
-  it("roleCheck denies a scope outside the grants", async () => {
-    const m = buildTenancyModel(await snapshotFor("reem@elite.academy"));
+  it("roleCheck denies a scope outside the grants", () => {
+    const m = buildTenancyModel(ownerAtElite);
     const check = roleCheck({ "athletes.create": ["owner", "front_desk"] });
     const riyadh = m.scopes.find((n) => n.id === "scp_riyadh")!;
     expect(check("athletes.create", riyadh, m)).toBe(true);
-    expect(check("athletes.create", { ...riyadh, id: "scp_elsewhere" } as ScopeNode, m)).toBe(
-      false,
-    );
+    expect(check("athletes.create", { ...riyadh, id: "scp_elsewhere" }, m)).toBe(false);
     expect(check("finance.refund", null, m)).toBe(false);
   });
 });

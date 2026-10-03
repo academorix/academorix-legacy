@@ -15,8 +15,7 @@ export const COMPETITION_ROUTES: HttpRoutes = {
   competitions: {
     service: "competition",
     endpoint: "GET /competition/competitions",
-    impl: (c) => async (q) =>
-      wire((await c.enc.competition.competitions({ ...q })).competitions),
+    impl: (c) => async (q) => wire((await c.enc.competition.competitions({ ...q })).competitions),
   },
   competition: {
     service: "competition",
@@ -50,8 +49,7 @@ export const COMPETITION_ROUTES: HttpRoutes = {
   fixtures: {
     service: "competition",
     endpoint: "GET /competition/fixtures",
-    impl: (c) => async (q) =>
-      wire((await c.enc.competition.fixtures({ ...q })).fixtures),
+    impl: (c) => async (q) => wire((await c.enc.competition.fixtures({ ...q })).fixtures),
   },
   fixture: {
     service: "competition",

@@ -11,9 +11,7 @@
         "activeTenantId": null,
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40y81wmejr98v8hhedn5g44",
@@ -127,9 +125,7 @@
         "consoleRole": null,
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40y81wmejr98v8hhedn5g44",
@@ -139,16 +135,9 @@
             }
           }
         ],
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         }
       }
@@ -161,9 +150,7 @@
         "activeTenantId": "ten_01m40y81wmejr98v8hhedn5g44",
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40y81wmejr98v8hhedn5g44",
@@ -192,9 +179,7 @@
           "locale": "en",
           "phone": null
         },
-        "personas": [
-          "family"
-        ]
+        "personas": ["family"]
       }
     },
     {

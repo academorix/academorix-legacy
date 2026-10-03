@@ -1,63 +1,57 @@
 /*
- * `fixture | http` from an app's env (`VITE_API_MODE` / `EXPO_PUBLIC_API_MODE`). In
- * development, anything but an explicit `http` with a URL is `fixture`, so a missing or
- * mistyped variable never points an app at a backend by accident. `…_API_SERVICES` (optional)
- * widens which mapped services go over http: `all`, or a comma list (`tenancy,identity,audit,people`).
+ * Which API an app talks to, from its environment (`VITE_APP_ENV` / `EXPO_PUBLIC_APP_ENV`) and
+ * that environment's API origin (`…_API_URL`). The apps only ever talk to the API:
  *
- * In staging and production (`env`, from `…_APP_ENV`) the rule flips: demo data must never
- * reach a real academy, so a missing or mistyped variable is a `misconfigured` build — the app
- * shows a configuration error — and an http build is `strict` (the client refuses the fixture
- * fallback; see `createHttpClient`).
+ *   development   `…_API_URL`, or the local Encore API (`http://localhost:4000`, `encore run`)
+ *   staging       `…_API_URL` — required
+ *   production    `…_API_URL` — required
+ *
+ * Without a usable origin a staging / production build is `misconfigured`: the app shows a
+ * configuration error and talks to nothing. `…_API_SERVICES` (optional) changes which mapped
+ * services are switched on: `all`, or a comma list (`tenancy,identity,audit,people`).
  */
 
 import { isStrictEnv, type AppEnv } from "../flags";
 
+/** The local Encore API (`encore run`). */
+export const LOCAL_API_URL = "http://localhost:4000";
+
 export type ApiMode =
-  | { mode: "fixture" }
   | {
       mode: "http";
       /** API origin without a trailing slash, e.g. `http://localhost:4000`. */
       baseURL: string;
       /** Undefined = `DEFAULT_HTTP_SERVICES`. */
       services?: readonly string[] | "all";
-      /** staging / production: no fixture fallback, ever. */
-      strict: boolean;
+      /** A development build: local-only conveniences (the dev seed's demo accounts) are asked for. */
+      localDevelopment: boolean;
     }
   | {
-      /** A staging / production build without a usable backend URL. Never falls back to fixtures. */
+      /** A build that can't run: the app shows `reason` instead of any data. */
       mode: "misconfigured";
       reason: string;
     };
 
 export function resolveApiMode(
-  mode: string | undefined,
   url: string | undefined,
   services?: string | undefined,
   env: AppEnv = "development",
 ): ApiMode {
   const strict = isStrictEnv(env);
-  if (mode?.trim().toLowerCase() !== "http") {
-    if (strict)
-      return {
-        mode: "misconfigured",
-        reason: `The API mode must be "http" in ${env} (it is ${mode?.trim() ? `"${mode.trim()}"` : "not set"}).`,
-      };
-    return { mode: "fixture" };
-  }
-  const base = url?.trim().replace(/\/+$/, "");
-  if (!base) {
-    if (strict)
-      return { mode: "misconfigured", reason: `The API URL is not set (required in ${env}).` };
-    console.warn("API mode is http but no API URL is set — using fixtures.");
-    return { mode: "fixture" };
-  }
+  const base = url?.trim().replace(/\/+$/, "") || (strict ? "" : LOCAL_API_URL);
+  if (!base)
+    return { mode: "misconfigured", reason: `The API URL is not set (required in ${env}).` };
+  if (!/^https?:\/\//i.test(base))
+    return {
+      mode: "misconfigured",
+      reason: `The API URL must be an http(s) origin (it is "${base}").`,
+    };
   const s = services?.trim();
-  if (!s) return { mode: "http", baseURL: base, strict };
-  if (s === "all") return { mode: "http", baseURL: base, services: "all", strict };
+  const out = { mode: "http" as const, baseURL: base, localDevelopment: !strict };
+  if (!s) return out;
+  if (s === "all") return { ...out, services: "all" };
   return {
-    mode: "http",
-    baseURL: base,
-    strict,
+    ...out,
     services: s
       .split(",")
       .map((x) => x.trim())

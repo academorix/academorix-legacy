@@ -3,8 +3,7 @@
  * server's decisions (`can`, `progress`, `numbersHidden`) so no screen recomputes a
  * permission, a pace or the junior-privacy rule.
  *
- * Served by the `development` Encore service (`/development/goals…`); the fixture adapter
- * (`fixtures/goals.ts`) implements the same rules for the demo world.
+ * Served by the `development` Encore service (`/development/goals…`).
  */
 import type {
   CommitmentKind,

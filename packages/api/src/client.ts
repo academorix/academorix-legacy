@@ -390,7 +390,11 @@ export interface AcademorixClient
   calendarSync(): Promise<CalendarSyncState>;
   /** Simulated OAuth completion (the live adapter redirects to Google / Microsoft). */
   connectCalendar(
-    input: Idempotent & { provider: import("@academorix/domain").CalendarProvider },
+    input: Idempotent & {
+      provider: import("@academorix/domain").CalendarProvider;
+      /** Where the browser returns after consent (default `app`). */
+      returnTo?: import("./scheduling").CalendarReturn;
+    },
   ): Promise<CalendarSyncState>;
   disconnectCalendar(
     input: Idempotent & { linkId: Id<"calendarLink"> },

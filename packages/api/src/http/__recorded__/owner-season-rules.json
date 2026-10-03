@@ -136,17 +136,10 @@
           ]
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
-        "grantedPaths": [
-          "elite"
-        ]
+        "grantedPaths": ["elite"]
       }
     },
     {

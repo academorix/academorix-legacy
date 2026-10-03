@@ -13,9 +13,7 @@
         "staffId": null,
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -69,14 +67,10 @@
             }
           ]
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -91,12 +85,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -163,9 +152,7 @@
         "staffId": null,
         "memberships": [
           {
-            "personas": [
-              "family"
-            ],
+            "personas": ["family"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -175,9 +162,7 @@
             }
           }
         ],
-        "personas": [
-          "family"
-        ],
+        "personas": ["family"],
         "grants": [
           {
             "expiresAt": null,
@@ -217,9 +202,7 @@
       "body": {
         "contacts": [
           {
-            "athleteIds": [
-              "ath_01m40z5k1ken0s5fwcs47amyta"
-            ],
+            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta"],
             "detail": "Coach · U10 Boys",
             "kind": "staff",
             "minor": false,
@@ -227,9 +210,7 @@
             "userId": "usr_01m40z5h5te9zbvkpd57g0vy21"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5kxhe62at57wtg4xff13"
-            ],
+            "athleteIds": ["ath_01m40z5kxhe62at57wtg4xff13"],
             "detail": "Coach · Advanced Swim Squad",
             "kind": "staff",
             "minor": false,
@@ -237,9 +218,7 @@
             "userId": "usr_01m40z5h66eswahyc182ny1vsb"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5k1ken0s5fwcs47amyta"
-            ],
+            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta"],
             "detail": "Coach · U10 Boys",
             "kind": "staff",
             "minor": false,

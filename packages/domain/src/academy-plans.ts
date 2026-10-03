@@ -1,32 +1,110 @@
 /*
  * Academorix plans — what an ACADEMY pays Academorix (platform billing), not what a family pays
- * an academy (`MembershipPlan`, billing.ts). Ids and limits follow the landing's pricing page
- * (owner-approved, 2026-09-29). Only `free` is self-serve today; every other plan is sold
- * through "Book a demo".
+ * an academy (`MembershipPlan`, billing.ts).
+ *
+ * Owner decision 2026-10-03 (replacing the 2026-09-29 pricing): there is no Free plan. Every
+ * new academy starts a 15-day trial with Pro features and no card. Reminders go out on day 10
+ * and day 14; after the trial ends the academy is READ-ONLY — every read works, every write is
+ * refused with `failed_precondition` and an upgrade reason — until a plan is chosen. Nothing is
+ * ever deleted. Prices are per month in AED; yearly billing charges ten months for twelve.
  *
  * The limits here are the rules; the backend enforces them where athletes, branches and staff
- * logins are created (tenancy / people / iam) and the fixture adapter mirrors them.
+ * logins are created (tenancy / people / iam).
  */
 
-export type AcademyPlanId = "free" | "starter" | "pro" | "business" | "enterprise";
+import { money, type Money } from "./billing";
+
+export type AcademyPlanId = "starter" | "pro" | "business" | "enterprise";
 
 export const ACADEMY_PLAN_IDS: readonly AcademyPlanId[] = [
-  "free",
   "starter",
   "pro",
   "business",
   "enterprise",
 ];
 
-/** The plans a visitor can start without talking to us. */
-export const SELF_SERVE_PLANS: readonly AcademyPlanId[] = ["free"];
+/** The plans an academy can choose in the console; Enterprise is sold through "Contact sales". */
+export const SELF_SERVE_PLANS: readonly AcademyPlanId[] = ["starter", "pro", "business"];
+
+/** The plan landing pages highlight as "most popular". */
+export const MOST_POPULAR_PLAN: AcademyPlanId = "pro";
+
+// ── Trial ───────────────────────────────────────────────────────────────────────────────────
+
+/** Length of the free trial every new academy starts with. The one place this number lives. */
+export const TRIAL_DAYS = 15;
+
+/** The plan whose features and limits a trial runs on. */
+export const TRIAL_PLAN: AcademyPlanId = "pro";
+
+/** Trial days on which the owner is reminded (day 1 = the sign-up day). */
+export const TRIAL_REMINDER_DAYS: readonly number[] = [10, 14];
+
+/**
+ * Where an academy stands with its plan.
+ *   trialing  — inside the 15-day trial (Pro features and limits).
+ *   active    — a plan has been chosen.
+ *   read_only — the trial ended without a plan: reads work, writes are refused.
+ */
+export type AcademyPlanStatus = "trialing" | "active" | "read_only";
+
+export const ACADEMY_PLAN_STATUSES: readonly AcademyPlanStatus[] = [
+  "trialing",
+  "active",
+  "read_only",
+];
+
+export function isAcademyPlanStatus(v: unknown): v is AcademyPlanStatus {
+  return typeof v === "string" && (ACADEMY_PLAN_STATUSES as readonly string[]).includes(v);
+}
+
+const DAY_MS = 86_400_000;
+
+/** When a trial started at `startedAt` ends. */
+export function trialEndsAt(startedAt: Date): Date {
+  return new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
+}
+
+/**
+ * The status that applies at `now`: a stored `trialing` whose end has passed is `read_only`
+ * (the sweep that writes it back may not have run yet; the clock wins).
+ */
+export function effectivePlanStatus(
+  stored: AcademyPlanStatus,
+  trialEnd: Date | null,
+  now: Date,
+): AcademyPlanStatus {
+  if (stored === "trialing" && trialEnd && now.getTime() >= trialEnd.getTime()) return "read_only";
+  return stored;
+}
+
+/** Whole days left in a trial (rounded up; 0 once it has ended). */
+export function trialDaysLeft(trialEnd: Date, now: Date): number {
+  return Math.max(0, Math.ceil((trialEnd.getTime() - now.getTime()) / DAY_MS));
+}
+
+/** The trial day `now` falls on (1 = the day it started). */
+export function trialDay(startedAt: Date, now: Date): number {
+  return Math.floor((now.getTime() - startedAt.getTime()) / DAY_MS) + 1;
+}
+
+/** Reason attached to every write refused because the academy is read-only. */
+export const READ_ONLY_REASON = "Choose a plan to keep working";
+
+/**
+ * A read-only refusal is `failed_precondition` whose details carry one field error with this
+ * `field` (message `read_only`), so every surface can show the "Choose a plan" prompt.
+ */
+export const PLAN_STATUS_FIELD = "plan_status";
+
+// ── Catalogue ───────────────────────────────────────────────────────────────────────────────
 
 export interface AcademyPlanLimits {
   /** Athletes included; `null` = unlimited. */
   athletes: number | null;
   /**
-   * Whether `athletes` is a hard stop (Free) or an allowance billed per extra athlete above it
-   * (Starter, Pro, Business).
+   * Whether `athletes` is a hard stop or an allowance billed per extra athlete above it. Every
+   * paid plan bills extras; a trial stops at its allowance (there is nothing to bill yet).
    */
   athletesHardCap: boolean;
   /** Branches (venues); `null` = unlimited. */
@@ -35,39 +113,66 @@ export interface AcademyPlanLimits {
   staffLogins: number | null;
 }
 
+/** Billing currency of the platform price list. */
+export const ACADEMY_PLAN_CURRENCY = "AED";
+
+/** Months charged for a year on yearly billing ("2 months free"). */
+export const ANNUAL_MONTHS_CHARGED = 10;
+
 export interface AcademyPlanDefinition {
   id: AcademyPlanId;
   name: string;
   limits: AcademyPlanLimits;
+  /** Monthly price in fils (AED minor units). For Enterprise, the "from" price. */
+  monthlyPriceMinor: number;
+  /** True when the price is a starting point agreed with sales (Enterprise). */
+  priceFrom: boolean;
 }
 
 export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition>> = {
-  free: {
-    id: "free",
-    name: "Free",
-    limits: { athletes: 5, athletesHardCap: true, branches: 1, staffLogins: 1 },
-  },
   starter: {
     id: "starter",
     name: "Starter",
     limits: { athletes: 50, athletesHardCap: false, branches: 1, staffLogins: 3 },
+    monthlyPriceMinor: 24_900,
+    priceFrom: false,
   },
   pro: {
     id: "pro",
     name: "Pro",
     limits: { athletes: 200, athletesHardCap: false, branches: 2, staffLogins: 10 },
+    monthlyPriceMinor: 44_900,
+    priceFrom: false,
   },
   business: {
     id: "business",
     name: "Business",
     limits: { athletes: 750, athletesHardCap: false, branches: 5, staffLogins: null },
+    monthlyPriceMinor: 79_900,
+    priceFrom: false,
   },
   enterprise: {
     id: "enterprise",
     name: "Enterprise",
     limits: { athletes: null, athletesHardCap: false, branches: null, staffLogins: null },
+    monthlyPriceMinor: 250_000,
+    priceFrom: true,
   },
 };
+
+/** The monthly price of a plan. */
+export function academyPlanMonthlyPrice(plan: AcademyPlanId): Money {
+  return money(ACADEMY_PLANS[plan].monthlyPriceMinor, ACADEMY_PLAN_CURRENCY);
+}
+
+/**
+ * The per-month price on yearly billing: ten months spread over twelve, rounded down to a
+ * whole dirham (AED 249 → AED 207 a month, billed AED 2,484 a year).
+ */
+export function academyPlanAnnualMonthlyPrice(plan: AcademyPlanId): Money {
+  const exact = Math.floor((ACADEMY_PLANS[plan].monthlyPriceMinor * ANNUAL_MONTHS_CHARGED) / 12);
+  return money(Math.floor(exact / 100) * 100, ACADEMY_PLAN_CURRENCY);
+}
 
 export function isAcademyPlanId(v: unknown): v is AcademyPlanId {
   return typeof v === "string" && (ACADEMY_PLAN_IDS as readonly string[]).includes(v);
@@ -77,9 +182,9 @@ export function isSelfServePlan(v: unknown): v is AcademyPlanId {
   return isAcademyPlanId(v) && SELF_SERVE_PLANS.includes(v);
 }
 
-/** The limits of a plan (an unknown id is treated as Free — the strictest). */
+/** The limits of a plan (an unknown id gets the trial's Pro limits). */
 export function academyPlanLimits(plan: string): AcademyPlanLimits {
-  return (isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS.free).limits;
+  return (isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS[TRIAL_PLAN]).limits;
 }
 
 export type PlanLimitKind = "athletes" | "branches" | "staffLogins";
@@ -98,20 +203,25 @@ const NOUN: Record<PlanLimitKind, [one: string, many: string]> = {
 
 /**
  * Whether adding `adding` more of `kind` fits the plan, given `used` today. Returns the
- * user-facing reason when it does not ("… upgrade to add more"), or null when it fits.
- * Soft athlete allowances (paid plans) never block: extra athletes are billed.
+ * user-facing reason when it does not, or null when it fits. On a chosen plan, extra athletes
+ * above the allowance are billed and never block; during the trial the allowance is a stop.
  */
 export function planLimitFailure(
   plan: string,
   kind: PlanLimitKind,
   used: number,
   adding = 1,
+  status: AcademyPlanStatus = "active",
 ): string | null {
-  const def = isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS.free;
+  const def = isAcademyPlanId(plan) ? ACADEMY_PLANS[plan] : ACADEMY_PLANS[TRIAL_PLAN];
   const max = def.limits[kind];
   if (max === null) return null;
-  if (kind === "athletes" && !def.limits.athletesHardCap) return null;
+  const trial = status !== "active";
+  if (kind === "athletes" && !def.limits.athletesHardCap && !trial) return null;
   if (used + adding <= max) return null;
   const [one, many] = NOUN[kind];
-  return `The ${def.name} plan includes ${max} ${max === 1 ? one : many}. Upgrade to add more.`;
+  const noun = max === 1 ? one : many;
+  return trial
+    ? `The ${TRIAL_DAYS}-day trial includes ${max} ${noun}. Choose a plan to add more.`
+    : `The ${def.name} plan includes ${max} ${noun}. Upgrade to add more.`;
 }

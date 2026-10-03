@@ -27,12 +27,12 @@ import { WEARABLES_ROUTES } from "./routes-wearables";
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
  * here is `http` once its service is switched on (`DEFAULT_HTTP_SERVICES`, or the app's
- * `…_API_SERVICES` env); every other method of `AcademorixClient` falls back to the fixture
- * (`coverage.ts` derives the report from this table — keep it the only source).
+ * `…_API_SERVICES` env); every other method of `AcademorixClient` rejects with
+ * `NotAvailableError` (`coverage.ts` derives the report from this table — keep it the only
+ * source).
  *
- * Why per service and not per method: a screen reads and writes the same records. Reading
- * athletes from the fixture and enrolling one over http would send a fixture id to the real
- * database. A service is switched on by default only when its reads are mapped too.
+ * Why per service and not per method: a screen reads and writes the same records, so a
+ * service is switched on (or off, like the person registry) as a whole.
  *
  * Adding one when a backend agent lands an endpoint:
  *   1. `pnpm --filter @academorix/backend gen:client` (the generated client gains the method);
@@ -48,7 +48,7 @@ export interface RouteContext {
   readonly enc: Client;
   /** The current time in ms. Wall clock in the apps; the contract test pins it to the recording. */
   now(): number;
-  /** Remember the latest tenancy snapshot (drives `me().activeTenantId` and the fixture shadow). */
+  /** Remember the latest tenancy snapshot (drives a bearer JWT's invalidation on a tenant switch). */
   tenancyChanged(snapshot: TenancySnapshot): void;
 }
 
@@ -76,14 +76,9 @@ type Writable<T> = T extends string | number | boolean | null | undefined
 const orUndefined = <T>(v: T | null | undefined): T | undefined => v ?? undefined;
 
 /**
- * Services whose contract reads AND writes are mapped, so they are coherent over http.
- * The rest are mapped (`ready` in the coverage report) but stay on the fixture until their
- * read models land: pass `services: "all"` (or a list) to try them.
- *
- * people / scheduling / attendance joined on 2026-09-29 (the most-used flows: athletes,
- * households, CRM reads, sessions, RSVPs, registers). Still on the fixture inside them:
- * `family` (needs commerce memberships with plans), `myTeams` / `team` (need a team read with
- * the full `Team`), `submitPublicRegistration` (tenant in the path) — see TASKS.md.
+ * Services switched on by default. A mapped service missing here is `off` in the coverage
+ * report: its methods reject with `NotAvailableError` (the person registry, until the owner's
+ * data-residency decision). Pass `services: "all"` (or a list) to switch one on.
  */
 export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "tenancy",
@@ -139,7 +134,7 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "shares",
   // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,
   // categories, recurring) and payroll (profiles, preview, runs, adjustments, approve, bank / WPS
-  // export, paid) — routes-finance.ts. Still on the fixture: `financeOverview` (P&L view).
+  // export, paid) — routes-finance.ts; the P&L view (`financeOverview`) is in routes-ops2.ts.
   "finance",
 ];
 
@@ -239,7 +234,6 @@ export const HTTP_ROUTES: HttpRoutes = {
           country: input.country,
           language: input.language,
           slug: input.slug,
-          plan: input.plan,
         }),
       ),
   },
@@ -247,6 +241,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "GET /tenancy/plan",
     impl: (c) => () => wire(c.enc.tenancy.academyPlan()),
+  },
+  chooseAcademyPlan: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/plan/choose",
+    impl: (c) => (input) =>
+      wire(c.enc.tenancy.choosePlan({ idempotencyKey: input.idempotencyKey, plan: input.plan })),
   },
   // --- access grants (services/iam/api.ts) — Settings → Users & access ------------------
   accessGrants: {

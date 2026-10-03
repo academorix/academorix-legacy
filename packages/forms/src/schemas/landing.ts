@@ -119,7 +119,7 @@ export const demoSchema = z.object({
   message: z.string().trim().max(2000, "Keep it under 2,000 characters."),
   consent: z.literal(true, { error: "We need your permission to contact you about the demo." }),
   /** Pricing plan the visitor came from (`/demo?plan=pro`); ids of the pricing page's plans. */
-  plan: z.enum(["free", "starter", "pro", "business", "enterprise"]).optional(),
+  plan: z.enum(["starter", "pro", "business", "enterprise"]).optional(),
 });
 export type DemoInput = z.input<typeof demoSchema>;
 export type DemoRequest = z.output<typeof demoSchema>;

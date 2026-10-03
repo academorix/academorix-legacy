@@ -1,0 +1,58 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { newIdempotencyKey } from "../idempotency";
+import type { StaffApi, StaffInviteRole, TeamDraft } from "../staff";
+import type { Id } from "@academorix/domain";
+import { useApi } from "./api-context";
+
+/*
+ * Team setup and staff invites (console): `saveTeam` creates or edits a team, staff invites
+ * add coaches / front desk by email. Writes add an idempotency key (reuse it when retrying) and
+ * refresh the admin reads (teams, staff, structure) and the invite list.
+ */
+
+export const staffKeys = {
+  invites: ["admin", "staff-invites"] as const,
+};
+
+type WithKey<T> = T & { idempotencyKey?: string };
+
+export const useStaffInvites = () => {
+  const api = useApi();
+  return useQuery({ queryKey: staffKeys.invites, queryFn: () => api.staffInvites() });
+};
+
+export const useSaveTeam = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithKey<TeamDraft>): ReturnType<StaffApi["saveTeam"]> =>
+      api.saveTeam({ ...input, idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
+    onSettled: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin"] }),
+        qc.invalidateQueries({ queryKey: ["myTeams"] }),
+        qc.invalidateQueries({ queryKey: ["team"] }),
+      ]),
+  });
+};
+
+export const useCreateStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: WithKey<{
+        email: string;
+        name: string;
+        role: StaffInviteRole;
+        teamIds?: readonly Id<"team">[];
+      }>,
+    ): ReturnType<StaffApi["createStaffInvite"]> =>
+      api.createStaffInvite({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+};

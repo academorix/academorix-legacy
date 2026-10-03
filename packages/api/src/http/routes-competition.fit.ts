@@ -20,24 +20,24 @@ type Wire<S extends keyof Client, M extends keyof Client[S]> = Client[S][M] exte
 type Widen<T> = T extends FixtureResult
   ? competition.FixtureResultWire // the union travels as one object with optional parts (see services/competition/wire.ts)
   : T extends string
-  ? string
-  : T extends number
-    ? number
-    : T extends boolean
-      ? boolean
-      : T extends null | undefined
-        ? T
-        : T extends readonly (infer U)[]
-          ? readonly Widen<U>[]
-          : T extends object
-            ? string extends keyof T
-              ? Record<string, Widen<T[keyof T]>>
-              : [keyof T] extends [string]
-                ? IsClosedRecord<T> extends true
-                  ? Record<string, Widen<T[keyof T]>>
+    ? string
+    : T extends number
+      ? number
+      : T extends boolean
+        ? boolean
+        : T extends null | undefined
+          ? T
+          : T extends readonly (infer U)[]
+            ? readonly Widen<U>[]
+            : T extends object
+              ? string extends keyof T
+                ? Record<string, Widen<T[keyof T]>>
+                : [keyof T] extends [string]
+                  ? IsClosedRecord<T> extends true
+                    ? Record<string, Widen<T[keyof T]>>
+                    : { [K in keyof T]: Widen<T[K]> }
                   : { [K in keyof T]: Widen<T[K]> }
-                : { [K in keyof T]: Widen<T[K]> }
-            : T;
+              : T;
 /** A record whose keys are a union of many literals with one value type (e.g. per category). */
 type IsClosedRecord<T> = [keyof T] extends [RecordKeys] ? true : false;
 type RecordKeys = never;

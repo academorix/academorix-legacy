@@ -27,7 +27,6 @@ import { fileURLToPath } from "node:url";
 
 import type { AcademorixClient } from "../src/client.ts";
 import { newIdempotencyKey } from "../src/idempotency.ts";
-import { createFixtureClient } from "../src/fixtures/index.ts";
 import { createHttpClient } from "../src/http/index.ts";
 import { PERSONA_EMAIL, SCENARIOS, type Persona } from "../src/http/contract-scenarios.ts";
 import type { Exchange, Recording } from "../src/http/recording.ts";
@@ -146,7 +145,6 @@ async function clientFor(base: string, persona: Persona) {
       onToken: (t) => void (token = t),
     },
     fetch: recordingFetch,
-    fixture: createFixtureClient({ latencyMs: 0 }),
   });
   return { api, exchanges };
 }

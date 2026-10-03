@@ -77,9 +77,7 @@
             }
           ]
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "memberships": [
           {
             "personas": [],
@@ -107,12 +105,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -260,9 +253,7 @@
       "body": {
         "contacts": [
           {
-            "athleteIds": [
-              "ath_01m40z6hc3evavkrz35qddkwht"
-            ],
+            "athleteIds": ["ath_01m40z6hc3evavkrz35qddkwht"],
             "detail": "Aarav's guardian",
             "kind": "guardian",
             "minor": false,
@@ -270,10 +261,7 @@
             "userId": "usr_01m40z5hbsep1r7yganktgfmr5"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5k1ken0s5fwcs47amyta",
-              "ath_01m40z5kxhe62at57wtg4xff13"
-            ],
+            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta", "ath_01m40z5kxhe62at57wtg4xff13"],
             "detail": "Adam's guardian",
             "kind": "guardian",
             "minor": false,
@@ -281,9 +269,7 @@
             "userId": "usr_01m40z5h4zeb7t8s666j3r09ss"
           },
           {
-            "athleteIds": [
-              "ath_01m40z6jmjetwbm66pk166hc7k"
-            ],
+            "athleteIds": ["ath_01m40z6jmjetwbm66pk166hc7k"],
             "detail": "Aisha's guardian",
             "kind": "guardian",
             "minor": false,
@@ -291,9 +277,7 @@
             "userId": "usr_01m40z5hj0e0kvf64rrt477j55"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5rgte529x41kmwsk7jbs"
-            ],
+            "athleteIds": ["ath_01m40z5rgte529x41kmwsk7jbs"],
             "detail": "Ali's guardian",
             "kind": "guardian",
             "minor": false,
@@ -301,9 +285,7 @@
             "userId": "usr_01m40z5h82enf9cct0cszj242d"
           },
           {
-            "athleteIds": [
-              "ath_01m40z6hn5e878myf2zp703q79"
-            ],
+            "athleteIds": ["ath_01m40z6hn5e878myf2zp703q79"],
             "detail": "Aya's guardian",
             "kind": "guardian",
             "minor": false,

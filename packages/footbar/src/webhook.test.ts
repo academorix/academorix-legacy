@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { WEBHOOK_DEAUTHORIZED, WEBHOOK_SESSION_CREATE } from "./fixtures/recorded";
+import { WEBHOOK_DEAUTHORIZED, WEBHOOK_SESSION_CREATE } from "./__recorded__/recorded";
 import { parseWebhook, webhookIdempotencyKey } from "./webhook";
 
 describe("webhook parser", () => {

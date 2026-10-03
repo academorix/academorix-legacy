@@ -79,9 +79,7 @@
             }
           }
         ],
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "account": {
           "id": "acc_01m40yj9zwehpsws6zvsapct9e",
           "name": "Elite Group"
@@ -111,12 +109,7 @@
           ]
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "consoleRole": "owner",
@@ -282,9 +275,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "swimming"
-            ],
+            "sports": ["swimming"],
             "teams": [
               {
                 "ageGroup": "U16",
@@ -336,9 +327,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "tennis"
-            ],
+            "sports": ["tennis"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -390,9 +379,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -444,9 +431,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U12",
@@ -507,9 +492,7 @@
             "lastAttendedOn": null,
             "membershipStatus": null,
             "openTransfer": null,
-            "sports": [
-              "football"
-            ],
+            "sports": ["football"],
             "teams": [
               {
                 "ageGroup": "U10",

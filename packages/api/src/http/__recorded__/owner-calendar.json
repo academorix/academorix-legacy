@@ -74,9 +74,7 @@
             }
           }
         ],
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "consoleRole": "owner",
         "tenant": {
           "accountId": "acc_01m40yp03xerd9tbfk127n0byd",
@@ -108,12 +106,7 @@
           "onlinePayments": true
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "account": {

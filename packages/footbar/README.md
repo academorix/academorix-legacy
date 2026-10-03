@@ -21,8 +21,8 @@ The package holds no configuration and no secrets. It has zero network access in
 | `units.ts`                     | Converts SI units to display units (km/h, mph, km, mi, h:mm:ss).                                                                                                                                                       |
 | `mapping.ts`                   | Maps a Footbar session to `WearableMetrics` and `WearableActivity` from `@academorix/domain`.                                                                                                                          |
 
-Tests use recorded fixtures (`src/fixtures/recorded.ts`) and a scripted `fetch` (`src/fixtures/fake-fetch.ts`).
-The tokens in the fixtures are obviously fake placeholders. Never paste a real one.
+Tests use recorded Footbar responses (`src/__recorded__/recorded.ts`) and a scripted `fetch` (`src/testing/fake-fetch.ts`).
+The tokens in the recordings are obviously fake placeholders. Never paste a real one.
 
 ## Decisions (2026-09-28)
 

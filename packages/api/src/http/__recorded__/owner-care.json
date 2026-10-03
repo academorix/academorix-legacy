@@ -103,17 +103,10 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "flags": {
           "aiPreview": true,
           "multiBranch": true,
@@ -225,9 +218,7 @@
       "status": 200,
       "body": {
         "closed": [],
-        "dslNames": [
-          "Reem Aziz"
-        ],
+        "dslNames": ["Reem Aziz"],
         "queue": [
           {
             "assignedToName": null,
@@ -314,9 +305,7 @@
             ],
             "name": "Daniel Costa",
             "staffId": "stf_01m4100eteetvbxrr0s446k96n",
-            "teams": [
-              "U10 Boys"
-            ],
+            "teams": ["U10 Boys"],
             "title": "Coach",
             "verified": false
           },
@@ -392,20 +381,12 @@
             ],
             "name": "Omar Haddad",
             "staffId": "stf_01m4100et8ew3v9qjkxzjnvw3r",
-            "teams": [
-              "U10 Boys",
-              "U12 Girls"
-            ],
+            "teams": ["U10 Boys", "U12 Girls"],
             "title": "Head coach",
             "verified": false
           }
         ],
-        "kinds": [
-          "background_check",
-          "licence",
-          "first_aid",
-          "safeguarding_training"
-        ],
+        "kinds": ["background_check", "licence", "first_aid", "safeguarding_training"],
         "counts": {
           "blocked": 3,
           "expiring": 0,
@@ -513,11 +494,7 @@
             "category": "billing",
             "description": "Please send the receipt for the spring term membership again.",
             "id": "cas_01m4102eycepbtae4hwx2wv121",
-            "nextStatuses": [
-              "in_progress",
-              "awaiting_family",
-              "resolved"
-            ],
+            "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
             "notes": [],
             "number": "CASE-00001",
             "openedAt": "2026-10-03T13:43:17.708Z",
@@ -583,10 +560,7 @@
             "text": "Spoke with the coach; monitoring at the next two sessions."
           }
         ],
-        "allowedTransitions": [
-          "triage",
-          "referred"
-        ],
+        "allowedTransitions": ["triage", "referred"],
         "raisedAt": "2026-10-03T13:42:19.898Z",
         "severity": "low"
       }
@@ -621,10 +595,7 @@
             "text": "Spoke with the coach; monitoring at the next two sessions."
           }
         ],
-        "allowedTransitions": [
-          "triage",
-          "referred"
-        ],
+        "allowedTransitions": ["triage", "referred"],
         "triageDueAt": "2026-10-10T13:42:19.898Z",
         "reference": "SG-2026-001",
         "assignedToName": null,
@@ -682,9 +653,7 @@
             "status": "missing"
           }
         ],
-        "teams": [
-          "U10 Boys"
-        ],
+        "teams": ["U10 Boys"],
         "title": "Coach",
         "verified": false
       }
@@ -720,9 +689,7 @@
           "sessions": 0,
           "walkIns": 0
         },
-        "teams": [
-          "U10 Boys"
-        ],
+        "teams": ["U10 Boys"],
         "athlete": {
           "id": "ath_01m4100fvkenvr94dv1zrk5zky",
           "name": "Aarav Rahimi",
@@ -780,11 +747,7 @@
           "hoursLeft": 23,
           "state": "on_track"
         },
-        "nextStatuses": [
-          "in_progress",
-          "awaiting_family",
-          "resolved"
-        ],
+        "nextStatuses": ["in_progress", "awaiting_family", "resolved"],
         "resolvedAt": null,
         "payerUserId": "usr_01m4100dpfedtag2qet7wq4vpz",
         "id": "cas_01m4102eycepbtae4hwx2wv121",

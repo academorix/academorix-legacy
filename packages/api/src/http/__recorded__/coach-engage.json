@@ -13,9 +13,7 @@
         "staffId": null,
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -25,9 +23,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
@@ -88,9 +84,7 @@
         ],
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -100,9 +94,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
@@ -117,12 +109,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         },
         "scopes": [
@@ -189,9 +176,7 @@
         "staffId": "stf_01m40z5j6pe3ab9qavryfebw2e",
         "memberships": [
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#0E7C66",
               "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
@@ -201,9 +186,7 @@
             }
           },
           {
-            "personas": [
-              "coach"
-            ],
+            "personas": ["coach"],
             "tenant": {
               "brandColor": "#7A3FD1",
               "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
@@ -213,9 +196,7 @@
             }
           }
         ],
-        "personas": [
-          "coach"
-        ],
+        "personas": ["coach"],
         "grants": [
           {
             "expiresAt": null,
@@ -372,9 +353,7 @@
       "body": {
         "contacts": [
           {
-            "athleteIds": [
-              "ath_01m40z5k1ken0s5fwcs47amyta"
-            ],
+            "athleteIds": ["ath_01m40z5k1ken0s5fwcs47amyta"],
             "detail": "Adam's guardian",
             "kind": "guardian",
             "minor": false,
@@ -382,9 +361,7 @@
             "userId": "usr_01m40z5h4zeb7t8s666j3r09ss"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5rgte529x41kmwsk7jbs"
-            ],
+            "athleteIds": ["ath_01m40z5rgte529x41kmwsk7jbs"],
             "detail": "Ali's guardian",
             "kind": "guardian",
             "minor": false,
@@ -392,9 +369,7 @@
             "userId": "usr_01m40z5h82enf9cct0cszj242d"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5rj6efcafd9f1xf3bywk"
-            ],
+            "athleteIds": ["ath_01m40z5rj6efcafd9f1xf3bywk"],
             "detail": "Noah's guardian",
             "kind": "guardian",
             "minor": false,
@@ -402,9 +377,7 @@
             "userId": "usr_01m40z5h8een5v69px1h1vskk8"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5rk7evqbqmsdgn1nj8hr"
-            ],
+            "athleteIds": ["ath_01m40z5rk7evqbqmsdgn1nj8hr"],
             "detail": "Rayan's guardian",
             "kind": "guardian",
             "minor": false,
@@ -412,9 +385,7 @@
             "userId": "usr_01m40z5h9fe2jrr5jae3emh6b4"
           },
           {
-            "athleteIds": [
-              "ath_01m40z5rz9eavra3z6e740v5kc"
-            ],
+            "athleteIds": ["ath_01m40z5rz9eavra3z6e740v5kc"],
             "detail": "Noah's guardian",
             "kind": "guardian",
             "minor": false,

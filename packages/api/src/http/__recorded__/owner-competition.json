@@ -42,9 +42,7 @@
       "path": "/identity/switch-tenant",
       "status": 200,
       "body": {
-        "grantedPaths": [
-          "elite"
-        ],
+        "grantedPaths": ["elite"],
         "consoleRole": "owner",
         "tenant": {
           "accountId": "acc_01m40ym6cter0vnj3pqvscksc9",
@@ -139,12 +137,7 @@
           "name": "Elite Group"
         },
         "scopeConfig": {
-          "enabled": [
-            "academy",
-            "organization",
-            "branch",
-            "team"
-          ],
+          "enabled": ["academy", "organization", "branch", "team"],
           "labels": {}
         }
       }
@@ -281,9 +274,7 @@
             "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
             "firstPlaces": 0,
             "for": 2,
-            "form": [
-              "W"
-            ],
+            "form": ["W"],
             "gamesAgainst": 0,
             "gamesFor": 0,
             "lost": 0,
@@ -340,9 +331,7 @@
             "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
             "firstPlaces": 0,
             "for": 1,
-            "form": [
-              "L"
-            ],
+            "form": ["L"],
             "gamesAgainst": 0,
             "gamesFor": 0,
             "lost": 1,
@@ -477,11 +466,7 @@
         "rules": {
           "decider": null,
           "points": "Win 3 · Draw 1 · Loss 0",
-          "tieBreakers": [
-            "Difference",
-            "Scored",
-            "Head-to-head"
-          ]
+          "tieBreakers": ["Difference", "Scored", "Head-to-head"]
         },
         "rounds": [
           {

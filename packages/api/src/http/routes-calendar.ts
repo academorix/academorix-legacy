@@ -65,6 +65,7 @@ export const CALENDAR_ROUTES: Routes = {
       const r = await c.enc.calendar_sync.connectCalendar({
         idempotencyKey: input.idempotencyKey,
         provider: input.provider,
+        ...(input.returnTo ? { returnTo: input.returnTo } : {}),
       });
       return { ...(await state(c)).state, authorizeUrl: r.authorizeUrl };
     },
@@ -106,11 +107,7 @@ export const CALENDAR_ROUTES: Routes = {
     service: "scheduling",
     endpoint: "GET /feeds/:feedId/:token.ics",
     impl: (c) => async (input) => {
-      const res = await c.enc.scheduling.calendarFeedIcs(
-        "GET",
-        input.feedId,
-        `${input.token}.ics`,
-      );
+      const res = await c.enc.scheduling.calendarFeedIcs("GET", input.feedId, `${input.token}.ics`);
       return res.text();
     },
   },

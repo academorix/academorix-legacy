@@ -40,6 +40,6 @@ AnnouncementEmail.PreviewProps = {
   title: "Kit collection this Saturday",
   body: "New season kits are ready. Collect them from reception between 9:00 and 12:00.\n\nBring your membership card.",
   author: "Reem Aziz, Academy owner",
-  url: "https://app.academorix.com/announcements",
-  preferencesUrl: "https://app.academorix.com/notifications/preferences",
+  url: "https://console.academorix.com/announcements",
+  preferencesUrl: "https://console.academorix.com/notifications/preferences",
 } satisfies AnnouncementEmailProps;

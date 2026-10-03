@@ -33,7 +33,7 @@ export interface Tenant {
  */
 export interface ScopeNode {
   id: Id<"scope">;
-  /** Owning tenant. Optional in fixtures that hold a single tenant's tree. */
+  /** Owning tenant. Optional where a caller holds a single tenant's tree. */
   tenantId?: Id<"tenant">;
   /** A scope-type key (`academy`, `organization`, `region`, `branch`, `team` in the preset). */
   type: string;

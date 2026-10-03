@@ -61,8 +61,8 @@
     "expo-status-bar": "~57.0.1",
     "expo-updates": "~57.0.23",
     "expo-web-browser": "~57.0.3",
-    "heroui-native": "^1.0.10",
-    "heroui-native-pro": "1.0.0-beta.10",
+    "heroui-native": "catalog:",
+    "heroui-native-pro": "catalog:",
     "date-fns": "^4.1.0",
     "lucide-react-native": "^1.48.0",
     "moti": "^0.30.0",
@@ -83,7 +83,7 @@
     "tailwind-merge": "^3.7.0",
     "tailwind-variants": "^3.3.1",
     "tailwindcss": "^4.3.3",
-    "uniwind": "npm:uniwind-pro@1.7.0",
+    "uniwind": "catalog:",
     "victory-native": "^41.26.0"
   },
   "devDependencies": {

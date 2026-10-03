@@ -4,6 +4,18 @@ packages:
   - "services"
   - "tests/*"
 
+# One version per UI dependency for every app (`"<name>": "catalog:"` in a package.json).
+# HeroUI Pro and Uniwind Pro are licensed: their install downloads the real build only with
+# HEROUI_AUTH_TOKEN / UNIWIND_AUTH_TOKEN set (CI: Infisical /ci). Peer ranges in shared packages
+# stay ranges on purpose.
+catalog:
+  "@heroui/react": "3.2.6"
+  "@heroui/styles": "3.2.6"
+  "@heroui-pro/react": "1.0.0-beta.10"
+  "heroui-native": "^1.0.10"
+  "heroui-native-pro": "1.0.0-beta.10"
+  "uniwind": "npm:uniwind-pro@1.7.0"
+
 # Packages allowed to run install scripts (security approval — same set as drs-lounge + esbuild for vitest).
 onlyBuiltDependencies:
   - "@heroui-pro/react"

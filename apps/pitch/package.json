@@ -4,7 +4,8 @@
   "private": true,
   "description": "Academorix customer pitch deck (static) on pitch.academorix.com",
   "scripts": {
-    "sync": "bash scripts/sync-from-brand-kit.sh",
+    "sync": "bash scripts/sync-from-brand-kit.sh && node scripts/finalize.mjs",
+    "finalize": "node scripts/finalize.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

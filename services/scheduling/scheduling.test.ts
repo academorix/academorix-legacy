@@ -216,7 +216,18 @@ describe("series validation", () => {
     expect(problem).toContain("at least 5 minutes");
   });
 
-  it("accepts one-off session (no rrule)", () => {
+  it("accepts a weekly series", () => {
+    const problem = validateSeries({
+      title: "Training",
+      startLocal: "2026-10-05T17:00" as LocalDateTime,
+      durationMinutes: 60,
+      rrule: "FREQ=WEEKLY;BYDAY=MO",
+      timeZone: "Asia/Dubai",
+    });
+    expect(problem).toBeNull();
+  });
+
+  it("a series needs a repeat rule (a one-off session is not a series)", () => {
     const problem = validateSeries({
       title: "One-off",
       startLocal: "2026-10-05T17:00" as LocalDateTime,
@@ -224,7 +235,7 @@ describe("series validation", () => {
       rrule: "",
       timeZone: "Asia/Dubai",
     });
-    expect(problem).toBeNull();
+    expect(problem).toBe("A repeat rule needs a frequency");
   });
 });
 

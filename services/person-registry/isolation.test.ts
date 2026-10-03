@@ -1,162 +1,159 @@
-import { withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { person_registry } from "~encore/clients";
-
-import { authAs, grant, idem, testSlug } from "../lib/testing";
-import type { AuthData } from "../lib/auth-data";
-import { getOrm } from "./orm";
 import { newPublicId } from "@academorix/db";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { people, person_registry } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../lib/testing";
+import { buildWorld, draft, type TestWorld } from "../people/testing";
+import { setRegistryRelationsForTests } from "./registry";
 
 /*
- * Tenant isolation: tenant B gets not_found / zero rows for tenant A's person records;
- * RLS is fail-closed. The person registry holds references to persons across services.
+ * Cross-academy isolation for the Academorix ID registry. Its tables are global by design (no
+ * tenant RLS — person-registry.test.ts pins that); the boundary is enforced in code, so this
+ * proves it end to end:
+ *
+ *   - nothing about the home athlete reaches the requesting academy before the family approves
+ *     (not the name on its sent link, not the shared record);
+ *   - after approval, only the GRANTED fields are shared (never the DOB / history not ticked);
+ *   - a third academy sees none of it (overview, shared record, decide / end → not_found);
+ *   - the family's my-ids lists only the caller's own children.
  */
-describe("person-registry isolation", () => {
-  let tenantA: string;
-  let tenantB: string;
-  let ownerA: AuthData;
-  let ownerB: AuthData;
-  let personIdA: string;
 
-  beforeAll(async () => {
-    // Create tenant A
-    const slugA = testSlug("pra");
-    const tA = await tenancy.provisionTenant({
-      accountId: null,
-      accountName: "Registry A group",
-      slug: slugA,
-      name: "Registry A academy",
-      businessType: "academy",
-      brandColor: "#123456",
-      reportingCurrency: "AED",
-      sports: [],
-      flags: {},
-      scopeConfig: { enabled: ["academy", "branch", "team"] },
-    });
-    tenantA = tA.tenantId;
-    ownerA = authAs({
-      tenantID: tenantA,
-      grants: [grant("owner", tA.rootPath)],
-      name: "Owner A",
-    });
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
 
-    // Create tenant B
-    const slugB = testSlug("prb");
-    const tB = await tenancy.provisionTenant({
-      accountId: null,
-      accountName: "Registry B group",
-      slug: slugB,
-      name: "Registry B academy",
-      businessType: "academy",
-      brandColor: "#654321",
-      reportingCurrency: "AED",
-      sports: [],
-      flags: {},
-      scopeConfig: { enabled: ["academy", "branch", "team"] },
-    });
-    tenantB = tB.tenantId;
-    ownerB = authAs({
-      tenantID: tenantB,
-      grants: [grant("owner", tB.rootPath)],
-      name: "Owner B",
-    });
+const DOB = "2017-03-02";
+let home: TestWorld;
+let guardian: AuthData;
+let strangerGuardian: AuthData;
+let requester: AuthData;
+let third: AuthData;
+let athleteId: string;
+let lastName: string;
+let personId: string;
+let linkId: string;
 
-    // Register a person for tenant A
-    const personA = await person_registry.registerPerson({
+beforeAll(async () => {
+  home = await buildWorld("prisohome");
+  const body = draft(home.teams.u10.id);
+  lastName = body.athlete.lastName;
+  const created = await people.createAthlete(body as never, { authData: home.owner });
+  athleteId = created.athlete.id;
+  guardian = home.guardianAuth(newPublicId("user"), "Mona Nasser");
+  strangerGuardian = home.guardianAuth(newPublicId("user"), "Someone Else");
+  requester = authAs({
+    tenantID: newPublicId("tenant"),
+    grants: [grant("owner", testSlug("prisoreq"))],
+    name: "Requesting Owner",
+  });
+  third = authAs({
+    tenantID: newPublicId("tenant"),
+    grants: [grant("owner", testSlug("prisothr"))],
+    name: "Third Owner",
+  });
+  setRegistryRelationsForTests((a) =>
+    a.userID === guardian.userID ? { childIds: [athleteId] } : { childIds: [] },
+  );
+  const reg = await person_registry.registerPerson(
+    { idempotencyKey: idem(), athleteId, dateOfBirth: DOB },
+    { authData: home.owner },
+  );
+  personId = reg.academorixId;
+  const link = await person_registry.requestLink(
+    {
       idempotencyKey: idem(),
-      userId: newPublicId("user"),
-      firstName: "Person",
-      lastName: "A",
-      email: "person.a@example.com",
-      phone: "+971501234567",
-      dateOfBirth: "1990-01-01",
-      role: "staff",
-    }, { authData: ownerA });
+      academorixId: personId,
+      dateOfBirth: DOB,
+      fields: ["name", "sportHistory"],
+      purpose: "Joining our squad",
+    },
+    { authData: requester },
+  );
+  linkId = link.id;
+});
+afterAll(() => setRegistryRelationsForTests(null));
 
-    personIdA = personA.id;
+describe("person-registry cross-academy isolation", () => {
+  it("before approval: the requester sees no name and no shared record", async () => {
+    const o = await person_registry.linksOverview({ authData: requester });
+    const sent = o.sent.find((l) => l.id === linkId)!;
+    expect(sent.status).toBe("pending");
+    expect(sent.personName).toBeNull();
+    expect(sent.canReadShared).toBe(false);
+    expect(JSON.stringify(o)).not.toContain(lastName);
+    expect(await code(person_registry.sharedRecord({ id: linkId }, { authData: requester }))).toBe(
+      "not_found",
+    );
   });
 
-  it("list: B's staff see none of A's persons", async () => {
-    const personsB = await person_registry.listPersons({
-      role: null,
-      search: null,
-    }, { authData: ownerB });
-
-    expect(personsB.persons.map(p => p.id)).not.toContain(personIdA);
-    expect(personsB.persons).toHaveLength(0);
+  it("the home academy sees the request as received, with its own athlete's name", async () => {
+    const o = await person_registry.linksOverview({ authData: home.owner });
+    const r = o.received.find((l) => l.id === linkId)!;
+    expect(r.direction).toBe("received");
+    expect(r.athleteId).toBe(athleteId);
+    expect(r.personName).toContain(lastName);
   });
 
-  it("get: B reading A's person is not_found", async () => {
-    await expect(
-      person_registry.getPerson({ id: personIdA }, { authData: ownerB })
-    ).rejects.toMatchObject({ code: "not_found" });
+  it("only the child's guardian sees it in my-ids; another family sees nothing", async () => {
+    const mine = await person_registry.myAcademorixIds({ authData: guardian });
+    expect(mine.people.map((p) => p.personId)).toEqual([personId]);
+    expect(mine.requests.map((r) => r.id)).toEqual([linkId]);
+    expect(mine.requests[0]!.canDecide).toBe(true);
+    const other = await person_registry.myAcademorixIds({ authData: strangerGuardian });
+    expect(other).toEqual({ people: [], requests: [] });
   });
 
-  it("search: B searching for A's person gets zero results", async () => {
-    const resultsB = await person_registry.searchPersons({
-      query: "Person A",
-      limit: 10,
-    }, { authData: ownerB });
+  it("after approval: only the granted fields are shared, and a third academy sees nothing", async () => {
+    await person_registry.decideLinkRequest(
+      { idempotencyKey: idem(), id: linkId, approve: true, fields: ["name"] },
+      { authData: guardian },
+    );
+    const shared = await person_registry.sharedRecord({ id: linkId }, { authData: requester });
+    expect(shared.fields).toEqual(["name"]);
+    expect(shared.name?.lastName).toBe(lastName);
+    expect(shared.dateOfBirth).toBeUndefined();
+    expect(shared.sportHistory).toBeUndefined();
+    expect(JSON.stringify(shared)).not.toContain(DOB);
+    const o = await person_registry.linksOverview({ authData: requester });
+    expect(o.sent.find((l) => l.id === linkId)!.personName).toContain(lastName);
 
-    expect(resultsB.results.map(r => r.id)).not.toContain(personIdA);
-    expect(resultsB.results).toHaveLength(0);
+    expect(await code(person_registry.sharedRecord({ id: linkId }, { authData: third }))).toBe(
+      "not_found",
+    );
+    const t = await person_registry.linksOverview({ authData: third });
+    expect([...t.sent, ...t.received].some((l) => l.id === linkId)).toBe(false);
+    expect(
+      await code(
+        person_registry.endLinkRequest({ idempotencyKey: idem(), id: linkId }, { authData: third }),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        person_registry.decideLinkRequest(
+          { idempotencyKey: idem(), id: linkId, approve: false },
+          { authData: third },
+        ),
+      ),
+    ).toBe("not_found");
   });
 
-  it("update: B updating A's person is not_found", async () => {
-    await expect(
-      person_registry.updatePerson({
-        idempotencyKey: idem(),
-        id: personIdA,
-        firstName: "Hacked",
-        lastName: "Person",
-        email: null,
-        phone: null,
-        dateOfBirth: null,
-      }, { authData: ownerB })
-    ).rejects.toMatchObject({ code: "not_found" });
-  });
-
-  it("merge: B merging A's person is not_found", async () => {
-    await expect(
-      person_registry.mergePersons({
-        idempotencyKey: idem(),
-        sourceId: personIdA,
-        targetId: newPublicId("person"),
-      }, { authData: ownerB })
-    ).rejects.toMatchObject({ code: "not_found" });
-  });
-
-  it("direct query: withTenant(A) returns A's persons, withTenant(B) sees none", async () => {
-    const orm = await getOrm();
-
-    await withTenant(tenantA, async () => {
-      const personsA = await orm.em.findAll("PersonRow", {});
-      expect(personsA.length).toBeGreaterThan(0);
-      expect(personsA.map(p => p.id)).toContain(personIdA);
-    });
-
-    await withTenant(tenantB, async () => {
-      const personsB = await orm.em.findAll("PersonRow", {});
-      expect(personsB).toHaveLength(0);
-    });
-  });
-
-  it("tenant B cannot insert a person for tenant A", async () => {
-    await withTenant(tenantB, async () => {
-      const orm = await getOrm();
-      const person = orm.em.create("PersonRow", {
-        id: personIdA,
-        tenantId: tenantA, // Wrong tenant
-        userId: newPublicId("user"),
-        firstName: "Stolen",
-        lastName: "Person",
-        email: "stolen@example.com",
-        role: "staff",
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
-
-      await expect(orm.em.flush()).rejects.toThrow();
-    });
+  it("revoking stops every future read", async () => {
+    await person_registry.endLinkRequest(
+      { idempotencyKey: idem(), id: linkId },
+      { authData: guardian },
+    );
+    expect(await code(person_registry.sharedRecord({ id: linkId }, { authData: requester }))).toBe(
+      "not_found",
+    );
+    const o = await person_registry.linksOverview({ authData: requester });
+    const sent = o.sent.find((l) => l.id === linkId)!;
+    expect(sent.status).toBe("revoked");
+    expect(sent.personName).toBeNull();
   });
 });

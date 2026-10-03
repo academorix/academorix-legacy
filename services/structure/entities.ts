@@ -1,5 +1,4 @@
 import {
-  ltree,
   publicIdPk,
   publicIdRef,
   scopedColumns,
@@ -7,7 +6,7 @@ import {
   tenantColumns,
   tenantFilters,
 } from "@academorix/db";
-import { defineEntity, p } from "@mikro-orm/core";
+import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /**
  * An organization within a tenant (a multi-academy group, or the default org).
@@ -18,9 +17,8 @@ export const OrganizationRow = defineEntity({
   tableName: "structure_organizations",
   filters: scopedFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...scopedColumns(),
-    scopeId: publicIdRef("scope").fieldName("scope_id"),
+    scopeId: publicIdPk("scope").fieldName("scope_id"),
     name: p.text(),
     isDefault: p.boolean().fieldName("is_default"),
     createdAt: p.datetime().columnType("timestamptz"),
@@ -37,9 +35,8 @@ export const BranchRow = defineEntity({
   tableName: "structure_branches",
   filters: scopedFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...scopedColumns(),
-    scopeId: publicIdRef("scope").fieldName("scope_id"),
+    scopeId: publicIdPk("scope").fieldName("scope_id"),
     organizationScopeId: publicIdRef("scope").fieldName("organization_scope_id"),
     regionId: publicIdRef("region").fieldName("region_id"),
     name: p.text(),
@@ -61,7 +58,6 @@ export const RegionRow = defineEntity({
   tableName: "structure_regions",
   filters: tenantFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...tenantColumns(),
     id: publicIdPk("region"),
     name: p.text(),
@@ -81,7 +77,6 @@ export const SeasonRow = defineEntity({
   tableName: "structure_seasons",
   filters: tenantFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...tenantColumns(),
     id: publicIdPk("season"),
     organizationScopeId: publicIdRef("scope").fieldName("organization_scope_id"),
@@ -103,7 +98,6 @@ export const RegistrationWindowRow = defineEntity({
   tableName: "structure_registration_windows",
   filters: tenantFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...tenantColumns(),
     id: publicIdPk("window"),
     seasonId: publicIdRef("season").fieldName("season_id"),
@@ -127,7 +121,6 @@ export const AgeRuleRow = defineEntity({
   tableName: "structure_age_rules",
   filters: tenantFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...tenantColumns(),
     id: publicIdPk("ageRule"),
     seasonId: publicIdRef("season").fieldName("season_id"),
@@ -149,7 +142,6 @@ export const TeamProfileRow = defineEntity({
   tableName: "structure_team_profiles",
   filters: scopedFilters(),
   properties: {
-    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
     ...scopedColumns(),
     teamId: publicIdPk("team").fieldName("team_id"),
     seasonId: publicIdRef("season").nullable().fieldName("season_id"),
@@ -172,6 +164,3 @@ export type Season = InferEntity<typeof SeasonRow>;
 export type RegistrationWindow = InferEntity<typeof RegistrationWindowRow>;
 export type AgeRule = InferEntity<typeof AgeRuleRow>;
 export type TeamProfile = InferEntity<typeof TeamProfileRow>;
-
-// Re-export for convenience
-export type { InferEntity } from "@mikro-orm/core";

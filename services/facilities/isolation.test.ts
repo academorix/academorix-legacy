@@ -1,151 +1,174 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { facilities } from "~encore/clients";
 
-import { authAs, grant, idem, testSlug } from "../lib/testing";
-import type { AuthData } from "../lib/auth-data";
+import { idem } from "../lib/testing";
+import { at, opsWorld, type OpsWorld } from "../scheduling/test-world";
+import { BlockRow, BookingRow, ProfileRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * Tenant isolation: tenant B gets not_found / zero rows for tenant A's facilities;
- * RLS is fail-closed.
+ * Tenant isolation: tenant B gets not_found / zero rows for tenant A's facility profiles,
+ * bookings and blocks; RLS is fail-closed.
  */
 describe("facilities isolation", () => {
-  let tenantA: string;
-  let tenantB: string;
-  let ownerA: AuthData;
-  let ownerB: AuthData;
-  let facilityIdA: string;
+  let A: OpsWorld;
+  let B: OpsWorld;
+  let bookingA: string;
+  let blockA: string;
 
   beforeAll(async () => {
-    // Create tenant A
-    const slugA = testSlug("fa");
-    const tA = await tenancy.provisionTenant({
-      accountId: null,
-      accountName: "Facility A group",
-      slug: slugA,
-      name: "Facility A academy",
-      businessType: "academy",
-      brandColor: "#123456",
-      reportingCurrency: "AED",
-      sports: [],
-      flags: {},
-      scopeConfig: { enabled: ["academy", "branch", "team"] },
-    });
-    tenantA = tA.tenantId;
-    ownerA = authAs({
-      tenantID: tenantA,
-      grants: [grant("owner", tA.rootPath)],
-      name: "Owner A",
-    });
-
-    // Create tenant B
-    const slugB = testSlug("fb");
-    const tB = await tenancy.provisionTenant({
-      accountId: null,
-      accountName: "Facility B group",
-      slug: slugB,
-      name: "Facility B academy",
-      businessType: "academy",
-      brandColor: "#654321",
-      reportingCurrency: "AED",
-      sports: [],
-      flags: {},
-      scopeConfig: { enabled: ["academy", "branch", "team"] },
-    });
-    tenantB = tB.tenantId;
-    ownerB = authAs({
-      tenantID: tenantB,
-      grants: [grant("owner", tB.rootPath)],
-      name: "Owner B",
-    });
-
-    // Create a facility for tenant A
-    const facilityA = await facilities.createFacility({
-      idempotencyKey: idem(),
-      name: "Field A",
-      type: "outdoor",
-      capacity: 50,
-      amenities: ["parking", "lights"],
-      location: {
-        address: "123 Main St",
-        city: "Dubai",
-        country: "AE",
+    A = await opsWorld("faca");
+    B = await opsWorld("facb");
+    await facilities.updateFacility(
+      {
+        idempotencyKey: idem(),
+        resourceId: A.resources.pitch1,
+        version: 0,
+        notes: "Floodlights on a timer",
       },
-      notes: null,
-    }, { authData: ownerA });
-
-    facilityIdA = facilityA.id;
-  });
-
-  it("list: B's staff see none of A's facilities", async () => {
-    const facilitiesB = await facilities.listFacilities({}, { authData: ownerB });
-    expect(facilitiesB.facilities.map(f => f.id)).not.toContain(facilityIdA);
-    expect(facilitiesB.facilities).toHaveLength(0);
-  });
-
-  it("get: B reading A's facility is not_found", async () => {
-    await expect(
-      facilities.getFacility({ id: facilityIdA }, { authData: ownerB })
-    ).rejects.toMatchObject({ code: "not_found" });
-  });
-
-  it("update: B modifying A's facility is not_found", async () => {
-    await expect(
-      facilities.updateFacility({
+      { authData: A.owner },
+    );
+    const booking = await facilities.createFacilityBooking(
+      {
         idempotencyKey: idem(),
-        id: facilityIdA,
-        name: "Hacked",
-        type: "indoor",
-        capacity: 100,
-        amenities: [],
-        location: null,
-        notes: null,
-      }, { authData: ownerB })
-    ).rejects.toMatchObject({ code: "not_found" });
-  });
-
-  it("delete: B deleting A's facility is not_found", async () => {
-    await expect(
-      facilities.deleteFacility({
+        acknowledgeWarnings: false,
+        resourceId: A.resources.pitch2,
+        kind: "hire",
+        title: "Birthday kickabout",
+        start: at(3, "09:00").toISOString(),
+        end: at(3, "10:00").toISOString(),
+        headcount: 12,
+        customer: { kind: "external", name: "Gulf Corporate League", email: "fixtures@gcl.example" },
+      },
+      { authData: A.owner },
+    );
+    bookingA = booking.id;
+    const block = await facilities.addFacilityBlock(
+      {
         idempotencyKey: idem(),
-        id: facilityIdA,
-      }, { authData: ownerB })
+        resourceId: A.resources.pitch1,
+        kind: "maintenance",
+        reason: "Re-turf",
+        start: at(6, "09:00").toISOString(),
+        end: at(6, "12:00").toISOString(),
+      },
+      { authData: A.owner },
+    );
+    blockA = block.block!.id;
+  });
+
+  it("list: B's staff see none of A's spaces, bookings or blocks", async () => {
+    const mine = await facilities.facilities({}, { authData: A.owner });
+    expect(mine.facilities.find((f) => f.resource.id === A.resources.pitch1)?.blocks.map((b) => b.id)).toContain(
+      blockA,
+    );
+    const theirs = await facilities.facilities({}, { authData: B.owner });
+    const ids = theirs.facilities.map((f) => f.resource.id);
+    expect(ids).not.toContain(A.resources.pitch1);
+    expect(theirs.facilities.flatMap((f) => f.blocks.map((b) => b.id))).not.toContain(blockA);
+    const day = await facilities.facilityDay({ date: at(3, "09:00").toISOString().slice(0, 10) }, { authData: B.owner });
+    expect(JSON.stringify(day)).not.toContain(bookingA);
+  });
+
+  it("get: B listing bookings never sees A's", async () => {
+    const window = { from: at(0, "00:00").toISOString(), to: at(10, "00:00").toISOString() };
+    const mine = await facilities.facilityBookings(window, { authData: A.owner });
+    expect(mine.items.map((b) => b.id)).toContain(bookingA);
+    const theirs = await facilities.facilityBookings(window, { authData: B.owner });
+    expect(theirs.items.map((b) => b.id)).not.toContain(bookingA);
+  });
+
+  it("update: B changing A's facility is not_found", async () => {
+    await expect(
+      facilities.updateFacility(
+        {
+          idempotencyKey: idem(),
+          resourceId: A.resources.pitch1,
+          version: 1,
+          notes: "Hacked",
+        },
+        { authData: B.owner },
+      ),
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
-  it("direct query: withTenant(A) returns A's facilities, withTenant(B) sees none", async () => {
+  it("block: B adding / removing a block on A's facility is not_found", async () => {
+    await expect(
+      facilities.addFacilityBlock(
+        {
+          idempotencyKey: idem(),
+          resourceId: A.resources.pitch1,
+          kind: "blackout",
+          reason: "x",
+          start: at(8, "09:00").toISOString(),
+          end: at(8, "10:00").toISOString(),
+        },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+    await expect(
+      facilities.removeFacilityBlock({ idempotencyKey: idem(), blockId: blockA }, { authData: B.owner }),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("delete (cancel): B cancelling A's booking is not_found", async () => {
+    await expect(
+      facilities.cancelFacilityBooking(
+        { idempotencyKey: idem(), bookingId: bookingA, reason: "nope" },
+        { authData: B.owner },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("direct query: withTenant(A) sees A's rows, withTenant(B) sees none", async () => {
     const orm = await getOrm();
-
-    await withTenant(tenantA, async () => {
-      const facilitiesA = await orm.em.findAll("FacilityRow", {});
-      expect(facilitiesA.length).toBeGreaterThan(0);
-      expect(facilitiesA.map(f => f.id)).toContain(facilityIdA);
-    });
-
-    await withTenant(tenantB, async () => {
-      const facilitiesB = await orm.em.findAll("FacilityRow", {});
-      expect(facilitiesB).toHaveLength(0);
-    });
+    const count = (w: OpsWorld) =>
+      withTenant(orm, w.owner, async (em) => ({
+        profiles: await em.count(ProfileRow, {}),
+        blocks: await em.count(BlockRow, {}),
+        bookings: await em.count(BookingRow, {}),
+      }));
+    const inA = await count(A);
+    expect(inA.profiles).toBeGreaterThan(0);
+    expect(inA.blocks).toBeGreaterThan(0);
+    expect(inA.bookings).toBeGreaterThan(0);
+    expect(await count(B)).toEqual({ profiles: 0, blocks: 0, bookings: 0 });
   });
 
-  it("tenant B cannot insert a facility for tenant A", async () => {
-    await withTenant(tenantB, async () => {
-      const orm = await getOrm();
-      const facility = orm.em.create("FacilityRow", {
-        id: facilityIdA,
-        tenantId: tenantA, // Wrong tenant
-        scopeId: newPublicId("scope"),
-        scopePath: "does/not/matter",
-        name: "Stolen Facility",
-        type: "indoor",
-        capacity: 100,
-        amenities: [],
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      });
+  it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
+    const orm = await getOrm();
+    const n = await withGlobal(orm, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT (SELECT COUNT(*) FROM facility_profiles) + (SELECT COUNT(*) FROM facility_blocks)
+              + (SELECT COUNT(*) FROM facility_bookings) AS n`,
+      ),
+    );
+    expect(Number(n[0]!.n)).toBe(0);
+  });
 
-      await expect(orm.em.flush()).rejects.toThrow();
-    });
+  it("an ORM query outside withTenant is refused", async () => {
+    const orm = await getOrm();
+    await expect(orm.em.fork().find(BookingRow, {})).rejects.toThrow(/tenant/);
+  });
+
+  it("tenant B cannot insert a block for tenant A (RLS WITH CHECK)", async () => {
+    const orm = await getOrm();
+    await expect(
+      withTenant(orm, B.owner, (em) =>
+        em.execute(
+          `INSERT INTO facility_blocks (id, tenant_id, scope_id, scope_path, resource_id, kind, reason, starts_at, ends_at, created_by, created_at)
+           VALUES (?, ?, ?, ?, ?, 'blackout', 'x', now(), now() + interval '1 hour', ?, now())`,
+          [
+            fromPublicId("facilityBlock", newPublicId("facilityBlock")),
+            fromPublicId("tenant", A.tenantId),
+            fromPublicId("scope", newPublicId("scope")),
+            A.branch.path,
+            fromPublicId("resource", A.resources.pitch1),
+            fromPublicId("user", B.owner.userID),
+          ],
+        ),
+      ),
+    ).rejects.toThrow();
   });
 });

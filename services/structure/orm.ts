@@ -21,8 +21,7 @@ const entities = [
   TeamProfileRow,
 ];
 
-export const getOrm = () =>
-  serviceOrm({
-    connectionString: () => db.connectionString,
-    entities,
-  });
+export const getOrm = serviceOrm({
+  connectionString: () => db.connectionString,
+  entities,
+});

@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 import { choose } from "../support/ui";
 
 test.describe("families (owner)", () => {

@@ -1,6 +1,6 @@
 import { scanA11y } from "../support/a11y";
 import { pinClock } from "../support/clock";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 
 /*
  * axe-core WCAG 2.2 AA scan of key console pages. REPORT_ONLY (2B-10): violations are

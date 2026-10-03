@@ -35,7 +35,7 @@ jobs:
           cd apps/console
           VITE_APP_ENV=production \
           VITE_API_MODE=http \
-          VITE_API_URL=https://api.academorix.app \
+          VITE_API_URL=https://api.academorix.com \
           pnpm build
       
       - name: Check bundle size

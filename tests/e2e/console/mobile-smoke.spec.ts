@@ -1,5 +1,5 @@
 import { pinClock } from "../support/clock";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 
 /*
  * 375px smoke (project console-mobile): each key page renders its heading, has no horizontal

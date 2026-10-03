@@ -1,14 +1,17 @@
 # CI
 
-The CI host is not decided yet (STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
+The CI host is not decided yet (docs/STATUS.md §6, 🔒). The pipeline is written as **GitHub Actions**
 in `.github/workflows/`; everything a job actually does is a `pnpm` script, so porting to
 GitLab CI is a translation of triggers, caching and the secret step — not of logic.
 
-| Workflow      | Trigger            | Does                                                                                                                                                                                                     |
-| ------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify.yml`  | PR, push to `main` | `format:check` → `turbo run lint typecheck test build --affected` → boundaries → console budget → changeset status; `pnpm audit`; `expo-doctor`; `gen:client:check` (generated Encore client is current) |
-| `preview.yml` | PR                 | landing (OpenNext) + console Worker **preview versions** (`pr-<n>` alias), EAS Update → `preview` channel, one sticky PR comment                                                                         |
-| `release.yml` | push to `main`     | changesets "Version Packages" PR; after it merges: deploy landing, console, Studio (env `production`); EAS Build production (env `mobile-production`, manual approval) → EAS Submit                      |
+| Workflow             | Trigger                              | Does                                                                                                                                                                                                     |
+| -------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify.yml`         | PR, push to `main`                   | format, lint, typecheck, tests, build, boundaries, console budget, changeset status; audit; `expo-doctor`; `gen:client:check`                                                                            |
+| `preview.yml`        | PR                                   | landing (OpenNext) + console built with the **staging** env and uploaded as preview versions (`pr-<n>`) of `academorix-web-staging` / `academorix-console-staging`; EAS Update → `preview`; one sticky PR comment |
+| `deploy-staging.yml` | `Verify` succeeded on `main`, manual | deploys landing → `academorix-web-staging` (staging.academorix.com), console → `academorix-console-staging` (staging.console.academorix.com), Studio (only with `SANITY_DEPLOY_TOKEN`). Not the backend — Encore's GitHub integration deploys that |
+| `release.yml`        | push to `main`; manual               | push: changesets "Version Packages" PR only. Manual (`workflow_dispatch`, on `main`): production landing, console, Studio (env `production`, required reviewer); optional EAS Build production (env `mobile-production`) → EAS Submit. Backend promotion stays manual in Encore |
+
+Domains and the full pipeline picture: `docs/staging.md`.
 
 Scripts in this folder: `scripts/console-bundle-budget.mjs` (`pnpm budget:console`) — gzip budget
 for the console build, set at measured size + 10% on 2026-09-28.
@@ -17,7 +20,7 @@ for the console build, set at measured size + 10% on 2026-09-28.
 
 Referenced by **name only**: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`,
 `SANITY_DEPLOY_TOKEN`, `TURBO_TOKEN`. Values live in the Infisical vault folder `/ci`
-(`staging` for PR jobs, `prod` for release jobs) and reach the job through **OIDC**
+(`staging` for PR and staging-deploy jobs, `prod` for release jobs) and reach the job through **OIDC**
 (`.github/actions/vault-secrets`). A human sets every value. Nothing is stored as a CI
 secret/variable; the only repository **variables** are non-secret ids:
 `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG`, `TURBO_TEAM`.
@@ -28,14 +31,17 @@ Connect API key, Play service account) are uploaded to EAS by a human, not kept 
 
 ## One-time setup (a human)
 
-1. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:<org>/academorix:*`),
-   read access to `/ci`; set the repo variables above.
-2. GitHub environments: `production` (optionally reviewers) and `mobile-production`
-   (**required reviewers** — this is the EAS Build approval gate).
-3. Cloudflare: Workers `academorix-web` and `academorix-console`; API token scoped to them.
-4. Expo: `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure`
+1. Encore GitHub integration: root `services`, `main` → staging (backend staging deploys are Encore's, not Actions').
+2. Cloudflare API token from the `Academorix` account (Workers + DNS edit) and `CLOUDFLARE_ACCOUNT_ID`
+   into Infisical `/ci` (`staging` and `prod`). The Workers (`academorix-web`, `academorix-web-staging`,
+   `academorix-console`, `academorix-console-staging`) are created by the first deploy.
+3. Infisical: machine identity with **OIDC auth** trusting this repo (`repo:academorix/academorix:*`),
+   read access to `/ci`; set the repo variables `INFISICAL_IDENTITY_ID`, `INFISICAL_PROJECT_SLUG` (and `TURBO_TEAM`).
+4. GitHub environments: `production` (**required reviewer** — gates every production deploy) and
+   `mobile-production` (**required reviewers** — the EAS Build approval gate). `staging` needs none.
+5. Expo: `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure`
    (adds `updates.url` + `runtimeVersion` to `app.json`), `eas credentials`.
-5. Turbo remote cache: `TURBO_TOKEN` in the vault, `TURBO_TEAM` as a variable.
+6. Turbo remote cache: `TURBO_TOKEN` in the vault, `TURBO_TEAM` as a variable.
 
 ## Porting to GitLab CI
 

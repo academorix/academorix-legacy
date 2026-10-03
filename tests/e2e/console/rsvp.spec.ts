@@ -1,5 +1,5 @@
 import { pinClock } from "../support/clock";
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * RSVP workflow (owner view). Families RSVP from the mobile app; the console

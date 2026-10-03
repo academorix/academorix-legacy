@@ -4,9 +4,13 @@ import { declineConsent, openLanding } from "../support/landing";
 import { setChecked } from "../support/ui";
 
 /**
- * Owner-approved pricing (2026-09-29): Free, Starter, Pro, Business, Enterprise. The estimator
+ * Owner decision (2026-10-03): Starter, Pro, Business, Enterprise and a 15-day free trial (no Free
+ * plan). USD: Starter $68, Pro $122, Business $218 a month; Enterprise from $681. The estimator
  * picks the cheapest plan that fits, counting extra athletes; more than 5 branches is Enterprise.
  */
+
+/** The trial sign-up: the console, or the demo form when the build has no console URL (this one). */
+const START_TRIAL = /(\/sign-up|\/demo)$/;
 
 /** Moves a slider to `value` with the keyboard: Home, then one arrow press per step. */
 async function setSlider(page: Page, slider: Locator, value: number, min: number, step: number) {
@@ -31,7 +35,9 @@ async function openEstimator(page: Page) {
 }
 
 test.describe("pricing estimator", () => {
-  test("picks the cheapest fitting plan for 5, 50, 180 and 400 athletes", async ({ page }) => {
+  test("picks the cheapest fitting plan for 5, 50, 60, 180, 250 and 400 athletes", async ({
+    page,
+  }) => {
     const { estimator, result, athletes, branches } = await openEstimator(page);
 
     // Opens on 180 athletes and 1 branch. English pages default to USD.
@@ -39,25 +45,39 @@ test.describe("pricing estimator", () => {
     await expect(result).toContainText("Pro plan");
     await expect(estimator).toContainText("Prices in USD");
 
+    // A small squad lands on Starter: there is no free plan to fall back to.
     await branches(1);
     await athletes(5);
-    await expect(result).toContainText("Free plan");
-    await expect(result).toContainText("Estimate: $0");
+    await expect(result).toContainText("Starter plan");
+    await expect(result).toContainText("Estimate: $68");
 
     await athletes(50);
     await expect(result).toContainText("Starter plan");
-    await expect(result).toContainText("Estimate: $29");
+    await expect(result).toContainText("Estimate: $68");
+    await expect(result).not.toContainText("Extra athletes");
+
+    // 60 athletes: Starter plus 10 extra athletes at $1 costs less than Pro.
+    await athletes(60);
+    await expect(result).toContainText("Starter plan");
+    await expect(result).toContainText("Extra athletes: 10 × $1");
+    await expect(result).toContainText("Estimate: $78");
 
     await athletes(180);
     await expect(result).toContainText("Pro plan");
-    await expect(result).toContainText("Estimate: $79");
+    await expect(result).toContainText("Estimate: $122");
     await expect(result).not.toContainText("Extra athletes");
 
-    // 400 athletes: Pro plus 200 extra athletes at $0.50 costs less than Business.
-    await athletes(400);
+    // 250 athletes: Pro plus 50 extra athletes at $0.50 costs less than Business.
+    await athletes(250);
     await expect(result).toContainText("Pro plan");
-    await expect(result).toContainText("Extra athletes: 200 × $0.50");
-    await expect(result).toContainText("Estimate: $179");
+    await expect(result).toContainText("Extra athletes: 50 × $0.50");
+    await expect(result).toContainText("Estimate: $147");
+
+    // 400 athletes: Business ($218) costs less than Pro plus 200 extra athletes ($222).
+    await athletes(400);
+    await expect(result).toContainText("Business plan");
+    await expect(result).not.toContainText("Extra athletes");
+    await expect(result).toContainText("Estimate: $218");
   });
 
   test("more than 5 branches is Enterprise", async ({ page }) => {
@@ -66,12 +86,12 @@ test.describe("pricing estimator", () => {
     await expect(result).toContainText("Business plan");
     await branches(6);
     await expect(result).toContainText("You're Enterprise-sized");
-    await expect(result).toContainText("From $699 / month");
+    await expect(result).toContainText("From $681 / month");
   });
 
   test("follows the currency picked in the footer", async ({ page }) => {
     const { estimator, result, athletes } = await openEstimator(page);
-    await athletes(400);
+    await athletes(250);
 
     // The hint moves focus to the footer's currency picker; choosing AED re-prices the page.
     await declineConsent(page);
@@ -82,9 +102,9 @@ test.describe("pricing estimator", () => {
     await page.getByRole("option", { name: /AED/ }).click();
     await expect(estimator).toContainText("Prices in AED");
     await expect(result).toContainText("Prices in UAE dirhams");
-    // Pro AED 299 + 200 extra athletes × AED 2.
-    await expect(result).toContainText(/Extra athletes: 200 × AED\s2/);
-    await expect(result).toContainText(/Estimate: AED\s699/);
+    // Pro AED 449 + 50 extra athletes × AED 2.
+    await expect(result).toContainText(/Extra athletes: 50 × AED\s2/);
+    await expect(result).toContainText(/Estimate: AED\s549/);
 
     // The choice is a site-wide preference: it survives a reload.
     await page.reload();
@@ -99,14 +119,14 @@ test.describe("pricing estimator", () => {
     const pro = hero
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name: "Pro" }) });
-    await expect(pro).toContainText("$79");
-    await expect(result).toContainText("Estimate: $79");
+    await expect(pro).toContainText("$122");
+    await expect(result).toContainText("Estimate: $122");
 
     await setChecked(hero.getByRole("radio", { name: /Yearly/ }));
     await expect(hero.getByRole("status")).toContainText(/yearly/i);
-    await expect(pro).toContainText("$69");
-    await expect(pro).toContainText("Billed yearly: $828 · you save $120");
-    await expect(result).toContainText("Estimate: $69");
+    await expect(pro).toContainText("$101");
+    await expect(pro).toContainText("Billed yearly: $1,212 · you save $252");
+    await expect(result).toContainText("Estimate: $101");
     await expect(result).toContainText("/ month, billed yearly");
   });
 
@@ -122,7 +142,9 @@ test.describe("pricing estimator", () => {
 test.describe("plan layout", () => {
   const paid = ["Starter", "Pro", "Business", "Enterprise"];
 
-  test("four paid plans in one row, Pro highlighted, Free as a band below", async ({ page }) => {
+  test("four plans in one row, Pro most popular, the free trial as a band below", async ({
+    page,
+  }) => {
     await openLanding(page, "/pricing");
     const hero = page.getByRole("region", { name: "Pay for the academy you run" });
     const cards = hero
@@ -138,24 +160,29 @@ test.describe("plan layout", () => {
     // Pro is lifted a little; the others share one top edge.
     expect(new Set(tops.filter((_, i) => i !== 1)).size).toBe(1);
     expect(Math.abs(tops[1]! - tops[0]!)).toBeLessThan(40);
-    await expect(plans.nth(1)).toContainText("Recommended");
+    await expect(plans.nth(1)).toContainText("Most popular");
+    await expect(hero).not.toContainText("Free forever");
 
-    const band = hero.locator("[data-free-band]");
-    await expect(band).toContainText("Just starting?");
-    await expect(band).toContainText("Free for up to 5 athletes and 1 branch.");
-    await expect(band.getByRole("link", { name: /Get started free/ })).toHaveAttribute(
+    const band = hero.locator("[data-trial-band]");
+    await expect(band).toContainText("Not sure yet?");
+    await expect(band).toContainText("Try every Pro feature free for 15 days. No card needed.");
+    await expect(band.getByRole("link", { name: "Start 15-day free trial" })).toHaveAttribute(
       "href",
-      /(\/sign-up\?plan=free|\/demo\?plan=free)$/,
+      START_TRIAL,
     );
-    // Business and Enterprise keep their sales actions.
-    await expect(hero.getByRole("link", { name: /Book a demo — Business plan/ })).toBeVisible();
-    await expect(hero.getByRole("link", { name: /Talk to us — Enterprise plan/ })).toBeVisible();
+    // Starter, Pro and Business start the trial with the plan as a preference; Enterprise is sales.
+    for (const plan of ["Starter", "Pro", "Business"]) {
+      await expect(
+        hero.getByRole("link", { name: new RegExp(`Start free trial — ${plan} plan`) }),
+      ).toHaveAttribute("href", new RegExp(`(/sign-up|/demo)\\?plan=${plan.toLowerCase()}$`));
+    }
+    await expect(hero.getByRole("link", { name: /Contact sales — Enterprise plan/ })).toBeVisible();
   });
 
   test("the band stacks on phones", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openLanding(page, "/pricing");
-    const band = page.locator("[data-free-band]").first();
+    const band = page.locator("[data-trial-band]").first();
     await band.scrollIntoViewIfNeeded();
     const text = await band.locator("p").boundingBox();
     const cta = await band.getByRole("link").boundingBox();
@@ -167,11 +194,17 @@ test.describe("plan layout", () => {
     await openLanding(page, "/");
     const teaser = page.locator("#pricing");
     await expect(teaser.getByRole("heading", { level: 3 })).toHaveText(paid);
-    await expect(teaser.locator("[data-free-band]")).toContainText("Just starting?");
+    await expect(teaser.locator("[data-trial-band]")).toContainText("Not sure yet?");
+    await expect(
+      teaser.locator("[data-trial-band]").getByRole("link", { name: "Start 15-day free trial" }),
+    ).toHaveAttribute("href", START_TRIAL);
 
     await openLanding(page, "/ar");
     const ar = page.locator("#pricing");
     await expect(ar.getByRole("heading", { level: 3 })).toHaveCount(4);
-    await expect(ar.locator("[data-free-band]")).toContainText("في البداية؟");
+    await expect(ar.locator("[data-trial-band]")).toContainText("لم تقرّر بعد؟");
+    await expect(
+      ar.locator("[data-trial-band]").getByRole("link", { name: "ابدأ تجربة مجانية لمدة 15 يومًا" }),
+    ).toHaveAttribute("href", START_TRIAL);
   });
 });

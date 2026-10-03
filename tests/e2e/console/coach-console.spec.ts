@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * The coach console (Daniel): his teams' areas only. Gated routes show the calm "no

@@ -1,6 +1,6 @@
 /**
- * The demo accounts the console fixture world ships (packages/api/src/fixtures/world.ts).
- * Any password signs a demo account in; no real credential is involved.
+ * The demo accounts of the backend's demo world (services/lib/seed/demo-accounts.ts, loaded by
+ * `POST /dev/seed`). No real credential is involved.
  */
 export const personas = {
   /** Academy owner — every console module, and the Designated Safeguarding Lead. */

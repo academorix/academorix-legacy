@@ -5,7 +5,7 @@ import { personas, storageStatePath, type ConsolePersona } from "../support/pers
 
 /*
  * Signs each console persona in once through the real UI and saves the storage state
- * (fixture session token + the "necessary only" consent choice) for the journeys.
+ * (the Better Auth session cookie + the "necessary only" consent choice) for the journeys.
  */
 for (const key of [
   "owner",

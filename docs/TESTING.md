@@ -1,0 +1,149 @@
+# Testing plan
+
+How Academorix is verified against the **real backend**. The apps have no fixture mode: the console and the
+mobile app talk only to the API (`APP_ENV` = `development` | `staging` | `production`). The demo data lives in the
+backend's dev seed (`POST /dev/seed`, local and the Encore development environment only).
+
+## Environments
+
+| | development | staging |
+| --- | --- | --- |
+| Backend | local `cd services && encore run` on `:4000`, seeded (Elite Sports Academy + Ace Tennis Club) | Encore Cloud staging, AWS me-central-1 (`docs/staging.md`; never deployed yet) |
+| Console | `:3200` (dev server) | `staging.console.academorix.com` |
+| Landing | `:3000` | Worker preview |
+| Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
+| Demo data | yes, from the seed | **never** (the seed answers `not_found`); one empty test academy via the operator-only `seedTestAcademy` |
+| Dev hooks (`/dev/sign-in`, `/dev/demo-accounts`, `/dev/signup-outbox`) | yes, local cloud only | no |
+| Stripe | test keys | test keys |
+
+The journey suites need the seed and the dev hooks, so they run on **development only** and skip themselves
+elsewhere. Staging gets the fixture-free parts (landing and console smoke, below) plus a manual pass: sign up with a
+real inbox, sign in with a test account an operator created, and the device-only checklist.
+
+## Credentials
+
+No credential is in a test, a flow or a fixture. After `encore run`, load the seed once with a password of your
+choice (12+ characters) from your shell:
+
+```bash
+export ACADEMORIX_DEMO_PASSWORD='…'
+pnpm --filter @academorix/backend seed:dev
+```
+
+- **Who exists:** `GET /dev/demo-accounts` (local only) lists the seeded people; the sign-in screens render that list.
+  Maestro picks the account from it by name.
+- **Password:** the suites read `ACADEMORIX_DEMO_PASSWORD` (Playwright) or `-e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD"`
+  (Maestro). Missing: UI sign-in journeys skip; API journeys still run through the passwordless local `POST /dev/sign-in`.
+- **Other env:** `E2E_CONSOLE_URL` (default `http://localhost:3200`), `E2E_API_URL` (default `http://localhost:4000`),
+  `E2E_TRIAL_EXPIRY_HOOK=1` (see "Backend hooks the suite needs").
+- Stripe: the **test** secret key is set on the backend by a human; the mobile build gets `pk_test_…` publishable
+  key. Tests only ever type Stripe's published test card 4242 4242 4242 4242.
+
+## Personas
+
+| Persona | Seeded account | Surface | Notes |
+| --- | --- | --- | --- |
+| Owner | Reem Aziz | console | every module; also the only Designated Safeguarding Lead (DSL) |
+| Admin | — | console | **not seeded** (see Seed gaps) |
+| Coach | Daniel Costa (console), Lina Park, Omar Haddad (mobile) | console / mobile | team-scoped |
+| Guardian / parent | Sara Al Mansoori (pays Adam), Khalid Al Mansoori (pays Layla) | mobile; the console refuses | Omar is also a parent |
+| Adult athlete | — | mobile | **not seeded**; Zain Rahman (15) covers the athlete persona |
+| Front desk | Hessa Al Suwaidi | console | no safeguarding cases |
+| Finance | — | console | **not seeded**; finance is exercised as the owner |
+| Medical staff | Dr Noor Khalil | console | clinical notes, clearances |
+| DSL / safeguarding lead | Reem Aziz | console | cases are DSL-rota only; owner/admin otherwise cannot read them |
+
+## Journeys
+
+### Playwright (`tests/e2e/journeys`, project `journeys`)
+
+| Spec | Persona | Journey |
+| --- | --- | --- |
+| `01-signup-trial` | new founder | sign up → verify (dev outbox) → academy → 15-day trial banner → add team → invite coach (UI) → new academy sees none of Elite's people |
+| `02-owner-invoice` | owner | issue invoice → record cash payment → Paid in Finance and in the ledger (API) → dashboard "Collected" moves |
+| `03-operations` | owner, front desk | trials board · attendance registers · message thread reaches the parent's inbox · reception check-in · visitor log in/out |
+| `04-reports` | owner | dashboard KPIs, `/reports`, attendance analytics, finance overview render real figures; athlete KPI ≤ people total |
+| `05-trial-expiry` | new founder | plan page shows Starter 249 / Pro 449 / Business 799 / Enterprise 2,500+, no Free; choosing a plan ends the trial · **expiry → read-only → refused write → choose plan → writes work (fixme)** |
+| `06-permissions` | coach, parent, owner in two academies | coach cannot open Finance (UI + API 403); parent sees only own children and invoices, console tells her to use the app; Ace sees nothing of Elite, an Elite id from Ace is `not_found` |
+| `07-rtl-smoke` | owner | Arabic/RTL: sign-up, dashboard (sidebar right, KPI strip) and a table page, no horizontal scroll |
+
+### Maestro (`apps/mobile/.maestro/journeys`)
+
+`parent-pay-invoice` (Sara: Home → Payments → invoice → Stripe test card → Paid), `coach-attendance-message` (Lina:
+Today → attendance → message a parent), `athlete-profile` (Zain), `sign-out`. Details and prerequisites in that
+folder's `README.md`.
+
+### Still manual or not yet automated
+
+Per-persona journeys not written yet: medical staff (profile, clearance), DSL (open and add a note to a case), pickup
+code at the gate, e-signature, expenses and payroll, calendar connect (returns to `/settings/calendar`), Create academy
+from Settings → Organization. The existing fixture-era projects (`console`, `landing`, cross-browser) remain for
+page-level regressions, now also against the real backend.
+
+## How to run
+
+```bash
+# one-time: backend + seed (see Credentials), console dev server on :3200
+cd services && encore run                        # terminal 1
+pnpm --filter @academorix/console dev            # terminal 2 (port 3200)
+
+# Playwright journeys (starts no servers; needs both of the above)
+pnpm --filter @academorix/e2e test:journeys
+pnpm --filter @academorix/e2e test:journeys -- 06-permissions     # one spec
+pnpm --filter @academorix/e2e typecheck                           # types only
+
+# Other Playwright projects (they build and serve the console / landing themselves)
+pnpm e2e:console    pnpm e2e:landing
+
+# Maestro (iPhone 17 Pro simulator, dev client installed, Metro on :8082)
+maestro --device BA001E30-C3B9-4E8A-B563-4DDE7CB0E6A1 test \
+  -e DEMO_PASSWORD="$ACADEMORIX_DEMO_PASSWORD" apps/mobile/.maestro/journeys
+```
+
+Writes persist in the local database. Specs use unique names, and sign-up creates a throw-away academy per run, so
+reruns work; `parent-pay-invoice` consumes an open invoice, so re-seed (or issue one with `02-owner-invoice`) before a
+rerun. Run with `--workers=2` if the local backend is slow.
+
+## What a pass means
+
+- **Journeys:** every spec green or deliberately skipped with a printed reason; no skip because the seed was missing
+  (that is a failed `journeys-setup`, which names the missing step). `fixme` counts as not yet verified.
+- **Real data, not render checks:** money is confirmed in the ledger via the API, messages in the recipient's inbox,
+  isolation by what the server answers, never only by what the UI hides.
+- **Clean console:** no uncaught page errors; no `NaN`, `undefined` or "coming soon" placeholders on report pages.
+- **Mobile:** each Maestro flow ends on its asserted state and its screenshots show no error toasts.
+- Release gate additionally: `pnpm verify`, `encore test` (isolation tests) and the device checklist below.
+
+## Physical-device-only checks
+
+Not automatable on a simulator; run by a person on a TestFlight / EAS preview build before each release:
+
+1. **Stripe card** in the PaymentSheet with a test card, including a 3-D Secure test card, and a declined card.
+2. **Apple Pay** (and Google Pay on Android) in the PaymentSheet: needs a real wallet and the merchant id; test mode.
+3. **Face ID**: payment confirmation, app unlock after 30 s in background, fallback to passcode, denied permission.
+4. **Push**: permission primer, device registration, a push for an announcement and an invoice reminder arriving with
+   the app closed, tapping it deep-links to the right screen; notification text names no child.
+5. Camera / photo permissions (pickup person photo, document scan) and the Apple Wallet pass once built.
+
+## Backend hooks the suite needs
+
+| Hook | Why | Status |
+| --- | --- | --- |
+| `POST /dev/expire-trial` (auth: true, **local only**, same guard as `/dev/sign-in`, tenant from `AuthData`): sets the caller's academy trial end to the past and runs the sweep body | the expiry → read-only → choose-plan step of `05-trial-expiry` | **missing** — the only paths today are the hourly cron body and `POST /internal/tenancy/plan`, both unexposed. Until it exists the step is `test.fixme`; set `E2E_TRIAL_EXPIRY_HOOK=1` to run it. |
+
+## Seed gaps (found while writing the suite)
+
+- No **admin**, **finance** or **adult athlete** demo account; those journeys run as the owner or the 15-year-old athlete.
+- Cash payments: the console says the receipt number is optional, but `POST /commerce/admin/invoices/:id/payments`
+  rejects an empty reference. The journey fills one; the UI or the API should change.
+- Trial candidates, today's reception arrivals, a session for Lina today and registers are assumed present in the seed
+  (the specs fail with that message if not).
+- The console has no staff-invite UI on `/settings/users` ("arrives with the next release"); the invite journey uses
+  `/coaches/invite`.
+
+## Notes carried over from the retired agent reports in `tests/e2e`
+
+The five stale reports (mission, QA, coverage, accessibility and cross-browser trackers) were deleted; they held
+"TBD" tables and no unique facts. What stays true: the fixture projects run Chromium, Firefox and WebKit plus a 375 px
+mobile pass (`console-firefox`, `console-webkit`, `console-mobile`, `landing-*`); axe-core accessibility specs live in
+`console/a11y.spec.ts` and `landing/a11y.spec.ts`; WCAG 2.2 AA is the bar.

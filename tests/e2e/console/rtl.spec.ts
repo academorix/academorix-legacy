@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 
 /*
  * The console in Arabic (TASKS.md → RTL rules): the UI language is a per-browser preference

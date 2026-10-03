@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 import { choose } from "../support/ui";
 
 /*

@@ -90,25 +90,42 @@ test.describe("landing navigation", () => {
   });
 });
 
-/** Start free goes to the console sign-up; without NEXT_PUBLIC_CONSOLE_URL (this build) it falls back to the demo form. */
-const START_FREE = /(\/sign-up\?plan=free|\/demo\?plan=free)$/;
+/**
+ * The free-trial action goes to the console sign-up; without NEXT_PUBLIC_CONSOLE_URL (this build)
+ * it falls back to the demo form. There is no Free plan, so no `?plan=free` anywhere.
+ */
+const START_TRIAL = /(\/sign-up|\/demo)$/;
 
 test.describe("header actions", () => {
-  test("Sign in and a primary Start free; Book a demo stays in the hero", async ({ page }) => {
+  test("Sign in and a primary Start free trial; Book a demo stays in the hero", async ({
+    page,
+  }) => {
     await openLanding(page, "/");
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: "Sign in" })).toBeVisible();
-    const start = header.getByRole("link", { name: "Start free" });
+    const start = header.getByRole("link", { name: "Start free trial" });
     await expect(start).toBeVisible();
-    await expect(start).toHaveAttribute("href", START_FREE);
+    await expect(start).toHaveAttribute("href", START_TRIAL);
     await expect(header.getByRole("link", { name: "Book a demo" })).toHaveCount(0);
     // The hero keeps "Book a demo" as its secondary action.
     const main = page.locator("main");
     await expect(main.getByRole("link", { name: "Book a demo" }).first()).toBeVisible();
-    await expect(main.getByRole("link", { name: "Start free" }).first()).toHaveAttribute(
+    await expect(
+      main.getByRole("link", { name: "Start 15-day free trial" }).first(),
+    ).toHaveAttribute("href", START_TRIAL);
+    await expect(page.locator("a[href*='plan=free']")).toHaveCount(0);
+  });
+
+  test("the Arabic header and hero carry the trial actions", async ({ page }) => {
+    await openLanding(page, "/ar");
+    const header = page.locator("header").first();
+    await expect(header.getByRole("link", { name: "ابدأ التجربة المجانية" })).toHaveAttribute(
       "href",
-      START_FREE,
+      START_TRIAL,
     );
+    await expect(
+      page.locator("main").getByRole("link", { name: "ابدأ تجربة مجانية لمدة 15 يومًا" }).first(),
+    ).toHaveAttribute("href", START_TRIAL);
   });
 
   test("the console's signed-in hint swaps in Open dashboard after load", async ({
@@ -120,18 +137,20 @@ test.describe("header actions", () => {
     await openLanding(page, "/");
     const header = page.locator("header").first();
     await expect(header.getByRole("link", { name: "Open dashboard" })).toBeVisible();
-    await expect(header.getByRole("link", { name: "Start free" })).toHaveCount(0);
+    await expect(header.getByRole("link", { name: "Start free trial" })).toHaveCount(0);
     await expect(header.getByRole("link", { name: "Sign in" })).toHaveCount(0);
   });
 
-  test("the mobile menu leads with Start free, then Book a demo and Sign in", async ({ page }) => {
+  test("the mobile menu leads with Start free trial, then Book a demo and Sign in", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await openLanding(page, "/");
     await page.getByRole("button", { name: "Open menu" }).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("link", { name: "Start free" })).toHaveAttribute(
+    await expect(dialog.getByRole("link", { name: "Start free trial" })).toHaveAttribute(
       "href",
-      START_FREE,
+      START_TRIAL,
     );
     await expect(dialog.getByRole("link", { name: "Book a demo" })).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Sign in" })).toBeVisible();

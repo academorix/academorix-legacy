@@ -1,4 +1,6 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig, devices, type Project } from "@playwright/test";
+
+import { CONSOLE_URL as LIVE_CONSOLE_URL } from "./support/live/env";
 
 /*
  * Academorix end-to-end journeys.
@@ -9,11 +11,23 @@ import { defineConfig, devices } from "@playwright/test";
  *   landing         apps/web — `next build` + `next start` on :4100, built into its own
  *                   dist dir (.next-e2e) so it never collides with a running `next dev`
  *
- * The console runs on the in-memory fixture adapter: data resets on every full page load.
- * Journeys that must see their own writes (audit log, transfer → approve) navigate inside
- * the SPA (`spaGoto`) instead of `page.goto`.
+ * The console talks to the REAL local API (development default: http://localhost:4000), so
+ * before a console run:
+ *   1. `cd services && encore run`
+ *   2. load the dev seed once with a demo password from your shell:
+ *        curl -X POST http://localhost:4000/dev/seed -H 'content-type: application/json' \
+ *          -d "{\"demoPassword\":\"$ACADEMORIX_DEMO_PASSWORD\"}"
+ *   3. keep ACADEMORIX_DEMO_PASSWORD exported — the journeys sign in with it.
+ * Writes persist in the local database between runs (re-seed, or reset the local DB, for a
+ * clean slate). The console has no fixture mode.
  *
- * Ports 3100 / 3200 belong to the developers' dev servers — never used here.
+ * journeys       (journeys-setup + journeys) the apps against the REAL backend — no fixtures, no
+ *                 servers started here: `encore run` (:4000, seeded) and the console dev server
+ *                 (:3200) must already be up. URLs come from E2E_CONSOLE_URL / E2E_API_URL,
+ *                 the demo password from ACADEMORIX_DEMO_PASSWORD. Run: `pnpm test:journeys`
+ *                 (E2E_ONLY=journeys). See docs/TESTING.md.
+ *
+ * Ports 3100 / 3200 belong to the developers' dev servers — never used by the fixture projects.
  */
 
 const CI = Boolean(process.env.CI);
@@ -25,7 +39,7 @@ const consoleDist = "../../tests/e2e/.cache/console";
 export const CONSOLE_URL = `http://localhost:${CONSOLE_PORT}`;
 export const LANDING_URL = `http://localhost:${LANDING_PORT}`;
 
-const only = process.env.E2E_ONLY; // "console" | "landing" — start just one server
+const only = process.env.E2E_ONLY; // "console" | "landing" — start just one server; "journeys" — none
 
 const consoleServer = {
   command: CONSOLE_DEV
@@ -49,6 +63,28 @@ const landingServer = {
   // SANITY_DISABLED serves the local TS content, so runs never depend on the Sanity CDN.
   env: { RESEND_API_KEY: "", SANITY_DISABLED: "1", NEXT_TELEMETRY_DISABLED: "1" },
 };
+
+/** The live-backend projects exist only when asked for (E2E_ONLY=journeys), so `pnpm e2e` is unchanged. */
+const journeyProjects: Project[] = [
+  {
+    name: "journeys-setup",
+    testDir: "./journeys",
+    testMatch: /auth\.setup\.ts/,
+    use: { ...devices["Desktop Chrome"], baseURL: LIVE_CONSOLE_URL },
+  },
+  {
+    name: "journeys",
+    testDir: "./journeys",
+    testIgnore: /auth\.setup\.ts/,
+    dependencies: ["journeys-setup"],
+    timeout: 90_000,
+    use: {
+      ...devices["Desktop Chrome"],
+      baseURL: LIVE_CONSOLE_URL,
+      viewport: { width: 1440, height: 900 },
+    },
+  },
+];
 
 export default defineConfig({
   testDir: ".",
@@ -79,6 +115,7 @@ export default defineConfig({
     timezoneId: "Asia/Dubai",
   },
   projects: [
+    ...(only === "journeys" ? journeyProjects : []),
     {
       name: "console-setup",
       testDir: "./console",
@@ -169,9 +206,11 @@ export default defineConfig({
     },
   ],
   webServer:
-    only === "console"
-      ? [consoleServer]
-      : only === "landing"
-        ? [landingServer]
-        : [consoleServer, landingServer],
+    only === "journeys"
+      ? []
+      : only === "console"
+        ? [consoleServer]
+        : only === "landing"
+          ? [landingServer]
+          : [consoleServer, landingServer],
 });

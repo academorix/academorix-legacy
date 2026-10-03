@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 import { choose, fillDate, setChecked, toast } from "../support/ui";
 
 test.describe("athletes (owner)", () => {

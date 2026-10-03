@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 import { pinClock } from "../support/clock";
 import { choose, pickMany, toast } from "../support/ui";
 

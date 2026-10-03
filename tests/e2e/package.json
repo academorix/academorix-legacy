@@ -8,6 +8,7 @@
     "e2e": "playwright test",
     "e2e:console": "playwright test --project=console --project=console-mobile",
     "e2e:landing": "playwright test --project=landing",
+    "test:journeys": "E2E_ONLY=journeys playwright test --project=journeys",
     "e2e:ui": "playwright test --ui",
     "e2e:report": "playwright show-report",
     "typecheck": "tsc --noEmit",

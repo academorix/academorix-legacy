@@ -120,7 +120,7 @@ echo "  - Better Stack: https://betterstack.com"
 echo
 echo "Endpoints to monitor:"
 echo "  1. Landing: https://academorix.com (HTTP GET, expect 200)"
-echo "  2. Console: https://app.academorix.com (HTTP GET, expect 200)"
+echo "  2. Console: https://console.academorix.com (HTTP GET, expect 200)"
 echo "  3. Backend: https://api.academorix.com/health (HTTP GET, expect 200)"
 echo "  4. Sanity: https://academorix.sanity.studio (HTTP GET, expect 200)"
 echo

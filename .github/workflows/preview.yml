@@ -1,7 +1,10 @@
 # preview — per-PR previews. Nothing here touches production.
 #
-#   landing  → OpenNext build, uploaded as a Worker *version* with a `pr-<n>` preview alias
-#   console  → Workers static-assets version with a `pr-<n>` preview alias
+#   landing  → OpenNext build (staging env), uploaded as a version of the STAGING Worker
+#              `academorix-web-staging` with a `pr-<n>` preview alias
+#   console  → staging-env build, uploaded as a version of `academorix-console-staging` with a
+#              `pr-<n>` preview alias (a version is not deployed: staging.* keeps serving main)
+# The staging Workers must exist first (the first deploy-staging run creates them).
 #   mobile   → EAS Update to the `preview` channel (internal preview builds pick it up)
 #
 # Secrets are referenced by NAME only: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
@@ -28,6 +31,7 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
   TURBO_TELEMETRY_DISABLED: 1
   PREVIEW_ALIAS: pr-${{ github.event.pull_request.number }}
+  STAGING_API_URL: https://staging-academorix-xt52.encr.app # -> https://staging.api.academorix.com later
 
 jobs:
   landing:
@@ -53,14 +57,21 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
       - if: steps.guard.outputs.ok == 'true'
-        name: Build (OpenNext for Cloudflare)
+        name: Build (OpenNext for Cloudflare, staging env)
+        env:
+          ACADEMORIX_APP_ENV: staging
+          ACADEMORIX_API_URL: ${{ env.STAGING_API_URL }}
+          NEXT_PUBLIC_SITE_URL: https://staging.academorix.com
+          NEXT_PUBLIC_CONSOLE_URL: https://staging.console.academorix.com
+          NEXT_PUBLIC_SANITY_PROJECT_ID: 8h1qe8ww
+          NEXT_PUBLIC_SANITY_DATASET: production
         run: pnpm --filter @academorix/web build:cf
       - if: steps.guard.outputs.ok == 'true'
         id: upload
         name: Upload preview version
         working-directory: apps/web
         run: |
-          pnpm exec wrangler versions upload --preview-alias "$PREVIEW_ALIAS" | tee upload.log
+          pnpm exec wrangler versions upload --env staging --preview-alias "$PREVIEW_ALIAS" | tee upload.log
           echo "url=$(grep -Eo 'https://[^ ]+workers\.dev[^ ]*' upload.log | tail -1)" >> "$GITHUB_OUTPUT"
 
   console:
@@ -86,14 +97,20 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
       - if: steps.guard.outputs.ok == 'true'
-        name: Build console
+        name: Build console (staging env)
+        env:
+          VITE_APP_ENV: staging
+          VITE_API_URL: ${{ env.STAGING_API_URL }}
+          VITE_COOKIE_DOMAIN: .academorix.com
+          VITE_CONSOLE_URL: https://staging.console.academorix.com
+          VITE_LANDING_URL: https://staging.academorix.com
         run: pnpm exec turbo run build --filter=@academorix/console
       - if: steps.guard.outputs.ok == 'true'
         id: upload
         name: Upload preview version (Workers static assets)
         working-directory: apps/console
         run: |
-          pnpm exec wrangler versions upload --preview-alias "$PREVIEW_ALIAS" | tee upload.log
+          pnpm exec wrangler versions upload --env staging --preview-alias "$PREVIEW_ALIAS" | tee upload.log
           echo "url=$(grep -Eo 'https://[^ ]+workers\.dev[^ ]*' upload.log | tail -1)" >> "$GITHUB_OUTPUT"
 
   mobile:

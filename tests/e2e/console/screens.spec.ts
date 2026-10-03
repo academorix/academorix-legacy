@@ -1,5 +1,5 @@
 import { pinClock } from "../support/clock";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 
 /*
  * 1440px screenshots of the key pages (the 375px set lives in mobile-smoke.spec.ts), attached

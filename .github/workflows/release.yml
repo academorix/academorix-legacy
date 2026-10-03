@@ -1,12 +1,17 @@
-# release — on main.
+# release — versioning on main, PRODUCTION deploys by hand.
 #
-#   1. changesets: opens / updates the "Version Packages" PR while changesets are pending.
-#      Every member is private, so nothing is published to npm (.changeset/config.json).
-#   2. When that PR merges (no pending changesets) → deploy landing + console + Studio to
-#      production, each behind the `production` GitHub environment.
-#   3. EAS Build production (iOS + Android) behind the `mobile-production` environment —
-#      configure it with required reviewers so a human approves every store build — then
-#      EAS Submit (TestFlight / Play internal track, draft).
+#   1. push to main → changesets: opens / updates the "Version Packages" PR while changesets are
+#      pending. Every member is private, so nothing is published to npm (.changeset/config.json).
+#      Nothing is deployed to production by a push.
+#   2. workflow_dispatch ("Run workflow" on main) → deploy to production: landing
+#      (https://academorix.com), console (https://console.academorix.com) and Studio. Every deploy
+#      job sits behind the `production` GitHub environment — configure it with REQUIRED REVIEWERS,
+#      so a human approves each one.
+#   3. EAS Build production (iOS + Android) behind the `mobile-production` environment (required
+#      reviewers), then EAS Submit (TestFlight / Play internal track, draft). Only when the
+#      `mobile` input is ticked.
+#   The BACKEND is not deployed here: production promotion stays a manual step in Encore Cloud
+#   until AWS is connected (docs/staging.md).
 #
 # Secrets are referenced by NAME only: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID,
 # EXPO_TOKEN, SANITY_DEPLOY_TOKEN, TURBO_TOKEN. Their values come from the Infisical vault
@@ -19,8 +24,20 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      landing:
+        description: Deploy the landing (academorix.com)
+        type: boolean
+        default: true
+      console:
+        description: Deploy the console (console.academorix.com)
+        type: boolean
+        default: true
+      studio:
+        description: Deploy Sanity Studio
+        type: boolean
+        default: true
       mobile:
-        description: Run EAS Build + Submit (production) even without a version release
+        description: Run EAS Build + Submit (production)
         type: boolean
         default: false
 
@@ -59,8 +76,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }} # built-in, scoped to this run
 
   deploy-landing:
-    needs: version
-    if: needs.version.outputs.hasChangesets == 'false'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.landing
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -81,15 +97,21 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
       - if: steps.guard.outputs.ok == 'true'
-        name: Build + deploy landing (OpenNext → Workers)
+        name: Build + deploy landing (OpenNext → Workers, production env)
         working-directory: apps/web
+        env:
+          ACADEMORIX_APP_ENV: production
+          ACADEMORIX_API_URL: https://api.academorix.com
+          NEXT_PUBLIC_SITE_URL: https://academorix.com
+          NEXT_PUBLIC_CONSOLE_URL: https://console.academorix.com
+          NEXT_PUBLIC_SANITY_PROJECT_ID: 8h1qe8ww
+          NEXT_PUBLIC_SANITY_DATASET: production
         run: |
           pnpm build:cf
           pnpm exec opennextjs-cloudflare deploy
 
   deploy-console:
-    needs: version
-    if: needs.version.outputs.hasChangesets == 'false'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.console
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
@@ -110,7 +132,13 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         uses: ./.github/actions/setup
       - if: steps.guard.outputs.ok == 'true'
-        name: Build console + budget
+        name: Build console + budget (production env)
+        env:
+          VITE_APP_ENV: production
+          VITE_API_URL: https://api.academorix.com
+          VITE_COOKIE_DOMAIN: .academorix.com
+          VITE_CONSOLE_URL: https://console.academorix.com
+          VITE_LANDING_URL: https://academorix.com
         run: |
           pnpm exec turbo run build --filter=@academorix/console
           pnpm budget:console
@@ -120,8 +148,7 @@ jobs:
         run: pnpm exec wrangler deploy
 
   deploy-studio:
-    needs: version
-    if: needs.version.outputs.hasChangesets == 'false'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.studio
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -144,12 +171,13 @@ jobs:
       - if: steps.guard.outputs.ok == 'true'
         name: sanity deploy (Sanity-hosted Studio)
         working-directory: apps/studio
+        env:
+          SANITY_STUDIO_PREVIEW_ORIGIN: https://academorix.com
         # `pnpm run deploy`, not `pnpm deploy` (that is a pnpm builtin).
         run: SANITY_AUTH_TOKEN="$SANITY_DEPLOY_TOKEN" pnpm run deploy --yes
 
   mobile-build:
-    needs: version
-    if: needs.version.outputs.hasChangesets == 'false' || inputs.mobile
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mobile
     runs-on: ubuntu-latest
     timeout-minutes: 120
     environment: mobile-production # required reviewers = manual approval gate

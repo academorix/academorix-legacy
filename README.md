@@ -30,14 +30,16 @@ request is re-authorized on the server.
 
 ## Data
 
-Screens only talk to `AcademorixClient` through the hooks in `@academorix/api/react`. The fixture
-adapter (`@academorix/api/fixtures`) is a realistic academy — **Elite Sports Academy**, Dubai,
-AED — generated relative to today, and it enforces the same rules the backend will: persona
-scoping, payer-only billing (one payer per membership), coach-only attendance with optimistic
-locking, the RSVP state machine, reminder throttling and idempotent writes.
+Screens only talk to `AcademorixClient` through the hooks in `@academorix/api/react`, served by the
+Encore API (`services/`) in every environment — development, staging and production. Local
+development loads a realistic demo academy — **Elite Sports Academy**, Dubai, AED, generated
+relative to today — into the backend: `pnpm --filter @academorix/backend seed:dev` (the demo world
+lives in `services/lib/seed/`; it loads locally and in the Encore development environment only,
+never in staging or production).
 
-Demo accounts (email only, no password): `sara@`, `khalid@`, `omar@`, `lina@elite.academy`,
-`zain@student.elite.academy`.
+Demo accounts (local): `reem@` (owner), `hessa@` (front desk), `daniel@` (coach console), `sara@`,
+`khalid@`, `omar@`, `lina@elite.academy`, `zain@student.elite.academy` — the password is the one
+you seeded with (`ACADEMORIX_DEMO_PASSWORD`), or none (magic link / `POST /dev/sign-in`).
 
 ## Sport-agnostic
 
@@ -45,4 +47,4 @@ Never branch on a sport's name. Terminology (Match / Meet / Grading), capabiliti
 the player-card attribute set come from `sport(key)` in `@academorix/domain`; unknown sports fall
 back to `generic`.
 
-See `TASKS.md` for the build plan and progress.
+See `docs/TASKS.md` for the build plan and progress.

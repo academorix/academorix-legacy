@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * Console overlays (components/dashboard/drawer): route drawers stack (a drawer over a drawer

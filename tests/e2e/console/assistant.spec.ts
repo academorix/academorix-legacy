@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * The Academorix Assistant: one panel (✨ header button or ⌘J), no AI pages, built from HeroUI

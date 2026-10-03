@@ -1,4 +1,4 @@
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 test.describe("console shell (owner)", () => {
   test("Privacy choices in the account menu reopens the consent preferences", async ({ page }) => {

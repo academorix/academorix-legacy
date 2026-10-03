@@ -1,16 +1,16 @@
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
-import { expect, test } from "../support/fixtures";
-import { spaGoto } from "../support/spa";
-import { choose, fillDate } from "../support/ui";
+import { expect, test } from "../support/console-test";
+import { choose } from "../support/ui";
 
 /*
- * Self-serve sign-up on the fixture adapter (apps/console/src/routes/sign-up.tsx):
- *   /sign-up?plan=free → account → the demo verification link → academy (live slug check) →
- *   a full load of /?welcome=1 on the new, blank academy (Free plan) → the onboarding
- *   checklist → 5 athletes fit, the 6th gets the upgrade prompt.
- * The new academy survives the full load (its spec is in localStorage); its records don't, so
- * everything after the load stays inside the SPA.
+ * Self-serve sign-up (apps/console/src/routes/sign-up.tsx), owner decision 2026-10-03: no Free
+ * plan — every new academy starts a 15-day trial with Pro features and no card.
+ *   /sign-up → account → the demo verification link → academy (live slug check) → a full load
+ *   of /?welcome=1 on the new, blank academy → the onboarding checklist and the trial banner
+ *   ("ends in 15 days") → Settings → Plan lists Starter / Pro / Business with AED prices →
+ *   choosing Pro makes the plan active and the banner goes.
+ * The new academy survives the full load; everything after it stays inside the SPA.
  */
 
 async function dismissConsent(page: Page) {
@@ -20,41 +20,17 @@ async function dismissConsent(page: Page) {
   if (await necessary.isVisible().catch(() => false)) await necessary.click();
 }
 
-/** Register one adult athlete (no guardian needed) through the stepped flow. */
-async function registerAdult(page: Page, firstName: string): Promise<Locator> {
-  await spaGoto(page, "/athletes/new");
-  const flow = page.getByRole("dialog", { name: "Register athlete" });
-  await flow.getByLabel("First name").fill(firstName);
-  await flow.getByLabel("Last name").fill("Adult");
-  await fillDate(flow.getByRole("group", { name: /Date of birth/ }), "1998-05-20");
-  await choose(page, flow.getByRole("button", { name: /Gender/ }), "Female");
-  const next = flow.getByRole("button", { name: "Continue" });
-  await next.click(); // athlete
-  await expect(flow.getByRole("heading", { name: "Guardians & consents", level: 2 })).toBeVisible();
-  await next.click(); // guardians (an adult needs none)
-  await expect(flow.getByRole("heading", { name: "Documents", level: 2 })).toBeVisible();
-  await next.click(); // documents
-  await expect(flow.getByRole("heading", { name: "Enrollment", level: 2 })).toBeVisible();
-  await next.click(); // enrollment (no team yet)
-  await expect(
-    flow.getByRole("heading", { name: "Membership & first invoice", level: 2 }),
-  ).toBeVisible();
-  await next.click(); // membership
-  await flow.getByRole("button", { name: "Register athlete" }).click();
-  return flow;
-}
-
-test.describe("self-serve sign-up (Free plan)", () => {
+test.describe("self-serve sign-up (15-day trial)", () => {
   test.use({ persona: null });
 
-  test("account → verify → academy → dashboard checklist → the 6th athlete needs an upgrade", async ({
+  test("account → verify → academy → checklist + trial banner → choose a plan", async ({
     page,
   }) => {
     test.setTimeout(240_000);
     const email = `owner.${Date.now()}@falcon.example`;
 
     await test.step("1 · account", async () => {
-      await page.goto("/sign-up?plan=free");
+      await page.goto("/sign-up");
       await dismissConsent(page);
       await expect(
         page.getByRole("heading", { name: "Create your academy", level: 1 }),
@@ -114,53 +90,57 @@ test.describe("self-serve sign-up (Free plan)", () => {
         "href",
         "/teams",
       );
-      await expect(checklist).toContainText("0 of 5 athletes on the Free plan");
       const cookies = await page.context().cookies();
       expect(cookies.find((c) => c.name === "amx_signed_in")?.value).toBe("1");
     });
 
-    await test.step("5 athletes fit the Free plan", async () => {
-      for (const name of ["Amal", "Bushra", "Dana", "Farah", "Lina"]) {
-        const flow = await registerAdult(page, name);
-        await expect(page).toHaveURL(/\/athletes\/ath_[a-z0-9_]+$/);
-        await expect(flow).toBeHidden();
-      }
+    await test.step("the trial banner counts down and leads to the plans", async () => {
+      const banner = page.getByTestId("trial-banner");
+      await expect(banner).toContainText("Your 15-day free trial ends in 15 days");
+      await banner.getByRole("button", { name: "Choose plan" }).click();
+      await expect(page).toHaveURL(/\/settings\/plan$/);
+      await expect(page.getByText("15-day free trial · 15 days left")).toBeVisible();
+      const choices = page.getByTestId("plan-choices");
+      await expect(choices).toContainText(/AED\s?249/);
+      await expect(choices).toContainText(/AED\s?449/);
+      await expect(choices).toContainText(/AED\s?799/);
+      await expect(choices).toContainText("Most popular");
+      await expect(choices.getByRole("button", { name: "Contact sales" })).toBeVisible();
     });
 
-    await test.step("the 6th is blocked with the upgrade prompt", async () => {
-      const flow = await registerAdult(page, "Maha");
-      const prompt = flow.getByTestId("upgrade-prompt");
-      await expect(prompt).toBeVisible();
-      await expect(prompt).toContainText("You've reached your plan's limit");
-      await expect(prompt).toContainText("The Free plan includes 5 athletes");
-      await expect(prompt.getByRole("button", { name: "See plans" })).toBeVisible();
-    });
-
-    await test.step("the checklist counts them", async () => {
-      await page.keyboard.press("Escape");
-      await spaGoto(page, "/");
-      await expect(page.getByTestId("onboarding-checklist")).toContainText(
-        "5 of 5 athletes on the Free plan",
-      );
+    await test.step("choosing Pro makes the plan active and ends the trial banner", async () => {
+      await page.getByTestId("plan-choices").getByRole("button", { name: "Choose Pro" }).click();
+      await expect(page.getByText("You're on Pro now.")).toBeVisible();
+      await expect(page.getByTestId("trial-banner")).toHaveCount(0);
+      await expect(
+        page.getByTestId("plan-choices").getByRole("button", { name: "Current plan" }),
+      ).toBeDisabled();
     });
   });
 
-  test("a paid plan starts with a demo", async ({ page }) => {
+  test("a plan from the pricing page starts the trial; Enterprise starts with a demo", async ({
+    page,
+  }) => {
     await page.goto("/sign-up?plan=pro");
     await dismissConsent(page);
+    await expect(
+      page.getByRole("heading", { name: "Create your academy", level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Work email")).toBeVisible();
+
+    await page.goto("/sign-up?plan=enterprise");
     const panel = page.getByTestId("demo-plan");
     await expect(
       panel.getByRole("heading", { name: "This plan starts with a demo" }),
     ).toBeVisible();
     const book = panel.getByRole("link", { name: "Book a demo" });
-    await expect(book).toHaveAttribute("href", /\/demo\?plan=pro$/);
+    await expect(book).toHaveAttribute("href", /\/demo\?plan=enterprise$/);
     await expect(page.getByLabel("Work email")).toHaveCount(0);
-    await panel.getByRole("link", { name: "Start on Free instead" }).click();
+    await panel.getByRole("link", { name: "Start the free trial instead" }).click();
     await expect(
       page.getByRole("heading", { name: "Create your academy", level: 1 }),
     ).toBeVisible();
   });
-
   test("renders right-to-left in Arabic", async ({ page }) => {
     await page.goto("/sign-up");
     await dismissConsent(page);

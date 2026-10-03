@@ -1,5 +1,5 @@
 import { pinClock } from "../support/clock";
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 import { choose, commitFlow, fillDate, toast } from "../support/ui";
 
 test.describe("commerce (owner)", () => {

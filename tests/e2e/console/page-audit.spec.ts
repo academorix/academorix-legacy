@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { pinClock } from "../support/clock";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 import { storageStatePath, type ConsolePersona } from "../support/personas";
 
 /*

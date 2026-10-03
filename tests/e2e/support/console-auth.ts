@@ -1,9 +1,21 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * The console's identifier-first sign-in (apps/console/src/routes/sign-in.tsx):
- *   email → (academy picker, when the account has several) → method → session.
+ * The console's identifier-first sign-in (apps/console/src/routes/sign-in.tsx) against the
+ * real local API: email → method (the live lookup never discloses academies) → session.
+ *
+ * The dev seed's accounts sign in with the password the seed was loaded with
+ * (`POST /dev/seed` with `demoPassword`, read from ACADEMORIX_DEMO_PASSWORD in your shell —
+ * never written into the repo).
  */
+export function demoPassword(): string {
+  const p = process.env.ACADEMORIX_DEMO_PASSWORD;
+  if (!p)
+    throw new Error(
+      "ACADEMORIX_DEMO_PASSWORD is not set: export the password the local dev seed was loaded with.",
+    );
+  return p;
+}
 export class ConsoleSignIn {
   constructor(readonly page: Page) {}
 
@@ -27,7 +39,7 @@ export class ConsoleSignIn {
     await this.page.getByRole("button", { name: "Continue" }).click();
   }
 
-  /** Picks Elite Sports Academy when the account belongs to several academies. */
+  /** Picks Elite Sports Academy when the lookup lists several academies (it may list none). */
   async pickAcademy(name = "Elite Sports Academy") {
     const picker = this.page.getByRole("list", { name: "Your academies" });
     await picker.or(this.page.getByLabel("Password")).first().waitFor();
@@ -35,7 +47,7 @@ export class ConsoleSignIn {
       await picker.getByRole("button", { name: new RegExp(name) }).click();
   }
 
-  async withPassword(password = "demo-password") {
+  async withPassword(password = demoPassword()) {
     await this.page.getByLabel("Password").fill(password);
     await this.page.getByRole("button", { name: "Sign in", exact: true }).click();
   }

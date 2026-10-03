@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
 import { pinClock } from "../support/clock";
-import { expect, openConsole, test } from "../support/fixtures";
+import { expect, openConsole, test } from "../support/console-test";
 
 /*
  * The six console pages that left "planned" on 2026-09-29: Regions, Rosters, Trials, Private

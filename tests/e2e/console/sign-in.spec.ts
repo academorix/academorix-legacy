@@ -1,22 +1,16 @@
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../support/console-test";
 import { personas } from "../support/personas";
 
-test.describe("sign-in (identifier → academy → method)", () => {
+test.describe("sign-in (identifier → method → session, real API)", () => {
   test.use({ persona: null });
 
   test("owner signs in with a password and lands on the overview", async ({ page, signInPage }) => {
     await signInPage.open();
     await signInPage.dismissConsent();
     await signInPage.identify(personas.owner.email);
+    await signInPage.pickAcademy();
 
-    // Step 2: the account belongs to two academies — pick one.
-    const academies = page.getByRole("list", { name: "Your academies" });
-    await expect(academies).toBeVisible();
-    await expect(academies.getByRole("button", { name: /Coastal Tennis Club/ })).toBeDisabled();
-    await academies.getByRole("button", { name: /Elite Sports Academy/ }).click();
-
-    // Step 3: method.
-    await expect(page.getByRole("heading", { name: "Elite Sports Academy" })).toBeVisible();
+    // Method step: password, passkey or an emailed link.
     await expect(page.getByRole("button", { name: "Use a passkey" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Email me a link" })).toBeVisible();
     await signInPage.withPassword();
@@ -38,7 +32,7 @@ test.describe("sign-in (identifier → academy → method)", () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  test("magic link: send, then open it from the demo outbox", async ({ page, signInPage }) => {
+  test("magic link: the link is emailed", async ({ page, signInPage }) => {
     await signInPage.open();
     await signInPage.dismissConsent();
     await signInPage.identify(personas.frontDesk.email);
@@ -46,10 +40,6 @@ test.describe("sign-in (identifier → academy → method)", () => {
     await page.getByRole("button", { name: "Email me a link" }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "We sent a sign-in link" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Open the link (demo)" }).click();
-    await expect(
-      page.getByRole("button", { name: `Account: ${personas.frontDesk.name}` }),
     ).toBeVisible();
   });
 
@@ -63,13 +53,14 @@ test.describe("sign-in (identifier → academy → method)", () => {
     await expect(page.getByRole("heading", { name: "Athletes", level: 1 })).toBeVisible();
   });
 
-  test("an unknown email is refused", async ({ page, signInPage }) => {
+  test("a wrong password is refused", async ({ page, signInPage }) => {
     await signInPage.open();
     await signInPage.dismissConsent();
     await signInPage.identify("nobody@example.com");
-    await expect(
-      page.getByText("We couldn't find a console account for that email."),
-    ).toBeVisible();
+    await signInPage.pickAcademy();
+    await signInPage.withPassword("not-the-password-1");
+    await expect(page.getByText("That email and password don't match.")).toBeVisible();
+    await expect(page).toHaveURL(/\/sign-in/);
   });
 
   for (const who of ["coach", "parent"] as const) {
@@ -77,12 +68,9 @@ test.describe("sign-in (identifier → academy → method)", () => {
       await signInPage.open();
       await signInPage.dismissConsent();
       await signInPage.identify(personas[who].email);
-      await expect(
-        page
-          .getByRole("status")
-          .filter({ hasText: `Hi ${personas[who].firstName} — this account uses the mobile app.` }),
-      ).toBeVisible();
-      await expect(page.getByLabel("Password")).toHaveCount(0);
+      await signInPage.pickAcademy();
+      await signInPage.withPassword();
+      await expect(page.getByText(`${personas[who].firstName} uses the mobile app.`)).toBeVisible();
       await expect(page).toHaveURL(/\/sign-in/);
     });
   }

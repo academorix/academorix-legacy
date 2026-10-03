@@ -113,11 +113,12 @@ jobs:
           echo "::add-mask::$token"
           rollout=$(curl -fsS -X POST "$api/api/apps/$ENCORE_APP/envs/$ENCORE_ENV/rollouts" \
             -H "Authorization: Bearer $token" -H "Content-Type: application/json" \
-            -d "{\"sha\":\"$SHA\",\"skip_tests\":true}" | jq -r .id)
+            -d "{\"sha\":\"$SHA\",\"skip_tests\":true}" | jq -r ".data.id // .id")
+          [ -n "$rollout" ] && [ "$rollout" != null ] || { echo "::error::Encore did not create a rollout"; exit 1; }
           echo "rollout $rollout → https://app.encore.dev/$ENCORE_APP/envs/$ENCORE_ENV/deploys/${rollout#roll_}"
           # Follow it to the end so this job's status is the rollout's (tokens last 1h; cap 40 min).
           for _ in $(seq 1 240); do
-            r=$(curl -fsS "$api/api/apps/$ENCORE_APP/rollouts/$rollout" -H "Authorization: Bearer $token")
+            r=$(curl -fsS "$api/api/apps/$ENCORE_APP/rollouts/$rollout" -H "Authorization: Bearer $token" | jq ".data // .")
             status=$(jq -r .status <<<"$r"); conclusion=$(jq -r .conclusion <<<"$r")
             echo "$(date -u +%H:%M:%S) $status / $conclusion  (build $(jq -r .build.status <<<"$r"), infra $(jq -r .infra.status <<<"$r"), deploy $(jq -r .deploy.status <<<"$r"))"
             if [ "$status" = completed ]; then

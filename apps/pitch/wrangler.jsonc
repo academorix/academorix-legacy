@@ -1,0 +1,12 @@
+// Sales pitch deck (static, built by the brand-kit deck engine): https://pitch.academorix.com
+// Customer version only — the internal appendix (truth table, objections, demo world) is cut by
+// scripts/sync-from-brand-kit.sh. Deploy: `pnpm --filter @academorix/pitch deploy`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "academorix-pitch",
+  "account_id": "8c6048c0174bc3ae148c88792e7db5a9", // Cloudflare account "Academorix" (an id, not a secret)
+  "compatibility_date": "2026-09-28",
+  "assets": { "directory": "./public", "not_found_handling": "404-page" },
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "pitch.academorix.com", "custom_domain": true }],
+}

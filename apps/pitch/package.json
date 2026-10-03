@@ -1,0 +1,13 @@
+{
+  "name": "@academorix/pitch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Academorix customer pitch deck (static) on pitch.academorix.com",
+  "scripts": {
+    "sync": "bash scripts/sync-from-brand-kit.sh",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.143.0"
+  }
+}

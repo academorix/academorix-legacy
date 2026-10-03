@@ -20,6 +20,8 @@ const TENANT_TABLES = [
   "waitlist_entries",
   "offers",
   "tenant_roots",
+  "trial_slots",
+  "trial_candidates",
 ];
 
 /** Global by design: tenant ids + due times for the scheduled sweep, no tenant data. */

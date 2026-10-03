@@ -472,6 +472,7 @@ export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
         userId: s.userId as never,
         staffId: s.staffId as never,
         tenantId: msg.tenantId as never,
+        staffName: s.name,
         updatedAt: new Date(),
       });
     await em.flush();

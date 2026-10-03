@@ -138,65 +138,68 @@ function sessionRow(
 export const receptionBoard = api(
   { expose: true, auth: true, method: "GET", path: "/front-desk/board" },
   async (q: { date?: Query<"date"> }): Promise<ReceptionBoardWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!deskOrHeadCoach(a))
-        throw APIError.permissionDenied("your role can't use the front desk");
-      const day = await deskDay(q.date);
-      const { sessions } = await scheduling.sessionsBetween({
-        from: day.start.toISOString(),
-        to: day.end.toISOString(),
-      });
-      const mine = sessions.filter((s) => canSeeSession(a, s.scopePath));
-      const rosters = await safetyRosters(mine.map((s) => s.event.id));
-      const orm = await getOrm();
-      const now = new Date();
-      const { rows, onSite } = await withTenant(orm, a, async (em) => {
-        const stages = await stagesFor(
-          em,
-          mine.map((s) => s.event.id),
-        );
-        return {
-          rows: mine.map((s) => sessionRow(a, s, stages, now, rosters.get(s.event.id))),
-          onSite: can(a, "reception.use", null) ? await em.find(VisitorRow, { outAt: null }) : [],
-        };
-      });
-      const totals: ArrivalCountsWire = {
-        expected: 0,
-        here: 0,
-        notComing: 0,
-        pickedUp: 0,
-        total: 0,
-      };
-      for (const s of rows.filter((x) => !x.cancelled))
-        for (const k of Object.keys(totals) as (keyof ArrivalCountsWire)[])
-          totals[k] += s.counts[k];
-      return {
-        date: day.date,
-        sessions: rows,
-        totals,
-        visitorsOnSite: onSite.length,
-        visitorAlerts: onSite.filter((v) =>
-          visitorFlags(
-            {
-              nearMinors: v.nearMinors,
-              escortUserId: v.escortUserId ?? null,
-              inAt: v.inAt.toISOString(),
-              outAt: null,
-            },
-            now,
-          ).includes("unescorted_with_minors"),
-        ).length,
-        approvalsWaiting: can(a, "approvals.view", null) ? await pendingApprovalCount(a) : 0,
-        can: {
-          checkIn: rows.some((s) => s.canCheckIn),
-          visitors: can(a, "visitors.manage", null),
-          approvals: can(a, "approvals.view", null),
-          takePayment: can(a, "orders.manage", null),
-        },
-      };
-    }),
+    guard(async () => buildBoard(tenantCaller(), q.date)),
 );
+
+/** The board for `date` (default today) — shared by the board and `frontDeskToday`. */
+export async function buildBoard(
+  a: AuthData & { tenantID: string },
+  date: string | undefined,
+): Promise<ReceptionBoardWire> {
+  if (!deskOrHeadCoach(a)) throw APIError.permissionDenied("your role can't use the front desk");
+  const day = await deskDay(date);
+  const { sessions } = await scheduling.sessionsBetween({
+    from: day.start.toISOString(),
+    to: day.end.toISOString(),
+  });
+  const mine = sessions.filter((s) => canSeeSession(a, s.scopePath));
+  const rosters = await safetyRosters(mine.map((s) => s.event.id));
+  const orm = await getOrm();
+  const now = new Date();
+  const { rows, onSite } = await withTenant(orm, a, async (em) => {
+    const stages = await stagesFor(
+      em,
+      mine.map((s) => s.event.id),
+    );
+    return {
+      rows: mine.map((s) => sessionRow(a, s, stages, now, rosters.get(s.event.id))),
+      onSite: can(a, "reception.use", null) ? await em.find(VisitorRow, { outAt: null }) : [],
+    };
+  });
+  const totals: ArrivalCountsWire = {
+    expected: 0,
+    here: 0,
+    notComing: 0,
+    pickedUp: 0,
+    total: 0,
+  };
+  for (const s of rows.filter((x) => !x.cancelled))
+    for (const k of Object.keys(totals) as (keyof ArrivalCountsWire)[]) totals[k] += s.counts[k];
+  return {
+    date: day.date,
+    sessions: rows,
+    totals,
+    visitorsOnSite: onSite.length,
+    visitorAlerts: onSite.filter((v) =>
+      visitorFlags(
+        {
+          nearMinors: v.nearMinors,
+          escortUserId: v.escortUserId ?? null,
+          inAt: v.inAt.toISOString(),
+          outAt: null,
+        },
+        now,
+      ).includes("unescorted_with_minors"),
+    ).length,
+    approvalsWaiting: can(a, "approvals.view", null) ? await pendingApprovalCount(a) : 0,
+    can: {
+      checkIn: rows.some((s) => s.canCheckIn),
+      visitors: can(a, "visitors.manage", null),
+      approvals: can(a, "approvals.view", null),
+      takePayment: can(a, "orders.manage", null),
+    },
+  };
+}
 
 async function visibleSession(a: AuthData, eventId: string): Promise<SessionInfo> {
   const s = await scheduling.sessionInfo({ eventId });

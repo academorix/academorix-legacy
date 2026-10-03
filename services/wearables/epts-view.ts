@@ -10,8 +10,10 @@ export interface EptsTimelineWire {
   requestedAt: string;
   cost: { amountMinor: number; currency: string };
   retryAfterS: number | null;
-  summary: EptsSummary | null;
-  error: string | null;
+  /** `distanceM` is extra to the contract (screens use the session's own distance). */
+  summary: (Omit<EptsSummary, "distanceM"> & { distanceM?: number }) | null;
+  /** Set on a failed fetch (the contract has no "failed": the client shows "no timeline"). */
+  error?: string | null;
 }
 
 export function eptsWire(r: Epts): EptsTimelineWire {

@@ -620,3 +620,48 @@ export interface ShareLinkWire {
 export interface PublicShareWire {
   snapshot: ShareSnapshotWire | null;
 }
+
+// --- player card extras (PlayerCardApi) ---------------------------------------------------------
+
+/** `CardSettings`: the academy-wide card setting (Settings → Sports → Player card). */
+export interface CardSettingsWire {
+  hideNumbersUnderAge: number | null;
+}
+
+/** `GET /development/player-card/settings` (`CardSettingsView`). */
+export interface CardSettingsViewWire {
+  settings: CardSettingsWire;
+  canManage: boolean;
+}
+
+/** `SpecialCardView`: a coach-awarded special card, labelled. */
+export interface SpecialCardViewWire {
+  id: string;
+  kind: string;
+  athleteId: string;
+  sportKey: string;
+  title: string | null;
+  awardedOn: string;
+  awardedBy: string;
+  createdAt: string;
+  label: string;
+  awardedByName: string;
+}
+
+/** `CardPortrait` — consent already applied (`silhouette` + reason, or a photo / cut-out uri). */
+export interface CardPortraitWire {
+  kind: string;
+  uri?: string;
+  reason?: string;
+}
+
+/** `GET /development/athletes/:athleteId/card-extras` (`PlayerCardExtras`). */
+export interface PlayerCardExtrasWire {
+  athleteId: string;
+  numbersHidden: boolean;
+  hideNumbersUnderAge: number | null;
+  specials: SpecialCardViewWire[];
+  portrait: CardPortraitWire;
+  photoConsent: boolean;
+  can: { awardSpecial: boolean; setPhoto: boolean };
+}

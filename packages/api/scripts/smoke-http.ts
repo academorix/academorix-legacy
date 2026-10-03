@@ -190,6 +190,7 @@ try {
     body: JSON.stringify(password ? { demoPassword: password } : {}),
   });
   if (!seed.ok) fail(`seed ${seed.status}: ${await seed.text()}`);
+  const seededTenants = ((await seed.json()) as { tenants?: { tenantId: string }[] }).tenants ?? [];
   step(`dev seed loaded (${password ? "password sign-in" : "passwordless → /dev/sign-in"})`);
   // Money history (products, credit, a paid kit order with a return + refund, a saved card).
   const money = await fetch(`${base}/dev/seed-commerce`, { method: "POST" });
@@ -201,6 +202,15 @@ try {
   const ops = await fetch(`${base}/dev/seed-ops`, { method: "POST" });
   if (!ops.ok) fail(`seed-ops ${ops.status}: ${await ops.text()}`);
   step(`operations seed loaded (${((await ops.json()) as { seeded: number }).seeded} academies)`);
+  // A league with one played fixture (competition reads, once the team read model has synced).
+  await new Promise((r) => setTimeout(r, 3000));
+  const comp = await fetch(`${base}/dev/seed-competition`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ tenantIds: seededTenants.map((t) => t.tenantId) }),
+  });
+  if (!comp.ok) fail(`seed-competition ${comp.status}: ${await comp.text()}`);
+  step(`competition seed loaded (${((await comp.json()) as { seeded: number }).seeded} academies)`);
 
   // --- the contract scenarios ------------------------------------------------------------------
   const clock = { now: Date.now() };

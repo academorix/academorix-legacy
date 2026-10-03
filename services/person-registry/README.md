@@ -17,9 +17,14 @@ hash and the home tenant / athlete pointer.
 | `GET …/link-requests/sent`, `…/received` | requester side / the family's inbox at the home academy                                                                         |
 | `POST …/link-requests/:id/decide`        | only the child's guardian (or the adult athlete) at the home academy — never staff on their behalf; approves a subset           |
 | `POST …/link-requests/:id/end`           | family revokes, or the requester withdraws / ends                                                                               |
+| `GET /person-registry/overview`          | `person_links.view`; the academy's sent + received links, its own lookup log (hints only) and the caller's lookup allowance     |
+| `GET …/link-requests/:id/shared`         | requester academy, sent + approved only; projected to the granted fields (`readShared`); audited `person_link.shared_read`      |
+| `GET /person-registry/my-ids`            | the family: their children's (or their own) IDs and the requests they decide                                                    |
 | cron `person-registry-link-expiry`       | pending requests lapse after 14 days                                                                                            |
 
 Every step is audited on the actor's tenant chain: `global_person.registered`, `person.looked_up`,
-`person_link.requested | decided | ended`. The registry holds no shared profile data. Reading a
-shared record (projecting the granted fields from the home academy) is the next step, after the
-residency decision.
+`person_link.requested | decided | ended | shared_read`. The registry holds no shared profile
+data: a shared record (and the shared name on a sent link) is read at request time from the home
+academy through people's internal `shareable-profile` (an allow-list: name, DOB, photo ref, sport
+history — no medical, safeguarding, contact or guardian field) and projected to the granted fields
+before it leaves (`views.ts`). Nothing is read across academies before the family approved.

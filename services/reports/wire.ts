@@ -333,3 +333,84 @@ export interface OwnerSnapshotWire {
     href: string;
   };
 }
+
+// --- dashboard analytics (analytics.ts; `AnalyticsApi` in @academorix/api) --------------------
+
+/** A figure and the same-length period before it; null when nothing countable happened. */
+export interface MetricWire {
+  value: number | null;
+  previous: number | null;
+}
+
+export interface RevenueMonthWire {
+  month: string;
+  invoicedMinor: number;
+  collectedMinor: number;
+}
+
+export interface FunnelWire {
+  steps: { id: string; label: string; reached: number; conversion: number | null }[];
+  lost: number;
+  open: number;
+  overall: number | null;
+}
+
+export interface BranchComparisonRowWire {
+  branchScopeId: string;
+  name: string;
+  activeAthletes: number;
+  attendanceRate: number | null;
+  collectedMinor: number | null;
+  overdueMinor: number | null;
+  rosterFill: number | null;
+}
+
+export interface AnalyticsOverviewWire {
+  asOf: string;
+  currency: string;
+  scopeLabel: string;
+  branchScopeId: string | null;
+  can: { finance: boolean };
+  kpis: {
+    activeAthletes: MetricWire;
+    attendanceRate: MetricWire;
+    collectedThisMonth: MetricWire | null;
+    overdue: MetricWire | null;
+    newRegistrations: MetricWire;
+    retention: MetricWire;
+  };
+  attendanceWeekly: TrendPointWire[];
+  revenueMonthly: RevenueMonthWire[] | null;
+  funnel: FunnelWire | null;
+  branches: BranchComparisonRowWire[];
+}
+
+export interface AttendanceStatsWire {
+  asOf: string;
+  rate: MetricWire;
+  weekly: TrendPointWire[];
+  registers: { due: number; submitted: number; confirmed: number };
+  atRisk: number;
+  teams: { teamId: string; name: string; rate: MetricWire; sessions: number }[];
+}
+
+export interface FinanceStatsWire {
+  asOf: string;
+  currency: string;
+  collected: MetricWire;
+  invoiced: MetricWire;
+  monthly: RevenueMonthWire[];
+  overdue: MetricWire;
+  ageing: { id: string; label: string; amountMinor: number; count: number }[];
+  onTimeRate: MetricWire;
+  refunds: { count: MetricWire; amountMinor: MetricWire };
+}
+
+export interface EnrollmentStatsWire {
+  asOf: string;
+  funnel: FunnelWire;
+  newLeads: MetricWire;
+  conversion: MetricWire;
+  newRegistrations: MetricWire;
+  bySource: { source: string; leads: number; won: number }[];
+}

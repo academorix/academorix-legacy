@@ -13,21 +13,28 @@ an approval never exists without its accrual reaching the ledger, and a retry ne
 | Endpoint                                    | Method      | Path                                | Gate                                                                           |
 | ------------------------------------------- | ----------- | ----------------------------------- | ------------------------------------------------------------------------------ |
 | `financeSettings` / `updateFinanceSettings` | GET / PATCH | `/finance/settings`                 | expenses.manage (policy, WPS employer ids)                                     |
+| `financeSetup`                              | GET         | `/finance/setup`                    | expenses.submit, payroll.view or finance.manage; pickers + the caller's `can`  |
 | `categories` / `saveCategory`               | GET / POST  | `/finance/categories`               | expenses.submit / expenses.manage                                              |
 | `vendors` / `saveVendor`                    | GET / POST  | `/finance/vendors`                  | expenses.submit / expenses.manage                                              |
-| `expenses` / `expense`                      | GET         | `/finance/expenses[/:id]`           | expenses.view; withScope                                                       |
+| `expenses` / `expense`                      | GET         | `/finance/expenses[/:id]`           | expenses.view (withScope), else a submitter's own; raises due recurring        |
+| `recurringExpenses` / `saveRecurringExpense` | GET / POST | `/finance/recurring`                | expenses.view / expenses.manage; save raises what is due                       |
 | `submitExpense`                             | POST        | `/finance/expenses`                 | expenses.submit at the branch; VAT split + reclaim decided now                 |
 | `decideExpenses`                            | POST        | `/finance/expenses/decide`          | expenses.approve; four eyes, own reimbursement, `approve_large` over AED 5,000 |
 | `payExpenses`                               | POST        | `/finance/expenses/pay`             | expenses.pay                                                                   |
 | `payProfiles` / `savePayProfile`            | GET / POST  | `/finance/pay-profiles`             | payroll.view / payroll.manage — IBAN + MOL id masked on read                   |
+| `payrollPreview`                            | GET         | `/finance/payroll/preview?month=`   | payroll.view; nothing saved                                                    |
 | `payRuns` / `payRun`                        | GET         | `/finance/pay-runs[/:id]`           | payroll.view                                                                   |
-| `preparePayRun`                             | POST        | `/finance/pay-runs`                 | payroll.prepare; delivered sessions from scheduling + registers                |
-| `adjustPayRun`                              | POST        | `/finance/pay-runs/:id/adjustments` | payroll.prepare; draft only                                                    |
+| `preparePayRun`                             | POST        | `/finance/pay-runs`                 | payroll.prepare; creates or recalculates the month's draft                     |
+| `adjustPayRun`                              | POST        | `/finance/pay-runs/:id/adjustments` | payroll.prepare; draft only; `add` or `remove`                                 |
 | `approvePayRun`                             | PUT         | `/finance/pay-runs/:id/approve`     | payroll.approve; never the preparer                                            |
-| `exportPayRun`                              | POST        | `/finance/pay-runs/:id/export`      | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves) |
-| `markPayRunPaid`                            | PUT         | `/finance/pay-runs/:id/paid`        | payroll.manage                                                                 |
+| `exportPayRun`                              | POST        | `/finance/pay-runs/:id/export`      | payroll.export; bank CSV or UAE WPS SIF (the only place full bank data leaves; never stored) |
+| `markPayRunPaid`                            | PUT         | `/finance/pay-runs/:id/paid`        | payroll.export; after export                                                   |
 | `pnl`                                       | GET         | `/finance/pnl`                      | reports.finance or finance.manage; from `commerce.ledgerTransactions`          |
 | `deliverPending`                            | POST        | `/internal/finance/deliver`         | internal (cron)                                                                |
+
+**Views.** Responses are the `@academorix/api` `FinanceApi` shapes (`wire.ts`). Names come per
+request from `tenancy.context` (branches, reporting currency), `tenancy.staffDirectory` (staff
+names / titles) and `identity.contacts` (user names) — read-only, degrading to ids / "Unknown".
 
 **Delivered sessions.** `preparePayRun` reads the period's sessions from
 `scheduling.sessionsBetween` (sessions listing the coach; first coach = head, others assistant)

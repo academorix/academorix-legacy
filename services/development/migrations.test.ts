@@ -28,6 +28,8 @@ const TENANT_TABLES = [
   "goal_cheers",
   "dev_settings",
   "shares",
+  "special_cards",
+  "card_photos",
 ];
 
 /**

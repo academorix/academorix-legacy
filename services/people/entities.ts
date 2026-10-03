@@ -333,6 +333,51 @@ export const TrialBookingRow = defineEntity({
   },
 });
 
+/** Teams › Trials: a trial session for one team (scoped to the team node). */
+export const TrialSlotRow = defineEntity({
+  name: "TrialSlotRow",
+  tableName: "trial_slots",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("trialSlot"),
+    ...scopedColumns(),
+    teamId: publicIdRef("team"),
+    venue: p.text(),
+    startsAt: p.datetime().columnType("timestamptz"),
+    endsAt: p.datetime().columnType("timestamptz"),
+    capacity: p.integer(),
+    createdByUserId: publicIdRef("user").nullable(),
+    createdAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
+/** Teams › Trials: a child invited to a trial session (scope = the slot's team node). */
+export const TrialCandidateRow = defineEntity({
+  name: "TrialCandidateRow",
+  tableName: "trial_candidates",
+  filters: scopedFilters(),
+  properties: {
+    id: publicIdPk("trialCandidate"),
+    ...scopedColumns(),
+    slotId: publicIdRef("trialSlot"),
+    teamId: publicIdRef("team"),
+    child: p.json<{ firstName: string; lastName: string; dateOfBirth: string; gender: string }>(),
+    guardian: p.json<{
+      firstName: string;
+      lastName: string;
+      email: string;
+      phone: string | null;
+    }>(),
+    source: p.text().nullable(),
+    status: p.text(),
+    decision: p.text().nullable(),
+    note: p.text().nullable(),
+    registrationId: publicIdRef("registration").nullable(),
+    invitedAt: p.datetime().columnType("timestamptz"),
+    updatedAt: p.datetime().columnType("timestamptz"),
+  },
+});
+
 /** A family's request for a place. */
 export const RegistrationRow = defineEntity({
   name: "RegistrationRow",
@@ -481,6 +526,8 @@ export const PEOPLE_ENTITIES = [
   LeadRow,
   LeadActivityRow,
   TrialBookingRow,
+  TrialSlotRow,
+  TrialCandidateRow,
   RegistrationRow,
   WaitlistEntryRow,
   OfferRow,
@@ -499,6 +546,8 @@ export type TrialSessionEntity = InferEntity<typeof TrialSessionRow>;
 export type LeadEntity = InferEntity<typeof LeadRow>;
 export type LeadActivityEntity = InferEntity<typeof LeadActivityRow>;
 export type TrialBookingEntity = InferEntity<typeof TrialBookingRow>;
+export type TrialSlotEntity = InferEntity<typeof TrialSlotRow>;
+export type TrialCandidateEntity = InferEntity<typeof TrialCandidateRow>;
 export type RegistrationEntity = InferEntity<typeof RegistrationRow>;
 export type WaitlistEntryEntity = InferEntity<typeof WaitlistEntryRow>;
 export type OfferEntity = InferEntity<typeof OfferRow>;

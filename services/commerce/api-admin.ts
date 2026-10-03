@@ -74,19 +74,22 @@ import {
   type OrderViewOutWire,
   type RefundOutWire,
   type ReturnOutWire,
+  presentCases,
+  presentDisputes,
+  presentPlans,
+  type CaseOutWire,
+  type DisputeOutWire,
+  type PlanOutWire,
 } from "./present";
 import { tenancy } from "~encore/clients";
 import { caseWire, disputeWire, planWire, productWire, returnWire } from "./views";
 import type {
   BulkResultWire,
   CaseOutcomeWire,
-  CaseWire,
   CommerceSettingsWire,
   DiscountWire,
-  DisputeWire,
   InvoiceWire,
   LedgerSummaryWire,
-  PaymentPlanWire,
   ProductWire,
   QuotedLineWire,
 } from "./wire";
@@ -709,26 +712,26 @@ export const advanceReturns = api(
 /** `GET /commerce/admin/disputes` */
 export const adminDisputes = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/disputes" },
-  async (): Promise<{ disputes: DisputeWire[] }> =>
+  async (): Promise<{ disputes: DisputeOutWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      return read(a, async (em) => ({
-        disputes: (await em.find(DisputeRow, {}, { orderBy: { openedAt: "desc" } })).map(
-          disputeWire,
+      return {
+        disputes: await presentDisputes(a, async (em) =>
+          (await em.find(DisputeRow, {}, { orderBy: { openedAt: "desc" } })).map(disputeWire),
         ),
-      }));
+      };
     }),
 );
 
 /** `POST /commerce/admin/disputes/:id/evidence` — name + kind (files via platform files later). */
 export const addDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/evidence" },
-  async (req: Idem & { id: string; kind: string; name: string }): Promise<DisputeWire> =>
+  async (req: Idem & { id: string; kind: string; name: string }): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "addDisputeEvidence", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -745,20 +748,28 @@ export const addDisputeEvidence = api(
               addedByUserId: a.userID,
             },
           ];
+          await tx.audit({
+            action: "dispute.evidence_added",
+            scopePath: await tenantRoot(tx),
+            target: { type: "dispute", id: d.id, label: d.providerRef },
+            changes: [{ field: "evidenceKind", after: req.kind, class: "public" }],
+          });
           return disputeWire(d);
         },
       );
+      const [out] = await presentDisputes(a, async () => [done]);
+      return out!;
     }),
 );
 
 /** `POST /commerce/admin/disputes/:id/submit` */
 export const submitDisputeEvidence = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/disputes/:id/submit" },
-  async (req: Idem & { id: string }): Promise<DisputeWire> =>
+  async (req: Idem & { id: string }): Promise<DisputeOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "disputes.manage");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "submitDispute", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -784,6 +795,8 @@ export const submitDisputeEvidence = api(
           return disputeWire(d);
         },
       );
+      const [out] = await presentDisputes(a, async () => [done]);
+      return out!;
     }),
 );
 
@@ -824,20 +837,20 @@ export const adminCases = api(
   async (req: {
     status?: Query<"status">;
     assigneeUserId?: Query<"assigneeUserId">;
-  }): Promise<{ cases: CaseWire[] }> =>
+  }): Promise<{ cases: CaseOutWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
-      return read(a, async (em) => {
-        const where: Record<string, unknown> = {};
-        if (req.status) where.status = req.status;
-        if (req.assigneeUserId) where.assigneeUserId = req.assigneeUserId;
-        return {
-          cases: (await em.find(CaseRow, where, { orderBy: { slaDueAt: "asc" } })).map((c) =>
+      return {
+        cases: await presentCases(a, true, async (em) => {
+          const where: Record<string, unknown> = {};
+          if (req.status) where.status = req.status;
+          if (req.assigneeUserId) where.assigneeUserId = req.assigneeUserId;
+          return (await em.find(CaseRow, where, { orderBy: { slaDueAt: "asc" } })).map((c) =>
             caseWire(c, true),
-          ),
-        };
-      });
+          );
+        }),
+      };
     }),
 );
 
@@ -855,12 +868,12 @@ interface CreateCaseRequest extends Idem {
 /** `POST /commerce/admin/cases` */
 export const createCase = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/admin/cases" },
-  async (req: CreateCaseRequest): Promise<CaseWire> =>
+  async (req: CreateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
       fromPublicId("user", req.payerUserId);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "createCase", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -893,6 +906,8 @@ export const createCase = api(
           return caseWire(c, true);
         },
       );
+      const [out] = await presentCases(a, true, async () => [done]);
+      return out!;
     }),
 );
 
@@ -909,11 +924,11 @@ interface UpdateCaseRequest extends Idem {
 /** `PATCH /commerce/admin/cases/:id` */
 export const updateCase = api(
   { expose: true, auth: true, method: "PATCH", path: "/commerce/admin/cases/:id" },
-  async (req: UpdateCaseRequest): Promise<CaseWire> =>
+  async (req: UpdateCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "cases.manage");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "updateCase", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -972,6 +987,8 @@ export const updateCase = api(
           return caseWire(c, true);
         },
       );
+      const [out] = await presentCases(a, true, async () => [done]);
+      return out!;
     }),
 );
 
@@ -1268,16 +1285,22 @@ export const setDiscountsActive = api(
 /** `GET /commerce/admin/payment-plans` — overdue instalments marked on read. */
 export const adminPaymentPlans = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/payment-plans" },
-  async (): Promise<{ plans: PaymentPlanWire[] }> =>
+  async (): Promise<{ plans: PlanOutWire[] }> =>
     guard(async () => {
       const a = me();
       staff(a, "payment_plans.manage");
-      return read(a, async (em) => ({
-        plans: (await em.find(PaymentPlanRow, {}, { orderBy: { createdAt: "desc" } })).map((p) => {
-          const fresh = refreshPlan(planWire(p) as never, today());
-          return { ...planWire(p), instalments: fresh.instalments as never, status: fresh.status };
-        }),
-      }));
+      return {
+        plans: await presentPlans(a, async (em) =>
+          (await em.find(PaymentPlanRow, {}, { orderBy: { createdAt: "desc" } })).map((p) => {
+            const fresh = refreshPlan(planWire(p) as never, today());
+            return {
+              ...planWire(p),
+              instalments: fresh.instalments as never,
+              status: fresh.status,
+            };
+          }),
+        ),
+      };
     }),
 );
 
@@ -1292,12 +1315,12 @@ export const createPaymentPlan = api(
       interval: "monthly" | "biweekly";
       autopay: boolean;
     },
-  ): Promise<PaymentPlanWire> =>
+  ): Promise<PlanOutWire> =>
     guard(async () => {
       const a = me();
       staff(a, "payment_plans.manage");
       fromPublicId("invoice", req.invoiceId);
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "createPaymentPlan", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -1357,6 +1380,8 @@ export const createPaymentPlan = api(
           return planWire(p);
         },
       );
+      const [out] = await presentPlans(a, async () => [done]);
+      return out!;
     }),
 );
 

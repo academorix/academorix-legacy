@@ -49,7 +49,7 @@ export function registryEnabled(): boolean {
   return process.env.PERSON_REGISTRY_ENABLED === "true";
 }
 
-function gate(): void {
+export function gate(): void {
   if (!registryEnabled()) throw APIError.failedPrecondition(BLOCKED);
 }
 
@@ -66,7 +66,7 @@ let relationsOverride: ((a: AuthData) => Relations) | null = null;
 export function setRegistryRelationsForTests(f: ((a: AuthData) => Relations) | null) {
   relationsOverride = f;
 }
-async function relationsOf(a: AuthData): Promise<Relations> {
+export async function relationsOf(a: AuthData): Promise<Relations> {
   if (relationsOverride) return relationsOverride(a);
   try {
     const r = await people.relationships();
@@ -76,7 +76,7 @@ async function relationsOf(a: AuthData): Promise<Relations> {
   }
 }
 
-async function tenantName(tenantId: string): Promise<string> {
+export async function tenantName(tenantId: string): Promise<string> {
   try {
     const r = await tenancy.tenantSummaries({ ids: [tenantId] });
     return r.tenants[0]?.name ?? "Another academy";
@@ -85,7 +85,7 @@ async function tenantName(tenantId: string): Promise<string> {
   }
 }
 
-const rootOf = (a: AuthData) => a.grantedPaths[0] ?? "root";
+export const rootOf = (a: AuthData) => a.grantedPaths[0] ?? "root";
 
 // --- registration ------------------------------------------------------------------------------------
 
@@ -225,7 +225,7 @@ export const lookupPerson = api(
 
 // --- link requests ---------------------------------------------------------------------------------------
 
-interface LinkDbRow {
+export interface LinkDbRow {
   id: string;
   person_id: string;
   requester_tenant_id: string;
@@ -249,7 +249,7 @@ interface LinkDbRow {
 
 const iso = (d: Date | null) => (d ? new Date(d).toISOString() : null);
 
-function toLink(r: LinkDbRow): PersonLink {
+export function toLink(r: LinkDbRow): PersonLink {
   return {
     id: toPublicId("personLink", r.id),
     personId: r.person_id as PersonLink["personId"],
@@ -309,7 +309,7 @@ function linkWire(l: PersonLink, homeAthleteId: string | null): LinkRequestWire 
   };
 }
 
-const LINK_SELECT = `SELECT l.*, l.id::text AS id, l.requester_tenant_id::text AS requester_tenant_id,
+export const LINK_SELECT = `SELECT l.*, l.id::text AS id, l.requester_tenant_id::text AS requester_tenant_id,
     l.requested_by::text AS requested_by, l.requester_athlete_id::text AS requester_athlete_id,
     l.decided_by::text AS decided_by, l.ended_by::text AS ended_by,
     p.home_tenant_id::text AS home_tenant_id, p.home_athlete_id::text AS home_athlete_id
@@ -443,7 +443,10 @@ export const sentLinks = api(
 );
 
 /** May the caller decide for this home athlete? (guardian: own-children; adult athlete: self) */
-async function mayDecide(a: AuthData & { tenantID: string }, r: LinkDbRow): Promise<boolean> {
+export async function mayDecide(
+  a: AuthData & { tenantID: string },
+  r: LinkDbRow,
+): Promise<boolean> {
   if (toPublicId("tenant", r.home_tenant_id) !== a.tenantID) return false;
   const athleteId = toPublicId("athlete", r.home_athlete_id);
   const rel = await relationsOf(a);
@@ -481,7 +484,7 @@ export const receivedLinks = api(
     }),
 );
 
-async function loadLink(em: EntityManager, id: string): Promise<LinkDbRow | null> {
+export async function loadLink(em: EntityManager, id: string): Promise<LinkDbRow | null> {
   const rows = await em.execute<LinkDbRow[]>(`${LINK_SELECT} WHERE l.id = ?`, [
     fromPublicId("personLink", id),
   ]);

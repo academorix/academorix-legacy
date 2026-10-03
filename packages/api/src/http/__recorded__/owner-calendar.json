@@ -1,0 +1,342 @@
+{
+  "scenario": "owner-calendar",
+  "persona": "owner",
+  "now": 1791033579407,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "consoleRole": null,
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yp03yer88h0cg77z9nwdz",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yp72jety9sddx6rjyk7t4",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ynzm6e6zv3sx68ak2yq0p",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "activeTenantId": null,
+        "personas": [],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yp03yer88h0cg77z9nwdz",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yp72jety9sddx6rjyk7t4",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "grantedPaths": [
+          "elite"
+        ],
+        "consoleRole": "owner",
+        "tenant": {
+          "accountId": "acc_01m40yp03xerd9tbfk127n0byd",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40yp03yer88h0cg77z9nwdz",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "account": {
+          "id": "acc_01m40yp03xerd9tbfk127n0byd",
+          "name": "Elite Group"
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40yp042ek4smnhd11hvv0x0",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40yp048e809jv0k88wx142x",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40yp042ek4smnhd11hvv0x0",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40yp04ae2eafet3tr0d2wmg",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40yp048e809jv0k88wx142x",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40yp04fenrrb3vmzcrtqfj1",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40yp04ae2eafet3tr0d2wmg",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40yp047edb8kx8vdh3k1smk",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40yp042ek4smnhd11hvv0x0",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+            "type": "organization"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yp03yer88h0cg77z9nwdz",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yp72jety9sddx6rjyk7t4",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ynzm6e6zv3sx68ak2yq0p",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "activeTenantId": "ten_01m40yp03yer88h0cg77z9nwdz",
+        "personas": [],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/calendar-sync",
+      "status": 200,
+      "body": {
+        "links": [],
+        "overlayEnabled": true,
+        "providers": [
+          {
+            "available": true,
+            "label": "Google Calendar",
+            "provider": "google"
+          },
+          {
+            "available": true,
+            "label": "Outlook Calendar",
+            "provider": "microsoft"
+          }
+        ],
+        "canConnect": false
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/calendar/feeds",
+      "status": 200,
+      "body": {
+        "feeds": [
+          {
+            "active": true,
+            "createdAt": "2026-10-03T13:19:13.288Z",
+            "createdBy": "usr_01m40ynzm6e6zv3sx68ak2yq0p",
+            "id": "cal_01m40ypccbe9vazp3kyg0fes67",
+            "label": "U10 Boys",
+            "lastFetchedAt": "2026-10-03T13:19:13.332Z",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04ae2es98x019rfbhwc"
+            },
+            "ownerName": "U10 Boys",
+            "revokedAt": null,
+            "tokenHint": "ndn_"
+          }
+        ],
+        "options": [
+          {
+            "feedId": "cal_01m40ypccbe9vazp3kyg0fes67",
+            "label": "U10 Boys",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04ae2es98x019rfbhwc"
+            }
+          },
+          {
+            "feedId": null,
+            "label": "U12 Girls",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04bep79tj195zp5mmfd"
+            }
+          },
+          {
+            "feedId": null,
+            "label": "Advanced Swim Squad",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04bep7rahn6sthjdcef"
+            }
+          },
+          {
+            "feedId": null,
+            "label": "Junior Tennis Group",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04ce83traqgy4ydp6w1"
+            }
+          },
+          {
+            "feedId": null,
+            "label": "Riyadh Performance Squad",
+            "owner": {
+              "kind": "team",
+              "teamId": "tea_01m40yp04fenrrb3vmzcrtqfj1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/calendar/feeds",
+      "status": 200,
+      "body": {
+        "webcalUrl": "webcal://cal.academorix.app/feeds/cal_01m40yq6fbe1arpwddc65dg04z/308G4O_1_vevF3aOfcOTvLl4aOZllSCH.ics",
+        "url": "https://cal.academorix.app/feeds/cal_01m40yq6fbe1arpwddc65dg04z/308G4O_1_vevF3aOfcOTvLl4aOZllSCH.ics",
+        "feed": {
+          "active": true,
+          "createdAt": "2026-10-03T13:19:40.009Z",
+          "createdBy": "usr_01m40ynzm6e6zv3sx68ak2yq0p",
+          "id": "cal_01m40yq6fbe1arpwddc65dg04z",
+          "label": "U12 Girls",
+          "lastFetchedAt": null,
+          "owner": {
+            "kind": "team",
+            "teamId": "tea_01m40yp04bep79tj195zp5mmfd"
+          },
+          "ownerName": "U12 Girls",
+          "revokedAt": null,
+          "tokenHint": "lSCH"
+        },
+        "googleUrl": "https://calendar.google.com/calendar/r?cid=webcal%3A%2F%2Fcal.academorix.app%2Ffeeds%2Fcal_01m40yq6fbe1arpwddc65dg04z%2F308G4O_1_vevF3aOfcOTvLl4aOZllSCH.ics"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/feeds/cal_01m40yq6fbe1arpwddc65dg04z/308G4O_1_vevF3aOfcOTvLl4aOZllSCH.ics",
+      "status": 200,
+      "body": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Academorix//Schedule//EN\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\nX-WR-CALNAME:U12 Girls · Academorix\r\nX-WR-TIMEZONE:Asia/Dubai\r\nREFRESH-INTERVAL;VALUE=DURATION:PT60M\r\nX-PUBLISHED-TTL:PT60M\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6hvegd8wmbjbv98vrcg@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261008T140000Z\r\nDTEND:20261008T153000Z\r\nSUMMARY:U12 Girls training\r\nLOCATION:To be confirmed\r\nCATEGORIES:Training\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6jsee0bp7gmb9045rkh@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261010T080000Z\r\nDTEND:20261010T093000Z\r\nSUMMARY:U12 Girls match\r\nLOCATION:To be confirmed\r\nCATEGORIES:Match\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6m8emr9qq2g8ag9p8z4@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261013T140000Z\r\nDTEND:20261013T153000Z\r\nSUMMARY:U12 Girls training\r\nLOCATION:To be confirmed\r\nCATEGORIES:Training\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6p1ebebpqf4vm475f87@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261015T140000Z\r\nDTEND:20261015T153000Z\r\nSUMMARY:U12 Girls training\r\nLOCATION:To be confirmed\r\nCATEGORIES:Training\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6rvea6bxek9ycdwyb0f@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261017T080000Z\r\nDTEND:20261017T093000Z\r\nSUMMARY:U12 Girls match\r\nLOCATION:To be confirmed\r\nCATEGORIES:Match\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6vmectvf4wxcbx4vy5h@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261020T140000Z\r\nDTEND:20261020T153000Z\r\nSUMMARY:U12 Girls training\r\nLOCATION:To be confirmed\r\nCATEGORIES:Training\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp6y8ebztp9497vygcnw2@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261022T140000Z\r\nDTEND:20261022T153000Z\r\nSUMMARY:U12 Girls training\r\nLOCATION:To be confirmed\r\nCATEGORIES:Training\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:evt_01m40yp707ez9868jd4rw9b3p7@academorix.app\r\nDTSTAMP:20261003T131940Z\r\nDTSTART:20261024T080000Z\r\nDTEND:20261024T093000Z\r\nSUMMARY:U12 Girls match\r\nLOCATION:To be confirmed\r\nCATEGORIES:Match\r\nSTATUS:CONFIRMED\r\nSEQUENCE:1\r\nLAST-MODIFIED:20261003T131907Z\r\nTRANSP:OPAQUE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    }
+  ]
+}

@@ -1,0 +1,1197 @@
+{
+  "scenario": "owner-competition",
+  "persona": "owner",
+  "now": 1791033503902,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [],
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": null,
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40yhywfefwb1xr85q8c8gza",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "grantedPaths": [
+          "elite"
+        ],
+        "consoleRole": "owner",
+        "tenant": {
+          "accountId": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40ym6ekervv38cawa8j8b5p",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40ym6eze8d8j16eb8mb7xg7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40ym6ekervv38cawa8j8b5p",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40ym6h3e2bsde87yrga5j6r",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40ym6eze8d8j16eb8mb7xg7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "organization"
+          }
+        ],
+        "account": {
+          "id": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40yhywfefwb1xr85q8c8gza",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/competition/competitions",
+      "status": 200,
+      "body": {
+        "competitions": [
+          {
+            "ageGroup": "U10",
+            "canManage": true,
+            "doubleRoundRobin": true,
+            "endsOn": null,
+            "entries": 4,
+            "fixtures": 12,
+            "format": "league",
+            "galaEvents": [],
+            "id": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "name": "U10 Development League",
+            "nextFixture": {
+              "away": {
+                "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "name": "Harbour Juniors",
+                "ours": false
+              },
+              "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+              "canEnterResult": true,
+              "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+              "competitionName": "U10 Development League",
+              "endsAt": "2026-10-07T16:30:00.000Z",
+              "eventId": "evt_01m40ymw2ye95a86sxq810scn9",
+              "format": "league",
+              "home": {
+                "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "name": "U10 Boys",
+                "ours": true
+              },
+              "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+              "id": "fxt_01m40ymvxme5xa3rvqyycwcz38",
+              "ourSide": "home",
+              "outcome": null,
+              "result": null,
+              "resultEnteredAt": null,
+              "resultEnteredBy": null,
+              "round": 3,
+              "roundLabel": "Matchday 3",
+              "scoreLabel": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-07T15:00:00.000Z",
+              "status": "scheduled",
+              "team": {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              },
+              "venue": "Main pitch",
+              "version": 1
+            },
+            "organiser": "Regional Youth Football Association",
+            "ourPosition": 1,
+            "ourTeams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ],
+            "played": 1,
+            "seasonId": "sea_01m40ym7zde91a1n47x1dwqza9",
+            "sportKey": "football",
+            "startsOn": "2026-09-23",
+            "status": "active",
+            "updatedAt": "2026-10-03T13:18:23.757Z"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/competition/competitions/cmp_01m40ymvxjep49jpz6k45pk4rp",
+      "status": 200,
+      "body": {
+        "standings": [
+          {
+            "against": 1,
+            "diff": 1,
+            "drawn": 0,
+            "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "firstPlaces": 0,
+            "for": 2,
+            "form": [
+              "W"
+            ],
+            "gamesAgainst": 0,
+            "gamesFor": 0,
+            "lost": 0,
+            "name": "U10 Boys",
+            "ours": true,
+            "played": 1,
+            "points": 3,
+            "position": 1,
+            "tied": false,
+            "won": 1
+          },
+          {
+            "against": 0,
+            "diff": 0,
+            "drawn": 0,
+            "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "firstPlaces": 0,
+            "for": 0,
+            "form": [],
+            "gamesAgainst": 0,
+            "gamesFor": 0,
+            "lost": 0,
+            "name": "Harbour Juniors",
+            "ours": false,
+            "played": 0,
+            "points": 0,
+            "position": 2,
+            "tied": true,
+            "won": 0
+          },
+          {
+            "against": 0,
+            "diff": 0,
+            "drawn": 0,
+            "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+            "firstPlaces": 0,
+            "for": 0,
+            "form": [],
+            "gamesAgainst": 0,
+            "gamesFor": 0,
+            "lost": 0,
+            "name": "Northgate Academy",
+            "ours": false,
+            "played": 0,
+            "points": 0,
+            "position": 2,
+            "tied": true,
+            "won": 0
+          },
+          {
+            "against": 2,
+            "diff": -1,
+            "drawn": 0,
+            "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+            "firstPlaces": 0,
+            "for": 1,
+            "form": [
+              "L"
+            ],
+            "gamesAgainst": 0,
+            "gamesFor": 0,
+            "lost": 1,
+            "name": "Riverside FC",
+            "ours": false,
+            "played": 1,
+            "points": 0,
+            "position": 4,
+            "tied": false,
+            "won": 0
+          }
+        ],
+        "galaEvents": [],
+        "entries": [
+          {
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "group": null,
+            "id": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "name": "U10 Boys",
+            "ours": true,
+            "seed": 1,
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            },
+            "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf"
+          },
+          {
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "group": null,
+            "id": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "name": "Harbour Juniors",
+            "ours": false,
+            "seed": 2,
+            "team": null,
+            "teamId": null
+          },
+          {
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "group": null,
+            "id": "cen_01m40ymvxkecavjadkarq0kmx9",
+            "name": "Northgate Academy",
+            "ours": false,
+            "seed": 3,
+            "team": null,
+            "teamId": null
+          },
+          {
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "group": null,
+            "id": "cen_01m40ymvxkecb95xvatst2p02b",
+            "name": "Riverside FC",
+            "ours": false,
+            "seed": 4,
+            "team": null,
+            "teamId": null
+          }
+        ],
+        "competition": {
+          "ageGroup": "U10",
+          "canManage": true,
+          "doubleRoundRobin": true,
+          "endsOn": null,
+          "entries": 4,
+          "fixtures": 12,
+          "format": "league",
+          "galaEvents": [],
+          "id": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+          "name": "U10 Development League",
+          "nextFixture": {
+            "away": {
+              "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+              "name": "Harbour Juniors",
+              "ours": false
+            },
+            "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-10-07T16:30:00.000Z",
+            "eventId": "evt_01m40ymw2ye95a86sxq810scn9",
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+              "name": "U10 Boys",
+              "ours": true
+            },
+            "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "id": "fxt_01m40ymvxme5xa3rvqyycwcz38",
+            "ourSide": "home",
+            "outcome": null,
+            "result": null,
+            "resultEnteredAt": null,
+            "resultEnteredBy": null,
+            "round": 3,
+            "roundLabel": "Matchday 3",
+            "scoreLabel": null,
+            "sportKey": "football",
+            "startsAt": "2026-10-07T15:00:00.000Z",
+            "status": "scheduled",
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            },
+            "venue": "Main pitch",
+            "version": 1
+          },
+          "organiser": "Regional Youth Football Association",
+          "ourPosition": 1,
+          "ourTeams": [
+            {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          ],
+          "played": 1,
+          "seasonId": "sea_01m40ym7zde91a1n47x1dwqza9",
+          "sportKey": "football",
+          "startsOn": "2026-09-23",
+          "status": "active",
+          "updatedAt": "2026-10-03T13:18:23.757Z"
+        },
+        "rules": {
+          "decider": null,
+          "points": "Win 3 · Draw 1 · Loss 0",
+          "tieBreakers": [
+            "Difference",
+            "Scored",
+            "Head-to-head"
+          ]
+        },
+        "rounds": [
+          {
+            "fixtures": [
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                  "name": "Riverside FC",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-09-23T16:30:00.000Z",
+                "eventId": "evt_01m40ymw1xerfst4tbrg3bf9zt",
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                  "name": "U10 Boys",
+                  "ours": true
+                },
+                "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "id": "fxt_01m40ymvxkecbv5wprdeqvtzdt",
+                "ourSide": "home",
+                "outcome": "win",
+                "result": {
+                  "away": 1,
+                  "decider": null,
+                  "home": 2,
+                  "kind": "score"
+                },
+                "resultEnteredAt": "2026-10-03T13:18:23.756Z",
+                "resultEnteredBy": "usr_01m40ymvwcekjsn2bknt6nd9zn",
+                "round": 1,
+                "roundLabel": "Matchday 1",
+                "scoreLabel": "2–1",
+                "sportKey": "football",
+                "startsAt": "2026-09-23T15:00:00.000Z",
+                "status": "completed",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "venue": "Main pitch",
+                "version": 2
+              },
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                  "name": "Harbour Juniors",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-09-23T18:30:00.000Z",
+                "eventId": null,
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                  "name": "Northgate Academy",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                "id": "fxt_01m40ymvxkeccaap5vg6prwcrv",
+                "ourSide": null,
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 1,
+                "roundLabel": "Matchday 1",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-09-23T17:00:00.000Z",
+                "status": "scheduled",
+                "team": null,
+                "venue": "Northgate Academy ground",
+                "version": 1
+              }
+            ],
+            "label": "Matchday 1",
+            "round": 1
+          },
+          {
+            "fixtures": [
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                  "name": "U10 Boys",
+                  "ours": true
+                },
+                "awayEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-09-30T16:30:00.000Z",
+                "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                  "name": "Northgate Academy",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                "id": "fxt_01m40ymvxme5w9f4x04qgcp81t",
+                "ourSide": "away",
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 2,
+                "roundLabel": "Matchday 2",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-09-30T15:00:00.000Z",
+                "status": "scheduled",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "venue": "Northgate Academy ground",
+                "version": 1
+              },
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                  "name": "Harbour Juniors",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-09-30T18:30:00.000Z",
+                "eventId": null,
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                  "name": "Riverside FC",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                "id": "fxt_01m40ymvxme5wtpkjbmw4mj4cn",
+                "ourSide": null,
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 2,
+                "roundLabel": "Matchday 2",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-09-30T17:00:00.000Z",
+                "status": "scheduled",
+                "team": null,
+                "venue": "Riverside FC ground",
+                "version": 1
+              }
+            ],
+            "label": "Matchday 2",
+            "round": 2
+          },
+          {
+            "fixtures": [
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                  "name": "Harbour Juniors",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-07T16:30:00.000Z",
+                "eventId": "evt_01m40ymw2ye95a86sxq810scn9",
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                  "name": "U10 Boys",
+                  "ours": true
+                },
+                "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "id": "fxt_01m40ymvxme5xa3rvqyycwcz38",
+                "ourSide": "home",
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 3,
+                "roundLabel": "Matchday 3",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-07T15:00:00.000Z",
+                "status": "scheduled",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "venue": "Main pitch",
+                "version": 1
+              },
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                  "name": "Northgate Academy",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-07T18:30:00.000Z",
+                "eventId": null,
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                  "name": "Riverside FC",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                "id": "fxt_01m40ymvxme5xr6rd539ms8fh1",
+                "ourSide": null,
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 3,
+                "roundLabel": "Matchday 3",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-07T17:00:00.000Z",
+                "status": "scheduled",
+                "team": null,
+                "venue": "Riverside FC ground",
+                "version": 1
+              }
+            ],
+            "label": "Matchday 3",
+            "round": 3
+          },
+          {
+            "fixtures": [
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                  "name": "U10 Boys",
+                  "ours": true
+                },
+                "awayEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-14T16:30:00.000Z",
+                "eventId": "evt_01m40ymw2ee3jat90g1090zka0",
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                  "name": "Riverside FC",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                "id": "fxt_01m40ymvxme5y9bnv8m22trwr3",
+                "ourSide": "away",
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 4,
+                "roundLabel": "Matchday 4",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-14T15:00:00.000Z",
+                "status": "scheduled",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "venue": "Riverside FC ground",
+                "version": 1
+              },
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                  "name": "Northgate Academy",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-14T18:30:00.000Z",
+                "eventId": null,
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                  "name": "Harbour Juniors",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "id": "fxt_01m40ymvxme5ytzgxxh1wpgmnp",
+                "ourSide": null,
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 4,
+                "roundLabel": "Matchday 4",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-14T17:00:00.000Z",
+                "status": "scheduled",
+                "team": null,
+                "venue": "Harbour Juniors ground",
+                "version": 1
+              }
+            ],
+            "label": "Matchday 4",
+            "round": 4
+          },
+          {
+            "fixtures": [
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                  "name": "Northgate Academy",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-21T16:30:00.000Z",
+                "eventId": "evt_01m40ymw2dejqr5ap0y4vst1ke",
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                  "name": "U10 Boys",
+                  "ours": true
+                },
+                "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+                "id": "fxt_01m40ymvxme5zbf29jrhghxfs3",
+                "ourSide": "home",
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 5,
+                "roundLabel": "Matchday 5",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-21T15:00:00.000Z",
+                "status": "scheduled",
+                "team": {
+                  "ageGroup": "U10",
+                  "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                  "level": "development",
+                  "name": "U10 Boys",
+                  "sportKey": "football"
+                },
+                "venue": "Main pitch",
+                "version": 1
+              },
+              {
+                "away": {
+                  "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                  "name": "Riverside FC",
+                  "ours": false
+                },
+                "awayEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+                "canEnterResult": true,
+                "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+                "competitionName": "U10 Development League",
+                "endsAt": "2026-10-21T18:30:00.000Z",
+                "eventId": null,
+                "format": "league",
+                "home": {
+                  "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                  "name": "Harbour Juniors",
+                  "ours": false
+                },
+                "homeEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+                "id": "fxt_01m40ymvxme5zrqn12yyybvz3d",
+                "ourSide": null,
+                "outcome": null,
+                "result": null,
+                "resultEnteredAt": null,
+                "resultEnteredBy": null,
+                "round": 5,
+                "roundLabel": "Matchday 5",
+                "scoreLabel": null,
+                "sportKey": "football",
+                "startsAt": "2026-10-21T17:00:00.000Z",
+                "status": "scheduled",
+                "team": null,
+                "venue": "Harbour Juniors ground",
+                "version": 1
+              }
+            ],
+            "label": "Matchday 5",
+            "round": 5
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/competition/fixtures",
+      "status": 200,
+      "body": {
+        "fixtures": [
+          {
+            "away": {
+              "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+              "name": "Riverside FC",
+              "ours": false
+            },
+            "awayEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-09-23T16:30:00.000Z",
+            "eventId": "evt_01m40ymw1xerfst4tbrg3bf9zt",
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+              "name": "U10 Boys",
+              "ours": true
+            },
+            "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "id": "fxt_01m40ymvxkecbv5wprdeqvtzdt",
+            "ourSide": "home",
+            "outcome": "win",
+            "result": {
+              "away": 1,
+              "decider": null,
+              "home": 2,
+              "kind": "score"
+            },
+            "resultEnteredAt": "2026-10-03T13:18:23.756Z",
+            "resultEnteredBy": "usr_01m40ymvwcekjsn2bknt6nd9zn",
+            "round": 1,
+            "roundLabel": "Matchday 1",
+            "scoreLabel": "2–1",
+            "sportKey": "football",
+            "startsAt": "2026-09-23T15:00:00.000Z",
+            "status": "completed",
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            },
+            "venue": "Main pitch",
+            "version": 2
+          },
+          {
+            "away": {
+              "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+              "name": "Harbour Juniors",
+              "ours": false
+            },
+            "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-09-23T18:30:00.000Z",
+            "eventId": null,
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+              "name": "Northgate Academy",
+              "ours": false
+            },
+            "homeEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+            "id": "fxt_01m40ymvxkeccaap5vg6prwcrv",
+            "ourSide": null,
+            "outcome": null,
+            "result": null,
+            "resultEnteredAt": null,
+            "resultEnteredBy": null,
+            "round": 1,
+            "roundLabel": "Matchday 1",
+            "scoreLabel": null,
+            "sportKey": "football",
+            "startsAt": "2026-09-23T17:00:00.000Z",
+            "status": "scheduled",
+            "team": null,
+            "venue": "Northgate Academy ground",
+            "version": 1
+          },
+          {
+            "away": {
+              "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+              "name": "U10 Boys",
+              "ours": true
+            },
+            "awayEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-09-30T16:30:00.000Z",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+              "name": "Northgate Academy",
+              "ours": false
+            },
+            "homeEntryId": "cen_01m40ymvxkecavjadkarq0kmx9",
+            "id": "fxt_01m40ymvxme5w9f4x04qgcp81t",
+            "ourSide": "away",
+            "outcome": null,
+            "result": null,
+            "resultEnteredAt": null,
+            "resultEnteredBy": null,
+            "round": 2,
+            "roundLabel": "Matchday 2",
+            "scoreLabel": null,
+            "sportKey": "football",
+            "startsAt": "2026-09-30T15:00:00.000Z",
+            "status": "scheduled",
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            },
+            "venue": "Northgate Academy ground",
+            "version": 1
+          },
+          {
+            "away": {
+              "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+              "name": "Harbour Juniors",
+              "ours": false
+            },
+            "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-09-30T18:30:00.000Z",
+            "eventId": null,
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+              "name": "Riverside FC",
+              "ours": false
+            },
+            "homeEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+            "id": "fxt_01m40ymvxme5wtpkjbmw4mj4cn",
+            "ourSide": null,
+            "outcome": null,
+            "result": null,
+            "resultEnteredAt": null,
+            "resultEnteredBy": null,
+            "round": 2,
+            "roundLabel": "Matchday 2",
+            "scoreLabel": null,
+            "sportKey": "football",
+            "startsAt": "2026-09-30T17:00:00.000Z",
+            "status": "scheduled",
+            "team": null,
+            "venue": "Riverside FC ground",
+            "version": 1
+          },
+          {
+            "away": {
+              "entryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+              "name": "Harbour Juniors",
+              "ours": false
+            },
+            "awayEntryId": "cen_01m40ymvxkecab9pfxxa4zwc7f",
+            "canEnterResult": true,
+            "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+            "competitionName": "U10 Development League",
+            "endsAt": "2026-10-07T16:30:00.000Z",
+            "eventId": "evt_01m40ymw2ye95a86sxq810scn9",
+            "format": "league",
+            "home": {
+              "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+              "name": "U10 Boys",
+              "ours": true
+            },
+            "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+            "id": "fxt_01m40ymvxme5xa3rvqyycwcz38",
+            "ourSide": "home",
+            "outcome": null,
+            "result": null,
+            "resultEnteredAt": null,
+            "resultEnteredBy": null,
+            "round": 3,
+            "roundLabel": "Matchday 3",
+            "scoreLabel": null,
+            "sportKey": "football",
+            "startsAt": "2026-10-07T15:00:00.000Z",
+            "status": "scheduled",
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            },
+            "venue": "Main pitch",
+            "version": 1
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/competition/fixtures/fxt_01m40ymvxkecbv5wprdeqvtzdt",
+      "status": 200,
+      "body": {
+        "scorerLabel": "Goals",
+        "resultEnteredAt": "2026-10-03T13:18:23.756Z",
+        "sportKey": "football",
+        "format": "league",
+        "status": "completed",
+        "version": 2,
+        "result": {
+          "away": 1,
+          "decider": null,
+          "home": 2,
+          "kind": "score"
+        },
+        "resultEnteredBy": "usr_01m40ymvwcekjsn2bknt6nd9zn",
+        "competitionName": "U10 Development League",
+        "round": 1,
+        "scoreLabel": "2–1",
+        "outcome": "win",
+        "startsAt": "2026-09-23T15:00:00.000Z",
+        "home": {
+          "entryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+          "name": "U10 Boys",
+          "ours": true
+        },
+        "swims": [],
+        "scorers": [],
+        "homeEntryId": "cen_01m40ymvxjep4t47mzwvjk3dfz",
+        "ourSide": "home",
+        "awayEntryId": "cen_01m40ymvxkecb95xvatst2p02b",
+        "roundLabel": "Matchday 1",
+        "canEnterResult": true,
+        "endsAt": "2026-09-23T16:30:00.000Z",
+        "eventId": "evt_01m40ymw1xerfst4tbrg3bf9zt",
+        "team": {
+          "ageGroup": "U10",
+          "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+          "level": "development",
+          "name": "U10 Boys",
+          "sportKey": "football"
+        },
+        "lineupId": null,
+        "galaEvents": [],
+        "away": {
+          "entryId": "cen_01m40ymvxkecb95xvatst2p02b",
+          "name": "Riverside FC",
+          "ours": false
+        },
+        "roster": [
+          {
+            "athleteId": "ath_01m40ymaybedt9c0eh17bq9kwy",
+            "jersey": null,
+            "name": "Aarav Rahimi"
+          },
+          {
+            "athleteId": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+            "jersey": null,
+            "name": "Adam Al Mansoori"
+          },
+          {
+            "athleteId": "ath_01m40ym9p3ek3v18e24ec6rews",
+            "jersey": null,
+            "name": "Ali Rahimi"
+          },
+          {
+            "athleteId": "ath_01m40yma9be5893hemj71qdqmv",
+            "jersey": null,
+            "name": "Faris Hayek"
+          },
+          {
+            "athleteId": "ath_01m40ymb8wez5vnr0fcvv2ctkj",
+            "jersey": null,
+            "name": "Faris Suleiman"
+          }
+        ],
+        "id": "fxt_01m40ymvxkecbv5wprdeqvtzdt",
+        "venue": "Main pitch",
+        "competitionId": "cmp_01m40ymvxjep49jpz6k45pk4rp",
+        "decider": null
+      }
+    }
+  ]
+}

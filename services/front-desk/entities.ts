@@ -141,6 +141,8 @@ export const InvoiceRefRow = defineEntity({
     amountDueMinor: p.integer(),
     currency: p.text(),
     open: p.boolean(),
+    /** YYYY-MM-DD from `invoice-changed`; null for rows not seen since it was added. */
+    dueOn: p.text().nullable(),
     updatedAt: ts(),
   },
 });

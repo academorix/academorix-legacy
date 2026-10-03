@@ -1,10 +1,12 @@
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import {
+  checkEptsEligible,
   matchWearableSession,
   sumLoad,
   weekStartUtc,
   weeklyLoad,
   type SessionMatch,
+  type WearableActivity,
   type WearableMetrics,
 } from "@academorix/domain";
 import { toActivity, toWearableMetrics, type FootbarSessionDetail } from "@academorix/footbar";
@@ -21,6 +23,7 @@ import { wearableSessionImported, type SuggestionInputV1 } from "./events";
 import { getOrm } from "./orm";
 import type { SessionMatchWire, WearableMetricsWire } from "./wire";
 import { eptsView, type EptsTimelineWire } from "./epts-view";
+import { eventInfos, matchLabelOf, type MatchedEventInfo } from "./names";
 
 /*
  * Imported sessions: the import (upsert + matching to a scheduled session + the development
@@ -182,10 +185,12 @@ export interface WearableSessionRowWire {
   maxSprintSpeedMps: number | null;
   shotCount: number;
   match: SessionMatchWire;
+  /** "U10 Boys training", "vs Dubai Stars FC" or "Own training". */
+  matchLabel: string;
   eptsStatus: "none" | "preparing" | "ready";
 }
 
-async function names(tenantId: string, ids: string[]): Promise<Map<string, string>> {
+export async function names(tenantId: string, ids: string[]): Promise<Map<string, string>> {
   if (!ids.length) return new Map();
   try {
     const r = await people.athleteSummaries(
@@ -219,10 +224,14 @@ async function eptsStatuses(
 
 const sessionIdOf = (uuid: string) => toPublicId("wearableSession", uuid);
 
+const matchedEventIds = (sessions: WearableSessionEntity[]) =>
+  sessions.flatMap((s) => (s.match.kind === "event" ? [s.match.eventId as string] : []));
+
 function rowWire(
   s: WearableSessionEntity,
   name: string,
   epts: "none" | "preparing" | "ready",
+  events: Map<string, MatchedEventInfo>,
 ): WearableSessionRowWire {
   return {
     id: s.id,
@@ -239,6 +248,7 @@ function rowWire(
     maxSprintSpeedMps: s.metrics.maxSprintSpeedMps,
     shotCount: s.metrics.shotCount,
     match: s.match as SessionMatchWire,
+    matchLabel: matchLabelOf(s.match, events),
     eptsStatus: epts,
   };
 }
@@ -296,13 +306,16 @@ export const wearableSessions = api(
           ),
         };
       });
-      const n = await names(
-        a.tenantID,
-        rows.sessions.map((s) => s.athleteId),
-      );
+      const [n, events] = await Promise.all([
+        names(
+          a.tenantID,
+          rows.sessions.map((s) => s.athleteId),
+        ),
+        eventInfos(matchedEventIds(rows.sessions)),
+      ]);
       return {
         sessions: rows.sessions.map((s) =>
-          rowWire(s, n.get(s.athleteId) ?? "", rows.epts.get(s.id) ?? "none"),
+          rowWire(s, n.get(s.athleteId) ?? "", rows.epts.get(s.id) ?? "none", events),
         ),
       };
     }),
@@ -314,8 +327,11 @@ export interface WearableSessionDetailWire extends WearableSessionRowWire {
   position: string | null;
   metrics: WearableMetricsWire;
   importedAt: string;
+  matchedEvent: MatchedEventInfo | null;
   epts: EptsTimelineWire | null;
+  /** Eligible (a match / small-sided game) AND the viewer may pay for it. */
   canFetchEpts: boolean;
+  eptsBlockedReason: string | null;
 }
 
 /** One session with its metrics and EPTS timeline (if fetched). */
@@ -334,17 +350,29 @@ export const wearableSession = api(
         const canFetch = await allowedForAthlete(a, "wearables.epts.fetch", acc);
         return { s, canFetch, epts: await eptsView(em, s.id) };
       });
-      const n = await names(a.tenantID, [out.s.athleteId]);
+      const [n, events] = await Promise.all([
+        names(a.tenantID, [out.s.athleteId]),
+        eventInfos(matchedEventIds([out.s])),
+      ]);
       const status = out.epts ? (out.epts.status === "ready" ? "ready" : "preparing") : "none";
+      const eligible = checkEptsEligible({ activity: out.s.activity as WearableActivity });
+      const matched =
+        out.s.match.kind === "event" ? (events.get(out.s.match.eventId) ?? null) : null;
       return {
-        ...rowWire(out.s, n.get(out.s.athleteId) ?? "", status),
+        ...rowWire(out.s, n.get(out.s.athleteId) ?? "", status, events),
         provider: out.s.provider,
         externalId: out.s.externalId,
         position: out.s.position ?? null,
         metrics: { ...out.s.metrics, splits: [...out.s.metrics.splits] },
         importedAt: out.s.importedAt.toISOString(),
+        matchedEvent: matched,
         epts: out.epts,
-        canFetchEpts: out.canFetch,
+        canFetchEpts: eligible === null && out.canFetch,
+        eptsBlockedReason:
+          eligible ??
+          (out.canFetch
+            ? null
+            : "Only the athlete's coach or an academy admin can fetch match timelines"),
       };
     }),
 );
@@ -470,16 +498,19 @@ export const eventLoad = api(
           throw APIError.notFound("session not found");
         return sessions;
       });
-      const n = await names(
-        a.tenantID,
-        rows.map((s) => s.athleteId),
-      );
+      const [n, events] = await Promise.all([
+        names(
+          a.tenantID,
+          rows.map((s) => s.athleteId),
+        ),
+        rows.length ? eventInfos([eventId]) : Promise.resolve(new Map<string, MatchedEventInfo>()),
+      ]);
       return {
         eventId,
         rows: rows.map((s) => ({
           athleteId: s.athleteId,
           athleteName: n.get(s.athleteId) ?? "",
-          session: rowWire(s, n.get(s.athleteId) ?? "", "none"),
+          session: rowWire(s, n.get(s.athleteId) ?? "", "none", events),
         })),
       };
     }),

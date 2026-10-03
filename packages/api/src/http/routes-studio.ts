@@ -1,0 +1,161 @@
+import type { AcademorixClient } from "../client";
+import type { HttpRoutes } from "./routes";
+
+/*
+ * Coach Studio (services/studio): tactics boards, drills, session plans, lineups, what a
+ * session has attached, and the athlete's "my role" cards. Spread into `HTTP_ROUTES`.
+ *
+ * Every method of `StudioApi` is mapped, so the "studio" service is coherent over http. The
+ * wire types are checked against the contract in `services/lib/contracts.test.ts`.
+ */
+
+type Writable<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : T extends readonly (infer U)[]
+    ? Writable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Writable<T[K]> }
+      : T;
+const w = <T>(v: T) => v as Writable<T>;
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+type R<K extends keyof AcademorixClient> = Awaited<ReturnType<AcademorixClient[K]>>;
+const teamQuery = (q?: { teamId?: string }) => (q?.teamId ? { teamId: q.teamId } : {});
+
+export const STUDIO_ROUTES: HttpRoutes = {
+  studioTeams: {
+    service: "studio",
+    endpoint: "GET /studio/teams",
+    impl: (c) => async () => wire<R<"studioTeams">>((await c.enc.studio.studioTeams()).teams),
+  },
+  studioSquad: {
+    service: "studio",
+    endpoint: "GET /studio/teams/:teamId/squad",
+    impl: (c) => (i) =>
+      wire(c.enc.studio.studioSquad(i.teamId, i.eventId ? { eventId: i.eventId } : {})),
+  },
+
+  // --- boards ------------------------------------------------------------------------------
+  studioBoards: {
+    service: "studio",
+    endpoint: "GET /studio/boards",
+    impl: (c) => async (q) =>
+      wire<R<"studioBoards">>((await c.enc.studio.studioBoards(teamQuery(q))).boards),
+  },
+  studioBoard: {
+    service: "studio",
+    endpoint: "GET /studio/boards/:id",
+    impl: (c) => (id) => wire(c.enc.studio.studioBoard(id)),
+  },
+  saveStudioBoard: {
+    service: "studio",
+    endpoint: "POST /studio/boards",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioBoard(w(i))),
+  },
+
+  // --- drills ------------------------------------------------------------------------------
+  studioDrills: {
+    service: "studio",
+    endpoint: "GET /studio/drills",
+    impl: (c) => async (q) =>
+      wire<R<"studioDrills">>(
+        (
+          await c.enc.studio.studioDrills({
+            ...(q?.q ? { q: q.q } : {}),
+            ...(q?.sportKey ? { sportKey: q.sportKey } : {}),
+            ...(q?.category ? { category: q.category } : {}),
+            ...(q?.source ? { source: q.source } : {}),
+          })
+        ).drills,
+      ),
+  },
+  saveStudioDrill: {
+    service: "studio",
+    endpoint: "POST /studio/drills",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioDrill(w(i))),
+  },
+  forkStudioDrill: {
+    service: "studio",
+    endpoint: "POST /studio/drills/:id/fork",
+    impl: (c) => (i) =>
+      wire(c.enc.studio.forkStudioDrill(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+
+  // --- session plans -----------------------------------------------------------------------
+  studioPlans: {
+    service: "studio",
+    endpoint: "GET /studio/plans",
+    impl: (c) => async (q) =>
+      wire<R<"studioPlans">>((await c.enc.studio.studioPlans(teamQuery(q))).plans),
+  },
+  studioPlan: {
+    service: "studio",
+    endpoint: "GET /studio/plans/:id",
+    impl: (c) => (id) => wire(c.enc.studio.studioPlan(id)),
+  },
+  saveStudioPlan: {
+    service: "studio",
+    endpoint: "POST /studio/plans",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioPlan(w(i))),
+  },
+
+  // --- lineups -----------------------------------------------------------------------------
+  studioLineups: {
+    service: "studio",
+    endpoint: "GET /studio/lineups",
+    impl: (c) => async (q) =>
+      wire<R<"studioLineups">>((await c.enc.studio.studioLineups(teamQuery(q))).lineups),
+  },
+  studioLineup: {
+    service: "studio",
+    endpoint: "GET /studio/lineups/:id",
+    impl: (c) => (id) => wire(c.enc.studio.studioLineup(id)),
+  },
+  saveStudioLineup: {
+    service: "studio",
+    endpoint: "POST /studio/lineups",
+    impl: (c) => (i) => wire(c.enc.studio.saveStudioLineup(w(i))),
+  },
+
+  // --- archive, sessions -------------------------------------------------------------------
+  archiveStudioItem: {
+    service: "studio",
+    endpoint: "PUT /studio/items/:kind/:id/archive",
+    impl: (c) => async (i) => {
+      await c.enc.studio.archiveStudioItem(i.kind, i.id, { idempotencyKey: i.idempotencyKey });
+      return { archived: true } as const;
+    },
+  },
+  sessionStudio: {
+    service: "studio",
+    endpoint: "GET /studio/sessions/:eventId",
+    impl: (c) => (eventId) => wire(c.enc.studio.sessionStudio(eventId)),
+  },
+  attachToSession: {
+    service: "studio",
+    endpoint: "POST /studio/attach",
+    impl: (c) => async (i) =>
+      wire<R<"attachToSession">>(
+        (
+          await c.enc.studio.attachToSession({
+            idempotencyKey: i.idempotencyKey,
+            kind: i.kind,
+            id: i.id,
+            eventId: i.eventId,
+          })
+        ).session,
+      ),
+  },
+
+  // --- the athlete's (and guardian's) role cards -------------------------------------------
+  myRoles: {
+    service: "studio",
+    endpoint: "GET /studio/my-roles",
+    impl: (c) => async () => wire<R<"myRoles">>((await c.enc.studio.myRoles()).roles),
+  },
+  myRole: {
+    service: "studio",
+    endpoint: "GET /studio/my-roles/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.studio.myRole(i.id, i.athleteId ? { athleteId: i.athleteId } : {})),
+  },
+};

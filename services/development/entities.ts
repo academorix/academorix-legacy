@@ -529,6 +529,42 @@ export const ShareTokenRow = defineEntity({
   },
 });
 
+// --- player card extras -----------------------------------------------------------------------------
+
+/** A coach-awarded special card (Player of the Match, Most Improved, Tournament, Graduate). */
+export const SpecialCardRow = defineEntity({
+  name: "SpecialCardRow",
+  tableName: "special_cards",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("specialCard"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    sportKey: p.text(),
+    kind: p.text(),
+    title: p.text().nullable(),
+    awardedOn: p.text(),
+    awardedBy: publicIdRef("user"),
+    awardedByName: p.text(),
+    createdAt: ts(),
+  },
+});
+
+/** The card photo of one athlete (object-storage refs); consent is applied on read. */
+export const CardPhotoRow = defineEntity({
+  name: "CardPhotoRow",
+  tableName: "card_photos",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    ...tenantColumns(),
+    photoUri: p.text().nullable(),
+    cutoutUri: p.text().nullable(),
+    updatedBy: publicIdRef("user"),
+    updatedAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   DevTeamRow,
   DevAthleteRow,
@@ -555,6 +591,8 @@ export const ENTITIES = [
   DevSettingsRow,
   ShareRow,
   ShareTokenRow,
+  SpecialCardRow,
+  CardPhotoRow,
 ];
 
 export type DevTeam = InferEntity<typeof DevTeamRow>;
@@ -575,3 +613,4 @@ export type GoalRec = InferEntity<typeof GoalRow>;
 export type GoalCheckInRec = InferEntity<typeof GoalCheckInRow>;
 export type GoalCheerRec = InferEntity<typeof GoalCheerRow>;
 export type ShareRec = InferEntity<typeof ShareRow>;
+export type SpecialCardRec = InferEntity<typeof SpecialCardRow>;

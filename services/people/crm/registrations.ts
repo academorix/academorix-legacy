@@ -151,7 +151,7 @@ export const publicRegistrationOptions = api(
 
 // --- submit -----------------------------------------------------------------------------------
 
-interface SubmitRequest {
+export interface SubmitRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   child: {
     firstName: string;
@@ -170,7 +170,7 @@ interface SubmitRequest {
   message?: string | null;
 }
 
-async function submit(
+export async function submit(
   em: EntityManager,
   tenantId: string,
   req: SubmitRequest,
@@ -298,7 +298,7 @@ async function submit(
   return r;
 }
 
-async function scopeForRequest(
+export async function scopeForRequest(
   tenantId: string,
   preferredTeamId: string | null | undefined,
   a: Caller | null,
@@ -317,7 +317,7 @@ async function scopeForRequest(
   throw APIError.failedPrecondition("this academy isn't taking online registrations yet");
 }
 
-const submittedAudit = (r: RegistrationEntity) => ({
+export const submittedAudit = (r: RegistrationEntity) => ({
   action: "registration.submitted",
   scopePath: r.scopePath,
   target: {

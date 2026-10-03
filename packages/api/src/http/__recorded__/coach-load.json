@@ -1,0 +1,1219 @@
+{
+  "scenario": "coach-load",
+  "persona": "coach",
+  "now": 1791033503902,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [],
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": null,
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yhyv0ea2s5j5xmn939pq4",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "grantedPaths": [
+          "elite.sport.downtown.tea_tennis",
+          "elite.sport.downtown.tea_u10",
+          "elite.sport.downtown.tea_u12g"
+        ],
+        "consoleRole": "coach",
+        "tenant": {
+          "accountId": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40ym6d9e4fraqj3xh3yz4sg",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40ym6eretjvetc1hvwnrzbq",
+            "name": "Downtown Sports Park",
+            "parentId": "scp_01m40ym6ehev2a37rzd792wyyn",
+            "path": "elite.sport.downtown",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40ym6fde0pr2s0tape0fhz5",
+            "name": "Junior Tennis Group",
+            "parentId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+            "path": "elite.sport.downtown.tea_tennis",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40ym6f1ecgbbxextzytnfcf",
+            "name": "U10 Boys",
+            "parentId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+            "path": "elite.sport.downtown.tea_u10",
+            "status": "active",
+            "tenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+            "type": "team"
+          }
+        ],
+        "account": {
+          "id": "acc_01m40ym6cter0vnj3pqvscksc9",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_tennis"
+          },
+          {
+            "expiresAt": null,
+            "role": "coach",
+            "scopePath": "elite.sport.downtown.tea_u10"
+          },
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_u12g"
+          }
+        ],
+        "athleteId": null,
+        "staffId": "stf_01m40ym7wae7dbwvjde7ak64b4",
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "activeTenantId": "ten_01m40ym6cye8m9fvwxjwbmvxeg",
+        "personas": [
+          "coach"
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yhyv0ea2s5j5xmn939pq4",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": "coach"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/athletes",
+      "status": 200,
+      "body": {
+        "nextCursor": null,
+        "total": 22,
+        "items": [
+          {
+            "age": 11,
+            "athlete": {
+              "dateOfBirth": "2015-07-25",
+              "firstName": "Reem",
+              "gender": "female",
+              "id": "ath_01m40ymf2je11tskckycy6cs9a",
+              "lastName": "Al Hashimi",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u12g_7@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Jad Al Hashimi",
+                "phone": "+971 56 165 5499",
+                "relationship": "father",
+                "userId": "usr_01m40ym38fe5ws30nka12wrk68"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": [
+              "football"
+            ],
+            "teams": [
+              {
+                "ageGroup": "U12",
+                "id": "tea_01m40ym6f5em9swhhw39gap8cm",
+                "level": "development",
+                "name": "U12 Girls",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-04-14",
+              "firstName": "Adam",
+              "gender": "male",
+              "id": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+              "lastName": "Al Mansoori",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 1,
+              "missing": 1
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "sara@elite.academy",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Sara Al Mansoori",
+                "phone": "+971 50 123 4567",
+                "relationship": "mother",
+                "userId": "usr_01m40yhyr0eny9xya6w7aw0hh1"
+              },
+              {
+                "email": "khalid@elite.academy",
+                "isPayer": false,
+                "isPrimary": false,
+                "name": "Khalid Al Mansoori",
+                "phone": "+971 50 765 4321",
+                "relationship": "father",
+                "userId": "usr_01m40yhyt2ewf9q8n4n293gqqt"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": [
+              "football"
+            ],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-07-12",
+              "firstName": "Noah",
+              "gender": "male",
+              "id": "ath_01m40ym9t3es69z40x58e3a6vr",
+              "lastName": "Aziz",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u10_2@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Rania Aziz",
+                "phone": "+971 54 372 3490",
+                "relationship": "mother",
+                "userId": "usr_01m40yhyx7er4sv74btmvhzg0r"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": [
+              "football"
+            ],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-06-10",
+              "firstName": "Omar",
+              "gender": "male",
+              "id": "ath_01m40ymafaey9vrcdxsm1b5h79",
+              "lastName": "Aziz",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u10_6@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Ruba Aziz",
+                "phone": "+971 53 855 7288",
+                "relationship": "mother",
+                "userId": "usr_01m40yhyyzepktb1fdvte83ejv"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": [
+              "football"
+            ],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          },
+          {
+            "age": 9,
+            "athlete": {
+              "dateOfBirth": "2017-09-25",
+              "firstName": "Rayan",
+              "gender": "male",
+              "id": "ath_01m40yma1aeyz91atshjsv517f",
+              "lastName": "Costa",
+              "medicalNotes": null,
+              "personId": null,
+              "photoUrl": null,
+              "status": "active"
+            },
+            "attendanceRate": null,
+            "balance": null,
+            "branches": [
+              {
+                "name": "Downtown Sports Park",
+                "scopeId": "scp_01m40ym6eretjvetc1hvwnrzbq"
+              }
+            ],
+            "documentAlerts": {
+              "expired": 0,
+              "expiring": 0,
+              "missing": 2
+            },
+            "eligibility": "ineligible",
+            "guardians": [
+              {
+                "email": "parent.u10_3@example.com",
+                "isPayer": true,
+                "isPrimary": true,
+                "name": "Hind Costa",
+                "phone": "+971 56 278 6080",
+                "relationship": "mother",
+                "userId": "usr_01m40yhyxxehw9mk30bqck1q24"
+              }
+            ],
+            "lastAttendedOn": null,
+            "membershipStatus": null,
+            "openTransfer": null,
+            "sports": [
+              "football"
+            ],
+            "teams": [
+              {
+                "ageGroup": "U10",
+                "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+                "level": "development",
+                "name": "U10 Boys",
+                "sportKey": "football"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+              "cancelReason": null,
+              "endsAt": "2026-09-30T16:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m40ymw32etntm2ke08k75xsh",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-09-30T15:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "title": "@ Northgate Academy · U10 Development League",
+              "venue": "Northgate Academy ground"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+              "cancelReason": null,
+              "endsAt": "2026-10-07T16:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m40ymw2ye95a86sxq810scn9",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-07T15:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "title": "vs Harbour Juniors · U10 Development League",
+              "venue": "Main pitch"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "conflicts": [],
+            "event": {
+              "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+              "cancelReason": null,
+              "endsAt": "2026-10-14T16:30:00.000Z",
+              "homeAway": null,
+              "id": "evt_01m40ymw2ee3jat90g1090zka0",
+              "kind": "match",
+              "lineupId": null,
+              "meetAt": null,
+              "notes": null,
+              "opponent": null,
+              "result": null,
+              "sessionPlanId": null,
+              "sportKey": "football",
+              "startsAt": "2026-10-14T15:00:00.000Z",
+              "status": "scheduled",
+              "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "title": "@ Riverside FC · U10 Development League",
+              "venue": "Riverside FC ground"
+            },
+            "mine": [],
+            "recurrence": null,
+            "rsvp": {
+              "confirmed": 0,
+              "declined": 0,
+              "pending": 14,
+              "total": 14
+            },
+            "team": {
+              "ageGroup": "U10",
+              "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+              "level": "development",
+              "name": "U10 Boys",
+              "sportKey": "football"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/teams/tea_01m40ym6f5em9swhhw39gap8cm",
+      "status": 200,
+      "body": {
+        "team": {
+          "ageGroup": "U12",
+          "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+          "capacity": 16,
+          "id": "tea_01m40ym6f5em9swhhw39gap8cm",
+          "level": "development",
+          "name": "U12 Girls",
+          "scopeId": "scp_01m40ym6f5em9swhhw39gap8cm",
+          "scopePath": "elite.sport.downtown.tea_u12g",
+          "seasonId": "sea_01m40ym7zde91a1n47x1dwqza9",
+          "sportKey": "football",
+          "status": "active"
+        },
+        "branchName": "Downtown Sports Park",
+        "canManage": false,
+        "coaches": [
+          {
+            "avatarUrl": null,
+            "displayName": "Daniel Costa",
+            "id": "stf_01m40ym7wae7dbwvjde7ak64b4",
+            "role": "head_coach",
+            "sports": [
+              "football",
+              "tennis"
+            ],
+            "title": "coach",
+            "userId": "usr_01m40yhyv0ea2s5j5xmn939pq4"
+          },
+          {
+            "avatarUrl": null,
+            "displayName": "Omar Haddad",
+            "id": "stf_01m40ym7vbe29r3sd2m1779rz6",
+            "role": "assistant",
+            "sports": [
+              "football"
+            ],
+            "title": "head_coach",
+            "userId": "usr_01m40yhytfe6pt2c1bq6z8fctz"
+          }
+        ],
+        "seasonName": "2026/27"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/wearables/teams/tea_01m40ym6f5em9swhhw39gap8cm/load",
+      "status": 200,
+      "body": {
+        "teamId": "tea_01m40ym6f5em9swhhw39gap8cm",
+        "weekStarts": [
+          "2026-09-07T00:00:00.000Z",
+          "2026-09-14T00:00:00.000Z",
+          "2026-09-21T00:00:00.000Z",
+          "2026-09-28T00:00:00.000Z"
+        ],
+        "rows": [
+          {
+            "athleteId": "ath_01m40ymbeneq4rxg7qr7q84947",
+            "athleteName": "Aya Suleiman",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-07T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-14T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-21T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ymc7zepza340c360d8gj3",
+            "athleteName": "Noor Hayek",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-07T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-14T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-21T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ymcqfesyv8747xqdtfn6n",
+            "athleteName": "Zara Haddad",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-07T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-14T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-21T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ymd0sen1bxz07z5qpkgab",
+            "athleteName": "Chloe Saleh",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-07T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-14T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-21T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ymdqse4zvq8s95vc9sc98",
+            "athleteName": "Reem Suleiman",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-07T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-14T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-21T00:00:00.000Z"
+              },
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "weeks": 4,
+        "rosterCount": 7,
+        "connectedCount": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/events/evt_01m40ymw32etntm2ke08k75xsh",
+      "status": 200,
+      "body": {
+        "lastChasedAt": null,
+        "coachStaffIds": [
+          "stf_01m40ym7vbe29r3sd2m1779rz6",
+          "stf_01m40ym7wae7dbwvjde7ak64b4"
+        ],
+        "event": {
+          "branchScopeId": "scp_01m40ym6eretjvetc1hvwnrzbq",
+          "cancelReason": null,
+          "endsAt": "2026-09-30T16:30:00.000Z",
+          "homeAway": null,
+          "id": "evt_01m40ymw32etntm2ke08k75xsh",
+          "kind": "match",
+          "lineupId": null,
+          "meetAt": null,
+          "notes": null,
+          "opponent": null,
+          "result": null,
+          "sessionPlanId": null,
+          "sportKey": "football",
+          "startsAt": "2026-09-30T15:00:00.000Z",
+          "status": "scheduled",
+          "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
+          "title": "@ Northgate Academy · U10 Development League",
+          "venue": "Northgate Academy ground"
+        },
+        "rsvp": {
+          "confirmed": 0,
+          "declined": 0,
+          "pending": 14,
+          "total": 14
+        },
+        "rsvps": [
+          {
+            "athlete": {
+              "firstName": "Adam",
+              "id": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+              "lastName": "Al Mansoori",
+              "photoUrl": null
+            },
+            "athleteId": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "note": null,
+            "respondedAt": null,
+            "respondedBy": null,
+            "status": "pending",
+            "version": 1
+          },
+          {
+            "athlete": {
+              "firstName": "Ali",
+              "id": "ath_01m40ym9p3ek3v18e24ec6rews",
+              "lastName": "Rahimi",
+              "photoUrl": null
+            },
+            "athleteId": "ath_01m40ym9p3ek3v18e24ec6rews",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "note": null,
+            "respondedAt": null,
+            "respondedBy": null,
+            "status": "pending",
+            "version": 1
+          },
+          {
+            "athlete": {
+              "firstName": "Noah",
+              "id": "ath_01m40ym9t3es69z40x58e3a6vr",
+              "lastName": "Aziz",
+              "photoUrl": null
+            },
+            "athleteId": "ath_01m40ym9t3es69z40x58e3a6vr",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "note": null,
+            "respondedAt": null,
+            "respondedBy": null,
+            "status": "pending",
+            "version": 1
+          },
+          {
+            "athlete": {
+              "firstName": "Rayan",
+              "id": "ath_01m40yma1aeyz91atshjsv517f",
+              "lastName": "Costa",
+              "photoUrl": null
+            },
+            "athleteId": "ath_01m40yma1aeyz91atshjsv517f",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "note": null,
+            "respondedAt": null,
+            "respondedBy": null,
+            "status": "pending",
+            "version": 1
+          },
+          {
+            "athlete": {
+              "firstName": "Faris",
+              "id": "ath_01m40yma9be5893hemj71qdqmv",
+              "lastName": "Hayek",
+              "photoUrl": null
+            },
+            "athleteId": "ath_01m40yma9be5893hemj71qdqmv",
+            "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+            "note": null,
+            "respondedAt": null,
+            "respondedBy": null,
+            "status": "pending",
+            "version": 1
+          }
+        ],
+        "version": 1,
+        "resourceIds": [],
+        "team": {
+          "ageGroup": "U10",
+          "id": "tea_01m40ym6f1ecgbbxextzytnfcf",
+          "level": "development",
+          "name": "U10 Boys",
+          "sportKey": "football"
+        },
+        "branchName": "Downtown Sports Park",
+        "canManage": true,
+        "recurrence": null,
+        "mine": [],
+        "conflicts": [],
+        "coaches": [
+          {
+            "avatarUrl": null,
+            "displayName": "Omar Haddad",
+            "id": "stf_01m40ym7vbe29r3sd2m1779rz6",
+            "role": "head_coach",
+            "sports": [
+              "football"
+            ],
+            "title": "head_coach",
+            "userId": "usr_01m40yhytfe6pt2c1bq6z8fctz"
+          },
+          {
+            "avatarUrl": null,
+            "displayName": "Daniel Costa",
+            "id": "stf_01m40ym7wae7dbwvjde7ak64b4",
+            "role": "assistant",
+            "sports": [
+              "football"
+            ],
+            "title": "assistant_coach",
+            "userId": "usr_01m40yhyv0ea2s5j5xmn939pq4"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/wearables/events/evt_01m40ymw32etntm2ke08k75xsh/load",
+      "status": 200,
+      "body": {
+        "eventId": "evt_01m40ymw32etntm2ke08k75xsh",
+        "rows": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/wearables/teams/tea_01m40ym6f1ecgbbxextzytnfcf/load",
+      "status": 200,
+      "body": {
+        "teamId": "tea_01m40ym6f1ecgbbxextzytnfcf",
+        "weekStarts": [
+          "2026-09-28T00:00:00.000Z"
+        ],
+        "rows": [
+          {
+            "athleteId": "ath_01m40ym8zmeg2bhbj4pqjtkq6y",
+            "athleteName": "Adam Al Mansoori",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ym9t3es69z40x58e3a6vr",
+            "athleteName": "Noah Aziz",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40ym9p3ek3v18e24ec6rews",
+            "athleteName": "Ali Rahimi",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40yma1aeyz91atshjsv517f",
+            "athleteName": "Rayan Costa",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          },
+          {
+            "athleteId": "ath_01m40yma6keb1tfhxvqvc06y5g",
+            "athleteName": "Noah Rahimi",
+            "connection": null,
+            "distanceM": 0,
+            "hsrPlusM": 0,
+            "maxSprintSpeedMps": null,
+            "sessions": 0,
+            "sprints": 0,
+            "weekly": [
+              {
+                "distanceM": 0,
+                "durationS": 0,
+                "hsrPlusM": 0,
+                "maxSprintSpeedMps": null,
+                "sessions": 0,
+                "sprints": 0,
+                "weekStart": "2026-09-28T00:00:00.000Z"
+              }
+            ]
+          }
+        ],
+        "weeks": 1,
+        "rosterCount": 14,
+        "connectedCount": 0
+      }
+    }
+  ]
+}

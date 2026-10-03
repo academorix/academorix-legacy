@@ -1,7 +1,7 @@
 import type { buildWorld } from "@academorix/api/fixtures";
 import { fromPublicId, toPublicId } from "@academorix/db";
 import log from "encore.dev/log";
-import { commerce, people, scheduling, tenancy } from "~encore/clients";
+import { commerce, development, finance, people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
 
@@ -343,6 +343,180 @@ export async function seedDemoWorld(opts: {
       out.skipped.push(`session ${ev.id}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+  // 7. Teams › Trials: an upcoming trial session per active team with two invited children.
+  const trialAt = new Date(now + 4 * 86_400_000);
+  trialAt.setUTCHours(14, 0, 0, 0);
+  const TRIALISTS = [
+    ["Yusuf", "Rahman", "male", "Aisha"],
+    ["Mila", "Kovac", "female", "Ivana"],
+  ] as const;
+  for (const t of world.teams) {
+    const teamId = teamIds.get(t.id);
+    const season = world.seasons.find((s) => s.id === t.seasonId);
+    if (!teamId || t.status === "archived" || season?.status !== "active") continue;
+    try {
+      const slot = await people.createTrialSlot(
+        {
+          idempotencyKey: key("trial", t.id),
+          teamId,
+          startsAt: trialAt.toISOString(),
+          durationMinutes: 60,
+          capacity: 8,
+        },
+        as,
+      );
+      const year = new Date(now).getUTCFullYear() - (Number(/\d+/.exec(t.ageGroup)?.[0] ?? 11) - 1);
+      for (const [i, [first, last, gender, parent]] of TRIALISTS.entries())
+        await people.inviteTrialCandidate(
+          {
+            idempotencyKey: key("trialist", t.id, String(i)),
+            slotId: slot.id,
+            child: {
+              firstName: first,
+              lastName: last,
+              dateOfBirth: `${year}-0${i + 3}-14`,
+              gender,
+            },
+            guardian: {
+              firstName: parent,
+              lastName: last,
+              email: `${parent.toLowerCase()}.${last.toLowerCase()}@example.com`,
+              phone: null,
+            },
+            source: i ? "Open day" : "Website",
+          },
+          as,
+        );
+    } catch (e) {
+      out.skipped.push(`trial ${t.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  // 8. Development: an academy award template (the awards screens and the certificate). It
+  //    needs no read model, so it is safe before people's events have reached development.
+  try {
+    await development.saveAwardTemplate(
+      {
+        idempotencyKey: key("award-template", "player-of-month"),
+        kind: "player_of_month",
+        name: "Player of the Month",
+        description: "The coaches' pick for effort, attitude and progress this month.",
+        sportKey: null,
+        levels: [],
+        oncePerPeriod: true,
+        certificate: {
+          title: "Player of the Month",
+          body: "Awarded to {name} by {academy} for outstanding effort and progress.",
+          accent: "gold",
+        },
+      },
+      as,
+    );
+  } catch (e) {
+    out.skipped.push(`award template: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
+  // 9. Finance: categories, a VAT-registered vendor, a submitted bill, a monthly rent template
+  //    (raises its due months), a coach's pay profile and this month's draft pay run — so the
+  //    finance pages and the `owner-finance` contract scenario read real records. The IBAN is
+  //    the published example (checksum-valid), not a real account.
+  try {
+    const branch = world.branches[0] ? scopeIds.get(world.branches[0].scopeId) : undefined;
+    const coach = world.staff.find((s) => s.title === "head_coach") ?? world.staff[0];
+    const coachStaffId = coach ? staffIds.get(coach.id) : undefined;
+    if (branch) {
+      const rent = await finance.saveCategory(
+        {
+          idempotencyKey: key("fin-cat", "rent"),
+          code: "rent",
+          name: "Rent",
+          vatReclaimable: true,
+        },
+        as,
+      );
+      const kit = await finance.saveCategory(
+        {
+          idempotencyKey: key("fin-cat", "equipment"),
+          code: "equipment",
+          name: "Equipment",
+          vatReclaimable: true,
+        },
+        as,
+      );
+      const vendor = await finance.saveVendor(
+        {
+          idempotencyKey: key("fin-vendor", "sports-direct"),
+          name: "Gulf Sports Supplies LLC",
+          taxNumber: "100222333400003",
+          defaultCategoryId: kit.id,
+        },
+        as,
+      );
+      const today = new Date().toISOString().slice(0, 10);
+      await finance.submitExpense(
+        {
+          idempotencyKey: key("fin-expense", "cones"),
+          branchScopeId: branch,
+          categoryId: kit.id,
+          payee: { kind: "vendor", vendorId: vendor.id },
+          description: "Training cones and bibs",
+          incurredOn: today,
+          totalMinor: 8_400,
+          vatRateBps: 500,
+          receipt: null,
+        },
+        as,
+      );
+      const twoMonthsAgo = new Date(Date.now() - 62 * 86_400_000).toISOString().slice(0, 10);
+      await finance.saveRecurringExpense(
+        {
+          idempotencyKey: key("fin-recurring", "rent"),
+          branchScopeId: branch,
+          categoryId: rent.id,
+          payee: { kind: "vendor", vendorId: vendor.id },
+          description: "Pitch lease",
+          totalMinor: 1_050_000,
+          vatRateBps: 500,
+          cadence: "monthly",
+          startsOn: twoMonthsAgo,
+          endsOn: null,
+        },
+        as,
+      );
+      if (coachStaffId) {
+        await finance.savePayProfile(
+          {
+            idempotencyKey: key("fin-profile", coachStaffId),
+            staffId: coachStaffId,
+            branchScopeId: branch,
+            startsOn: "2025-01-01",
+            endsOn: null,
+            salaryMonthlyMinor: 1_200_000,
+            allowances: [{ label: "Transport", monthlyMinor: 50_000 }],
+            perSessionMinor: 0,
+            perMatchMinor: null,
+            assistantRateBps: 10_000,
+            commissionBps: 0,
+            bank: {
+              bankName: "Emirates NBD",
+              accountName: coach!.displayName,
+              iban: "AE070331234567890123456",
+              routingCode: "302620122",
+            },
+            wpsPersonId: "10020030040050",
+          },
+          as,
+        );
+        await finance.preparePayRun(
+          { idempotencyKey: key("fin-run", today.slice(0, 7)), month: today.slice(0, 7) },
+          as,
+        );
+      }
+    }
+  } catch (e) {
+    out.skipped.push(`finance: ${e instanceof Error ? e.message : String(e)}`);
+  }
+
   if (out.skipped.length)
     log.info("dev seed: demo world items skipped", { skipped: out.skipped.slice(0, 20) });
   return out;

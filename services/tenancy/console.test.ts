@@ -217,6 +217,169 @@ describe("console structure", () => {
   });
 });
 
+describe("season rules: registration windows, age rules, rollover", () => {
+  const win = (over: Record<string, unknown> = {}) => ({
+    idempotencyKey: idem(),
+    seasonId,
+    name: "Early bird",
+    opensAt: "2026-06-01T00:00:00.000Z",
+    closesAt: "2026-08-15T00:00:00.000Z",
+    capacity: 40,
+    scope: { kind: "season" as const },
+    ...over,
+  });
+
+  it("windows: create, edit, idempotent replay, validation, and the season summary", async () => {
+    const as = { authData: A.owner };
+    const input = win();
+    const w = await tenancy.upsertRegistrationWindow(input, as);
+    expect(w).toMatchObject({ name: "Early bird", capacity: 40, registered: 0, state: "closed" });
+    expect(w.id).toMatch(/^win_/);
+    expect(w.scopeLabel).toBe("Whole season");
+    expect((await tenancy.upsertRegistrationWindow(input, as)).id).toBe(w.id);
+    const edited = await tenancy.upsertRegistrationWindow(
+      win({ windowId: w.id, name: "Early bird+", capacity: null }),
+      as,
+    );
+    expect(edited).toMatchObject({ id: w.id, name: "Early bird+", capacity: null });
+    const team = await tenancy.upsertRegistrationWindow(
+      win({ name: "Lions", scope: { kind: "team", teamId } }),
+      as,
+    );
+    expect(team.scopeLabel).toBe("U10 Lions");
+    const prog = await tenancy.upsertRegistrationWindow(
+      win({ name: "Football", scope: { kind: "programme", sportKey: "football" } }),
+      as,
+    );
+    expect(prog.scopeLabel).toBe("Football");
+
+    const detail = await tenancy.adminSeason({ id: seasonId }, as);
+    expect(detail.windows.map((x) => x.name).sort()).toEqual(["Early bird+", "Football", "Lions"]);
+    const list = await tenancy.adminSeasons(as);
+    const row = list.seasons.find((x) => x.season.id === seasonId)!;
+    expect(row).toMatchObject({ windowCount: 3, registration: "closed" });
+    expect(row.season.registrationOpensAt).toBe("2026-06-01T00:00:00.000Z");
+
+    expect(await code(tenancy.upsertRegistrationWindow(win({ name: " " }), as))).toBe(
+      "invalid_argument",
+    );
+    expect(
+      await code(tenancy.upsertRegistrationWindow(win({ closesAt: "2026-05-01T00:00:00Z" }), as)),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.upsertRegistrationWindow(win({ windowId: "win_00000000000000000000000000" }), as),
+      ),
+    ).not.toBe("ok");
+    expect(
+      await code(
+        tenancy.upsertRegistrationWindow(
+          win({ scope: { kind: "programme", sportKey: "swimming" } }),
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    // a coach cannot write
+    expect(await code(tenancy.upsertRegistrationWindow(win(), { authData: coach }))).toBe(
+      "permission_denied",
+    );
+  });
+
+  it("age rules: create with the season cut-off, one per group, edit, athletes counted", async () => {
+    const as = { authData: A.owner };
+    const r = await tenancy.upsertAgeRule(
+      { idempotencyKey: idem(), seasonId, ageGroup: "u10", minAge: 8, maxAge: 9 },
+      as,
+    );
+    expect(r).toMatchObject({ ageGroup: "U10", cutoff: "2026-12-31", minAge: 8, maxAge: 9 });
+    expect(r.id).toMatch(/^agr_/);
+    expect(
+      await code(
+        tenancy.upsertAgeRule(
+          { idempotencyKey: idem(), seasonId, ageGroup: "U10", minAge: 8, maxAge: 9 },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        tenancy.upsertAgeRule(
+          { idempotencyKey: idem(), seasonId, ageGroup: "U10", minAge: 8, maxAge: 12 },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const edited = await tenancy.upsertAgeRule(
+      {
+        idempotencyKey: idem(),
+        seasonId,
+        ruleId: r.id,
+        ageGroup: "U10",
+        minAge: 7,
+        maxAge: 9,
+        cutoff: "2026-09-01",
+      },
+      as,
+    );
+    expect(edited).toMatchObject({ id: r.id, minAge: 7, cutoff: "2026-09-01" });
+    const detail = await tenancy.adminSeason({ id: seasonId }, as);
+    expect(detail.ageRules).toHaveLength(1);
+    expect(detail.ageRules[0]).toMatchObject({ id: r.id, ageGroup: "U10", athletes: 0 });
+  });
+
+  it("rollover: preview, create next-season teams once, skip repeats, ageing out, closed refusals", async () => {
+    const as = { authData: A.owner };
+    const next = await tenancy.createSeason(
+      {
+        idempotencyKey: idem(),
+        name: "2028/29",
+        startsOn: "2028-09-01",
+        endsOn: "2029-06-30",
+        ageCutoff: "2028-12-31",
+      },
+      as,
+    );
+    const preview = await tenancy.adminRolloverPreview(
+      { fromSeasonId: seasonId, toSeasonId: next.id },
+      as,
+    );
+    expect(preview.to.id).toBe(next.id);
+    const item = preview.items.find((i) => i.sourceTeamId === teamId)!;
+    expect(item).toMatchObject({
+      action: "create",
+      name: "U12 Lions",
+      ageGroup: "U12",
+      branchName: "Downtown",
+    });
+    const input = { idempotencyKey: idem(), fromSeasonId: seasonId, toSeasonId: next.id };
+    const r = await tenancy.rolloverSeason(input, as);
+    expect(r.created.map((t) => t.name)).toEqual(["U12 Lions"]);
+    expect(r.created[0]).toMatchObject({ seasonId: next.id, ageGroup: "U12", capacity: 18 });
+    // the same request replays; a fresh one creates nothing (already there)
+    expect((await tenancy.rolloverSeason(input, as)).created).toHaveLength(1);
+    const again = await tenancy.rolloverSeason({ ...input, idempotencyKey: idem() }, as);
+    expect(again.created).toEqual([]);
+    expect(again.skipped.find((i) => i.sourceTeamId === teamId)?.reason).toBe("Already in 2028/29");
+    expect((await tenancy.adminSeason({ id: next.id }, as)).teams.map((t) => t.team.name)).toEqual([
+      "U12 Lions",
+    ]);
+    expect(
+      await code(
+        tenancy.rolloverSeason(
+          { ...input, idempotencyKey: idem(), teamIds: ["tea_00000000000000000000000000"] },
+          as,
+        ),
+      ),
+    ).toBe("invalid_argument");
+    expect(
+      await code(tenancy.adminRolloverPreview({ fromSeasonId: next.id, toSeasonId: seasonId }, as)),
+    ).toBe("failed_precondition");
+    expect(
+      await code(tenancy.rolloverSeason({ ...input, idempotencyKey: idem() }, { authData: coach })),
+    ).toBe("permission_denied");
+  });
+});
+
 describe("console structure isolation", () => {
   it("academy B sees none of A's branches, teams, seasons or staff; A's ids are not_found", async () => {
     const as = { authData: B.owner };
@@ -249,6 +412,39 @@ describe("console structure isolation", () => {
     ).toBe("not_found");
   });
 
+  it("season rules: B cannot read or write A's windows, age rules or rollover", async () => {
+    const as = { authData: B.owner };
+    expect(
+      await code(
+        tenancy.upsertRegistrationWindow(
+          {
+            idempotencyKey: idem(),
+            seasonId,
+            name: "x",
+            opensAt: "2026-06-01T00:00:00Z",
+            closesAt: "2026-08-01T00:00:00Z",
+            capacity: null,
+            scope: { kind: "season" },
+          },
+          as,
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        tenancy.upsertAgeRule(
+          { idempotencyKey: idem(), seasonId, ageGroup: "U8", minAge: 6, maxAge: 7 },
+          as,
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        tenancy.adminRolloverPreview({ fromSeasonId: seasonId, toSeasonId: seasonId }, as),
+      ),
+    ).toBe("not_found");
+  });
+
   it("RLS fail-closed: structure_nodes / structure_regions without a tenant return zero rows", async () => {
     const orm = await getOrm();
     for (const t of ["structure_nodes", "structure_regions"]) {
@@ -263,5 +459,23 @@ describe("console structure isolation", () => {
       em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM structure_nodes`),
     );
     expect(mine[0]?.n).toBe(0);
+  });
+
+  it("RLS fail-closed: season-rule tables show a tenant only its own rows, and none without one", async () => {
+    const orm = await getOrm();
+    const C = await academy("rlsc"); // a tenant that has written nothing
+    for (const t of ["structure_registration_windows", "structure_age_rules"]) {
+      const sql = `SELECT count(*)::int AS n FROM ${t}`;
+      const none = await orm.em.fork().getConnection().execute(sql);
+      expect({ t, none: none[0]?.n }).toEqual({ t, none: 0 });
+      const mine = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+        em.execute<{ n: number }[]>(sql),
+      );
+      expect(mine[0]?.n).toBeGreaterThan(0);
+      const other = await withTenant(orm, { tenantID: C.tenantId }, (em) =>
+        em.execute<{ n: number }[]>(sql),
+      );
+      expect({ t, c: other[0]?.n }).toEqual({ t, c: 0 });
+    }
   });
 });

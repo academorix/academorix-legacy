@@ -22,6 +22,10 @@ A caller's reports cover the teams under their grants (a branch manager sees the
 | `reportSchedules`     | GET    | `/reports/schedules`                      | yes      |                                                                          |
 | `saveReportSchedule`  | POST   | `/reports/schedules`                      | yes      | recipients checked in iam (open the report; export for a CSV)            |
 | `previewReportDigest` | GET    | `/reports/schedules/:scheduleId/digest`   | yes      | the digest one recipient would get, over their grants                    |
+| `analyticsOverview`   | GET    | `/reports/analytics/overview`             | yes      | dashboard KPIs + branch rows; money null without `reports.finance`; funnel needs `leads.manage` |
+| `attendanceStats`     | GET    | `/reports/analytics/attendance`           | yes      | `reports.view`, or a coach (own teams from grants)                       |
+| `financeStats`        | GET    | `/reports/analytics/finance`              | yes      | `reports.finance`; refunds null (no refund read model yet)               |
+| `enrollmentStats`     | GET    | `/reports/analytics/enrollment`           | yes      | `reports.view` + `leads.manage`                                          |
 | `runDueDigests`       | POST   | `/internal/reports/digests/cron`          | internal | cron `reports-digests`, every 15 min                                     |
 | `runDueDigestsAt`     | POST   | `/internal/reports/digests/run`           | internal | the same at a given instant (tests, catch-up)                            |
 | `sync*` / `ingest*`   | POST   | `/internal/reports/...`                   | internal | read-model backfill + the owners' event payloads (no auth; tenant named) |
@@ -34,6 +38,10 @@ recipient (CSV only when they may export); `lastOutcome` / `nextRunAt` updated.
 `report-digest` e-mail) and `audit-recorded`. Subscribes to `attendance-submitted`,
 `session-changed`, `invoice-changed`, `athlete-registered`, `enrollment-changed`,
 `scope-changed`.
+
+**Dashboard analytics** (`analytics.ts`, `AnalyticsApi`): `branchScopeId` / `teamId` are view
+filters inside the caller's grants (outside → `not_found`). Invoices carry no paid date, so "paid"
+uses the last collection; refunds are null until commerce publishes a refund event.
 
 **Known gaps (owners' events):** `attendance-submitted` v1 has counts + unexcused absentees
 only, so late / excused / RSVP need `syncRegister` (or a `marks` field in the event);

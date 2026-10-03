@@ -242,6 +242,23 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"people", "eligibilityPreview">, Out<"adminEligibilityPreview">>>(true),
   adminTransferPreview:
     fits<Serves<Wire<"people", "transferPreview">, Out<"adminTransferPreview">>>(true),
+  adminDisputes:
+    fits<Serves<Wire<"commerce", "adminDisputes">["disputes"], Out<"adminDisputes">>>(true),
+  adminCases: fits<Serves<Wire<"commerce", "adminCases">["cases"], Out<"adminCases">>>(true),
+  myCases: fits<Serves<Wire<"commerce", "myCases">["cases"], Out<"myCases">>>(true),
+  adminPaymentPlans:
+    fits<Serves<Wire<"commerce", "adminPaymentPlans">["plans"], Out<"adminPaymentPlans">>>(true),
+  createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
+  updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
+  openCase: fits<Serves<Wire<"commerce", "openCase">, Out<"openCase">>>(true),
+  replyToCase: fits<Serves<Wire<"commerce", "replyToCase">, Out<"replyToCase">>>(true),
+  addDisputeEvidence:
+    fits<Serves<Wire<"commerce", "addDisputeEvidence">, Out<"addDisputeEvidence">>>(true),
+  submitDisputeEvidence:
+    fits<Serves<Wire<"commerce", "submitDisputeEvidence">, Out<"submitDisputeEvidence">>>(true),
+  createPaymentPlan:
+    fits<Serves<Wire<"commerce", "createPaymentPlan">, Out<"createPaymentPlan">>>(true),
+  zatcaPreview: fits<Serves<Wire<"commerce", "zatcaPreview">, Out<"zatcaPreview">>>(true),
   adminPlans: fits<Serves<Wire<"commerce", "membershipPlans">["plans"], Out<"adminPlans">>>(true),
   adminLeads: fits<Serves<Wire<"people", "leadBoard">, Out<"adminLeads">>>(true),
   adminLead: fits<Serves<Wire<"people", "getLead">, Out<"adminLead">>>(true),

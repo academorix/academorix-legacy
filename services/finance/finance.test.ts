@@ -1,9 +1,10 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, finance } from "~encore/clients";
 
 import { makeWorld, type World } from "../commerce/test-world";
 import { idem } from "../lib/testing";
+import { getOrm } from "./orm";
 
 /*
  * Ported from packages/api/src/fixtures/finance.test.ts: expenses (VAT split + reclaim, four
@@ -89,8 +90,10 @@ async function ledger() {
 describe("expenses", () => {
   it("splits VAT and reclaims it with a tax invoice from a registered vendor", async () => {
     const e = await submit();
-    expect(e.netMinor).toBe(100_000);
-    expect(e.vatMinor).toBe(5_000);
+    expect(e.net.amountMinor).toBe(100_000);
+    expect(e.vat.amountMinor).toBe(5_000);
+    expect(e.payee).toMatchObject({ kind: "vendor", name: "Marina Sports Fields LLC" });
+    expect(e.category).toMatchObject({ code: "pitch_hire", name: "Pitch hire" });
     expect(e.vatReclaimable).toBe(true);
   });
 
@@ -216,7 +219,7 @@ describe("payroll", () => {
 
   it("reads mask the IBAN and the MOL id", async () => {
     const p = (await finance.payProfiles({ authData: W.finance })).profiles.find(
-      (x) => x.staffId === coach,
+      (x) => x.staff.id === coach,
     )!;
     expect(p.bank?.ibanMasked).toBe("AE07 •••• 3456");
     expect(JSON.stringify(p)).not.toContain(IBAN);
@@ -228,10 +231,12 @@ describe("payroll", () => {
       { idempotencyKey: idem(), month: "2026-08", currency: "AED" },
       { authData: W.finance },
     );
-    const slip = run.payslips.find((s) => s.staffId === coach)!;
-    expect(slip.grossMinor).toBe(1_250_000);
-    expect(slip.fixedMinor).toBe(1_250_000);
-    await finance.adjustPayRun(
+    const slip = run.payslips.find((s) => s.staff.id === coach)!;
+    expect(slip.gross.amountMinor).toBe(1_250_000);
+    expect(slip.fixed.amountMinor).toBe(1_250_000);
+    expect(slip.bank?.ibanMasked).toBe("AE07 •••• 3456");
+    expect(JSON.stringify(run)).not.toContain(IBAN);
+    const adjusted = await finance.adjustPayRun(
       {
         idempotencyKey: idem(),
         id: run.id,
@@ -239,6 +244,32 @@ describe("payroll", () => {
       },
       { authData: W.finance },
     );
+    const bonus = adjusted.payslips.find((s) => s.staff.id === coach)!.adjustments[0]!;
+    expect(bonus).toMatchObject({ kind: "bonus", amount: { amountMinor: 100_000 } });
+    // A second adjustment, removed again: the payslip recalculates both ways.
+    const withDeduction = await finance.adjustPayRun(
+      {
+        idempotencyKey: idem(),
+        id: run.id,
+        add: { staffId: coach, kind: "deduction", label: "Kit advance", amountMinor: 20_000 },
+      },
+      { authData: W.finance },
+    );
+    const ded = withDeduction.payslips
+      .find((s) => s.staff.id === coach)!
+      .adjustments.find((x) => x.kind === "deduction")!;
+    const removed = await finance.adjustPayRun(
+      { idempotencyKey: idem(), id: run.id, remove: ded.id },
+      { authData: W.finance },
+    );
+    expect(removed.payslips.find((s) => s.staff.id === coach)!.adjustments).toHaveLength(1);
+    expect(removed.net.amountMinor).toBe(adjusted.net.amountMinor);
+    await expect(
+      finance.adjustPayRun(
+        { idempotencyKey: idem(), id: run.id, remove: ded.id },
+        { authData: W.finance },
+      ),
+    ).rejects.toMatchObject({ code: "not_found" });
     await expect(
       finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.finance }),
     ).rejects.toMatchObject({ code: "permission_denied" });
@@ -247,20 +278,27 @@ describe("payroll", () => {
       { authData: W.owner },
     );
     expect(approved.status).toBe("approved");
-    expect(approved.totals.netMinor).toBeGreaterThanOrEqual(1_350_000);
+    expect(approved.net.amountMinor).toBeGreaterThanOrEqual(1_350_000);
     const csv = await finance.exportPayRun(
       { idempotencyKey: idem(), id: run.id, format: "bank_csv" },
       { authData: W.finance },
     );
-    expect(csv.problems).toEqual([]);
-    expect(csv.body).toContain(IBAN);
+    expect(csv.content).toContain(IBAN);
     const sif = await finance.exportPayRun(
       { idempotencyKey: idem(), id: run.id, format: "wps_sif" },
       { authData: W.finance },
     );
-    expect(sif.problems).toEqual([]);
-    expect(sif.body).toMatch(/^EDR,10020030040050,302620122,AE070331234567890123456/m);
-    expect(sif.body).toMatch(/^SCR,1000000000123,/m);
+    expect(sif.content).toMatch(/^EDR,10020030040050,302620122,AE070331234567890123456/m);
+    expect(sif.content).toMatch(/^SCR,1000000000123,/m);
+    // The full values never reach the idempotency store or the audit outbox.
+    const leaked = await withTenant(await getOrm(), W.owner, (em) =>
+      em.execute<{ n: string }[]>(
+        `SELECT ((SELECT COUNT(*) FROM financial_idempotency WHERE response::text LIKE ?) +
+                 (SELECT COUNT(*) FROM outbox WHERE message::text LIKE ?))::text AS n`,
+        [`%${IBAN}%`, `%${IBAN}%`],
+      ),
+    );
+    expect(leaked[0]!.n).toBe("0");
     const paid = await finance.markPayRunPaid(
       { idempotencyKey: idem(), id: run.id },
       { authData: W.finance },
@@ -279,6 +317,112 @@ describe("payroll", () => {
     await expect(
       finance.approvePayRun({ idempotencyKey: idem(), id: run.id }, { authData: W.owner }),
     ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+});
+
+describe("contract views", () => {
+  it("setup: currency, categories, vendors with what they're owed, the caller's abilities", async () => {
+    const s = await finance.financeSetup({ authData: W.finance });
+    expect(s.currency).toBe("AED");
+    expect(s.categories.map((c) => c.code)).toContain("pitch_hire");
+    const v = s.vendors.find((x) => x.id === vendor)!;
+    expect(v.owed.currency).toBe("AED");
+    expect(v.owed.amountMinor).toBeGreaterThanOrEqual(0);
+    expect(s.can).toMatchObject({ submit: true, approveLarge: false, approvePayroll: false });
+    expect(s.vatRates.map((r) => r.bps)).toEqual([500, 1500, 0]);
+  });
+
+  it("payroll preview: what the month would pay, nothing saved", async () => {
+    const before = (await finance.payRuns({ authData: W.finance })).runs.length;
+    const p = await finance.payrollPreview({ month: "2026-06" }, { authData: W.finance });
+    expect(p.payslips.length).toBeGreaterThan(0);
+    for (const s of p.payslips) expect(s.adjustments).toEqual([]);
+    expect((await finance.payRuns({ authData: W.finance })).runs).toHaveLength(before);
+    await expect(
+      finance.payrollPreview({ month: "2999-01" }, { authData: W.finance }),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("a front-desk submitter sees only their own claims", async () => {
+    const mine = await submit(W.frontDesk, { description: "Desk printer paper" });
+    const other = await submit(W.finance);
+    const list = (await finance.expenses({}, { authData: W.frontDesk })).expenses.map((e) => e.id);
+    expect(list).toContain(mine.id);
+    expect(list).not.toContain(other.id);
+  });
+});
+
+describe("recurring expenses", () => {
+  it("raises every due occurrence once, as submitted expenses carrying the template id", async () => {
+    const start = new Date(Date.now() - 70 * 86_400_000).toISOString().slice(0, 10);
+    const r = await finance.saveRecurringExpense(
+      {
+        idempotencyKey: idem(),
+        branchScopeId: W.dubai.id,
+        categoryId: cat,
+        payee: { kind: "vendor", vendorId: vendor },
+        description: "Pitch lease",
+        totalMinor: 210_000,
+        vatRateBps: 500,
+        cadence: "monthly",
+        startsOn: start,
+        endsOn: null,
+      },
+      { authData: W.finance },
+    );
+    expect(r.generated).toBeGreaterThanOrEqual(3);
+    expect(r.nextOn! > start).toBe(true);
+    expect(r.payee).toMatchObject({ kind: "vendor", name: "Marina Sports Fields LLC" });
+    const raised = (await finance.expenses({}, { authData: W.owner })).expenses.filter(
+      (e) => e.recurringId === r.id,
+    );
+    expect(raised).toHaveLength(r.generated);
+    expect(raised.every((e) => e.status === "submitted" && e.total.amountMinor === 210_000)).toBe(
+      true,
+    );
+    // Reading again raises nothing new.
+    const list = await finance.recurringExpenses({ authData: W.owner });
+    expect(list.items.find((x) => x.id === r.id)!.generated).toBe(r.generated);
+    // An edit changes future occurrences only; cadence + start are kept.
+    const paused = await finance.saveRecurringExpense(
+      {
+        idempotencyKey: idem(),
+        id: r.id,
+        branchScopeId: W.dubai.id,
+        categoryId: cat,
+        payee: { kind: "vendor", vendorId: vendor },
+        description: "Pitch lease",
+        totalMinor: 220_000,
+        vatRateBps: 500,
+        cadence: "yearly",
+        startsOn: start,
+        endsOn: null,
+        active: false,
+      },
+      { authData: W.finance },
+    );
+    expect(paused).toMatchObject({ cadence: "monthly", active: false, nextOn: null });
+    expect(paused.total.amountMinor).toBe(220_000);
+  });
+
+  it("only expenses.manage may save a template", async () => {
+    await expect(
+      finance.saveRecurringExpense(
+        {
+          idempotencyKey: idem(),
+          branchScopeId: W.dubai.id,
+          categoryId: cat,
+          payee: { kind: "vendor", vendorId: vendor },
+          description: "Nope",
+          totalMinor: 1_000,
+          vatRateBps: 0,
+          cadence: "monthly",
+          startsOn: today(),
+          endsOn: null,
+        },
+        { authData: W.frontDesk },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
   });
 });
 

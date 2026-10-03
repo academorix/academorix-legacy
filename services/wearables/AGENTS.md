@@ -7,6 +7,9 @@
 - Webhook bodies are hints. Always re-fetch through the API. Never trust a body's metrics.
 - EPTS: store aggregates only. Never repeat a billed tracking call (the aggregate is kept while events
   are pending). Publish the cost once (`cost_recorded_at` latch).
+- Display names in views (athlete, connected-by, consent-by, academy, matched session title) are
+  resolved at read time from people / identity / tenancy / scheduling (`names.ts`) and never stored.
+  `identity.contacts` also answers an e-mail address: read the name only.
 - Tenant-owned tables: RLS + `withTenant`. The global tables (`oauth_states`, `footbar_users`,
   `webhook_deliveries`, `request_budget`) carry no PII and are read with plain SQL.
 

@@ -8,14 +8,12 @@ import type { HttpRoutes, RouteContext } from "./routes";
  * Same rules as routes.ts; the contract scenarios (`owner-billing`, `family-billing`) check the
  * shapes against the recorded backend.
  *
- * Two switches:
+ * Switch:
  *   - "commerce"      the pilot's money screens — switched on in DEFAULT_HTTP_SERVICES;
- *   - "commerce-ops"  disputes, resolution cases, payment plans, dunning, ZATCA, commerce
- *                     settings — mapped, but hidden in the pilot and not all of their reads have
- *                     an endpoint yet, so they stay on the fixture together (never half and half).
+ *   - disputes, resolution cases and payment plans (reads + writes) and the ZATCA preview are on
+ *     with "commerce" too (they were "commerce-ops" until 2026-10-03; the pilot hides the screens).
  *
- * Still on the fixture (no endpoint yet): adminAssignees, assignCases, resolutionCase, myCases, adminCases, adminDisputes,
- * adminPaymentPlans, adminDunning, invoicingSettings.
+ * No endpoint yet: adminAssignees, assignCases, adminDunning (wire differs), invoicingSettings.
  */
 
 const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
@@ -443,54 +441,78 @@ export const MONEY_ROUTES: HttpRoutes = {
     impl: (c) => () => wire(c.enc.commerce.connectPayouts()),
   },
 
-  // --- hidden in the pilot: disputes, cases, payment plans, ZATCA, settings ("commerce-ops") ------
+  // --- disputes, resolution cases, payment plans, ZATCA preview (hidden in the pilot, on with commerce) --
+  adminDisputes: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/disputes",
+    impl: (c) => async () => wire((await c.enc.commerce.adminDisputes()).disputes),
+  },
+  adminCases: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/cases",
+    impl: (c) => async (q) =>
+      wire(
+        (await c.enc.commerce.adminCases({ status: q?.status, assigneeUserId: q?.assigneeUserId }))
+          .cases,
+      ),
+  },
+  myCases: {
+    service: "commerce",
+    endpoint: "GET /commerce/cases",
+    impl: (c) => async () => wire((await c.enc.commerce.myCases()).cases),
+  },
+  adminPaymentPlans: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/payment-plans",
+    impl: (c) => async () => wire((await c.enc.commerce.adminPaymentPlans()).plans),
+  },
   acceptDisputes: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/disputes/accept",
     impl: (c) => (i) => wire(c.enc.commerce.acceptDisputes(w(i))),
   },
   addDisputeEvidence: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/disputes/:id/evidence",
     impl: (c) => (i) => wire(c.enc.commerce.addDisputeEvidence(i.disputeId, w(i))),
   },
   submitDisputeEvidence: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/disputes/:id/submit",
     impl: (c) => (i) => wire(c.enc.commerce.submitDisputeEvidence(i.disputeId, w(i))),
   },
   createCase: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/cases",
     impl: (c) => (i) => wire(c.enc.commerce.createCase(w(i))),
   },
   updateCase: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "PATCH /commerce/admin/cases/:id",
     impl: (c) => (i) => wire(c.enc.commerce.updateCase(i.caseId, w(i))),
   },
   openCase: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/cases",
     impl: (c) => (i) => wire(c.enc.commerce.openCase(w(i))),
   },
   replyToCase: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/cases/:id/reply",
     impl: (c) => (i) => wire(c.enc.commerce.replyToCase(i.caseId, w(i))),
   },
   createPaymentPlan: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/payment-plans",
     impl: (c) => (i) => wire(c.enc.commerce.createPaymentPlan(w(i))),
   },
   cancelPaymentPlans: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "POST /commerce/admin/payment-plans/cancel",
     impl: (c) => (i) => wire(c.enc.commerce.cancelPaymentPlans(w(i))),
   },
   zatcaPreview: {
-    service: "commerce-ops",
+    service: "commerce",
     endpoint: "GET /commerce/admin/zatca/preview",
     impl: (c) => (i) => wire(c.enc.commerce.zatcaPreview(w(i))),
   },

@@ -1,0 +1,456 @@
+{
+  "scenario": "coach-trials",
+  "persona": "coach",
+  "now": 1791033589352,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "consoleRole": null,
+        "athleteId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yq486eh8a65rssay92rve",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "personas": [],
+        "grants": [],
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yq4mse7v82n3hwfvetwwm",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yqb7bekgs7e1hwkmp1va2",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "grantedPaths": [
+          "elite.sport.downtown.tea_tennis",
+          "elite.sport.downtown.tea_u10",
+          "elite.sport.downtown.tea_u12g"
+        ],
+        "account": {
+          "id": "acc_01m40yq4mreyqv4ztcc6hysxmp",
+          "name": "Elite Group"
+        },
+        "tenant": {
+          "accountId": "acc_01m40yq4mreyqv4ztcc6hysxmp",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40yq4mse7v82n3hwfvetwwm",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "consoleRole": "coach",
+        "scopes": [
+          {
+            "id": "scp_01m40yq4n2em9870c3x2we6rwz",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40yq4nhehdv4k6cefhqaqkg",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40yq4n2em9870c3x2we6rwz",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40yq4nmec0a5a3qmc3nsbww",
+            "name": "Downtown Sports Park",
+            "parentId": "scp_01m40yq4nhehdv4k6cefhqaqkg",
+            "path": "elite.sport.downtown",
+            "status": "active",
+            "tenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40yq4nte3qvbhph6zgderwm",
+            "name": "Junior Tennis Group",
+            "parentId": "scp_01m40yq4nmec0a5a3qmc3nsbww",
+            "path": "elite.sport.downtown.tea_tennis",
+            "status": "active",
+            "tenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40yq4nre6drekqn740b3ssd",
+            "name": "U10 Boys",
+            "parentId": "scp_01m40yq4nmec0a5a3qmc3nsbww",
+            "path": "elite.sport.downtown.tea_u10",
+            "status": "active",
+            "tenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+            "type": "team"
+          }
+        ],
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yq4mse7v82n3hwfvetwwm",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yqb7bekgs7e1hwkmp1va2",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40yq4mse7v82n3hwfvetwwm",
+        "consoleRole": "coach",
+        "athleteId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yq486eh8a65rssay92rve",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "personas": [
+          "coach"
+        ],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_tennis"
+          },
+          {
+            "expiresAt": null,
+            "role": "coach",
+            "scopePath": "elite.sport.downtown.tea_u10"
+          },
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_u12g"
+          }
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yq4mse7v82n3hwfvetwwm",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40yqb7bekgs7e1hwkmp1va2",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": "stf_01m40yq530ejksshzpwbjks40w"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/people/trials",
+      "status": 200,
+      "body": {
+        "can": {
+          "invite": false,
+          "schedule": false
+        },
+        "slots": [
+          {
+            "attended": 0,
+            "branchName": "Downtown Sports Park",
+            "capacity": 8,
+            "endsAt": "2026-10-07T15:00:00.000Z",
+            "id": "tsl_01m40yqb4ze8rv1jnnem3ga5hj",
+            "invited": 2,
+            "past": false,
+            "sportKey": "football",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "teamId": "tea_01m40yq4nre6drekqn740b3ssd",
+            "teamName": "U10 Boys",
+            "venue": "Downtown Sports Park"
+          },
+          {
+            "attended": 0,
+            "branchName": "Downtown Sports Park",
+            "capacity": 8,
+            "endsAt": "2026-10-07T15:00:00.000Z",
+            "id": "tsl_01m40yqb5gentr9rc54153eaeq",
+            "invited": 2,
+            "past": false,
+            "sportKey": "football",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "teamId": "tea_01m40yq4nre6e9ca4j4d5y7spw",
+            "teamName": "U12 Girls",
+            "venue": "Downtown Sports Park"
+          },
+          {
+            "attended": 0,
+            "branchName": "Downtown Sports Park",
+            "capacity": 8,
+            "endsAt": "2026-10-07T15:00:00.000Z",
+            "id": "tsl_01m40yqb6jea7amw9pt7ax2wn3",
+            "invited": 2,
+            "past": false,
+            "sportKey": "tennis",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "teamId": "tea_01m40yq4nte3qvbhph6zgderwm",
+            "teamName": "Junior Tennis Group",
+            "venue": "Downtown Sports Park"
+          }
+        ],
+        "candidates": [
+          {
+            "can": {
+              "attend": false,
+              "convert": false,
+              "decide": false
+            },
+            "child": {
+              "age": 9,
+              "dateOfBirth": "2017-03-14",
+              "firstName": "Yusuf",
+              "gender": "male",
+              "lastName": "Rahman"
+            },
+            "decision": null,
+            "guardian": null,
+            "id": "tcd_01m40yqb55e0287xdhdmg3hfkz",
+            "invitedAt": "2026-10-03T13:19:44.804Z",
+            "note": null,
+            "registrationId": null,
+            "slotId": "tsl_01m40yqb4ze8rv1jnnem3ga5hj",
+            "source": "Website",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "status": "invited",
+            "teamId": "tea_01m40yq4nre6drekqn740b3ssd",
+            "teamName": "U10 Boys"
+          },
+          {
+            "can": {
+              "attend": false,
+              "convert": false,
+              "decide": false
+            },
+            "child": {
+              "age": 9,
+              "dateOfBirth": "2017-04-14",
+              "firstName": "Mila",
+              "gender": "female",
+              "lastName": "Kovac"
+            },
+            "decision": null,
+            "guardian": null,
+            "id": "tcd_01m40yqb5det6rp6mh4vxk6nte",
+            "invitedAt": "2026-10-03T13:19:44.812Z",
+            "note": null,
+            "registrationId": null,
+            "slotId": "tsl_01m40yqb4ze8rv1jnnem3ga5hj",
+            "source": "Open day",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "status": "invited",
+            "teamId": "tea_01m40yq4nre6drekqn740b3ssd",
+            "teamName": "U10 Boys"
+          },
+          {
+            "can": {
+              "attend": false,
+              "convert": false,
+              "decide": false
+            },
+            "child": {
+              "age": 11,
+              "dateOfBirth": "2015-03-14",
+              "firstName": "Yusuf",
+              "gender": "male",
+              "lastName": "Rahman"
+            },
+            "decision": null,
+            "guardian": null,
+            "id": "tcd_01m40yqb5qe47rqxw7j04xs6hj",
+            "invitedAt": "2026-10-03T13:19:44.823Z",
+            "note": null,
+            "registrationId": null,
+            "slotId": "tsl_01m40yqb5gentr9rc54153eaeq",
+            "source": "Website",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "status": "invited",
+            "teamId": "tea_01m40yq4nre6e9ca4j4d5y7spw",
+            "teamName": "U12 Girls"
+          },
+          {
+            "can": {
+              "attend": false,
+              "convert": false,
+              "decide": false
+            },
+            "child": {
+              "age": 11,
+              "dateOfBirth": "2015-04-14",
+              "firstName": "Mila",
+              "gender": "female",
+              "lastName": "Kovac"
+            },
+            "decision": null,
+            "guardian": null,
+            "id": "tcd_01m40yqb5vep7saxp6mrymn2b9",
+            "invitedAt": "2026-10-03T13:19:44.827Z",
+            "note": null,
+            "registrationId": null,
+            "slotId": "tsl_01m40yqb5gentr9rc54153eaeq",
+            "source": "Open day",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "status": "invited",
+            "teamId": "tea_01m40yq4nre6e9ca4j4d5y7spw",
+            "teamName": "U12 Girls"
+          },
+          {
+            "can": {
+              "attend": false,
+              "convert": false,
+              "decide": false
+            },
+            "child": {
+              "age": 11,
+              "dateOfBirth": "2015-03-14",
+              "firstName": "Yusuf",
+              "gender": "male",
+              "lastName": "Rahman"
+            },
+            "decision": null,
+            "guardian": null,
+            "id": "tcd_01m40yqb6wejdrqzbjxmcm0frg",
+            "invitedAt": "2026-10-03T13:19:44.859Z",
+            "note": null,
+            "registrationId": null,
+            "slotId": "tsl_01m40yqb6jea7amw9pt7ax2wn3",
+            "source": "Website",
+            "startsAt": "2026-10-07T14:00:00.000Z",
+            "status": "invited",
+            "teamId": "tea_01m40yq4nte3qvbhph6zgderwm",
+            "teamName": "Junior Tennis Group"
+          }
+        ],
+        "teams": [
+          {
+            "branchName": "Downtown Sports Park",
+            "id": "tea_01m40yq4nte3qvbhph6zgderwm",
+            "name": "Junior Tennis Group",
+            "sportKey": "tennis"
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "id": "tea_01m40yq4nre6drekqn740b3ssd",
+            "name": "U10 Boys",
+            "sportKey": "football"
+          },
+          {
+            "branchName": "Downtown Sports Park",
+            "id": "tea_01m40yq4nre6e9ca4j4d5y7spw",
+            "name": "U12 Girls",
+            "sportKey": "football"
+          }
+        ]
+      }
+    }
+  ]
+}

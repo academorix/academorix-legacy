@@ -34,4 +34,6 @@
 | Goal check-ins (value / note)        | `goal_check_ins` | internal | never in an event or a notification                                                                                                         |
 | Guardian cheers (short message)      | `goal_cheers`    | internal | shown to the athlete, guardians and coaches; never in an event                                                                              |
 | Share snapshots (public)             | `shares`         | pii      | PUBLIC by token: minor = first name + last initial; no location / photo; academy only on an adult's own share; token stored as SHA-256 only |
+| Special cards (kind, title, awarder) | `special_cards`  | internal | the athlete, guardians, coaches, staff; title has no school or location                                                                                     |
+| Card photo + cut-out refs            | `card_photos`    | pii      | a child's photo (object-storage refs, never bytes / data URIs); served only while photo consent is granted; never in an audit diff or event                 |
 | Share-token hashes                   | `share_tokens`   | internal | global by design (hash, share id, tenant, expiry) — no PII                                                                                  |

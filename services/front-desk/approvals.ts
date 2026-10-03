@@ -485,6 +485,7 @@ export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", 
         r.open = open;
         r.amountDueMinor = m.amountDue.amountMinor;
         r.currency = m.amountDue.currency;
+        r.dueOn = m.dueOn;
         r.updatedAt = new Date();
       } else
         em.create(InvoiceRefRow, {
@@ -494,6 +495,7 @@ export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", 
           amountDueMinor: m.amountDue.amountMinor,
           currency: m.amountDue.currency,
           open,
+          dueOn: m.dueOn,
           updatedAt: new Date(),
         });
       await em.flush();

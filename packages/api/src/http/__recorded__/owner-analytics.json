@@ -1,0 +1,643 @@
+{
+  "scenario": "owner-analytics",
+  "persona": "owner",
+  "now": 1791034113725,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "tenant": {
+          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "account": {
+          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40z5hspexkvdne10kg2grqn",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/analytics/overview",
+      "status": 200,
+      "body": {
+        "branches": [
+          {
+            "activeAthletes": 32,
+            "attendanceRate": null,
+            "branchScopeId": "scp_01m40z5ht6ejx8qdrebmzhg9j6",
+            "collectedMinor": 18000,
+            "name": "Downtown Sports Park",
+            "overdueMinor": 0,
+            "rosterFill": 0.8
+          },
+          {
+            "activeAthletes": 9,
+            "attendanceRate": null,
+            "branchScopeId": "scp_01m40z5ht7e7sszd8bcgndqh2a",
+            "collectedMinor": 0,
+            "name": "Marina Aquatics Centre",
+            "overdueMinor": 0,
+            "rosterFill": 0.75
+          },
+          {
+            "activeAthletes": 0,
+            "attendanceRate": null,
+            "branchScopeId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "collectedMinor": 0,
+            "name": "Riyadh Aquatics Club",
+            "overdueMinor": 0,
+            "rosterFill": 0
+          }
+        ],
+        "currency": "AED",
+        "attendanceWeekly": [
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-13"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-20"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-27"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-03"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-10"
+          }
+        ],
+        "kpis": {
+          "activeAthletes": {
+            "previous": 0,
+            "value": 41
+          },
+          "attendanceRate": {
+            "previous": null,
+            "value": null
+          },
+          "collectedThisMonth": {
+            "previous": 0,
+            "value": 18000
+          },
+          "newRegistrations": {
+            "previous": 0,
+            "value": 41
+          },
+          "overdue": {
+            "previous": 0,
+            "value": 0
+          },
+          "retention": {
+            "previous": null,
+            "value": null
+          }
+        },
+        "funnel": {
+          "lost": 0,
+          "open": 0,
+          "overall": null,
+          "steps": [
+            {
+              "conversion": null,
+              "id": "new",
+              "label": "Enquiry",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "contacted",
+              "label": "Contacted",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "trial_booked",
+              "label": "Trial booked",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "trial_done",
+              "label": "Trial done",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "offer",
+              "label": "Offer",
+              "reached": 0
+            }
+          ]
+        },
+        "asOf": "2026-10-03T13:28:33.985Z",
+        "branchScopeId": null,
+        "can": {
+          "finance": true
+        },
+        "revenueMonthly": [
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-05"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-06"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-07"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-08"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-09"
+          }
+        ],
+        "scopeLabel": "All branches"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/analytics/attendance",
+      "status": 200,
+      "body": {
+        "registers": {
+          "confirmed": 0,
+          "due": 0,
+          "submitted": 0
+        },
+        "weekly": [
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-13"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-20"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-27"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-03"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-10"
+          }
+        ],
+        "teams": [
+          {
+            "name": "U10 Boys",
+            "rate": {
+              "previous": null,
+              "value": null
+            },
+            "sessions": 0,
+            "teamId": "tea_01m40z5ht9etb8hpqyb92eyye4"
+          },
+          {
+            "name": "U12 Girls",
+            "rate": {
+              "previous": null,
+              "value": null
+            },
+            "sessions": 0,
+            "teamId": "tea_01m40z5ht9etbvnmwtqymsqkyz"
+          },
+          {
+            "name": "Advanced Swim Squad",
+            "rate": {
+              "previous": null,
+              "value": null
+            },
+            "sessions": 0,
+            "teamId": "tea_01m40z5htaeykbxsqnjb3ayxr3"
+          },
+          {
+            "name": "Junior Tennis Group",
+            "rate": {
+              "previous": null,
+              "value": null
+            },
+            "sessions": 0,
+            "teamId": "tea_01m40z5htbe92bnpe8vjftr6yc"
+          },
+          {
+            "name": "Riyadh Performance Squad",
+            "rate": {
+              "previous": null,
+              "value": null
+            },
+            "sessions": 0,
+            "teamId": "tea_01m40z5hteecq8d5cpqpnejjn3"
+          }
+        ],
+        "atRisk": 0,
+        "rate": {
+          "previous": null,
+          "value": null
+        },
+        "asOf": "2026-10-03T13:28:34.007Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/analytics/finance",
+      "status": 200,
+      "body": {
+        "invoiced": {
+          "previous": 0,
+          "value": 3120000
+        },
+        "overdue": {
+          "previous": 0,
+          "value": 0
+        },
+        "collected": {
+          "previous": 0,
+          "value": 18000
+        },
+        "refunds": {
+          "amountMinor": {
+            "previous": null,
+            "value": null
+          },
+          "count": {
+            "previous": null,
+            "value": null
+          }
+        },
+        "ageing": [
+          {
+            "amountMinor": 0,
+            "count": 0,
+            "id": "0_30",
+            "label": "0–30 days"
+          },
+          {
+            "amountMinor": 0,
+            "count": 0,
+            "id": "31_60",
+            "label": "31–60 days"
+          },
+          {
+            "amountMinor": 0,
+            "count": 0,
+            "id": "61_90",
+            "label": "61–90 days"
+          },
+          {
+            "amountMinor": 0,
+            "count": 0,
+            "id": "90_plus",
+            "label": "90+ days"
+          }
+        ],
+        "asOf": "2026-10-03T13:28:34.025Z",
+        "currency": "AED",
+        "monthly": [
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-05"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-06"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-07"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-08"
+          },
+          {
+            "collectedMinor": 0,
+            "invoicedMinor": 0,
+            "month": "2026-09"
+          }
+        ],
+        "onTimeRate": {
+          "previous": null,
+          "value": null
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/analytics/enrollment",
+      "status": 200,
+      "body": {
+        "bySource": [],
+        "funnel": {
+          "lost": 0,
+          "open": 0,
+          "overall": null,
+          "steps": [
+            {
+              "conversion": null,
+              "id": "new",
+              "label": "Enquiry",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "contacted",
+              "label": "Contacted",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "trial_booked",
+              "label": "Trial booked",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "trial_done",
+              "label": "Trial done",
+              "reached": 0
+            },
+            {
+              "conversion": null,
+              "id": "offer",
+              "label": "Offer",
+              "reached": 0
+            }
+          ]
+        },
+        "newLeads": {
+          "previous": 0,
+          "value": 0
+        },
+        "conversion": {
+          "previous": null,
+          "value": null
+        },
+        "newRegistrations": {
+          "previous": 0,
+          "value": 41
+        },
+        "asOf": "2026-10-03T13:28:34.041Z"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/development/goals-overview",
+      "status": 200,
+      "body": {
+        "behind": 0,
+        "team": null,
+        "dueSoon": 0,
+        "recentlyAchieved": [],
+        "behindGoals": [],
+        "proposals": [],
+        "dueSoonGoals": [],
+        "counts": {
+          "achieved": 0,
+          "active": 0,
+          "declined": 0,
+          "dropped": 0,
+          "missed": 0,
+          "proposed": 0
+        }
+      }
+    }
+  ]
+}

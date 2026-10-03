@@ -3,7 +3,13 @@ import { describe, expect, it } from "vitest";
 import { rlsState, schemaDrift } from "../lib/schema-checks";
 import { getOrm } from "./orm";
 
-const TENANT_TABLES = ["calendar_connections", "busy_items", "pushed_events", "staff_links"];
+const TENANT_TABLES = [
+  "calendar_connections",
+  "busy_items",
+  "pushed_events",
+  "staff_links",
+  "calendar_prefs",
+];
 
 describe("calendar-sync migrations", () => {
   it("every tenant-owned table has RLS enabled + forced with a tenant policy", async () => {

@@ -2,7 +2,16 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { development } from "~encore/clients";
 
 import { idem } from "../lib/testing";
-import { AwardRow, CardRow, GoalRow, ScoutingNoteRow, ShareRow, TestResultRow } from "./entities";
+import {
+  AwardRow,
+  CardPhotoRow,
+  CardRow,
+  GoalRow,
+  ScoutingNoteRow,
+  ShareRow,
+  SpecialCardRow,
+  TestResultRow,
+} from "./entities";
 import { getOrm } from "./orm";
 import { code, daysAgo, devWorld, type DevWorld } from "./test-world";
 
@@ -203,6 +212,36 @@ describe("development isolation", () => {
     );
   });
 
+  it("player card extras: B on A's athlete is not_found; settings stay per tenant", async () => {
+    await development.savePlayerCardSettings(
+      { idempotencyKey: idem(), settings: { hideNumbersUnderAge: 12 } },
+      { authData: A.owner },
+    );
+    expect((await development.playerCardSettings({ authData: B.owner })).settings).toEqual({
+      hideNumbersUnderAge: null,
+    });
+    const kid = A.u10.athletes[1]!;
+    expect(
+      await code(development.playerCardExtras({ athleteId: kid }, { authData: B.owner })),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.awardSpecialCard(
+          { idempotencyKey: idem(), athleteId: kid, sportKey: "football", kind: "graduate", title: null },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+    expect(
+      await code(
+        development.setCardPhoto(
+          { idempotencyKey: idem(), athleteId: kid, photoUri: null, cutoutUri: null },
+          { authData: B.owner },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("events: a wearable payload for tenant B never touches A's athlete", async () => {
     const r = await development.ingestWearableSession({
       version: 1,
@@ -249,6 +288,8 @@ describe("development isolation", () => {
       "goal_cheers",
       "dev_settings",
       "shares",
+      "special_cards",
+      "card_photos",
     ])
       expect({ t, n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n }).toEqual({
         t,
@@ -264,5 +305,7 @@ describe("development isolation", () => {
     await expect(orm.em.fork().find(AwardRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(GoalRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(orm.em.fork().find(ShareRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(SpecialCardRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(orm.em.fork().find(CardPhotoRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

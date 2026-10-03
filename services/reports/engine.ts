@@ -224,7 +224,7 @@ export function cleanFilters(s: Store, f: ReportFiltersWire): ReportFilters {
   return f as ReportFilters;
 }
 
-const teamMatches = (s: Store, teamId: string | undefined | null, f: ReportFilters) => {
+export const teamMatches = (s: Store, teamId: string | undefined | null, f: ReportFilters) => {
   const t = teamId ? s.teams.get(teamId) : undefined;
   if (!t) return !f.branchScopeId && !f.sportKey && !f.teamId && s.whole;
   return (
@@ -264,9 +264,9 @@ export function scopeLabel(s: Store, f: ReportFilters, range: RangeWire): string
 
 // --- attendance ---------------------------------------------------------------------------------
 
-type SessionPick = (x: Store["sessions"][number]) => boolean;
+export type SessionPick = (x: Store["sessions"][number]) => boolean;
 
-function facts(s: Store, pick: SessionPick): AttendanceFact[] {
+export function facts(s: Store, pick: SessionPick): AttendanceFact[] {
   const out: AttendanceFact[] = [];
   const bySession = new Map<string, Store["marks"]>();
   for (const m of s.marks) {
@@ -294,7 +294,7 @@ function facts(s: Store, pick: SessionPick): AttendanceFact[] {
   return out;
 }
 
-const pickFor =
+export const pickFor =
   (
     s: Store,
     f: ReportFilters,
@@ -413,7 +413,7 @@ export function athleteAttendance(
 // --- the other reports -------------------------------------------------------------------------
 
 /** The athlete's team for money attribution: the active placement, else the latest. */
-function teamOfAthlete(s: Store, athleteId: string | null): string | undefined {
+export function teamOfAthlete(s: Store, athleteId: string | null): string | undefined {
   if (!athleteId) return undefined;
   const xs = s.enrollments.filter((e) => e.athleteId === athleteId);
   return (
@@ -424,7 +424,7 @@ function teamOfAthlete(s: Store, athleteId: string | null): string | undefined {
 
 const money = (s: Store, amountMinor: number) => ({ amountMinor, currency: s.currency });
 
-function revenue(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
+export function revenue(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
   const months = new Map(
     monthsBetween(range.from, range.to).map((m) => [m, { invoicedMinor: 0, collectedMinor: 0 }]),
   );
@@ -600,7 +600,7 @@ function occupancy(
   };
 }
 
-function retention(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
+export function retention(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
   const r = retentionReport(
     s.enrollments.filter((e) => teamMatches(s, e.teamId, f)) as never,
     range,
@@ -614,7 +614,7 @@ function retention(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire
   };
 }
 
-function funnel(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
+export function funnel(s: Store, f: ReportFilters, range: RangeWire): ReportDataWire {
   const leads = s.leads.filter(
     (l) =>
       inRange(l.createdAt, range) &&

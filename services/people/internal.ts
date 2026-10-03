@@ -3,6 +3,7 @@ import { api, APIError } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
+import { retryOnConflict } from "../lib/retry";
 import { loadViewer } from "./access";
 import {
   AthleteRow,
@@ -110,7 +111,8 @@ export const syncTeam = api(
   { expose: false, method: "POST", path: "/internal/people/teams" },
   async (req: { tenantId: string; team: TeamSyncWire }): Promise<{ ok: boolean }> =>
     guard(async () => {
-      await applyTeamRef(req.tenantId, req.team);
+      // The team-changed delivery may insert the row concurrently (the dev seed calls both).
+      await retryOnConflict(() => applyTeamRef(req.tenantId, req.team));
       return { ok: true };
     }),
 );

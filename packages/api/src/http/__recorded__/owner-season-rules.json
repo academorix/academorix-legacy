@@ -1,0 +1,753 @@
+{
+  "scenario": "owner-season-rules",
+  "persona": "owner",
+  "now": 1791033547573,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "consoleRole": null,
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ycm2zehg9zq17aaqyee85",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "staffId": null,
+        "grants": [],
+        "activeTenantId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40ycmjgej3a7tzwfxvfv3zf",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40ycmjnefktw2fy6menywkd",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40ycmjgej3a7tzwfxvfv3zf",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40ycmjpenebv8ph7erfykn3",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40ycmjnefktw2fy6menywkd",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40ycmjtedxtxznsye24scyb",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40ycmjpenebv8ph7erfykn3",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40ycmjmezxajx0pvvt9esp6",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40ycmjgej3a7tzwfxvfv3zf",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+            "type": "organization"
+          }
+        ],
+        "account": {
+          "id": "acc_01m40ycmjcezct8665n9ncdf3d",
+          "name": "Elite Group"
+        },
+        "tenant": {
+          "accountId": "acc_01m40ycmjcezct8665n9ncdf3d",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "grantedPaths": [
+          "elite"
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ycm2zehg9zq17aaqyee85",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "athleteId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ycmjdebs8mtrm9nr9c0ph",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "staffId": null,
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "activeTenantId": "ten_01m40ycmjdebs8mtrm9nr9c0ph"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/seasons",
+      "status": 200,
+      "body": {
+        "seasons": [
+          {
+            "athleteCount": 14,
+            "organizationName": "Elite Sport",
+            "registration": null,
+            "season": {
+              "ageCutoff": "2026-12-31",
+              "endsOn": "2027-06-30",
+              "id": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "name": "2026/27",
+              "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+              "registrationClosesAt": null,
+              "registrationOpensAt": null,
+              "startsOn": "2026-09-01",
+              "status": "active"
+            },
+            "teamCount": 4,
+            "transitions": [
+              {
+                "blockedReason": null,
+                "to": "closed"
+              }
+            ],
+            "windowCount": 0
+          },
+          {
+            "athleteCount": 0,
+            "organizationName": "Elite Sport",
+            "registration": null,
+            "season": {
+              "ageCutoff": "2027-12-31",
+              "endsOn": "2028-06-30",
+              "id": "sea_01m40ycmxceptrrxjtn4520e5w",
+              "name": "2027/28",
+              "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+              "registrationClosesAt": null,
+              "registrationOpensAt": null,
+              "startsOn": "2027-09-01",
+              "status": "upcoming"
+            },
+            "teamCount": 0,
+            "transitions": [
+              {
+                "blockedReason": "2026/27 is still active — close it before activating 2027/28",
+                "to": "active"
+              }
+            ],
+            "windowCount": 0
+          },
+          {
+            "athleteCount": 0,
+            "organizationName": "Elite Sport",
+            "registration": null,
+            "season": {
+              "ageCutoff": "2027-12-31",
+              "endsOn": "2027-06-30",
+              "id": "sea_01m40ycmxgeq18y2f0m72s82zp",
+              "name": "Riyadh launch 2027",
+              "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+              "registrationClosesAt": null,
+              "registrationOpensAt": null,
+              "startsOn": "2027-01-10",
+              "status": "upcoming"
+            },
+            "teamCount": 1,
+            "transitions": [
+              {
+                "blockedReason": "2026/27 is still active — close it before activating Riyadh launch 2027",
+                "to": "active"
+              }
+            ],
+            "windowCount": 0
+          },
+          {
+            "athleteCount": 0,
+            "organizationName": "Elite Sport",
+            "registration": null,
+            "season": {
+              "ageCutoff": "2025-12-31",
+              "endsOn": "2026-06-30",
+              "id": "sea_01m40ycmx9ejvsy712rcw53cfy",
+              "name": "2025/26",
+              "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+              "registrationClosesAt": null,
+              "registrationOpensAt": null,
+              "startsOn": "2025-09-01",
+              "status": "closed"
+            },
+            "teamCount": 4,
+            "transitions": [
+              {
+                "blockedReason": null,
+                "to": "archived"
+              }
+            ],
+            "windowCount": 0
+          }
+        ],
+        "organizations": [
+          {
+            "isDefault": true,
+            "name": "Elite Sport",
+            "scopeId": "scp_01m40ycmjmezxajx0pvvt9esp6"
+          },
+          {
+            "isDefault": false,
+            "name": "Elite Aquatics",
+            "scopeId": "scp_01m40ycmjnefktw2fy6menywkd"
+          }
+        ],
+        "canManage": true
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/seasons/sea_01m40ycmx6ekha0g7s4sw8d9zg",
+      "status": 200,
+      "body": {
+        "ageRules": [],
+        "teams": [
+          {
+            "athleteCount": 2,
+            "branchName": "Marina Aquatics Centre",
+            "team": {
+              "ageGroup": "U16",
+              "branchScopeId": "scp_01m40ycmjpendv727nd5apz00r",
+              "capacity": 12,
+              "id": "tea_01m40ycmjqepya47yvjjpd73sj",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "scopeId": "scp_01m40ycmjqepya47yvjjpd73sj",
+              "scopePath": "elite.sport.marina.tea_swim",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "swimming",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 1,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 8,
+              "id": "tea_01m40ycmjrefjt86zn3yb1e5np",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "scopeId": "scp_01m40ycmjrefjt86zn3yb1e5np",
+              "scopePath": "elite.sport.downtown.tea_tennis",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "tennis",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 11,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U10",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 16,
+              "id": "tea_01m40ycmjqepx8tz088ryrdg0j",
+              "level": "development",
+              "name": "U10 Boys",
+              "scopeId": "scp_01m40ycmjqepx8tz088ryrdg0j",
+              "scopePath": "elite.sport.downtown.tea_u10",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "football",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 0,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 16,
+              "id": "tea_01m40ycmjqepxrtfrvcprcbksb",
+              "level": "development",
+              "name": "U12 Girls",
+              "scopeId": "scp_01m40ycmjqepxrtfrvcprcbksb",
+              "scopePath": "elite.sport.downtown.tea_u12g",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "football",
+              "status": "active"
+            }
+          }
+        ],
+        "organizationName": "Elite Sport",
+        "transitions": [
+          {
+            "blockedReason": null,
+            "to": "closed"
+          }
+        ],
+        "canManage": true,
+        "windowCount": 0,
+        "rolloverTargets": [
+          {
+            "id": "sea_01m40ycmxceptrrxjtn4520e5w",
+            "name": "2027/28",
+            "startsOn": "2027-09-01"
+          },
+          {
+            "id": "sea_01m40ycmxgeq18y2f0m72s82zp",
+            "name": "Riyadh launch 2027",
+            "startsOn": "2027-01-10"
+          }
+        ],
+        "registration": null,
+        "teamCount": 4,
+        "athleteCount": 14,
+        "season": {
+          "ageCutoff": "2026-12-31",
+          "endsOn": "2027-06-30",
+          "id": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+          "name": "2026/27",
+          "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+          "registrationClosesAt": null,
+          "registrationOpensAt": null,
+          "startsOn": "2026-09-01",
+          "status": "active"
+        },
+        "windows": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/tenancy/seasons/sea_01m40ycmx6ekha0g7s4sw8d9zg/windows",
+      "status": 200,
+      "body": {
+        "state": "open",
+        "scopeLabel": "Whole season",
+        "name": "Contract window",
+        "scope": {
+          "kind": "season"
+        },
+        "closesAt": "2027-06-30T00:00:00.000Z",
+        "capacity": 25,
+        "registered": 0,
+        "id": "win_01m40yp716ebfannm48xepjwqj",
+        "opensAt": "2026-09-26T13:19:07.573Z",
+        "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/tenancy/seasons/sea_01m40ycmx6ekha0g7s4sw8d9zg/age-rules",
+      "status": 200,
+      "body": {
+        "minAge": 3,
+        "maxAge": 4,
+        "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+        "ageGroup": "U5",
+        "id": "agr_01m40yp71jezv80576g7mrrjr2",
+        "cutoff": "2026-12-31"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/tenancy/seasons",
+      "status": 200,
+      "body": {
+        "ageCutoff": "2029-12-31",
+        "endsOn": "2030-06-30",
+        "id": "sea_01m40yp722etcrak2k2r5g2mz9",
+        "name": "Contract 2029",
+        "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+        "startsOn": "2029-09-01",
+        "registrationOpensAt": null,
+        "registrationClosesAt": null,
+        "status": "upcoming"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/rollover/preview",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "action": "create",
+            "ageGroup": "U13",
+            "athletes": 11,
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 16,
+            "level": "development",
+            "name": "U13 Boys",
+            "reason": null,
+            "sourceName": "U10 Boys",
+            "sourceTeamId": "tea_01m40ycmjqepx8tz088ryrdg0j",
+            "sportKey": "football"
+          },
+          {
+            "action": "create",
+            "ageGroup": "U15",
+            "athletes": 0,
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 16,
+            "level": "development",
+            "name": "U15 Girls",
+            "reason": null,
+            "sourceName": "U12 Girls",
+            "sourceTeamId": "tea_01m40ycmjqepxrtfrvcprcbksb",
+            "sportKey": "football"
+          },
+          {
+            "action": "create",
+            "ageGroup": "U19",
+            "athletes": 2,
+            "branchName": "Marina Aquatics Centre",
+            "branchScopeId": "scp_01m40ycmjpendv727nd5apz00r",
+            "capacity": 12,
+            "level": "advanced",
+            "name": "Advanced Swim Squad",
+            "reason": null,
+            "sourceName": "Advanced Swim Squad",
+            "sourceTeamId": "tea_01m40ycmjqepya47yvjjpd73sj",
+            "sportKey": "swimming"
+          },
+          {
+            "action": "create",
+            "ageGroup": "U15",
+            "athletes": 1,
+            "branchName": "Downtown Sports Park",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 8,
+            "level": "foundation",
+            "name": "Junior Tennis Group",
+            "reason": null,
+            "sourceName": "Junior Tennis Group",
+            "sourceTeamId": "tea_01m40ycmjrefjt86zn3yb1e5np",
+            "sportKey": "tennis"
+          }
+        ],
+        "to": {
+          "id": "sea_01m40yp722etcrak2k2r5g2mz9",
+          "name": "Contract 2029"
+        },
+        "from": {
+          "id": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+          "name": "2026/27"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/tenancy/rollover",
+      "status": 200,
+      "body": {
+        "created": [
+          {
+            "ageGroup": "U13",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 16,
+            "id": "tea_01m40yp73pet3s13qq17b6ddr7",
+            "level": "development",
+            "name": "U13 Boys",
+            "scopeId": "scp_01m40yp73pet3s13qq17b6ddr7",
+            "scopePath": "elite.sport.downtown.u13_boys",
+            "seasonId": "sea_01m40yp722etcrak2k2r5g2mz9",
+            "sportKey": "football",
+            "status": "active"
+          },
+          {
+            "ageGroup": "U15",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 16,
+            "id": "tea_01m40yp75pe669wsxp795jv4b1",
+            "level": "development",
+            "name": "U15 Girls",
+            "scopeId": "scp_01m40yp75pe669wsxp795jv4b1",
+            "scopePath": "elite.sport.downtown.u15_girls",
+            "seasonId": "sea_01m40yp722etcrak2k2r5g2mz9",
+            "sportKey": "football",
+            "status": "active"
+          },
+          {
+            "ageGroup": "U19",
+            "branchScopeId": "scp_01m40ycmjpendv727nd5apz00r",
+            "capacity": 12,
+            "id": "tea_01m40yp778e22a6v49hedtp2b8",
+            "level": "advanced",
+            "name": "Advanced Swim Squad",
+            "scopeId": "scp_01m40yp778e22a6v49hedtp2b8",
+            "scopePath": "elite.sport.marina.advanced_swim_squad",
+            "seasonId": "sea_01m40yp722etcrak2k2r5g2mz9",
+            "sportKey": "swimming",
+            "status": "active"
+          },
+          {
+            "ageGroup": "U15",
+            "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+            "capacity": 8,
+            "id": "tea_01m40yp78cej58jrc8v34r3fas",
+            "level": "foundation",
+            "name": "Junior Tennis Group",
+            "scopeId": "scp_01m40yp78cej58jrc8v34r3fas",
+            "scopePath": "elite.sport.downtown.junior_tennis_group",
+            "seasonId": "sea_01m40yp722etcrak2k2r5g2mz9",
+            "sportKey": "tennis",
+            "status": "active"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/tenancy/seasons/sea_01m40ycmx6ekha0g7s4sw8d9zg",
+      "status": 200,
+      "body": {
+        "ageRules": [
+          {
+            "ageGroup": "U5",
+            "athletes": 0,
+            "cutoff": "2026-12-31",
+            "eligible": 0,
+            "id": "agr_01m40yp71jezv80576g7mrrjr2",
+            "maxAge": 4,
+            "minAge": 3,
+            "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg"
+          }
+        ],
+        "teams": [
+          {
+            "athleteCount": 2,
+            "branchName": "Marina Aquatics Centre",
+            "team": {
+              "ageGroup": "U16",
+              "branchScopeId": "scp_01m40ycmjpendv727nd5apz00r",
+              "capacity": 12,
+              "id": "tea_01m40ycmjqepya47yvjjpd73sj",
+              "level": "advanced",
+              "name": "Advanced Swim Squad",
+              "scopeId": "scp_01m40ycmjqepya47yvjjpd73sj",
+              "scopePath": "elite.sport.marina.tea_swim",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "swimming",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 1,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 8,
+              "id": "tea_01m40ycmjrefjt86zn3yb1e5np",
+              "level": "foundation",
+              "name": "Junior Tennis Group",
+              "scopeId": "scp_01m40ycmjrefjt86zn3yb1e5np",
+              "scopePath": "elite.sport.downtown.tea_tennis",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "tennis",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 11,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U10",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 16,
+              "id": "tea_01m40ycmjqepx8tz088ryrdg0j",
+              "level": "development",
+              "name": "U10 Boys",
+              "scopeId": "scp_01m40ycmjqepx8tz088ryrdg0j",
+              "scopePath": "elite.sport.downtown.tea_u10",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "football",
+              "status": "active"
+            }
+          },
+          {
+            "athleteCount": 0,
+            "branchName": "Downtown Sports Park",
+            "team": {
+              "ageGroup": "U12",
+              "branchScopeId": "scp_01m40ycmjnefm9yxvzyvk2mcbx",
+              "capacity": 16,
+              "id": "tea_01m40ycmjqepxrtfrvcprcbksb",
+              "level": "development",
+              "name": "U12 Girls",
+              "scopeId": "scp_01m40ycmjqepxrtfrvcprcbksb",
+              "scopePath": "elite.sport.downtown.tea_u12g",
+              "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+              "sportKey": "football",
+              "status": "active"
+            }
+          }
+        ],
+        "organizationName": "Elite Sport",
+        "transitions": [
+          {
+            "blockedReason": null,
+            "to": "closed"
+          }
+        ],
+        "canManage": true,
+        "windowCount": 1,
+        "rolloverTargets": [
+          {
+            "id": "sea_01m40ycmxceptrrxjtn4520e5w",
+            "name": "2027/28",
+            "startsOn": "2027-09-01"
+          },
+          {
+            "id": "sea_01m40ycmxgeq18y2f0m72s82zp",
+            "name": "Riyadh launch 2027",
+            "startsOn": "2027-01-10"
+          },
+          {
+            "id": "sea_01m40yp722etcrak2k2r5g2mz9",
+            "name": "Contract 2029",
+            "startsOn": "2029-09-01"
+          }
+        ],
+        "registration": "open",
+        "teamCount": 4,
+        "athleteCount": 14,
+        "season": {
+          "ageCutoff": "2026-12-31",
+          "endsOn": "2027-06-30",
+          "id": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+          "name": "2026/27",
+          "organizationScopeId": "scp_01m40ycmjmezxajx0pvvt9esp6",
+          "registrationClosesAt": "2027-06-30T00:00:00.000Z",
+          "registrationOpensAt": "2026-09-26T13:19:07.573Z",
+          "startsOn": "2026-09-01",
+          "status": "active"
+        },
+        "windows": [
+          {
+            "capacity": 25,
+            "closesAt": "2027-06-30T00:00:00.000Z",
+            "id": "win_01m40yp716ebfannm48xepjwqj",
+            "name": "Contract window",
+            "opensAt": "2026-09-26T13:19:07.573Z",
+            "registered": 0,
+            "scope": {
+              "kind": "season"
+            },
+            "scopeLabel": "Whole season",
+            "seasonId": "sea_01m40ycmx6ekha0g7s4sw8d9zg",
+            "state": "open"
+          }
+        ]
+      }
+    }
+  ]
+}

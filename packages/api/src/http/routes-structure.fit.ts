@@ -53,13 +53,18 @@ type ElementOf<T> = T extends readonly (infer U)[] ? U : never;
 export const STRUCTURE_ROUTE_SERVES = {
   adminStructure: fits<Serves<Wire<"tenancy", "adminStructure">, Out<"adminStructure">>>(true),
   adminSeasons: fits<Serves<Wire<"tenancy", "adminSeasons">, Out<"adminSeasons">>>(true),
-  adminSeason:
-    fits<Serves<Wire<"tenancy", "adminSeason">, Omit<Out<"adminSeason">, "windows" | "ageRules">>>(
-      true,
-    ),
+  adminSeason: fits<Serves<Wire<"tenancy", "adminSeason">, Out<"adminSeason">>>(true),
   createSeason: fits<Serves<Wire<"tenancy", "createSeason">, Out<"createSeason">>>(true),
   updateSeasonStatus:
     fits<Serves<Wire<"tenancy", "updateSeasonStatus">, Out<"updateSeasonStatus">>>(true),
+  adminRolloverPreview:
+    fits<Serves<Wire<"tenancy", "adminRolloverPreview">, Out<"adminRolloverPreview">>>(true),
+  rolloverSeason: fits<Serves<Wire<"tenancy", "rolloverSeason">, Out<"rolloverSeason">>>(true),
+  upsertRegistrationWindow:
+    fits<Serves<Wire<"tenancy", "upsertRegistrationWindow">, Out<"upsertRegistrationWindow">>>(
+      true,
+    ),
+  upsertAgeRule: fits<Serves<Wire<"tenancy", "upsertAgeRule">, Out<"upsertAgeRule">>>(true),
   adminSports: fits<Serves<Wire<"tenancy", "adminSports">, Out<"adminSports">>>(true),
   setSportEnabled: fits<Serves<Wire<"tenancy", "setSportEnabled">, Out<"setSportEnabled">>>(true),
   setSportTerminology:

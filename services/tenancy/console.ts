@@ -3,6 +3,7 @@ import {
   checkSeasonTransition,
   checkSportDisable,
   nextSeasonStatuses,
+  registrationState,
   normalizeTerminologyOverrides,
   REGISTRY_SPORTS,
   sport,
@@ -30,6 +31,13 @@ import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";
 import type { ScopeNodeWire } from "../lib/contracts/tenancy";
 import { getOrm } from "./orm";
+import {
+  loadSeasonRules,
+  seasonRegistration,
+  windowScopeLabel,
+  type AgeRuleWire,
+  type WindowWire,
+} from "./seasons-store";
 import { publishStaff } from "./structure";
 import { activateNode, publishScope, saveNode } from "./tree";
 
@@ -44,12 +52,13 @@ import { activateNode, publishScope, saveNode } from "./tree";
  *
  * Pilot sizing: an academy that has not saved a commercial region gets one derived from its
  * country and reporting currency; a tree without an `organization` level uses the root as the
- * default organization. Registration windows / age rules per season are not stored yet (the
- * season detail answers them empty).
+ * default organization. Registration windows / age rules per season live in
+ * structure_registration_windows / structure_age_rules (seasons-store.ts; written by
+ * seasons-rules.ts).
  */
 
-type Caller = AuthData & { tenantID: string };
-type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+export type Caller = AuthData & { tenantID: string };
+export type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
 const TENANT = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 const DAY = 86_400_000;
 
@@ -172,7 +181,7 @@ interface StaffProfile {
   status: "active" | "left";
 }
 
-interface Academy {
+export interface Academy {
   tenant: { id: string; name: string; businessType: string; reportingCurrency: string };
   tenantSports: TenantSport[];
   labels: Record<string, { label?: string; pluralLabel?: string }>;
@@ -182,6 +191,8 @@ interface Academy {
   regions: RegionWire[];
   branches: (BranchWire & { path: string })[];
   seasons: SeasonWire[];
+  windows: WindowWire[];
+  ageRules: AgeRuleWire[];
   teams: (TeamWire & { coaches: TeamInputRow["coaches"]; input: TeamInputRow })[];
   staff: StaffProfile[];
 }
@@ -297,19 +308,27 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
       };
     });
 
+  const { windows, ageRules } = await loadSeasonRules(em);
   const seasons = (
     await em.execute<{ profile: SeasonProfile }[]>(`SELECT profile FROM structure_seasons`)
-  ).map(({ profile: s }): SeasonWire => ({
-    id: s.id,
-    organizationScopeId: s.organizationScopeId ?? defaultOrg.scopeId,
-    name: s.name,
-    status: s.status,
-    startsOn: s.startsOn,
-    endsOn: s.endsOn,
-    ageCutoff: s.ageCutoff ?? `${s.startsOn.slice(0, 4)}-12-31`,
-    registrationOpensAt: null,
-    registrationClosesAt: null,
-  }));
+  ).map(({ profile: s }): SeasonWire => {
+    const own = windows.filter((w) => w.seasonId === s.id);
+    return {
+      id: s.id,
+      organizationScopeId: s.organizationScopeId ?? defaultOrg.scopeId,
+      name: s.name,
+      status: s.status,
+      startsOn: s.startsOn,
+      endsOn: s.endsOn,
+      ageCutoff: s.ageCutoff ?? `${s.startsOn.slice(0, 4)}-12-31`,
+      registrationOpensAt: own.map((w) => w.opensAt).sort()[0] ?? null,
+      registrationClosesAt:
+        own
+          .map((w) => w.closesAt)
+          .sort()
+          .reverse()[0] ?? null,
+    };
+  });
 
   const teams = (
     await em.execute<{ input: TeamInputRow }[]>(`SELECT input FROM structure_teams`)
@@ -356,15 +375,17 @@ async function loadAcademy(em: EntityManager, tenantId: string): Promise<Academy
     regions,
     branches,
     seasons,
+    windows,
+    ageRules,
     teams,
     staff,
   };
 }
 
-const read = async <T>(a: Caller, fn: (em: EntityManager, x: Academy) => Promise<T> | T) =>
+export const read = async <T>(a: Caller, fn: (em: EntityManager, x: Academy) => Promise<T> | T) =>
   withTenant(await getOrm(), a, async (em) => fn(em, await loadAcademy(em, a.tenantID)));
 
-async function enrollmentCounts(tenantId: string, teamIds: string[]) {
+export async function enrollmentCounts(tenantId: string, teamIds: string[]) {
   if (teamIds.length === 0) return {} as Record<string, number>;
   try {
     return (await people.teamEnrollmentCounts({ tenantId, teamIds })).counts;
@@ -392,8 +413,8 @@ const headCoachName = (x: Academy, t: Academy["teams"][number]) => {
   const c = t.coaches.find((k) => k.role === "head_coach") ?? t.coaches[0];
   return c ? (x.staff.find((s) => s.staffId === c.staffId)?.name ?? null) : null;
 };
-const canManage = (a: Caller) => can(a, "structure.edit", null);
-const needView = (a: Caller) => requirePermission(a, "structure.view", null);
+export const canManage = (a: Caller) => can(a, "structure.edit", null);
+export const needView = (a: Caller) => requirePermission(a, "structure.view", null);
 
 // --- structure -------------------------------------------------------------------------------------
 
@@ -531,8 +552,11 @@ function seasonRow(x: Academy, s: SeasonWire, counts: Record<string, number>): A
     organizationName: x.organizations.find((o) => o.scopeId === s.organizationScopeId)?.name ?? "",
     teamCount: teams.length,
     athleteCount: teams.reduce((n, t) => n + (counts[t.id] ?? 0), 0),
-    windowCount: 0,
-    registration: null,
+    windowCount: x.windows.filter((w) => w.seasonId === s.id).length,
+    registration: seasonRegistration(
+      x.windows.filter((w) => w.seasonId === s.id),
+      new Date(),
+    ),
     transitions: nextSeasonStatuses(s.status as SeasonStatus).map((to) => ({
       to,
       blockedReason: checkSeasonTransition(s as never, to, x.seasons as never),
@@ -577,7 +601,12 @@ export const adminSeasons = api(
     }),
 );
 
-/** `GET /tenancy/seasons/:id` — the season with its teams (windows / age rules: none stored yet). */
+/**
+ * `GET /tenancy/seasons/:id` — the season with its teams, registration windows and age rules.
+ * Age-rule `athletes` is the active enrollment count of the season's teams in that age group;
+ * `eligible` equals it (people exposes no date of birth to tenancy, and a team's group is
+ * assigned by the cut-off when it is made).
+ */
 export const adminSeason = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/seasons/:id" },
   async ({
@@ -586,8 +615,8 @@ export const adminSeason = api(
     id: string;
   }): Promise<
     AdminSeasonRowWire & {
-      windows: { id: string; name: string }[];
-      ageRules: { id: string; ageGroup: string }[];
+      windows: (WindowWire & { state: string; scopeLabel: string })[];
+      ageRules: (AgeRuleWire & { athletes: number; eligible: number })[];
       teams: { team: TeamWire; branchName: string; athleteCount: number }[];
       rolloverTargets: { id: string; name: string; startsOn: string }[];
       canManage: boolean;
@@ -607,8 +636,23 @@ export const adminSeason = api(
       const branchName = (sid: string) => x.branches.find((b) => b.scopeId === sid)?.name ?? "";
       return {
         ...seasonRow(x, s, counts),
-        windows: [],
-        ageRules: [],
+        windows: x.windows
+          .filter((w) => w.seasonId === s.id)
+          .map((w) => ({
+            ...w,
+            state: registrationState(w, new Date()),
+            scopeLabel: windowScopeLabel(w, (tid) => x.teams.find((t) => t.id === tid)?.name),
+          })),
+        ageRules: x.ageRules
+          .filter((r) => r.seasonId === s.id)
+          .map((r) => {
+            const n = x.teams
+              .filter(
+                (t) => t.seasonId === s.id && t.ageGroup.toLowerCase() === r.ageGroup.toLowerCase(),
+              )
+              .reduce((sum, t) => sum + (counts[t.id] ?? 0), 0);
+            return { ...r, athletes: n, eligible: n };
+          }),
         teams: x.teams
           .filter((t) => t.seasonId === s.id)
           .sort((p, q) => p.name.localeCompare(q.name))

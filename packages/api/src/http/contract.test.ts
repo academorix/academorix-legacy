@@ -72,9 +72,11 @@ function merge(a: Shape, b: Shape): Shape {
 /**
  * Objects keyed by data rather than by the contract — compared as "an object", not key by key:
  * settings values (page-specific keys the two worlds fill differently) and an enrollment's
- * skill-card `attributes` (keys come from the sport's attribute set and what a coach recorded).
+ * skill-card `attributes` (keys come from the sport's attribute set and what a coach recorded),
+ * and a team test board's `cells` (keyed by the team's battery — its sport and age group).
  */
-const OPEN_RECORDS = (path: string) => path === "scopeSettings" || path.endsWith(".attributes");
+const OPEN_RECORDS = (path: string) =>
+  path === "scopeSettings" || path.endsWith(".attributes") || path.endsWith(".cells");
 
 /** Where the http shape fails to cover the fixture's: `path: problem` lines. */
 function drift(fx: Shape, http: Shape, path: string): string[] {

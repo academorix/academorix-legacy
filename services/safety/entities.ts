@@ -1,334 +1,97 @@
-import {
-  publicIdPk,
-  publicIdRef,
-  scopedColumns,
-  scopedFilters,
-  tenantColumns,
-  tenantFilters,
-} from "@academorix/db";
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import type {
+  AutonomyPolicy,
+  PickupPolicy,
+  RatioRule,
+  RtpPlan,
+  SafeguardingNote,
+} from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
+/*
+ * safety's tables. Everything is tenant-owned (RLS + the ORM tenant filter). The read model
+ * (athletes, guardians, teams, staff, directory, DSL rota) is written only by the internal sync
+ * endpoints and people's events — never from a public request body.
+ */
+
 const ts = () => p.datetime().columnType("timestamptz");
+const textArray = () => p.array().columnType("text[]").defaultRaw("'{}'");
 
-// --- Pickup authorisations --------------------------------------------------------------
-
-export const PickupAuthorisationRow = defineEntity({
-  name: "PickupAuthorisationRow",
-  tableName: "pickup_authorisations",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("pickupAuthorisation"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
-    name: p.text(),
-    relationship: p.text(),
-    phone: p.text().nullable(),
-    photoRef: p.text().nullable(),
-    isGuardian: p.boolean(),
-    validFrom: p.date(),
-    validUntil: p.date().nullable(),
-    days: p.array().columnType("int[]").nullable(),
-    addedBy: publicIdRef("user"),
-    addedAt: ts(),
-    revokedAt: ts().nullable(),
-  },
-});
-
-/** One-time pickup codes: the code itself is stored as an HMAC hash (single-use, expiring). */
-export const PickupCodeRow = defineEntity({
-  name: "PickupCodeRow",
-  tableName: "pickup_codes",
-  filters: tenantFilters(),
-  properties: {
-    codeHash: p.text().primary(), // HMAC(code, tenant_secret) — no plaintext storage
-    ...tenantColumns(),
-    athleteId: publicIdRef("athlete"),
-    authorisationId: publicIdRef("pickupAuthorisation").nullable(),
-    issuedBy: publicIdRef("user"),
-    issuedAt: ts(),
-    expiresAt: ts(),
-    usedAt: ts().nullable(),
-    cancelledAt: ts().nullable(),
-  },
-});
-
-/** Recorded releases and blocks — append-only gate log. */
-export const PickupEventRow = defineEntity({
-  name: "PickupEventRow",
-  tableName: "pickup_events",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("pickupEvent"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
-    eventId: publicIdRef("event").nullable(),
-    outcome: p.text(),
-    method: p.text(),
-    collectorName: p.text(),
-    authorisationId: publicIdRef("pickupAuthorisation").nullable(),
-    codeHash: p.text().nullable(), // Reference to the HMAC hash
-    verifiedBy: publicIdRef("user"),
-    at: ts(),
-    reason: p.text(),
-  },
-});
-
-// --- Safeguarding (restrictive RLS) ----------------------------------------------------
-
-export const SafeguardingCaseRow = defineEntity({
-  name: "SafeguardingCaseRow",
-  tableName: "safeguarding_cases",
-  filters: tenantFilters(),
-  properties: {
-    id: publicIdPk("safeguardingCase"),
-    ...tenantColumns(),
-    reference: p.text().unique(),
-    athleteId: publicIdRef("athlete"),
-    category: p.text(),
-    severity: p.text(),
-    summary: p.text(),
-    raisedBy: publicIdRef("user"),
-    raisedAt: ts(),
-    status: p.text(),
-    assignedTo: publicIdRef("user").nullable(),
-    restrictedTo: p.array().columnType("text[]").defaultRaw("'{}'"),
-    notes: p.json().defaultRaw("'[]'"),
-    closedAt: ts().nullable(),
-  },
-});
-
-// --- Staff credentials ----------------------------------------------------------------
-
-export const StaffCredentialRow = defineEntity({
-  name: "StaffCredentialRow",
-  tableName: "staff_credentials",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("staffCredential"),
-    ...scopedColumns(),
-    staffId: publicIdRef("staff"),
-    kind: p.text(), // background_check, licence, first_aid, safeguarding_certificate
-    name: p.text(),
-    reference: p.text().nullable(), // Last 4 only on the client
-    issuedOn: p.date(),
-    expiresOn: p.date().nullable(),
-    verifiedBy: publicIdRef("user").nullable(),
-    verifiedAt: ts().nullable(),
-    documentRef: p.text().nullable(),
-    notes: p.text().nullable(),
-    recordedBy: publicIdRef("user"),
-    recordedAt: ts(),
-  },
-});
-
-// --- Ratio rules ----------------------------------------------------------------------
-
-export const RatioRuleRow = defineEntity({
-  name: "RatioRuleRow",
-  tableName: "ratio_rules",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("ratioRule"),
-    ...scopedColumns(),
-    sportKey: p.text(),
-    ageGroupId: publicIdRef("ageGroup").nullable(),
-    minCoaches: p.integer(),
-    maxAthletesPerCoach: p.integer().nullable(),
-    notes: p.text().nullable(),
-    active: p.boolean(),
-    version: p.integer(),
-    updatedBy: publicIdRef("user"),
-    updatedAt: ts(),
-  },
-});
-
-// --- Emergency broadcast --------------------------------------------------------------
-
-export const EmergencyBroadcastRow = defineEntity({
-  name: "EmergencyBroadcastRow",
-  tableName: "emergency_broadcasts",
-  filters: tenantFilters(),
-  properties: {
-    id: publicIdPk("emergencyBroadcast"),
-    ...tenantColumns(),
-    title: p.text(),
-    message: p.text(),
-    severity: p.text(), // info, warning, critical
-    branchScopeId: publicIdRef("scope").nullable(),
-    teamId: publicIdRef("team").nullable(),
-    audience: p.text(), // all, branch, team, staff_only
-    method: p.text(), // push, in_app, sms
-    launchedBy: publicIdRef("user"),
-    launchedAt: ts(),
-    expiresAt: ts().nullable(),
-    cancelledAt: ts().nullable(),
-  },
-});
-
-export const EmergencyAcknowledgementRow = defineEntity({
-  name: "EmergencyAcknowledgementRow",
-  tableName: "emergency_acknowledgements",
-  filters: tenantFilters(),
-  properties: {
-    broadcastId: publicIdRef("emergencyBroadcast").fieldName("broadcast_id"),
-    userId: publicIdRef("user").fieldName("user_id"),
-    ...tenantColumns(),
-    acknowledgedAt: ts(),
-    latitude: p.float().nullable(),
-    longitude: p.float().nullable(),
-  },
-});
-
-// --- Access log ------------------------------------------------------------------------
-
-export const AccessLogRow = defineEntity({
-  name: "AccessLogRow",
-  tableName: "access_log",
-  filters: tenantFilters(),
-  properties: {
-    id: publicIdPk("accessLog"),
-    ...tenantColumns(),
-    athleteId: publicIdRef("athlete"),
-    viewerUserId: publicIdRef("user"),
-    viewerName: p.text(),
-    resource: p.text(), // medical_card, medical_profile, safeguarding_case
-    scope: p.text(), // full, emergency, status
-    basis: p.text(), // guardian, medical_staff, on_duty_coach, status_role
-    eventId: publicIdRef("event").nullable(),
-    hiddenFromFamily: p.boolean(), // true for safeguarding reads
-    at: ts(),
-  },
-});
-
-// --- Incident / injury reports ---------------------------------------------------------
-
-export const IncidentReportRow = defineEntity({
-  name: "IncidentReportRow",
-  tableName: "incident_reports",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("incidentReport"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
-    eventId: publicIdRef("event").nullable(),
-    kind: p.text(), // injury, near_miss, behavioural, property, other
-    severity: p.text(),
-    description: p.text(),
-    location: p.text().nullable(),
-    witnesses: p.text().nullable(),
-    reportedBy: publicIdRef("user"),
-    reportedAt: ts(),
-    reviewedBy: publicIdRef("user").nullable(),
-    reviewedAt: ts().nullable(),
-    reviewNotes: p.text().nullable(),
-    status: p.text(), // open, under_review, resolved, rtp
-    injuryId: publicIdRef("injury").nullable(),
-  },
-});
-
-// --- Consents (append-only history) ---------------------------------------------------
-
-export const ConsentRecordRow = defineEntity({
-  name: "ConsentRecordRow",
-  tableName: "consent_records",
-  filters: tenantFilters(),
-  properties: {
-    id: publicIdPk("consentRecord"),
-    ...tenantColumns(),
-    athleteId: publicIdRef("athlete"),
-    guardianUserId: publicIdRef("user"),
-    kind: p.text(), // photo, medical, transport
-    granted: p.boolean(),
-    byUserId: publicIdRef("user"),
-    at: ts(),
-    note: p.text().nullable(),
-  },
-});
-
-// --- Read model entities (projected from people service) --------------------------------
+// --- read model ---------------------------------------------------------------------------------
 
 export const AthleteRow = defineEntity({
   name: "AthleteRow",
   tableName: "athletes",
-  filters: scopedFilters(),
+  filters: tenantFilters(),
   properties: {
     id: publicIdPk("athlete"),
-    ...scopedColumns(),
-    fullName: p.text(),
-    preferredName: p.text().nullable(),
-    dateOfBirth: p.date(),
-    sex: p.text().nullable(),
-    photoRef: p.text().nullable(),
+    ...tenantColumns(),
+    scopePath: p.text(),
+    firstName: p.text(),
+    lastName: p.text(),
+    dateOfBirth: p.text(),
+    photoUrl: p.text().nullable(),
+    status: p.text(),
+    athleteUserId: publicIdRef("user").nullable(),
     medicalAlert: p.boolean().default(false),
-    status: p.text(),
-    enrolledOn: p.date().nullable(),
-    archivedOn: p.date().nullable(),
-  },
-});
-
-export const AthleteTeamRow = defineEntity({
-  name: "AthleteTeamRow",
-  tableName: "athlete_teams",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("athleteTeam"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
-    teamId: publicIdRef("team"),
-    joinedOn: p.date(),
-    leftOn: p.date().nullable(),
-    status: p.text(),
+    updatedAt: ts(),
   },
 });
 
 export const GuardianRow = defineEntity({
   name: "GuardianRow",
   tableName: "athlete_guardians",
-  filters: scopedFilters(),
+  filters: tenantFilters(),
   properties: {
-    id: publicIdPk("guardian"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
-    userId: publicIdRef("user"),
-    relationship: p.text(),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
     isPrimary: p.boolean(),
-    canAuthorisePickup: p.boolean(),
-    canViewMedical: p.boolean(),
-    addedAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const AthleteTeamRow = defineEntity({
+  name: "AthleteTeamRow",
+  tableName: "athlete_teams",
+  filters: tenantFilters(),
+  properties: {
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    teamId: publicIdPk("team").fieldName("team_id"),
+    ...tenantColumns(),
+    teamName: p.text(),
+    teamPath: p.text(),
+    updatedAt: ts(),
   },
 });
 
 export const DirectoryRow = defineEntity({
   name: "DirectoryRow",
   tableName: "directory",
-  filters: scopedFilters(),
+  filters: tenantFilters(),
   properties: {
-    id: publicIdPk("directory"),
-    ...scopedColumns(),
-    personId: publicIdRef("person"),
-    fullName: p.text(),
-    email: p.text().nullable(),
-    phone: p.text().nullable(),
-    role: p.text(),
-    status: p.text(),
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    name: p.text(),
+    kind: p.text(),
+    office: p.boolean().default(false),
+    updatedAt: ts(),
   },
 });
 
 export const StaffRow = defineEntity({
   name: "StaffRow",
   tableName: "staff",
-  filters: scopedFilters(),
+  filters: tenantFilters(),
   properties: {
     id: publicIdPk("staff"),
-    ...scopedColumns(),
+    ...tenantColumns(),
     userId: publicIdRef("user").nullable(),
-    fullName: p.text(),
-    email: p.text().nullable(),
-    phone: p.text().nullable(),
-    role: p.text(),
-    status: p.text(),
-    hiredOn: p.date().nullable(),
-    leftOn: p.date().nullable(),
+    name: p.text(),
+    title: p.text(),
+    teamIds: textArray(),
+    assignmentBlocked: p.text().nullable(),
+    updatedAt: ts(),
   },
 });
 
@@ -337,31 +100,171 @@ export const DslRow = defineEntity({
   tableName: "dsl_rota",
   filters: tenantFilters(),
   properties: {
-    id: publicIdPk("dsl"),
-    ...tenantColumns(),
-    userId: publicIdRef("user"),
-    fullName: p.text(),
-    email: p.text(),
-    phone: p.text(),
-    onDutyFrom: ts().nullable(),
-    onDutyUntil: ts().nullable(),
-    lastSyncAt: ts().nullable(),
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    name: p.text(),
+    updatedAt: ts(),
   },
 });
 
-export const SettingsRow = defineEntity({
-  name: "SettingsRow",
-  tableName: "safety_settings",
+// --- pickup -------------------------------------------------------------------------------------
+
+export const AuthorisationRow = defineEntity({
+  name: "AuthorisationRow",
+  tableName: "pickup_authorisations",
   filters: tenantFilters(),
   properties: {
-    id: publicIdPk("safetySettings").fieldName("tenant_id"),
+    id: publicIdPk("pickupAuthorisation"),
     ...tenantColumns(),
-    ratioRules: p.json().nullable(),
-    pickupPolicy: p.json().nullable(),
-    autonomy: p.json().nullable(),
-    region: p.text(),
-    updatedBy: publicIdRef("user"),
-    updatedAt: ts(),
+    athleteId: publicIdRef("athlete"),
+    name: p.text(),
+    relationship: p.text(),
+    phone: p.text().nullable(),
+    photoRef: p.text().nullable(),
+    isGuardian: p.boolean(),
+    guardianUserId: publicIdRef("user").nullable(),
+    validFrom: p.text(),
+    validUntil: p.text().nullable(),
+    days: p.json<number[] | null>().nullable(),
+    addedBy: publicIdRef("user"),
+    addedAt: ts(),
+    revokedAt: ts().nullable(),
+  },
+});
+
+export const CodeRow = defineEntity({
+  name: "CodeRow",
+  tableName: "pickup_codes",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("pickupCode"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    authorisationId: publicIdRef("pickupAuthorisation").nullable(),
+    codeHash: p.text(),
+    codeHint: p.text(),
+    issuedBy: publicIdRef("user"),
+    issuedAt: ts(),
+    expiresAt: ts(),
+    usedAt: ts().nullable(),
+    cancelledAt: ts().nullable(),
+  },
+});
+
+export const PickupEventRow = defineEntity({
+  name: "PickupEventRow",
+  tableName: "pickup_events",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("pickupEvent"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    eventId: publicIdRef("event").nullable(),
+    eventTitle: p.text().nullable(),
+    outcome: p.text(),
+    method: p.text(),
+    collectorName: p.text(),
+    authorisationId: publicIdRef("pickupAuthorisation").nullable(),
+    codeHint: p.text().nullable(),
+    verifiedBy: publicIdRef("user"),
+    verifiedByName: p.text(),
+    at: ts(),
+    reason: p.text(),
+  },
+});
+
+// --- timeline -----------------------------------------------------------------------------------
+
+export const MarkRow = defineEntity({
+  name: "MarkRow",
+  tableName: "timeline_marks",
+  filters: tenantFilters(),
+  properties: {
+    eventId: publicIdPk("event").fieldName("event_id"),
+    athleteId: publicIdPk("athlete").fieldName("athlete_id"),
+    stage: p.text().primary(),
+    ...tenantColumns(),
+    at: ts(),
+    byUser: publicIdRef("user"),
+    note: p.text().nullable(),
+  },
+});
+
+export const StartRow = defineEntity({
+  name: "StartRow",
+  tableName: "session_starts",
+  filters: tenantFilters(),
+  properties: {
+    eventId: publicIdPk("event").fieldName("event_id"),
+    ...tenantColumns(),
+    startedAt: ts(),
+    startedBy: publicIdRef("user"),
+  },
+});
+
+// --- consent + access log -----------------------------------------------------------------------
+
+export const ConsentRow = defineEntity({
+  name: "ConsentRow",
+  tableName: "consents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("consentEntry"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    kind: p.text(),
+    granted: p.boolean(),
+    byUser: publicIdRef("user"),
+    byName: p.text(),
+    at: ts(),
+    note: p.text().nullable(),
+  },
+});
+
+export const AccessRow = defineEntity({
+  name: "AccessRow",
+  tableName: "access_log",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("accessLogEntry"),
+    ...tenantColumns(),
+    athleteId: publicIdRef("athlete"),
+    actorUserId: publicIdRef("user"),
+    actorName: p.text(),
+    actorRole: p.text(),
+    resource: p.text(),
+    action: p.text(),
+    at: ts(),
+    reason: p.text(),
+    eventId: publicIdRef("event").nullable(),
+  },
+});
+
+// --- safeguarding (restricted: RLS also requires app.safeguarding = 'on') -------------------------
+
+export const CaseRow = defineEntity({
+  name: "CaseRow",
+  tableName: "safeguarding_cases",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("safeguardingCase"),
+    ...tenantColumns(),
+    reference: p.text(),
+    athleteId: publicIdRef("athlete"),
+    category: p.text(),
+    severity: p.text(),
+    summary: p.text(),
+    raisedBy: publicIdRef("user"),
+    raisedByName: p.text(),
+    raisedAt: ts(),
+    status: p.text(),
+    assignedTo: publicIdRef("user").nullable(),
+    assignedToName: p.text().nullable(),
+    restrictedTo: textArray(),
+    readerNames: p.json<Record<string, string>>().defaultRaw("'{}'"),
+    notes: p.json<SafeguardingNote[]>().defaultRaw("'[]'"),
+    closedAt: ts().nullable(),
+    version: p.integer(),
   },
 });
 
@@ -370,112 +273,163 @@ export const CounterRow = defineEntity({
   tableName: "case_counters",
   filters: tenantFilters(),
   properties: {
-    key: p.text().primary(),
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    year: p.integer().primary(),
+    seq: p.integer(),
+  },
+});
+
+// --- credentials + settings ---------------------------------------------------------------------
+
+export const CredentialRow = defineEntity({
+  name: "CredentialRow",
+  tableName: "credentials",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("credential"),
     ...tenantColumns(),
-    value: p.integer(),
-  },
-});
-
-export const MarkRow = defineEntity({
-  name: "MarkRow",
-  tableName: "timeline_marks",
-  filters: scopedFilters(),
-  properties: {
-    id: publicIdPk("timelineMark"),
-    ...scopedColumns(),
-    athleteId: publicIdRef("athlete"),
+    staffId: publicIdRef("staff"),
     kind: p.text(),
-    note: p.text().nullable(),
-    markedAt: ts(),
-    markedBy: publicIdRef("user"),
+    issuer: p.text(),
+    referenceLast4: p.text().nullable(),
+    issuedOn: p.text(),
+    expiresOn: p.text(),
+    verifiedBy: publicIdRef("user").nullable(),
+    recordedAt: ts(),
+    remindedDays: p.json<number[]>().defaultRaw("'[]'"),
   },
 });
 
-export const StartRow = defineEntity({
-  name: "StartRow",
-  tableName: "session_starts",
-  filters: scopedFilters(),
+export const SettingsRow = defineEntity({
+  name: "SettingsRow",
+  tableName: "safety_settings",
+  filters: tenantFilters(),
   properties: {
-    id: publicIdPk("sessionStart"),
-    ...scopedColumns(),
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    ratioRules: p.json<RatioRule[]>(),
+    pickupPolicy: p.json<PickupPolicy>(),
+    autonomy: p.json<AutonomyPolicy[]>(),
+    region: p.text(),
+    version: p.integer(),
+    updatedAt: ts(),
+  },
+});
+
+// --- incidents ----------------------------------------------------------------------------------
+
+export interface SignOff {
+  by: string;
+  byName: string;
+  at: string;
+  agreed: boolean;
+  comment: string | null;
+}
+
+export const IncidentRow = defineEntity({
+  name: "IncidentRow",
+  tableName: "incidents",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("incident"),
+    ...tenantColumns(),
     athleteId: publicIdRef("athlete"),
-    sessionId: publicIdRef("session"),
-    startedAt: ts(),
-    startedBy: publicIdRef("user"),
+    eventId: publicIdRef("event").nullable(),
+    eventTitle: p.text().nullable(),
+    kind: p.text(),
+    occurredAt: ts(),
+    location: p.text(),
+    bodyPart: p.text().nullable(),
+    description: p.text(),
+    firstAidGiven: p.text(),
+    suspectedConcussion: p.boolean(),
+    outcome: p.text(),
+    reportedBy: publicIdRef("user"),
+    reportedByName: p.text(),
+    reportedAt: ts(),
+    status: p.text(),
+    signOff: p.json<SignOff | null>().nullable(),
+    rtp: p.json<RtpPlan | null>().nullable(),
+    version: p.integer(),
+  },
+});
+
+// --- emergency ----------------------------------------------------------------------------------
+
+export interface SessionSnapshot {
+  id: string;
+  title: string;
+  teamName: string;
+  startsAt: string;
+  endsAt: string;
+  venue: string;
+}
+
+export const BroadcastRow = defineEntity({
+  name: "BroadcastRow",
+  tableName: "emergency_broadcasts",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("emergencyBroadcast"),
+    ...tenantColumns(),
+    kind: p.text(),
+    title: p.text(),
+    message: p.text(),
+    eventIds: textArray(),
+    sessions: p.json<SessionSnapshot[]>().defaultRaw("'[]'"),
+    sentBy: publicIdRef("user"),
+    sentByName: p.text(),
+    sentAt: ts(),
+    closedAt: ts().nullable(),
+  },
+});
+
+export const RecipientRow = defineEntity({
+  name: "RecipientRow",
+  tableName: "emergency_recipients",
+  filters: tenantFilters(),
+  properties: {
+    broadcastId: publicIdPk("emergencyBroadcast").fieldName("broadcast_id"),
+    userId: publicIdPk("user").fieldName("user_id"),
+    ...tenantColumns(),
+    name: p.text(),
+    role: p.text(),
+    athleteIds: textArray(),
+    ackAt: ts().nullable(),
+    ackStatus: p.text().nullable(),
+    ackNote: p.text().nullable(),
   },
 });
 
 export const ENTITIES = [
-  PickupAuthorisationRow,
-  PickupCodeRow,
-  PickupEventRow,
-  SafeguardingCaseRow,
-  StaffCredentialRow,
-  RatioRuleRow,
-  EmergencyBroadcastRow,
-  EmergencyAcknowledgementRow,
-  AccessLogRow,
-  IncidentReportRow,
-  ConsentRecordRow,
-  // Read model entities
   AthleteRow,
-  AthleteTeamRow,
   GuardianRow,
+  AthleteTeamRow,
   DirectoryRow,
   StaffRow,
   DslRow,
-  SettingsRow,
-  CounterRow,
+  AuthorisationRow,
+  CodeRow,
+  PickupEventRow,
   MarkRow,
   StartRow,
+  ConsentRow,
+  AccessRow,
+  CaseRow,
+  CounterRow,
+  CredentialRow,
+  SettingsRow,
+  IncidentRow,
+  BroadcastRow,
+  RecipientRow,
 ];
 
-export type PickupAuthorisation = InferEntity<typeof PickupAuthorisationRow>;
-export type PickupCode = InferEntity<typeof PickupCodeRow>;
-export type PickupEvent = InferEntity<typeof PickupEventRow>;
-export type SafeguardingCase = InferEntity<typeof SafeguardingCaseRow>;
-export type StaffCredential = InferEntity<typeof StaffCredentialRow>;
-export type RatioRule = InferEntity<typeof RatioRuleRow>;
-export type EmergencyBroadcast = InferEntity<typeof EmergencyBroadcastRow>;
-export type EmergencyAcknowledgement = InferEntity<typeof EmergencyAcknowledgementRow>;
-export type AccessLog = InferEntity<typeof AccessLogRow>;
-export type IncidentReport = InferEntity<typeof IncidentReportRow>;
-export type ConsentRecord = InferEntity<typeof ConsentRecordRow>;
-// Read model types
 export type Athlete = InferEntity<typeof AthleteRow>;
-export type AthleteTeam = InferEntity<typeof AthleteTeamRow>;
-export type Guardian = InferEntity<typeof GuardianRow>;
-export type Directory = InferEntity<typeof DirectoryRow>;
 export type Staff = InferEntity<typeof StaffRow>;
-export type Dsl = InferEntity<typeof DslRow>;
-export type Settings = InferEntity<typeof SettingsRow>;
-export type Counter = InferEntity<typeof CounterRow>;
-export type Mark = InferEntity<typeof MarkRow>;
-export type Start = InferEntity<typeof StartRow>;
-
-// Convenience aliases for backward compatibility
-export const AuthorisationRow = PickupAuthorisationRow;
-export type Authorisation = PickupAuthorisation;
-
-export const CodeRow = PickupCodeRow;
-export type Code = PickupCode;
-
-export const CaseRow = SafeguardingCaseRow;
-export type Case = SafeguardingCase;
-
-export const BroadcastRow = EmergencyBroadcastRow;
-export type Broadcast = EmergencyBroadcast;
-
-export const CredentialRow = StaffCredentialRow;
-
-export const IncidentRow = IncidentReportRow;
-export type Incident = IncidentReport;
-
-export const ConsentRow = ConsentRecordRow;
-
-// For emergency acknowledgements (recipients)
-export const RecipientRow = EmergencyAcknowledgementRow;
-export type Recipient = EmergencyAcknowledgement;
-
-// Access log alias
-export const AccessRow = AccessLogRow;
+export type Authorisation = InferEntity<typeof AuthorisationRow>;
+export type Code = InferEntity<typeof CodeRow>;
+export type PickupEventEntity = InferEntity<typeof PickupEventRow>;
+export type Case = InferEntity<typeof CaseRow>;
+export type Credential = InferEntity<typeof CredentialRow>;
+export type Incident = InferEntity<typeof IncidentRow>;
+export type Broadcast = InferEntity<typeof BroadcastRow>;
+export type Recipient = InferEntity<typeof RecipientRow>;

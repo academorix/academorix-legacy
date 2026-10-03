@@ -1,82 +1,163 @@
 /**
- * Competition service routes — fixtures, matches, results, tables.
+ * Competition lane (BE-3): competitions, fixtures, results, reschedule — services/competition —
+ * plus the two load reports, which are wearables' data (`/wearables/.../load`) joined with the
+ * team / event names the contract needs. Spread into `HTTP_ROUTES` (routes.ts).
+ *
+ * The wire cast is made honest by `routes-competition.fit.ts` (typecheck) and the contract
+ * scenarios (`contract-scenarios-competition.ts`).
  */
-import type { AcademorixClient } from "../client";
-import type { HttpRoute } from "./routes";
+import type { EventLoad, TeamLoadReport } from "../wearables";
+import type { HttpRoutes } from "./routes";
 
-export const COMPETITION_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
-  // Competitions
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+
+export const COMPETITION_ROUTES: HttpRoutes = {
   competitions: {
     service: "competition",
-    endpoint: "GET /competition",
-    impl: (c) => async () => {
-      throw new Error("Competitions endpoint not yet implemented");
-    },
+    endpoint: "GET /competition/competitions",
+    impl: (c) => async (q) =>
+      wire((await c.enc.competition.competitions({ ...q })).competitions),
   },
-
   competition: {
     service: "competition",
-    endpoint: "GET /competition/:competitionId",
-    impl: (c) => async (competitionId: string) => {
-      throw new Error("Competition endpoint not yet implemented");
-    },
+    endpoint: "GET /competition/competitions/:id",
+    impl: (c) => (id) => wire(c.enc.competition.competition(id)),
   },
-
   createCompetition: {
     service: "competition",
-    endpoint: "POST /competition",
-    impl: (c) => async (input) => {
-      throw new Error("Create competition endpoint not yet implemented");
-    },
+    endpoint: "POST /competition/competitions",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.createCompetition({
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          format: i.format,
+          sportKey: i.sportKey,
+          ageGroup: i.ageGroup,
+          organiser: i.organiser,
+          startsOn: i.startsOn,
+          endsOn: i.endsOn,
+          doubleRoundRobin: i.doubleRoundRobin,
+          entries: i.entries.map((e) => ({ name: e.name, teamId: e.teamId })),
+          ...(i.galaEvents ? { galaEvents: [...i.galaEvents] } : {}),
+          firstFixtureAt: i.firstFixtureAt,
+          intervalDays: i.intervalDays,
+          durationMin: i.durationMin,
+          venue: i.venue,
+        }),
+      ),
   },
-
-  // Fixtures
   fixtures: {
     service: "competition",
     endpoint: "GET /competition/fixtures",
-    impl: (c) => async (query) => {
-      throw new Error("Fixtures endpoint not yet implemented");
-    },
+    impl: (c) => async (q) =>
+      wire((await c.enc.competition.fixtures({ ...q })).fixtures),
   },
-
   fixture: {
     service: "competition",
-    endpoint: "GET /competition/fixtures/:fixtureId",
-    impl: (c) => async (fixtureId: string) => {
-      throw new Error("Fixture endpoint not yet implemented");
-    },
+    endpoint: "GET /competition/fixtures/:id",
+    impl: (c) => (id) => wire(c.enc.competition.fixture(id)),
   },
-
   rescheduleFixture: {
     service: "competition",
-    endpoint: "PUT /competition/fixtures/:fixtureId/reschedule",
-    impl: (c) => async (input) => {
-      throw new Error("Reschedule fixture endpoint not yet implemented");
-    },
+    endpoint: "PUT /competition/fixtures/:fixtureId/schedule",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.rescheduleFixture(i.fixtureId, {
+          idempotencyKey: i.idempotencyKey,
+          startsAt: i.startsAt,
+          ...(i.venue !== undefined ? { venue: i.venue } : {}),
+        }),
+      ),
   },
-
   enterFixtureResult: {
     service: "competition",
     endpoint: "POST /competition/fixtures/:fixtureId/result",
-    impl: (c) => async (input) => {
-      throw new Error("Enter fixture result endpoint not yet implemented");
-    },
+    impl: (c) => (i) =>
+      wire(
+        c.enc.competition.enterFixtureResult(i.fixtureId, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+          ...(i.result !== undefined
+            ? {
+                result:
+                  i.result === null
+                    ? null
+                    : i.result.kind === "score"
+                      ? {
+                          kind: "score",
+                          home: i.result.home,
+                          away: i.result.away,
+                          decider: i.result.decider,
+                        }
+                      : {
+                          kind: "sets",
+                          sets: i.result.sets.map((x) => ({
+                            home: x.home,
+                            away: x.away,
+                            ...(x.tiebreak !== undefined ? { tiebreak: x.tiebreak } : {}),
+                          })),
+                        },
+              }
+            : {}),
+          ...(i.scorers ? { scorers: i.scorers.map((s) => ({ ...s })) } : {}),
+          ...(i.swims ? { swims: i.swims.map((s) => ({ ...s })) } : {}),
+        }),
+      ),
   },
 
-  // Event load and team load
-  eventLoad: {
-    service: "competition",
-    endpoint: "GET /competition/load/events",
-    impl: (c) => async (query) => {
-      throw new Error("Event load endpoint not yet implemented");
-    },
-  },
-
+  // --- load reports (wearables' data, joined with names from tenancy / scheduling) ---------------
   teamLoad: {
-    service: "competition",
-    endpoint: "GET /competition/load/teams",
-    impl: (c) => async (query) => {
-      throw new Error("Team load endpoint not yet implemented");
+    service: "wearables",
+    endpoint: "GET /wearables/teams/:teamId/load + GET /tenancy/teams/:id",
+    impl: (c) => async (q) => {
+      const [load, team] = await Promise.all([
+        c.enc.wearables.teamLoad(q.teamId, q.weeks !== undefined ? { weeks: q.weeks } : {}),
+        c.enc.tenancy.teamDetail(q.teamId),
+      ]);
+      const rows = [...load.rows].sort(
+        (a, b) => b.distanceM - a.distanceM || a.athleteName.localeCompare(b.athleteName),
+      );
+      return wire<TeamLoadReport>({ ...load, teamName: team.team.name, rows });
+    },
+  },
+  eventLoad: {
+    service: "wearables",
+    endpoint: "GET /wearables/events/:eventId/load + GET /events/:id + team load (roster)",
+    impl: (c) => async (eventId) => {
+      const detail = await c.enc.scheduling.event(eventId);
+      const e = detail.event;
+      // The backend lists only athletes who have a session; the coach view shows the whole
+      // roster (and who is connected), which the team's load report carries.
+      const [load, roster] = await Promise.all([
+        c.enc.wearables.eventLoad(eventId),
+        c.enc.wearables.teamLoad(e.teamId, { weeks: 1 }),
+      ]);
+      const sessions = new Map(load.rows.map((r) => [r.athleteId, r.session]));
+      const rows = roster.rows.map((r) => {
+        const s = sessions.get(r.athleteId) ?? null;
+        return {
+          athleteId: r.athleteId,
+          athleteName: r.athleteName,
+          connection: r.connection,
+          session: s ? { ...s, matchLabel: e.title } : null,
+        };
+      });
+      for (const r of load.rows)
+        if (!roster.rows.some((x) => x.athleteId === r.athleteId))
+          rows.push({
+            athleteId: r.athleteId,
+            athleteName: r.athleteName,
+            connection: null,
+            session: r.session ? { ...r.session, matchLabel: e.title } : null,
+          });
+      return wire<EventLoad>({
+        eventId: e.id,
+        title: e.title,
+        kind: e.kind,
+        startsAt: e.startsAt,
+        rows,
+      });
     },
   },
 };

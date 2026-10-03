@@ -199,3 +199,20 @@ export interface VerifyPickupResultWire {
   } | null;
   alerted: boolean;
 }
+
+/** `GET /front-desk/today` — the desk dashboard's day (`FrontDeskToday` in @academorix/api). */
+export interface FrontDeskTodayWire {
+  date: string;
+  sessions: number;
+  expected: number;
+  checkedIn: number;
+  pickedUp: number;
+  visitorsOnSite: number;
+  paymentsDue: {
+    currency: string;
+    today: number;
+    todayMinor: number;
+    overdue: number;
+    overdueMinor: number;
+  } | null;
+}

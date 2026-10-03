@@ -14,8 +14,8 @@ import { SubscribeDrawer } from "./subscribe-drawer";
  *  1. ICS subscription links (one-way, any calendar app) — the Subscribe drawer.
  *  2. Two-way staff sync with Google Calendar / Microsoft Outlook: we write sessions
  *     into the coach's calendar and read FREE/BUSY ONLY (never titles or attendees).
- *     OAuth per coach; the connect buttons are stubs until the backend service lands
- *     (client secrets are application secrets a human sets).
+ *     OAuth per coach (a client secret is an application secret a human sets); over
+ *     http "Connect" sends the coach to the provider's consent page.
  *  3. The console's free/busy overlay toggle.
  */
 
@@ -50,7 +50,7 @@ export function CalendarSyncSettingsPage() {
 
   const run = async (url: string, values: object, ok: string) => {
     try {
-      await command.mutateAsync({
+      const res = await command.mutateAsync({
         url,
         method: "post",
         values,
@@ -58,6 +58,13 @@ export function CalendarSyncSettingsPage() {
         successNotification: false,
         errorNotification: false,
       });
+      // Over http connecting is a real OAuth round trip: the provider's consent page comes
+      // back as `authorizeUrl` and the connection completes server-side after the redirect.
+      const consent = res?.data?.authorizeUrl;
+      if (consent) {
+        window.location.assign(consent);
+        return;
+      }
       toast.success(ok);
     } catch (e) {
       toast.danger(describeError(e));

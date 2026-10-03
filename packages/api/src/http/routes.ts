@@ -10,12 +10,18 @@ import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
 import { CALENDAR_ROUTES } from "./routes-calendar";
+import { DEVELOPMENT_ROUTES } from "./routes-development";
+import { ENGAGE_ROUTES } from "./routes-engage";
+import { FINANCE_ROUTES } from "./routes-finance";
 import { COMPETITION_ROUTES } from "./routes-competition";
 import { MEDICAL_ROUTES } from "./routes-medical";
 import { MONEY_ROUTES } from "./routes-money";
 import { OPS_ROUTES } from "./routes-ops";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { STRUCTURE_ROUTES } from "./routes-structure";
+import { STUDIO_ROUTES } from "./routes-studio";
+import { TRIALS_ROUTES } from "./routes-trials";
+import { WEARABLES_ROUTES } from "./routes-wearables";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -85,8 +91,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "people",
   "scheduling",
   "attendance",
-  // Goals only (2026-09-29): every goal read and write is mapped; development's other methods
-  // (tests, pathways, scouting, awards, the card) have no route yet and stay on the fixture.
+  // Goals (2026-09-29), then tests, norms, PB suggestions, pathways, scouting, awards and the
+  // player card's extras (DEVELOP, 2026-10-03, routes-development.ts).
   "development",
   // Grants (Settings → Users & access): list / give / change / revoke are all mapped.
   "iam",
@@ -108,8 +114,30 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Money (BE-1, 2026-09-30): invoices (list, issue, void, remind, transfer / cash payments),
   // memberships (board + desk changes, payer actions), the family home's billing half, wallet
   // and saved cards (Stripe SetupIntent), orders, refunds, returns, discounts. Disputes, cases,
-  // payment plans and ZATCA are "commerce-ops" (hidden in the pilot, still on the fixture).
+  // payment plans and the ZATCA preview are on with "commerce" too (screens hidden in the pilot).
   "commerce",
+  // Coach Studio (DEVELOP, 2026-10-03): every StudioApi method is mapped (boards, drills, plans,
+  // lineups, archive, session attach, my-role cards) — routes-studio.ts.
+  "studio",
+  // Competitions: list / detail / create, fixtures, results, reschedule (not in the pilot).
+  "competition",
+  // Wearables (DEVELOP, 2026-10-03): every Footbar method is mapped — status, connect / confirm /
+  // disconnect, sessions, EPTS quote / fetch / timeline, the integration overview (routes-wearables
+  // .ts) plus the coach's `teamLoad` / `eventLoad` (routes-competition.ts).
+  "wearables",
+  // Engagement (ENGAGE, 2026-10-03): every messaging, reports + dashboard analytics and front-desk
+  // method is mapped (routes-engage.ts). Approvals stay people's (already on).
+  "messaging",
+  "reports",
+  "frontdesk",
+  // Calendar sync: state, prefs, connect (OAuth redirect) / disconnect (calendar-sync).
+  "calendar-sync",
+  // Share links (card / award / goal): the records they name are http now.
+  "shares",
+  // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,
+  // categories, recurring) and payroll (profiles, preview, runs, adjustments, approve, bank / WPS
+  // export, paid) — routes-finance.ts. Still on the fixture: `financeOverview` (P&L view).
+  "finance",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1045,36 +1073,6 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // --- remaining fixture methods that need endpoints -----------------------------------
 
-  // Auth methods (these stay fixture - Better Auth handles them)
-  signIn: {
-    service: "identity",
-    endpoint: "POST /auth/sign-in (Better Auth)",
-    impl: () => async () => {
-      throw new Error("Use Better Auth for sign-in");
-    },
-  },
-  signOut: {
-    service: "identity",
-    endpoint: "POST /auth/sign-out (Better Auth)",
-    impl: () => async () => {
-      throw new Error("Use Better Auth for sign-out");
-    },
-  },
-  setToken: {
-    service: "identity",
-    endpoint: "(internal session management)",
-    impl: () => async () => {
-      throw new Error("Internal method - not an HTTP endpoint");
-    },
-  },
-  demoAccounts: {
-    service: "identity",
-    endpoint: "GET /auth/demo-accounts",
-    impl: (c) => async () => {
-      throw new Error("Demo accounts are fixture-only");
-    },
-  },
-
   // Tenant context (stays fixture - derived from session)
   tenantContext: {
     service: "tenancy",
@@ -1097,112 +1095,12 @@ export const HTTP_ROUTES: HttpRoutes = {
       throw new Error("Update commerce settings endpoint not yet implemented");
     },
   },
-  invoicingSettings: {
-    service: "commerce",
-    endpoint: "GET /commerce/settings/invoicing",
-    impl: (c) => async () => {
-      throw new Error("Invoicing settings endpoint not yet implemented");
-    },
-  },
 
   // Disputes and cases (M7+ features)
-  adminDisputes: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/disputes",
-    impl: (c) => async () => {
-      throw new Error("Admin disputes endpoint not yet implemented");
-    },
-  },
-  adminCases: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/cases",
-    impl: (c) => async () => {
-      throw new Error("Admin cases endpoint not yet implemented");
-    },
-  },
-  myCases: {
-    service: "commerce",
-    endpoint: "GET /commerce/cases/my-cases",
-    impl: (c) => async () => {
-      throw new Error("My cases endpoint not yet implemented");
-    },
-  },
-  adminAssignees: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/cases/assignees",
-    impl: (c) => async () => {
-      throw new Error("Admin assignees endpoint not yet implemented");
-    },
-  },
-  assignCases: {
-    service: "commerce",
-    endpoint: "PUT /commerce/admin/cases/:caseId/assign",
-    impl: (c) => async (input) => {
-      throw new Error("Assign cases endpoint not yet implemented");
-    },
-  },
-  myRole: {
-    service: "iam",
-    endpoint: "GET /iam/my-role",
-    impl: (c) => async () => {
-      throw new Error("My role endpoint not yet implemented");
-    },
-  },
-  myRoles: {
-    service: "iam",
-    endpoint: "GET /iam/my-roles",
-    impl: (c) => async () => {
-      throw new Error("My roles endpoint not yet implemented");
-    },
-  },
 
   // Payment plans (M7+)
-  adminPaymentPlans: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/payment-plans",
-    impl: (c) => async () => {
-      throw new Error("Admin payment plans endpoint not yet implemented");
-    },
-  },
 
   // Dunning (M7+)
-  adminDunning: {
-    service: "commerce",
-    endpoint: "GET /commerce/admin/dunning",
-    impl: (c) => async () => {
-      throw new Error("Admin dunning endpoint not yet implemented");
-    },
-  },
-
-  // Rollover (M3)
-  adminRolloverPreview: {
-    service: "structure",
-    endpoint: "GET /admin/seasons/rollover/preview",
-    impl: (c) => async (input) => {
-      throw new Error("Admin rollover preview endpoint not yet implemented");
-    },
-  },
-  rolloverSeason: {
-    service: "structure",
-    endpoint: "POST /admin/seasons/rollover",
-    impl: (c) => async (input) => {
-      throw new Error("Rollover season endpoint not yet implemented");
-    },
-  },
-  upsertRegistrationWindow: {
-    service: "structure",
-    endpoint: "POST /admin/seasons/:seasonId/windows",
-    impl: (c) => async (input) => {
-      throw new Error("Upsert registration window endpoint not yet implemented");
-    },
-  },
-  upsertAgeRule: {
-    service: "structure",
-    endpoint: "POST /admin/seasons/:seasonId/age-rules",
-    impl: (c) => async (input) => {
-      throw new Error("Upsert age rule endpoint not yet implemented");
-    },
-  },
 
   // Approvals workflow (M5+)
   approvals: {
@@ -1288,20 +1186,6 @@ export const HTTP_ROUTES: HttpRoutes = {
       throw new Error("Resolution case endpoint not yet implemented");
     },
   },
-  saveWatchList: {
-    service: "safety",
-    endpoint: "PUT /safety/watchlist",
-    impl: (c) => async (input) => {
-      throw new Error("Save watchlist endpoint not yet implemented");
-    },
-  },
-  setWatchListEntry: {
-    service: "safety",
-    endpoint: "PUT /safety/watchlist/:entryId",
-    impl: (c) => async (input) => {
-      throw new Error("Set watchlist entry endpoint not yet implemented");
-    },
-  },
 
   // Submit public registration (needs tenant in path)
   submitPublicRegistration: {
@@ -1361,6 +1245,25 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Assistant: AI feature interest, waitlist.
   ...ASSISTANT_ROUTES,
+
+  // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
+  ...ENGAGE_ROUTES,
+
+  // Teams › Trials (DEVELOP): the trials board over people.
+  ...TRIALS_ROUTES,
+
+  // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
+  ...DEVELOPMENT_ROUTES,
+
+  // Coach Studio: boards, drills, plans, lineups, sessions, my-role cards (DEVELOP).
+  ...STUDIO_ROUTES,
+
+  // Wearables (Footbar): connect / confirm / disconnect, sessions, EPTS, the integration overview.
+  ...WEARABLES_ROUTES,
+
+  // Finance: expenses (setup, list, submit, categories, recurring) and payroll (profiles,
+  // preview, runs, adjustments, approve, export, paid). saveVendor / decide / pay stay above.
+  ...FINANCE_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

@@ -15,6 +15,8 @@ describe("tenancy migrations", () => {
       "structure_staff",
       "structure_regions",
       "structure_nodes",
+      "structure_registration_windows",
+      "structure_age_rules",
       "scope_settings",
       "tenant_plans",
     ])

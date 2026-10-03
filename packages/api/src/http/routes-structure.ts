@@ -96,6 +96,61 @@ export const STRUCTURE_ROUTES: HttpRoutes = {
         }),
       ),
   },
+  adminRolloverPreview: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/rollover/preview",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.tenancy.adminRolloverPreview({
+          fromSeasonId: q.fromSeasonId,
+          toSeasonId: q.toSeasonId,
+        }),
+      ),
+  },
+  rolloverSeason: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/rollover",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.rolloverSeason({
+          idempotencyKey: i.idempotencyKey,
+          fromSeasonId: i.fromSeasonId,
+          toSeasonId: i.toSeasonId,
+          ...(i.teamIds ? { teamIds: [...i.teamIds] } : {}),
+        }),
+      ),
+  },
+  upsertRegistrationWindow: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/seasons/:seasonId/windows",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.upsertRegistrationWindow(i.seasonId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.windowId ? { windowId: i.windowId } : {}),
+          name: i.name,
+          opensAt: i.opensAt,
+          closesAt: i.closesAt,
+          capacity: i.capacity,
+          scope: { ...i.scope },
+        }),
+      ),
+  },
+  upsertAgeRule: {
+    service: "tenancy",
+    endpoint: "POST /tenancy/seasons/:seasonId/age-rules",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.tenancy.upsertAgeRule(i.seasonId, {
+          idempotencyKey: i.idempotencyKey,
+          ...(i.ruleId ? { ruleId: i.ruleId } : {}),
+          ageGroup: i.ageGroup,
+          ...(i.cutoff ? { cutoff: i.cutoff } : {}),
+          minAge: i.minAge,
+          maxAge: i.maxAge,
+        }),
+      ),
+  },
   adminSports: {
     service: "tenancy",
     endpoint: "GET /tenancy/sports",

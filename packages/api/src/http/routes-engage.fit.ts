@@ -1,0 +1,97 @@
+import type { AcademorixClient } from "../client";
+import type Client from "../generated/encore-client";
+
+/*
+ * Type-level drift check for `ENGAGE_ROUTES` (routes-engage.ts): the wire each endpoint returns
+ * must serve the contract result — every contract field present, with the same kind of value
+ * (the wire widens ids and literal unions to strings). Regenerate the client first:
+ * `pnpm --filter @academorix/backend gen:client`. `developmentStats` is composed in the route
+ * from development's goals overview (typed there), so it has no row here.
+ */
+
+type Out<K extends keyof AcademorixClient> = Awaited<ReturnType<AcademorixClient[K]>>;
+type Wire<S extends keyof Client, M extends keyof Client[S]> = Client[S][M] extends (
+  ...a: never[]
+) => Promise<infer R>
+  ? R
+  : never;
+/** Records keyed by a closed union (categories, channels, personas…) travel as `Record<string, …>`. */
+type Widen<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : T extends null | undefined
+        ? T
+        : T extends readonly (infer U)[]
+          ? readonly Widen<U>[]
+          : T extends object
+            ? string extends keyof T
+              ? Record<string, Widen<T[keyof T]>>
+              : [keyof T] extends [string]
+                ? IsClosedRecord<T> extends true
+                  ? Record<string, Widen<T[keyof T]>>
+                  : { [K in keyof T]: Widen<T[K]> }
+                : { [K in keyof T]: Widen<T[K]> }
+            : T;
+/** A record whose keys are a union of many literals with one value type (e.g. per category). */
+type IsClosedRecord<T> = [keyof T] extends [RecordKeys] ? true : false;
+type RecordKeys = never;
+type Serves<W, C> = [W] extends [Widen<C>] ? true : false;
+const fits = <T extends true>(v: T) => v;
+
+export const ENGAGE_ROUTE_SERVES = {
+  messageInbox: fits<Serves<Wire<"messaging", "messageInbox">, Out<"messageInbox">>>(true),
+  messageThread: fits<Serves<Wire<"messaging", "messageThread">, Out<"messageThread">>>(true),
+  previewThread: fits<Serves<Wire<"messaging", "previewThread">, Out<"previewThread">>>(true),
+  startThread: fits<Serves<Wire<"messaging", "startThread">, Out<"startThread">>>(true),
+  sendBroadcast: fits<Serves<Wire<"messaging", "sendBroadcast">, Out<"sendBroadcast">>>(true),
+  sendMessage: fits<Serves<Wire<"messaging", "sendMessage">, Out<"sendMessage">>>(true),
+  replyPrivately: fits<Serves<Wire<"messaging", "replyPrivately">, Out<"replyPrivately">>>(true),
+  markThreadRead: fits<Serves<Wire<"messaging", "markThreadRead">, Out<"markThreadRead">>>(true),
+  reportMessage: fits<Serves<Wire<"messaging", "reportMessage">, Out<"reportMessage">>>(true),
+  messageContacts:
+    fits<Serves<Wire<"messaging", "messageContacts">["contacts"], Out<"messageContacts">>>(true),
+  // hideMessage: the wire says `hidden: boolean`, the contract the literal `true` (always true on success).
+  analyticsOverview:
+    fits<Serves<Wire<"reports", "analyticsOverview">, Out<"analyticsOverview">>>(true),
+  attendanceStats: fits<Serves<Wire<"reports", "attendanceStats">, Out<"attendanceStats">>>(true),
+  financeStats: fits<Serves<Wire<"reports", "financeStats">, Out<"financeStats">>>(true),
+  enrollmentStats: fits<Serves<Wire<"reports", "enrollmentStats">, Out<"enrollmentStats">>>(true),
+  reportCatalog: fits<Serves<Wire<"reports", "reportCatalog">, Out<"reportCatalog">>>(true),
+  attendanceAnalytics:
+    fits<Serves<Wire<"reports", "attendanceAnalytics">, Out<"attendanceAnalytics">>>(true),
+  runReport: fits<Serves<Wire<"reports", "runReport">, Out<"runReport">>>(true),
+  exportReport: fits<Serves<Wire<"reports", "exportReport">, Out<"exportReport">>>(true),
+  saveReport: fits<Serves<Wire<"reports", "saveReport">, Out<"saveReport">>>(true),
+  saveReportSchedule:
+    fits<Serves<Wire<"reports", "saveReportSchedule">, Out<"saveReportSchedule">>>(true),
+  previewReportDigest:
+    fits<Serves<Wire<"reports", "previewReportDigest">, Out<"previewReportDigest">>>(true),
+  savedReports: fits<Serves<Wire<"reports", "savedReports">["reports"], Out<"savedReports">>>(true),
+  reportRecipients:
+    fits<Serves<Wire<"reports", "reportRecipients">["recipients"], Out<"reportRecipients">>>(true),
+  reportSchedules:
+    fits<Serves<Wire<"reports", "reportSchedules">["schedules"], Out<"reportSchedules">>>(true),
+  // removeSavedReport: `removed: boolean` on the wire, the literal `true` in the contract.
+  frontDeskToday: fits<Serves<Wire<"frontdesk", "frontDeskToday">, Out<"frontDeskToday">>>(true),
+  receptionBoard: fits<Serves<Wire<"frontdesk", "receptionBoard">, Out<"receptionBoard">>>(true),
+  deskCheckIn: fits<Serves<Wire<"frontdesk", "deskCheckIn">, Out<"deskCheckIn">>>(true),
+  deskVerifyPickup:
+    fits<Serves<Wire<"frontdesk", "deskVerifyPickup">, Out<"deskVerifyPickup">>>(true),
+  visitorLog: fits<Serves<Wire<"frontdesk", "visitorLog">, Out<"visitorLog">>>(true),
+  checkInVisitor: fits<Serves<Wire<"frontdesk", "checkInVisitor">, Out<"checkInVisitor">>>(true),
+  checkOutVisitor: fits<Serves<Wire<"frontdesk", "checkOutVisitor">, Out<"checkOutVisitor">>>(true),
+  assignVisitorEscort:
+    fits<Serves<Wire<"frontdesk", "assignVisitorEscort">, Out<"assignVisitorEscort">>>(true),
+  sellDayPass: fits<Serves<Wire<"frontdesk", "sellDayPass">, Out<"sellDayPass">>>(true),
+  redeemDayPass: fits<Serves<Wire<"frontdesk", "redeemDayPass">, Out<"redeemDayPass">>>(true),
+  walkInLookup:
+    fits<Serves<Wire<"frontdesk", "walkInLookupEndpoint">["matches"], Out<"walkInLookup">>>(true),
+  dayPassVenues:
+    fits<Serves<Wire<"frontdesk", "dayPassVenues">["venues"], Out<"dayPassVenues">>>(true),
+  dayPasses: fits<Serves<Wire<"frontdesk", "dayPasses">["passes"], Out<"dayPasses">>>(true),
+  athletePerformance:
+    fits<Serves<Wire<"development", "athletePerformance">, Out<"athletePerformance">>>(true),
+};

@@ -1,0 +1,839 @@
+{
+  "scenario": "owner-finance",
+  "persona": "owner",
+  "now": 1791033859095,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [],
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ywedken8t2gta1nf8n7d2",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ywf89evg8rdtx8vqerk3j",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ywp5mepkt17s7ttmayrj1",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "consoleRole": null,
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ywf89evg8rdtx8vqerk3j",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ywp5mepkt17s7ttmayrj1",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "tenant": {
+          "accountId": "acc_01m40ywf83ez9raf9temkx6tsc",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40ywf89evg8rdtx8vqerk3j",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "consoleRole": "owner",
+        "account": {
+          "id": "acc_01m40ywf83ez9raf9temkx6tsc",
+          "name": "Elite Group"
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40ywfb3ejdsnhbpqh37we25",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40ywfbme78rntdy6gq7mf5b",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40ywfb3ejdsnhbpqh37we25",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40ywfbqex79rj8gjrbb1hzc",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40ywfbme78rntdy6gq7mf5b",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40ywfc4ewnb2jynd8kadf6y",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40ywfbqex79rj8gjrbb1hzc",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40ywfbje0x8j5t7qat0qen8",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40ywfb3ejdsnhbpqh37we25",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+            "type": "organization"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "personas": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40ywedken8t2gta1nf8n7d2",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40ywf89evg8rdtx8vqerk3j",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ywp5mepkt17s7ttmayrj1",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "consoleRole": "owner",
+        "activeTenantId": "ten_01m40ywf89evg8rdtx8vqerk3j",
+        "athleteId": null,
+        "staffId": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/setup",
+      "status": 200,
+      "body": {
+        "vatRates": [
+          {
+            "bps": 500,
+            "id": "ae",
+            "label": "UAE VAT 5%"
+          },
+          {
+            "bps": 1500,
+            "id": "sa",
+            "label": "KSA VAT 15%"
+          },
+          {
+            "bps": 0,
+            "id": "zero",
+            "label": "No VAT / out of scope"
+          }
+        ],
+        "staff": [
+          {
+            "id": "stf_01m40ywg29ed8vfb7dtq237tkp",
+            "name": "Daniel Costa"
+          },
+          {
+            "id": "stf_01m40ywg30e68bbedk2sw0459a",
+            "name": "Lina Park"
+          },
+          {
+            "id": "stf_01m40ywfz4e7w8t0rpjkjr1n5h",
+            "name": "Omar Haddad"
+          }
+        ],
+        "currency": "AED",
+        "can": {
+          "approve": true,
+          "approveLarge": true,
+          "approvePayroll": true,
+          "exportPayroll": true,
+          "manage": true,
+          "managePayroll": true,
+          "pay": true,
+          "preparePayroll": true,
+          "submit": true,
+          "viewExpenses": true,
+          "viewPayroll": true,
+          "viewReports": true
+        },
+        "categories": [
+          {
+            "archived": false,
+            "code": "equipment",
+            "id": "exc_01m40ywnw6ebd92spdj0smqkap",
+            "name": "Equipment",
+            "vatReclaimable": true
+          },
+          {
+            "archived": false,
+            "code": "rent",
+            "id": "exc_01m40ywnvhe60tcxgx153cv7ex",
+            "name": "Rent",
+            "vatReclaimable": true
+          }
+        ],
+        "vendors": [
+          {
+            "archived": false,
+            "defaultCategoryId": "exc_01m40ywnw6ebd92spdj0smqkap",
+            "id": "ven_01m40ywnwre2gagca5sgv7yp0y",
+            "name": "Gulf Sports Supplies LLC",
+            "owed": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "taxNumber": "100222333400003"
+          }
+        ],
+        "branches": [
+          {
+            "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+            "name": "Downtown Sports Park"
+          },
+          {
+            "id": "scp_01m40ywfbpey3r84gncabbt83s",
+            "name": "Marina Aquatics Centre"
+          },
+          {
+            "id": "scp_01m40ywfbqex79rj8gjrbb1hzc",
+            "name": "Riyadh Aquatics Club"
+          }
+        ],
+        "policy": {
+          "approvalThresholdMinor": 500000,
+          "receiptRequiredOverMinor": 10000
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/expenses",
+      "status": 200,
+      "body": {
+        "expenses": [
+          {
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true,
+              "pay": false
+            },
+            "category": {
+              "code": "equipment",
+              "id": "exc_01m40ywnw6ebd92spdj0smqkap",
+              "name": "Equipment"
+            },
+            "decidedAt": null,
+            "decidedByName": null,
+            "decisionNote": null,
+            "description": "Training cones and bibs",
+            "id": "exp_01m40ywnykersa4hkandeacpnn",
+            "incurredOn": "2026-10-03",
+            "net": {
+              "amountMinor": 8000,
+              "currency": "AED"
+            },
+            "number": "EXP-0001",
+            "overThreshold": false,
+            "paidAt": null,
+            "payee": {
+              "kind": "vendor",
+              "name": "Gulf Sports Supplies LLC",
+              "vendorId": "ven_01m40ywnwre2gagca5sgv7yp0y"
+            },
+            "receipt": null,
+            "recurringId": null,
+            "status": "submitted",
+            "submittedAt": "2026-10-03T13:22:39.694Z",
+            "submittedByName": "Unknown",
+            "total": {
+              "amountMinor": 8400,
+              "currency": "AED"
+            },
+            "vat": {
+              "amountMinor": 400,
+              "currency": "AED"
+            },
+            "vatRateBps": 500,
+            "vatReclaimReason": "Attach the tax invoice to reclaim VAT",
+            "vatReclaimable": false
+          },
+          {
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true,
+              "pay": false
+            },
+            "category": {
+              "code": "rent",
+              "id": "exc_01m40ywnvhe60tcxgx153cv7ex",
+              "name": "Rent"
+            },
+            "decidedAt": null,
+            "decidedByName": null,
+            "decisionNote": null,
+            "description": "Pitch lease (2026-10)",
+            "id": "exp_01m40ywp0fezvtx1asdwx6x7hj",
+            "incurredOn": "2026-10-02",
+            "net": {
+              "amountMinor": 1000000,
+              "currency": "AED"
+            },
+            "number": "EXP-0004",
+            "overThreshold": true,
+            "paidAt": null,
+            "payee": {
+              "kind": "vendor",
+              "name": "Gulf Sports Supplies LLC",
+              "vendorId": "ven_01m40ywnwre2gagca5sgv7yp0y"
+            },
+            "receipt": null,
+            "recurringId": "rex_01m40ywp06ezdth8q08hsbskj1",
+            "status": "submitted",
+            "submittedAt": "2026-10-02T06:00:00.000Z",
+            "submittedByName": "Unknown",
+            "total": {
+              "amountMinor": 1050000,
+              "currency": "AED"
+            },
+            "vat": {
+              "amountMinor": 50000,
+              "currency": "AED"
+            },
+            "vatRateBps": 500,
+            "vatReclaimReason": "Attach the tax invoice to reclaim VAT",
+            "vatReclaimable": false
+          },
+          {
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true,
+              "pay": false
+            },
+            "category": {
+              "code": "rent",
+              "id": "exc_01m40ywnvhe60tcxgx153cv7ex",
+              "name": "Rent"
+            },
+            "decidedAt": null,
+            "decidedByName": null,
+            "decisionNote": null,
+            "description": "Pitch lease (2026-09)",
+            "id": "exp_01m40ywp0een88pexhzdmq7eng",
+            "incurredOn": "2026-09-02",
+            "net": {
+              "amountMinor": 1000000,
+              "currency": "AED"
+            },
+            "number": "EXP-0003",
+            "overThreshold": true,
+            "paidAt": null,
+            "payee": {
+              "kind": "vendor",
+              "name": "Gulf Sports Supplies LLC",
+              "vendorId": "ven_01m40ywnwre2gagca5sgv7yp0y"
+            },
+            "receipt": null,
+            "recurringId": "rex_01m40ywp06ezdth8q08hsbskj1",
+            "status": "submitted",
+            "submittedAt": "2026-09-02T06:00:00.000Z",
+            "submittedByName": "Unknown",
+            "total": {
+              "amountMinor": 1050000,
+              "currency": "AED"
+            },
+            "vat": {
+              "amountMinor": 50000,
+              "currency": "AED"
+            },
+            "vatRateBps": 500,
+            "vatReclaimReason": "Attach the tax invoice to reclaim VAT",
+            "vatReclaimable": false
+          },
+          {
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "can": {
+              "blocker": null,
+              "decide": true,
+              "pay": false
+            },
+            "category": {
+              "code": "rent",
+              "id": "exc_01m40ywnvhe60tcxgx153cv7ex",
+              "name": "Rent"
+            },
+            "decidedAt": null,
+            "decidedByName": null,
+            "decisionNote": null,
+            "description": "Pitch lease (2026-08)",
+            "id": "exp_01m40ywp0ce379xz9xyj3sg1px",
+            "incurredOn": "2026-08-02",
+            "net": {
+              "amountMinor": 1000000,
+              "currency": "AED"
+            },
+            "number": "EXP-0002",
+            "overThreshold": true,
+            "paidAt": null,
+            "payee": {
+              "kind": "vendor",
+              "name": "Gulf Sports Supplies LLC",
+              "vendorId": "ven_01m40ywnwre2gagca5sgv7yp0y"
+            },
+            "receipt": null,
+            "recurringId": "rex_01m40ywp06ezdth8q08hsbskj1",
+            "status": "submitted",
+            "submittedAt": "2026-08-02T06:00:00.000Z",
+            "submittedByName": "Unknown",
+            "total": {
+              "amountMinor": 1050000,
+              "currency": "AED"
+            },
+            "vat": {
+              "amountMinor": 50000,
+              "currency": "AED"
+            },
+            "vatRateBps": 500,
+            "vatReclaimReason": "Attach the tax invoice to reclaim VAT",
+            "vatReclaimable": false
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/recurring",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "active": true,
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "cadence": "monthly",
+            "category": {
+              "id": "exc_01m40ywnvhe60tcxgx153cv7ex",
+              "name": "Rent"
+            },
+            "description": "Pitch lease",
+            "endsOn": null,
+            "generated": 3,
+            "id": "rex_01m40ywp06ezdth8q08hsbskj1",
+            "nextOn": "2026-11-02",
+            "payee": {
+              "kind": "vendor",
+              "name": "Gulf Sports Supplies LLC",
+              "vendorId": "ven_01m40ywnwre2gagca5sgv7yp0y"
+            },
+            "startsOn": "2026-08-02",
+            "total": {
+              "amountMinor": 1050000,
+              "currency": "AED"
+            },
+            "vatRateBps": 500
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/pay-profiles",
+      "status": 200,
+      "body": {
+        "profiles": [
+          {
+            "active": true,
+            "allowances": [
+              {
+                "label": "Transport",
+                "monthlyMinor": 50000
+              }
+            ],
+            "assistantRateBps": 10000,
+            "bank": {
+              "accountName": "Omar Haddad",
+              "bankName": "Emirates NBD",
+              "ibanMasked": "AE07 •••• 3456",
+              "routingCode": "302620122"
+            },
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "commissionBps": 0,
+            "currency": "AED",
+            "endsOn": null,
+            "id": "ppf_01m40ywp1qeb99c8qx9gjrr9rn",
+            "models": [
+              "salary"
+            ],
+            "perMatch": null,
+            "perSession": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "salaryMonthly": {
+              "amountMinor": 1200000,
+              "currency": "AED"
+            },
+            "staff": {
+              "id": "stf_01m40ywfz4e7w8t0rpjkjr1n5h",
+              "name": "Omar Haddad",
+              "title": "Head coach"
+            },
+            "startsOn": "2025-01-01",
+            "wpsPersonIdMasked": "•••• 0050"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/payroll/preview",
+      "status": 200,
+      "body": {
+        "payslips": [
+          {
+            "adjustments": [],
+            "bank": {
+              "accountName": "Omar Haddad",
+              "bankName": "Emirates NBD",
+              "ibanMasked": "AE07 •••• 3456",
+              "routingCode": "302620122"
+            },
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "currency": "AED",
+            "deductions": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "fixed": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "gross": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "lines": [
+              {
+                "amountMinor": 1200000,
+                "kind": "salary",
+                "label": "Salary",
+                "quantity": null,
+                "rateMinor": 1200000,
+                "refs": []
+              },
+              {
+                "amountMinor": 50000,
+                "kind": "allowance",
+                "label": "Transport",
+                "quantity": null,
+                "rateMinor": 50000,
+                "refs": []
+              }
+            ],
+            "net": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "period": {
+              "end": "2026-10-31",
+              "start": "2026-10-01"
+            },
+            "staff": {
+              "id": "stf_01m40ywfz4e7w8t0rpjkjr1n5h",
+              "name": "Omar Haddad",
+              "title": "Head coach"
+            },
+            "unconfirmedSessions": 0,
+            "variable": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "warnings": []
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/pay-runs",
+      "status": 200,
+      "body": {
+        "runs": [
+          {
+            "approvedByName": null,
+            "deductions": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "gross": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "headcount": 1,
+            "id": "prn_01m40ywp3zedttamngsm1dys13",
+            "net": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "number": "PR-2026-10",
+            "paidAt": null,
+            "period": {
+              "end": "2026-10-31",
+              "start": "2026-10-01"
+            },
+            "preparedByName": "Unknown",
+            "status": "draft",
+            "warnings": 0
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/finance/pay-runs/prn_01m40ywp3zedttamngsm1dys13",
+      "status": 200,
+      "body": {
+        "payslips": [
+          {
+            "adjustments": [],
+            "bank": {
+              "accountName": "Omar Haddad",
+              "bankName": "Emirates NBD",
+              "ibanMasked": "AE07 •••• 3456",
+              "routingCode": "302620122"
+            },
+            "branch": {
+              "id": "scp_01m40ywfbnex4sbvxvhq629egf",
+              "name": "Downtown Sports Park"
+            },
+            "currency": "AED",
+            "deductions": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "fixed": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "gross": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "lines": [
+              {
+                "amountMinor": 1200000,
+                "kind": "salary",
+                "label": "Salary",
+                "quantity": null,
+                "rateMinor": 1200000,
+                "refs": []
+              },
+              {
+                "amountMinor": 50000,
+                "kind": "allowance",
+                "label": "Transport",
+                "quantity": null,
+                "rateMinor": 50000,
+                "refs": []
+              }
+            ],
+            "net": {
+              "amountMinor": 1250000,
+              "currency": "AED"
+            },
+            "period": {
+              "end": "2026-10-31",
+              "start": "2026-10-01"
+            },
+            "staff": {
+              "id": "stf_01m40ywfz4e7w8t0rpjkjr1n5h",
+              "name": "Omar Haddad",
+              "title": "Head coach"
+            },
+            "unconfirmedSessions": 0,
+            "variable": {
+              "amountMinor": 0,
+              "currency": "AED"
+            },
+            "warnings": []
+          }
+        ],
+        "status": "draft",
+        "number": "PR-2026-10",
+        "approvedAt": null,
+        "exportedAt": null,
+        "preparedByName": "Unknown",
+        "period": {
+          "end": "2026-10-31",
+          "start": "2026-10-01"
+        },
+        "headcount": 1,
+        "warnings": 0,
+        "preparedAt": "2026-10-03T13:22:39.868Z",
+        "net": {
+          "amountMinor": 1250000,
+          "currency": "AED"
+        },
+        "deductions": {
+          "amountMinor": 0,
+          "currency": "AED"
+        },
+        "wpsProblems": [
+          "Employer MOL id must be 13 digits",
+          "Employer routing code must be 9 digits"
+        ],
+        "exportedByName": null,
+        "paidAt": null,
+        "gross": {
+          "amountMinor": 1250000,
+          "currency": "AED"
+        },
+        "approvedByName": null,
+        "can": {
+          "approve": true,
+          "blocker": null,
+          "edit": true,
+          "export": false,
+          "markPaid": false
+        },
+        "id": "prn_01m40ywp3zedttamngsm1dys13"
+      }
+    }
+  ]
+}

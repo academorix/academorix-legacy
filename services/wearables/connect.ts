@@ -22,7 +22,8 @@ import { ConnectionRow, ConsentRow, SessionRow, EptsRow, type Connection } from 
 import { wearableConnectionChanged } from "./events";
 import { clientFor, sealTokens } from "./footbar";
 import { getOrm } from "./orm";
-import { importSession, type EventSource, schedulingEvents } from "./sessions";
+import { academyName, userNames } from "./names";
+import { importSession, names, type EventSource, schedulingEvents } from "./sessions";
 
 /*
  * Connecting Footbar (OAuth 2 authorization code + PKCE S256):
@@ -44,6 +45,7 @@ const APP_RETURN = "academorix://integrations/footbar/connected";
 
 export interface WearableConnectionViewWire {
   athleteId: string;
+  athleteName: string;
   provider: string;
   status: string | null;
   connection: {
@@ -52,17 +54,18 @@ export interface WearableConnectionViewWire {
     connectedAt: string | null;
     lastSyncAt: string | null;
     statusReason: string | null;
-    connectedBy: string;
+    connectedByName: string;
   } | null;
   canConnect: boolean;
   blockedReason: string | null;
-  consent: { granted: boolean; at: string | null };
+  consent: { granted: boolean; byName: string | null; at: string | null };
+  academyName: string;
   sessionCount: number;
 }
 
 async function view(a: AuthData, athleteId: string): Promise<WearableConnectionViewWire> {
   const orm = await getOrm();
-  return withTenant(orm, a, async (em) => {
+  const v = await withTenant(orm, a, async (em) => {
     const acc = await athleteAccess(em, athleteId);
     await requireForAthlete(a, "wearables.view", acc);
     const c = await em.findOne(ConnectionRow, {
@@ -96,10 +99,41 @@ async function view(a: AuthData, athleteId: string): Promise<WearableConnectionV
           : null,
       canConnect: blocked === null,
       blockedReason: blocked,
-      consent: { granted: !!consent, at: consent?.grantedAt.toISOString() ?? null },
+      consent: {
+        granted: !!consent,
+        grantedBy: consent?.grantedBy ?? null,
+        at: consent?.grantedAt.toISOString() ?? null,
+      },
       sessionCount,
     };
   });
+  // Names come from their owners after the transaction (people, identity, tenancy).
+  const [athletes, users, academy] = await Promise.all([
+    names(a.tenantID!, [athleteId]),
+    userNames([v.connection?.connectedBy, v.consent.grantedBy]),
+    academyName(a.tenantID!),
+  ]);
+  const nameOf = (id: string | null) => (id ? (users.get(id) ?? "Unknown") : null);
+  return {
+    ...v,
+    athleteName: athletes.get(athleteId) ?? "",
+    connection: v.connection
+      ? {
+          id: v.connection.id,
+          scope: v.connection.scope,
+          connectedAt: v.connection.connectedAt,
+          lastSyncAt: v.connection.lastSyncAt,
+          statusReason: v.connection.statusReason,
+          connectedByName: nameOf(v.connection.connectedBy)!,
+        }
+      : null,
+    consent: {
+      granted: v.consent.granted,
+      byName: nameOf(v.consent.grantedBy),
+      at: v.consent.at,
+    },
+    academyName: academy,
+  };
 }
 
 /** One athlete's Footbar link as the family / athlete / coach sees it. */

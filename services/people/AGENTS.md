@@ -7,6 +7,10 @@
   athlete's scope, everyone else by relationship. A miss is `not_found`, never a hint.
 - Children's data: list rows never carry medical notes; document numbers are stored in full and
   returned only masked; custody notes are for staff and coaches only.
+- `shareable.ts` (`/internal/people/shareable-profile`) is the ONE cross-tenant read: the home
+  academy's shareable view of an athlete (name, DOB, photo ref, sport history — an allow-list,
+  nothing medical / safeguarding / contact). Only person-registry calls it, after checking an
+  approved family link, and projects it to the granted fields. Never widen it or call it elsewhere.
 - New scoped table → add it to `subscriptions.ts` `SCOPED_TABLES` and `migrations.test.ts`.
 - Secrets: none.
 
@@ -26,6 +30,8 @@
 | `registrations.child`, `guardian`                                          | PII (a child)               | reviewers; the requesting guardian                                                   |
 | `waitlist_entries.child`, `offers.child`, `guardian_name`                  | PII                         | `waitlist.manage` staff; the family                                                  |
 | `trial_bookings.child_name`                                                | PII                         | `leads.manage` staff                                                                 |
+| `trial_candidates.child` (name, date of birth, gender)                     | PII (a child)               | `leads.manage` staff; the team's coaches (Teams › Trials)                            |
+| `trial_candidates.guardian` (name, email, phone)                           | PII                         | `leads.manage` staff only — a coach gets `guardian: null`                            |
 
 Retention and erasure of children's records follow the academy's policy (not built yet): archive
 keeps history; hard deletion needs the DPO decision.

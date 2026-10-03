@@ -240,6 +240,12 @@ export interface CalendarSyncState {
   /** The caller is staff with a coach profile (may connect their own calendar). */
   canConnect: boolean;
   providers: readonly { provider: CalendarProvider; label: string; available: boolean }[];
+  /**
+   * Set by `connectCalendar` over http: the provider's consent page. Navigate / open it; the
+   * connection completes server-side when the provider redirects back. The fixture completes
+   * the grant at once and never sets it.
+   */
+  authorizeUrl?: string;
 }
 
 export interface CalendarSyncPrefs {

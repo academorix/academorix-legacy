@@ -1,0 +1,535 @@
+{
+  "scenario": "owner-money-ops",
+  "persona": "owner",
+  "now": 1791033239312,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40y81wmejr98v8hhedn5g44",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40y905qe6q8h46071ddvz9m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": null,
+        "consoleRole": null,
+        "grants": [],
+        "athleteId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40y81fre6casxn8g4bff7dd",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "personas": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "account": {
+          "id": "acc_01m40y81wkey5vtnbe3xk5dc9x",
+          "name": "Elite Group"
+        },
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "tenant": {
+          "accountId": "acc_01m40y81wkey5vtnbe3xk5dc9x",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40y81wmejr98v8hhedn5g44",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40y81wregz95f185fd0kj1j",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40y81x0e01s7d6smsf492kn",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40y81wregz95f185fd0kj1j",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40y81x1eea9t710dz7tthtc",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40y81x0e01s7d6smsf492kn",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40y81x7enev2w5dm0ktnx4x",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40y81x1eea9t710dz7tthtc",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40y81wze4bar5hyhvmka2a7",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40y81wregz95f185fd0kj1j",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+            "type": "organization"
+          }
+        ],
+        "consoleRole": "owner",
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40y81wmejr98v8hhedn5g44",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40y905qe6q8h46071ddvz9m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "grantedPaths": [
+          "elite"
+        ],
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40y81wmejr98v8hhedn5g44",
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40y81wmejr98v8hhedn5g44",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40y905qe6q8h46071ddvz9m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "staffId": null,
+        "consoleRole": "owner",
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "athleteId": null,
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40y81fre6casxn8g4bff7dd",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "personas": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/invoices",
+      "status": 200,
+      "body": {
+        "invoices": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/disputes",
+      "status": 200,
+      "body": {
+        "disputes": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/cases",
+      "status": 200,
+      "body": {
+        "cases": [
+          {
+            "assigneeName": null,
+            "assigneeUserId": null,
+            "athleteId": null,
+            "athleteName": null,
+            "category": "session_quality",
+            "description": "The Saturday session finished twenty minutes before the scheduled end.",
+            "id": "cas_01m40y9ps1emyscms6yqsnbxbt",
+            "nextStatuses": [
+              "in_progress",
+              "awaiting_family",
+              "resolved"
+            ],
+            "notes": [
+              {
+                "at": "2026-10-03T13:12:19.895Z",
+                "body": "Adding that the coach didn't say why.",
+                "byName": "Khalid Al Mansoori",
+                "byUserId": "usr_01m40y818hejv8sn220j84yrpb",
+                "internal": false
+              }
+            ],
+            "number": "CASE-00001",
+            "openedAt": "2026-10-03T13:12:17.952Z",
+            "orderId": null,
+            "orderNumber": null,
+            "outcome": null,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m40y818hejv8sn220j84yrpb"
+            },
+            "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+            "priority": "normal",
+            "resolvedAt": null,
+            "sla": {
+              "breached": false,
+              "dueAt": "2026-10-06T13:12:17.952Z",
+              "hoursLeft": 71,
+              "state": "on_track"
+            },
+            "slaDueAt": "2026-10-06T13:12:17.952Z",
+            "status": "open",
+            "subject": "Session ended early"
+          },
+          {
+            "assigneeName": null,
+            "assigneeUserId": null,
+            "athleteId": null,
+            "athleteName": null,
+            "category": "session_quality",
+            "description": "The Saturday session finished twenty minutes before the scheduled end.",
+            "id": "cas_01m40yazczersvcg9khkhpy6n3",
+            "nextStatuses": [
+              "in_progress",
+              "awaiting_family",
+              "resolved"
+            ],
+            "notes": [
+              {
+                "at": "2026-10-03T13:12:59.638Z",
+                "body": "Adding that the coach didn't say why.",
+                "byName": "Khalid Al Mansoori",
+                "byUserId": "usr_01m40y818hejv8sn220j84yrpb",
+                "internal": false
+              }
+            ],
+            "number": "CASE-00002",
+            "openedAt": "2026-10-03T13:12:59.550Z",
+            "orderId": null,
+            "orderNumber": null,
+            "outcome": null,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m40y818hejv8sn220j84yrpb"
+            },
+            "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+            "priority": "normal",
+            "resolvedAt": null,
+            "sla": {
+              "breached": false,
+              "dueAt": "2026-10-06T13:12:59.550Z",
+              "hoursLeft": 71,
+              "state": "on_track"
+            },
+            "slaDueAt": "2026-10-06T13:12:59.550Z",
+            "status": "open",
+            "subject": "Session ended early"
+          },
+          {
+            "assigneeName": null,
+            "assigneeUserId": null,
+            "athleteId": null,
+            "athleteName": null,
+            "category": "session_quality",
+            "description": "The Saturday session finished twenty minutes before the scheduled end.",
+            "id": "cas_01m40ybpf2epz8hk7680qgg5ge",
+            "nextStatuses": [
+              "in_progress",
+              "awaiting_family",
+              "resolved"
+            ],
+            "notes": [
+              {
+                "at": "2026-10-03T13:13:23.245Z",
+                "body": "Adding that the coach didn't say why.",
+                "byName": "Khalid Al Mansoori",
+                "byUserId": "usr_01m40y818hejv8sn220j84yrpb",
+                "internal": false
+              }
+            ],
+            "number": "CASE-00003",
+            "openedAt": "2026-10-03T13:13:23.170Z",
+            "orderId": null,
+            "orderNumber": null,
+            "outcome": null,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m40y818hejv8sn220j84yrpb"
+            },
+            "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+            "priority": "normal",
+            "resolvedAt": null,
+            "sla": {
+              "breached": false,
+              "dueAt": "2026-10-06T13:13:23.170Z",
+              "hoursLeft": 71,
+              "state": "on_track"
+            },
+            "slaDueAt": "2026-10-06T13:13:23.170Z",
+            "status": "open",
+            "subject": "Session ended early"
+          },
+          {
+            "assigneeName": null,
+            "assigneeUserId": null,
+            "athleteId": null,
+            "athleteName": null,
+            "category": "session_quality",
+            "description": "The Saturday session finished twenty minutes before the scheduled end.",
+            "id": "cas_01m40ycf04e4ftkcp84s94zjg3",
+            "nextStatuses": [
+              "in_progress",
+              "awaiting_family",
+              "resolved"
+            ],
+            "notes": [
+              {
+                "at": "2026-10-03T13:13:48.328Z",
+                "body": "Adding that the coach didn't say why.",
+                "byName": "Khalid Al Mansoori",
+                "byUserId": "usr_01m40y818hejv8sn220j84yrpb",
+                "internal": false
+              }
+            ],
+            "number": "CASE-00004",
+            "openedAt": "2026-10-03T13:13:48.292Z",
+            "orderId": null,
+            "orderNumber": null,
+            "outcome": null,
+            "payer": {
+              "email": "khalid@elite.academy",
+              "name": "Khalid Al Mansoori",
+              "userId": "usr_01m40y818hejv8sn220j84yrpb"
+            },
+            "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+            "priority": "normal",
+            "resolvedAt": null,
+            "sla": {
+              "breached": false,
+              "dueAt": "2026-10-06T13:13:48.292Z",
+              "hoursLeft": 71,
+              "state": "on_track"
+            },
+            "slaDueAt": "2026-10-06T13:13:48.292Z",
+            "status": "open",
+            "subject": "Session ended early"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/payers",
+      "status": 200,
+      "body": {
+        "payers": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/commerce/admin/payment-plans",
+      "status": 200,
+      "body": {
+        "plans": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/commerce/admin/cases",
+      "status": 200,
+      "body": {
+        "orderNumber": null,
+        "orderId": null,
+        "openedAt": "2026-10-03T13:14:01.944Z",
+        "slaDueAt": "2026-10-04T13:14:01.944Z",
+        "athleteId": null,
+        "assigneeName": null,
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m40y818hejv8sn220j84yrpb"
+        },
+        "assigneeUserId": null,
+        "resolvedAt": null,
+        "subject": "Duplicate charge on the kit order",
+        "sla": {
+          "breached": false,
+          "dueAt": "2026-10-04T13:14:01.944Z",
+          "hoursLeft": 23,
+          "state": "on_track"
+        },
+        "priority": "high",
+        "number": "CASE-00005",
+        "category": "billing",
+        "athleteName": null,
+        "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+        "nextStatuses": [
+          "in_progress",
+          "awaiting_family",
+          "resolved"
+        ],
+        "description": "Raised from the contract scenario to exercise the case lifecycle.",
+        "id": "cas_01m40ycwaresys3b8gq6qvva55",
+        "notes": [],
+        "status": "open",
+        "outcome": null
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/commerce/admin/cases/cas_01m40ycwaresys3b8gq6qvva55",
+      "status": 200,
+      "body": {
+        "athleteId": null,
+        "assigneeUserId": null,
+        "outcome": null,
+        "payer": {
+          "email": "khalid@elite.academy",
+          "name": "Khalid Al Mansoori",
+          "userId": "usr_01m40y818hejv8sn220j84yrpb"
+        },
+        "resolvedAt": null,
+        "notes": [
+          {
+            "at": "2026-10-03T13:14:02.020Z",
+            "body": "Checking the ledger for a duplicate posting",
+            "byName": "Reem Aziz",
+            "byUserId": "usr_01m40y81fre6casxn8g4bff7dd",
+            "internal": true
+          }
+        ],
+        "athleteName": null,
+        "payerUserId": "usr_01m40y818hejv8sn220j84yrpb",
+        "orderId": null,
+        "sla": {
+          "breached": false,
+          "dueAt": "2026-10-04T13:14:01.944Z",
+          "hoursLeft": 23,
+          "state": "on_track"
+        },
+        "number": "CASE-00005",
+        "category": "billing",
+        "priority": "high",
+        "nextStatuses": [
+          "awaiting_family",
+          "resolved"
+        ],
+        "assigneeName": null,
+        "subject": "Duplicate charge on the kit order",
+        "description": "Raised from the contract scenario to exercise the case lifecycle.",
+        "openedAt": "2026-10-03T13:14:01.944Z",
+        "id": "cas_01m40ycwaresys3b8gq6qvva55",
+        "status": "in_progress",
+        "slaDueAt": "2026-10-04T13:14:01.944Z",
+        "orderNumber": null
+      }
+    }
+  ]
+}

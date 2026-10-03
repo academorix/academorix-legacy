@@ -524,7 +524,7 @@ export const OPS_ROUTES: HttpRoutes = {
  * hook clears it. The draft's `url` is the picked file (`blob:` on the web, `file:` on a
  * device); both read back through `fetch`. The idempotency key is the caller's, suffixed per step.
  */
-async function uploadFile(
+export async function uploadFile(
   enc: Client,
   key: string,
   purpose: "document" | "signature" | "pickup_photo" | "template" | "message",

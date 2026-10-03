@@ -89,6 +89,8 @@ export const ID_PREFIX = {
   goalCheer: "gch",
   /** Development: a public share link to a snapshot (the token itself is never an id). */
   shareLink: "shl",
+  /** Development: a coach-awarded special player card (Player of the Match, Graduate…). */
+  specialCard: "spc",
   /** Competition: a league, cup, gala or tournament. */
   competition: "cmp",
   /** Competition: a team / club entered in a competition (ours or external). */
@@ -179,6 +181,12 @@ export const ID_PREFIX = {
   offer: "ofr",
   /** Enrollment & CRM: a child booked onto a trial session. */
   trialBooking: "tbk",
+  /** Teams › Trials: a trial session for one team (capacity, venue, time). */
+  trialSlot: "tsl",
+  /** Teams › Trials: a child invited to a trial session (invite → attend → outcome → convert). */
+  trialCandidate: "tcd",
+  /** Schedule › Private sessions: a 1:1 / small-group booking with a coach. */
+  privateBooking: "pvb",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---

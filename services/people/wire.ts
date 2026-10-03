@@ -725,3 +725,45 @@ export interface AdminHouseholdPageWire {
   nextCursor: string | null;
   total: number;
 }
+
+// --- Teams › Trials (TrialsApi) -----------------------------------------------------------------
+
+export interface TrialSlotViewWire {
+  id: string;
+  teamId: string;
+  teamName: string;
+  sportKey: string;
+  branchName: string;
+  venue: string;
+  startsAt: string;
+  endsAt: string;
+  capacity: number;
+  invited: number;
+  attended: number;
+  past: boolean;
+}
+
+export interface TrialCandidateViewWire {
+  id: string;
+  slotId: string;
+  teamId: string;
+  teamName: string;
+  startsAt: string;
+  child: { firstName: string; lastName: string; dateOfBirth: string; gender: string; age: number };
+  /** Null unless the caller runs the board (`leads.manage`): a coach never sees contact details. */
+  guardian: { name: string; email: string; phone: string | null } | null;
+  source: string | null;
+  status: string;
+  decision: string | null;
+  note: string | null;
+  registrationId: string | null;
+  invitedAt: string;
+  can: { attend: boolean; decide: boolean; convert: boolean };
+}
+
+export interface TrialBoardWire {
+  slots: TrialSlotViewWire[];
+  candidates: TrialCandidateViewWire[];
+  teams: { id: string; name: string; sportKey: string; branchName: string }[];
+  can: { invite: boolean; schedule: boolean };
+}

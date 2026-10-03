@@ -47,7 +47,6 @@ import {
   ConsentRow,
   CredentialRow,
   MarkRow,
-  PickupEventRow,
   RecipientRow,
   StaffRow,
   type Authorisation,
@@ -55,7 +54,7 @@ import {
   type Case,
   type Code,
   type Incident,
-  type PickupEvent,
+  type PickupEventEntity,
   type Recipient,
   type Staff,
 } from "./entities";
@@ -123,7 +122,7 @@ export function codeView(
   return { ...d, codeId: c.id, state: pickupCodeState(d, new Date()), forName };
 }
 
-export function pickupEventView(p: PickupEvent): PickupEventWire {
+export function pickupEventView(p: PickupEventEntity): PickupEventWire {
   return {
     id: p.id,
     athleteId: p.athleteId,

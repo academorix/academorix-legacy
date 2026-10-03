@@ -1,0 +1,612 @@
+{
+  "scenario": "owner-reports",
+  "persona": "owner",
+  "now": 1791034113725,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "tenant": {
+          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "account": {
+          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40z5hspexkvdne10kg2grqn",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/catalog",
+      "status": 200,
+      "body": {
+        "options": {
+          "branches": [
+            {
+              "id": "scp_01m40z5ht6ejx8qdrebmzhg9j6",
+              "label": "Downtown Sports Park"
+            },
+            {
+              "id": "scp_01m40z5ht7e7sszd8bcgndqh2a",
+              "label": "Marina Aquatics Centre"
+            },
+            {
+              "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+              "label": "Riyadh Aquatics Club"
+            }
+          ],
+          "coaches": [
+            {
+              "id": "stf_01m40z5j6cebma31sm0mfkm455",
+              "label": "Omar Haddad"
+            },
+            {
+              "id": "stf_01m40z5j6pe3ab9qavryfebw2e",
+              "label": "Daniel Costa"
+            },
+            {
+              "id": "stf_01m40z5j70e4ka1drxkjq6kg4c",
+              "label": "Lina Park"
+            }
+          ],
+          "sports": [
+            {
+              "id": "football",
+              "label": "Football"
+            },
+            {
+              "id": "swimming",
+              "label": "Swimming"
+            },
+            {
+              "id": "tennis",
+              "label": "Tennis"
+            }
+          ],
+          "teams": [
+            {
+              "branchScopeId": "scp_01m40z5ht6ejx8qdrebmzhg9j6",
+              "id": "tea_01m40z5ht9etb8hpqyb92eyye4",
+              "label": "U10 Boys",
+              "sportKey": "football"
+            },
+            {
+              "branchScopeId": "scp_01m40z5ht6ejx8qdrebmzhg9j6",
+              "id": "tea_01m40z5ht9etbvnmwtqymsqkyz",
+              "label": "U12 Girls",
+              "sportKey": "football"
+            },
+            {
+              "branchScopeId": "scp_01m40z5ht7e7sszd8bcgndqh2a",
+              "id": "tea_01m40z5htaeykbxsqnjb3ayxr3",
+              "label": "Advanced Swim Squad",
+              "sportKey": "swimming"
+            },
+            {
+              "branchScopeId": "scp_01m40z5ht6ejx8qdrebmzhg9j6",
+              "id": "tea_01m40z5htbe92bnpe8vjftr6yc",
+              "label": "Junior Tennis Group",
+              "sportKey": "tennis"
+            },
+            {
+              "branchScopeId": "scp_01m40z5ht8ew3avs57rs762ek7",
+              "id": "tea_01m40z5hteecq8d5cpqpnejjn3",
+              "label": "Riyadh Performance Squad",
+              "sportKey": "swimming"
+            }
+          ]
+        },
+        "reports": [
+          {
+            "available": true,
+            "description": "Rate, lateness, no-shows and RSVP accuracy by team, coach, branch or athlete.",
+            "financeSensitive": false,
+            "key": "attendance",
+            "reason": null,
+            "title": "Attendance"
+          },
+          {
+            "available": true,
+            "description": "What was billed and what came in, per month, from the ledger.",
+            "financeSensitive": true,
+            "key": "revenue",
+            "reason": null,
+            "title": "Revenue · invoiced vs collected"
+          },
+          {
+            "available": true,
+            "description": "Overdue balances by how late they are: 0–30, 31–60, 61–90 and 90+ days.",
+            "financeSensitive": true,
+            "key": "arrears",
+            "reason": null,
+            "title": "Arrears ageing"
+          },
+          {
+            "available": true,
+            "description": "Who is still training, by the month they joined, and who left each month.",
+            "financeSensitive": false,
+            "key": "retention",
+            "reason": null,
+            "title": "Retention & churn"
+          },
+          {
+            "available": true,
+            "description": "Sessions delivered against each coach's session capacity.",
+            "financeSensitive": false,
+            "key": "coach_utilisation",
+            "reason": null,
+            "title": "Coach utilisation"
+          }
+        ],
+        "can": {
+          "export": true,
+          "finance": true,
+          "schedule": true
+        },
+        "currency": "AED",
+        "timeZone": "Asia/Dubai"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/attendance",
+      "status": 200,
+      "body": {
+        "table": {
+          "columns": [
+            {
+              "key": "name",
+              "kind": "text",
+              "label": "Team"
+            },
+            {
+              "key": "sessions",
+              "kind": "number",
+              "label": "Sessions"
+            },
+            {
+              "key": "rate",
+              "kind": "percent",
+              "label": "Attendance"
+            },
+            {
+              "key": "late",
+              "kind": "number",
+              "label": "Late"
+            },
+            {
+              "key": "absent",
+              "kind": "number",
+              "label": "Absent"
+            }
+          ],
+          "currency": null,
+          "rows": []
+        },
+        "trend": [
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-06"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-13"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-20"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-07-27"
+          },
+          {
+            "marks": 0,
+            "rate": null,
+            "weekStart": "2026-08-03"
+          }
+        ],
+        "groups": [],
+        "summary": {
+          "absent": 0,
+          "excused": 0,
+          "late": 0,
+          "lateRate": null,
+          "marks": 0,
+          "noShowRate": null,
+          "noShows": 0,
+          "present": 0,
+          "rate": null,
+          "rsvpAccuracy": null,
+          "rsvpConfirmed": 0,
+          "rsvpKept": 0,
+          "sessions": 0,
+          "walkIns": 0
+        },
+        "groupBy": "team",
+        "range": {
+          "from": "2026-07-12",
+          "to": "2026-10-03"
+        },
+        "previous": {
+          "absent": 0,
+          "excused": 0,
+          "late": 0,
+          "lateRate": null,
+          "marks": 0,
+          "noShowRate": null,
+          "noShows": 0,
+          "present": 0,
+          "rate": null,
+          "rsvpAccuracy": null,
+          "rsvpConfirmed": 0,
+          "rsvpKept": 0,
+          "sessions": 0,
+          "walkIns": 0
+        },
+        "risk": []
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/reports/run",
+      "status": 200,
+      "body": {
+        "range": {
+          "from": "2026-05-01",
+          "to": "2026-10-03"
+        },
+        "key": "revenue",
+        "highlights": [
+          {
+            "label": "Invoiced",
+            "value": "AED 31,200"
+          },
+          {
+            "label": "Collected",
+            "value": "AED 180"
+          },
+          {
+            "label": "Collected / invoiced",
+            "value": "1%"
+          }
+        ],
+        "generatedAt": "2026-10-03T13:28:34.239Z",
+        "table": {
+          "columns": [
+            {
+              "key": "month",
+              "kind": "text",
+              "label": "Month"
+            },
+            {
+              "key": "invoiced",
+              "kind": "money",
+              "label": "Invoiced"
+            },
+            {
+              "key": "collected",
+              "kind": "money",
+              "label": "Collected"
+            },
+            {
+              "key": "rate",
+              "kind": "percent",
+              "label": "Collected / invoiced"
+            }
+          ],
+          "currency": "AED",
+          "rows": [
+            [
+              "2026-05",
+              0,
+              0,
+              null
+            ],
+            [
+              "2026-06",
+              0,
+              0,
+              null
+            ],
+            [
+              "2026-07",
+              0,
+              0,
+              null
+            ],
+            [
+              "2026-08",
+              0,
+              0,
+              null
+            ],
+            [
+              "2026-09",
+              0,
+              0,
+              null
+            ]
+          ]
+        },
+        "scopeLabel": "All branches · 2026-05-01 – 2026-10-03",
+        "data": {
+          "collected": {
+            "amountMinor": 18000,
+            "currency": "AED"
+          },
+          "collectionRate": 0.0057692307692307696,
+          "invoiced": {
+            "amountMinor": 3120000,
+            "currency": "AED"
+          },
+          "key": "revenue",
+          "months": [
+            {
+              "collectedMinor": 0,
+              "invoicedMinor": 0,
+              "month": "2026-05"
+            },
+            {
+              "collectedMinor": 0,
+              "invoicedMinor": 0,
+              "month": "2026-06"
+            },
+            {
+              "collectedMinor": 0,
+              "invoicedMinor": 0,
+              "month": "2026-07"
+            },
+            {
+              "collectedMinor": 0,
+              "invoicedMinor": 0,
+              "month": "2026-08"
+            },
+            {
+              "collectedMinor": 0,
+              "invoicedMinor": 0,
+              "month": "2026-09"
+            }
+          ],
+          "pnlHref": "/finance/overview"
+        },
+        "filters": {
+          "period": "6m"
+        },
+        "title": "Revenue · invoiced vs collected"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/saved",
+      "status": 200,
+      "body": {
+        "reports": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/recipients",
+      "status": 200,
+      "body": {
+        "recipients": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/reports/schedules",
+      "status": 200,
+      "body": {
+        "schedules": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,253 @@
+{
+  "scenario": "family-messaging",
+  "persona": "family",
+  "now": 1791034113725,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m40z5h4zeb7t8s666j3r09ss",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": null,
+        "tenant": {
+          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "account": {
+          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40z5hspexkvdne10kg2grqn",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [
+              "family"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          }
+        ],
+        "personas": [
+          "family"
+        ],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "parent_guardian",
+            "scopePath": "elite"
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "khalid@elite.academy",
+          "firstName": "Khalid",
+          "id": "usr_01m40z5h4zeb7t8s666j3r09ss",
+          "lastName": "Al Mansoori",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messages",
+      "status": 200,
+      "body": {
+        "canOversee": false,
+        "canBroadcast": false,
+        "threads": [],
+        "unread": 0,
+        "canCompose": true,
+        "broadcastTargets": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/messages/contacts",
+      "status": 200,
+      "body": {
+        "contacts": [
+          {
+            "athleteIds": [
+              "ath_01m40z5k1ken0s5fwcs47amyta"
+            ],
+            "detail": "Coach · U10 Boys",
+            "kind": "staff",
+            "minor": false,
+            "name": "Daniel Costa",
+            "userId": "usr_01m40z5h5te9zbvkpd57g0vy21"
+          },
+          {
+            "athleteIds": [
+              "ath_01m40z5kxhe62at57wtg4xff13"
+            ],
+            "detail": "Coach · Advanced Swim Squad",
+            "kind": "staff",
+            "minor": false,
+            "name": "Lina Park",
+            "userId": "usr_01m40z5h66eswahyc182ny1vsb"
+          },
+          {
+            "athleteIds": [
+              "ath_01m40z5k1ken0s5fwcs47amyta"
+            ],
+            "detail": "Coach · U10 Boys",
+            "kind": "staff",
+            "minor": false,
+            "name": "Omar Haddad",
+            "userId": "usr_01m40z5h5eemhajserwghepeq5"
+          }
+        ]
+      }
+    }
+  ]
+}

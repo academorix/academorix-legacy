@@ -1,0 +1,422 @@
+import type { FileDraft } from "@academorix/domain";
+
+import type Client from "../generated/encore-client";
+import type { HttpRoutes } from "./routes";
+import { uploadFile } from "./routes-ops";
+
+/*
+ * The engagement lane's slice of the method map (ENGAGE): messaging, reports + dashboard
+ * analytics, and the front desk. Spread into `HTTP_ROUTES` (routes.ts) — its own file so
+ * parallel lanes don't edit the same table. Same rules as routes.ts: one entry per contract
+ * method; the wire casts are made honest by `routes-engage.fit.ts` (typecheck) and the
+ * contract scenarios.
+ *
+ * `developmentStats` composes development's goals overview (the same read the fixture uses),
+ * so it is served by `development`, which is already switched on.
+ */
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+/** Contract inputs use readonly arrays; the generated params are mutable — same fields. */
+const w = <T>(v: T) => v as Writable<T>;
+type Writable<T> = T extends string | number | boolean | null | undefined
+  ? T
+  : T extends readonly (infer U)[]
+    ? Writable<U>[]
+    : T extends object
+      ? { -readonly [K in keyof T]: Writable<T[K]> }
+      : T;
+
+/** Upload a message's attachments (files service, purpose `message`) and return their ids. */
+async function attach(
+  enc: Client,
+  key: string,
+  files: readonly FileDraft[] | undefined,
+): Promise<string[] | undefined> {
+  if (!files?.length) return undefined;
+  const ids: string[] = [];
+  // Sequential: each step's idempotency key is the caller's, suffixed per file.
+  for (const [i, f] of files.entries())
+    ids.push(await uploadFile(enc, `${key}.f${i}`, "message", f));
+  return ids;
+}
+
+/** Dashboard view filters → the analytics endpoints' query (omit what isn't set). */
+const viewQuery = (q?: { branchScopeId?: string | null; teamId?: string | null }) => ({
+  ...(q?.branchScopeId ? { branchScopeId: q.branchScopeId } : {}),
+  ...(q?.teamId ? { teamId: q.teamId } : {}),
+});
+
+export const ENGAGE_ROUTES: HttpRoutes = {
+  // --- messaging (services/messaging) -------------------------------------------------------
+  messageInbox: {
+    service: "messaging",
+    endpoint: "GET /messages",
+    impl: (c) => (q) => wire(c.enc.messaging.messageInbox({ ...q })),
+  },
+  messageThread: {
+    service: "messaging",
+    endpoint: "GET /messages/threads/:threadId",
+    impl: (c) => (id) => wire(c.enc.messaging.messageThread(id)),
+  },
+  messageContacts: {
+    service: "messaging",
+    endpoint: "GET /messages/contacts",
+    impl: (c) => async (q) => wire((await c.enc.messaging.messageContacts({ ...q })).contacts),
+  },
+  previewThread: {
+    service: "messaging",
+    endpoint: "POST /messages/preview",
+    impl: (c) => (i) => wire(c.enc.messaging.previewThread({ userIds: [...i.userIds] })),
+  },
+  startThread: {
+    service: "messaging",
+    endpoint: "POST /messages/threads",
+    impl: (c) => async (i) => {
+      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
+      return wire(
+        c.enc.messaging.startThread({
+          idempotencyKey: i.idempotencyKey,
+          subject: i.subject,
+          userIds: [...i.userIds],
+          athleteId: i.athleteId ?? null,
+          body: i.body,
+          ...(fileIds ? { fileIds } : {}),
+        }),
+      );
+    },
+  },
+  sendBroadcast: {
+    service: "messaging",
+    endpoint: "POST /messages/broadcasts",
+    impl: (c) => async (i) => {
+      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
+      return wire(
+        c.enc.messaging.sendBroadcast({
+          idempotencyKey: i.idempotencyKey,
+          subject: i.subject,
+          teamId: i.teamId,
+          body: i.body,
+          ...(fileIds ? { fileIds } : {}),
+        }),
+      );
+    },
+  },
+  sendMessage: {
+    service: "messaging",
+    endpoint: "POST /messages/threads/:threadId/messages",
+    impl: (c) => async (i) => {
+      const fileIds = await attach(c.enc, i.idempotencyKey, i.attachments);
+      return wire(
+        c.enc.messaging.sendMessage(i.threadId, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+          ...(fileIds ? { fileIds } : {}),
+        }),
+      );
+    },
+  },
+  replyPrivately: {
+    service: "messaging",
+    endpoint: "POST /messages/threads/:threadId/reply-privately",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.replyPrivately(i.threadId, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+        }),
+      ),
+  },
+  markThreadRead: {
+    service: "messaging",
+    endpoint: "PUT /messages/threads/:threadId/read",
+    impl: (c) => (i) => wire(c.enc.messaging.markThreadRead(i.threadId)),
+  },
+  hideMessage: {
+    service: "messaging",
+    endpoint: "PUT /messages/:messageId/hide",
+    impl: (c) => (i) =>
+      wire(c.enc.messaging.hideMessage(i.messageId, { idempotencyKey: i.idempotencyKey })),
+  },
+  reportMessage: {
+    service: "messaging",
+    endpoint: "POST /messages/:messageId/report",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.messaging.reportMessage(i.messageId, {
+          idempotencyKey: i.idempotencyKey,
+          note: i.note,
+          ...(i.athleteId ? { athleteId: i.athleteId } : {}),
+        }),
+      ),
+  },
+
+  // --- dashboard analytics (services/reports; developmentStats via development) ----------------
+  analyticsOverview: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/overview",
+    impl: (c) => (q) => wire(c.enc.reports.analyticsOverview(viewQuery(q))),
+  },
+  attendanceStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/attendance",
+    impl: (c) => (q) => wire(c.enc.reports.attendanceStats(viewQuery(q))),
+  },
+  financeStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/finance",
+    impl: (c) => (q) => wire(c.enc.reports.financeStats(viewQuery(q))),
+  },
+  enrollmentStats: {
+    service: "reports",
+    endpoint: "GET /reports/analytics/enrollment",
+    impl: (c) => (q) => wire(c.enc.reports.enrollmentStats(viewQuery(q))),
+  },
+  developmentStats: {
+    service: "development",
+    endpoint: "GET /development/goals-overview",
+    impl: (c) => async (q) => {
+      // Goals answer for the viewer's own reach (a coach: their teams) — development decides.
+      const g = await c.enc.development.teamGoals(q?.teamId ? { teamId: q.teamId } : {});
+      return {
+        asOf: new Date(c.now()).toISOString(),
+        goals: {
+          active: g.counts["active"] ?? 0,
+          behind: g.behind,
+          dueSoon: g.dueSoon,
+          proposed: g.counts["proposed"] ?? 0,
+          // Goals carry no achieved date yet, so there is no previous period (ANALYTICS.md).
+          achieved: { value: g.recentlyAchieved.length, previous: null },
+        },
+      };
+    },
+  },
+  athletePerformance: {
+    service: "development",
+    endpoint: "GET /development/athletes/:athleteId/performance",
+    impl: (c) => (athleteId) => wire(c.enc.development.athletePerformance(athleteId)),
+  },
+  frontDeskToday: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/today",
+    impl: (c) => () => wire(c.enc.frontdesk.frontDeskToday()),
+  },
+
+  // --- reports (services/reports) -----------------------------------------------------------
+  reportCatalog: {
+    service: "reports",
+    endpoint: "GET /reports/catalog",
+    impl: (c) => () => wire(c.enc.reports.reportCatalog()),
+  },
+  attendanceAnalytics: {
+    service: "reports",
+    endpoint: "GET /reports/attendance",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.reports.attendanceAnalytics({
+          period: q.period,
+          from: q.from,
+          to: q.to,
+          branchScopeId: q.branchScopeId ?? undefined,
+          sportKey: q.sportKey ?? undefined,
+          teamId: q.teamId ?? undefined,
+          groupBy: q.groupBy,
+          coachStaffId: q.coachStaffId ?? undefined,
+        }),
+      ),
+  },
+  runReport: {
+    service: "reports",
+    endpoint: "POST /reports/run",
+    impl: (c) => (i) =>
+      wire(c.enc.reports.runReport({ key: i.key, filters: w(i.filters), groupBy: i.groupBy })),
+  },
+  exportReport: {
+    service: "reports",
+    endpoint: "POST /reports/export",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.exportReport({
+          idempotencyKey: i.idempotencyKey,
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+        }),
+      ),
+  },
+  savedReports: {
+    service: "reports",
+    endpoint: "GET /reports/saved",
+    impl: (c) => async () => wire((await c.enc.reports.savedReports()).reports),
+  },
+  saveReport: {
+    service: "reports",
+    endpoint: "POST /reports/saved",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.saveReport({
+          idempotencyKey: i.idempotencyKey,
+          id: i.id,
+          name: i.name,
+          key: i.key,
+          filters: w(i.filters),
+          groupBy: i.groupBy,
+          shared: i.shared,
+        }),
+      ),
+  },
+  removeSavedReport: {
+    service: "reports",
+    endpoint: "DELETE /reports/saved/:id",
+    impl: (c) => (i) =>
+      wire(c.enc.reports.removeSavedReport(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  reportRecipients: {
+    service: "reports",
+    endpoint: "GET /reports/recipients",
+    impl: (c) => async () => wire((await c.enc.reports.reportRecipients()).recipients),
+  },
+  reportSchedules: {
+    service: "reports",
+    endpoint: "GET /reports/schedules",
+    impl: (c) => async () => wire((await c.enc.reports.reportSchedules()).schedules),
+  },
+  saveReportSchedule: {
+    service: "reports",
+    endpoint: "POST /reports/schedules",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.reports.saveReportSchedule({
+          idempotencyKey: i.idempotencyKey,
+          id: i.id,
+          savedReportId: i.savedReportId,
+          cadence: i.cadence,
+          weekday: i.weekday,
+          dayOfMonth: i.dayOfMonth,
+          hour: i.hour,
+          recipientUserIds: [...i.recipientUserIds],
+          attachCsv: i.attachCsv,
+          active: i.active,
+        }),
+      ),
+  },
+  previewReportDigest: {
+    service: "reports",
+    endpoint: "GET /reports/schedules/:scheduleId/digest",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.reports.previewReportDigest(
+          q.scheduleId,
+          q.recipientUserId ? { recipientUserId: q.recipientUserId } : {},
+        ),
+      ),
+  },
+
+  // --- front desk (services/front-desk) -----------------------------------------------------
+  receptionBoard: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/board",
+    impl: (c) => (q) => wire(c.enc.frontdesk.receptionBoard({ ...q })),
+  },
+  deskCheckIn: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/check-in",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.deskCheckIn({
+          idempotencyKey: i.idempotencyKey,
+          eventId: i.eventId,
+          athleteIds: [...i.athleteIds],
+          stage: i.stage,
+        }),
+      ),
+  },
+  deskVerifyPickup: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/pickup",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.deskVerifyPickup({
+          idempotencyKey: i.idempotencyKey,
+          eventId: i.eventId,
+          ...(i.athleteId ? { athleteId: i.athleteId } : {}),
+          presented: { ...i.presented },
+        }),
+      ),
+  },
+  walkInLookup: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/walk-in",
+    impl: (c) => async (q) =>
+      wire((await c.enc.frontdesk.walkInLookupEndpoint({ q: q.q })).matches),
+  },
+  visitorLog: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/visitors",
+    impl: (c) => (q) => wire(c.enc.frontdesk.visitorLog({ ...q })),
+  },
+  checkInVisitor: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/visitors",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.checkInVisitor({
+          idempotencyKey: i.idempotencyKey,
+          name: i.name,
+          company: i.company ?? null,
+          purpose: i.purpose,
+          hostName: i.hostName,
+          hostUserId: i.hostUserId ?? null,
+          area: i.area,
+          ...(i.nearMinors !== undefined ? { nearMinors: i.nearMinors } : {}),
+          escortUserId: i.escortUserId ?? null,
+        }),
+      ),
+  },
+  checkOutVisitor: {
+    service: "frontdesk",
+    endpoint: "PUT /front-desk/visitors/:visitorId/check-out",
+    impl: (c) => (i) =>
+      wire(c.enc.frontdesk.checkOutVisitor(i.visitorId, { idempotencyKey: i.idempotencyKey })),
+  },
+  assignVisitorEscort: {
+    service: "frontdesk",
+    endpoint: "PUT /front-desk/visitors/:visitorId/escort",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.assignVisitorEscort(i.visitorId, {
+          idempotencyKey: i.idempotencyKey,
+          escortUserId: i.escortUserId,
+        }),
+      ),
+  },
+  dayPassVenues: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/day-pass-venues",
+    impl: (c) => async (q) => wire((await c.enc.frontdesk.dayPassVenues({ ...q })).venues),
+  },
+  dayPasses: {
+    service: "frontdesk",
+    endpoint: "GET /front-desk/day-passes",
+    impl: (c) => async (q) => wire((await c.enc.frontdesk.dayPasses({ ...q })).passes),
+  },
+  sellDayPass: {
+    service: "frontdesk",
+    endpoint: "POST /front-desk/day-passes",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.frontdesk.sellDayPass({
+          idempotencyKey: i.idempotencyKey,
+          venueId: i.venueId,
+          validOn: i.validOn,
+          holderNames: [...i.holderNames],
+          payerUserId: i.payerUserId,
+        }),
+      ),
+  },
+  redeemDayPass: {
+    service: "frontdesk",
+    endpoint: "PUT /front-desk/day-passes/:passId/redeem",
+    impl: (c) => (i) =>
+      wire(c.enc.frontdesk.redeemDayPass(i.passId, { idempotencyKey: i.idempotencyKey })),
+  },
+};

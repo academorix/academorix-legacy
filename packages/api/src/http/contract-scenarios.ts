@@ -1,5 +1,14 @@
 import type { AcademorixClient } from "../client";
+import { INTEGRATION_SCENARIOS } from "./contract-scenarios-integrations";
+import { COMPETITION_SCENARIOS } from "./contract-scenarios-competition";
+import { DEVELOP_SCENARIOS } from "./contract-scenarios-develop";
+import { ENGAGE_SCENARIOS } from "./contract-scenarios-engage";
+import { FINANCE_SCENARIOS } from "./contract-scenarios-finance";
+import { MONEY_OPS_SCENARIOS } from "./contract-scenarios-money";
 import { OPS_SCENARIOS } from "./contract-scenarios-ops";
+import { SEASON_SCENARIOS } from "./contract-scenarios-seasons";
+import { TRIALS_SCENARIOS } from "./contract-scenarios-trials";
+import { WEARABLES_SCENARIOS } from "./contract-scenarios-wearables";
 
 /*
  * Contract scenarios — the same calls, in the same order, against any `AcademorixClient`.
@@ -13,7 +22,7 @@ import { OPS_SCENARIOS } from "./contract-scenarios-ops";
  * So a backend change that drops or retypes a field, or a contract change the backend doesn't
  * follow, fails `pnpm test` in this package. Ids are never hard-coded: each scenario takes them
  * from its own earlier reads, so the fixture world and the seeded backend can both answer.
- * Reads only — the smoke test does its writes separately.
+ * Reads only, except `contract-scenarios-money.ts` (a case is opened and worked).
  */
 
 export type Persona = "owner" | "coach" | "family";
@@ -175,4 +184,21 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   // Operations (BE-2): notifications, safety core, medical status, documents.
   ...OPS_SCENARIOS,
+  ...MONEY_OPS_SCENARIOS,
+  // Season rules: registration windows, age rules, rollover (writes, re-runnable).
+  ...SEASON_SCENARIOS,
+  // Competitions, fixtures and load reports.
+  ...COMPETITION_SCENARIOS,
+  // Teams › Trials: the owner's and a coach's board.
+  ...TRIALS_SCENARIOS,
+  // Calendar sync + ICS feed, share links.
+  ...INTEGRATION_SCENARIOS,
+  // Development (tests, pathways, scouting, awards, card extras) and Coach Studio.
+  ...DEVELOP_SCENARIOS,
+  // Wearables (Footbar): the integration overview, connection status, sessions.
+  ...WEARABLES_SCENARIOS,
+  // Finance: expenses + payroll reads (setup, expenses, recurring, profiles, preview, runs).
+  ...FINANCE_SCENARIOS,
+  // Engagement: dashboard analytics, reports, messaging, front desk.
+  ...ENGAGE_SCENARIOS,
 ];

@@ -8,7 +8,7 @@ import { HttpApiError } from "./errors";
 import { resolveApiMode } from "./mode";
 import { clampLimit, collectAll } from "./pagination";
 import { retryAfterMs } from "./retry";
-import { HTTP_ROUTES } from "./routes";
+import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES } from "./routes";
 
 const BASE = "http://api.test";
 
@@ -63,7 +63,11 @@ const noSleep = { sleep: async () => undefined, random: () => 0.5 };
 
 function client(
   handler: Handler,
-  extra: { auth?: HttpAuth; scopePath?: () => string | null } = {},
+  extra: {
+    auth?: HttpAuth;
+    scopePath?: () => string | null;
+    services?: readonly string[];
+  } = {},
 ) {
   const f = mockFetch(handler);
   const fixture = createFixtureClient({ latencyMs: 0 });
@@ -74,6 +78,7 @@ function client(
     fixture,
     retry: noSleep,
     ...(extra.scopePath ? { scopePath: extra.scopePath } : {}),
+    ...(extra.services ? { services: extra.services } : {}),
   });
   return { api, fixture, ...f };
 }
@@ -246,13 +251,18 @@ describe("createHttpClient — errors", () => {
 });
 
 describe("createHttpClient — fixture fallback", () => {
+  // Studio switched off, so its (mapped) methods are the fixture-served example here.
+  const noStudio = { services: DEFAULT_HTTP_SERVICES.filter((s) => s !== "studio") };
+
   it("serves unmapped methods from the fixture, signed in as the session's person", async () => {
     const fixture = createFixtureClient({ latencyMs: 0 });
     const email = (await fixture.demoAccounts()).find((a) => a.consoleRole === "owner")!.email;
-    const { api, calls } = client((c) =>
-      c.url.endsWith("/auth/get-session")
-        ? json({ session: { id: "s" }, user: { email } })
-        : json(snapshot("ten_real", "elite")),
+    const { api, calls } = client(
+      (c) =>
+        c.url.endsWith("/auth/get-session")
+          ? json({ session: { id: "s" }, user: { email } })
+          : json(snapshot("ten_real", "elite")),
+      noStudio,
     );
     const teams = await api.studioTeams();
     expect(teams.length).toBeGreaterThan(0);
@@ -319,12 +329,15 @@ describe("createHttpClient — fixture fallback", () => {
   });
 
   it("is unauthenticated when there is no session", async () => {
-    const { api } = client(() => json(null));
+    const { api } = client(() => json(null), noStudio);
     await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "unauthenticated"));
   });
 
   it("refuses an account the fixture world doesn't know", async () => {
-    const { api } = client(() => json({ session: {}, user: { email: "nobody@example.com" } }));
+    const { api } = client(
+      () => json({ session: {}, user: { email: "nobody@example.com" } }),
+      noStudio,
+    );
     await expect(api.studioTeams()).rejects.toSatisfy((e) => isApiError(e, "failed_precondition"));
   });
 
@@ -332,7 +345,10 @@ describe("createHttpClient — fixture fallback", () => {
     const fixture = createFixtureClient({ latencyMs: 0 });
     const email = (await fixture.demoAccounts())[0]!.email;
     let signedIn = true;
-    const { api } = client(() => json(signedIn ? { session: {}, user: { email } } : null));
+    const { api } = client(
+      () => json(signedIn ? { session: {}, user: { email } } : null),
+      noStudio,
+    );
     await api.studioTeams();
     await api.signOut();
     signedIn = false;
@@ -340,9 +356,10 @@ describe("createHttpClient — fixture fallback", () => {
   });
 
   it("reports what each method is backed by", () => {
-    const { api } = client(() => json({}));
+    const { api } = client(() => json({}), noStudio);
     expect(api.backing["tenancy"]).toBe("http");
     expect(api.backing["studioTeams"]).toBe("fixture");
+    expect(client(() => json({})).api.backing["studioTeams"]).toBe("http");
     expect(api.backing["me"]).toBe("http");
     expect(api.backing["signIn"]).toBe("fixture");
   });
@@ -365,15 +382,16 @@ describe("apiCoverage", () => {
 
   it("keeps a mapped service on the fixture until it is switched on", async () => {
     const fx = createFixtureClient({ latencyMs: 0 });
-    // commerce-ops (disputes, cases, payment plans) is mapped but not switched on by default.
-    expect(apiCoverage(fx).rows.find((x) => x.method === "createCase")?.backing).toBe("ready");
+    // Any mapped-but-not-switched-on service stays on the fixture (which one changes as lanes land).
+    const ready = apiCoverage(fx).rows.find((x) => x.backing === "ready")!;
+    expect(ready).toBeDefined();
     expect(apiCoverage(fx).rows.find((x) => x.method === "enrollAthlete")?.backing).toBe("http");
     const all = apiCoverage(fx, { services: "all" });
     expect(all.ready).toBe(0);
-    expect(all.rows.find((x) => x.method === "createCase")?.backing).toBe("http");
+    expect(all.rows.find((x) => x.method === ready.method)?.backing).toBe("http");
 
     const { api } = client(() => json({}));
-    expect(api.backing["createCase"]).toBe("fixture");
+    expect(api.backing[ready.method]).toBe("fixture");
     expect(api.backing["adminAthletePage"]).toBe("http");
     const f = mockFetch(() => json({ entries: [] }));
     const wide = createHttpClient({
@@ -381,9 +399,9 @@ describe("apiCoverage", () => {
       auth: { kind: "cookie" },
       fetch: f.fetch,
       fixture: fx,
-      services: ["commerce-ops"],
+      services: [ready.service!],
     });
-    expect(wide.backing["createCase"]).toBe("http");
+    expect(wide.backing[ready.method]).toBe("http");
     expect(wide.backing["tenancy"]).toBe("fixture");
   });
 });
@@ -451,8 +469,15 @@ describe("createHttpClient strict", () => {
 
   it("refuses the fixture fallback: unmapped methods reject with 'unavailable', no request is made", async () => {
     const { fetch, calls } = mockFetch(() => json({}));
-    const api = strictClient(fetch);
-    // studioBoards has no endpoint: a fixture-backed client would answer with demo boards.
+    // Studio switched off: its methods have no live endpoint, and a fixture-backed client
+    // would answer with demo boards.
+    const api = createHttpClient({
+      baseURL: BASE,
+      auth: { kind: "cookie" },
+      strict: true,
+      fetch,
+      services: DEFAULT_HTTP_SERVICES.filter((s) => s !== "studio"),
+    });
     const err = await api.studioBoards().catch((e: unknown) => e);
     expect(isApiError(err, "unavailable")).toBe(true);
     // an unmapped method the client never heard of is refused the same way

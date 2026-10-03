@@ -1,0 +1,330 @@
+{
+  "scenario": "coach-studio",
+  "persona": "coach",
+  "now": 1791033482844,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "personas": [],
+        "grants": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yj9c8ebcrdb93wqc4a64e",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "activeTenantId": null,
+        "consoleRole": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ykq5yedw8sm0w7jda37df",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        },
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ykq5yedw8sm0w7jda37df",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "grantedPaths": [
+          "elite.sport.downtown.tea_tennis",
+          "elite.sport.downtown.tea_u10",
+          "elite.sport.downtown.tea_u12g"
+        ],
+        "account": {
+          "id": "acc_01m40yj9zwehpsws6zvsapct9e",
+          "name": "Elite Group"
+        },
+        "tenant": {
+          "accountId": "acc_01m40yj9zwehpsws6zvsapct9e",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "consoleRole": "coach",
+        "scopes": [
+          {
+            "id": "scp_01m40yja07e42bhr99wfrtbv5f",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40yja0ee3zrc1z6frmbbbzv",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40yja07e42bhr99wfrtbv5f",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40yja0gemttwa736hsq72db",
+            "name": "Downtown Sports Park",
+            "parentId": "scp_01m40yja0ee3zrc1z6frmbbbzv",
+            "path": "elite.sport.downtown",
+            "status": "active",
+            "tenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40yja0qerz96z6dv1phdkk2",
+            "name": "Junior Tennis Group",
+            "parentId": "scp_01m40yja0gemttwa736hsq72db",
+            "path": "elite.sport.downtown.tea_tennis",
+            "status": "active",
+            "tenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40yja0me46bhq8t3ce6k7nw",
+            "name": "U10 Boys",
+            "parentId": "scp_01m40yja0gemttwa736hsq72db",
+            "path": "elite.sport.downtown.tea_u10",
+            "status": "active",
+            "tenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+            "type": "team"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "personas": [
+          "coach"
+        ],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_tennis"
+          },
+          {
+            "expiresAt": null,
+            "role": "coach",
+            "scopePath": "elite.sport.downtown.tea_u10"
+          },
+          {
+            "expiresAt": null,
+            "role": "head_coach",
+            "scopePath": "elite.sport.downtown.tea_u12g"
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "daniel@elite.academy",
+          "firstName": "Daniel",
+          "id": "usr_01m40yj9c8ebcrdb93wqc4a64e",
+          "lastName": "Costa",
+          "locale": "en",
+          "phone": null
+        },
+        "activeTenantId": "ten_01m40yja01e0jrz7wbh77ae7bx",
+        "consoleRole": "coach",
+        "staffId": "stf_01m40yjbgxej9a40bws3g497m8",
+        "memberships": [
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40yja01e0jrz7wbh77ae7bx",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [
+              "coach"
+            ],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40ykq5yedw8sm0w7jda37df",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "athleteId": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/teams",
+      "status": 200,
+      "body": {
+        "teams": [
+          {
+            "ageGroup": "U12",
+            "canEdit": true,
+            "id": "tea_01m40yja0qerz96z6dv1phdkk2",
+            "level": "foundation",
+            "name": "Junior Tennis Group",
+            "sportKey": "tennis"
+          },
+          {
+            "ageGroup": "U10",
+            "canEdit": true,
+            "id": "tea_01m40yja0me46bhq8t3ce6k7nw",
+            "level": "development",
+            "name": "U10 Boys",
+            "sportKey": "football"
+          },
+          {
+            "ageGroup": "U12",
+            "canEdit": true,
+            "id": "tea_01m40yja0neqbbmhvmng0gct7t",
+            "level": "development",
+            "name": "U12 Girls",
+            "sportKey": "football"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/boards",
+      "status": 200,
+      "body": {
+        "boards": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/plans",
+      "status": 200,
+      "body": {
+        "plans": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/lineups",
+      "status": 200,
+      "body": {
+        "lineups": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/teams/tea_01m40yja0qerz96z6dv1phdkk2/squad",
+      "status": 200,
+      "body": {
+        "players": [],
+        "team": {
+          "ageGroup": "U12",
+          "id": "tea_01m40yja0qerz96z6dv1phdkk2",
+          "level": "foundation",
+          "name": "Junior Tennis Group",
+          "sportKey": "tennis"
+        },
+        "eventId": null
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/studio/drills",
+      "status": 200,
+      "body": {
+        "drills": []
+      }
+    }
+  ]
+}

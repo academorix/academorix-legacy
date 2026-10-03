@@ -1,7 +1,16 @@
 import {
+  caseSla,
+  disputeDeadline,
+  disputeSubmitBlocker,
+  nextCaseStatuses,
   nextReturnStatuses,
+  RECOMMENDED_EVIDENCE,
   returnBlocker,
   returnWindowEnd,
+  type CaseStatus,
+  type DisputeEvidence,
+  type DisputeReason,
+  type DisputeStatus,
   type ReturnStatus,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -19,11 +28,15 @@ import { holds, read, today, type Caller } from "./shared";
 import { loadNames, type Names } from "./names";
 import { walkInPayerOf, WALK_IN_LABEL } from "./walk-in";
 import type {
+  CaseNoteWire,
+  CaseWire,
+  DisputeWire,
   Money,
   OrderLineWire,
   OrderViewWire,
   OrderWire,
   PayerRefWire,
+  PaymentPlanWire,
   RefundViewWire,
   RefundWire,
   ReturnWire,
@@ -431,4 +444,178 @@ export async function presentOrderRows(
   });
   const names = await namesFor({ orders: got.orders }, got.f.labels);
   return got.orders.map((o) => presentOrderRow(o, names));
+}
+
+// --- disputes, resolution cases, payment plans ---------------------------------------------------
+// The wires are 1:1 with the stored rows; the contract's views add the payer, the related numbers,
+// names and the derived deadline / SLA / next statuses (same two steps: facts in the read, names after).
+
+export interface DisputeOutWire extends DisputeWire {
+  orderNumber: string | null;
+  invoiceNumber: string | null;
+  payer: PayerRefWire;
+  deadline: { hoursLeft: number; overdue: boolean; urgency: string };
+  recommendedEvidence: string[];
+  submitBlocker: string | null;
+}
+
+export interface CaseOutWire extends Omit<CaseWire, "notes"> {
+  payer: PayerRefWire;
+  athleteName: string | null;
+  orderNumber: string | null;
+  assigneeName: string | null;
+  notes: (CaseNoteWire & { byName: string })[];
+  sla: { dueAt: string; hoursLeft: number; breached: boolean; state: string };
+  nextStatuses: string[];
+}
+
+export interface PlanOutWire extends PaymentPlanWire {
+  payer: PayerRefWire;
+  invoiceNumber: string | null;
+  paidMinor: number;
+  nextDue: { dueOn: string; amount: Money } | null;
+}
+
+interface RefFacts {
+  orderNumbers: Map<string, string>;
+  invoiceNumbers: Map<string, string>;
+  labels: Map<string, string>;
+}
+
+async function refFacts(
+  em: EntityManager,
+  q: {
+    orderIds: readonly (string | null)[];
+    invoiceIds: readonly (string | null)[];
+  },
+): Promise<RefFacts> {
+  const walkIn = await walkInPayerOf(em);
+  return {
+    orderNumbers: await numbers(em, OrderRow, q.orderIds),
+    invoiceNumbers: await numbers(em, InvoiceRow, q.invoiceIds),
+    labels: new Map(walkIn ? [[walkIn, WALK_IN_LABEL]] : []),
+  };
+}
+
+export function presentDispute(
+  d: DisputeWire,
+  names: Names,
+  f: RefFacts,
+  now: Date,
+): DisputeOutWire {
+  const row = {
+    status: d.status as DisputeStatus,
+    evidence: d.evidence as DisputeEvidence[],
+    evidenceDueBy: d.evidenceDueBy,
+  };
+  return {
+    ...d,
+    orderNumber: d.orderId ? (f.orderNumbers.get(d.orderId) ?? null) : null,
+    invoiceNumber: d.invoiceId ? (f.invoiceNumbers.get(d.invoiceId) ?? null) : null,
+    payer: names.payer(d.payerUserId),
+    deadline: disputeDeadline(row, now),
+    recommendedEvidence: [...(RECOMMENDED_EVIDENCE[d.reason as DisputeReason] ?? [])],
+    submitBlocker: disputeSubmitBlocker(row, now),
+  };
+}
+
+export function presentCase(
+  c: CaseWire,
+  names: Names,
+  f: RefFacts,
+  staff: boolean,
+  now: Date,
+): CaseOutWire {
+  return {
+    ...c,
+    payer: names.payer(c.payerUserId),
+    athleteName: c.athleteId ? names.athleteName(c.athleteId) : null,
+    orderNumber: c.orderId ? (f.orderNumbers.get(c.orderId) ?? null) : null,
+    assigneeName: c.assigneeUserId ? names.payer(c.assigneeUserId).name : null,
+    notes: c.notes.map((n) => ({ ...n, byName: names.payer(n.byUserId).name })),
+    sla: caseSla(
+      { status: c.status as CaseStatus, slaDueAt: c.slaDueAt, resolvedAt: c.resolvedAt },
+      now,
+    ),
+    nextStatuses: staff ? [...nextCaseStatuses(c.status as CaseStatus)] : [],
+  };
+}
+
+export function presentPlan(p: PaymentPlanWire, names: Names, f: RefFacts): PlanOutWire {
+  const next = p.instalments.find((i) => i.status !== "paid");
+  return {
+    ...p,
+    payer: names.payer(p.payerUserId),
+    invoiceNumber: p.invoiceId ? (f.invoiceNumbers.get(p.invoiceId) ?? null) : null,
+    paidMinor: p.instalments
+      .filter((i) => i.status === "paid")
+      .reduce((sum, i) => sum + i.amount.amountMinor, 0),
+    nextDue: next ? { dueOn: next.dueOn, amount: next.amount } : null,
+  };
+}
+
+/** Dispute wires → the contract's `DisputeView`. */
+export async function presentDisputes(
+  a: Caller,
+  load: (em: EntityManager) => Promise<DisputeWire[]>,
+): Promise<DisputeOutWire[]> {
+  const got = await read(a, async (em) => {
+    const rows = await load(em);
+    return {
+      rows,
+      f: await refFacts(em, {
+        orderIds: rows.map((d) => d.orderId),
+        invoiceIds: rows.map((d) => d.invoiceId),
+      }),
+    };
+  });
+  const names = await loadNames(
+    [],
+    got.rows.map((d) => d.payerUserId),
+    got.f.labels,
+  );
+  const now = new Date();
+  return got.rows.map((d) => presentDispute(d, names, got.f, now));
+}
+
+/** Case wires → the contract's `CaseView` (`staff` keeps the next statuses; a family gets none). */
+export async function presentCases(
+  a: Caller,
+  staff: boolean,
+  load: (em: EntityManager) => Promise<CaseWire[]>,
+): Promise<CaseOutWire[]> {
+  const got = await read(a, async (em) => {
+    const rows = await load(em);
+    return {
+      rows,
+      f: await refFacts(em, { orderIds: rows.map((c) => c.orderId), invoiceIds: [] }),
+    };
+  });
+  const names = await loadNames(
+    got.rows.map((c) => c.athleteId),
+    got.rows.flatMap((c) => [c.payerUserId, c.assigneeUserId, ...c.notes.map((n) => n.byUserId)]),
+    got.f.labels,
+  );
+  const now = new Date();
+  return got.rows.map((c) => presentCase(c, names, got.f, staff, now));
+}
+
+/** Payment-plan wires → the contract's `PaymentPlanView`. */
+export async function presentPlans(
+  a: Caller,
+  load: (em: EntityManager) => Promise<PaymentPlanWire[]>,
+): Promise<PlanOutWire[]> {
+  const got = await read(a, async (em) => {
+    const rows = await load(em);
+    return {
+      rows,
+      f: await refFacts(em, { orderIds: [], invoiceIds: rows.map((p) => p.invoiceId) }),
+    };
+  });
+  const names = await loadNames(
+    [],
+    got.rows.map((p) => p.payerUserId),
+    got.f.labels,
+  );
+  return got.rows.map((p) => presentPlan(p, names, got.f));
 }

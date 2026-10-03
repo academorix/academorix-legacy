@@ -45,10 +45,11 @@ import {
   type OrderViewOutWire,
   type RefundOutWire,
   type ReturnOutWire,
+  presentCases,
+  type CaseOutWire,
 } from "./present";
 import { caseWire, returnWire } from "./views";
 import type {
-  CaseWire,
   InvoiceWire,
   MembershipContractWire,
   MembershipWire,
@@ -650,18 +651,20 @@ export const requestReturn = api(
 /** `GET /commerce/cases` — the caller's resolution cases (internal notes stripped). */
 export const myCases = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/cases" },
-  async (): Promise<{ cases: CaseWire[] }> =>
+  async (): Promise<{ cases: CaseOutWire[] }> =>
     guard(async () => {
       const a = me();
-      return read(a, async (em) => ({
-        cases: (
-          await em.find(
-            CaseRow,
-            { payerUserId: a.userID as never },
-            { orderBy: { openedAt: "desc" } },
-          )
-        ).map((c) => caseWire(c, false)),
-      }));
+      return {
+        cases: await presentCases(a, false, async (em) =>
+          (
+            await em.find(
+              CaseRow,
+              { payerUserId: a.userID as never },
+              { orderBy: { openedAt: "desc" } },
+            )
+          ).map((c) => caseWire(c, false)),
+        ),
+      };
     }),
 );
 
@@ -677,13 +680,13 @@ interface OpenCaseRequest {
 /** `POST /commerce/cases` — a family opens a case (SLA by category priority). */
 export const openCase = api(
   { expose: true, auth: true, method: "POST", path: "/commerce/cases" },
-  async (req: OpenCaseRequest): Promise<CaseWire> =>
+  async (req: OpenCaseRequest): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
       if (req.subject.trim().length < 3) throw APIError.invalidArgument("Add a subject");
       if (req.description.trim().length < 10)
         throw APIError.invalidArgument("Describe what happened (10+ characters)");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "openCase", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -725,6 +728,8 @@ export const openCase = api(
           return caseWire(c, false);
         },
       );
+      const [out] = await presentCases(a, false, async () => [done]);
+      return out!;
     }),
 );
 
@@ -735,11 +740,11 @@ export const replyToCase = api(
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
     body: string;
-  }): Promise<CaseWire> =>
+  }): Promise<CaseOutWire> =>
     guard(async () => {
       const a = me();
       if (!req.body.trim()) throw APIError.invalidArgument("Write a reply");
-      return writeOp(
+      const done = await writeOp(
         userActor(a),
         { op: "replyToCase", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -762,6 +767,8 @@ export const replyToCase = api(
           return caseWire(c, false);
         },
       );
+      const [out] = await presentCases(a, false, async () => [done]);
+      return out!;
     }),
 );
 

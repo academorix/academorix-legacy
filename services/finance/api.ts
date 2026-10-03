@@ -6,11 +6,9 @@ import {
   expenseAccrualEntries,
   expenseDecisionBlocker,
   expensePaymentEntries,
-  expenseVat,
   isValidIban,
-  maskIban,
-  maskTail,
   monthPeriod,
+  normalizeIban,
   payRunApprovalBlocker,
   payRunTotals,
   payrollAccrualEntries,
@@ -19,11 +17,9 @@ import {
   profitAndLoss,
   validateExpenseDraft,
   validatePayProfile,
-  vatReclaim,
-  wpsProblems,
   wpsSif,
-  DEFAULT_EXPENSE_POLICY,
-  type BankDetails,
+  PAY_ADJUSTMENT_KINDS,
+  VAT_RATES_BPS,
   type ExpensePayee,
   type FileRef,
   type LedgerTransaction,
@@ -47,15 +43,50 @@ import {
   type Expense,
   type PayProfile,
   type PayRun,
-  type Vendor,
 } from "./entities";
-import { writeOp, type Caller, type Tx } from "./op";
+import { writeOp, type Caller } from "./op";
 import { getOrm } from "./orm";
+import {
+  expenseLookups,
+  expenseView,
+  loadDirectory,
+  loadSettings,
+  payable,
+  profilesByStaff,
+  profileView,
+  runSummary,
+  runUserIds,
+  runView,
+  slipView,
+  vendorOwed,
+  vendorView,
+  wpsFileOf,
+  wpsIssues,
+  type Directory,
+  type FinanceSettings,
+} from "./present";
+import { raiseRecurring } from "./recurring";
+import { createExpense } from "./records";
+import type {
+  BulkResultWire,
+  ExpenseCategoryWire,
+  ExpenseViewWire,
+  FinanceSetupWire,
+  PayeeInputWire,
+  PayProfileViewWire,
+  PayRunSummaryWire,
+  PayRunViewWire,
+  PayrollExportFileWire,
+  PayslipViewWire,
+  VendorViewWire,
+} from "./wire";
 
 /*
  * finance endpoints. Gated by the finance-ops permissions (@academorix/iam, matching the
  * domain's FINANCE_OPS_PERMISSIONS); expenses and pay profiles are scoped to their branch.
  * Bank details are PII: every read masks them; only an export (payroll.export) carries them.
+ * Responses are the @academorix/api `FinanceApi` shapes (./wire.ts, pinned by
+ * services/lib/contracts-finance.test.ts); names come from ./present.ts.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -65,40 +96,12 @@ const read = async <T>(a: Caller, fn: (em: EntityManager) => Promise<T>) =>
 const readScoped = async <T>(a: Caller, fn: (em: EntityManager) => Promise<T>) =>
   withScope(await getOrm(), a, (em) => fn(em));
 
-interface FinanceSettings {
-  approvalThresholdMinor: number;
-  receiptRequiredOverMinor: number;
-  wpsEmployerId: string | null;
-  wpsEmployerRoutingCode: string | null;
-}
-
-async function loadSettings(em: EntityManager): Promise<FinanceSettings> {
-  const rows = await em.execute<{ settings: Partial<FinanceSettings> }[]>(
-    `SELECT settings FROM finance_settings`,
-  );
-  return {
-    approvalThresholdMinor: DEFAULT_EXPENSE_POLICY.approvalThresholdMinor,
-    receiptRequiredOverMinor: DEFAULT_EXPENSE_POLICY.receiptRequiredOverMinor,
-    wpsEmployerId: null,
-    wpsEmployerRoutingCode: null,
-    ...rows[0]?.settings,
-  };
-}
-
-async function nextNumber(em: EntityManager, kind: "expense" | "pay_run", prefix: string) {
-  const rows = await em.execute<{ n: string }[]>(
-    `INSERT INTO counters (tenant_id, kind, next) VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, 1)
-     ON CONFLICT (tenant_id, kind) DO UPDATE SET next = counters.next + 1 RETURNING next::text AS n`,
-    [kind],
-  );
-  return `${prefix}-${String(rows[0]!.n).padStart(4, "0")}`;
-}
-
 const rootOf = (a: Caller) => a.grantedPaths[0]?.split(".")[0] ?? "unknown";
 const within = (a: Caller, path: string) =>
   a.grantedPaths.some((g) => path === g || path.startsWith(`${g}.`));
+const byName = <T extends { name: string }>(x: T, y: T) => x.name.localeCompare(y.name);
 
-// --- settings --------------------------------------------------------------------------------------
+// --- settings + setup ------------------------------------------------------------------------------
 
 /** `GET /finance/settings` */
 export const financeSettings = api(
@@ -149,16 +152,63 @@ export const updateFinanceSettings = api(
     }),
 );
 
+/**
+ * `GET /finance/setup` — what the finance pages need to render pickers (branches, categories,
+ * vendors with what they're owed, staff, policy, VAT rates) and what the caller may do.
+ */
+export const financeSetup = api(
+  { expose: true, auth: true, method: "GET", path: "/finance/setup" },
+  async (): Promise<FinanceSetupWire> =>
+    guard(async () => {
+      const a = me();
+      const c = (p: Parameters<typeof can>[1]) => can(a, p, null);
+      if (!c("expenses.submit") && !c("payroll.view") && !c("finance.manage"))
+        throw APIError.permissionDenied("Your role can't use finance");
+      const d = await loadDirectory();
+      return read(a, async (em) => {
+        const s = await loadSettings(em);
+        const l = await expenseLookups(em);
+        const owed = await vendorOwed(em, d.currency);
+        return {
+          currency: d.currency,
+          branches: d.branches,
+          categories: [...l.categories.values()]
+            .filter((x) => !x.archived)
+            .sort(byName)
+            .map(categoryWire),
+          vendors: [...l.vendors.values()].sort(byName).map((v) => vendorView(v, owed, d.currency)),
+          staff: d.staff.map((x) => ({ id: x.id, name: x.name })),
+          policy: {
+            approvalThresholdMinor: s.approvalThresholdMinor,
+            receiptRequiredOverMinor: s.receiptRequiredOverMinor,
+          },
+          vatRates: [
+            { id: "ae", label: "UAE VAT 5%", bps: VAT_RATES_BPS.AE },
+            { id: "sa", label: "KSA VAT 15%", bps: VAT_RATES_BPS.SA },
+            { id: "zero", label: "No VAT / out of scope", bps: 0 },
+          ],
+          can: {
+            viewExpenses: c("expenses.view"),
+            submit: c("expenses.submit"),
+            approve: c("expenses.approve"),
+            approveLarge: c("expenses.approve_large"),
+            pay: c("expenses.pay"),
+            manage: c("expenses.manage"),
+            viewPayroll: c("payroll.view"),
+            preparePayroll: c("payroll.prepare"),
+            approvePayroll: c("payroll.approve"),
+            exportPayroll: c("payroll.export"),
+            managePayroll: c("payroll.manage"),
+            viewReports: c("finance.manage"),
+          },
+        };
+      });
+    }),
+);
+
 // --- categories + vendors ---------------------------------------------------------------------------
 
-interface CategoryWire {
-  id: string;
-  code: string;
-  name: string;
-  vatReclaimable: boolean;
-  archived: boolean;
-}
-const categoryWire = (c: Category): CategoryWire => ({
+const categoryWire = (c: Category): ExpenseCategoryWire => ({
   id: c.id,
   code: c.code,
   name: c.name,
@@ -169,7 +219,7 @@ const categoryWire = (c: Category): CategoryWire => ({
 /** `GET /finance/categories` */
 export const categories = api(
   { expose: true, auth: true, method: "GET", path: "/finance/categories" },
-  async (): Promise<{ categories: CategoryWire[] }> =>
+  async (): Promise<{ categories: ExpenseCategoryWire[] }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.submit", null);
@@ -192,12 +242,13 @@ export const saveCategory = api(
       vatReclaimable: boolean;
       archived?: boolean;
     },
-  ): Promise<CategoryWire> =>
+  ): Promise<ExpenseCategoryWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.manage", null);
       if (!EXPENSE_CATEGORY_CODE.test(req.code))
         throw APIError.invalidArgument("Code: lowercase letters and _ (2–40)");
+      if (req.name.trim().length < 2) throw APIError.invalidArgument("Name the category");
       return writeOp(
         a,
         { op: "saveCategory", key: req.idempotencyKey, request: req },
@@ -222,37 +273,43 @@ export const saveCategory = api(
           c.name = req.name.trim();
           c.vatReclaimable = req.vatReclaimable;
           c.archived = req.archived ?? false;
+          await tx.audit({
+            action: "settings.updated",
+            scopePath: rootOf(a),
+            target: { type: "settings", id: c.id, label: `Expense category ${c.name}` },
+            changes: [{ field: "vatReclaimable", after: c.vatReclaimable, class: "public" }],
+          });
           return categoryWire(c);
         },
       );
     }),
 );
 
-interface VendorWire {
-  id: string;
-  name: string;
-  taxNumber: string | null;
-  defaultCategoryId: string | null;
-  archived: boolean;
+async function presentVendor(a: Caller, id: string): Promise<VendorViewWire> {
+  const d = await loadDirectory();
+  return read(a, async (em) => {
+    const v = await em.findOne(VendorRow, { id: id as never });
+    if (!v) throw APIError.notFound("vendor not found");
+    return vendorView(v, await vendorOwed(em, d.currency), d.currency);
+  });
 }
-const vendorWire = (v: Vendor): VendorWire => ({
-  id: v.id,
-  name: v.name,
-  taxNumber: v.taxNumber ?? null,
-  defaultCategoryId: v.defaultCategoryId ?? null,
-  archived: v.archived,
-});
 
-/** `GET /finance/vendors` */
+/** `GET /finance/vendors` — with what each is owed (approved, unpaid). */
 export const vendors = api(
   { expose: true, auth: true, method: "GET", path: "/finance/vendors" },
-  async (): Promise<{ vendors: VendorWire[] }> =>
+  async (): Promise<{ vendors: VendorViewWire[] }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.submit", null);
-      return read(a, async (em) => ({
-        vendors: (await em.find(VendorRow, {}, { orderBy: { name: "asc" } })).map(vendorWire),
-      }));
+      const d = await loadDirectory();
+      return read(a, async (em) => {
+        const owed = await vendorOwed(em, d.currency);
+        return {
+          vendors: (await em.find(VendorRow, {}, { orderBy: { name: "asc" } })).map((v) =>
+            vendorView(v, owed, d.currency),
+          ),
+        };
+      });
     }),
 );
 
@@ -267,177 +324,150 @@ export const saveVendor = api(
       defaultCategoryId?: string | null;
       archived?: boolean;
     },
-  ): Promise<VendorWire> =>
+  ): Promise<VendorViewWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.manage", null);
       if (req.name.trim().length < 2) throw APIError.invalidArgument("Name the vendor");
-      return writeOp(a, { op: "saveVendor", key: req.idempotencyKey, request: req }, async (tx) => {
-        let v = req.id ? await tx.em.findOne(VendorRow, { id: req.id as never }) : null;
-        if (req.id && !v) throw APIError.notFound("vendor not found");
-        const fields = {
-          name: req.name.trim(),
-          taxNumber: req.taxNumber?.trim() || null,
-          defaultCategoryId: (req.defaultCategoryId ?? null) as never,
-          archived: req.archived ?? false,
-        };
-        if (v) Object.assign(v, fields);
-        else
-          v = tx.em.create(VendorRow, {
-            id: newPublicId("vendor"),
-            tenantId: a.tenantID as never,
-            ...fields,
+      const trn = req.taxNumber?.replace(/\s+/g, "") || null;
+      if (trn && !/^\d{15}$/.test(trn))
+        throw APIError.invalidArgument("A TRN / VAT number is 15 digits");
+      if (req.defaultCategoryId) fromPublicId("expenseCategory", req.defaultCategoryId);
+      const id = await writeOp(
+        a,
+        { op: "saveVendor", key: req.idempotencyKey, request: req },
+        async (tx) => {
+          let v = req.id ? await tx.em.findOne(VendorRow, { id: req.id as never }) : null;
+          if (req.id && !v) throw APIError.notFound("vendor not found");
+          if (
+            req.defaultCategoryId &&
+            !(await tx.em.findOne(CategoryRow, { id: req.defaultCategoryId as never }))
+          )
+            throw APIError.invalidArgument("Unknown category");
+          const fields = {
+            name: req.name.trim(),
+            taxNumber: trn,
+            defaultCategoryId: (req.defaultCategoryId ?? null) as never,
+            archived: req.archived ?? v?.archived ?? false,
+          };
+          if (v) Object.assign(v, fields);
+          else
+            v = tx.em.create(VendorRow, {
+              id: newPublicId("vendor"),
+              tenantId: a.tenantID as never,
+              ...fields,
+            });
+          await tx.audit({
+            action: "vendor.saved",
+            scopePath: rootOf(a),
+            target: { type: "vendor", id: v.id, label: v.name },
+            changes: [{ field: "taxNumber", after: v.taxNumber, class: "internal" }],
           });
-        await tx.audit({
-          action: "vendor.saved",
-          scopePath: rootOf(a),
-          target: { type: "vendor", id: v.id, label: v.name },
-          changes: [{ field: "taxNumber", after: v.taxNumber, class: "internal" }],
-        });
-        return vendorWire(v);
-      });
+          return v.id as string;
+        },
+      );
+      return presentVendor(a, id);
     }),
 );
 
 // --- expenses ----------------------------------------------------------------------------------------
 
-export interface ExpenseWire {
-  id: string;
-  number: string;
-  branchScopeId: string;
-  categoryId: string;
-  categoryCode: string;
-  payee: { kind: string; id: string };
-  description: string;
-  incurredOn: string;
-  currency: string;
-  netMinor: number;
-  vatMinor: number;
-  vatRateBps: number;
-  vatReclaimable: boolean;
-  totalMinor: number;
-  receipt: FileRef | null;
-  status: string;
-  submittedBy: string;
-  submittedAt: string;
-  decidedBy: string | null;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  paidBy: string | null;
-  paidAt: string | null;
-  can: { decide: boolean; blocker: string | null; pay: boolean };
-}
+const STATUSES = ["submitted", "approved", "rejected", "paid"];
 
-function expenseWire(a: Caller, e: Expense, s: FinanceSettings): ExpenseWire {
-  const blocker = expenseDecisionBlocker({
-    expense: {
-      status: e.status as "submitted",
-      submittedBy: e.submittedBy as never,
-      totalMinor: e.totalMinor,
-    },
-    approverUserId: a.userID,
-    payeeUserId: e.payeeUserId ?? null,
-    canApprove: can(a, "expenses.approve", e.scopePath),
-    canApproveLarge: can(a, "expenses.approve_large", e.scopePath),
-    policy: {
-      approvalThresholdMinor: s.approvalThresholdMinor,
-      receiptRequiredOverMinor: s.receiptRequiredOverMinor,
-    },
+async function presentExpenses(a: Caller, rows: Expense[]): Promise<ExpenseViewWire[]> {
+  const d = await loadDirectory(rows.flatMap((e) => [e.submittedBy, e.decidedBy]));
+  return read(a, async (em) => {
+    const s = await loadSettings(em);
+    const l = await expenseLookups(em);
+    return rows.map((e) => expenseView(a, e, s, d, l));
   });
-  return {
-    id: e.id,
-    number: e.number,
-    branchScopeId: e.scopeId,
-    categoryId: e.categoryId,
-    categoryCode: e.categoryCode,
-    payee: { kind: e.payeeKind, id: e.payeeId },
-    description: e.description,
-    incurredOn: e.incurredOn,
-    currency: e.currency,
-    netMinor: e.netMinor,
-    vatMinor: e.vatMinor,
-    vatRateBps: e.vatRateBps,
-    vatReclaimable: e.vatReclaimable,
-    totalMinor: e.totalMinor,
-    receipt: e.receipt ?? null,
-    status: e.status,
-    submittedBy: e.submittedBy,
-    submittedAt: e.submittedAt.toISOString(),
-    decidedBy: e.decidedBy ?? null,
-    decidedAt: e.decidedAt?.toISOString() ?? null,
-    decisionNote: e.decisionNote ?? null,
-    paidBy: e.paidBy ?? null,
-    paidAt: e.paidAt?.toISOString() ?? null,
-    can: {
-      decide: !blocker,
-      blocker,
-      pay: e.status === "approved" && can(a, "expenses.pay", e.scopePath),
-    },
-  };
 }
 
-/** `GET /finance/expenses` — under the caller's granted scopes. */
+/**
+ * `GET /finance/expenses` — under the caller's granted scopes (expenses.view); a submitter
+ * without expenses.view sees only their own claims. Raises due recurring expenses first.
+ */
 export const expenses = api(
   { expose: true, auth: true, method: "GET", path: "/finance/expenses" },
-  async (req: { status?: Query<"status"> }): Promise<{ expenses: ExpenseWire[] }> =>
+  async (req: {
+    status?: Query<"status">;
+    branchId?: Query<"branchId">;
+  }): Promise<{ expenses: ExpenseViewWire[] }> =>
     guard(async () => {
       const a = me();
-      requirePermission(a, "expenses.view", null);
-      return readScoped(a, async (em) => {
-        const s = await loadSettings(em);
-        const rows = await em.find(ExpenseRow, req.status ? { status: req.status } : {}, {
-          orderBy: { submittedAt: "desc" },
-          limit: 200,
-        });
-        return { expenses: rows.map((e) => expenseWire(a, e, s)) };
-      });
+      const all = can(a, "expenses.view", null);
+      if (!all && !can(a, "expenses.submit", null))
+        throw APIError.permissionDenied("missing permission expenses.view");
+      if (req.status && !STATUSES.includes(req.status))
+        throw APIError.invalidArgument("status is submitted, approved, rejected or paid");
+      if (req.branchId) fromPublicId("scope", req.branchId);
+      await raiseRecurring(a);
+      const where = {
+        ...(req.status ? { status: req.status } : {}),
+        ...(req.branchId ? { scopeId: req.branchId as never } : {}),
+        ...(all ? {} : { submittedBy: a.userID as never }),
+      };
+      const rows = await (all ? readScoped : read)(a, (em) =>
+        em.find(ExpenseRow, where, {
+          orderBy: { incurredOn: "desc", number: "desc" },
+          limit: 500,
+        }),
+      );
+      return { expenses: await presentExpenses(a, rows) };
     }),
 );
 
 /** `GET /finance/expenses/:id` */
 export const expense = api(
   { expose: true, auth: true, method: "GET", path: "/finance/expenses/:id" },
-  async ({ id }: { id: string }): Promise<ExpenseWire> =>
+  async ({ id }: { id: string }): Promise<ExpenseViewWire> =>
     guard(async () => {
       const a = me();
-      requirePermission(a, "expenses.view", null);
+      const all = can(a, "expenses.view", null);
+      if (!all && !can(a, "expenses.submit", null))
+        throw APIError.permissionDenied("missing permission expenses.view");
       fromPublicId("expense", id);
-      return readScoped(a, async (em) => {
-        const e = await em.findOne(ExpenseRow, { id: id as never });
-        if (!e) throw APIError.notFound("expense not found");
-        return expenseWire(a, e, await loadSettings(em));
-      });
+      const e = await (all ? readScoped : read)(a, (em) =>
+        em.findOne(ExpenseRow, { id: id as never }),
+      );
+      if (!e || (!all && e.submittedBy !== a.userID)) throw APIError.notFound("expense not found");
+      return (await presentExpenses(a, [e]))[0]!;
     }),
 );
 
 interface SubmitExpenseRequest extends Idem {
   branchScopeId: string;
   categoryId: string;
-  payee:
-    | { kind: "vendor"; vendorId: string }
-    | { kind: "staff"; staffId: string; userId?: string | null };
+  payee: PayeeInputWire & { userId?: string | null };
   description: string;
   incurredOn: string;
   totalMinor: number;
-  currency: string;
   vatRateBps: number;
   receipt: FileRef | null;
-  taxInvoice: boolean;
+  /** Defaults to the academy's reporting currency. */
+  currency?: string;
+  /** Whether the receipt is the supplier's tax invoice; defaults to "a receipt is attached". */
+  taxInvoice?: boolean;
 }
 
 /** `POST /finance/expenses` — submit a bill or a reimbursement claim (VAT split + reclaim decided now). */
 export const submitExpense = api(
   { expose: true, auth: true, method: "POST", path: "/finance/expenses" },
-  async (req: SubmitExpenseRequest): Promise<ExpenseWire> =>
+  async (req: SubmitExpenseRequest): Promise<ExpenseViewWire> =>
     guard(async () => {
       const a = me();
+      fromPublicId("scope", req.branchScopeId);
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "expenses.submit", scope.path);
+      const d = await loadDirectory();
       const payee: ExpensePayee =
         req.payee.kind === "vendor"
           ? { kind: "vendor", vendorId: req.payee.vendorId as never }
           : { kind: "staff", staffId: req.payee.staffId as never };
-      return writeOp(
+      const staff = req.payee.kind === "staff" ? d.staffEntry(req.payee.staffId) : undefined;
+      if (req.payee.kind === "staff" && !staff && req.payee.userId === undefined && d.staff.length)
+        throw APIError.invalidArgument("Unknown staff member");
+      const id = await writeOp(
         a,
         { op: "submitExpense", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -472,66 +502,40 @@ export const submitExpense = api(
               : null;
           if (req.payee.kind === "vendor" && !vendor)
             throw APIError.invalidArgument("Unknown vendor");
-          const { netMinor, vatMinor } = expenseVat(req.totalMinor, req.vatRateBps);
-          const reclaim = vatReclaim({
-            vatMinor,
+          const e = await createExpense(tx, {
+            scope: { id: scope.id, path: scope.path },
             category: cat,
-            vendor: vendor ? { taxNumber: vendor.taxNumber ?? null } : null,
-            receipt: req.taxInvoice ? req.receipt : null,
-          });
-          const e = tx.em.create(ExpenseRow, {
-            id: newPublicId("expense"),
-            tenantId: a.tenantID as never,
-            scopeId: scope.id as never,
-            scopePath: scope.path,
-            number: await nextNumber(tx.em, "expense", "EXP"),
-            categoryId: cat.id as never,
-            categoryCode: cat.code,
-            payeeKind: req.payee.kind,
-            payeeId: req.payee.kind === "vendor" ? req.payee.vendorId : req.payee.staffId,
-            payeeUserId: (req.payee.kind === "staff"
-              ? (req.payee.userId ?? a.userID)
-              : null) as never,
-            description: req.description.trim(),
+            payee:
+              req.payee.kind === "vendor"
+                ? { kind: "vendor", vendor: vendor! }
+                : {
+                    kind: "staff",
+                    staffId: req.payee.staffId,
+                    userId: staff?.userId ?? req.payee.userId ?? null,
+                  },
+            description: req.description,
             incurredOn: req.incurredOn,
-            currency: req.currency,
-            netMinor,
-            vatMinor,
-            vatRateBps: req.vatRateBps,
-            vatReclaimable: reclaim.reclaimable,
+            currency: req.currency ?? d.currency,
             totalMinor: req.totalMinor,
+            vatRateBps: req.vatRateBps,
             receipt: req.receipt,
-            status: "submitted",
-            submittedBy: a.userID as never,
+            taxInvoice: req.taxInvoice ?? req.receipt !== null,
+            submittedBy: a.userID,
             submittedAt: tx.now,
-            decidedBy: null,
-            decidedAt: null,
-            decisionNote: null,
-            paidBy: null,
-            paidAt: null,
           });
-          await tx.audit({
-            action: "expense.submitted",
-            scopePath: e.scopePath,
-            target: { type: "expense", id: e.id, label: e.number },
-            changes: [
-              { field: "totalMinor", after: e.totalMinor, class: "public" },
-              { field: "vatReclaimable", after: e.vatReclaimable, class: "public" },
-              { field: "payee", after: `${e.payeeKind}:${e.payeeId}`, class: "internal" },
-            ],
-          });
-          return expenseWire(a, e, s);
+          return e.id as string;
         },
       );
+      const e = await read(a, (em) => em.findOne(ExpenseRow, { id: id as never }));
+      if (!e) throw APIError.notFound("expense not found");
+      return (await presentExpenses(a, [e]))[0]!;
     }),
 );
 
-interface Bulk {
-  ok: string[];
-  failed: { id: string; message: string }[];
-}
-async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<Bulk> {
-  const out: Bulk = { ok: [], failed: [] };
+async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promise<BulkResultWire> {
+  if (ids.length === 0) throw APIError.invalidArgument("Select at least one expense");
+  if (ids.length > 200) throw APIError.invalidArgument("At most 200 at a time");
+  const out: BulkResultWire = { ok: [], failed: [] };
   for (const id of ids)
     try {
       await fn(id);
@@ -542,7 +546,7 @@ async function bulk(ids: string[], fn: (id: string) => Promise<unknown>): Promis
   return out;
 }
 
-async function scopedExpense(tx: Tx, id: string) {
+async function scopedExpense(tx: { em: EntityManager; a: Caller }, id: string) {
   fromPublicId("expense", id);
   const e = await tx.em.findOne(ExpenseRow, { id: id as never });
   if (!e || !within(tx.a, e.scopePath)) throw APIError.notFound("expense not found");
@@ -556,7 +560,9 @@ async function scopedExpense(tx: Tx, id: string) {
  */
 export const decideExpenses = api(
   { expose: true, auth: true, method: "POST", path: "/finance/expenses/decide" },
-  async (req: Idem & { ids: string[]; approve: boolean; note?: string | null }): Promise<Bulk> =>
+  async (
+    req: Idem & { ids: string[]; approve: boolean; note?: string | null },
+  ): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.approve", null);
@@ -592,7 +598,7 @@ export const decideExpenses = api(
             e.status = req.approve ? "approved" : "rejected";
             e.decidedBy = a.userID as never;
             e.decidedAt = tx.now;
-            e.decisionNote = req.note ?? null;
+            e.decisionNote = req.note?.trim() || null;
             if (req.approve)
               await tx.post({
                 key: `expense_accrued:${e.id}`,
@@ -626,7 +632,7 @@ const payeeOf = (e: Expense): ExpensePayee =>
 /** `POST /finance/expenses/pay` — mark approved expenses paid: Dr payable, Cr bank. */
 export const payExpenses = api(
   { expose: true, auth: true, method: "POST", path: "/finance/expenses/pay" },
-  async (req: Idem & { ids: string[] }): Promise<Bulk> =>
+  async (req: Idem & { ids: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "expenses.pay", null);
@@ -639,6 +645,8 @@ export const payExpenses = api(
             requirePermission(a, "expenses.pay", e.scopePath);
             if (e.status !== "approved")
               throw APIError.failedPrecondition("Only an approved expense can be paid");
+            if (e.payeeUserId && e.payeeUserId === a.userID)
+              throw APIError.failedPrecondition("You can't pay your own reimbursement");
             e.status = "paid";
             e.paidBy = a.userID as never;
             e.paidAt = tx.now;
@@ -668,59 +676,6 @@ export const payExpenses = api(
 
 // --- pay profiles ------------------------------------------------------------------------------------
 
-export interface PayProfileWire {
-  id: string;
-  staffId: string;
-  userId: string | null;
-  displayName: string;
-  branchScopeId: string;
-  currency: string;
-  startsOn: string;
-  endsOn: string | null;
-  salaryMonthlyMinor: number;
-  allowances: { label: string; monthlyMinor: number }[];
-  perSessionMinor: number;
-  perMatchMinor: number | null;
-  assistantRateBps: number;
-  commissionBps: number;
-  /** Masked: "AE07 •••• 1234". The full IBAN never leaves except in an export. */
-  bank: {
-    bankName: string;
-    accountName: string;
-    ibanMasked: string;
-    routingCode: string | null;
-  } | null;
-  wpsPersonIdMasked: string | null;
-  active: boolean;
-}
-
-const profileWire = (p: PayProfile): PayProfileWire => ({
-  id: p.id,
-  staffId: p.staffId,
-  userId: p.userId ?? null,
-  displayName: p.displayName,
-  branchScopeId: p.scopeId,
-  currency: p.currency,
-  startsOn: p.startsOn,
-  endsOn: p.endsOn ?? null,
-  salaryMonthlyMinor: p.salaryMonthlyMinor,
-  allowances: p.allowances.map((x) => ({ ...x })),
-  perSessionMinor: p.perSessionMinor,
-  perMatchMinor: p.perMatchMinor ?? null,
-  assistantRateBps: p.assistantRateBps,
-  commissionBps: p.commissionBps,
-  bank: p.bank
-    ? {
-        bankName: p.bank.bankName,
-        accountName: p.bank.accountName,
-        ibanMasked: maskIban(p.bank.iban),
-        routingCode: p.bank.routingCode,
-      }
-    : null,
-  wpsPersonIdMasked: p.wpsPersonId ? maskTail(p.wpsPersonId) : null,
-  active: p.active,
-});
-
 const domainProfile = (p: PayProfile): DomainProfile => ({
   id: p.id as never,
   staffId: p.staffId as never,
@@ -742,25 +697,22 @@ const domainProfile = (p: PayProfile): DomainProfile => ({
 /** `GET /finance/pay-profiles` — masked bank details. */
 export const payProfiles = api(
   { expose: true, auth: true, method: "GET", path: "/finance/pay-profiles" },
-  async (): Promise<{ profiles: PayProfileWire[] }> =>
+  async (): Promise<{ profiles: PayProfileViewWire[] }> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.view", null);
-      return readScoped(a, async (em) => ({
-        profiles: (await em.find(PayProfileRow, {}, { orderBy: { displayName: "asc" } })).map(
-          profileWire,
-        ),
-      }));
+      const rows = await readScoped(a, (em) =>
+        em.find(PayProfileRow, {}, { orderBy: { displayName: "asc" } }),
+      );
+      const d = await loadDirectory();
+      return { profiles: rows.map((p) => profileView(p, d)) };
     }),
 );
 
 interface SavePayProfileRequest extends Idem {
   id?: string;
   staffId: string;
-  userId?: string | null;
-  displayName: string;
   branchScopeId: string;
-  currency: string;
   startsOn: string;
   endsOn: string | null;
   salaryMonthlyMinor: number;
@@ -769,47 +721,86 @@ interface SavePayProfileRequest extends Idem {
   perMatchMinor: number | null;
   assistantRateBps: number;
   commissionBps: number;
-  /** Leave `iban` empty on an update to keep the stored one. */
-  bank: BankDetails | null;
-  wpsPersonId: string | null;
-  active: boolean;
+  /**
+   * Omit to keep what's stored (the client never has the full IBAN to send back), null to clear,
+   * or new values to replace (an empty `iban` keeps the stored one).
+   */
+  bank?: { bankName: string; accountName: string; iban: string; routingCode: string | null } | null;
+  /** Same rule as `bank`. */
+  wpsPersonId?: string | null;
+  active?: boolean;
+  /** Defaults to the staff directory's name. */
+  displayName?: string;
+  /** Defaults to the staff directory's user. */
+  userId?: string | null;
+  /** Defaults to the stored one, then the academy's reporting currency. */
+  currency?: string;
 }
 
 /** `POST /finance/pay-profiles` — create / update (payroll.manage). Bank fields are PII: the audit keeps the masked view. */
 export const savePayProfile = api(
   { expose: true, auth: true, method: "POST", path: "/finance/pay-profiles" },
-  async (req: SavePayProfileRequest): Promise<PayProfileWire> =>
+  async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
       const a = me();
       fromPublicId("staff", req.staffId);
+      fromPublicId("scope", req.branchScopeId);
       const scope = await tenancy.resolveScope({ scopeId: req.branchScopeId });
       requirePermission(a, "payroll.manage", scope.path);
-      return writeOp(
+      const d = await loadDirectory();
+      const staff = d.staffEntry(req.staffId);
+      if (!staff && !req.displayName?.trim())
+        throw APIError.invalidArgument("Unknown staff member");
+      const id = await writeOp(
         a,
         { op: "savePayProfile", key: req.idempotencyKey, request: req },
         async (tx) => {
-          let p = req.id ? await tx.em.findOne(PayProfileRow, { id: req.id as never }) : null;
-          if (req.id && (!p || !within(a, p.scopePath)))
+          const p0 = req.id
+            ? await tx.em.findOne(
+                PayProfileRow,
+                { id: req.id as never },
+                { filters: { scope: false } },
+              )
+            : await tx.em.findOne(
+                PayProfileRow,
+                { staffId: req.staffId as never },
+                { filters: { scope: false } },
+              );
+          if (req.id && (!p0 || !within(a, p0.scopePath)))
             throw APIError.notFound("pay profile not found");
-          const bank = req.bank
-            ? { ...req.bank, iban: req.bank.iban.trim() || p?.bank?.iban || "" }
-            : null;
-          const draft = {
+          if (p0 && !within(a, p0.scopePath)) throw APIError.notFound("pay profile not found");
+          const bank =
+            req.bank === undefined
+              ? (p0?.bank ?? null)
+              : req.bank === null
+                ? null
+                : {
+                    bankName: req.bank.bankName.trim(),
+                    accountName: req.bank.accountName.trim(),
+                    iban: normalizeIban(req.bank.iban) || p0?.bank?.iban || "",
+                    routingCode: req.bank.routingCode?.trim() || null,
+                  };
+          const wpsPersonId =
+            req.wpsPersonId === undefined
+              ? (p0?.wpsPersonId ?? null)
+              : req.wpsPersonId?.trim() || null;
+          const currency = req.currency ?? p0?.currency ?? d.currency;
+          const allowances = req.allowances.filter((x) => x.label.trim() && x.monthlyMinor > 0);
+          const errors = validatePayProfile({
             staffId: req.staffId as never,
             branchScopeId: scope.id as never,
-            currency: req.currency,
+            currency,
             startsOn: req.startsOn,
             endsOn: req.endsOn,
             salaryMonthlyMinor: req.salaryMonthlyMinor,
-            allowances: req.allowances,
+            allowances,
             perSessionMinor: req.perSessionMinor,
             perMatchMinor: req.perMatchMinor,
             assistantRateBps: req.assistantRateBps,
             commissionBps: req.commissionBps,
             bank,
-            wpsPersonId: req.wpsPersonId,
-          };
-          const errors = validatePayProfile(draft);
+            wpsPersonId,
+          });
           const first = Object.values(errors)[0];
           if (first) throw APIError.invalidArgument(first);
           if (bank && !isValidIban(bank.iban))
@@ -818,23 +809,24 @@ export const savePayProfile = api(
             scopeId: scope.id as never,
             scopePath: scope.path,
             staffId: req.staffId as never,
-            userId: (req.userId ?? null) as never,
-            displayName: req.displayName.trim(),
-            currency: req.currency,
+            userId: (staff?.userId ?? req.userId ?? p0?.userId ?? null) as never,
+            displayName: (req.displayName?.trim() || staff?.name || p0?.displayName) ?? "",
+            currency,
             startsOn: req.startsOn,
             endsOn: req.endsOn,
             salaryMonthlyMinor: req.salaryMonthlyMinor,
-            allowances: req.allowances,
+            allowances,
             perSessionMinor: req.perSessionMinor,
             perMatchMinor: req.perMatchMinor,
             assistantRateBps: req.assistantRateBps,
             commissionBps: req.commissionBps,
             bank,
-            wpsPersonId: req.wpsPersonId,
-            active: req.active,
+            wpsPersonId,
+            active: req.active ?? p0?.active ?? true,
             updatedAt: tx.now,
           };
-          const before = p ? profileWire(p) : null;
+          const before = p0 ? profileView(p0, d) : null;
+          let p = p0;
           if (p) Object.assign(p, fields);
           else
             p = tx.em.create(PayProfileRow, {
@@ -842,7 +834,7 @@ export const savePayProfile = api(
               tenantId: a.tenantID as never,
               ...fields,
             });
-          const after = profileWire(p);
+          const after = profileView(p, d);
           await tx.audit({
             action: "pay_profile.saved",
             scopePath: p.scopePath,
@@ -850,8 +842,8 @@ export const savePayProfile = api(
             changes: [
               {
                 field: "salaryMonthlyMinor",
-                before: before?.salaryMonthlyMinor,
-                after: after.salaryMonthlyMinor,
+                before: before?.salaryMonthly.amountMinor,
+                after: after.salaryMonthly.amountMinor,
                 class: "internal",
               },
               {
@@ -860,137 +852,26 @@ export const savePayProfile = api(
                 after: after.bank?.ibanMasked ?? null,
                 class: "pii",
               },
+              {
+                field: "wpsPersonId",
+                before: before?.wpsPersonIdMasked ?? null,
+                after: after.wpsPersonIdMasked,
+                class: "pii",
+              },
             ],
           });
-          return after;
+          return p.id as string;
         },
       );
+      const p = await read(a, (em) =>
+        em.findOne(PayProfileRow, { id: id as never }, { filters: { scope: false } }),
+      );
+      if (!p) throw APIError.notFound("pay profile not found");
+      return profileView(p, d);
     }),
 );
 
 // --- pay runs ------------------------------------------------------------------------------------------
-
-export interface PayslipWire {
-  staffId: string;
-  displayName: string;
-  branchScopeId: string;
-  currency: string;
-  period: { start: string; end: string };
-  lines: {
-    kind: string;
-    label: string;
-    quantity: number | null;
-    rateMinor: number | null;
-    amountMinor: number;
-    refs: string[];
-  }[];
-  grossMinor: number;
-  deductionsMinor: number;
-  netMinor: number;
-  fixedMinor: number;
-  variableMinor: number;
-  employedDays: number;
-  periodDays: number;
-  unconfirmedSessions: number;
-  warnings: string[];
-}
-
-export interface PayRunWire {
-  id: string;
-  number: string;
-  period: { start: string; end: string };
-  currency: string;
-  status: string;
-  payslips: PayslipWire[];
-  adjustments: {
-    id: string;
-    staffId: string;
-    kind: string;
-    label: string;
-    amountMinor: number;
-    addedBy: string;
-    addedAt: string;
-  }[];
-  totals: { grossMinor: number; deductionsMinor: number; netMinor: number; headcount: number };
-  preparedBy: string;
-  preparedAt: string;
-  approvedBy: string | null;
-  approvedAt: string | null;
-  exportedAt: string | null;
-  paidAt: string | null;
-  can: { approve: boolean; blocker: string | null };
-}
-
-function runWire(a: Caller, r: PayRun, names: Map<string, string>): PayRunWire {
-  const blocker = payRunApprovalBlocker({
-    run: { status: r.status as "draft", preparedBy: r.preparedBy as never, payslips: r.payslips },
-    approverUserId: a.userID,
-    canApprove: can(a, "payroll.approve", null),
-  });
-  return {
-    id: r.id,
-    number: r.number,
-    period: { start: r.periodStart, end: r.periodEnd },
-    currency: r.currency,
-    status: r.status,
-    payslips: r.payslips.map((s) => ({
-      ...s,
-      displayName: names.get(s.staffId) ?? s.staffId,
-    })) as never,
-    adjustments: r.adjustments as never,
-    totals: payRunTotals(r.payslips),
-    preparedBy: r.preparedBy,
-    preparedAt: r.preparedAt.toISOString(),
-    approvedBy: r.approvedBy ?? null,
-    approvedAt: r.approvedAt?.toISOString() ?? null,
-    exportedAt: r.exportedAt?.toISOString() ?? null,
-    paidAt: r.paidAt?.toISOString() ?? null,
-    can: { approve: !blocker, blocker },
-  };
-}
-
-async function names(em: EntityManager) {
-  return new Map(
-    (await em.find(PayProfileRow, {}, { filters: { scope: false } })).map((p) => [
-      p.staffId as string,
-      p.displayName,
-    ]),
-  );
-}
-
-/** `GET /finance/pay-runs` */
-export const payRuns = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs" },
-  async (): Promise<{ runs: PayRunWire[] }> =>
-    guard(async () => {
-      const a = me();
-      requirePermission(a, "payroll.view", null);
-      return read(a, async (em) => {
-        const n = await names(em);
-        return {
-          runs: (await em.find(PayRunRow, {}, { orderBy: { periodStart: "desc" } })).map((r) =>
-            runWire(a, r, n),
-          ),
-        };
-      });
-    }),
-);
-
-/** `GET /finance/pay-runs/:id` */
-export const payRun = api(
-  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs/:id" },
-  async ({ id }: { id: string }): Promise<PayRunWire> =>
-    guard(async () => {
-      const a = me();
-      requirePermission(a, "payroll.view", null);
-      fromPublicId("payRun", id);
-      return read(a, async (em) => {
-        const r = await em.findOne(PayRunRow, { id: id as never });
-        if (!r) throw APIError.notFound("pay run not found");
-        return runWire(a, r, await names(em));
-      });
-    }),
-);
 
 /**
  * Delivered sessions from scheduling (sessions in the period listing the coach, not cancelled,
@@ -1031,76 +912,144 @@ async function sessionsFor(em: EntityManager, from: string, to: string, now: Dat
   };
 }
 
-function slipsFor(
-  profiles: PayProfile[],
+/** Payslips for every active profile employed in the period (people with nothing to pay drop out). */
+async function slipsFor(
+  em: EntityManager,
+  currency: string,
   period: { start: string; end: string },
   adjustments: PayRun["adjustments"],
   sessions: Awaited<ReturnType<typeof sessionsFor>>,
 ) {
-  return profiles.map((p) => {
-    const d = sessions(p.staffId, period);
-    return calculatePayslip({
-      profile: domainProfile(p),
-      period,
-      delivered: d.delivered,
-      unconfirmed: d.unconfirmed,
-      sales: [],
-      adjustments,
-    });
-  });
+  const profiles = await em.find(
+    PayProfileRow,
+    { active: true, currency },
+    { filters: { scope: false } },
+  );
+  return profiles
+    .filter((p) => p.startsOn <= period.end && (!p.endsOn || p.endsOn >= period.start))
+    .map((p) => {
+      const d = sessions(p.staffId, period);
+      return calculatePayslip({
+        profile: domainProfile(p),
+        period,
+        delivered: d.delivered,
+        unconfirmed: d.unconfirmed,
+        sales: [],
+        adjustments,
+      });
+    })
+    .filter((s) => s.grossMinor > 0 || s.deductionsMinor > 0);
 }
 
-/** `POST /finance/pay-runs` — prepare a month's draft run (payroll.prepare). */
+function monthOk(month: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+    throw APIError.invalidArgument("Pick a pay month (YYYY-MM)");
+  if (month > new Date().toISOString().slice(0, 7))
+    throw APIError.invalidArgument("That pay month hasn't started yet");
+  return monthPeriod(month);
+}
+
+async function presentRun(a: Caller, id: string): Promise<PayRunViewWire> {
+  const r = await read(a, (em) => em.findOne(PayRunRow, { id: id as never }));
+  if (!r) throw APIError.notFound("pay run not found");
+  const d = await loadDirectory(runUserIds(r));
+  return read(a, async (em) => runView(a, r, d, await loadSettings(em), await profilesByStaff(em)));
+}
+
+/** `GET /finance/payroll/preview?month=` — what a run for the month would pay today; nothing is saved. */
+export const payrollPreview = api(
+  { expose: true, auth: true, method: "GET", path: "/finance/payroll/preview" },
+  async (req: { month: Query<"month"> }): Promise<{ payslips: PayslipViewWire[] }> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "payroll.view", null);
+      const period = monthOk(req.month);
+      const d = await loadDirectory();
+      return read(a, async (em) => {
+        const sessions = await sessionsFor(em, period.start, period.end, new Date());
+        const slips = await slipsFor(em, d.currency, period, [], sessions);
+        const profiles = await profilesByStaff(em);
+        return { payslips: slips.map((s) => slipView(s, d, profiles, [])) };
+      });
+    }),
+);
+
+/** `GET /finance/pay-runs` */
+export const payRuns = api(
+  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs" },
+  async (): Promise<{ runs: PayRunSummaryWire[] }> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "payroll.view", null);
+      const rows = await read(a, (em) =>
+        em.find(PayRunRow, {}, { orderBy: { periodStart: "desc" } }),
+      );
+      const d = await loadDirectory(rows.flatMap(runUserIds));
+      return { runs: rows.map((r) => runSummary(r, d)) };
+    }),
+);
+
+/** `GET /finance/pay-runs/:id` */
+export const payRun = api(
+  { expose: true, auth: true, method: "GET", path: "/finance/pay-runs/:id" },
+  async ({ id }: { id: string }): Promise<PayRunViewWire> =>
+    guard(async () => {
+      const a = me();
+      requirePermission(a, "payroll.view", null);
+      fromPublicId("payRun", id);
+      return presentRun(a, id);
+    }),
+);
+
+/** `POST /finance/pay-runs` — prepare (or recalculate) a month's draft run (payroll.prepare). */
 export const preparePayRun = api(
   { expose: true, auth: true, method: "POST", path: "/finance/pay-runs" },
-  async (req: Idem & { month: string; currency: string }): Promise<PayRunWire> =>
+  async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.prepare", null);
-      let period: { start: string; end: string };
-      try {
-        period = monthPeriod(req.month);
-      } catch {
-        throw APIError.invalidArgument("month is YYYY-MM");
-      }
+      const period = monthOk(req.month);
+      const d = await loadDirectory();
+      const currency = req.currency ?? d.currency;
       const sessions = await read(a, (em) => sessionsFor(em, period.start, period.end, new Date()));
-      return writeOp(
+      const id = await writeOp(
         a,
         { op: "preparePayRun", key: req.idempotencyKey, request: req },
         async (tx) => {
-          const existing = await tx.em.findOne(PayRunRow, {
-            periodStart: period.start,
-            currency: req.currency,
-          });
-          if (existing)
-            throw APIError.alreadyExists(`${existing.number} already covers ${req.month}`);
-          const profiles = await tx.em.find(
-            PayProfileRow,
-            { active: true, currency: req.currency },
-            { filters: { scope: false } },
+          const existing = await tx.em.findOne(PayRunRow, { periodStart: period.start, currency });
+          if (existing && existing.status !== "draft")
+            throw APIError.failedPrecondition(`${existing.number} is already ${existing.status}`);
+          const slips = await slipsFor(
+            tx.em,
+            currency,
+            period,
+            existing?.adjustments ?? [],
+            sessions,
           );
-          const slips = slipsFor(profiles, period, [], sessions).filter(
-            (s) => s.grossMinor > 0 || s.deductionsMinor > 0,
-          );
-          const r = tx.em.create(PayRunRow, {
-            id: newPublicId("payRun"),
-            tenantId: a.tenantID as never,
-            number: `PR-${req.month}${req.currency === "AED" ? "" : `-${req.currency}`}`,
-            periodStart: period.start,
-            periodEnd: period.end,
-            currency: req.currency,
-            status: "draft",
-            payslips: slips as never,
-            adjustments: [],
-            preparedBy: a.userID as never,
-            preparedAt: tx.now,
-            approvedBy: null,
-            approvedAt: null,
-            exportedBy: null,
-            exportedAt: null,
-            paidBy: null,
-            paidAt: null,
-          });
+          const r =
+            existing ??
+            tx.em.create(PayRunRow, {
+              id: newPublicId("payRun"),
+              tenantId: a.tenantID as never,
+              number: `PR-${req.month}${currency === d.currency ? "" : `-${currency}`}`,
+              periodStart: period.start,
+              periodEnd: period.end,
+              currency,
+              status: "draft",
+              payslips: [],
+              adjustments: [],
+              preparedBy: a.userID as never,
+              preparedAt: tx.now,
+              approvedBy: null,
+              approvedAt: null,
+              exportedBy: null,
+              exportedAt: null,
+              paidBy: null,
+              paidAt: null,
+            });
+          r.payslips = slips as never;
+          r.preparedBy = a.userID as never;
+          r.preparedAt = tx.now;
           const t = payRunTotals(slips);
           await tx.audit({
             action: "pay_run.prepared",
@@ -1111,9 +1060,10 @@ export const preparePayRun = api(
               { field: "netMinor", after: t.netMinor, class: "internal" },
             ],
           });
-          return runWire(a, r, await names(tx.em));
+          return r.id as string;
         },
       );
+      return presentRun(a, id);
     }),
 );
 
@@ -1126,29 +1076,38 @@ export const adjustPayRun = api(
       add?: { staffId: string; kind: string; label: string; amountMinor: number };
       remove?: string;
     },
-  ): Promise<PayRunWire> =>
+  ): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.prepare", null);
+      fromPublicId("payRun", req.id);
+      if (!req.add === !req.remove)
+        throw APIError.invalidArgument("Add one adjustment or remove one");
+      if (req.add) {
+        if (!PAY_ADJUSTMENT_KINDS.includes(req.add.kind as PayAdjustmentKind))
+          throw APIError.invalidArgument("Unknown adjustment kind");
+        if (!Number.isSafeInteger(req.add.amountMinor) || req.add.amountMinor <= 0)
+          throw APIError.invalidArgument("Enter a positive amount (the kind sets the sign)");
+        if (req.add.label.trim().length < 3)
+          throw APIError.invalidArgument("Describe the adjustment");
+      }
       const r0 = await read(a, (em) => em.findOne(PayRunRow, { id: req.id as never }));
       if (!r0) throw APIError.notFound("pay run not found");
       const sessions = await read(a, (em) =>
         sessionsFor(em, r0.periodStart, r0.periodEnd, new Date()),
       );
-      return writeOp(
+      await writeOp(
         a,
         { op: "adjustPayRun", key: req.idempotencyKey, request: req },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
           if (!r) throw APIError.notFound("pay run not found");
           if (r.status !== "draft")
-            throw APIError.failedPrecondition("Only a draft run can change");
+            throw APIError.failedPrecondition("Only a draft run can be adjusted");
           let adj = [...r.adjustments];
           if (req.add) {
-            if (!Number.isSafeInteger(req.add.amountMinor) || req.add.amountMinor <= 0)
-              throw APIError.invalidArgument(
-                "Adjustments are positive amounts; the kind sets the sign",
-              );
+            if (!r.payslips.some((s) => s.staffId === req.add!.staffId))
+              throw APIError.invalidArgument("That person isn't on this run");
             adj.push({
               id: `pad_${newPublicId("event").slice(4)}` as never,
               staffId: req.add.staffId as never,
@@ -1159,20 +1118,39 @@ export const adjustPayRun = api(
               addedAt: tx.now.toISOString(),
             });
           }
-          if (req.remove) adj = adj.filter((x) => x.id !== req.remove);
-          const profiles = await tx.em.find(
-            PayProfileRow,
-            { active: true, currency: r.currency },
-            { filters: { scope: false } },
-          );
-          const period = { start: r.periodStart, end: r.periodEnd };
+          if (req.remove) {
+            if (!adj.some((x) => x.id === req.remove))
+              throw APIError.notFound("adjustment not found");
+            adj = adj.filter((x) => x.id !== req.remove);
+          }
           r.adjustments = adj;
-          r.payslips = slipsFor(profiles, period, adj, sessions).filter(
-            (s) => s.grossMinor > 0 || s.deductionsMinor > 0,
-          ) as never;
-          return runWire(a, r, await names(tx.em));
+          r.payslips = (await slipsFor(
+            tx.em,
+            r.currency,
+            { start: r.periodStart, end: r.periodEnd },
+            adj,
+            sessions,
+          )) as never;
+          await tx.audit({
+            action: "pay_run.prepared",
+            scopePath: rootOf(a),
+            target: { type: "pay_run", id: r.id, label: r.number },
+            changes: req.add
+              ? [
+                  { field: "adjustment.kind", after: req.add.kind, class: "public" },
+                  {
+                    field: "adjustment.amountMinor",
+                    after: req.add.amountMinor,
+                    class: "internal",
+                  },
+                ]
+              : [{ field: "adjustment.removed", after: req.remove, class: "public" }],
+            reason: req.add?.label.trim() ?? null,
+          });
+          return null;
         },
       );
+      return presentRun(a, req.id);
     }),
 );
 
@@ -1183,11 +1161,12 @@ export const adjustPayRun = api(
  */
 export const approvePayRun = api(
   { expose: true, auth: true, method: "PUT", path: "/finance/pay-runs/:id/approve" },
-  async (req: Idem & { id: string }): Promise<PayRunWire> =>
+  async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.approve", null);
-      return writeOp(
+      fromPublicId("payRun", req.id);
+      await writeOp(
         a,
         { op: "approvePayRun", key: req.idempotencyKey, request: req },
         async (tx) => {
@@ -1207,24 +1186,30 @@ export const approvePayRun = api(
           r.approvedBy = a.userID as never;
           r.approvedAt = tx.now;
           const paths = await branchPaths(tx.em);
-          for (const [branch, slips] of payslipsByBranch(r.payslips))
+          for (const [branch, slips] of payslipsByBranch(r.payslips)) {
+            const entries = payrollAccrualEntries(slips, r.currency).filter(
+              (x) => x.amountMinor !== 0,
+            );
+            if (entries.length < 2) continue;
             await tx.post({
               key: `payroll_accrued:${r.id}:${branch}`,
               kind: "payroll_accrued",
               memo: `${r.number} accrual`,
-              entries: payrollAccrualEntries(slips, r.currency).filter((x) => x.amountMinor !== 0),
+              entries,
               payRunId: r.id,
               costCentre: paths.get(branch) ?? null,
             });
+          }
           await tx.audit({
             action: "pay_run.approved",
             scopePath: rootOf(a),
             target: { type: "pay_run", id: r.id, label: r.number },
             changes: [{ field: "status", before: "draft", after: "approved", class: "public" }],
           });
-          return runWire(a, r, await names(tx.em));
+          return null;
         },
       );
+      return presentRun(a, req.id);
     }),
 );
 
@@ -1237,146 +1222,161 @@ async function branchPaths(em: EntityManager) {
   );
 }
 
+/** Build the bank CSV / WPS SIF for a run (full bank values, in memory only). */
+function buildExport(
+  r: PayRun,
+  format: "bank_csv" | "wps_sif",
+  s: FinanceSettings,
+  profiles: Map<string, PayProfile>,
+  d: Directory,
+): PayrollExportFileWire {
+  const name = (staffId: string) => profiles.get(staffId)?.displayName || staffId;
+  if (format === "wps_sif") {
+    const problems = wpsIssues(r, s, profiles, d);
+    if (problems.length)
+      throw APIError.failedPrecondition(`WPS file not ready: ${problems.join("; ")}`);
+    return {
+      filename: `${s.wpsEmployerId}${r.periodStart.slice(0, 7).replace("-", "")}.SIF`,
+      contentType: "text/plain",
+      content: wpsSif(wpsFileOf(r, s, profiles, new Date())),
+    };
+  }
+  const slips = payable(r);
+  const missing = slips.filter((x) => !profiles.get(x.staffId)?.bank).map((x) => name(x.staffId));
+  if (missing.length)
+    throw APIError.failedPrecondition(`Add bank details for ${missing.join(", ")}`);
+  return {
+    filename: `payroll-${r.number}.csv`,
+    contentType: "text/csv",
+    content: bankTransferCsv(
+      slips.map((x) => {
+        const b = profiles.get(x.staffId)!.bank!;
+        return {
+          name: b.accountName,
+          iban: b.iban,
+          bankName: b.bankName,
+          amountMinor: x.netMinor,
+          currency: r.currency,
+          reference: `${r.number} ${name(x.staffId)}`,
+        };
+      }),
+    ),
+  };
+}
+
 /**
  * `POST /finance/pay-runs/:id/export` — the bank transfer CSV or the UAE WPS SIF. The only place
- * full IBANs / MOL ids leave the service; the audit records who, format and headcount only.
+ * full IBANs / MOL ids leave the service. The file is built in memory and returned — never stored
+ * (not even in the idempotency table); the audit records who, format and headcount only.
+ * Moves an approved run to exported.
  */
 export const exportPayRun = api(
   { expose: true, auth: true, method: "POST", path: "/finance/pay-runs/:id/export" },
   async (
     req: Idem & { id: string; format: "bank_csv" | "wps_sif" },
-  ): Promise<{ filename: string; contentType: string; body: string; problems: string[] }> =>
+  ): Promise<PayrollExportFileWire> =>
     guard(async () => {
       const a = me();
       requirePermission(a, "payroll.export", null);
-      return writeOp(
+      fromPublicId("payRun", req.id);
+      if (req.format !== "bank_csv" && req.format !== "wps_sif")
+        throw APIError.invalidArgument("format is bank_csv or wps_sif");
+      const d = await loadDirectory();
+      const ready = (status: string) => status === "approved" || status === "exported";
+      const built = await read(a, async (em) => {
+        const r = await em.findOne(PayRunRow, { id: req.id as never });
+        if (!r) throw APIError.notFound("pay run not found");
+        if (!ready(r.status))
+          throw APIError.failedPrecondition("Approve the run before exporting it");
+        const file = buildExport(
+          r,
+          req.format,
+          await loadSettings(em),
+          await profilesByStaff(em),
+          d,
+        );
+        return { file, people: payable(r).length };
+      });
+      await writeOp(
         a,
-        { op: "exportPayRun", key: req.idempotencyKey, request: req },
+        {
+          op: "exportPayRun",
+          key: req.idempotencyKey,
+          request: { id: req.id, format: req.format },
+        },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
-          if (!r) throw APIError.notFound("pay run not found");
-          if (r.status === "draft")
+          if (!r || !ready(r.status))
             throw APIError.failedPrecondition("Approve the run before exporting it");
-          const profiles = new Map(
-            (await tx.em.find(PayProfileRow, {}, { filters: { scope: false } })).map((p) => [
-              p.staffId as string,
-              p,
-            ]),
-          );
-          const slips = r.payslips.filter((s) => s.netMinor > 0);
-          let out: { filename: string; contentType: string; body: string; problems: string[] };
-          if (req.format === "bank_csv") {
-            const missing = slips
-              .filter((s) => !profiles.get(s.staffId)?.bank)
-              .map((s) => `${profiles.get(s.staffId)?.displayName ?? s.staffId}: no bank details`);
-            out = {
-              filename: `${r.number}.csv`,
-              contentType: "text/csv",
-              problems: missing,
-              body: missing.length
-                ? ""
-                : bankTransferCsv(
-                    slips.map((s) => {
-                      const p = profiles.get(s.staffId)!;
-                      return {
-                        name: p.bank!.accountName,
-                        iban: p.bank!.iban,
-                        bankName: p.bank!.bankName,
-                        amountMinor: s.netMinor,
-                        currency: r.currency,
-                        reference: r.number,
-                      };
-                    }),
-                  ),
-            };
-          } else {
-            const s = await loadSettings(tx.em);
-            const file = {
-              employerId: s.wpsEmployerId ?? "",
-              employerRoutingCode: s.wpsEmployerRoutingCode ?? "",
-              createdAt: tx.now,
-              salaryMonth: r.periodStart.slice(0, 7),
-              reference: r.number,
-              rows: slips.map((x) => {
-                const p = profiles.get(x.staffId);
-                return {
-                  personId: p?.wpsPersonId ?? "",
-                  routingCode: p?.bank?.routingCode ?? "",
-                  iban: p?.bank?.iban ?? "",
-                  periodStart: r.periodStart,
-                  periodEnd: r.periodEnd,
-                  daysInPeriod: x.periodDays,
-                  fixedMinor: x.fixedMinor,
-                  variableMinor: x.variableMinor,
-                  daysOnLeave: 0,
-                };
-              }),
-            };
-            const problems = wpsProblems(file);
-            out = {
-              filename: `${r.number}.sif`,
-              contentType: "text/plain",
-              problems,
-              body: problems.length ? "" : wpsSif(file),
-            };
-          }
-          if (out.problems.length === 0) {
-            if (r.status === "approved") r.status = "exported";
+          if (r.status === "approved") {
+            r.status = "exported";
             r.exportedBy = a.userID as never;
             r.exportedAt = tx.now;
-            await tx.audit({
-              action: "pay_run.exported",
-              scopePath: rootOf(a),
-              target: { type: "pay_run", id: r.id, label: r.number },
-              changes: [
-                { field: "format", after: req.format, class: "public" },
-                { field: "headcount", after: slips.length, class: "public" },
-              ],
-            });
           }
-          return out;
+          // Who exported which run in which format, for how many people — never the values.
+          await tx.audit({
+            action: "pay_run.exported",
+            scopePath: rootOf(a),
+            target: { type: "pay_run", id: r.id, label: r.number },
+            changes: [
+              { field: "format", after: req.format, class: "public" },
+              { field: "filename", after: built.file.filename, class: "public" },
+              { field: "headcount", after: built.people, class: "public" },
+            ],
+          });
+          return null;
         },
       );
+      return built.file;
     }),
 );
 
-/** `PUT /finance/pay-runs/:id/paid` — record the salaries paid: Dr wages_payable, Cr bank (per branch). */
+/** `PUT /finance/pay-runs/:id/paid` — after the bank confirms: Dr wages_payable, Cr bank (per branch). */
 export const markPayRunPaid = api(
   { expose: true, auth: true, method: "PUT", path: "/finance/pay-runs/:id/paid" },
-  async (req: Idem & { id: string }): Promise<PayRunWire> =>
+  async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
-      requirePermission(a, "payroll.manage", null);
-      return writeOp(
+      requirePermission(a, "payroll.export", null);
+      fromPublicId("payRun", req.id);
+      await writeOp(
         a,
         { op: "markPayRunPaid", key: req.idempotencyKey, request: req },
         async (tx) => {
           const r = await tx.em.findOne(PayRunRow, { id: req.id as never });
           if (!r) throw APIError.notFound("pay run not found");
-          if (r.status !== "approved" && r.status !== "exported")
-            throw APIError.failedPrecondition("Approve (and export) the run first");
+          if (r.status !== "exported")
+            throw APIError.failedPrecondition(
+              "Export the bank file first, then mark it paid once the bank confirms",
+            );
           r.status = "paid";
           r.paidBy = a.userID as never;
           r.paidAt = tx.now;
           const paths = await branchPaths(tx.em);
-          for (const [branch, slips] of payslipsByBranch(r.payslips.filter((s) => s.netMinor > 0)))
+          for (const [branch, slips] of payslipsByBranch(payable(r))) {
+            const entries = payrollPaymentEntries(slips, r.currency).filter(
+              (x) => x.amountMinor !== 0,
+            );
+            if (entries.length < 2) continue;
             await tx.post({
               key: `payroll_paid:${r.id}:${branch}`,
               kind: "payroll_paid",
               memo: `${r.number} paid`,
-              entries: payrollPaymentEntries(slips, r.currency),
+              entries,
               payRunId: r.id,
               costCentre: paths.get(branch) ?? null,
             });
+          }
           await tx.audit({
             action: "pay_run.paid",
             scopePath: rootOf(a),
             target: { type: "pay_run", id: r.id, label: r.number },
-            changes: [{ field: "status", after: "paid", class: "public" }],
+            changes: [{ field: "status", before: "exported", after: "paid", class: "public" }],
           });
-          return runWire(a, r, await names(tx.em));
+          return null;
         },
       );
+      return presentRun(a, req.id);
     }),
 );
 

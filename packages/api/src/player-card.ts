@@ -14,8 +14,9 @@ import type {
  * whether numbers are hidden for this athlete's age, and which portrait (if any) consent
  * allows.
  *
- * No Encore endpoint yet — every method is served by the fixture adapter
- * (`fixtures/player-card.ts`); the http client falls back to it automatically.
+ * Served by services/development (`/development/player-card/settings`,
+ * `/development/athletes/:athleteId/card-{extras,specials,photo}`); the fixture adapter
+ * (`fixtures/player-card.ts`) mirrors the same rules.
  */
 
 interface Idempotent {

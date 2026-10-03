@@ -1,0 +1,624 @@
+{
+  "scenario": "owner-front-desk",
+  "persona": "owner",
+  "now": 1791034113725,
+  "exchanges": [
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": null,
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": null
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/identity/switch-tenant",
+      "status": 200,
+      "body": {
+        "consoleRole": "owner",
+        "tenant": {
+          "accountId": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "brandColor": "#0E7C66",
+          "businessType": "multi_sport",
+          "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+          "logoUrl": null,
+          "name": "Elite Sports Academy",
+          "reportingCurrency": "AED",
+          "slug": "elite",
+          "sports": [
+            {
+              "enabled": true,
+              "sportKey": "football"
+            },
+            {
+              "enabled": true,
+              "sportKey": "swimming"
+            },
+            {
+              "enabled": true,
+              "sportKey": "tennis"
+            }
+          ]
+        },
+        "grantedPaths": [
+          "elite"
+        ],
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "account": {
+          "id": "acc_01m40z5hsbe5brzqxf2nht27zs",
+          "name": "Elite Group"
+        },
+        "scopeConfig": {
+          "enabled": [
+            "academy",
+            "organization",
+            "branch",
+            "team"
+          ],
+          "labels": {}
+        },
+        "scopes": [
+          {
+            "id": "scp_01m40z5hspexkvdne10kg2grqn",
+            "name": "Elite Sports Academy",
+            "parentId": null,
+            "path": "elite",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "academy"
+          },
+          {
+            "id": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "name": "Elite Aquatics",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.aquatics",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          },
+          {
+            "id": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "name": "Riyadh Aquatics Club",
+            "parentId": "scp_01m40z5ht5ewysk2bb3y6bs97w",
+            "path": "elite.aquatics.riyadh",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "branch"
+          },
+          {
+            "id": "scp_01m40z5hteecq8d5cpqpnejjn3",
+            "name": "Riyadh Performance Squad",
+            "parentId": "scp_01m40z5ht8ew3avs57rs762ek7",
+            "path": "elite.aquatics.riyadh.tea_riyadh_swim",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "team"
+          },
+          {
+            "id": "scp_01m40z5ht4emtvkv77a0wjbn6x",
+            "name": "Elite Sport",
+            "parentId": "scp_01m40z5hspexkvdne10kg2grqn",
+            "path": "elite.sport",
+            "status": "active",
+            "tenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+            "type": "organization"
+          }
+        ],
+        "flags": {
+          "aiPreview": true,
+          "multiBranch": true,
+          "onlinePayments": true
+        }
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/identity/me",
+      "status": 200,
+      "body": {
+        "activeTenantId": "ten_01m40z5hsdeh681m9xgqpez5ns",
+        "athleteId": null,
+        "staffId": null,
+        "memberships": [
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#0E7C66",
+              "id": "ten_01m40z5hsdeh681m9xgqpez5ns",
+              "logoUrl": null,
+              "name": "Elite Sports Academy",
+              "slug": "elite"
+            }
+          },
+          {
+            "personas": [],
+            "tenant": {
+              "brandColor": "#7A3FD1",
+              "id": "ten_01m40z6zkbeja9hfbced1bxv3m",
+              "logoUrl": null,
+              "name": "Ace Tennis Club",
+              "slug": "ace"
+            }
+          }
+        ],
+        "personas": [],
+        "grants": [
+          {
+            "expiresAt": null,
+            "role": "owner",
+            "scopePath": "elite"
+          }
+        ],
+        "user": {
+          "avatarUrl": null,
+          "email": "reem@elite.academy",
+          "firstName": "Reem",
+          "id": "usr_01m40z5h74e6gsk9ngpg84e4wq",
+          "lastName": "Aziz",
+          "locale": "en",
+          "phone": null
+        },
+        "consoleRole": "owner"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/today",
+      "status": 200,
+      "body": {
+        "date": "2026-10-03",
+        "sessions": 2,
+        "expected": 23,
+        "checkedIn": 0,
+        "pickedUp": 0,
+        "paymentsDue": {
+          "currency": "AED",
+          "overdue": 0,
+          "overdueMinor": 0,
+          "today": 0,
+          "todayMinor": 0
+        },
+        "visitorsOnSite": 0
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/board",
+      "status": 200,
+      "body": {
+        "sessions": [
+          {
+            "arrivals": [
+              {
+                "athleteId": "ath_01m40z6kwzevhagy3w8sybjmnn",
+                "hasMedicalAlert": false,
+                "name": "Faris Al Hashimi",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6m1pe81rj88hmc7tf9mh",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z6kv9etz9tb17htnw59xg",
+                "hasMedicalAlert": false,
+                "name": "Hamza Barakat",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6m27eaqstrxdvayac7d7",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z6jwwe28v9q31ymgfp2w4",
+                "hasMedicalAlert": false,
+                "name": "Idris Hayek",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6k14emyagc2a0an67tpy",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z5kxhe62at57wtg4xff13",
+                "hasMedicalAlert": false,
+                "name": "Layla Al Mansoori",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z5rs3edyvbfmqxz8g88xr",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  },
+                  {
+                    "authorisationId": "pka_01m40z5rt3ewcsx0rysdq0zted",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z6jz3e8xartv8nny46cpx",
+                "hasMedicalAlert": false,
+                "name": "Mateo Farouk",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6m1pe82avssw636z4ms2",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              }
+            ],
+            "branchName": "Marina Aquatics Centre",
+            "canCheckIn": true,
+            "cancelled": false,
+            "counts": {
+              "expected": 9,
+              "here": 0,
+              "notComing": 0,
+              "pickedUp": 0,
+              "total": 9
+            },
+            "endsAt": "2026-10-03T15:00:00.000Z",
+            "eventId": "evt_01m40z6mkyezesvpmxr3tyb9at",
+            "meetAt": null,
+            "phase": "arriving",
+            "sportKey": "swimming",
+            "startsAt": "2026-10-03T14:00:00.000Z",
+            "teamName": "Advanced Swim Squad",
+            "title": "Extra swim session",
+            "venue": "To be confirmed"
+          },
+          {
+            "arrivals": [
+              {
+                "athleteId": "ath_01m40z6hc3evavkrz35qddkwht",
+                "hasMedicalAlert": false,
+                "name": "Aarav Rahimi",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6hjde9vrae08r8pex3jc",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z5k1ken0s5fwcs47amyta",
+                "hasMedicalAlert": false,
+                "name": "Adam Al Mansoori",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z5m10e0p86meypvjk4v8j",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  },
+                  {
+                    "authorisationId": "pka_01m40z5m1ae6qbmdn3tyrbqpn9",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  },
+                  {
+                    "authorisationId": "pka_01m40z7ckcewxvemhndktm7rab",
+                    "isGuardian": false,
+                    "name": "Aisha Rahman",
+                    "relationship": "grandparent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z5rgte529x41kmwsk7jbs",
+                "hasMedicalAlert": false,
+                "name": "Ali Rahimi",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z5rrqeaar4bmznxxt06hv",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z5wqcevxa34km1bdkdyqw",
+                "hasMedicalAlert": false,
+                "name": "Faris Hayek",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z634nemwb5megfbyfbtk9",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              },
+              {
+                "athleteId": "ath_01m40z6hk4ecbs9nv8ehd74beq",
+                "hasMedicalAlert": false,
+                "name": "Faris Suleiman",
+                "photoUrl": null,
+                "pickedUpBy": null,
+                "pickupList": [
+                  {
+                    "authorisationId": "pka_01m40z6j28enyr3pdgxddp63j4",
+                    "isGuardian": true,
+                    "name": "Guardian",
+                    "relationship": "parent"
+                  }
+                ],
+                "state": "expected"
+              }
+            ],
+            "branchName": "Downtown Sports Park",
+            "canCheckIn": true,
+            "cancelled": false,
+            "counts": {
+              "expected": 14,
+              "here": 0,
+              "notComing": 0,
+              "pickedUp": 0,
+              "total": 14
+            },
+            "endsAt": "2026-10-03T16:00:00.000Z",
+            "eventId": "evt_01m40z6mmpeferz92cwwh0ar3d",
+            "meetAt": null,
+            "phase": "upcoming",
+            "sportKey": "football",
+            "startsAt": "2026-10-03T15:00:00.000Z",
+            "teamName": "U10 Boys",
+            "title": "Extra training",
+            "venue": "To be confirmed"
+          }
+        ],
+        "can": {
+          "approvals": true,
+          "checkIn": true,
+          "takePayment": true,
+          "visitors": true
+        },
+        "visitorsOnSite": 0,
+        "date": "2026-10-03",
+        "visitorAlerts": 0,
+        "totals": {
+          "expected": 23,
+          "here": 0,
+          "notComing": 0,
+          "pickedUp": 0,
+          "total": 23
+        },
+        "approvalsWaiting": 2
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/visitors",
+      "status": 200,
+      "body": {
+        "onSite": [],
+        "today": [],
+        "recent": [],
+        "retentionDays": 30,
+        "date": "2026-10-03",
+        "escorts": [
+          {
+            "name": "Reem Aziz",
+            "userId": "usr_01m40z5h74e6gsk9ngpg84e4wq"
+          }
+        ],
+        "nextBadge": "V-001"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/day-pass-venues",
+      "status": 200,
+      "body": {
+        "venues": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/day-passes",
+      "status": 200,
+      "body": {
+        "passes": []
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/front-desk/walk-in",
+      "status": 200,
+      "body": {
+        "matches": [
+          {
+            "amountDue": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "children": [],
+            "detail": "Advanced Swim Squad",
+            "id": "ath_01m40z6kv9etz9tb17htnw59xg",
+            "kind": "athlete",
+            "name": "Hamza Barakat",
+            "openInvoices": 1,
+            "payerUserId": "usr_01m40z5hmgeq6b2gvr1p6bnys4",
+            "todaySession": {
+              "eventId": "evt_01m40z6mkyezesvpmxr3tyb9at",
+              "state": "expected",
+              "title": "Extra swim session"
+            }
+          },
+          {
+            "amountDue": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "children": [],
+            "detail": "U10 Boys",
+            "id": "ath_01m40z6hdxeq4s8xwe0kbhcsx9",
+            "kind": "athlete",
+            "name": "Hamza Hayek",
+            "openInvoices": 1,
+            "payerUserId": "usr_01m40z5hdderdt6r70m54h99qa",
+            "todaySession": {
+              "eventId": "evt_01m40z6mmpeferz92cwwh0ar3d",
+              "state": "expected",
+              "title": "Extra training"
+            }
+          },
+          {
+            "amountDue": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "children": [],
+            "detail": "U12 Girls",
+            "id": "ath_01m40z6j65ebftj5qg99jtfdyj",
+            "kind": "athlete",
+            "name": "Hana Rahimi",
+            "openInvoices": 1,
+            "payerUserId": "usr_01m40z5hgrep6bzn5j05kejga3",
+            "todaySession": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 45000,
+              "currency": "AED"
+            },
+            "children": [
+              {
+                "id": "ath_01m40z6hq4et6sdcvrg0e7x4kg",
+                "name": "Noor Hayek"
+              }
+            ],
+            "detail": "Parent of Noor",
+            "id": "usr_01m40z5heseexbm66a8nf0fzkt",
+            "kind": "guardian",
+            "name": "Fadi Hayek",
+            "openInvoices": 1,
+            "payerUserId": "usr_01m40z5heseexbm66a8nf0fzkt",
+            "todaySession": null
+          },
+          {
+            "amountDue": {
+              "amountMinor": 180000,
+              "currency": "AED"
+            },
+            "children": [],
+            "detail": "Advanced Swim Squad",
+            "id": "ath_01m40z6kwzevhagy3w8sybjmnn",
+            "kind": "athlete",
+            "name": "Faris Al Hashimi",
+            "openInvoices": 1,
+            "payerUserId": "usr_01m40z5hnye5ct6m8p9b7gyhs2",
+            "todaySession": {
+              "eventId": "evt_01m40z6mkyezesvpmxr3tyb9at",
+              "state": "expected",
+              "title": "Extra swim session"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

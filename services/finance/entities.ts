@@ -71,6 +71,34 @@ export const ExpenseRow = defineEntity({
     decisionNote: p.text().nullable(),
     paidBy: publicIdRef("user").nullable(),
     paidAt: tsNull(),
+    /** rex_… — the recurring template that raised it (plain string id). */
+    recurringId: p.text().nullable(),
+  },
+});
+
+/** A recurring expense template (rent, utilities…). `id` is a plain string public id (rex_…). */
+export const RecurringRow = defineEntity({
+  name: "RecurringRow",
+  tableName: "recurring_expenses",
+  filters: scopedFilters(),
+  properties: {
+    id: p.text().primary(),
+    ...scopedColumns(),
+    categoryId: publicIdRef("expenseCategory"),
+    payeeKind: p.text(),
+    payeeId: p.text(),
+    payeeUserId: publicIdRef("user").nullable(),
+    description: p.text(),
+    currency: p.text(),
+    totalMinor: minor(),
+    vatRateBps: p.integer(),
+    cadence: p.text(),
+    startsOn: p.date(),
+    endsOn: p.date().nullable(),
+    generated: p.integer(),
+    active: p.boolean(),
+    createdBy: publicIdRef("user"),
+    updatedAt: ts(),
   },
 });
 
@@ -125,10 +153,18 @@ export const PayRunRow = defineEntity({
   },
 });
 
-export const ENTITIES = [CategoryRow, VendorRow, ExpenseRow, PayProfileRow, PayRunRow];
+export const ENTITIES = [
+  CategoryRow,
+  VendorRow,
+  ExpenseRow,
+  RecurringRow,
+  PayProfileRow,
+  PayRunRow,
+];
 
 export type Category = InferEntity<typeof CategoryRow>;
 export type Vendor = InferEntity<typeof VendorRow>;
 export type Expense = InferEntity<typeof ExpenseRow>;
+export type Recurring = InferEntity<typeof RecurringRow>;
 export type PayProfile = InferEntity<typeof PayProfileRow>;
 export type PayRun = InferEntity<typeof PayRunRow>;

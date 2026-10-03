@@ -46,6 +46,28 @@ describe("calendar-sync isolation", () => {
     ).toHaveLength(0);
   });
 
+  it("state + prefs: another tenant (even the same user) sees none of A's, and cannot switch it", async () => {
+    const mine = (await calendar_sync.calendarSync({ authData: A })).links;
+    expect(mine).toHaveLength(1);
+    expect((await calendar_sync.calendarSync({ authData: B })).links).toHaveLength(0);
+    expect((await calendar_sync.calendarSync({ authData: sameUserOtherTenant })).links).toHaveLength(0);
+    await calendar_sync.setCalendarSyncPrefs(
+      { idempotencyKey: idem(), overlayEnabled: false },
+      { authData: A },
+    );
+    expect(
+      (await calendar_sync.calendarSync({ authData: sameUserOtherTenant })).overlayEnabled,
+    ).toBe(true);
+    expect(
+      await code(
+        calendar_sync.setCalendarSyncPrefs(
+          { idempotencyKey: idem(), linkId: mine[0]!.id, pushSessions: false },
+          { authData: sameUserOtherTenant },
+        ),
+      ),
+    ).toBe("not_found");
+  });
+
   it("update / delete: B on A's calendar is not_found", async () => {
     expect(
       await code(
@@ -70,7 +92,13 @@ describe("calendar-sync isolation", () => {
 
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of ["calendar_connections", "busy_items", "pushed_events", "staff_links"])
+    for (const t of [
+      "calendar_connections",
+      "busy_items",
+      "pushed_events",
+      "staff_links",
+      "calendar_prefs",
+    ])
       expect({
         table: t,
         n: (await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n,

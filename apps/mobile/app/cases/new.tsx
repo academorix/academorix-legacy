@@ -9,6 +9,7 @@ import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const CATEGORIES = Object.keys(CASE_CATEGORY_LABELS) as CaseCategory[];
 const RECENT_ORDERS = 6;
@@ -73,6 +74,7 @@ export default function NewCase() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

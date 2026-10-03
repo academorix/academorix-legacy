@@ -11,6 +11,7 @@ import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
 import { cardPayments, saveCardWithSheet } from "@/lib/stripe";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * Add a card. With a Stripe TEST publishable key configured (`EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`)
@@ -24,7 +25,7 @@ export default function AddCard() {
 /** A live backend but no Stripe test key in this build: say so, never fake a card. */
 function CardsNotSetUp() {
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <Title>Add a card</Title>
       <Callout tone="info" title="Card payments aren't set up" icon={ShieldCheck}>
         This app build can&apos;t save cards yet. Your academy can still take bank-transfer or cash
@@ -78,7 +79,7 @@ function AddCardWithSheet() {
   };
 
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>Add a card</Title>
         <Text className="font-body text-sm text-muted">

@@ -30,6 +30,7 @@ import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const DESTINATIONS: readonly { code: RefundDestination; label: string; hint: string }[] = [
   {
@@ -105,6 +106,7 @@ export default function RequestRefund() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

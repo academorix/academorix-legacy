@@ -24,6 +24,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const SLOTS: NativeFieldSlots = {
   Chip: FilterChip,
@@ -104,6 +105,7 @@ export default function RequestPlace() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-4 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

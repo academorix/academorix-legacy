@@ -17,7 +17,7 @@ The app only ever talks to the Encore API — there is no fixture or demo mode. 
 | Environment             | API origin                                                                    | EAS profile              |
 | ----------------------- | ----------------------------------------------------------------------------- | ------------------------ |
 | `development` (default) | `EXPO_PUBLIC_API_URL`, or the local Encore API `http://localhost:4000`        | `development`            |
-| `staging`               | `https://staging.api.academorix.com` (later `staging.api.academorix.com`) | `staging` / `preview` |
+| `staging`               | `https://staging.api.academorix.com`                                          | `preview` / `staging`    |
 | `production`            | `https://api.academorix.com`                                                  | `production`             |
 
 `localhost` works in the iOS simulator. On a device use the machine's LAN address
@@ -62,6 +62,49 @@ secrets).
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
+
+## Release build on a physical iPhone (staging)
+
+A Release build embeds the JS bundle, so it runs without Metro and talks to staging. The values
+are the `preview` profile's in `eas.json` — read from there so there is one source.
+
+**Local (no EAS cloud).** From `apps/mobile`, with the iPhone connected (USB or same-network
+pairing) and trusted:
+
+```bash
+xcrun devicectl list devices                   # the iPhone's UDID (or use its name)
+
+EXPO_PUBLIC_APP_ENV=staging \
+EXPO_PUBLIC_API_URL=https://staging.api.academorix.com \
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY="$(jq -r .build.preview.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY eas.json)" \
+npx expo run:ios --configuration Release --device <udid>
+```
+
+- `--configuration Release` builds, signs, installs and launches; it starts no Metro and the
+  phone doesn't need the Mac afterwards.
+- `EXPO_PUBLIC_*` are inlined when Xcode's "Bundle React Native code and images" phase runs, which
+  inherits this shell's environment — set them on the same command line. A build without
+  `EXPO_PUBLIC_API_URL` opens on "This app isn't configured" (`lib/config.ts`), which is the quick
+  check that the variables reached the bundle.
+- `ios/` is generated and gitignored. `expo run:ios` reuses it when present (run
+  `npx expo prebuild -p ios` first if it's missing). Device signing uses the team set in the
+  generated Xcode project (`DEVELOPMENT_TEAM`, Academorix team `X9L33G82W3`); it isn't committed,
+  so set it again in Xcode › Signing & Capabilities after a clean prebuild.
+- The binary has no EAS Update channel, so expo-updates finds no update and runs the embedded
+  bundle.
+- PostHog stays off unless `EXPO_PUBLIC_POSTHOG_KEY` is also exported (EAS supplies it from the
+  `preview` environment).
+
+**EAS (cloud), internal distribution.** The same `preview` profile, signed with an ad-hoc
+profile that includes the registered devices:
+
+```bash
+eas device:create                              # once per new iPhone (registers its UDID)
+eas build --profile preview --platform ios     # install from the build page / QR code
+```
+
+`staging` extends `preview` and builds the same thing. EAS also adds the `preview` EAS
+environment's variables (`environment: "preview"`).
 
 ## Card payments (Stripe test mode)
 

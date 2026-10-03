@@ -14,6 +14,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListSkeleton } from "@/components/ui/screen";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /** One pickup code, big and readable, with its expiry countdown, share and cancel. A formSheet. */
 export default function PickupCodeSheet() {
@@ -70,7 +71,10 @@ export default function PickupCodeSheet() {
     ]);
 
   return (
-    <ScrollView contentContainerClassName="items-center gap-6 px-5 pb-10 pt-8">
+    <ScrollView
+      {...verticalScrollProps()}
+      contentContainerClassName="items-center gap-6 px-5 pb-10 pt-8"
+    >
       <View className="items-center gap-1">
         <Eyebrow>Pickup code · {first}</Eyebrow>
         <Text className="font-body text-sm text-muted">For {who}</Text>

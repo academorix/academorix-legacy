@@ -22,7 +22,6 @@ import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "he
 import { useEffect } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import { useUniwind } from "uniwind";
 
 import { AssistantProvider } from "@/components/ai/assistant";
 import { FONT } from "@/components/tab-stack";
@@ -54,8 +53,6 @@ const heroConfig: HeroUINativeConfig = {
 
 function RootStack() {
   const t = useT();
-  const { theme } = useUniwind();
-  const dark = theme === "dark";
   const [foreground, background] = useThemeColor(["foreground", "background"]);
   const { status, me } = useSession();
   const [fontsLoaded, fontError] = useFonts({
@@ -107,7 +104,10 @@ function RootStack() {
 
   const stack = (
     <>
-      <StatusBar style={dark ? "light" : "dark"} />
+      {/* The default style ("auto") follows the app's colour scheme, which Uniwind.setTheme sets
+          through Appearance. Reading useUniwind() here instead re-rendered the whole tree on a
+          theme change, and Uniwind cancelled the transition ("Theme transition was cancelled"). */}
+      <StatusBar />
       <Stack
         screenOptions={{
           headerShadowVisible: false,

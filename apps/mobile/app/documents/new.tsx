@@ -19,6 +19,7 @@ import { rememberPendingUpload } from "@/lib/media";
 import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The
@@ -82,6 +83,7 @@ export default function NewDocument() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

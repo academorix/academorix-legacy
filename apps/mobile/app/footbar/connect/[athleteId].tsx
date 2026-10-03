@@ -19,6 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -91,7 +92,7 @@ export default function FootbarConnectSheet() {
   };
 
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>Share Footbar data</Title>
         <Text className="font-body text-sm text-muted">

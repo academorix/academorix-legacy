@@ -28,6 +28,7 @@ import { Title } from "@/components/ui/typography";
 import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { cardPayments, payWithSheet } from "@/lib/stripe";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
 
@@ -170,6 +171,7 @@ export default function PaySplit() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

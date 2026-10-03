@@ -25,6 +25,7 @@ import { QueryState } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { longDate } from "@/lib/format";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /*
  * Sign a waiver / consent form. The guardian reads the exact text, types their name as it is
@@ -51,7 +52,10 @@ export default function SignForm() {
       {(doc) => {
         if (doc.signature)
           return (
-            <ScrollView contentContainerClassName="gap-4 px-5 pb-10 pt-6">
+            <ScrollView
+              {...verticalScrollProps()}
+              contentContainerClassName="gap-4 px-5 pb-10 pt-6"
+            >
               <Title>{doc.templateTitle}</Title>
               <Pill
                 label={`Signed by ${doc.signature.signerName}`}
@@ -111,6 +115,7 @@ export default function SignForm() {
             className="flex-1"
           >
             <ScrollView
+              {...verticalScrollProps()}
               contentContainerClassName="gap-5 px-5 pb-10 pt-6"
               keyboardShouldPersistTaps="handled"
             >

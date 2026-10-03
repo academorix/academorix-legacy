@@ -19,6 +19,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListSkeleton } from "@/components/ui/screen";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
+import { verticalScrollProps } from "@/lib/scroll";
 
 type Mode = "code" | "list" | "unknown";
 
@@ -84,6 +85,7 @@ export default function VerifyPickupScreen() {
         className="flex-1 bg-background"
       >
         <ScrollView
+          {...verticalScrollProps()}
           contentContainerClassName="gap-5 px-5 pb-10 pt-4"
           keyboardShouldPersistTaps="handled"
         >
@@ -340,7 +342,10 @@ function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone:
   const released = r.outcome === "released";
   const who = r.collector;
   return (
-    <ScrollView contentContainerClassName="flex-grow items-center justify-center gap-6 px-6 py-10">
+    <ScrollView
+      {...verticalScrollProps()}
+      contentContainerClassName="flex-grow items-center justify-center gap-6 px-6 py-10"
+    >
       <Stack.Screen options={{ title: released ? "Released" : "Blocked" }} />
       <View
         accessible

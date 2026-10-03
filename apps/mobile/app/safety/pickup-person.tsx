@@ -25,6 +25,7 @@ import { RELATIONSHIP_LABELS, WEEKDAYS, errorText } from "@/components/safety/la
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const CTX: PickupPersonContext = {
   relationshipLabel: (r) => RELATIONSHIP_LABELS[r],
@@ -120,6 +121,7 @@ export default function PickupPersonSheet() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

@@ -9,6 +9,7 @@ import { ScrollView, Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { analyticsProviderConfigured } from "@/lib/analytics";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const POINTS: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -43,7 +44,7 @@ export default function ConsentSheet() {
   };
 
   return (
-    <ScrollView contentContainerClassName="gap-6 px-5 pb-10 pt-8">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="gap-2">
         <Title>Help us improve Academorix</Title>
         <Text className="font-body text-sm text-muted">

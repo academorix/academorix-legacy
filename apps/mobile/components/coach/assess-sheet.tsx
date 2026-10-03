@@ -26,6 +26,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { Eyebrow } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 type Value = number | string | boolean;
 type Draft = Record<string, Value | undefined>;
@@ -167,6 +168,7 @@ function Editor({
       </View>
 
       <ScrollView
+        {...verticalScrollProps()}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 px-4 pb-10 pt-4"
       >

@@ -7,6 +7,7 @@ import { ScrollView, Text } from "react-native";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * The academy switcher sheet, opened from the header lockup when the person belongs to more
@@ -18,6 +19,7 @@ export default function SwitchAcademy() {
   const { toast } = useToast();
   return (
     <ScrollView
+      {...verticalScrollProps()}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >

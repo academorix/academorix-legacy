@@ -19,6 +19,7 @@ import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/sa
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const CATEGORIES = Object.keys(CONCERN_CATEGORIES) as ConcernCategory[];
 
@@ -71,6 +72,7 @@ export default function ConcernSheet() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
@@ -204,7 +206,10 @@ function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
 
 function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
   return (
-    <ScrollView contentContainerClassName="items-center gap-5 px-6 pb-10 pt-10">
+    <ScrollView
+      {...verticalScrollProps()}
+      contentContainerClassName="items-center gap-5 px-6 pb-10 pt-10"
+    >
       <View
         accessible
         accessibilityRole="alert"

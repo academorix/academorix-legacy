@@ -11,6 +11,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { LTR_INPUT, useI18n } from "@/lib/i18n";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -54,7 +55,7 @@ export default function ForgotPassword() {
 
   if (sent)
     return (
-      <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+      <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
         <View className="gap-3" accessibilityLiveRegion="polite">
           <Icon as={MailCheck} size={32} color="accent" />
           <Title>{t("mobile.forgotPassword.sentTitle")}</Title>
@@ -79,6 +80,7 @@ export default function ForgotPassword() {
 
   return (
     <ScrollView
+      {...verticalScrollProps()}
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >

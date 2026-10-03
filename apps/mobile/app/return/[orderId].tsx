@@ -30,6 +30,7 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const SIZES = ["XS", "S", "M", "L", "XL"] as const;
 
@@ -99,6 +100,7 @@ export default function RequestReturn() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

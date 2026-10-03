@@ -26,6 +26,7 @@ import { Empty } from "@/components/ui/empty";
 import { ListSkeleton, QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * The approval sheet (a native formSheet): another academy asks to link a child's
@@ -105,7 +106,7 @@ export default function LinkApprovalSheet() {
   const busy = decide.isPending || revoke.isPending;
 
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>{r.requesterTenantName}</Title>
         <Text className="font-body text-sm text-muted">

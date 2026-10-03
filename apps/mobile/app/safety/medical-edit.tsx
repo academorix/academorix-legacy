@@ -20,6 +20,7 @@ import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { LTR_INPUT } from "@/lib/i18n";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /** Guardian edit of the medical card. A native formSheet route. */
 export default function MedicalEditSheet() {
@@ -106,6 +107,7 @@ export default function MedicalEditSheet() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-6 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

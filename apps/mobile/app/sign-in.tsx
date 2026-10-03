@@ -18,6 +18,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSession } from "@/lib/session";
 import { LTR_INPUT, useT } from "@/lib/i18n";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * Sign-in, through `@academorix/identity` (Better Auth, email + password). In local development
@@ -59,6 +60,7 @@ export default function SignIn() {
         className="flex-1"
       >
         <ScrollView
+          {...verticalScrollProps()}
           contentContainerClassName="gap-8 px-5 pb-12 pt-4"
           keyboardShouldPersistTaps="handled"
         >

@@ -280,10 +280,13 @@ export function SettingsLayout() {
   return (
     <SettingsScopeProvider>
       {wide ? (
-        <div className="flex min-h-[calc(100dvh-3.5rem)]">
+        // Fills what the shell's header (and plan banner) leave, never more: a fixed
+        // `100dvh - 3.5rem` here added a page scroll whenever the banner showed. The nav column
+        // stretches to the row and stays sticky, capped at the viewport under the header.
+        <div className="flex min-h-0 flex-1">
           <aside
             aria-label={t("console.settings.title")}
-            className="sticky top-14 flex h-[calc(100dvh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto border-e border-separator"
+            className="sticky top-14 flex max-h-[calc(100dvh-3.5rem)] w-60 shrink-0 flex-col overflow-y-auto border-e border-separator"
           >
             <SettingsNav variant="sidebar" />
           </aside>

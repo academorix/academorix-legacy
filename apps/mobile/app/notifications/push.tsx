@@ -17,6 +17,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
 import { dismissPrimer, push } from "@/lib/push";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const REASONS: { icon: LucideIcon; title: string; body: string }[] = [
   {
@@ -76,7 +77,7 @@ export default function PushPrimer() {
   };
 
   return (
-    <ScrollView contentContainerClassName="gap-6 px-5 pb-10 pt-8">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-6 px-5 pb-10 pt-8">
       <View className="items-center gap-3">
         <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
           <Icon as={BellRing} size={30} />

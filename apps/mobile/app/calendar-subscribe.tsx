@@ -14,6 +14,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * "Subscribe to calendar" (formSheet). Creates a one-way ICS link for the family, one
@@ -48,6 +49,7 @@ export default function CalendarSubscribe() {
 
   return (
     <ScrollView
+      {...verticalScrollProps()}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >

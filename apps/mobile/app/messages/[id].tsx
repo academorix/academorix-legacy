@@ -31,6 +31,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { time } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /*
  * A conversation. Bubbles (mine on the end side), read receipts on my messages, attachments
@@ -146,6 +147,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
       className="flex-1 bg-background"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-3 px-4 pb-6 pt-2"
       >

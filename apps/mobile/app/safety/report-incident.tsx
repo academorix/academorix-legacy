@@ -30,6 +30,7 @@ import { RtpProgress } from "@/components/safety/rtp-progress";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const KINDS = Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[];
 
@@ -124,6 +125,7 @@ export default function ReportIncidentSheet() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
@@ -275,7 +277,7 @@ export default function ReportIncidentSheet() {
 
 function Done({ incident: i }: { incident: IncidentView }) {
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-8">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-8">
       <View accessible accessibilityRole="alert" className="items-center gap-2">
         <Icon as={CircleCheck} size={48} color="success" />
         <Title className="text-center">Report sent</Title>

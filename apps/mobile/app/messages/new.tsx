@@ -19,6 +19,7 @@ import { errorText } from "@/components/safety/labels";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /*
  * New message (a formSheet). Pick people from your contacts — the server decides who they
@@ -73,6 +74,7 @@ export default function NewMessage() {
       className="flex-1"
     >
       <ScrollView
+        {...verticalScrollProps()}
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >

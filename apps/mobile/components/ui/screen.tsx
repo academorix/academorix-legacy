@@ -5,9 +5,15 @@ import { CloudOff, SearchX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from "react-native";
 
+import { verticalScrollProps } from "@/lib/scroll";
+
 import { Empty } from "./empty";
 
-/** Scrolling screen body that sits under a transparent native header and supports pull-to-refresh. */
+/**
+ * Scrolling screen body that sits under a transparent native header and supports pull-to-refresh.
+ * It only scrolls when the content is taller than the screen: no rubber-band on a short page,
+ * except with `onRefresh`, where the pull is the refresh gesture (`verticalScrollProps`).
+ */
 export function Screen({
   children,
   onRefresh,
@@ -21,6 +27,7 @@ export function Screen({
   const [refreshing, setRefreshing] = useState(false);
   return (
     <ScrollView
+      {...verticalScrollProps({ refreshable: !!onRefresh })}
       contentInsetAdjustmentBehavior="automatic"
       className="flex-1 bg-background"
       contentContainerClassName={`gap-6 px-4 pb-16 pt-2 ${contentClassName}`}

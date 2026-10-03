@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
+import { verticalScrollProps } from "@/lib/scroll";
 
 const PERSONA_PICTOGRAM: Record<Persona, PictoName> = {
   coach: "coach",
@@ -47,6 +48,7 @@ export default function SwitchProfile() {
 
   return (
     <ScrollView
+      {...verticalScrollProps()}
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-6 px-5 pb-10 pt-6"
     >

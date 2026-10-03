@@ -18,6 +18,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useSignedIn } from "@/lib/session";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * How the academy reaches this guardian about this child: channels (in the order switched
@@ -66,7 +67,7 @@ export default function ContactPreferences() {
   };
 
   return (
-    <ScrollView contentContainerClassName="gap-5 px-5 pb-10 pt-6">
+    <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
         <Title>Contact me</Title>
         <Text className="font-body text-sm text-muted">About {q.data.athlete.firstName}</Text>

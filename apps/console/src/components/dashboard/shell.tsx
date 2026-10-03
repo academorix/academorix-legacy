@@ -698,7 +698,12 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
             </Sheet.Backdrop>
           </Sheet>
 
-          <Sidebar.Main className="min-w-0">
+          {/* Sidebar.Main is a flex column (min-height 100svh). The canvas chrome pins it to the
+              viewport and the page area takes what the header and plan banner leave, so neither
+              adds a page scroll; other chromes grow with their content. */}
+          <Sidebar.Main
+            className={layout.chrome === "canvas" && !inSettings ? "h-dvh min-w-0" : "min-w-0"}
+          >
             <header className="sticky top-0 z-20 flex min-h-14 items-center gap-1 border-b border-separator bg-background/90 ps-1.5 pe-1.5 pt-[env(safe-area-inset-top)] backdrop-blur sm:gap-1.5 sm:px-4">
               {!wide ? (
                 <>
@@ -772,8 +777,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               <div
                 className={
                   layout.chrome === "canvas"
-                    ? // Full-bleed, exactly the viewport under the top bar; the page scrolls inside.
-                      "flex h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] min-h-0 w-full flex-col overflow-hidden"
+                    ? // Full-bleed, the rest of the viewport under the top bar (and the plan
+                      // banner, when shown); the page scrolls inside.
+                      "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
                     : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-6 lg:px-8`
                 }
                 data-shell-chrome={layout.chrome}

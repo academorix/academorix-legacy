@@ -12,6 +12,7 @@ import { Pill } from "@/components/ui/pill";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { DataNum, Title } from "@/components/ui/typography";
+import { verticalScrollProps } from "@/lib/scroll";
 
 /**
  * Answer a place offer (a native formSheet). Accepting places the child and issues the first
@@ -68,6 +69,7 @@ export default function OfferSheet() {
   const open = o.state === "sent" && o.can.respond;
   return (
     <ScrollView
+      {...verticalScrollProps()}
       contentContainerClassName="gap-4 px-5 pb-10 pt-6"
       keyboardShouldPersistTaps="handled"
     >

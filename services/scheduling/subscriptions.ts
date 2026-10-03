@@ -307,6 +307,11 @@ export async function onFixtureChanged(msg: FixtureChangedV1): Promise<void> {
   const start = new Date(msg.startsAt);
   const end = new Date(msg.endsAt);
   const res = await inTenant(msg.tenantId, async (em) => {
+    // Pub/sub is at-least-once: two deliveries of one fixture can run at once. Serialise them per
+    // fixture (released at commit) so the second sees the first's event instead of inserting again.
+    await em.execute(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, [
+      `scheduling:fixture:${msg.fixtureId}`,
+    ]);
     const team = await em.findOne(
       TeamRow,
       { id: msg.teamId as never },

@@ -11,9 +11,9 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.academorix.mobile",
-      "associatedDomains": ["applinks:academorix.com"],
-      "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+      "associatedDomains": ["applinks:academorix.com", "webcredentials:academorix.com"],
+      "config": {
+        "usesNonExemptEncryption": false
       },
       "icon": "./assets/brand/icon.png"
     },
@@ -128,7 +128,7 @@
       }
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "fingerprint"
     },
     "updates": {
       "url": "https://u.expo.dev/87186970-dd0a-46c3-9e24-eefae491db46"

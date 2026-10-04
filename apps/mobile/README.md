@@ -49,16 +49,18 @@ Force one on or off without a code change: `EXPO_PUBLIC_MODULES_ON=studio`,
 
 | Variable                                  | Purpose                                                                              | Staging / production                        |
 | ----------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------- |
-| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules            | set in `eas.json`                           |
-| `EXPO_PUBLIC_API_URL`                     | Encore API origin (development default: `http://localhost:4000`)                     | set in `eas.json` (required)                |
+| `EXPO_PUBLIC_APP_ENV`                     | `development` (default), `staging` or `production`: strict, pilot modules            | an EAS environment variable                 |
+| `EXPO_PUBLIC_API_URL`                     | Encore API origin (development default: `http://localhost:4000`)                     | an EAS environment variable (required)      |
 | `EXPO_PUBLIC_API_SERVICES`                | optional: which mapped services go over http                                         |                                             |
 | `EXPO_PUBLIC_MODULES_ON` / `_MODULES_OFF` | optional: module keys to force on / off                                              |                                             |
 | `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY`      | Stripe **test** publishable key (`pk_test_…`, a public value; live keys are refused) | an EAS environment variable, set by a human |
 | `EXPO_PUBLIC_POSTHOG_KEY`                 | product analytics (only after consent)                                               | set by a human                              |
 
-`eas.json`: the `staging` (alias of `preview`) profile is **staging** and `production` is
-production; each sets `EXPO_PUBLIC_APP_ENV` and its `EXPO_PUBLIC_API_URL` (public origins, not
-secrets).
+Build-time values live in **EAS environment variables** (`development`, `preview`, `production`),
+not in `eas.json`; each build profile names its environment. `preview` (internal) and `staging`
+(TestFlight) both use the `preview` environment (staging API); `production` uses `production`.
+Profiles, workflows, OTA channels and the release runbook:
+[`docs/MOBILE-RELEASE.md`](../../docs/MOBILE-RELEASE.md).
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.
@@ -66,7 +68,7 @@ with a bearer token, so they don't apply here.
 ## Release build on a physical iPhone (staging)
 
 A Release build embeds the JS bundle, so it runs without Metro and talks to staging. The values
-are the `preview` profile's in `eas.json` — read from there so there is one source.
+are the `preview` EAS environment's (`eas env:list preview`) — one source.
 
 **Local (no EAS cloud).** From `apps/mobile`, with the iPhone connected (USB or same-network
 pairing) and trusted:
@@ -76,7 +78,7 @@ xcrun devicectl list devices                   # the iPhone's UDID (or use its n
 
 EXPO_PUBLIC_APP_ENV=staging \
 EXPO_PUBLIC_API_URL=https://staging.api.academorix.com \
-EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY="$(jq -r .build.preview.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY eas.json)" \
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY="$(eas env:get preview --variable-name EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY --format short | cut -d= -f2-)" \
 npx expo run:ios --configuration Release --device <udid>
 ```
 
@@ -103,8 +105,9 @@ eas device:create                              # once per new iPhone (registers 
 eas build --profile preview --platform ios     # install from the build page / QR code
 ```
 
-`staging` extends `preview` and builds the same thing. EAS also adds the `preview` EAS
-environment's variables (`environment: "preview"`).
+`staging` is the store build of the same configuration (staging API), sent to TestFlight by the
+`staging` EAS Workflow on every push to `main` — see
+[`docs/MOBILE-RELEASE.md`](../../docs/MOBILE-RELEASE.md).
 
 ## Card payments (Stripe test mode)
 

@@ -38,3 +38,12 @@ export const moduleOn = moduleFlags(APP_ENV, {
  */
 export const CONFIG_ERROR: string | null =
   API_MODE.mode === "misconfigured" ? API_MODE.reason : null;
+
+/**
+ * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`.
+ * `VITE_LIVE_BOARDS=on|off`; default on in development, off in staging / production.
+ * INTEGRATION(042): superseded by the `collaboration.liveBoards` flag (`GET /me/config`).
+ */
+const liveBoardsEnv = import.meta.env.VITE_LIVE_BOARDS as string | undefined;
+export const LIVE_BOARDS_DEFAULT: boolean =
+  liveBoardsEnv === "on" ? true : liveBoardsEnv === "off" ? false : !STRICT;

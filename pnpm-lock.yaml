@@ -67,6 +67,9 @@ importers:
       '@academorix/brand':
         specifier: workspace:^
         version: link:../../packages/brand
+      '@academorix/collaboration':
+        specifier: workspace:^
+        version: link:../../packages/collaboration
       '@academorix/domain':
         specifier: workspace:^
         version: link:../../packages/domain

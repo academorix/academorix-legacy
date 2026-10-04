@@ -1,4 +1,4 @@
-import { createHttpClient } from "@academorix/api/http";
+import { createHttpClient, createRealtime } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { API_MODE } from "./config";
@@ -30,6 +30,8 @@ export function createLive() {
       ...(services ? { services } : {}),
     }),
     identity: createWebIdentityClient({ baseURL: `${baseURL}/auth`, apiBaseURL: baseURL }),
+    // Presence + Live Boards (spec 047): same origin, same cookie, WebSocket streams.
+    realtime: createRealtime({ baseURL, auth: { kind: "cookie" } }),
   };
 }
 

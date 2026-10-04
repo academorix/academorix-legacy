@@ -8,8 +8,13 @@ const config = getDefaultConfig(__dirname);
 
 // Workspace packages must share the app's React and React Query instances (context identity).
 const SINGLETONS = ["react", "@tanstack/react-query"];
+// lib0 (Yjs) asks for isomorphic-webcrypto on native; serve a shim over expo-crypto instead.
+const SHIMS = {
+  "isomorphic-webcrypto/src/react-native": path.join(__dirname, "shims/isomorphic-webcrypto.js"),
+};
 const upstreamResolve = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (SHIMS[moduleName]) return { type: "sourceFile", filePath: SHIMS[moduleName] };
   const root = SINGLETONS.find((s) => moduleName === s || moduleName.startsWith(`${s}/`));
   if (root) {
     return context.resolveRequest(

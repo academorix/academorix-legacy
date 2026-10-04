@@ -1,0 +1,93 @@
+# Every push to main that touches the app: fingerprint the native layer, then either
+#   - native change (no `staging` build with this fingerprint yet): build `staging` for iOS and
+#     Android, and send the iOS build to TestFlight's internal group, or
+#   - JavaScript-only change (a build with this fingerprint exists): publish an EAS Update to the
+#     `staging` channel, which the installed staging builds pick up on their next cold launches.
+# `staging` builds use the `preview` EAS environment (staging API). Runbook: docs/MOBILE-RELEASE.md.
+name: Staging
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "apps/mobile/**"
+      - "packages/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - "!**/*.md"
+
+jobs:
+  fingerprint:
+    name: Fingerprint
+    type: fingerprint
+    # Must match the `staging` build profile's environment in eas.json.
+    environment: preview
+
+  get_ios_build:
+    name: Find a staging iOS build with this fingerprint
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: ios
+      profile: staging
+      fingerprint_hash: ${{ needs.fingerprint.outputs.ios_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  get_android_build:
+    name: Find a staging Android build with this fingerprint
+    needs: [fingerprint]
+    type: get-build
+    params:
+      platform: android
+      profile: staging
+      fingerprint_hash: ${{ needs.fingerprint.outputs.android_fingerprint_hash }}
+      wait_for_in_progress: true
+
+  build_ios:
+    name: Build iOS (staging)
+    needs: [get_ios_build]
+    if: ${{ !needs.get_ios_build.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: staging
+
+  build_android:
+    name: Build Android (staging)
+    needs: [get_android_build]
+    if: ${{ !needs.get_android_build.outputs.build_id }}
+    type: build
+    params:
+      platform: android
+      profile: staging
+
+  testflight_ios:
+    name: Send iOS build to TestFlight (internal)
+    needs: [build_ios]
+    type: testflight
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      profile: staging
+      internal_groups: ["Academorix Internal"]
+      changelog: "Staging (staging API): ${{ github.commit_message || 'main' }}"
+
+  update_ios:
+    name: Publish iOS update to the staging channel
+    needs: [get_ios_build]
+    if: ${{ needs.get_ios_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: staging
+      platform: ios
+
+  update_android:
+    name: Publish Android update to the staging channel
+    needs: [get_android_build]
+    if: ${{ needs.get_android_build.outputs.build_id }}
+    type: update
+    environment: preview
+    params:
+      channel: staging
+      platform: android

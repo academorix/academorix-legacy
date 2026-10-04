@@ -43,7 +43,7 @@ export const _scopeChanges = new Subscription(scopeChanged, "people-follow-scope
       for (const t of SCOPED_TABLES)
         await em.execute(
           `UPDATE ${t} SET scope_path = ?::ltree || subpath(scope_path, nlevel(?::ltree))
-            WHERE scope_path <@ ?::ltree`,
+            WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND scope_path <@ ?::ltree`,
           [msg.path, msg.oldPath, msg.oldPath],
         );
       await em.execute(

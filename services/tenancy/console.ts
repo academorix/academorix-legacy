@@ -1238,8 +1238,8 @@ export const archiveRegion = api(
             if (!r) throw APIError.notFound("region not found");
             const counted = await em.execute<{ n: number }[]>(
               `SELECT count(*)::int AS n FROM scopes
-                WHERE type = 'branch' AND status <> 'archived' AND path <@ ?::ltree AND path <> ?::ltree`,
-              [r.path, r.path],
+                WHERE tenant_id = ?::uuid AND type = 'branch' AND status <> 'archived' AND path <@ ?::ltree AND path <> ?::ltree`,
+              [fromPublicId("tenant", a.tenantID), r.path, r.path],
             );
             if ((counted[0]?.n ?? 0) > 0)
               throw APIError.failedPrecondition(
@@ -1607,8 +1607,8 @@ export const joinStaff = api(
       return withTenant(await getOrm(), a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const rows = await em.execute<{ staff_id: string }[]>(
-          `SELECT staff_id::text AS staff_id FROM structure_staff WHERE profile->>'userId' = ? LIMIT 1`,
-          [a.userID],
+          `SELECT staff_id::text AS staff_id FROM structure_staff WHERE tenant_id = ?::uuid AND profile->>'userId' = ? LIMIT 1`,
+          [tenantUuid, a.userID],
         );
         const staffId = rows[0] ? toPublicId("staff", rows[0].staff_id) : newPublicId("staff");
         const profile: StaffProfile = {

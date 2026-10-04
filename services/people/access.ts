@@ -86,10 +86,14 @@ export function relationTo(
 }
 
 /** Active placements (team + team path) of one athlete. */
-export async function placementsOf(em: EntityManager, athleteId: string): Promise<Placement[]> {
+export async function placementsOf(
+  em: EntityManager,
+  tenantUuid: string,
+  athleteId: string,
+): Promise<Placement[]> {
   const rows = await em.execute<{ team_id: string; scope_path: string }[]>(
-    "SELECT team_id, scope_path::text AS scope_path FROM enrollments WHERE athlete_id = ? AND ended_on IS NULL",
-    [fromPublicId("athlete", athleteId)],
+    "SELECT team_id, scope_path::text AS scope_path FROM enrollments WHERE tenant_id = ?::uuid AND athlete_id = ? AND ended_on IS NULL",
+    [tenantUuid, fromPublicId("athlete", athleteId)],
   );
   return rows.map((r) => ({
     teamId: toPublicId("team", r.team_id) as string,
@@ -111,7 +115,7 @@ export async function visibleAthlete(
   fromPublicId("athlete", id);
   const athlete = await em.findOne(AthleteRow, { id: id as never }, { filters: { scope: false } });
   if (!athlete) throw APIError.notFound("athlete not found");
-  const placements = await placementsOf(em, athlete.id);
+  const placements = await placementsOf(em, fromPublicId("tenant", v.a.tenantID), athlete.id);
   const kind = relationTo(v, athlete, placements);
   if (!kind) throw APIError.notFound("athlete not found");
   return { athlete, kind, placements, activeTeamIds: placements.map((p) => p.teamId) };

@@ -53,7 +53,8 @@ export const seedDemoRegions = api(
       const list = async () =>
         (
           await em.execute<{ region_id: string; profile: { name: string; currency: string } }[]>(
-            `SELECT region_id::text AS region_id, profile FROM structure_regions ORDER BY updated_at`,
+            `SELECT region_id::text AS region_id, profile FROM structure_regions WHERE tenant_id = ?::uuid ORDER BY updated_at`,
+            [fromPublicId("tenant", req.tenantId)],
           )
         ).map((r) => ({
           id: toPublicId("region", r.region_id),

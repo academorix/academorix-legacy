@@ -203,10 +203,10 @@ async function writeTeam(
   return rows[0]!;
 }
 
-async function readTeam(em: EntityManager, teamId: string): Promise<TeamInput> {
+async function readTeam(em: EntityManager, teamId: string, tenantUuid: string): Promise<TeamInput> {
   const rows = await em.execute<{ input: TeamInput }[]>(
-    `SELECT input FROM structure_teams WHERE team_id = ?`,
-    [fromPublicId("team", teamId)],
+    `SELECT input FROM structure_teams WHERE tenant_id = ?::uuid AND team_id = ?`,
+    [tenantUuid, fromPublicId("team", teamId)],
   );
   if (!rows[0]) throw APIError.notFound("team not found");
   return rows[0].input;
@@ -225,7 +225,7 @@ export const saveTeam = api(
         requirePermission(a, "structure.edit", snap.scopePath);
         let before: TeamInput | null = null;
         try {
-          before = await readTeam(em, req.teamId);
+          before = await readTeam(em, req.teamId, fromPublicId("tenant", a.tenantID));
         } catch {
           before = null;
         }
@@ -254,7 +254,10 @@ export const setTeamAgeRule = api(
       const a = tenantCaller();
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
-        const input = { ...(await readTeam(em, req.teamId)), ageRule: req.ageRule };
+        const input = {
+          ...(await readTeam(em, req.teamId, fromPublicId("tenant", a.tenantID))),
+          ageRule: req.ageRule,
+        };
         validateTeam(input);
         const snap = await snapshot(em, input, fromPublicId("tenant", a.tenantID));
         requirePermission(a, "structure.edit", snap.scopePath);
@@ -286,7 +289,7 @@ export const setTeamWindow = api(
       const orm = await getOrm();
       const out = await withTenant(orm, a, async (em) => {
         const input = {
-          ...(await readTeam(em, req.teamId)),
+          ...(await readTeam(em, req.teamId, fromPublicId("tenant", a.tenantID))),
           registrationWindow: req.registrationWindow,
         };
         const snap = await snapshot(em, input, fromPublicId("tenant", a.tenantID));
@@ -439,8 +442,8 @@ export const myStaff = api(
       return withTenant(await getOrm(), a, async (em) => {
         const rows = await em.execute<{ staff_id: string }[]>(
           `SELECT staff_id::text AS staff_id FROM structure_staff
-            WHERE profile->>'userId' = ? AND profile->>'status' = 'active' ORDER BY updated_at LIMIT 1`,
-          [a.userID],
+            WHERE tenant_id = ?::uuid AND profile->>'userId' = ? AND profile->>'status' = 'active' ORDER BY updated_at LIMIT 1`,
+          [fromPublicId("tenant", a.tenantID), a.userID],
         );
         return { staffId: rows[0] ? toPublicId("staff", rows[0].staff_id) : null };
       });
@@ -457,7 +460,7 @@ export async function archiveTeamProfile(
   teamId: string,
   tenantUuid: string,
 ): Promise<{ snap: TeamSnapshotV1; revision: number } | null> {
-  const input = await readTeam(em, teamId);
+  const input = await readTeam(em, teamId, tenantUuid);
   if (input.status === "archived") return null;
   const next: TeamInput = { ...input, status: "archived" };
   const w = await writeTeam(em, next, tenantUuid);

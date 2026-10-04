@@ -60,7 +60,8 @@ export const seedDemoConnectAccount = api(
       { op: "demoConnectAccount", key: `demo-connect:${req.tenantId}`, request: req },
       async (tx) => {
         const have = await tx.em.execute<{ account_ref: string }[]>(
-          `SELECT account_ref FROM connect_accounts`,
+          `SELECT account_ref FROM connect_accounts WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", tx.tenantID)],
         );
         if (have[0]) return { accountRef: have[0].account_ref, created: false };
         const accountRef = demoRef("acct", req.tenantId);

@@ -788,8 +788,8 @@ export const familyEnrollment = api(
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
         const regIds = await em.execute<{ id: string }[]>(
-          "SELECT id FROM registrations WHERE guardian->>'userId' = ? ORDER BY submitted_at DESC",
-          [a.userID],
+          "SELECT id FROM registrations WHERE tenant_id = ?::uuid AND guardian->>'userId' = ? ORDER BY submitted_at DESC",
+          [fromPublicId("tenant", a.tenantID), a.userID],
         );
         const regs = regIds.length
           ? await em.find(

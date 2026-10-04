@@ -1,5 +1,39 @@
 import { defineEvents, p } from "./catalog";
 
+/** Marketing channels in canonical order (spec 048: email, push, in_app, sms). */
+const MARKETING_CHANNEL_ORDER = ["email", "push", "in_app", "sms"] as const;
+
+/**
+ * Every non-empty channel set as one enum value ("email,push"), so a campaign's channel list
+ * is still a closed enum (the catalog has no list type).
+ */
+export const MARKETING_CHANNEL_SETS = [
+  "email",
+  "push",
+  "in_app",
+  "sms",
+  "email,push",
+  "email,in_app",
+  "email,sms",
+  "push,in_app",
+  "push,sms",
+  "in_app,sms",
+  "email,push,in_app",
+  "email,push,sms",
+  "email,in_app,sms",
+  "push,in_app,sms",
+  "email,push,in_app,sms",
+] as const;
+export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
+
+/** A channel list as its catalog enum value (canonical order, unknown channels dropped). */
+export function marketingChannelSet(channels: readonly string[]): MarketingChannelSet | null {
+  const v = MARKETING_CHANNEL_ORDER.filter((c) => channels.includes(c)).join(",");
+  return (MARKETING_CHANNEL_SETS as readonly string[]).includes(v)
+    ? (v as MarketingChannelSet)
+    : null;
+}
+
 /*
  * The standard Academorix catalog. Apps may add their own with `mergeCatalogs`; a new
  * domain event goes here when more than one surface sends it.
@@ -167,6 +201,21 @@ export const ACADEMORIX_EVENTS = defineEvents({
   help_ticket: {
     route: p.path(),
     category: p.enum(["question", "problem", "billing", "account", "feature_request", "other"]),
+  },
+  // --- marketing (spec 048, 10.2 / 10.3): enums and booleans only, never a count or a person
+  /** A campaign changed state from the console (created → draft, scheduled, approved, cancelled). */
+  marketing_campaign: {
+    state: p.enum(["draft", "scheduled", "awaiting_approval", "sending", "sent", "cancelled"]),
+    /** The channel set, in canonical order (`marketingChannelSet`). */
+    channels: p.enum(MARKETING_CHANNEL_SETS),
+    /** The recipient count as a bucket — never the count itself. */
+    audience_bucket: p.enum(["1", "2_50", "51_200", "201_1000", "1000_plus"]),
+    approval_required: p.boolean(),
+  },
+  /** A guardian changed their own marketing consent in the app. */
+  marketing_consent_changed: {
+    channel: p.enum(["email", "push", "in_app", "sms"]),
+    value: p.enum(["opt_in", "opt_out"]),
   },
 });
 

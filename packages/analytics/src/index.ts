@@ -21,7 +21,13 @@ export {
   type EventSpec,
   type PropSpec,
 } from "./core/catalog";
-export { ACADEMORIX_EVENTS, type AcademorixEvents } from "./core/events";
+export {
+  ACADEMORIX_EVENTS,
+  MARKETING_CHANNEL_SETS,
+  marketingChannelSet,
+  type AcademorixEvents,
+  type MarketingChannelSet,
+} from "./core/events";
 export {
   allows,
   consentReducer,

@@ -1,0 +1,451 @@
+/**
+ * Marketing (spec 048) — campaigns, single sends, audiences, templates, results, consent and
+ * the academy's marketing settings, plus the SMS provider configuration notifications owns.
+ *
+ * Served by the `marketing` Encore service (`/marketing/…`, `/me/marketing-consent`) and, for
+ * the SMS provider, by `notifications` (`/notifications/admin/providers/sms…`). Tenant, actor
+ * and recipient always come from the session. Views carry the server's decisions (`can`,
+ * counts, exclusions) so no screen recomputes consent or a permission.
+ */
+import type {
+  AccountModel,
+  AudienceBucket,
+  AudienceFilters,
+  CampaignResults,
+  CampaignSchedule,
+  CampaignState,
+  ConsentSource,
+  ConsentValue,
+  EffectiveConsentValue,
+  Id,
+  Iso,
+  MarketingChannel,
+  MarketingContent,
+  MarketingLocale,
+  MarketingSendStatus,
+  ProviderStatus,
+  SmsProviderId,
+} from "@academorix/domain";
+
+interface Idempotent {
+  idempotencyKey: string;
+}
+
+// ───────────────────────────── campaigns ─────────────────────────────
+
+export type CampaignKind = "bulk" | "single";
+
+export interface CampaignCan {
+  edit: boolean;
+  send: boolean;
+  approve: boolean;
+  cancel: boolean;
+  testSend: boolean;
+}
+
+export interface CampaignSummary {
+  id: Id<"campaign">;
+  name: string;
+  kind: CampaignKind;
+  state: CampaignState;
+  channels: readonly MarketingChannel[];
+  /** The saved audience's name, "Household" for a single send, or a filter description. */
+  audienceLabel: string;
+  /** Recipients when last evaluated (preview at scheduling, actual once sent). */
+  recipients: number;
+  /** Next send (scheduled), or when it went out. */
+  sendAt: Iso | null;
+  sentAt: Iso | null;
+  createdByName: string;
+  createdAt: Iso;
+  results: CampaignResults;
+}
+
+export interface CampaignDetail extends CampaignSummary {
+  audienceId: Id<"audience"> | null;
+  audience: AudienceFilters;
+  templateId: Id<"marketingTemplate"> | null;
+  content: MarketingContent;
+  schedule: CampaignSchedule | null;
+  /** The next three send times, already moved out of quiet hours (2.5). */
+  nextSendTimes: readonly Iso[];
+  approvalRequired: boolean;
+  approvedByName: string | null;
+  approvedAt: Iso | null;
+  /** Who asked to send (an approver must be someone else). */
+  requestedByName: string | null;
+  cancelledAt: Iso | null;
+  version: number;
+  can: CampaignCan;
+}
+
+export interface CampaignQuery {
+  state?: CampaignState;
+  cursor?: string;
+  /** ≤ 100, default 30. */
+  limit?: number;
+}
+
+export interface CampaignPage {
+  items: readonly CampaignSummary[];
+  nextCursor: string | null;
+}
+
+export interface CampaignInput extends Idempotent {
+  name: string;
+  kind: CampaignKind;
+  /** A saved audience, or inline filters (`userIds` for a single send). */
+  audienceId?: Id<"audience"> | null;
+  audience?: AudienceFilters | null;
+  channels: readonly MarketingChannel[];
+  templateId?: Id<"marketingTemplate"> | null;
+  content: MarketingContent;
+}
+
+export interface CampaignPatch extends Idempotent {
+  campaignId: Id<"campaign">;
+  version: number;
+  name?: string;
+  audienceId?: Id<"audience"> | null;
+  audience?: AudienceFilters | null;
+  channels?: readonly MarketingChannel[];
+  templateId?: Id<"marketingTemplate"> | null;
+  content?: MarketingContent;
+}
+
+export interface CampaignScheduleInput extends Idempotent {
+  campaignId: Id<"campaign">;
+  version: number;
+  schedule: CampaignSchedule;
+}
+
+export interface CampaignTransitionInput extends Idempotent {
+  campaignId: Id<"campaign">;
+  version: number;
+}
+
+export interface TestSendInput extends Idempotent {
+  campaignId: Id<"campaign">;
+  channels: readonly MarketingChannel[];
+  locale: MarketingLocale;
+}
+
+/** Test sends go to the requester's own address / devices / number only (2.4). */
+export interface TestSendResult {
+  results: readonly {
+    channel: MarketingChannel;
+    status: "sent" | "skipped" | "failed";
+    /** "No phone number on your profile" — never an address. */
+    note: string | null;
+  }[];
+}
+
+export interface CampaignSendRow {
+  id: Id<"marketingSend">;
+  recipientName: string;
+  channel: MarketingChannel;
+  status: MarketingSendStatus;
+  reason: string | null;
+  at: Iso;
+}
+
+export interface CampaignResultsView {
+  campaignId: Id<"campaign">;
+  state: CampaignState;
+  results: CampaignResults;
+  /** Latest 50 recipient-channel rows (names only; no address). */
+  recent: readonly CampaignSendRow[];
+  updatedAt: Iso;
+}
+
+// ───────────────────────────── audiences ─────────────────────────────
+
+export interface AudienceView {
+  id: Id<"audience">;
+  name: string;
+  filters: AudienceFilters;
+  description: string;
+  updatedAt: Iso;
+  /** Recipients at the last preview (null = never previewed). */
+  lastCount: number | null;
+}
+
+export interface AudienceInput extends Idempotent {
+  name: string;
+  filters: AudienceFilters;
+}
+
+export interface AudiencePatch extends Idempotent {
+  audienceId: Id<"audience">;
+  name?: string;
+  filters?: AudienceFilters;
+  archived?: boolean;
+}
+
+export interface AudiencePreviewInput {
+  filters: AudienceFilters;
+  channels: readonly MarketingChannel[];
+}
+
+/** Live counts for the audience step (2.2): who is in, and who is out per channel and why. */
+export interface MarketingAudiencePreview {
+  /** Guardians and adult athletes matching the filters (minors never counted). */
+  recipients: number;
+  /** Per channel: reachable now (consented, not blocked, has an address). */
+  reachable: Partial<Record<MarketingChannel, number>>;
+  excludedNoConsent: Partial<Record<MarketingChannel, number>>;
+  /** CRM opt-out (`marketingBlocker`). */
+  excludedBlocked: number;
+  byPersona: { guardian: number; adult_athlete: number };
+  description: string;
+  bucket: AudienceBucket;
+  approvalRequired: boolean;
+}
+
+export interface MarketingAudienceOptions {
+  branches: readonly { id: string; name: string }[];
+  teams: readonly { id: string; name: string; branchName: string; sportKey: string }[];
+  sports: readonly { key: string; name: string }[];
+}
+
+// ───────────────────────────── templates ─────────────────────────────
+
+export interface MarketingTemplateView {
+  id: Id<"marketingTemplate">;
+  name: string;
+  /** Channels this template was written for (empty = any). */
+  channels: readonly MarketingChannel[];
+  content: MarketingContent;
+  updatedAt: Iso;
+  updatedByName: string;
+}
+
+export interface MarketingTemplateInput extends Idempotent {
+  name: string;
+  channels: readonly MarketingChannel[];
+  content: MarketingContent;
+}
+
+export interface MarketingTemplatePatch extends Idempotent {
+  templateId: Id<"marketingTemplate">;
+  name?: string;
+  channels?: readonly MarketingChannel[];
+  content?: MarketingContent;
+  archived?: boolean;
+}
+
+/** Placeholders a template may use, with their labels (3.4). */
+export interface PersonalisationFieldInfo {
+  field: string;
+  label: string;
+  example: string;
+}
+
+// ───────────────────────────── reports ─────────────────────────────
+
+export interface MarketingReportRow {
+  /** `YYYY-MM`. */
+  month: string;
+  channel: MarketingChannel;
+  campaigns: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+  opened: number;
+  clicked: number;
+  unsubscribed: number;
+  /** SMS segments (units) used — Phase 2 meters them into credits. */
+  units: number;
+}
+
+export interface MarketingReport {
+  from: string;
+  to: string;
+  rows: readonly MarketingReportRow[];
+}
+
+export interface MarketingReportQuery {
+  /** `YYYY-MM`, inclusive. Default: the last 6 months. */
+  from?: string;
+  to?: string;
+}
+
+export interface MarketingOverview {
+  campaigns: { scheduled: number; awaitingApproval: number; sentThisMonth: number };
+  /** The latest three campaigns' results (mobile read-only card, 1.5). */
+  latest: readonly CampaignSummary[];
+  consentedRecipients: Partial<Record<MarketingChannel, number>>;
+  channels: readonly { channel: MarketingChannel; available: boolean; note: string | null }[];
+}
+
+// ───────────────────────────── settings ─────────────────────────────
+
+export interface MarketingSettingsView {
+  emailFromName: string;
+  emailReplyTo: string | null;
+  consentTextVersion: string;
+  consentText: { en: string; ar: string };
+  quietHours: { start: string; end: string };
+  frequencyCap: number;
+  approvalThreshold: number;
+  timezone: string;
+  /** Who may change these (`settings.tenant.edit`). */
+  canEdit: boolean;
+  version: number;
+}
+
+export interface MarketingSettingsPatch extends Idempotent {
+  version: number;
+  emailFromName?: string;
+  emailReplyTo?: string | null;
+  consentText?: { en: string; ar: string };
+  quietHours?: { start: string; end: string };
+  frequencyCap?: number;
+  approvalThreshold?: number;
+}
+
+// ───────────────────────────── consent ─────────────────────────────
+
+export interface ConsentRecordView {
+  id: Id<"marketingConsent">;
+  channel: MarketingChannel;
+  value: ConsentValue;
+  source: ConsentSource;
+  textVersion: string | null;
+  actorName: string | null;
+  at: Iso;
+}
+
+export interface ConsentChannelState {
+  channel: MarketingChannel;
+  value: EffectiveConsentValue;
+  changedAt: Iso | null;
+  textVersion: string | null;
+}
+
+export interface PersonConsentView {
+  userId: Id<"user">;
+  name: string;
+  channels: readonly ConsentChannelState[];
+  /** CRM opt-out — when set, no promotional send reaches this person. */
+  marketingBlocker: string | null;
+  history: readonly ConsentRecordView[];
+  consentText: { version: string; en: string; ar: string };
+}
+
+/** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
+export interface ConsentCaptureInput extends Idempotent {
+  userId: Id<"user">;
+  channels: readonly MarketingChannel[];
+  value: "opt_in" | "opt_out";
+  source: "registration" | "console_staff";
+  textVersion: string;
+  /** "Paper form at reception", "Phone call" — no personal data. */
+  evidence?: string | null;
+}
+
+export interface MyMarketingConsent {
+  academyName: string;
+  channels: readonly ConsentChannelState[];
+  consentText: { version: string; en: string; ar: string };
+}
+
+export interface MyMarketingConsentInput extends Idempotent {
+  channel: MarketingChannel;
+  value: "opt_in" | "opt_out";
+  textVersion: string;
+}
+
+// ───────────────────────────── SMS provider (notifications) ─────────────────────────────
+
+export interface SmsCredentialFields {
+  provider: SmsProviderId;
+  /** Field names and labels the write-only form shows (never a value). */
+  fields: readonly { name: string; label: string; secret: boolean }[];
+}
+
+export interface SmsProviderView {
+  channel: "sms";
+  provider: SmsProviderId | null;
+  accountModel: AccountModel;
+  /** Sender ID (Unifonic) or Messaging Service SID / number (Twilio). Not secret. */
+  sender: string | null;
+  status: ProviderStatus;
+  pausedReason: string | null;
+  verifiedAt: Iso | null;
+  /** BYO only: write-only credentials — "set on <date>", never the value. */
+  credentials: { set: boolean; setAt: Iso | null; setByName: string | null };
+  /** Whether the platform account for this provider is configured in this environment. */
+  managedAvailable: Record<SmsProviderId, boolean>;
+  credentialFields: readonly SmsCredentialFields[];
+  canEdit: boolean;
+  version: number;
+}
+
+export interface SmsProviderInput extends Idempotent {
+  version: number;
+  provider: SmsProviderId;
+  accountModel: AccountModel;
+  sender: string;
+}
+
+/** Write-only: the values are encrypted and never returned (7.2, 7.4). */
+export interface SmsCredentialsInput extends Idempotent {
+  provider: SmsProviderId;
+  values: Record<string, string>;
+}
+
+export interface SmsVerifyInput extends Idempotent {
+  /** The admin's own number in E.164 — the test send goes only there (7.3). */
+  testNumber: string;
+}
+
+export interface SmsVerifyResult {
+  status: ProviderStatus;
+  /** "Twilio refused the credentials", "Test SMS sent" — never a credential. */
+  message: string;
+}
+
+export interface MarketingApi {
+  // overview
+  marketingOverview(): Promise<MarketingOverview>;
+  // campaigns
+  campaigns(q?: CampaignQuery): Promise<CampaignPage>;
+  campaign(campaignId: Id<"campaign">): Promise<CampaignDetail>;
+  createCampaign(input: CampaignInput): Promise<CampaignDetail>;
+  updateCampaign(input: CampaignPatch): Promise<CampaignDetail>;
+  scheduleCampaign(input: CampaignScheduleInput): Promise<CampaignDetail>;
+  approveCampaign(input: CampaignTransitionInput): Promise<CampaignDetail>;
+  cancelCampaign(input: CampaignTransitionInput): Promise<CampaignDetail>;
+  testSendCampaign(input: TestSendInput): Promise<TestSendResult>;
+  campaignResults(campaignId: Id<"campaign">): Promise<CampaignResultsView>;
+  // audiences
+  audiences(): Promise<{ items: readonly AudienceView[] }>;
+  audienceOptions(): Promise<MarketingAudienceOptions>;
+  createAudience(input: AudienceInput): Promise<AudienceView>;
+  updateAudience(input: AudiencePatch): Promise<AudienceView>;
+  previewMarketingAudience(input: AudiencePreviewInput): Promise<MarketingAudiencePreview>;
+  // templates
+  marketingTemplates(): Promise<{
+    items: readonly MarketingTemplateView[];
+    fields: readonly PersonalisationFieldInfo[];
+  }>;
+  createMarketingTemplate(input: MarketingTemplateInput): Promise<MarketingTemplateView>;
+  updateMarketingTemplate(input: MarketingTemplatePatch): Promise<MarketingTemplateView>;
+  // reports
+  marketingReport(q?: MarketingReportQuery): Promise<MarketingReport>;
+  marketingReportCsv(q?: MarketingReportQuery): Promise<{ filename: string; csv: string }>;
+  // settings
+  marketingSettings(): Promise<MarketingSettingsView>;
+  updateMarketingSettings(input: MarketingSettingsPatch): Promise<MarketingSettingsView>;
+  // consent
+  personMarketingConsent(userId: Id<"user">): Promise<PersonConsentView>;
+  recordMarketingConsent(input: ConsentCaptureInput): Promise<PersonConsentView>;
+  myMarketingConsent(): Promise<MyMarketingConsent>;
+  setMyMarketingConsent(input: MyMarketingConsentInput): Promise<MyMarketingConsent>;
+  // SMS provider (notifications)
+  smsProvider(): Promise<SmsProviderView>;
+  updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;
+  setSmsCredentials(input: SmsCredentialsInput): Promise<SmsProviderView>;
+  verifySmsProvider(input: SmsVerifyInput): Promise<SmsVerifyResult>;
+}

@@ -17,6 +17,7 @@ import { Alert, Text, View } from "react-native";
 import { Crest } from "@/components/brand/crest";
 import { CareLinks } from "@/components/care/care-links";
 import { AcademySetupCard, SampleDataBanner } from "@/components/onboarding/onboarding-cards";
+import { CampaignsCard } from "@/components/marketing/campaigns-card";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -84,6 +85,7 @@ export function MeScreen({ household }: { household?: ReactNode } = {}) {
       {/* Spec 045: sample-data notice and the academy setup (owners finish it in the console). */}
       <SampleDataBanner />
       <AcademySetupCard />
+      <CampaignsCard />
 
       <View className="gap-2">
         <Eyebrow className="px-1">Academy</Eyebrow>

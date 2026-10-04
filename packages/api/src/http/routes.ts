@@ -25,6 +25,7 @@ import { SETTINGS_ROUTES } from "./routes-settings";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
 import { SUPPORT_ROUTES } from "./routes-support";
+import { MARKETING_ROUTES } from "./routes-marketing";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 
@@ -149,6 +150,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // Remote config (spec 042): the bootstrap and member payloads. Always on in practice —
   // createHttpClient never switches it off (an app needs it before anything else).
   "config",
+  // Marketing (spec 048 Phase 1): campaigns, audiences, templates, reports, settings, consent
+  // (routes-marketing.ts). The console shows the area behind the `marketing` module flag.
+  "marketing",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1162,6 +1166,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Teams › Trials (DEVELOP): the trials board over people.
   ...TRIALS_ROUTES,
+  ...MARKETING_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,

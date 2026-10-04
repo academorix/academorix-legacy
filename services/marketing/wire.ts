@@ -1,0 +1,173 @@
+import type {
+  AudienceFilters,
+  CampaignResults,
+  CampaignSchedule,
+  MarketingContent,
+} from "@academorix/domain";
+
+/*
+ * marketing's wire types — the `MarketingApi` contract (`@academorix/api` marketing.ts) with ids
+ * and enums widened to string. `lib/contracts-marketing.test.ts` checks each contract type fits.
+ */
+
+export interface CampaignCanWire {
+  edit: boolean;
+  send: boolean;
+  approve: boolean;
+  cancel: boolean;
+  testSend: boolean;
+}
+
+export interface CampaignSummaryWire {
+  id: string;
+  name: string;
+  kind: string;
+  state: string;
+  channels: string[];
+  audienceLabel: string;
+  recipients: number;
+  sendAt: string | null;
+  sentAt: string | null;
+  createdByName: string;
+  createdAt: string;
+  results: CampaignResults;
+}
+
+export interface CampaignDetailWire extends CampaignSummaryWire {
+  audienceId: string | null;
+  audience: AudienceFilters;
+  templateId: string | null;
+  content: MarketingContent;
+  schedule: CampaignSchedule | null;
+  nextSendTimes: string[];
+  approvalRequired: boolean;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  requestedByName: string | null;
+  cancelledAt: string | null;
+  version: number;
+  can: CampaignCanWire;
+}
+
+export interface CampaignSendRowWire {
+  id: string;
+  recipientName: string;
+  channel: string;
+  status: string;
+  reason: string | null;
+  at: string;
+}
+
+export interface CampaignResultsViewWire {
+  campaignId: string;
+  state: string;
+  results: CampaignResults;
+  recent: CampaignSendRowWire[];
+  updatedAt: string;
+}
+
+export interface AudienceViewWire {
+  id: string;
+  name: string;
+  filters: AudienceFilters;
+  description: string;
+  updatedAt: string;
+  lastCount: number | null;
+}
+
+export interface AudiencePreviewWire {
+  recipients: number;
+  reachable: Record<string, number>;
+  excludedNoConsent: Record<string, number>;
+  excludedBlocked: number;
+  byPersona: { guardian: number; adult_athlete: number };
+  description: string;
+  bucket: string;
+  approvalRequired: boolean;
+}
+
+export interface AudienceOptionsWire {
+  branches: { id: string; name: string }[];
+  teams: { id: string; name: string; branchName: string; sportKey: string }[];
+  sports: { key: string; name: string }[];
+}
+
+export interface TemplateViewWire {
+  id: string;
+  name: string;
+  channels: string[];
+  content: MarketingContent;
+  updatedAt: string;
+  updatedByName: string;
+}
+
+export interface ReportRowWire {
+  month: string;
+  channel: string;
+  campaigns: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+  opened: number;
+  clicked: number;
+  unsubscribed: number;
+  units: number;
+}
+
+export interface ReportWire {
+  from: string;
+  to: string;
+  rows: ReportRowWire[];
+}
+
+export interface OverviewWire {
+  campaigns: { scheduled: number; awaitingApproval: number; sentThisMonth: number };
+  latest: CampaignSummaryWire[];
+  consentedRecipients: Record<string, number>;
+  channels: { channel: string; available: boolean; note: string | null }[];
+}
+
+export interface SettingsViewWire {
+  emailFromName: string;
+  emailReplyTo: string | null;
+  consentTextVersion: string;
+  consentText: { en: string; ar: string };
+  quietHours: { start: string; end: string };
+  frequencyCap: number;
+  approvalThreshold: number;
+  timezone: string;
+  canEdit: boolean;
+  version: number;
+}
+
+export interface ConsentRecordViewWire {
+  id: string;
+  channel: string;
+  value: string;
+  source: string;
+  textVersion: string | null;
+  actorName: string | null;
+  at: string;
+}
+
+export interface ConsentChannelStateWire {
+  channel: string;
+  value: string;
+  changedAt: string | null;
+  textVersion: string | null;
+}
+
+export interface PersonConsentViewWire {
+  userId: string;
+  name: string;
+  channels: ConsentChannelStateWire[];
+  marketingBlocker: string | null;
+  history: ConsentRecordViewWire[];
+  consentText: { version: string; en: string; ar: string };
+}
+
+export interface MyConsentWire {
+  academyName: string;
+  channels: ConsentChannelStateWire[];
+  consentText: { version: string; en: string; ar: string };
+}

@@ -1,0 +1,157 @@
+import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import type { AudienceFilters, CampaignSchedule, MarketingContent } from "@academorix/domain";
+import { defineEntity, p } from "@mikro-orm/core";
+
+/*
+ * marketing's tables (migrations/1_marketing.up.sql). Handlers read and write through
+ * `withTenant` with SQL; the entities keep the schema-drift check honest.
+ */
+
+const ts = () => p.datetime().columnType("timestamptz");
+const tsNull = () => p.datetime().columnType("timestamptz").nullable();
+
+export const SettingsRow = defineEntity({
+  name: "SettingsRow",
+  tableName: "marketing_settings",
+  filters: tenantFilters(),
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    values: p.json<Record<string, unknown>>().fieldName("values"),
+    version: p.integer(),
+    updatedBy: publicIdRef("user").nullable(),
+    updatedAt: ts(),
+  },
+});
+
+export const AudienceRow = defineEntity({
+  name: "AudienceRow",
+  tableName: "audiences",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("audience"),
+    ...tenantColumns(),
+    name: p.text(),
+    filters: p.json<AudienceFilters>(),
+    lastCount: p.integer().nullable(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    archivedAt: tsNull(),
+  },
+});
+
+export const TemplateRow = defineEntity({
+  name: "TemplateRow",
+  tableName: "templates",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingTemplate"),
+    ...tenantColumns(),
+    name: p.text(),
+    channels: p.array().columnType("text[]"),
+    content: p.json<MarketingContent>(),
+    updatedBy: publicIdRef("user"),
+    createdAt: ts(),
+    updatedAt: ts(),
+    archivedAt: tsNull(),
+  },
+});
+
+export const CampaignRow = defineEntity({
+  name: "CampaignRow",
+  tableName: "campaigns",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("campaign"),
+    ...tenantColumns(),
+    name: p.text(),
+    kind: p.text(),
+    state: p.text(),
+    audienceId: publicIdRef("audience").nullable(),
+    audience: p.json<AudienceFilters>(),
+    audienceLabel: p.text(),
+    channels: p.array().columnType("text[]"),
+    templateId: publicIdRef("marketingTemplate").nullable(),
+    content: p.json<MarketingContent>(),
+    schedule: p.json<CampaignSchedule>().nullable(),
+    recipients: p.integer(),
+    nextSendAt: tsNull(),
+    occurrence: p.text().nullable(),
+    createdBy: publicIdRef("user"),
+    requestedBy: publicIdRef("user").nullable(),
+    approvedBy: publicIdRef("user").nullable(),
+    approvedAt: tsNull(),
+    sentAt: tsNull(),
+    cancelledAt: tsNull(),
+    createdAt: ts(),
+    updatedAt: ts(),
+    version: p.integer(),
+  },
+});
+
+export const ConsentRecordRow = defineEntity({
+  name: "ConsentRecordRow",
+  tableName: "consent_records",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingConsent"),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    channel: p.text(),
+    value: p.text(),
+    source: p.text(),
+    textVersion: p.text().nullable(),
+    actorUserId: publicIdRef("user").nullable(),
+    evidence: p.text().nullable(),
+    at: ts(),
+  },
+});
+
+export const SendRow = defineEntity({
+  name: "SendRow",
+  tableName: "sends",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("marketingSend"),
+    ...tenantColumns(),
+    campaignId: publicIdRef("campaign"),
+    occurrence: p.text(),
+    userId: publicIdRef("user"),
+    channel: p.text(),
+    status: p.text(),
+    reason: p.text().nullable(),
+    provider: p.text().nullable(),
+    accountModel: p.text().nullable(),
+    units: p.integer().nullable(),
+    notificationId: publicIdRef("notification").nullable(),
+    unsubscribeHash: p.text().nullable(),
+    scheduledAt: ts(),
+    sentAt: tsNull(),
+    deliveredAt: tsNull(),
+    openedAt: tsNull(),
+    clickedAt: tsNull(),
+    unsubscribedAt: tsNull(),
+    createdAt: ts(),
+    updatedAt: ts(),
+  },
+});
+
+export const KnownTenantRow = defineEntity({
+  name: "KnownTenantRow",
+  tableName: "known_tenants",
+  properties: {
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    rootPath: p.text().nullable(),
+    firstSeenAt: ts(),
+  },
+});
+
+export const ENTITIES = [
+  SettingsRow,
+  AudienceRow,
+  TemplateRow,
+  CampaignRow,
+  ConsentRecordRow,
+  SendRow,
+  KnownTenantRow,
+];

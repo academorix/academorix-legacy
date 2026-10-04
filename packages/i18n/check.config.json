@@ -6,7 +6,12 @@
     "console.assistant.contextLabel",
     "console.onb.fees.method.apple_pay",
     "mobile.onb.academy.progress",
-    "setting.option.locale.en"
+    "setting.option.locale.en",
+    "marketing.preview.encoding.gsm7",
+    "marketing.report.range",
+    "marketing.sms.providerName.unifonic",
+    "marketing.sms.providerName.twilio",
+    "mobile.marketing.changed"
   ],
   "allow": ["Academorix", "K", "⌘K", "—", "Русский"],
   "shellFiles": [
@@ -42,6 +47,21 @@
     "apps/console/src/components/onboarding/sample-banner.tsx",
     "apps/console/src/components/onboarding/resume-card.tsx",
     "apps/mobile/app/onboarding.tsx",
-    "apps/mobile/components/onboarding/onboarding-cards.tsx"
+    "apps/mobile/components/onboarding/onboarding-cards.tsx",
+    "apps/console/src/components/dashboard/marketing/audience-builder.tsx",
+    "apps/console/src/components/dashboard/marketing/audiences-view.tsx",
+    "apps/console/src/components/dashboard/marketing/automations-view.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-detail.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/index.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/results.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/steps.tsx",
+    "apps/console/src/components/dashboard/marketing/campaigns-view.tsx",
+    "apps/console/src/components/dashboard/marketing/content-editor.tsx",
+    "apps/console/src/components/dashboard/marketing/household-marketing.tsx",
+    "apps/console/src/components/dashboard/marketing/reports-view.tsx",
+    "apps/console/src/components/dashboard/marketing/settings-view.tsx",
+    "apps/console/src/components/dashboard/marketing/shared.tsx",
+    "apps/console/src/components/dashboard/marketing/template-editor.tsx",
+    "apps/console/src/components/dashboard/marketing/templates-view.tsx"
   ]
 }

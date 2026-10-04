@@ -55,6 +55,11 @@ export const DeliveryRow = defineEntity({
     lastError: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
+    // SMS (spec 048): provider, account model, billable units, sha256 of the number sent to.
+    provider: p.text().nullable(),
+    accountModel: p.text().nullable(),
+    units: p.integer().nullable(),
+    toHash: p.text().nullable(),
   },
 });
 

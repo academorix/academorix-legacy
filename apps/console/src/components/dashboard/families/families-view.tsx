@@ -7,11 +7,13 @@ import {
   useUpsertGuardianLink,
 } from "@academorix/api/react";
 import { formatMoney, type Id, type Relationship } from "@academorix/domain";
-import { Envelope, Link as LinkIcon } from "@gravity-ui/icons";
+import { Envelope, Link as LinkIcon, Megaphone } from "@gravity-ui/icons";
 import { Chip, Input, Label, TextArea, TextField, toast } from "@heroui/react";
 import { useQueries } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+
+import { useT } from "@/lib/i18n";
 
 import {
   errorMessage,
@@ -25,6 +27,11 @@ import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { plural } from "../labels";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
+import {
+  MarketingConsentCard,
+  useMarketingOpen,
+  useSendMarketingMessage,
+} from "../marketing/household-marketing";
 import { ErrorNote, InitialsAvatar, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 
@@ -322,6 +329,10 @@ export function HouseholdRoute() {
   const households = useAllHouseholds();
   const [messaging, setMessaging] = useState<readonly Household[] | null>(null);
   const h = households.data?.find((x) => x.id === householdId);
+  const t = useT();
+  // Marketing (spec 048): single send + consent capture, only for roles that open /marketing.
+  const sendMarketing = useSendMarketingMessage();
+  const marketingOpen = useMarketingOpen();
 
   // Contact order, pick-up and custody notes live on each child's guardian links: this one
   // household's children only (the list itself needs no per-athlete reads).
@@ -385,6 +396,19 @@ export function HouseholdRoute() {
               icon: <LinkIcon aria-hidden className="size-4" />,
               onPress: () => void navigate(`/families/link?household=${h.id}`),
             },
+            ...(sendMarketing
+              ? [
+                  {
+                    label: t("marketing.household.send"),
+                    icon: <Megaphone aria-hidden className="size-4" />,
+                    onPress: () =>
+                      sendMarketing({
+                        name: h.name,
+                        guardianUserIds: h.guardians.map((g) => g.userId),
+                      }),
+                  },
+                ]
+              : []),
           ]}
           subtitle={h.branches.join(", ")}
           title={h.name}
@@ -445,6 +469,17 @@ export function HouseholdRoute() {
                 ))}
               </ol>
             </DrawerSection>
+
+            {marketingOpen ? (
+              <DrawerSection title={t("marketing.household.consentTitle")}>
+                <p className="type-small text-muted">{t("marketing.household.consentHint")}</p>
+                <div className="space-y-3">
+                  {ordered.map(({ g }) => (
+                    <MarketingConsentCard key={g.userId} name={g.name} userId={g.userId} />
+                  ))}
+                </div>
+              </DrawerSection>
+            ) : null}
 
             <DrawerSection title="Children">
               <ul className="divide-y divide-separator rounded-md border border-separator">

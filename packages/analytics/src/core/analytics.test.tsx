@@ -16,7 +16,7 @@ import {
   memoryConsentStorage,
   readStoredConsent,
 } from "./consent";
-import { ACADEMORIX_EVENTS } from "./events";
+import { ACADEMORIX_EVENTS, MARKETING_CHANNEL_SETS, marketingChannelSet } from "./events";
 import { normalizePath, REDACTED, sanitizeProps, scrubLabel } from "./redact";
 import { replayAllowedOn } from "./replay";
 import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tracker";
@@ -68,6 +68,14 @@ describe("no child PII — catalog", () => {
 
   it("the standard catalog passes its own check", () => {
     expect(() => defineEvents(ACADEMORIX_EVENTS)).not.toThrow();
+  });
+
+  it("a marketing channel list is one closed enum value, in canonical order", () => {
+    expect(marketingChannelSet(["sms", "email"])).toBe("email,sms");
+    expect(marketingChannelSet(["in_app", "push", "email", "sms"])).toBe("email,push,in_app,sms");
+    expect(marketingChannelSet([])).toBeNull();
+    expect(marketingChannelSet(["whatsapp"])).toBeNull();
+    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(15);
   });
 });
 

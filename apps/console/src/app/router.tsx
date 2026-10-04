@@ -312,6 +312,46 @@ const Medical = named(() => import("@/components/dashboard/care/medical-view"), 
 // Support access + the operator console (spec 046).
 const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
 const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
+// Marketing (spec 048 Phase 1): campaigns + wizard, audiences, templates, reports, settings.
+const Campaigns = named(
+  () => import("@/components/dashboard/marketing/campaigns-view"),
+  "CampaignsView",
+);
+const campaignWizard = () => import("@/components/dashboard/marketing/campaign-wizard");
+const NewCampaign = named(campaignWizard, "NewCampaignRoute");
+const EditCampaign = named(campaignWizard, "EditCampaignRoute");
+const CampaignDetail = named(
+  () => import("@/components/dashboard/marketing/campaign-detail"),
+  "CampaignDetailRoute",
+);
+const MarketingAutomations = named(
+  () => import("@/components/dashboard/marketing/automations-view"),
+  "AutomationsView",
+);
+const Audiences = named(
+  () => import("@/components/dashboard/marketing/audiences-view"),
+  "AudiencesView",
+);
+const AudienceBuilder = named(
+  () => import("@/components/dashboard/marketing/audience-builder"),
+  "AudienceBuilderRoute",
+);
+const MarketingTemplates = named(
+  () => import("@/components/dashboard/marketing/templates-view"),
+  "TemplatesView",
+);
+const TemplateEditor = named(
+  () => import("@/components/dashboard/marketing/template-editor"),
+  "TemplateEditorRoute",
+);
+const MarketingReports = named(
+  () => import("@/components/dashboard/marketing/reports-view"),
+  "MarketingReportsView",
+);
+const MarketingSettings = named(
+  () => import("@/components/dashboard/marketing/settings-view"),
+  "MarketingSettingsPage",
+);
 
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
 
@@ -677,6 +717,42 @@ const routes: RouteObject[] = [
             children: [{ path: "new", element: <SendAnnouncement /> }],
           },
           { path: "notifications/log", element: page("Delivery log", <DeliveryLog />) },
+          { path: "marketing", element: <Navigate replace to="/marketing/campaigns" /> },
+          { path: "marketing/campaigns", element: page("Campaigns", <Campaigns />) },
+          { path: "marketing/campaigns/new", element: page("New campaign", <NewCampaign />) },
+          {
+            path: "marketing/campaigns/:campaignId",
+            element: page("Campaign", <CampaignDetail />),
+          },
+          {
+            path: "marketing/campaigns/:campaignId/edit",
+            element: page("Edit campaign", <EditCampaign />),
+          },
+          {
+            path: "marketing/automations",
+            element: page("Automations", <MarketingAutomations />),
+          },
+          {
+            path: "marketing/audiences",
+            element: page("Audiences", <Audiences />),
+            children: [
+              { path: "new", element: <AudienceBuilder /> },
+              { path: ":audienceId", element: <AudienceBuilder /> },
+            ],
+          },
+          {
+            path: "marketing/templates",
+            element: page("Marketing templates", <MarketingTemplates />),
+            children: [
+              { path: "new", element: <TemplateEditor /> },
+              { path: ":templateId", element: <TemplateEditor /> },
+            ],
+          },
+          { path: "marketing/reports", element: page("Marketing reports", <MarketingReports />) },
+          {
+            path: "marketing/settings",
+            element: page("Marketing settings", <MarketingSettings />),
+          },
           { path: "messages", element: page("Messages", <Messages />) },
           { path: "documents", element: page("Documents & forms", <Documents />) },
           { path: "health/medical", element: page("Medical & clearances", <Medical />) },

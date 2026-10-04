@@ -32,6 +32,10 @@ import LeadMessageEmail, {
   subject as leadMessageSubject,
   type LeadMessageEmailProps,
 } from "./emails/lead-message";
+import MarketingCampaignEmail, {
+  subject as marketingCampaignSubject,
+  type MarketingCampaignEmailProps,
+} from "./emails/marketing-campaign";
 import MagicLinkEmail, {
   subject as magicLinkSubject,
   type MagicLinkEmailProps,
@@ -98,6 +102,7 @@ export type {
   IncidentReportEmailProps,
   LeadMessageEmailProps,
   MagicLinkEmailProps,
+  MarketingCampaignEmailProps,
   NewSignInEmailProps,
   PasswordBreachedEmailProps,
   PaymentDueEmailProps,
@@ -120,6 +125,7 @@ export {
   IncidentReportEmail,
   LeadMessageEmail,
   MagicLinkEmail,
+  MarketingCampaignEmail,
   NewSignInEmail,
   PasswordBreachedEmail,
   PaymentDueEmail,
@@ -148,6 +154,7 @@ export interface EmailTemplates {
   "report-digest": ReportDigestEmailProps;
   "staff-invite": StaffInviteEmailProps;
   "lead-message": LeadMessageEmailProps;
+  "marketing-campaign": MarketingCampaignEmailProps;
   // Academorix's own (account, security, plan)
   "verify-email": VerifyEmailProps;
   "magic-link": MagicLinkEmailProps;
@@ -175,6 +182,7 @@ export const EMAIL_TEMPLATES: { [K in EmailTemplateName]: Template<EmailTemplate
   "report-digest": ReportDigestEmail,
   "staff-invite": StaffInviteEmail,
   "lead-message": LeadMessageEmail,
+  "marketing-campaign": MarketingCampaignEmail,
   "verify-email": VerifyEmail,
   "magic-link": MagicLinkEmail,
   "account-exists": AccountExistsEmail,
@@ -198,6 +206,7 @@ export const SUBJECTS: { [K in EmailTemplateName]: (p: EmailTemplates[K]) => str
   "report-digest": reportDigestSubject,
   "staff-invite": staffInviteSubject,
   "lead-message": leadMessageSubject,
+  "marketing-campaign": marketingCampaignSubject,
   "verify-email": verifyEmailSubject,
   "magic-link": magicLinkSubject,
   "account-exists": accountExistsSubject,

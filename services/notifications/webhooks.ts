@@ -1,0 +1,214 @@
+import type { IncomingMessage } from "node:http";
+
+import { isSmsProvider, isStopKeyword, stopConfirmation } from "@academorix/domain";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import { api } from "encore.dev/api";
+import log from "encore.dev/log";
+
+import { envConfig } from "../lib/env-config";
+import { sha256Hex } from "../lib/token-crypto";
+import { academyOf, publishDelivery } from "./core";
+import { DeliveryRow, NotificationRow } from "./entities";
+import { inboundKeyword } from "./events";
+import { getOrm } from "./orm";
+import { smsProvider } from "./providers/registry";
+import type { WebhookRequest } from "./providers/sms";
+import { credentialsFor, loadSmsConfig } from "./sms-config";
+
+/*
+ * Provider webhooks (spec 048, 7.8): delivery status and inbound opt-out keywords for SMS.
+ *
+ *   POST /notifications/webhooks/sms/:provider/:tenantId   PUBLIC (provider → us)
+ *
+ * Public by necessity — the provider calls it — and authenticated by the provider's signature
+ * with that academy's credentials (BYO) or Academorix's managed account: an unsigned or
+ * mismatched request answers 401 and changes nothing. The tenant in the path only selects
+ * whose credentials verify the signature; it grants nothing by itself.
+ *
+ * Inbound STOP / إيقاف: the number is hashed and matched to the latest SMS this academy sent to
+ * it; marketing gets `inbound-keyword` and appends the opt-out (6.3). The confirmation is sent
+ * once — unless the provider answers that keyword itself (Twilio's built-in STOP).
+ */
+
+export interface WebhookResult {
+  status: number;
+  contentType: string;
+  body: string;
+}
+
+const json = (status: number, body: unknown): WebhookResult => ({
+  status,
+  contentType: "application/json",
+  body: JSON.stringify(body),
+});
+
+const xml = (s: string) =>
+  s.replace(
+    /[<>&'"]/g,
+    (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" })[c]!,
+  );
+
+/** The verified, parsed handling of one webhook (exported for tests). */
+export async function handleSmsWebhook(
+  provider: string,
+  tenantId: string,
+  req: WebhookRequest,
+): Promise<WebhookResult> {
+  if (!isSmsProvider(provider)) return json(404, { error: "not found" });
+  try {
+    fromPublicId("tenant", tenantId);
+  } catch {
+    return json(404, { error: "not found" });
+  }
+  const adapter = smsProvider(provider);
+  const orm = await getOrm();
+  return withTenant(orm, { tenantID: tenantId }, async (em) => {
+    const cfg = await loadSmsConfig(em);
+    if (!cfg || cfg.provider !== provider) return json(401, { error: "unauthorized" });
+    const creds = await credentialsFor(em, tenantId, cfg);
+    if (!creds || !adapter.verifyWebhook(req, creds)) return json(401, { error: "unauthorized" });
+    const parsed = adapter.parseWebhook(req);
+    if (!parsed) return json(200, { ok: true, ignored: true });
+
+    if (parsed.kind === "status") {
+      const dl = await em.findOne(DeliveryRow, {
+        providerRef: parsed.providerMessageId,
+        channel: "sms",
+      });
+      if (!dl) return json(200, { ok: true, unknown: true });
+      const now = new Date();
+      if (parsed.units != null) dl.units = parsed.units;
+      if (parsed.status === "delivered" && dl.status !== "delivered") {
+        dl.status = "delivered";
+        dl.attempts = [...dl.attempts, { at: now.toISOString(), status: "delivered" }];
+      } else if (
+        parsed.status === "failed" &&
+        dl.status !== "failed" &&
+        dl.status !== "delivered"
+      ) {
+        // An undelivered SMS is final: no retry (the provider already tried the network).
+        dl.status = "failed";
+        dl.lastError = `${provider}:undelivered`;
+        dl.nextRetryAt = null;
+        dl.attempts = [
+          ...dl.attempts,
+          { at: now.toISOString(), status: "failed", error: dl.lastError },
+        ];
+      }
+      dl.updatedAt = now;
+      await em.flush();
+      const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
+      if (note)
+        await publishDelivery(
+          tenantId,
+          dl,
+          note,
+          parsed.status === "delivered"
+            ? "delivered"
+            : parsed.status === "failed"
+              ? "failed"
+              : "sent",
+          parsed.status === "failed" ? (dl.lastError ?? null) : null,
+          now,
+        );
+      return json(200, { ok: true });
+    }
+
+    // inbound
+    if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
+    const hash = sha256Hex(parsed.from);
+    const rows = await em.execute<{ recipient_user_id: string }[]>(
+      `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
+        WHERE channel = 'sms' AND to_hash = ? ORDER BY created_at DESC LIMIT 1`,
+      [hash],
+    );
+    const userId = rows[0] ? toPublicId("user", rows[0].recipient_user_id) : null;
+    const now = new Date();
+    if (userId)
+      await inboundKeyword.publish({
+        version: 1,
+        dedupeKey: `${provider}:${hash.slice(0, 16)}:${now.toISOString().slice(0, 16)}`,
+        tenantId,
+        recipientUserId: userId,
+        channel: "sms",
+        keyword: parsed.text.trim().toLowerCase().slice(0, 20),
+        occurredAt: now.toISOString(),
+      });
+    else log.info("opt-out keyword from an unknown number", { provider });
+    if (adapter.repliesToKeyword(parsed.text)) return json(200, { ok: true });
+    const locale = /[؀-ۿ]/.test(parsed.text) ? "ar" : "en";
+    const text = stopConfirmation(locale, (await academyOf(tenantId)).name);
+    if (provider === "twilio")
+      // TwiML reply: Twilio sends it back on the same conversation, once.
+      return {
+        status: 200,
+        contentType: "text/xml",
+        body: `<?xml version="1.0" encoding="UTF-8"?><Response><Message>${xml(text)}</Message></Response>`,
+      };
+    try {
+      await adapter.send(
+        {
+          to: parsed.from,
+          from: cfg.sender,
+          body: text,
+          idempotencyKey: `stop:${hash.slice(0, 24)}:${now.toISOString().slice(0, 10)}`,
+          statusCallbackUrl: null,
+        },
+        creds,
+      );
+    } catch {
+      log.warn("opt-out confirmation not sent", { provider });
+    }
+    return json(200, { ok: true });
+  });
+}
+
+async function readBody(req: IncomingMessage): Promise<string> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of req) {
+    const b = typeof c === "string" ? Buffer.from(c) : (c as Buffer);
+    size += b.length;
+    if (size > 200_000) throw new Error("payload too large");
+    chunks.push(b);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/**
+ * `POST /notifications/webhooks/sms/:provider/:tenantId` — PUBLIC (SMS provider → us):
+ * signature-verified per provider; 401 otherwise.
+ */
+export const smsWebhook = api.raw(
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/notifications/webhooks/sms/:provider/:tenantId",
+  },
+  async (req, resp) => {
+    let result: WebhookResult;
+    try {
+      const path = (req.url ?? "").split("?")[0] ?? "";
+      const [, provider = "", tenantId = ""] =
+        /\/notifications\/webhooks\/sms\/([^/]+)\/([^/]+)$/.exec(path) ?? [];
+      const headers = Object.fromEntries(
+        Object.entries(req.headers).map(([k, v]) => [
+          k.toLowerCase(),
+          Array.isArray(v) ? v[0]! : (v ?? ""),
+        ]),
+      );
+      result = await handleSmsWebhook(decodeURIComponent(provider), decodeURIComponent(tenantId), {
+        url: `${envConfig().apiBaseUrl}${req.url ?? ""}`,
+        headers,
+        rawBody: await readBody(req),
+      });
+    } catch (e) {
+      log.error("sms webhook failed", { error: e instanceof Error ? e.message : "unknown" });
+      result = json(500, { error: "temporarily unavailable" });
+    }
+    resp.statusCode = result.status;
+    resp.setHeader("content-type", result.contentType);
+    resp.end(result.body);
+  },
+);

@@ -18,6 +18,8 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 
 import type { AuthData } from "../lib/auth-data";
 import { consoleRoleOf } from "../lib/audit";
+import { announce, recordChange } from "../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import {
   AccountRow,
   ScopeConfigRow,
@@ -175,6 +177,10 @@ export async function publishScope(
     oldPath,
     occurredAt: new Date().toISOString(),
   });
+  // Live tables (ids only): the structure, regions and teams screens refetch.
+  const op = kind === "created" ? "create" : kind === "archived" ? "archive" : "update";
+  const resource = n.type === "team" ? "team" : "scope";
+  await announce(recordChanged.publish(recordChange(tenantId, n.path, resource, n.id, op)));
 }
 
 function uniqueLabel(nodes: readonly Scope[], parentPath: string, name: string, selfId?: string) {

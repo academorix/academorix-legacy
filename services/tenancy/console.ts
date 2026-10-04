@@ -26,6 +26,8 @@ import type { AuthData } from "../lib/auth-data";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { announce, recordChange } from "../lib/realtime/changes";
+import { recordChanged } from "../live/events";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeConfigRow, ScopeRow, TenantRow, type Scope } from "./entities";
@@ -748,6 +750,9 @@ export const createSeason = api(
             registrationClosesAt: null,
           };
           await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, s, a.tenantID));
+          await announce(
+            recordChanged.publish(recordChange(a.tenantID, x.root.path, "season", s.id, "create")),
+          );
           await recordAudit(a, a.tenantID, {
             action: "season.created",
             scopePath: x.root.path,
@@ -794,6 +799,17 @@ export const updateSeasonStatus = api(
           });
           const next = { ...s, status: req.status };
           await withTenant(await getOrm(), a, (em) => writeSeasonProfile(em, next, a.tenantID));
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                x.root.path,
+                "season",
+                s.id,
+                req.status === "archived" ? "archive" : "update",
+              ),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: "season.status_changed",
             scopePath: x.root.path,
@@ -1405,6 +1421,17 @@ export const upsertTeam = api(
               role: c.role === "head_coach" ? "head_coach" : "assistant",
             })),
           });
+          await announce(
+            recordChanged.publish(
+              recordChange(
+                a.tenantID,
+                snap.scopePath,
+                "team",
+                snap.teamId,
+                prep.existing ? "update" : "create",
+              ),
+            ),
+          );
           await recordAudit(a, a.tenantID, {
             action: prep.existing ? "team.updated" : "team.created",
             scopePath: snap.scopePath,

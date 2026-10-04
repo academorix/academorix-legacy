@@ -10,6 +10,7 @@ import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-che
 import { PasswordField } from "@/components/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
+import { isNetworkFailure } from "@/lib/network-error";
 
 /*
  * /reset-password (public): the page the reset email links to — `?token=…`, or
@@ -93,7 +94,9 @@ export default function ResetPasswordPage() {
           setFormError(
             isApiError(err, "resource_exhausted")
               ? t("console.passwordReset.error.rateLimited")
-              : t("console.passwordReset.error.generic"),
+              : isNetworkFailure(err)
+                ? t("auth.error.network")
+                : t("console.passwordReset.error.generic"),
           );
         },
       },

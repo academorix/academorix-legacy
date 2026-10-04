@@ -15,6 +15,7 @@ import { notifications } from "~encore/clients";
 import type { AuthData } from "../lib/auth-data";
 import { authAs } from "../lib/synthetic-auth";
 import { marketingConsentChanged } from "./events";
+import { tid } from "./tenant-sql";
 
 /*
  * The Consent Ledger (6.1, 6.3, 6.7): append-only records (a database trigger refuses UPDATE
@@ -68,8 +69,9 @@ export async function ledgerOf(
   const rows = await em.execute<Row[]>(
     `SELECT id::text AS id, user_id::text AS user_id, channel, value, source, text_version,
             actor_user_id::text AS actor_user_id, evidence, at
-       FROM consent_records WHERE user_id = ANY(?::uuid[]) ORDER BY at ASC, id ASC`,
-    [uuids(userIds)],
+       FROM consent_records WHERE tenant_id = ?::uuid AND user_id = ANY(?::uuid[])
+      ORDER BY at ASC, id ASC`,
+    [tid(em), uuids(userIds)],
   );
   for (const r of rows) {
     const rec = toRecord(r);
@@ -127,9 +129,10 @@ export async function appendConsent(
     const id = newPublicId("marketingConsent");
     await em.execute(
       `INSERT INTO consent_records (id, tenant_id, user_id, channel, value, source, text_version, actor_user_id, evidence, at)
-       VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?::uuid, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         fromPublicId("marketingConsent", id),
+        tid(em),
         fromPublicId("user", r.userId),
         r.channel,
         r.value,

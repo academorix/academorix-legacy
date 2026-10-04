@@ -7,6 +7,7 @@ import { Link as RouterLink, useLocation } from "react-router";
 
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
+import { isNetworkFailure } from "@/lib/network-error";
 
 /*
  * /forgot-password (public, like /sign-in): email → `requestPasswordReset` in the console's UI
@@ -56,7 +57,9 @@ export default function ForgotPasswordPage() {
               ? t("console.passwordReset.error.rateLimited")
               : isApiError(err, "invalid_argument")
                 ? t("console.passwordReset.error.email")
-                : t("console.passwordReset.error.generic"),
+                : isNetworkFailure(err)
+                  ? t("auth.error.network")
+                  : t("console.passwordReset.error.generic"),
           ),
       },
     );

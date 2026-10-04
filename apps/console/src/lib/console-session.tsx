@@ -25,6 +25,7 @@ import { rememberAcademies } from "./auth-branding";
 import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
 
 import { identity } from "./identity";
+import { isNetworkFailure } from "./network-error";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -47,6 +48,8 @@ export type SignInResult =
   /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
   | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
   | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
+  /** The request never got an answer (offline, DNS, the API down): say so, never the raw text. */
+  | { ok: false; reason: "network" }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
 /**
@@ -187,6 +190,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             reason: "unknown_account",
             message: "That email and password don't match.",
           };
+        if (isNetworkFailure(e)) return { ok: false, reason: "network" };
         // A failed passkey ceremony stays on the method step and says why (spec 044, 4.3).
         if (input.method === "passkey")
           return { ok: false, reason: "passkey", errorName: passkeyErrorName(e) };
@@ -220,6 +224,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
           return { ok: false, reason: "invalid_code", message: "That code didn't work." };
         if (isIdentityError(e, "rate_limited"))
           return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+        if (isNetworkFailure(e)) return { ok: false, reason: "network" };
         return {
           ok: false,
           reason: "error",

@@ -8,7 +8,8 @@ import {
 } from "@academorix/api";
 import { useBootstrapConfig, useConfigForeground, useMyConfig } from "@academorix/api/react";
 import { Button, toast } from "@heroui/react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLocation } from "react-router";
 
 import {
   APP_VERSION,
@@ -21,6 +22,7 @@ import {
   storeBootstrap,
   storeMember,
 } from "@/lib/remote-config";
+import { useI18n } from "@/lib/i18n";
 import { currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
@@ -37,6 +39,30 @@ import { currentWorkspaceHint } from "@/lib/workspace-host";
  *
  * Both re-validate after ≥ 5 minutes in a background tab (5.4). Display guidance only (7.4).
  */
+
+/** The public authentication pages (spec 044): the offline bar there means the DEVICE is offline. */
+const AUTH_PATHS = new Set([
+  "/sign-in",
+  "/sign-up",
+  "/forgot-password",
+  "/reset-password",
+  "/session-expired",
+  "/signed-out",
+]);
+
+const subscribeOnline = (onChange: () => void) => {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+};
+const browserOnline = () => navigator.onLine;
+/** `navigator.onLine`, live. An unreachable API with the device online is NOT "offline". */
+function useBrowserOnline(): boolean {
+  return useSyncExternalStore(subscribeOnline, browserOnline, () => true);
+}
 
 const subscribeVisibility = (onChange: (foreground: boolean) => void) => {
   const h = () => onChange(document.visibilityState === "visible");
@@ -66,6 +92,10 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   useConfigForeground(subscribeVisibility);
 
   const live = q.isFetchedAfterMount && q.status === "success";
+  // On the sign-in / sign-up pages an unreachable API is reported by the form that failed (a
+  // translated "can't reach Academorix"); the bar there says only what the browser knows.
+  const authPage = AUTH_PATHS.has(useLocation().pathname.replace(/\/+$/, "") || "/");
+  const online = useBrowserOnline();
   const failed = q.isError;
   const source = configRenderSource({
     online: live,
@@ -134,7 +164,13 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     );
   return (
     <>
-      {failed ? <OfflineBanner limited={source.limited} /> : null}
+      {authPage ? (
+        online ? null : (
+          <AuthOfflineBanner />
+        )
+      ) : failed ? (
+        <OfflineBanner limited={source.limited} />
+      ) : null}
       {children}
     </>
   );
@@ -206,6 +242,18 @@ export function MaintenanceScreen({
         نقوم بأعمال صيانة. بياناتك آمنة — يرجى المحاولة لاحقًا.
       </p>
     </FullScreen>
+  );
+}
+
+function AuthOfflineBanner() {
+  const { t } = useI18n();
+  return (
+    <div
+      className="sticky top-0 z-50 bg-warning-soft px-4 py-2 text-center type-small text-warning-soft-foreground"
+      role="status"
+    >
+      {t("auth.offline.banner")}
+    </div>
   );
 }
 

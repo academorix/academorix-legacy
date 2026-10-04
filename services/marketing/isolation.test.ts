@@ -1,16 +1,33 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { emptyAudience } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { marketing, people } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { buildTestWorld, draft, type TestWorld } from "../people/testing";
+import { db } from "./db";
 import { getOrm } from "./orm";
 
 /*
- * Tenant isolation: academy B gets not_found / zero rows for academy A's campaigns, audiences,
- * templates and a person's consent; RLS is fail-closed (a query outside `withTenant` sees no
- * rows at all).
+ * Tenant isolation, both layers: academy B gets not_found / zero rows for academy A's
+ * campaigns, audiences, templates and a person's consent; one academy's opt-in never makes a
+ * person (users are global) reachable for another academy; RLS is fail-closed (a query outside
+ * `withTenant` sees no rows at all); and with RLS disabled the explicit `tenant_id` predicates
+ * alone still hold (see the second describe).
  */
+
+const TENANT_TABLES = [
+  "campaigns",
+  "audiences",
+  "templates",
+  "consent_records",
+  "sends",
+  "marketing_settings",
+];
 
 const code = async (p: Promise<unknown>) => {
   try {
@@ -27,6 +44,8 @@ let campaignId: string;
 let audienceId: string;
 let templateId: string;
 let guardianA: string;
+/** A guardian in both academies (one global user): B has their email opt-in, A has none. */
+let shared: string;
 
 const content = { default: { en: { body: "Hello {{first_name}}" } } };
 
@@ -36,6 +55,28 @@ beforeAll(async () => {
   guardianA = (
     await people.createAthlete(draft(A.teams.u10.id) as never, { authData: A.frontDesk })
   ).guardians[0]!.userId;
+  const inA = draft(A.teams.u10.id);
+  shared = (await people.createAthlete(inA as never, { authData: A.frontDesk })).guardians[0]!
+    .userId;
+  const sharedInB = (
+    await people.createAthlete(draft(B.teams.u10.id, { guardians: inA.guardians }) as never, {
+      authData: B.frontDesk,
+    })
+  ).guardians[0]!.userId;
+  // The same person in both academies (identity dedupes by email).
+  if (sharedInB !== shared) throw new Error("expected one global user for the shared guardian");
+  const sB = await marketing.marketingSettings({ authData: B.owner });
+  await marketing.recordMarketingConsent(
+    {
+      idempotencyKey: idem(),
+      userId: shared,
+      channels: ["email"],
+      value: "opt_in",
+      source: "console_staff",
+      textVersion: sB.consentTextVersion,
+    },
+    { authData: B.owner },
+  );
   const s = await marketing.marketingSettings({ authData: A.owner });
   await marketing.recordMarketingConsent(
     {
@@ -130,18 +171,185 @@ describe("marketing isolation", () => {
     expect(p.recipients).toBe(0);
   });
 
+  it("consent: B's opt-in never makes a person eligible for A's campaign", async () => {
+    expect.hasAssertions();
+    await expectNotEligibleInA();
+  });
+
   it("RLS is fail-closed: a query without withTenant sees no rows", async () => {
-    const conn = (await getOrm()).em.fork().getConnection();
-    for (const t of [
-      "campaigns",
-      "audiences",
-      "templates",
-      "consent_records",
-      "sends",
-      "marketing_settings",
-    ]) {
-      const rows = await conn.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`);
+    const orm = await getOrm();
+    for (const t of TENANT_TABLES) {
+      const rows = await withGlobal(orm, (em) =>
+        em.execute<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${t}`),
+      );
       expect(rows[0]!.n, t).toBe(0);
     }
+  });
+});
+
+/** The shared guardian is a recipient in A, but A has no opt-in of theirs: nothing reachable. */
+async function expectNotEligibleInA() {
+  const filters = { ...emptyAudience(), userIds: [shared] };
+  // Control: in B (where they opted in) the same person is reachable by email.
+  const inB = await marketing.previewMarketingAudience(
+    { filters, channels: ["email"] },
+    { authData: B.owner },
+  );
+  expect(inB.reachable.email ?? 0).toBe(1);
+
+  const inA = await marketing.previewMarketingAudience(
+    { filters, channels: ["email"] },
+    { authData: A.owner },
+  );
+  expect(inA.recipients).toBe(1);
+  expect(inA.reachable.email ?? 0).toBe(0);
+  expect(inA.excludedNoConsent.email ?? 0).toBe(1);
+
+  const view = await marketing.personMarketingConsent({ userId: shared }, { authData: A.owner });
+  expect(view.channels.find((c) => c.channel === "email")!.value).not.toBe("opt_in");
+  expect(view.history).toEqual([]);
+
+  // Scheduling a single send to them in A is refused: no one reachable (the dispatcher's
+  // evaluation is the same `evaluate`).
+  const c = await marketing.createCampaign(
+    {
+      idempotencyKey: idem(),
+      name: "A to shared",
+      kind: "single",
+      audience: filters,
+      channels: ["email"],
+      content,
+    },
+    { authData: A.owner },
+  );
+  expect(
+    await code(
+      marketing.scheduleCampaign(
+        {
+          idempotencyKey: idem(),
+          campaignId: c.id,
+          version: c.version,
+          schedule: { kind: "now" },
+        },
+        { authData: A.owner },
+      ),
+    ),
+  ).toBe("failed_precondition");
+
+  const overview = await marketing.marketingOverview({ authData: A.owner });
+  expect(overview.consentedRecipients.email ?? 0).toBe(1); // guardianA only, never `shared`
+}
+
+/*
+ * The application layer on its own (the settings pattern, PR #8). Encore's build cluster
+ * connects as a superuser, where RLS is skipped unless the session is confined; this proves
+ * isolation does not rest on RLS alone. For the duration of the test RLS is DISABLED on
+ * marketing's tenant tables (as the owning role, through Encore's own pool), so only the
+ * explicit `tenant_id` predicates stand between A and B. Test files run one at a time
+ * (`fileParallelism: false`); RLS is restored in `finally`.
+ *
+ * Disabling RLS needs the table owner or a superuser: it runs in Encore's build cluster; local
+ * `encore test` connects as a non-owner service role, so it is skipped locally — the source
+ * guard always runs.
+ */
+describe("marketing isolation, application layer alone (RLS disabled)", () => {
+  const notOwner = (e: unknown) => /must be owner|42501/.test(String((e as Error)?.message ?? e));
+
+  /** false when this connection may not disable RLS (nothing was changed). */
+  async function withoutRls(fn: () => Promise<void>): Promise<boolean> {
+    try {
+      await db.rawExec(`ALTER TABLE ${TENANT_TABLES[0]} DISABLE ROW LEVEL SECURITY`);
+    } catch (e) {
+      if (notOwner(e)) return false;
+      throw e;
+    }
+    try {
+      for (const t of TENANT_TABLES.slice(1))
+        await db.rawExec(`ALTER TABLE ${t} DISABLE ROW LEVEL SECURITY`);
+      await fn();
+    } finally {
+      for (const t of TENANT_TABLES) await db.rawExec(`ALTER TABLE ${t} ENABLE ROW LEVEL SECURITY`);
+    }
+    return true;
+  }
+
+  it("source guard: every statement on a tenant table binds tenant_id", () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
+    const offenders: string[] = [];
+    let statements = 0;
+    for (const f of files) {
+      const src = readFileSync(path.join(dir, f), "utf8");
+      // Every SQL literal (template strings) that reads or writes a tenant table.
+      for (const m of src.matchAll(/`([^`]*)`/g)) {
+        const sql = m[1]!;
+        if (!/\b(SELECT|INSERT|UPDATE|DELETE)\b/i.test(sql)) continue;
+        const hit = TENANT_TABLES.find((t) =>
+          new RegExp(`\\b(FROM|JOIN|INTO|UPDATE)\\s+${t}\\b`, "i").test(sql),
+        );
+        if (!hit) continue;
+        statements++;
+        const line = `${f}: ${sql.replace(/\s+/g, " ").slice(0, 100)}`;
+        // The value is bound from AuthData / the job's tenant, never read back from the session.
+        if (/current_setting/.test(sql)) offenders.push(line);
+        else if (
+          /^\s*INSERT\b/i.test(sql) ? !/\btenant_id\b/.test(sql) : !/tenant_id\s*=\s*\?/.test(sql)
+        )
+          offenders.push(line);
+      }
+    }
+    expect(offenders).toEqual([]);
+    expect(statements).toBeGreaterThan(40); // the scan found the service's SQL
+  });
+
+  it("B still gets none of A's rows, and B's opt-in still counts for nothing in A", async (ctx) => {
+    const ran = await withoutRls(async () => {
+      const orm = await getOrm();
+      // The control: with RLS off, an unfiltered read in B's tenant does see A's rows.
+      const [all] = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute<{ n: string }[]>(`SELECT count(*)::text AS n FROM consent_records`),
+      );
+      const [own] = await withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute<{ n: string }[]>(
+          `SELECT count(*)::text AS n FROM consent_records WHERE tenant_id = ?::uuid`,
+          [fromPublicId("tenant", B.tenantId)],
+        ),
+      );
+      expect(Number(all!.n)).toBeGreaterThan(Number(own!.n));
+
+      expect(
+        (await marketing.campaigns({}, { authData: B.owner })).items.map((c) => c.id),
+      ).not.toContain(campaignId);
+      expect(
+        (await marketing.audiences({ authData: B.owner })).items.map((x) => x.id),
+      ).not.toContain(audienceId);
+      expect(
+        (await marketing.marketingTemplates({ authData: B.owner })).items.map((x) => x.id),
+      ).not.toContain(templateId);
+      expect(await code(marketing.campaign({ campaignId }, { authData: B.owner }))).toBe(
+        "not_found",
+      );
+      expect(
+        await code(
+          marketing.updateCampaign(
+            { idempotencyKey: idem(), campaignId, version: 1, name: "Hijack" },
+            { authData: B.owner },
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          marketing.updateAudience(
+            { idempotencyKey: idem(), audienceId, name: "Hijack" },
+            { authData: B.owner },
+          ),
+        ),
+      ).toBe("not_found");
+      const bOverview = await marketing.marketingOverview({ authData: B.owner });
+      expect(bOverview.latest.map((c) => c.id)).not.toContain(campaignId);
+
+      await expectNotEligibleInA();
+    });
+    if (!ran) ctx.skip(); // this connection can't disable RLS (not the owner; see above)
   });
 });

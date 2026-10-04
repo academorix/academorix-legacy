@@ -1,17 +1,31 @@
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
-import { Check, Clock, CreditCard, Persons, ShieldCheck, Xmark } from "@gravity-ui/icons";
+import {
+  ArrowUpRight,
+  Check,
+  Clock,
+  CreditCard,
+  Persons,
+  ShieldCheck,
+  Xmark,
+} from "@gravity-ui/icons";
 import { Card, Chip } from "@heroui/react";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { useI18n } from "@/lib/i18n";
 
 /*
  * The Slide Registry (spec 044, Requirement 3): what the brand panel's carousel and the narrow
- * Tip Line show, per context. A UI Snippet is a small, non-interactive rendering of a real console
+ * Tip Line show, per context. A UI Snippet is a non-interactive rendering of a real console
  * pattern built from the component library with sample props — never a screenshot, never real
  * data — and it is outside the accessibility tree (`aria-hidden` + `inert`, 3.8); the slide's
  * title and copy carry the meaning.
+ *
+ * Each snippet is a small composed scene for the brand panel: one main card at full size and,
+ * where it helps, a second card overlapping its corner. They play a short "it just happened"
+ * beat on entry (a register ticking, a fee going Paid, a code verifying); under reduced motion
+ * they render the end state straight away.
  */
 
 export type AuthContextKind = "signin" | "signup";
@@ -67,12 +81,24 @@ export const SLIDES: Record<AuthContextKind, readonly Slide[]> = {
   ],
 };
 
+/** Counts 0 → `to`, one step per `everyMs` after `delayMs`; jumps to `to` under reduced motion. */
+function useBeat(to: number, everyMs: number, delayMs = 450): number {
+  const reduced = useReducedMotion() ?? false;
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (reduced || n >= to) return;
+    const id = window.setTimeout(() => setN((x) => x + 1), n === 0 ? delayMs : everyMs);
+    return () => window.clearTimeout(id);
+  }, [n, to, everyMs, delayMs, reduced]);
+  return reduced ? to : n;
+}
+
 /** The frame every snippet sits in: decorative, unfocusable, outside the a11y tree. */
 function Snippet({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <div
       aria-hidden
-      className={clsx("pointer-events-none w-full max-w-sm select-none", className)}
+      className={clsx("pointer-events-none relative w-full select-none", className)}
       // `inert` keeps every descendant out of the tab order and the accessibility tree.
       inert
     >
@@ -81,74 +107,182 @@ function Snippet({ children, className }: { children: ReactNode; className?: str
   );
 }
 
+/** A card that floats over the main one's corner (logical: the end side in either direction). */
+function Floating({ children, className }: { children: ReactNode; className?: string }) {
+  const reduced = useReducedMotion() ?? false;
+  return (
+    <motion.div
+      animate={{ opacity: 1, y: 0 }}
+      className={clsx("absolute z-10", className)}
+      initial={reduced ? false : { opacity: 0, y: 12 }}
+      transition={{ delay: reduced ? 0 : 0.9, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+const STAGE_CARD = "rounded-2xl border border-separator/60 shadow-2xl shadow-black/25";
+
+function Initials({ name, tone }: { name: string; tone: string }) {
+  return (
+    <span
+      className={clsx(
+        "grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold",
+        tone,
+      )}
+    >
+      {name
+        .split(" ")
+        .map((p) => p.charAt(0))
+        .join("")}
+    </span>
+  );
+}
+
 function RegisterSnippet() {
   const { t } = useI18n();
-  const rows: { name: string; state: "present" | "late" | "absent" }[] = [
-    { name: "Omar S.", state: "present" },
-    { name: "Lina K.", state: "present" },
-    { name: "Yousef A.", state: "late" },
-    { name: "Maya R.", state: "absent" },
+  const rows: { name: string; state: "present" | "late" | "absent"; tone: string }[] = [
+    { name: "Omar S.", state: "present", tone: "bg-accent-soft text-accent-soft-foreground" },
+    { name: "Lina K.", state: "present", tone: "bg-success-soft text-success-soft-foreground" },
+    { name: "Yousef A.", state: "late", tone: "bg-warning-soft text-warning-soft-foreground" },
+    { name: "Maya R.", state: "absent", tone: "bg-danger-soft text-danger-soft-foreground" },
   ];
+  const reduced = useReducedMotion() ?? false;
+  const marked = useBeat(rows.length, 520);
+  const present = rows.slice(0, marked).filter((r) => r.state !== "absent").length;
   return (
-    <Snippet>
-      <Card className="space-y-3 p-4 shadow-lg">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold">{t("auth.snippet.register.title")}</span>
-          <Chip size="sm" variant="soft" color="success">
-            <Chip.Label>{t("auth.snippet.register.count", { done: 3, total: 4 })}</Chip.Label>
+    <Snippet className="max-w-[35rem] pe-14 pb-12">
+      <Card className={clsx(STAGE_CARD, "gap-0 p-0")}>
+        <div className="flex items-center justify-between gap-3 border-b border-separator px-5 py-4">
+          <div className="flex items-center gap-3">
+            <span className="grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+              <Check className="size-5" />
+            </span>
+            <span className="text-base font-semibold">{t("auth.snippet.register.title")}</span>
+          </div>
+          <Chip color="success" size="md" variant="soft">
+            <Chip.Label className="tabular-nums">
+              {t("auth.snippet.register.count", { done: marked, total: rows.length })}
+            </Chip.Label>
           </Chip>
         </div>
-        <ul className="space-y-2">
-          {rows.map((r) => (
-            <li key={r.name} className="flex items-center justify-between text-sm">
-              <span>{r.name}</span>
-              <Chip
-                size="sm"
-                variant="soft"
-                color={
-                  r.state === "present" ? "success" : r.state === "late" ? "warning" : "danger"
-                }
-              >
-                {r.state === "present" ? (
-                  <Check className="size-3" />
-                ) : r.state === "late" ? (
-                  <Clock className="size-3" />
+        <ul className="divide-y divide-separator">
+          {rows.map((r, i) => {
+            const on = i < marked;
+            return (
+              <li key={r.name} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                <span className="flex min-w-0 items-center gap-3">
+                  <Initials name={r.name} tone={r.tone} />
+                  <span className="truncate text-[15px] font-medium" dir="ltr">
+                    {r.name}
+                  </span>
+                </span>
+                {on ? (
+                  <motion.span
+                    animate={{ opacity: 1, scale: 1 }}
+                    initial={reduced ? false : { opacity: 0, scale: 0.85 }}
+                    transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    <Chip
+                      color={
+                        r.state === "present"
+                          ? "success"
+                          : r.state === "late"
+                            ? "warning"
+                            : "danger"
+                      }
+                      size="md"
+                      variant="soft"
+                    >
+                      {r.state === "present" ? (
+                        <Check className="size-3.5" />
+                      ) : r.state === "late" ? (
+                        <Clock className="size-3.5" />
+                      ) : (
+                        <Xmark className="size-3.5" />
+                      )}
+                      <Chip.Label>{t(`auth.snippet.register.${r.state}`)}</Chip.Label>
+                    </Chip>
+                  </motion.span>
                 ) : (
-                  <Xmark className="size-3" />
+                  <span className="h-7 w-20 rounded-full bg-surface-secondary" />
                 )}
-                <Chip.Label>{t(`auth.snippet.register.${r.state}`)}</Chip.Label>
-              </Chip>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
+        <div className="px-5 py-4">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-secondary">
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-500"
+              style={{ width: `${(marked / rows.length) * 100}%` }}
+            />
+          </div>
+        </div>
       </Card>
+      <Floating className="end-0 bottom-0">
+        <Card className={clsx(STAGE_CARD, "flex-row items-center gap-3 px-4 py-3")}>
+          <span className="grid size-9 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
+            <Persons className="size-4" />
+          </span>
+          <span className="text-2xl font-bold tabular-nums" dir="ltr">
+            {present}/{rows.length}
+          </span>
+        </Card>
+      </Floating>
     </Snippet>
   );
 }
 
 function FamilySnippet() {
   const { t } = useI18n();
+  const reduced = useReducedMotion() ?? false;
+  const paid = useBeat(1, 0, 1500) === 1;
   return (
-    <Snippet className="space-y-3">
-      <Card className="flex-row items-center gap-3 p-4 shadow-lg">
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground">
-          <Clock className="size-5" />
+    <Snippet className="max-w-[32rem] space-y-4">
+      <Card className={clsx(STAGE_CARD, "flex-row items-center gap-4 p-5")}>
+        <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-soft-foreground">
+          <Clock className="size-6" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{t("auth.snippet.family.match")}</p>
-          <p className="text-xs text-muted">{t("auth.snippet.family.where")}</p>
+          <p className="text-base font-semibold">{t("auth.snippet.family.match")}</p>
+          <p className="text-sm text-muted">{t("auth.snippet.family.where")}</p>
         </div>
-        <Chip size="sm" variant="soft" color="success">
+        <Chip color="success" size="md" variant="soft">
+          <Check className="size-3.5" />
           <Chip.Label>{t("auth.snippet.family.going")}</Chip.Label>
         </Chip>
       </Card>
-      <Card className="flex-row items-center gap-3 p-4 shadow-lg">
-        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-warning-soft text-warning-soft-foreground">
-          <CreditCard className="size-5" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold">{t("auth.snippet.family.fee")}</p>
-          <p className="text-xs text-muted">{t("auth.snippet.family.due")}</p>
+      <Card className={clsx(STAGE_CARD, "gap-4 p-5")}>
+        <div className="flex items-center gap-4">
+          <span
+            className={clsx(
+              "grid size-12 shrink-0 place-items-center rounded-xl transition-colors duration-500",
+              paid
+                ? "bg-success-soft text-success-soft-foreground"
+                : "bg-warning-soft text-warning-soft-foreground",
+            )}
+          >
+            {paid ? <Check className="size-6" /> : <CreditCard className="size-6" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-semibold">{t("auth.snippet.family.fee")}</p>
+            <p className="text-sm text-muted">
+              {paid ? t("auth.snippet.family.receipt") : t("auth.snippet.family.due")}
+            </p>
+          </div>
+          <motion.span
+            key={paid ? "paid" : "due"}
+            animate={{ scale: 1 }}
+            initial={reduced ? false : { scale: 0.8 }}
+          >
+            <Chip color={paid ? "success" : "warning"} size="md" variant="soft">
+              <Chip.Label>
+                {paid ? t("auth.snippet.family.paid") : t("auth.snippet.family.dueChip")}
+              </Chip.Label>
+            </Chip>
+          </motion.span>
         </div>
       </Card>
     </Snippet>
@@ -157,21 +291,40 @@ function FamilySnippet() {
 
 function PickupSnippet() {
   const { t } = useI18n();
+  const digits = "482913";
+  const shown = useBeat(digits.length, 110, 300);
+  const verified = shown === digits.length;
   return (
-    <Snippet>
-      <Card className="space-y-3 p-4 shadow-lg">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <ShieldCheck className="size-4 text-success" />
+    <Snippet className="max-w-[32rem]">
+      <Card className={clsx(STAGE_CARD, "gap-5 p-6")}>
+        <div className="flex items-center gap-2.5 text-base font-semibold">
+          <ShieldCheck className="size-5 text-success" />
           {t("auth.snippet.pickup.title")}
         </div>
-        <p className="font-mono text-3xl font-semibold tracking-[0.3em]" dir="ltr">
-          482 913
-        </p>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted">{t("auth.snippet.pickup.by")}</span>
-          <Chip size="sm" variant="soft" color="success">
-            <Check className="size-3" />
-            <Chip.Label>{t("auth.snippet.pickup.verified")}</Chip.Label>
+        <div className="flex gap-2" dir="ltr">
+          {digits.split("").map((d, i) => (
+            <span
+              key={i}
+              className={clsx(
+                "grid h-16 flex-1 place-items-center rounded-xl border font-mono text-3xl font-semibold transition-colors",
+                i < shown
+                  ? "border-accent/60 bg-accent-soft text-foreground"
+                  : "border-separator bg-surface-secondary text-transparent",
+                i === 2 && "me-2",
+              )}
+            >
+              {d}
+            </span>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3 border-t border-separator pt-4">
+          <span className="flex items-center gap-3 text-sm text-muted">
+            <Initials name="M" tone="bg-surface-secondary text-foreground" />
+            {t("auth.snippet.pickup.by")}
+          </span>
+          <Chip color={verified ? "success" : "default"} size="md" variant="soft">
+            {verified ? <Check className="size-3.5" /> : null}
+            <Chip.Label>{verified ? t("auth.snippet.pickup.verified") : "…"}</Chip.Label>
           </Chip>
         </div>
       </Card>
@@ -181,51 +334,81 @@ function PickupSnippet() {
 
 function OwnerSnippet() {
   const { t } = useI18n();
+  const reduced = useReducedMotion() ?? false;
   const tiles: { label: AcademorixMessageKey; value: string; delta: string }[] = [
     { label: "auth.snippet.owner.collected", value: "AED 48,200", delta: "+12%" },
     { label: "auth.snippet.owner.attendance", value: "91%", delta: "+3 pts" },
     { label: "auth.snippet.owner.athletes", value: "214", delta: "+18" },
   ];
+  const bars = [38, 52, 47, 61, 70, 84];
   return (
-    <Snippet>
-      <div className="grid grid-cols-3 gap-2">
+    <Snippet className="max-w-[34rem] space-y-4">
+      <div className="grid grid-cols-3 gap-3">
         {tiles.map((x) => (
-          <Card key={x.label} className="gap-1 p-3 shadow-lg">
-            <span className="text-[11px] leading-tight text-muted">{t(x.label)}</span>
-            <span className="text-base font-semibold tabular-nums" dir="ltr">
+          <Card key={x.label} className={clsx(STAGE_CARD, "gap-1.5 p-4")}>
+            <span className="text-xs leading-tight text-muted">{t(x.label)}</span>
+            <span className="text-xl font-bold tabular-nums" dir="ltr">
               {x.value}
             </span>
-            <span className="text-[11px] font-semibold text-success tabular-nums" dir="ltr">
+            <span
+              className="flex items-center gap-0.5 text-xs font-semibold text-success tabular-nums"
+              dir="ltr"
+            >
+              <ArrowUpRight className="size-3" />
               {x.delta}
             </span>
           </Card>
         ))}
       </div>
+      <Card className={clsx(STAGE_CARD, "gap-4 p-5")}>
+        <span className="text-sm font-semibold">{t("auth.snippet.owner.trend")}</span>
+        <div className="flex h-32 items-end gap-3">
+          {bars.map((h, i) => (
+            <motion.span
+              key={i}
+              animate={{ scaleY: 1 }}
+              className={clsx(
+                "block flex-1 origin-bottom rounded-t-lg",
+                i === bars.length - 1 ? "bg-accent" : "bg-accent/30",
+              )}
+              initial={reduced ? false : { scaleY: 0 }}
+              style={{ height: `${h}%` }}
+              transition={{ delay: 0.25 + i * 0.07, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            />
+          ))}
+        </div>
+      </Card>
     </Snippet>
   );
 }
 
 function TrialOffer() {
   const { t } = useI18n();
+  const points = [
+    "auth.offer.trial.point1",
+    "auth.offer.trial.point2",
+    "auth.offer.trial.point3",
+  ] as const;
+  const shown = useBeat(points.length, 260, 350);
   return (
-    <Snippet>
-      <Card className="space-y-2 p-5 shadow-lg">
-        <Chip size="sm" variant="soft" color="accent">
+    <Snippet className="max-w-[32rem]">
+      <Card className={clsx(STAGE_CARD, "gap-5 p-7")}>
+        <Chip className="self-start" color="accent" size="md" variant="soft">
           <Chip.Label>{t("auth.offer.trial.badge")}</Chip.Label>
         </Chip>
-        <p className="type-title text-[32px] leading-none italic">
-          {t("auth.offer.trial.headline")}
-        </p>
-        <ul className="space-y-1 text-sm">
-          {(
-            [
-              "auth.offer.trial.point1",
-              "auth.offer.trial.point2",
-              "auth.offer.trial.point3",
-            ] as const
-          ).map((k) => (
-            <li key={k} className="flex items-start gap-2">
-              <Check className="mt-0.5 size-4 shrink-0 text-success" />
+        <p className="auth-hero text-[3.75rem]">{t("auth.offer.trial.headline")}</p>
+        <ul className="space-y-3 text-base">
+          {points.map((k, i) => (
+            <li
+              key={k}
+              className={clsx(
+                "flex items-start gap-3 transition-opacity duration-300",
+                i < shown ? "opacity-100" : "opacity-0",
+              )}
+            >
+              <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-success-soft text-success-soft-foreground">
+                <Check className="size-3.5" />
+              </span>
               {t(k)}
             </li>
           ))}
@@ -235,20 +418,46 @@ function TrialOffer() {
   );
 }
 
+/** The Founding Academy offer: the strongest card on the panel (volt, large price). */
 function FoundingOffer() {
   const { t } = useI18n();
   return (
-    <Snippet>
-      <Card className="space-y-2 p-5 shadow-lg">
-        <Chip size="sm" variant="soft" color="warning">
-          <Persons className="size-3" />
-          <Chip.Label>{t("auth.offer.founding.badge")}</Chip.Label>
-        </Chip>
-        <p className="type-title text-[32px] leading-none italic">
-          {t("auth.offer.founding.headline")}
-        </p>
-        <p className="text-sm text-muted">{t("auth.offer.founding.detail")}</p>
-      </Card>
+    <Snippet className="max-w-[34rem]">
+      <div
+        className="relative overflow-hidden rounded-3xl bg-volt p-8 text-ink shadow-2xl shadow-black/30"
+        data-theme="light"
+      >
+        <div
+          aria-hidden
+          className="brand-pattern-slash-field brand-pattern-on-volt absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+        />
+        <div className="relative space-y-6">
+          <span className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-sm font-semibold text-volt">
+            <Persons className="size-4" />
+            {t("auth.offer.founding.badge")}
+          </span>
+          <p className="auth-hero text-[4.5rem]">{t("auth.offer.founding.headline")}</p>
+          <p className="max-w-sm text-lg leading-snug font-medium">
+            {t("auth.offer.founding.detail")}
+          </p>
+          <ul className="grid gap-2.5 border-t border-ink/15 pt-5 text-base font-semibold">
+            {(
+              [
+                "auth.offer.founding.point1",
+                "auth.offer.founding.point2",
+                "auth.offer.founding.point3",
+              ] as const
+            ).map((k) => (
+              <li key={k} className="flex items-center gap-3">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-ink text-volt">
+                  <Check className="size-3.5" />
+                </span>
+                {t(k)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </Snippet>
   );
 }

@@ -15,6 +15,8 @@ import {
   type NotificationIntent,
   type Preference,
 } from "@academorix/domain";
+import { academyEmailPalette } from "../lib/academy-email-palette";
+import type { EmailPalette } from "@academorix/theming/email";
 import { emailLocale, renderEmail, type EmailLocale, type RenderedEmail } from "@academorix/emails";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -192,6 +194,8 @@ const system = (tenantID: string) => authAs({ tenantID, name: "Notifications" })
 export interface AcademyInfo {
   name: string;
   logoUrl: string | null;
+  /** Spec 043: the academy's email band / keyline (null = the Academorix frame). */
+  palette?: EmailPalette | null;
   /** The academy's working language (en | ar), the fallback for its emails. */
   defaultLocale: string | null;
 }
@@ -203,6 +207,7 @@ export async function academyOf(tenantId: string): Promise<AcademyInfo> {
       name: t?.name ?? "Your academy",
       logoUrl: t?.logoUrl ?? null,
       defaultLocale: t?.defaultLocale ?? null,
+      palette: academyEmailPalette(t?.theme ?? null),
     };
   } catch {
     return { name: "Your academy", logoUrl: null, defaultLocale: null };
@@ -271,7 +276,7 @@ const CHILD = { en: "your child", ar: "طفلك" } as const;
  */
 export async function emailFor(
   n: Pick<NotificationE, "category" | "kind" | "title" | "body" | "data" | "deepLink">,
-  academy: { name: string; logoUrl: string | null },
+  academy: { name: string; logoUrl: string | null; palette?: EmailPalette | null },
   recipient: { name: string; locale: EmailLocale },
 ): Promise<RenderedEmail> {
   const url = `${APP_URL}${n.deepLink?.mobile ?? "/notifications"}`;
@@ -279,7 +284,10 @@ export async function emailFor(
   const locale = recipient.locale;
   const first = recipient.name.trim().split(/\s+/)[0] || recipient.name;
   const d = n.data as Record<string, unknown>;
-  const frame = { academy: { name: academy.name, logoUrl: academy.logoUrl }, locale };
+  const frame = {
+    academy: { name: academy.name, logoUrl: academy.logoUrl, palette: academy.palette ?? null },
+    locale,
+  };
   const key = `${n.category}.${n.kind}`;
   switch (key) {
     case "payments.invoice_issued":

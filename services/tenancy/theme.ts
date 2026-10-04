@@ -58,6 +58,9 @@ const refused = (message: string, findings: RefusalFinding[]) =>
     fields: findings.map((f) => ({ field: f.subject, message: f.code })),
   });
 
+/** The stored theme on the wire (summaries for email, the theme endpoint). */
+export const themeWire = (raw: unknown): TenantThemeInputWire | null => toWire(storedTheme(raw));
+
 const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
   t && {
     logo: { ...t.logo },

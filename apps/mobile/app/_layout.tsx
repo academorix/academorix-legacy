@@ -19,7 +19,7 @@ import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { HeroUINativeProvider, useThemeColor, type HeroUINativeConfig } from "heroui-native";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -36,11 +36,13 @@ import { CardPaymentsProvider } from "@/lib/stripe-provider";
 import { SessionProvider, useSession } from "@/lib/session";
 import { AppI18n, applyStoredDirection, NavigationDirection, TenantLabels, useT } from "@/lib/i18n";
 import { AppTenancy } from "@/lib/tenancy";
+import { ThemeRuntime } from "@/lib/theme-runtime";
 
 void SplashScreen.preventAutoHideAsync();
 
-// Night is the brand default; a saved Settings choice (system / light / dark) wins. Applied
-// before the first render so the first frame is already in the right theme.
+// Night is the brand default; the stored academy theme and the member's appearance (mode,
+// colour preset, text size — spec 043) are applied before the first render, so the first
+// frame is already themed.
 applyStoredAppearance();
 // React Native fixes LTR/RTL at launch: align it with the stored language before rendering.
 applyStoredDirection();
@@ -524,6 +526,11 @@ function RootStack() {
   );
 }
 
+function SessionThemeRuntime({ children }: { children: ReactNode }) {
+  const { status } = useSession();
+  return <ThemeRuntime signedIn={status === "signedIn"}>{children}</ThemeRuntime>;
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
@@ -536,10 +543,13 @@ export default function RootLayout() {
                   <AppTenancy>
                     <TenantLabels>
                       <AppAnalytics>
-                        {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
-                        <AssistantProvider>
-                          <RootStack />
-                        </AssistantProvider>
+                        {/* Spec 043: the academy theme + the member's appearance. */}
+                        <SessionThemeRuntime>
+                          {/* Academorix AI (coming soon): one assistant sheet for the whole app. */}
+                          <AssistantProvider>
+                            <RootStack />
+                          </AssistantProvider>
+                        </SessionThemeRuntime>
                       </AppAnalytics>
                     </TenantLabels>
                   </AppTenancy>

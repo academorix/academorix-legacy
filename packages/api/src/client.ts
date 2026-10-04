@@ -312,6 +312,8 @@ export interface AcademorixClient
   me(): Promise<Me>;
   /** Demo accounts for the fixture adapter; the live adapter returns []. */
   demoAccounts(): Promise<readonly DemoAccount[]>;
+  /** Request account deletion (App Store guideline 5.1.1(v)). */
+  requestAccountDeletion(input: Idempotent): Promise<void>;
 
   // tenant
   tenantContext(): Promise<TenantContext>;

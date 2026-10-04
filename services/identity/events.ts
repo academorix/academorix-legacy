@@ -1,0 +1,38 @@
+import { Topic } from "encore.dev/pubsub";
+
+/*
+ * Account deletion topics. App Store guideline 5.1.1(v): users can delete their own account.
+ * The endpoint sets deletion_requested_at, revokes sessions, and publishes account-deletion-requested.
+ * A daily cron erases the account data 30 days later.
+ */
+
+/**
+ * `identity.account-deletion-requested` v1 — a user requested account deletion.
+ * The sign-in check refuses a user with deletion_requested_at set.
+ */
+export interface AccountDeletionRequestedV1 {
+  version: 1;
+  userId: string;
+  requestedAt: string;
+}
+
+export const accountDeletionRequested = new Topic<AccountDeletionRequestedV1>(
+  "account-deletion-requested",
+  {
+    deliveryGuarantee: "at-least-once",
+  },
+);
+
+/**
+ * `identity.account-erased` v1 — the cron erased a deleted account's PII.
+ * The user row lives on (attendance, invoices, audit logs reference it), but the
+ * name, email, phone and image are anonymised.
+ */
+export interface AccountErasedV1 {
+  version: 1;
+  userId: string;
+}
+
+export const accountErased = new Topic<AccountErasedV1>("account-erased", {
+  deliveryGuarantee: "at-least-once",
+});

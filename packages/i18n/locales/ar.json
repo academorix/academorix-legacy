@@ -4931,5 +4931,13 @@
   "mobile.commerce.payOffline.title": "الدفع في الأكاديمية",
   "mobile.commerce.payOffline.invoice": "الدفع بالبطاقة غير متاح في التطبيق بعد. ادفع للأكاديمية مباشرة (تحويل بنكي أو نقدًا) وستسجّل الدفعة على هذه الفاتورة.",
   "mobile.commerce.payOffline.order": "الدفع بالبطاقة غير متاح في التطبيق بعد. ادفع للأكاديمية مباشرة (تحويل بنكي أو نقدًا) وستسجّل الدفعة على هذا الطلب.",
-  "mobile.safety.session.medicalAlertLabel": "تنبيه طبي لـ {name}"
+  "mobile.safety.session.medicalAlertLabel": "تنبيه طبي لـ {name}",
+  "accountDeletion.title": "حذف الحساب",
+  "accountDeletion.explanation": "سيتم حذف حسابك. لن تتمكن من تسجيل الدخول مرة أخرى. يتم محي بياناتك بعد 30 يومًا.",
+  "accountDeletion.retention": "تحتفظ الأكاديمية بسجلات الحضور والمدفوعات التي يجب عليها الاحتفاظ بها بموجب القانون.",
+  "accountDeletion.confirmLabel": "اكتب DELETE للتأكيد",
+  "accountDeletion.placeholder": "DELETE",
+  "accountDeletion.confirmHint": "اكتب كلمة DELETE بالأحرف الكبيرة",
+  "accountDeletion.deleteButton": "حذف الحساب",
+  "accountDeletion.deleting": "جارٍ الحذف…"
 }

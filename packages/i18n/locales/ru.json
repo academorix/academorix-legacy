@@ -4931,5 +4931,13 @@
   "mobile.commerce.payOffline.title": "Оплата в академии",
   "mobile.commerce.payOffline.invoice": "Оплата картой в приложении пока недоступна. Оплатите напрямую в академии (банковским переводом или наличными), и там отметят оплату в этом счёте.",
   "mobile.commerce.payOffline.order": "Оплата картой в приложении пока недоступна. Оплатите напрямую в академии (банковским переводом или наличными), и там отметят оплату в этом заказе.",
-  "mobile.safety.session.medicalAlertLabel": "Медицинское предупреждение: {name}"
+  "mobile.safety.session.medicalAlertLabel": "Медицинское предупреждение: {name}",
+  "accountDeletion.title": "Удалить аккаунт",
+  "accountDeletion.explanation": "Ваш аккаунт будет удалён. Вы не сможете войти снова. Ваши данные стираются через 30 дней.",
+  "accountDeletion.retention": "Академия хранит записи о посещаемости и платежах, которые она обязана хранить по закону.",
+  "accountDeletion.confirmLabel": "Напишите DELETE для подтверждения",
+  "accountDeletion.placeholder": "DELETE",
+  "accountDeletion.confirmHint": "Напишите слово DELETE заглавными буквами",
+  "accountDeletion.deleteButton": "Удалить аккаунт",
+  "accountDeletion.deleting": "Удаление…"
 }

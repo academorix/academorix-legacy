@@ -285,6 +285,16 @@ function RootStack() {
           />
           <Stack.Screen name="settings" options={{ title: t("mobile.header.settings") }} />
           <Stack.Screen
+            name="account-deletion"
+            options={{
+              title: t("accountDeletion.title"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.85, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
             name="switch-academy"
             options={{
               title: t("mobile.header.academies"),

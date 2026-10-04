@@ -22,3 +22,11 @@ export {
 } from "./routes";
 export { LOCAL_API_URL, resolveApiMode, type ApiMode } from "./mode";
 export { createUnavailableClient } from "./unavailable";
+export {
+  createRealtime,
+  webSocketOpener,
+  wsUrl,
+  type Realtime,
+  type RealtimeAuth,
+  type RealtimeOptions,
+} from "./realtime";

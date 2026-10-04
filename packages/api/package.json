@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@academorix/audit": "workspace:^",
+    "@academorix/collaboration": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/iam": "workspace:^"
   },

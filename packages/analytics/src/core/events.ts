@@ -217,6 +217,36 @@ export const ACADEMORIX_EVENTS = defineEvents({
     channel: p.enum(["email", "push", "in_app", "sms"]),
     value: p.enum(["opt_in", "opt_out"]),
   },
+  // --- collaboration (spec 047 criterion 6.3: enums only, no ids, no names) ----------------
+  presence_room_joined: presenceProps(),
+  presence_softlock_shown: presenceProps(),
+  presence_conflict: presenceProps(),
 });
+
+function presenceProps() {
+  return {
+    record_type: p.enum([
+      "board",
+      "plan",
+      "lineup",
+      "athlete",
+      "household",
+      "session",
+      "register",
+      "invoice",
+    ]),
+    participants_bucket: p.enum(["1", "2", "3-5", "6-10", "11+"]),
+    outcome: p.enum([
+      "live",
+      "partial",
+      "unavailable",
+      "shown",
+      "reloaded",
+      "overwritten",
+      "cancelled",
+    ]),
+    surface: p.enum(["console", "mobile"]),
+  };
+}
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;

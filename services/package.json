@@ -21,6 +21,7 @@
     "@academorix/api": "workspace:^",
     "@academorix/audit": "workspace:^",
     "@academorix/brand": "workspace:^",
+    "@academorix/collaboration": "workspace:^",
     "@academorix/db": "workspace:^",
     "@academorix/domain": "workspace:^",
     "@academorix/emails": "workspace:^",
@@ -41,6 +42,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "rrule": "^2.8.1",
+    "yjs": "^13.6.33",
     "zod": "^4.6.5"
   },
   "devDependencies": {

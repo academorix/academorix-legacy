@@ -276,6 +276,19 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: true,
   },
+  /**
+   * Live Boards (spec 047 Phase 2): Coach Studio boards co-edited over `/studio/sync`. On in
+   * development, off in staging / production until the realtime path is proven; a Platform
+   * Operator can turn it on for a pilot academy. With it off, boards open single-editor.
+   */
+  "collaboration.liveBoards": {
+    label: "Live Boards (co-editing)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

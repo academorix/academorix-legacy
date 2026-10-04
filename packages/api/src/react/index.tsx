@@ -394,6 +394,9 @@ export * from "./wearables";
 // --- Coach Studio (boards, drills, session plans, lineups, my role) -------------------
 export * from "./studio";
 
+// --- collaboration (spec 047: presence Rooms, Live Boards) -----------------------------
+export * from "./collaboration";
+
 // --- audit log (viewer, per-record history, reveal, chain check) ---------------------
 export * from "./audit";
 

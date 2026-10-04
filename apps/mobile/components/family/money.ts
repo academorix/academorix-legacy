@@ -1,6 +1,8 @@
 import type { Invoice, Money, PaymentMethod } from "@academorix/domain";
 import { addMoney, formatMoney, money } from "@academorix/domain";
 
+import { tr } from "@/lib/format";
+
 /** Sums money per currency (never mixes currencies); integer minor units throughout. */
 export function totalsByCurrency(amounts: readonly Money[]): Money[] {
   const by = new Map<string, Money>();
@@ -35,7 +37,14 @@ export function paymentMethodLabel(pm: PaymentMethod): string {
   return pm.last4 ? `${BRAND[pm.brand]} •••• ${pm.last4}` : BRAND[pm.brand];
 }
 
-export function paymentMethodExpiry(pm: PaymentMethod): string | null {
+/** "Expires 03/27", or "Expired 03/27" once the card is past its date. */
+export function paymentMethodExpiry(pm: PaymentMethod, expired = false): string | null {
   if (!pm.expMonth || !pm.expYear) return null;
-  return `Expires ${String(pm.expMonth).padStart(2, "0")}/${String(pm.expYear).slice(-2)}`;
+  return tr(
+    expired ? "mobile.family.paymentMethod.expired" : "mobile.family.paymentMethod.expires",
+    {
+      month: String(pm.expMonth).padStart(2, "0"),
+      year: String(pm.expYear).slice(-2),
+    },
+  );
 }

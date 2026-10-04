@@ -1,6 +1,6 @@
 import type { AthleteDetail } from "@academorix/api";
 import { useAthlete } from "@academorix/api/react";
-import { sport, type Id } from "@academorix/domain";
+import { type Id } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, PressableFeedback } from "heroui-native";
 import { HeartPulse, MessageSquareWarning, SlidersHorizontal } from "lucide-react-native";
@@ -30,6 +30,8 @@ import { FootbarCard } from "@/components/wearables/footbar-card";
 import { Section } from "@/components/ui/section";
 import { dayLabel, time } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 
 type EnrollmentWithTeam = AthleteDetail["enrollments"][number];
 
@@ -39,6 +41,7 @@ type EnrollmentWithTeam = AthleteDetail["enrollments"][number];
  * documents, eligibility and consents read-only. Family: "Add document" is the one volt action.
  */
 export default function PlayerDetail() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useAthlete(id as Id<"athlete">);
   const [assessing, setAssessing] = useState<EnrollmentWithTeam | null>(null);
@@ -57,13 +60,13 @@ export default function PlayerDetail() {
               {d.canEditAttributes ? (
                 <AiCard
                   topic="coach.player-summary"
-                  title={`${d.athlete.firstName} at a glance`}
-                  description="Will summarise recent attendance, assessments and coach notes. Medical and safeguarding records are never included."
+                  title={t("mobile.players.detail.glance", { name: d.athlete.firstName })}
+                  description={t("mobile.players.detail.aiDescription")}
                   record={{ kind: "athlete", id: d.athlete.id, label: name }}
                 />
               ) : null}
 
-              <Section title="Progress">
+              <Section title={t("mobile.players.detail.progress")}>
                 <View className="gap-4">
                   {d.enrollments.map((en) => (
                     <View key={en.id} className="gap-2">
@@ -72,18 +75,23 @@ export default function PlayerDetail() {
                         <Button
                           variant="secondary"
                           onPress={() => setAssessing(en)}
-                          accessibilityLabel={`Assess ${name} for ${en.team.name}`}
+                          accessibilityLabel={t("mobile.players.detail.assessLabel", {
+                            name,
+                            team: en.team.name,
+                          })}
                         >
                           <Icon as={SlidersHorizontal} size={16} />
                           <Button.Label className="font-body-semibold">
-                            Assess · {en.team.name}
+                            {t("mobile.players.detail.assessButton", { team: en.team.name })}
                           </Button.Label>
                         </Button>
                       ) : null}
                     </View>
                   ))}
                   {d.enrollments.length === 0 ? (
-                    <Text className="px-1 font-body text-muted">Not enrolled in a team.</Text>
+                    <Text className="px-1 font-body text-muted">
+                      {t("mobile.players.detail.notEnrolled")}
+                    </Text>
                   ) : null}
                 </View>
               </Section>
@@ -124,10 +132,12 @@ export default function PlayerDetail() {
                       params: { athleteId: d.athlete.id },
                     })
                   }
-                  accessibilityLabel={`I'm concerned about ${name}. Confidential, goes to the safeguarding lead`}
+                  accessibilityLabel={t("mobile.players.detail.concernedLabel", { name })}
                 >
                   <Icon as={MessageSquareWarning} size={16} color="danger" />
-                  <Button.Label className="font-body-semibold">I'm concerned</Button.Label>
+                  <Button.Label className="font-body-semibold">
+                    {t("mobile.players.detail.concerned")}
+                  </Button.Label>
                 </Button>
               ) : null}
             </Screen>
@@ -148,6 +158,7 @@ export default function PlayerDetail() {
 }
 
 function Header({ d }: { d: AthleteDetail }) {
+  const { t } = useI18n();
   const { athlete } = d;
   return (
     <View className="items-center gap-3 pt-2">
@@ -162,7 +173,9 @@ function Header({ d }: { d: AthleteDetail }) {
         <Title className="text-center">
           {athlete.firstName} {athlete.lastName}
         </Title>
-        <Text className="font-body text-sm text-muted">Age {d.age}</Text>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.players.detail.age", { age: d.age })}
+        </Text>
       </View>
       <View className="flex-row flex-wrap justify-center gap-1.5">
         {d.enrollments.map((en) => {
@@ -171,7 +184,14 @@ function Header({ d }: { d: AthleteDetail }) {
             <PressableFeedback
               key={en.id}
               accessibilityRole="button"
-              accessibilityLabel={`Team ${en.team.name}${role ? `, ${role.label}` : ""}`}
+              accessibilityLabel={
+                role
+                  ? t("mobile.players.detail.teamRoleLabel", {
+                      team: en.team.name,
+                      role: t(role.labelKey),
+                    })
+                  : t("mobile.players.detail.teamLabel", { team: en.team.name })
+              }
               onPress={() => router.push({ pathname: "/teams/[id]", params: { id: en.team.id } })}
               className="flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5"
             >
@@ -179,12 +199,18 @@ function Header({ d }: { d: AthleteDetail }) {
                 {en.jerseyNumber != null ? `#${en.jerseyNumber} · ` : ""}
                 {en.team.name}
               </Text>
-              {role ? <Text className="font-body text-xs text-muted">· {role.label}</Text> : null}
+              {role ? (
+                <Text className="font-body text-xs text-muted">· {t(role.labelKey)}</Text>
+              ) : null}
             </PressableFeedback>
           );
         })}
-        {athlete.status === "suspended" ? <Pill label="Suspended" tone="danger" /> : null}
-        {athlete.status === "archived" ? <Pill label="Archived" tone="neutral" /> : null}
+        {athlete.status === "suspended" ? (
+          <Pill label={t("mobile.players.detail.suspended")} tone="danger" />
+        ) : null}
+        {athlete.status === "archived" ? (
+          <Pill label={t("mobile.players.detail.archived")} tone="neutral" />
+        ) : null}
         <EligibilityBadges eligibility={d.eligibility} alerts={d.documentAlerts} />
       </View>
       <View className="w-full">
@@ -195,15 +221,18 @@ function Header({ d }: { d: AthleteDetail }) {
 }
 
 function MedicalNote({ note }: { note: string }) {
+  const { t } = useI18n();
   return (
     <View
       accessible
-      accessibilityLabel={`Medical note: ${note}`}
+      accessibilityLabel={t("mobile.players.detail.medicalNoteLabel", { note })}
       className="flex-row gap-3 rounded-md border border-danger bg-danger-soft p-4"
     >
       <Icon as={HeartPulse} size={20} color="danger-soft-foreground" />
       <View className="flex-1 gap-0.5">
-        <Text className="font-body-semibold text-sm text-danger-soft-foreground">Medical note</Text>
+        <Text className="font-body-semibold text-sm text-danger-soft-foreground">
+          {t("mobile.players.detail.medicalNote")}
+        </Text>
         <Text className="font-body text-sm text-foreground">{note}</Text>
       </View>
     </View>
@@ -211,19 +240,27 @@ function MedicalNote({ note }: { note: string }) {
 }
 
 function Recent({ d }: { d: AthleteDetail }) {
+  const { t } = useI18n();
   if (!d.recent.length) return null;
   return (
-    <Section title="Recent" pictogram="attendance">
+    <Section title={t("mobile.players.detail.recent")} pictogram="attendance">
       <View className="overflow-hidden rounded-md border border-border bg-surface">
         {d.recent.map((r, i) => {
-          const t = sport(r.event.sportKey).terminology;
-          const kind = r.event.kind === "match" ? t.event : t.training;
+          const terms = localizedSport(t, r.event.sportKey).terminology;
+          const kind = r.event.kind === "match" ? terms.event : terms.training;
           const status = r.attendance ? ATTENDANCE[r.attendance] : null;
           return (
             <PressableFeedback
               key={r.event.id}
               accessibilityRole="button"
-              accessibilityLabel={`${kind}, ${r.event.title}, ${dayLabel(r.event.startsAt)}, ${status?.label ?? "not recorded"}`}
+              accessibilityLabel={t("mobile.players.detail.recentLabel", {
+                kind,
+                title: r.event.title,
+                day: dayLabel(r.event.startsAt),
+                status: status
+                  ? t(status.labelKey)
+                  : t("mobile.players.detail.notRecorded").toLowerCase(),
+              })}
               onPress={() => router.push({ pathname: "/events/[id]", params: { id: r.event.id } })}
               className={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
             >
@@ -239,11 +276,11 @@ function Recent({ d }: { d: AthleteDetail }) {
                 </Text>
               </View>
               {r.event.status === "cancelled" ? (
-                <Pill label="Cancelled" tone="danger" />
+                <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
               ) : status ? (
-                <Pill label={status.label} tone={status.tone} />
+                <Pill label={t(status.labelKey)} tone={status.tone} />
               ) : (
-                <Pill label="Not recorded" />
+                <Pill label={t("mobile.players.detail.notRecorded")} />
               )}
             </PressableFeedback>
           );

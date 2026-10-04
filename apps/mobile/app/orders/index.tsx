@@ -11,6 +11,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 
 const FILTERS: readonly (OrderStatus | "all")[] = [
   "all",
@@ -25,23 +26,24 @@ const FILTERS: readonly (OrderStatus | "all")[] = [
 
 /** Everything the household bought — memberships, packs, camps, events, kit — newest first. */
 export default function Orders() {
+  const { t } = useI18n();
   const [status, setStatus] = useState<OrderStatus | "all">("all");
   const q = useMyOrders(status === "all" ? undefined : status);
   return (
     <>
-      <Stack.Screen options={{ title: "Orders" }} />
+      <Stack.Screen options={{ title: t("mobile.header.orders") }} />
       <Screen onRefresh={() => q.refetch()}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerClassName="gap-2 px-4"
           className="-mx-4 grow-0"
-          accessibilityLabel="Filter orders by status"
+          accessibilityLabel={t("mobile.orders.list.filterA11y")}
         >
           {FILTERS.map((f) => (
             <FilterChip
               key={f}
-              label={f === "all" ? "All" : ORDER_STATUS[f].label}
+              label={f === "all" ? t("mobile.orders.list.all") : t(ORDER_STATUS[f].labelKey)}
               selected={status === f}
               onPress={() => setStatus(f)}
             />
@@ -52,11 +54,17 @@ export default function Orders() {
             orders.length === 0 ? (
               <Empty
                 icon={ShoppingBag}
-                title={status === "all" ? "No orders yet" : "Nothing here"}
+                title={
+                  status === "all"
+                    ? t("mobile.orders.list.emptyTitle")
+                    : t("mobile.orders.list.emptyNone")
+                }
                 description={
                   status === "all"
-                    ? "Memberships, camps, events and kit you buy show up here."
-                    : `No orders are ${ORDER_STATUS[status].label.toLowerCase()} right now.`
+                    ? t("mobile.orders.list.emptyDesc")
+                    : t("mobile.orders.list.emptyStatus", {
+                        status: t(ORDER_STATUS[status].labelKey).toLowerCase(),
+                      })
                 }
               />
             ) : (

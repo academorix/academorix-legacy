@@ -16,6 +16,8 @@ import { Pictogram, type PictoName } from "@/components/brand/pictogram";
 import { SportSurface } from "@/components/brand/sport-surface";
 import { Icon } from "@/components/ui/icon";
 import { SpeedMeter } from "@/components/viz/speed-meter";
+import { PLAYER_TIER_KEY, SPECIAL_CARD_KEY, sportNameOf } from "@/lib/domain-labels";
+import { useT } from "@/lib/i18n";
 import { pictogramOf } from "@/lib/sport-theme";
 
 import { CardPortrait } from "./card-portrait";
@@ -58,11 +60,13 @@ export function PlayerCard({
   size?: "regular" | "large";
 }) {
   const { theme } = useUniwind();
+  const t = useT();
   const frame = tierFrame(card.tier);
   const design = card.special ? SPECIAL_DESIGNS[card.special.kind] : null;
   const c = design ? design.colors : theme === "dark" ? frame.dark : frame.light;
   const pictogram: PictoName = pictogramOf(card.pictogram);
   const large = size === "large" && !compact;
+  const tierWord = card.tier ? t(PLAYER_TIER_KEY[card.tier]) : null;
 
   return (
     <View
@@ -96,13 +100,13 @@ export function PlayerCard({
             className="flex-1 font-body-semibold text-xs uppercase tracking-wider"
             style={{ color: c.ink, opacity: 0.75 }}
           >
-            {card.sportName}
+            {sportNameOf(t, card.sportKey)}
             {card.season ? ` · ${card.season}` : ""}
           </Text>
           <Notches count={frame.notches} color={c.edge} />
-          {card.tierLabel ? (
+          {tierWord ? (
             <Text className="font-body-bold text-xs uppercase" style={{ color: c.ink }}>
-              {card.tierLabel}
+              {tierWord}
             </Text>
           ) : null}
         </View>
@@ -111,7 +115,9 @@ export function PlayerCard({
           <View className="flex-1 gap-1">
             <Hero card={card} c={c} compact={compact} large={large} />
             {card.ratedAgainst && !card.numbersHidden && !compact ? (
-              <Small c={c}>Rated against {card.ratedAgainst}</Small>
+              <Small c={c}>
+                {t("mobile.playerCard.card.ratedAgainst", { name: card.ratedAgainst })}
+              </Small>
             ) : null}
           </View>
           {portrait && !compact ? <CardPortrait portrait={portrait} c={c} large={large} /> : null}
@@ -158,6 +164,7 @@ function SpecialRibbon({
   c: TierFrameColors;
   compact: boolean;
 }) {
+  const t = useT();
   const design = SPECIAL_DESIGNS[special.kind];
   return (
     <View
@@ -170,7 +177,7 @@ function SpecialRibbon({
         className={`flex-1 font-body-bold uppercase tracking-wider ${compact ? "text-[10px]" : "text-xs"}`}
         style={{ color: c.ground }}
       >
-        {special.label}
+        {t(SPECIAL_CARD_KEY[special.kind])}
         {special.title && !compact ? ` · ${special.title}` : ""}
       </Text>
     </View>
@@ -194,13 +201,14 @@ function Badges({
   extra: readonly ExtraBadge[];
   c: TierFrameColors;
 }) {
+  const t = useT();
   return (
     <View className="flex-row flex-wrap gap-1.5">
       {extra.map((b) => (
         <View
           key={b.key}
           accessible
-          accessibilityLabel={`Badge: ${b.label}`}
+          accessibilityLabel={t("mobile.playerCard.card.badgeA11y", { label: b.label })}
           className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
           style={{ borderWidth: 1, borderColor: c.edge }}
         >
@@ -214,7 +222,11 @@ function Badges({
         <View
           key={b.kind}
           accessible
-          accessibilityLabel={`Badge: ${b.label}${b.title ? `, ${b.title}` : ""}`}
+          accessibilityLabel={
+            b.title
+              ? t("mobile.playerCard.card.badgeTitledA11y", { label: b.label, title: b.title })
+              : t("mobile.playerCard.card.badgeA11y", { label: b.label })
+          }
           className="flex-row items-center gap-1 rounded-full px-2 py-0.5"
           style={{ borderWidth: 1, borderColor: c.edge }}
         >
@@ -240,15 +252,16 @@ function TierEmblem({
   compact: boolean;
   large: boolean;
 }) {
+  const t = useT();
   const position = "position" in card ? card.position : null;
   return (
     <View className="gap-1">
-      {card.tierLabel ? (
+      {card.tier ? (
         <Text
           className={`font-display uppercase ${compact ? "text-3xl" : large ? "text-6xl" : "text-5xl"}`}
           style={{ color: c.ink, includeFontPadding: false }}
         >
-          {card.tierLabel}
+          {t(PLAYER_TIER_KEY[card.tier])}
         </Text>
       ) : (
         <Pictogram name={pictogramOf(card.pictogram)} size={compact ? 24 : 32} rawColor={c.ink} />
@@ -353,6 +366,7 @@ function StatGrid({
   c: TierFrameColors;
   columns?: 2 | 3;
 }) {
+  const t = useT();
   return (
     <View className="flex-row flex-wrap">
       {stats.map((s) => {
@@ -361,7 +375,11 @@ function StatGrid({
           <View
             key={s.key}
             accessible
-            accessibilityLabel={`${s.label} ${s.value ?? "not rated"}${d ? `, ${d} since last assessment` : ""}`}
+            accessibilityLabel={t("mobile.playerCard.card.statA11y", {
+              label: s.label,
+              value: s.value ?? t("mobile.playerCard.card.notRated"),
+              delta: d ?? "none",
+            })}
             className="flex-row items-baseline gap-1.5 py-1"
             style={{ width: `${100 / columns}%` }}
           >
@@ -425,6 +443,7 @@ function Hero({
   compact: boolean;
   large: boolean;
 }) {
+  const t = useT();
   if (card.numbersHidden && card.layout !== "belt")
     return <TierEmblem card={card} c={c} compact={compact} large={large} />;
   switch (card.layout) {
@@ -450,7 +469,10 @@ function Hero({
           <View className="gap-0.5">
             {card.ladder ? (
               <Small c={c} strong>
-                Ladder #{card.ladder.rank} of {card.ladder.of}
+                {t("mobile.playerCard.card.ladder", {
+                  rank: card.ladder.rank,
+                  of: card.ladder.of,
+                })}
               </Small>
             ) : null}
             {card.plays ? <Small c={c}>{card.plays}</Small> : null}
@@ -482,7 +504,7 @@ function Hero({
           </Small>
         </View>
       ) : (
-        <Small c={c}>No times recorded yet</Small>
+        <Small c={c}>{t("mobile.playerCard.card.noTimes")}</Small>
       );
     case "belt": {
       const p = card.progress;
@@ -515,7 +537,7 @@ function Hero({
             </Text>
             {card.numbersHidden ? null : (
               <Small c={c}>
-                {p.stripes}/{p.maxStripes} stripes
+                {t("mobile.playerCard.card.stripes", { stripes: p.stripes, max: p.maxStripes })}
               </Small>
             )}
           </View>
@@ -530,7 +552,7 @@ function Hero({
           </Big>
           <View className="pb-2">
             <Small c={c} strong>
-              Level · of {card.of}
+              {t("mobile.playerCard.card.levelOf", { of: card.of })}
             </Small>
           </View>
         </View>
@@ -546,13 +568,14 @@ function Hero({
           </Small>
         </View>
       ) : (
-        <Small c={c}>No personal bests yet</Small>
+        <Small c={c}>{t("mobile.playerCard.card.noPbs")}</Small>
       );
   }
 }
 
 /** Everything under the headline on a full card. */
 function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
+  const t = useT();
   switch (card.layout) {
     case "rating":
       return <StatGrid stats={card.stats} c={c} />;
@@ -564,7 +587,13 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
             <View
               className="flex-row gap-1.5"
               accessible
-              accessibilityLabel={`Recent results: ${card.recent.map((r) => (r === "W" ? "won" : "lost")).join(", ")}`}
+              accessibilityLabel={t("mobile.playerCard.card.recentA11y", {
+                results: card.recent
+                  .map((r) =>
+                    r === "W" ? t("mobile.playerCard.card.won") : t("mobile.playerCard.card.lost"),
+                  )
+                  .join(", "),
+              })}
             >
               {card.recent.map((r, i) => (
                 <View
@@ -619,7 +648,12 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
             <View
               key={e.key}
               accessible
-              accessibilityLabel={`${e.label}: ${e.value === null ? "no time" : e.display}${e.isNewPb ? ", new personal best" : ""}${e.deltaDisplay ? `, ${e.deltaDisplay} seconds` : ""}`}
+              accessibilityLabel={t("mobile.playerCard.card.laneA11y", {
+                label: e.label,
+                value: e.value === null ? t("mobile.playerCard.card.noTime") : e.display,
+                pb: e.isNewPb ? "yes" : "no",
+                delta: e.deltaDisplay || "none",
+              })}
               className="flex-row items-center gap-3 py-2"
               style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
             >
@@ -637,7 +671,7 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
                   style={{ borderWidth: 1, borderColor: c.edge }}
                 >
                   <Text className="font-body-bold text-[10px] uppercase" style={{ color: c.ink }}>
-                    PB
+                    {t("mobile.playerCard.card.pb")}
                   </Text>
                 </View>
               ) : null}
@@ -667,10 +701,16 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
           </View>
           <Small c={c} strong>
             {p.isTop
-              ? "Top belt"
+              ? t("mobile.playerCard.card.topBelt")
               : p.readyToGrade
-                ? `Ready to grade for ${p.next}${card.nextGrading ? ` · ${card.nextGrading}` : ""}`
-                : `Next: ${p.next ?? DASH}${card.nextGrading ? ` · grading ${card.nextGrading}` : ""}`}
+                ? t("mobile.playerCard.card.readyToGrade", {
+                    next: p.next ?? DASH,
+                    grading: card.nextGrading || "none",
+                  })
+                : t("mobile.playerCard.card.nextBelt", {
+                    next: p.next ?? DASH,
+                    grading: card.nextGrading || "none",
+                  })}
           </Small>
           <StatGrid stats={card.techniques} c={c} />
         </View>
@@ -685,7 +725,11 @@ function Details({ card, c }: { card: PlayerCardView; c: TierFrameColors }) {
             <View
               key={e.key}
               accessible
-              accessibilityLabel={`${e.label}: ${e.display}${e.improved ? ", improved" : ""}`}
+              accessibilityLabel={t("mobile.playerCard.card.pbEventA11y", {
+                label: e.label,
+                display: e.display,
+                improved: e.improved ? "yes" : "no",
+              })}
               className="flex-row items-center justify-between py-2"
               style={i > 0 ? { borderTopWidth: 1, borderColor: c.pattern } : undefined}
             >

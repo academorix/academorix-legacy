@@ -38,7 +38,7 @@ export function NativeDateField({
   onChange,
   onBlur,
 }: NativeFieldSlotProps) {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const accent = useThemeColor("accent");
   // The compact picker follows the app theme, not the system one (Night is the app default).
   const { theme } = useUniwind();
@@ -79,16 +79,19 @@ export function NativeDateField({
               emit(new Date());
               setOpen(true);
             }}
-            accessibilityLabel={`${f.label}: add date`}
+            accessibilityLabel={t("mobile.dateField.addA11y", { label: f.label })}
           >
             <Icon as={CalendarPlus} size={16} />
-            <Button.Label className="font-body-semibold">Add date</Button.Label>
+            <Button.Label className="font-body-semibold">{t("mobile.dateField.add")}</Button.Label>
           </Button>
         ) : (
           <Pressable
             onPress={() => (Platform.OS === "android" ? openAndroid() : setOpen((o) => !o))}
             accessibilityRole="button"
-            accessibilityLabel={`${f.label}: ${shown}. Change`}
+            accessibilityLabel={t("mobile.dateField.changeA11y", {
+              label: f.label,
+              value: shown ?? "",
+            })}
             className="rounded-md border border-border bg-surface px-3 py-2.5"
           >
             <Text className="font-body-semibold text-base text-foreground">{shown}</Text>
@@ -103,7 +106,7 @@ export function NativeDateField({
               onChange("");
               onBlur();
             }}
-            accessibilityLabel={`Clear ${f.label}`}
+            accessibilityLabel={t("mobile.dateField.clearA11y", { label: f.label })}
           >
             <Icon as={X} size={16} color="muted" />
           </Button>
@@ -120,7 +123,7 @@ export function NativeDateField({
           <Pressable
             className="flex-1 bg-black/50"
             onPress={() => setOpen(false)}
-            accessibilityLabel="Close"
+            accessibilityLabel={t("mobile.ui.close")}
           />
           <View className="gap-2 rounded-t-xl bg-surface px-4 pb-10 pt-3">
             <View className="flex-row items-center justify-between">
@@ -129,9 +132,11 @@ export function NativeDateField({
                 variant="ghost"
                 size="sm"
                 onPress={() => setOpen(false)}
-                accessibilityLabel="Done"
+                accessibilityLabel={t("mobile.dateField.done")}
               >
-                <Button.Label className="font-body-semibold">Done</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.dateField.done")}
+                </Button.Label>
               </Button>
             </View>
             <DateTimePicker

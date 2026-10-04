@@ -12,6 +12,10 @@ import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
 import { relativeFromNow } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+
+/** Brand name — not translated. */
+const FOOTBAR = "Footbar";
 
 /**
  * "Import my Footbar stats" — one athlete's Footbar link. Every state comes from the server's
@@ -34,6 +38,7 @@ export function FootbarCard({
   const q = useFootbarStatus(athleteId);
   const disconnect = useDisconnectFootbar();
   const { toast } = useToast();
+  const { t } = useI18n();
 
   if (q.isPending) return hideUnlessLinked ? null : <Skeleton className="h-28 w-full rounded-md" />;
   // A failed status read is not worth a full error state on a progress screen.
@@ -57,18 +62,18 @@ export function FootbarCard({
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           toast.show({
             variant: "success",
-            label: "Footbar disconnected",
+            label: t("mobile.wearables.footbar.disconnected"),
             description: keepImported
-              ? `${first}'s imported stats are kept.`
-              : `${first}'s imported stats were deleted.`,
+              ? t("mobile.wearables.footbar.statsKept", { name: first })
+              : t("mobile.wearables.footbar.statsDeleted", { name: first }),
           });
         },
         onError: (e) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
-            label: "Couldn't disconnect",
-            description: isApiError(e) ? e.message : "Something went wrong. Try again.",
+            label: t("mobile.wearables.footbar.disconnectFailed"),
+            description: isApiError(e) ? e.message : t("mobile.wearables.footbar.genericError"),
           });
         },
       },
@@ -77,12 +82,16 @@ export function FootbarCard({
   const askDisconnect = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert(
-      "Disconnect Footbar?",
-      `New sessions stop importing for ${first}. Keep the stats already imported, or delete them?`,
+      t("mobile.wearables.footbar.disconnectConfirmTitle"),
+      t("mobile.wearables.footbar.disconnectConfirmBody", { name: first }),
       [
-        { text: "Cancel", style: "cancel" },
-        { text: "Keep imported stats", onPress: () => doDisconnect(true) },
-        { text: "Delete imported stats", style: "destructive", onPress: () => doDisconnect(false) },
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("mobile.wearables.footbar.keepStats"), onPress: () => doDisconnect(true) },
+        {
+          text: t("mobile.wearables.footbar.deleteStats"),
+          style: "destructive",
+          onPress: () => doDisconnect(false),
+        },
       ],
     );
   };
@@ -92,13 +101,20 @@ export function FootbarCard({
     return (
       <View
         accessible
-        accessibilityLabel={`Footbar isn't available for ${first}. ${v.blockedReason ?? ""}`}
+        accessibilityLabel={t("mobile.wearables.footbar.unavailableA11y", {
+          name: first,
+          reason: v.blockedReason ?? "",
+        })}
         className="flex-row items-center gap-3 rounded-md border border-border px-4 py-3"
       >
         <Icon as={Watch} size={18} color="muted" />
         <Text className="flex-1 font-body text-sm text-muted">
-          Footbar isn't available for {first}
-          {v.blockedReason ? `: ${v.blockedReason}` : ""}
+          {v.blockedReason
+            ? t("mobile.wearables.footbar.unavailableWithReason", {
+                name: first,
+                reason: v.blockedReason,
+              })
+            : t("mobile.wearables.footbar.unavailable", { name: first })}
         </Text>
       </View>
     );
@@ -110,16 +126,20 @@ export function FootbarCard({
       <Card className="gap-3">
         <Header />
         <Text className="font-body text-sm text-muted">
-          Wore a Footbar tracker at training or on the weekend? Share {first}'s distance, sprints,
-          shots and speed with {v.academyName} so coaches see the whole week.
-          {v.status === "revoked" ? " The previous link was disconnected." : ""}
+          {t("mobile.wearables.footbar.intro", {
+            name: first,
+            academy: v.academyName,
+            revoked: v.status === "revoked" ? "yes" : "no",
+          })}
         </Text>
         <Button
           variant={primary ? "primary" : "secondary"}
           onPress={openConsent}
-          accessibilityLabel={`Import ${first}'s Footbar stats`}
+          accessibilityLabel={t("mobile.wearables.footbar.importA11y", { name: first })}
         >
-          <Button.Label className="font-body-semibold">Import my Footbar stats</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.wearables.footbar.import")}
+          </Button.Label>
         </Button>
       </Card>
     );
@@ -132,27 +152,31 @@ export function FootbarCard({
       <View className="flex-row items-center justify-between gap-3">
         <Header />
         {needsReconnect ? (
-          <Pill label="Reconnect needed" tone="warning" icon={TriangleAlert} />
+          <Pill label={t("mobile.wearables.reconnectNeeded")} tone="warning" icon={TriangleAlert} />
         ) : (
-          <Pill label="Connected" tone="success" />
+          <Pill label={t("mobile.wearables.footbar.connected")} tone="success" />
         )}
       </View>
 
       {needsReconnect ? (
         <Text className="font-body text-sm text-foreground">
-          {c?.statusReason ?? "Footbar stopped sharing. Sign in again to keep importing."}
+          {c?.statusReason ?? t("mobile.wearables.footbar.stoppedSharing")}
         </Text>
       ) : null}
 
       <View className="flex-row gap-6">
         <View className="gap-0.5">
-          <Text className="font-body text-xs text-muted">Sessions</Text>
+          <Text className="font-body text-xs text-muted">
+            {t("mobile.wearables.footbar.sessions")}
+          </Text>
           <DataNum className="text-base">{v.sessionCount}</DataNum>
         </View>
         <View className="gap-0.5">
-          <Text className="font-body text-xs text-muted">Last sync</Text>
+          <Text className="font-body text-xs text-muted">
+            {t("mobile.wearables.footbar.lastSync")}
+          </Text>
           <DataNum className="text-base">
-            {c?.lastSyncAt ? relativeFromNow(c.lastSyncAt) : "Not yet"}
+            {c?.lastSyncAt ? relativeFromNow(c.lastSyncAt) : t("mobile.wearables.footbar.notYet")}
           </DataNum>
         </View>
       </View>
@@ -160,11 +184,16 @@ export function FootbarCard({
       {v.sessionCount > 0 ? (
         <PressableFeedback
           accessibilityRole="button"
-          accessibilityLabel={`View ${first}'s ${v.sessionCount} Footbar sessions`}
+          accessibilityLabel={t("mobile.wearables.footbar.viewSessionsA11y", {
+            name: first,
+            count: v.sessionCount,
+          })}
           onPress={openSessions}
           className="flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
         >
-          <Text className="font-body-semibold text-sm text-link">View sessions</Text>
+          <Text className="font-body-semibold text-sm text-link">
+            {t("mobile.wearables.footbar.viewSessions")}
+          </Text>
           <Icon as={ChevronRight} mirror size={16} color="muted" />
         </PressableFeedback>
       ) : null}
@@ -175,10 +204,12 @@ export function FootbarCard({
             <Button
               variant={primary ? "primary" : "secondary"}
               onPress={openConsent}
-              accessibilityLabel={`Reconnect ${first}'s Footbar`}
+              accessibilityLabel={t("mobile.wearables.footbar.reconnectA11y", { name: first })}
             >
               <Icon as={RefreshCw} size={16} color={primary ? "accent-foreground" : "foreground"} />
-              <Button.Label className="font-body-semibold">Reconnect</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.wearables.footbar.reconnect")}
+              </Button.Label>
             </Button>
           ) : null}
           <Button
@@ -186,10 +217,12 @@ export function FootbarCard({
             size="sm"
             onPress={askDisconnect}
             isDisabled={disconnect.isPending}
-            accessibilityLabel={`Disconnect ${first}'s Footbar`}
+            accessibilityLabel={t("mobile.wearables.footbar.disconnectA11y", { name: first })}
           >
             {disconnect.isPending ? <Spinner size="sm" /> : null}
-            <Button.Label className="font-body-semibold">Disconnect</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.wearables.footbar.disconnect")}
+            </Button.Label>
           </Button>
         </View>
       ) : v.blockedReason ? (
@@ -203,7 +236,7 @@ function Header() {
   return (
     <View className="flex-row items-center gap-2">
       <Icon as={Watch} size={18} color="muted" />
-      <Heading className="text-base">Footbar</Heading>
+      <Heading className="text-base">{FOOTBAR}</Heading>
     </View>
   );
 }

@@ -7,27 +7,33 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card } from "@/components/ui/section";
 import { Empty } from "@/components/ui/empty";
 import { Heading } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
 /** Athlete (and guardians for their children): boards and lineups the coach shared, read-only. */
 export default function MyRolesScreen() {
+  const { t } = useI18n();
   const q = useMyRoles();
   return (
     <QueryState query={q}>
       {(roles) => (
         <Screen onRefresh={() => q.refetch()}>
-          <Stack.Screen options={{ title: "My role" }} />
+          <Stack.Screen options={{ title: t("mobile.header.myRole") }} />
           {!roles.length ? (
             <Empty
               pictogram="coach"
-              title="Nothing shared yet"
-              description="When your coach shares a tactics board or a lineup you're in, your position and instructions show up here."
+              title={t("mobile.myRole.emptyTitle")}
+              description={t("mobile.myRole.emptyDesc")}
             />
           ) : (
             roles.map((r) => (
               <Pressable
                 key={`${r.kind}:${r.id}:${r.athleteId}`}
-                accessibilityHint="Opens the board with your position highlighted"
-                accessibilityLabel={`${r.title}. ${r.role ? `Your role: ${r.role}` : ""}`}
+                accessibilityHint={t("mobile.myRole.hint")}
+                accessibilityLabel={
+                  r.role
+                    ? t("mobile.myRole.a11yWithRole", { title: r.title, role: r.role })
+                    : t("mobile.myRole.a11yNoRole", { title: r.title })
+                }
                 accessibilityRole="button"
                 onPress={() =>
                   router.push({
@@ -38,7 +44,11 @@ export default function MyRolesScreen() {
               >
                 <Card className="gap-2">
                   <View className="flex-row flex-wrap items-center gap-2">
-                    <Pill label={r.kind === "lineup" ? "Lineup" : "Board"} />
+                    <Pill
+                      label={
+                        r.kind === "lineup" ? t("mobile.myRole.lineup") : t("mobile.myRole.board")
+                      }
+                    />
                     {r.role ? <Pill label={r.role} tone="accent" /> : null}
                     {r.team ? (
                       <Text className="font-body text-xs text-muted">{r.team.name}</Text>

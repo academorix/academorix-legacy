@@ -5,7 +5,7 @@ import { Gift, Hourglass, RotateCcw, Sparkles, Wallet as WalletIcon } from "luci
 import { Fragment } from "react";
 import { Text, View } from "react-native";
 
-import { CREDIT_SOURCE, LEDGER_KIND } from "@/components/commerce/labels";
+import { CREDIT_SOURCE_KEY, LEDGER_KIND_KEY } from "@/components/commerce/labels";
 import { Callout } from "@/components/safety/callout";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
@@ -14,6 +14,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 const SOURCE_ICON = {
   refund: RotateCcw,
@@ -28,10 +29,11 @@ const SOURCE_ICON = {
  * Credit is spent automatically at checkout (soonest-expiring first).
  */
 export default function WalletScreen() {
+  const { t } = useI18n();
   const q = useWallet();
   return (
     <>
-      <Stack.Screen options={{ title: "Wallet" }} />
+      <Stack.Screen options={{ title: t("mobile.header.wallet") }} />
       <QueryState query={q}>
         {(w) => {
           const live = w.grants.filter((g) => !g.expired && g.remainingMinor > 0);
@@ -50,38 +52,45 @@ export default function WalletScreen() {
           return (
             <Screen onRefresh={() => q.refetch()}>
               <Card className="gap-1">
-                <Eyebrow>Wallet credit</Eyebrow>
+                <Eyebrow>{t("mobile.wallet.credit")}</Eyebrow>
                 <DisplayNum
                   className="text-5xl leading-[48px]"
-                  accessibilityLabel={`Wallet balance ${formatMoney(w.balance)}`}
+                  accessibilityLabel={t("mobile.wallet.balanceLabel", {
+                    amount: formatMoney(w.balance),
+                  })}
                 >
                   {formatMoney(w.balance)}
                 </DisplayNum>
                 <Text className="font-body-medium text-sm text-muted">
                   {differs
-                    ? `${formatMoney(w.usable)} usable today`
-                    : "All of it can be used at checkout"}
+                    ? t("mobile.wallet.usableToday", { amount: formatMoney(w.usable) })
+                    : t("mobile.wallet.allUsable")}
                 </Text>
-                <Text className="pt-2 font-body text-xs text-muted">
-                  Credit comes off your next payment automatically if you choose — the
-                  soonest-expiring credit is used first.
-                </Text>
+                <Text className="pt-2 font-body text-xs text-muted">{t("mobile.wallet.note")}</Text>
               </Card>
 
               {soon.length > 0 && firstSoon ? (
-                <Callout tone="warning" title="Credit expiring soon" icon={Hourglass}>
-                  {`${formatMoney(money(soonTotal, w.usable.currency))} expires ${
-                    firstSoon.expiresOn ? `on ${shortDate(firstSoon.expiresOn)}` : "soon"
-                  }. Use it on your next payment.`}
+                <Callout
+                  tone="warning"
+                  title={t("mobile.wallet.expiringSoonTitle")}
+                  icon={Hourglass}
+                >
+                  {firstSoon.expiresOn
+                    ? t("mobile.wallet.expiresOn", {
+                        amount: formatMoney(money(soonTotal, w.usable.currency)),
+                        date: shortDate(firstSoon.expiresOn),
+                      })
+                    : t("mobile.wallet.expiresSoon", {
+                        amount: formatMoney(money(soonTotal, w.usable.currency)),
+                      })}
                 </Callout>
               ) : null}
 
-              <Section title="Credit">
+              <Section title={t("mobile.wallet.sectionCredit")}>
                 {lots.length === 0 ? (
                   <Card>
                     <Text className="font-body text-sm text-muted">
-                      No credit yet. Make-up sessions, promotions and refunds you take as credit
-                      show up here.
+                      {t("mobile.wallet.emptyCredit")}
                     </Text>
                   </Card>
                 ) : (
@@ -89,23 +98,41 @@ export default function WalletScreen() {
                     {lots.map((g, i) => {
                       const used = g.remainingMinor === 0;
                       const state = g.expired
-                        ? { label: "Expired", tone: "danger" as const }
+                        ? { label: t("mobile.labels.state.expired"), tone: "danger" as const }
                         : used
-                          ? { label: "Used", tone: "neutral" as const }
+                          ? { label: t("mobile.labels.codeState.used"), tone: "neutral" as const }
                           : g.expiringSoon
-                            ? { label: "Expiring soon", tone: "warning" as const }
+                            ? {
+                                label: t("mobile.wallet.stateExpiringSoon"),
+                                tone: "warning" as const,
+                              }
                             : null;
                       const remaining = formatMoney(money(g.remainingMinor, g.currency));
                       const original = formatMoney(money(g.amountMinor, g.currency));
                       const expiry = g.expiresOn
-                        ? `${g.expired ? "Expired" : "Expires"} ${shortDate(g.expiresOn)}`
-                        : "Never expires";
+                        ? t(
+                            g.expired ? "mobile.wallet.expiredOn" : "mobile.wallet.expiresOnShort",
+                            {
+                              date: shortDate(g.expiresOn),
+                            },
+                          )
+                        : t("mobile.wallet.neverExpires");
                       return (
                         <Fragment key={g.id}>
                           {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
                           <View
                             accessible
-                            accessibilityLabel={`${CREDIT_SOURCE[g.source]}, ${remaining} of ${original} left, ${expiry}${state ? `, ${state.label}` : ""}. ${g.reason}`}
+                            accessibilityLabel={t(
+                              state ? "mobile.wallet.lotLabelWithState" : "mobile.wallet.lotLabel",
+                              {
+                                source: t(CREDIT_SOURCE_KEY[g.source]),
+                                remaining,
+                                original,
+                                expiry,
+                                state: state?.label ?? "",
+                                reason: g.reason,
+                              },
+                            )}
                             className="flex-row items-center gap-3 px-4 py-3"
                           >
                             <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
@@ -113,7 +140,7 @@ export default function WalletScreen() {
                             </View>
                             <View className="flex-1 gap-0.5">
                               <Text className="font-body-semibold text-base text-foreground">
-                                {CREDIT_SOURCE[g.source]}
+                                {t(CREDIT_SOURCE_KEY[g.source])}
                               </Text>
                               <Text numberOfLines={2} className="font-body text-xs text-muted">
                                 {g.reason}
@@ -132,7 +159,9 @@ export default function WalletScreen() {
                                 {remaining}
                               </Text>
                               {g.remainingMinor !== g.amountMinor && !used ? (
-                                <Text className="font-body text-xs text-muted">of {original}</Text>
+                                <Text className="font-body text-xs text-muted">
+                                  {t("mobile.wallet.ofOriginal", { original })}
+                                </Text>
                               ) : null}
                               {state ? <Pill label={state.label} tone={state.tone} /> : null}
                             </View>
@@ -144,9 +173,9 @@ export default function WalletScreen() {
                 )}
               </Section>
 
-              <Section title="History">
+              <Section title={t("mobile.wallet.sectionHistory")}>
                 {w.history.length === 0 ? (
-                  <Empty pictogram="payment" title="No activity yet" />
+                  <Empty pictogram="payment" title={t("mobile.wallet.emptyHistory")} />
                 ) : (
                   <Card className="p-0">
                     {w.history.map((h, i) => {
@@ -160,7 +189,14 @@ export default function WalletScreen() {
                           {i > 0 ? <View className="mx-4 h-px bg-border" /> : null}
                           <View
                             accessible
-                            accessibilityLabel={`${LEDGER_KIND[h.kind]}, ${h.description}, ${inbound ? "plus" : "minus"} ${abs}, balance ${formatMoney(h.balanceAfter)}, ${shortDate(h.at)}`}
+                            accessibilityLabel={t("mobile.wallet.entryLabel", {
+                              kind: t(LEDGER_KIND_KEY[h.kind]),
+                              description: h.description,
+                              direction: inbound ? "plus" : "minus",
+                              amount: abs,
+                              balance: formatMoney(h.balanceAfter),
+                              date: shortDate(h.at),
+                            })}
                             className="flex-row items-start gap-3 px-4 py-3"
                           >
                             <View className="flex-1 gap-0.5">
@@ -171,13 +207,15 @@ export default function WalletScreen() {
                                 {h.description}
                               </Text>
                               <Text className="font-body text-xs text-muted">
-                                {LEDGER_KIND[h.kind]}
-                                {h.source ? ` · ${CREDIT_SOURCE[h.source]}` : ""} ·{" "}
+                                {t(LEDGER_KIND_KEY[h.kind])}
+                                {h.source ? ` · ${t(CREDIT_SOURCE_KEY[h.source])}` : ""} ·{" "}
                                 {shortDate(h.at)}
                               </Text>
                               {h.expiresOn && inbound ? (
                                 <Text className="font-body text-xs text-muted">
-                                  Expires {shortDate(h.expiresOn)}
+                                  {t("mobile.wallet.expiresOnShort", {
+                                    date: shortDate(h.expiresOn),
+                                  })}
                                 </Text>
                               ) : null}
                             </View>
@@ -192,7 +230,9 @@ export default function WalletScreen() {
                                 className="font-body text-xs text-muted"
                                 style={{ fontVariant: ["tabular-nums"] }}
                               >
-                                Balance {formatMoney(h.balanceAfter)}
+                                {t("mobile.wallet.balanceAfter", {
+                                  amount: formatMoney(h.balanceAfter),
+                                })}
                               </Text>
                             </View>
                           </View>

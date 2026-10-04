@@ -4,6 +4,7 @@ import { useCSSVariable, useUniwind } from "uniwind";
 import { PROGRAMMES, programmeOf, type Programme } from "@/lib/programme";
 
 import { Pictogram } from "./pictogram";
+import { useI18n } from "@/lib/i18n";
 
 /** Label colours on a solid programme fill (tokens.css: ink or white per programme). */
 const INK = "#080906";
@@ -32,6 +33,7 @@ export function ProgrammeTag({
   sportKey?: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   const p: Programme = programme ?? programmeOf(sportKey ?? "");
   const meta = PROGRAMMES[p];
   const { theme } = useUniwind();
@@ -41,12 +43,12 @@ export function ProgrammeTag({
   return (
     <View
       accessible
-      accessibilityLabel={`Programme: ${meta.label}`}
+      accessibilityLabel={t("mobile.brand.programme", { name: t(meta.labelKey) })}
       className={`flex-row items-center gap-1 self-start rounded-sm px-1.5 py-0.5 ${dark ? meta.solid : meta.soft} ${className}`}
     >
       <Pictogram name={meta.icon} size={16} rawColor={color} />
       <Text className="font-body-semibold text-xs" style={{ color }}>
-        {meta.label}
+        {t(meta.labelKey)}
       </Text>
     </View>
   );

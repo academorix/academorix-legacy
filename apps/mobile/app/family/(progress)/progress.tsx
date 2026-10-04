@@ -18,9 +18,11 @@ import { Heading } from "@/components/ui/typography";
 import { Pictogram } from "@/components/brand/pictogram";
 import { SportSurface } from "@/components/brand/sport-surface";
 import { primarySportKey, sportTheme } from "@/lib/sport-theme";
+import { useI18n } from "@/lib/i18n";
 
 /** Family Progress — each child's progress cards, attendance and recent record. */
 export default function FamilyProgress() {
+  const { t } = useI18n();
   const q = useFamily();
   // Tablets: one child → a centred ~520 column so the player card stays card-sized;
   // several children → their progress side by side, two per row. Phones: unchanged.
@@ -32,8 +34,8 @@ export default function FamilyProgress() {
         d.children.length === 0 ? (
           <Empty
             illustration="team-pennant"
-            title="No children linked yet"
-            description="Ask the academy to link your child to your account."
+            title={t("mobile.family.noChildren.title")}
+            description={t("mobile.family.noChildren.description")}
           />
         ) : (
           <Screen
@@ -62,9 +64,10 @@ export default function FamilyProgress() {
 }
 
 function ChildProgress({ child, single }: { child: ChildSummary; single: boolean }) {
+  const { t } = useI18n();
   const q = useAthlete(child.athlete.id);
   // Chosen per child: each child's section takes their own sport's pattern and pictogram.
-  const theme = sportTheme(primarySportKey(child.enrollments));
+  const theme = sportTheme(t, primarySportKey(child.enrollments));
   return (
     <View className="gap-4">
       {single ? null : (
@@ -94,23 +97,32 @@ function ChildProgress({ child, single }: { child: ChildSummary; single: boolean
 
 /** Into the child profile: documents, consents, guardians, eligibility and career timeline. */
 function ProfileLink({ detail }: { detail: AthleteDetail }) {
+  const { t } = useI18n();
   const alerts = detail.documentAlerts.expired + detail.documentAlerts.expiring;
   const status = detail.eligibility.status ? ELIGIBILITY[detail.eligibility.status] : null;
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${detail.athlete.firstName}'s profile: documents, consents and career${status ? `. ${status.label}` : ""}${alerts ? `. ${alerts} document alerts` : ""}`}
+      accessibilityLabel={[
+        t("mobile.family.progress.profileA11y", { name: detail.athlete.firstName }),
+        status ? t(status.labelKey) : null,
+        alerts ? t("mobile.family.progress.documentAlerts", { count: alerts }) : null,
+      ]
+        .filter(Boolean)
+        .join(". ")}
       onPress={() => router.push({ pathname: "/players/[id]", params: { id: detail.athlete.id } })}
       className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
     >
       <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">Profile & documents</Text>
+        <Text className="font-body-semibold text-base text-foreground">
+          {t("mobile.family.progress.profileTitle")}
+        </Text>
         <Text className="font-body text-sm text-muted">
-          Consents, guardians and career timeline
+          {t("mobile.family.progress.profileSub")}
         </Text>
       </View>
       {status && status.tone !== "success" ? (
-        <Pill label={status.label} tone={status.tone} />
+        <Pill label={t(status.labelKey)} tone={status.tone} />
       ) : null}
       <Icon as={ChevronRight} mirror size={18} color="muted" />
     </PressableFeedback>

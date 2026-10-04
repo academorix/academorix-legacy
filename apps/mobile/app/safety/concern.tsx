@@ -2,7 +2,6 @@ import type { ConcernReceipt } from "@academorix/api";
 import { useAthlete, useRaiseConcern, useSessionSafety } from "@academorix/api/react";
 import {
   CONCERN_CATEGORIES,
-  validateConcern,
   type ConcernCategory,
   type ConcernSeverity,
   type Id,
@@ -20,14 +19,26 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 const CATEGORIES = Object.keys(CONCERN_CATEGORIES) as ConcernCategory[];
+
+const CATEGORY_KEYS: Record<ConcernCategory, AcademorixMessageKey> = {
+  welfare: "mobile.safety.concern.category.welfare",
+  behaviour: "mobile.safety.concern.category.behaviour",
+  injury_pattern: "mobile.safety.concern.category.injuryPattern",
+  online: "mobile.safety.concern.category.online",
+  disclosure: "mobile.safety.concern.category.disclosure",
+  other: "mobile.safety.concern.category.other",
+};
 
 /**
  * "I'm concerned": a safeguarding concern routed to the Designated Safeguarding Lead. The
  * person who raises it can't read the case back — they get a receipt. A native formSheet.
  */
 export default function ConcernSheet() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ eventId?: Id<"event">; athleteId?: Id<"athlete"> }>();
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
@@ -43,10 +54,12 @@ export default function ConcernSheet() {
   if (receipt) return <Receipt receipt={receipt} />;
 
   const problem = !athleteId
-    ? "Choose the child this is about"
+    ? t("mobile.safety.concern.chooseChild")
     : !category
-      ? "Choose what the concern is about"
-      : validateConcern({ summary, category, severity });
+      ? t("mobile.safety.concern.chooseCategory")
+      : summary.trim().length < 10
+        ? t("mobile.safety.concern.describe")
+        : null;
   const shown = submitted ? (problem ?? serverError) : null;
 
   const submit = async () => {
@@ -62,7 +75,7 @@ export default function ConcernSheet() {
       setReceipt(r);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setServerError(errorText(e));
+      setServerError(errorText(t, e));
     }
   };
 
@@ -77,15 +90,12 @@ export default function ConcernSheet() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>I'm concerned</Title>
-          <Text className="font-body text-sm text-muted">
-            Goes straight to the Designated Safeguarding Lead. It's confidential — you won't be able
-            to read the case back once it's sent.
-          </Text>
+          <Title>{t("mobile.safety.concern.title")}</Title>
+          <Text className="font-body text-sm text-muted">{t("mobile.safety.concern.intro")}</Text>
         </View>
 
         <View className="gap-2">
-          <Eyebrow className="px-1">About</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.safety.concern.about")}</Eyebrow>
           {eventId ? (
             <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {(session.data?.roster ?? []).map((r) => (
@@ -103,12 +113,12 @@ export default function ConcernSheet() {
         </View>
 
         <View className="gap-2">
-          <Eyebrow className="px-1">What is it about?</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.safety.concern.whatAbout")}</Eyebrow>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
             {CATEGORIES.map((c) => (
               <FilterChip
                 key={c}
-                label={CONCERN_CATEGORIES[c]}
+                label={t(CATEGORY_KEYS[c])}
                 selected={category === c}
                 onPress={() => setCategory(c)}
               />
@@ -117,7 +127,7 @@ export default function ConcernSheet() {
         </View>
 
         <View className="gap-2">
-          <Eyebrow className="px-1">How urgent?</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.safety.concern.howUrgent")}</Eyebrow>
           <View
             className="overflow-hidden rounded-md border border-border bg-surface"
             accessibilityRole="radiogroup"
@@ -129,7 +139,7 @@ export default function ConcernSheet() {
                   key={s}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${CONCERN_SEVERITY[s].label}: ${CONCERN_SEVERITY[s].hint}`}
+                  accessibilityLabel={`${t(CONCERN_SEVERITY[s].labelKey)}: ${t(CONCERN_SEVERITY[s].hintKey)}`}
                   onPress={() => {
                     void Haptics.selectionAsync();
                     setSeverity(s);
@@ -145,9 +155,11 @@ export default function ConcernSheet() {
                     <Text
                       className={`font-body-semibold text-base ${s === "immediate_risk" ? "text-danger" : "text-foreground"}`}
                     >
-                      {CONCERN_SEVERITY[s].label}
+                      {t(CONCERN_SEVERITY[s].labelKey)}
                     </Text>
-                    <Text className="font-body text-xs text-muted">{CONCERN_SEVERITY[s].hint}</Text>
+                    <Text className="font-body text-xs text-muted">
+                      {t(CONCERN_SEVERITY[s].hintKey)}
+                    </Text>
                   </View>
                 </Pressable>
               );
@@ -155,19 +167,19 @@ export default function ConcernSheet() {
           </View>
           {severity === "immediate_risk" ? (
             <Text className="px-1 font-body-semibold text-sm text-danger">
-              If the child is in danger right now, call emergency services first.
+              {t("mobile.safety.concern.immediateRisk")}
             </Text>
           ) : null}
         </View>
 
         <TextField isRequired>
-          <Label>What did you see or hear?</Label>
+          <Label>{t("mobile.safety.concern.whatSee")}</Label>
           <TextArea
             value={summary}
             onChangeText={setSummary}
-            placeholder="Facts, in the child's own words where you can. Don't investigate or promise secrecy."
+            placeholder={t("mobile.safety.concern.placeholder")}
             numberOfLines={5}
-            accessibilityLabel="What did you see or hear?"
+            accessibilityLabel={t("mobile.safety.concern.whatSee")}
             className="font-body"
           />
         </TextField>
@@ -183,11 +195,11 @@ export default function ConcernSheet() {
           variant="danger"
           isDisabled={raise.isPending}
           onPress={() => void submit()}
-          accessibilityLabel="Send concern to the safeguarding lead"
+          accessibilityLabel={t("mobile.safety.concern.sendA11y")}
         >
           {raise.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {raise.isPending ? "Sending…" : "Send to the safeguarding lead"}
+            {raise.isPending ? t("common.sending") : t("mobile.safety.concern.send")}
           </Button.Label>
         </Button>
       </ScrollView>
@@ -205,6 +217,7 @@ function KnownAthlete({ athleteId }: { athleteId: Id<"athlete"> }) {
 }
 
 function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
+  const { t } = useI18n();
   return (
     <ScrollView
       {...verticalScrollProps()}
@@ -213,28 +226,34 @@ function Receipt({ receipt: r }: { receipt: ConcernReceipt }) {
       <View
         accessible
         accessibilityRole="alert"
-        accessibilityLabel={`Concern sent. Reference ${r.reference}. Routed to ${r.routedTo}.`}
+        accessibilityLabel={t("mobile.safety.concern.receiptA11y", {
+          reference: r.reference,
+          routedTo: r.routedTo,
+        })}
         className="items-center gap-3"
       >
         <Icon as={ShieldCheck} size={52} color="success" />
-        <Title className="text-center">Concern sent</Title>
+        <Title className="text-center">{t("mobile.safety.concern.sent")}</Title>
       </View>
       <View className="w-full items-center gap-1 rounded-md border border-border bg-surface p-5">
-        <Eyebrow>Case reference</Eyebrow>
+        <Eyebrow>{t("mobile.safety.concern.caseReference")}</Eyebrow>
         <DataNum selectable className="text-3xl">
           {r.reference}
         </DataNum>
-        <Text className="font-body text-sm text-muted">Routed to {r.routedTo}</Text>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.safety.concern.routedTo", { routedTo: r.routedTo })}
+        </Text>
       </View>
       <View className="w-full flex-row gap-3 rounded-md border border-border bg-surface-secondary p-4">
         <Icon as={Lock} size={18} color="muted" />
         <Text className="flex-1 font-body text-sm text-foreground">
-          To protect the child, you won't be able to read this case back. Keep the reference — the
-          safeguarding lead may contact you.
+          {t("mobile.safety.concern.protect")}
         </Text>
       </View>
       <Button size="lg" className="w-full" onPress={() => router.back()}>
-        <Button.Label className="font-body-semibold">Done</Button.Label>
+        <Button.Label className="font-body-semibold">
+          {t("mobile.safety.concern.done")}
+        </Button.Label>
       </Button>
     </ScrollView>
   );

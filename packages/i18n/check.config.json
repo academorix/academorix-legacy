@@ -1,7 +1,7 @@
 {
-  "$comment": "i18n check (scripts/check.mjs). shellFiles are repo-relative: the files that must read every user-facing string from the catalog. Add a file once it is fully adopted.",
+  "$comment": "i18n check (scripts/check.mjs). shellFiles / shellDirs are repo-relative: the files (and whole directory trees, tests excluded) that must read every user-facing string from the catalog. The whole mobile app is a shell tree; add a console file once it is fully adopted.",
   "source": "locales/en.json",
-  "targets": ["locales/ar.json"],
+  "targets": ["locales/ar.json", "locales/ru.json"],
   "allowIdentical": [
     "console.assistant.contextLabel",
     "console.onb.fees.method.apple_pay",
@@ -11,9 +11,26 @@
     "marketing.report.range",
     "marketing.sms.providerName.unifonic",
     "marketing.sms.providerName.twilio",
-    "mobile.marketing.changed"
+    "mobile.marketing.changed",
+    "mobile.goals.cheer.counter",
+    "marketing.channel.sms",
+    "mobile.header.academorixId",
+    "mobile.ai.name",
+    "mobile.sport.terms.basketball.mvp",
+    "mobile.sport.terms.generic.mvp",
+    "mobile.footbar.stat.hsrPlus",
+    "mobile.notifications.channelShort.push",
+    "mobile.notifications.channelShort.sms",
+    "mobile.notifications.channelShort.whatsapp",
+    "mobile.labels.channel.sms",
+    "mobile.labels.channel.whatsapp",
+    "mobile.documents.new.datePlaceholder",
+    "mobile.notifications.prefs.clockPlaceholder",
+    "mobile.safety.report.timePlaceholder",
+    "mobile.ai.thread.translate"
   ],
   "allow": ["Academorix", "K", "⌘K", "—", "Русский"],
+  "shellDirs": ["apps/mobile/app", "apps/mobile/components", "apps/mobile/lib"],
   "shellFiles": [
     "apps/console/src/components/dashboard/shell.tsx",
     "apps/console/src/components/dashboard/settings/settings-shell.tsx",

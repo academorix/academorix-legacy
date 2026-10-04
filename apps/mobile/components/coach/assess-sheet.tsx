@@ -1,10 +1,5 @@
 import { useUpdateAttributes } from "@academorix/api/react";
-import {
-  sport,
-  type AttributeDef,
-  type AttributeValues,
-  type Enrollment,
-} from "@academorix/domain";
+import { type AttributeDef, type AttributeValues, type Enrollment } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Button, Spinner, useToast } from "heroui-native";
 import { Minus, Plus, TriangleAlert, X } from "lucide-react-native";
@@ -26,6 +21,8 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
 import { Eyebrow } from "@/components/ui/typography";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 type Value = number | string | boolean;
@@ -82,7 +79,8 @@ function Editor({
   athleteName: string;
   teamName: string;
 }) {
-  const cfg = sport(enrollment.sportKey);
+  const { t } = useI18n();
+  const cfg = localizedSport(t, enrollment.sportKey);
   const update = useUpdateAttributes();
   const { toast } = useToast();
   const [draft, setDraft] = useState<Draft>(() => ({ ...enrollment.attributes }));
@@ -127,13 +125,13 @@ function Editor({
           onClose();
           toast.show({
             variant: "success",
-            label: "Assessment saved",
+            label: t("mobile.coach.assess.saved"),
             description: `${athleteName} · ${teamName}`,
           });
         },
         onError: (e) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          setError(e instanceof Error ? e.message : "Couldn't save the assessment.");
+          setError(e instanceof Error ? e.message : t("mobile.coach.assess.saveFailed"));
         },
       },
     );
@@ -150,7 +148,7 @@ function Editor({
             accessibilityRole="header"
             className="font-heading-semibold text-lg text-foreground"
           >
-            Assess {athleteName}
+            {t("mobile.coach.assess.title", { name: athleteName })}
           </Text>
           <Text className="font-body text-sm text-muted">
             {cfg.name} · {teamName}
@@ -158,7 +156,7 @@ function Editor({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close without saving"
+          accessibilityLabel={t("mobile.coach.assess.closeLabel")}
           hitSlop={10}
           onPress={onClose}
           className="size-9 items-center justify-center rounded-full bg-surface-secondary"
@@ -176,8 +174,8 @@ function Editor({
         <AiCard
           inline
           topic="coach.assessment-wording"
-          title="Suggest wording"
-          description="Will suggest wording from recent sessions for you to edit — the coach decides."
+          title={t("mobile.coach.assess.suggestTitle")}
+          description={t("mobile.coach.assess.suggestBody")}
         />
         {groups.map(([group, defs]) => (
           <View key={group} className="gap-3">
@@ -190,7 +188,7 @@ function Editor({
                   value={draft[def.key]}
                   text={text[def.key] ?? ""}
                   onText={(s) => {
-                    setText((t) => ({ ...t, [def.key]: s }));
+                    setText((prev) => ({ ...prev, [def.key]: s }));
                     const n = Number(s.replace(",", "."));
                     set(def.key, s.trim() === "" || Number.isNaN(n) ? undefined : n);
                   }}
@@ -214,7 +212,9 @@ function Editor({
         <Button onPress={save} isDisabled={update.isPending}>
           {update.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {changeCount ? `Save ${changeCount} change${changeCount === 1 ? "" : "s"}` : "Done"}
+            {changeCount
+              ? t("mobile.coach.assess.saveChanges", { count: changeCount })
+              : t("mobile.coach.assess.done")}
           </Button.Label>
         </Button>
       </ScrollView>
@@ -235,6 +235,7 @@ function Field({
   onText: (s: string) => void;
   onChange: (v: Value) => void;
 }) {
+  const { t } = useI18n();
   const label = (
     <Text className="font-body-semibold text-sm text-foreground">
       {def.label}
@@ -264,12 +265,20 @@ function Field({
             {label}
             {def.type === "duration" ? (
               <Text className="font-body text-xs text-muted">
-                Seconds{def.lowerIsBetter ? " · lower is better" : ""}
+                {t(
+                  def.lowerIsBetter
+                    ? "mobile.coach.assess.secondsLower"
+                    : "mobile.coach.assess.seconds",
+                )}
               </Text>
             ) : null}
           </View>
           <TextInput
-            accessibilityLabel={`${def.label}${def.type === "duration" ? " in seconds" : ""}`}
+            accessibilityLabel={
+              def.type === "duration"
+                ? t("mobile.coach.assess.inSeconds", { label: def.label })
+                : def.label
+            }
             value={text}
             onChangeText={onText}
             keyboardType="decimal-pad"
@@ -295,8 +304,16 @@ function Field({
         <View className="flex-row items-center justify-between gap-3">
           <View className="flex-1">{label}</View>
           <View className="flex-row gap-2">
-            <FilterChip label="Yes" selected={value === true} onPress={() => onChange(true)} />
-            <FilterChip label="No" selected={value === false} onPress={() => onChange(false)} />
+            <FilterChip
+              label={t("mobile.coach.assess.yes")}
+              selected={value === true}
+              onPress={() => onChange(true)}
+            />
+            <FilterChip
+              label={t("mobile.coach.assess.no")}
+              selected={value === false}
+              onPress={() => onChange(false)}
+            />
           </View>
         </View>
       );
@@ -316,6 +333,7 @@ function RatingStepper({
   max: number;
   onChange: (v: number) => void;
 }) {
+  const { t } = useI18n();
   const bump = (delta: number) => {
     const base = value ?? Math.round((min + max) / 2);
     const next = Math.max(min, Math.min(max, base + (value === null ? 0 : delta)));
@@ -327,13 +345,16 @@ function RatingStepper({
   const btn = (delta: number, icon: typeof Plus, disabled: boolean) => (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${delta > 0 ? "Increase" : "Decrease"} ${label}`}
+      accessibilityLabel={t(
+        delta > 0 ? "mobile.coach.assess.increase" : "mobile.coach.assess.decrease",
+        { label },
+      )}
       accessibilityState={{ disabled }}
       disabled={disabled}
       hitSlop={6}
       onPress={() => bump(delta)}
       onLongPress={() => bump(delta * 5)}
-      accessibilityHint="Long press to change by 5"
+      accessibilityHint={t("mobile.coach.assess.longPressHint")}
       className={`size-9 items-center justify-center rounded-full bg-surface-secondary ${disabled ? "opacity-40" : ""}`}
     >
       <Icon as={icon} size={16} />
@@ -342,7 +363,11 @@ function RatingStepper({
   return (
     <View
       accessible={false}
-      accessibilityLabel={`${label}: ${value ?? "not rated"}`}
+      accessibilityLabel={
+        value === null
+          ? t("mobile.coach.assess.notRated", { label })
+          : t("mobile.coach.assess.rated", { label, value })
+      }
       className="flex-row items-center gap-2"
     >
       {btn(-1, Minus, value !== null && value <= min)}

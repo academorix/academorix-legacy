@@ -8,21 +8,25 @@ import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 import { formatTotals } from "./money";
 
 /** "You have X due" — one invoice opens it, several open the Payments tab. Overdue is loud. */
 export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
+  const { t } = useI18n();
   if (invoices.length === 0) return null;
   const overdue = invoices.some((i) => i.status === "overdue");
   const first = invoices[0]!; // sorted by due date
   const total = formatTotals(invoices.map((i) => i.amountDue));
-  const label = invoices.length === 1 ? "1 invoice open" : `${invoices.length} invoices open`;
-  const due = overdue ? "Overdue — please pay now" : `Next due ${shortDate(first.dueOn)}`;
+  const label = t("mobile.family.invoiceBanner.open", { count: invoices.length });
+  const due = overdue
+    ? t("mobile.family.invoiceBanner.overdue")
+    : t("mobile.family.invoiceBanner.nextDue", { date: shortDate(first.dueOn) });
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${total} due. ${due}`}
+      accessibilityLabel={t("mobile.family.invoiceBanner.a11y", { label, total, due })}
       onPress={() =>
         invoices.length === 1
           ? router.push({ pathname: "/invoices/[id]", params: { id: first.id } })

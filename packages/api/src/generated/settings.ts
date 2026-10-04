@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "oth3b5";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1aioy7y";
 
 export type SettingKey =
   | "appearance.digits"
@@ -34,6 +34,7 @@ export type SettingKey =
   | "modules.goals"
   | "modules.incidents"
   | "modules.invoices"
+  | "modules.marketing"
   | "modules.medical"
   | "modules.medicalRecords"
   | "modules.memberships"
@@ -69,7 +70,7 @@ export type SettingKey =
 
 export interface SettingValues {
   "appearance.digits": "latn" | "arab";
-  "appearance.locale": "en" | "ar";
+  "appearance.locale": "en" | "ar" | "ru";
   "modules.accessLog": boolean;
   "modules.announcements": boolean;
   "modules.athletes": boolean;
@@ -93,6 +94,7 @@ export interface SettingValues {
   "modules.goals": boolean;
   "modules.incidents": boolean;
   "modules.invoices": boolean;
+  "modules.marketing": boolean;
   "modules.medical": boolean;
   "modules.medicalRecords": boolean;
   "modules.memberships": boolean;
@@ -215,7 +217,8 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "keywords": [
       "language",
       "arabic",
-      "english"
+      "english",
+      "russian"
     ],
     "page": "appearance",
     "group": "language",
@@ -230,6 +233,10 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       {
         "id": "ar",
         "i18n": "setting.option.locale.ar"
+      },
+      {
+        "id": "ru",
+        "i18n": "setting.option.locale.ru"
       }
     ],
     "min": null,
@@ -1054,6 +1061,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "module",
       "flag",
       "invoices"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "modules.marketing": {
+    "key": "modules.marketing",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.marketing",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "marketing"
     ],
     "page": "modules",
     "group": "catalogue",
@@ -2292,6 +2335,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.goals",
           "modules.incidents",
           "modules.invoices",
+          "modules.marketing",
           "modules.medical",
           "modules.medicalRecords",
           "modules.memberships",
@@ -2395,6 +2439,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.goals",
   "setting.modules.incidents",
   "setting.modules.invoices",
+  "setting.modules.marketing",
   "setting.modules.medical",
   "setting.modules.medicalRecords",
   "setting.modules.memberships",
@@ -2421,6 +2466,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.wearables",
   "setting.option.locale.ar",
   "setting.option.locale.en",
+  "setting.option.locale.ru",
   "setting.option.platformStatus.maintenance",
   "setting.option.platformStatus.operational",
   "setting.option.role.admin",

@@ -20,6 +20,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
 
 /*
  * New message (a formSheet). Pick people from your contacts — the server decides who they
@@ -28,6 +29,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * before sending. Head coaches can switch to a team broadcast.
  */
 export default function NewMessage() {
+  const { t } = useI18n();
   const inbox = useMessageInbox();
   const [mode, setMode] = useState<"direct" | "team">("direct");
   const [q, setQ] = useState("");
@@ -51,15 +53,15 @@ export default function NewMessage() {
   const submit = async () => {
     setError(null);
     try {
-      const t =
+      const created =
         mode === "team"
           ? await broadcast.mutateAsync({ teamId: teamId ?? "", subject, body })
           : await start.mutateAsync({ userIds: picked.map((p) => p.userId), subject, body });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      router.replace(`/messages/${t.id}`);
+      router.replace(`/messages/${created.id}`);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setError(errorText(e));
+      setError(errorText(t, e));
     }
   };
 
@@ -78,16 +80,16 @@ export default function NewMessage() {
         contentContainerClassName="gap-5 px-5 pb-10 pt-6"
         keyboardShouldPersistTaps="handled"
       >
-        <Title>New message</Title>
+        <Title>{t("mobile.messages.new")}</Title>
         {inbox.data?.canBroadcast ? (
           <View className="flex-row gap-2" accessibilityRole="tablist">
             <FilterChip
-              label="People"
+              label={t("mobile.messages.people")}
               selected={mode === "direct"}
               onPress={() => setMode("direct")}
             />
             <FilterChip
-              label="Whole team"
+              label={t("mobile.messages.wholeTeam")}
               selected={mode === "team"}
               onPress={() => setMode("team")}
             />
@@ -96,34 +98,33 @@ export default function NewMessage() {
 
         {mode === "team" ? (
           <View className="gap-2">
-            <Eyebrow className="px-1">Team</Eyebrow>
+            <Eyebrow className="px-1">{t("mobile.messages.teamFallback")}</Eyebrow>
             <View className="flex-row flex-wrap gap-2">
-              {targets.map((t) => (
+              {targets.map((tg) => (
                 <FilterChip
-                  key={t.teamId}
-                  label={`${t.label} · ${t.recipients}`}
-                  selected={teamId === t.teamId}
-                  onPress={() => setTeamId(t.teamId)}
+                  key={tg.teamId}
+                  label={`${tg.label} · ${tg.recipients}`}
+                  selected={teamId === tg.teamId}
+                  onPress={() => setTeamId(tg.teamId)}
                 />
               ))}
             </View>
             <View className="flex-row items-start gap-2 px-1">
               <Icon as={Megaphone} size={14} color="muted" />
               <Text className="flex-1 font-body text-xs text-muted">
-                Goes to guardians of athletes under 18 and to adult athletes. Replies come to you
-                privately.
+                {t("mobile.messages.broadcastNote")}
               </Text>
             </View>
           </View>
         ) : (
           <View className="gap-2">
             <TextField>
-              <Label>To</Label>
+              <Label>{t("mobile.messages.to")}</Label>
               <Input
                 value={q}
                 onChangeText={setQ}
-                placeholder="Search by name"
-                accessibilityLabel="Search people"
+                placeholder={t("mobile.messages.searchPlaceholder")}
+                accessibilityLabel={t("mobile.messages.searchLabel")}
                 className="font-body"
               />
             </TextField>
@@ -149,7 +150,10 @@ export default function NewMessage() {
                       variant="ghost"
                       className="h-auto justify-start px-4 py-3"
                       onPress={() => toggle(c)}
-                      accessibilityLabel={`Add ${c.name}, ${c.detail}`}
+                      accessibilityLabel={t("mobile.messages.addContact", {
+                        name: c.name,
+                        detail: c.detail,
+                      })}
                     >
                       <View className="gap-0.5">
                         <Text className="font-body-semibold text-base text-foreground">
@@ -178,22 +182,22 @@ export default function NewMessage() {
         )}
 
         <TextField isRequired>
-          <Label>Subject</Label>
+          <Label>{t("mobile.messages.subject")}</Label>
           <Input
             value={subject}
             onChangeText={setSubject}
-            placeholder="What's it about?"
-            accessibilityLabel="Subject"
+            placeholder={t("mobile.messages.subjectPlaceholder")}
+            accessibilityLabel={t("mobile.messages.subject")}
             className="font-body"
           />
         </TextField>
         <TextField isRequired>
-          <Label>Message</Label>
+          <Label>{t("mobile.messages.message")}</Label>
           <TextArea
             value={body}
             onChangeText={setBody}
             numberOfLines={5}
-            accessibilityLabel="Message"
+            accessibilityLabel={t("mobile.messages.message")}
             className="font-body"
           />
         </TextField>
@@ -206,11 +210,11 @@ export default function NewMessage() {
           size="lg"
           isDisabled={!ready || pending}
           onPress={() => void submit()}
-          accessibilityLabel="Send message"
+          accessibilityLabel={t("mobile.messages.sendMessage")}
         >
           {pending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {pending ? "Sending…" : "Send"}
+            {pending ? t("mobile.messages.sending") : t("mobile.messages.send")}
           </Button.Label>
         </Button>
       </ScrollView>

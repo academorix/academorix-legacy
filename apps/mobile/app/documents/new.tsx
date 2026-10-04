@@ -20,6 +20,8 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
 /**
  * Add a document record for a child (family) — type, number, issue and expiry dates. The
@@ -28,6 +30,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * A native formSheet route (HeroUI sheets render beneath pushed screens).
  */
 export default function NewDocument() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const athlete = useAthlete(athleteId);
   const add = useAddDocument();
@@ -48,10 +51,10 @@ export default function NewDocument() {
     issuedOn: issuedOn.trim() || null,
     expiresOn: expiresOn.trim() || null,
   };
-  const problem = validateDocumentDraft(draft, toIsoDate(new Date()));
+  const problem = validationMessage(t, validateDocumentDraft(draft, toIsoDate(new Date())));
   const showProblem = submitted ? (problem ?? serverError) : null;
   const expires = DOCUMENT_TYPES[type].expires;
-  const firstName = athlete.data?.athlete.firstName ?? "your child";
+  const firstName = athlete.data?.athlete.firstName ?? t("mobile.documents.new.childFallback");
 
   const save = async () => {
     setSubmitted(true);
@@ -67,13 +70,13 @@ export default function NewDocument() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
-        label: "Document added",
-        description: "The academy will verify it.",
+        label: t("mobile.documents.new.added"),
+        description: t("mobile.documents.new.addedDesc"),
       });
       router.back();
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setServerError(isApiError(e) ? e.message : "Something went wrong. Try again.");
+      setServerError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
     }
   };
 
@@ -88,17 +91,21 @@ export default function NewDocument() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Add document</Title>
-          <Text className="font-body text-sm text-muted">For {firstName}</Text>
+          <Title>{t("mobile.documents.new.title")}</Title>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.documents.new.forChild", { name: firstName })}
+          </Text>
         </View>
 
         <View className="gap-2">
-          <Text className="font-body-semibold text-sm text-foreground">Type</Text>
+          <Text className="font-body-semibold text-sm text-foreground">
+            {t("mobile.documents.new.type")}
+          </Text>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
             {DOCUMENT_TYPE_OPTIONS.map((o) => (
               <FilterChip
                 key={o.type}
-                label={o.label}
+                label={t(o.labelKey)}
                 selected={type === o.type}
                 onPress={() => setType(o.type)}
               />
@@ -108,46 +115,50 @@ export default function NewDocument() {
 
         {type === "other" ? (
           <TextField isRequired>
-            <Label>Document name</Label>
+            <Label>{t("mobile.documents.new.name")}</Label>
             <Input
               value={label}
               onChangeText={setLabel}
-              placeholder="e.g. School letter"
+              placeholder={t("mobile.documents.new.namePlaceholder")}
               maxLength={60}
             />
           </TextField>
         ) : null}
 
         <TextField>
-          <Label>Document number</Label>
+          <Label>{t("mobile.documents.new.number")}</Label>
           <Input
             value={number}
             onChangeText={setNumber}
-            placeholder="Optional"
+            placeholder={t("mobile.documents.new.optional")}
             autoCapitalize="characters"
             autoCorrect={false}
             maxLength={40}
           />
-          <Description>Only the last four characters are shown after saving.</Description>
+          <Description>{t("mobile.documents.new.numberHint")}</Description>
         </TextField>
 
         <View className="flex-row gap-3">
           <TextField className="flex-1">
-            <Label>Issued</Label>
+            <Label>{t("mobile.documents.new.issued")}</Label>
             <Input
               value={issuedOn}
               onChangeText={setIssuedOn}
-              placeholder="YYYY-MM-DD"
+              placeholder={t("mobile.documents.new.datePlaceholder")}
               keyboardType="numbers-and-punctuation"
               maxLength={10}
             />
           </TextField>
           <TextField className="flex-1" isRequired={expires}>
-            <Label>Expires</Label>
+            <Label>{t("mobile.documents.new.expires")}</Label>
             <Input
               value={expiresOn}
               onChangeText={setExpiresOn}
-              placeholder={expires ? "YYYY-MM-DD" : "Optional"}
+              placeholder={
+                expires
+                  ? t("mobile.documents.new.datePlaceholder")
+                  : t("mobile.documents.new.optional")
+              }
               keyboardType="numbers-and-punctuation"
               maxLength={10}
             />
@@ -162,21 +173,21 @@ export default function NewDocument() {
 
         <PhotoField
           purpose="document"
-          label="Photo or scan"
+          label={t("mobile.documents.new.photo")}
           value={scan}
           onChange={setScan}
-          hint="Optional. The academy still checks the original at the front desk."
+          hint={t("mobile.documents.new.photoHint")}
         />
 
         <Button
           size="lg"
           isDisabled={add.isPending}
           onPress={() => void save()}
-          accessibilityLabel="Save document"
+          accessibilityLabel={t("mobile.documents.new.save")}
         >
           {add.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {add.isPending ? "Saving…" : "Save document"}
+            {add.isPending ? t("mobile.documents.new.saving") : t("mobile.documents.new.save")}
           </Button.Label>
         </Button>
       </ScrollView>

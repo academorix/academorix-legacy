@@ -2,7 +2,6 @@ import type { EventDetail, RosterEntry } from "@academorix/api";
 import { isApiError } from "@academorix/api";
 import { useAttendance, useEvent, useSaveAttendance, useTeam } from "@academorix/api/react";
 import {
-  sport,
   type AttendanceMark,
   type AttendanceSheet,
   type AttendanceStatus,
@@ -26,17 +25,20 @@ import { ListSkeleton, QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, timeRange } from "@/lib/format";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 type Athletes = Map<string, { firstName: string; lastName: string; photoUrl: string | null }>;
 
 const STATE_LABEL: Record<
   AttendanceSheet["state"],
-  { label: string; tone: "neutral" | "warning" | "success" | "danger" }
+  { labelKey: AcademorixMessageKey; tone: "neutral" | "warning" | "success" | "danger" }
 > = {
-  draft: { label: "Draft", tone: "neutral" },
-  submitted: { label: "Submitted — awaiting head coach", tone: "warning" },
-  confirmed: { label: "Confirmed", tone: "success" },
-  rejected: { label: "Returned — please review", tone: "danger" },
+  draft: { labelKey: "mobile.labels.state.draft", tone: "neutral" },
+  submitted: { labelKey: "mobile.attendance.state.submitted", tone: "warning" },
+  confirmed: { labelKey: "mobile.attendance.state.confirmed", tone: "success" },
+  rejected: { labelKey: "mobile.attendance.state.rejected", tone: "danger" },
 };
 
 /** C2 — the register. Opens 30 min before start (server-enforced); a stale version is `aborted`. */
@@ -75,13 +77,14 @@ function Register({
   sheet: AttendanceSheet;
   refetch: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const { event, team } = detail;
   const teamQ = useTeam(team.id);
   const save = useSaveAttendance();
   const { toast } = useToast();
   const now = useNow();
-  const t = sport(event.sportKey).terminology;
-  const kind = event.kind === "match" ? t.event : t.training;
+  const terms = localizedSport(t, event.sportKey).terminology;
+  const kind = event.kind === "match" ? terms.event : terms.training;
 
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(() => toRecord(sheet.marks));
   const [dirty, setDirty] = useState(false);
@@ -138,12 +141,15 @@ function Register({
           if (submit) {
             toast.show({
               variant: "success",
-              label: next.state === "confirmed" ? "Attendance confirmed" : "Attendance submitted",
+              label:
+                next.state === "confirmed"
+                  ? t("mobile.attendance.confirmedToast")
+                  : t("mobile.attendance.submittedToast"),
               description: `${event.title} · ${team.name}`,
             });
             router.back();
           } else {
-            toast.show({ variant: "default", label: "Draft saved" });
+            toast.show({ variant: "default", label: t("mobile.attendance.draftSaved") });
           }
         },
         onError: (e) => {
@@ -151,8 +157,8 @@ function Register({
             void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
             toast.show({
               variant: "warning",
-              label: "Register was updated elsewhere",
-              description: "We've reloaded the latest version — check and save again.",
+              label: t("mobile.attendance.staleTitle"),
+              description: t("mobile.attendance.staleBody"),
             });
             void refetch();
             return;
@@ -160,7 +166,7 @@ function Register({
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
-            label: "Couldn't save attendance",
+            label: t("mobile.attendance.saveFailed"),
             description: e instanceof Error ? e.message : undefined,
           });
         },
@@ -170,7 +176,7 @@ function Register({
 
   return (
     <View className="flex-1 bg-background">
-      <Stack.Screen options={{ title: `${kind} register` }} />
+      <Stack.Screen options={{ title: t("mobile.attendance.registerTitle", { kind }) }} />
       <Screen onRefresh={refetch} contentClassName="pt-4">
         <View className="gap-1 px-1">
           <Text className="font-heading-bold uppercase text-xl text-foreground">{event.title}</Text>
@@ -178,8 +184,13 @@ function Register({
             {team.name} · {dayLabel(event.startsAt, now)} {timeRange(event.startsAt, event.endsAt)}
           </Text>
           <View className="mt-2 flex-row flex-wrap gap-1.5">
-            <Pill label={STATE_LABEL[sheet.state].label} tone={STATE_LABEL[sheet.state].tone} />
-            {event.status === "cancelled" ? <Pill label="Cancelled" tone="danger" /> : null}
+            <Pill
+              label={t(STATE_LABEL[sheet.state].labelKey)}
+              tone={STATE_LABEL[sheet.state].tone}
+            />
+            {event.status === "cancelled" ? (
+              <Pill label={t("mobile.labels.state.cancelled")} tone="danger" />
+            ) : null}
           </View>
         </View>
 
@@ -188,23 +199,27 @@ function Register({
             <Icon as={Lock} size={18} color="muted" />
             <Text className="flex-1 font-body text-sm text-muted">
               {event.status === "cancelled"
-                ? `This ${kind.toLowerCase()} was cancelled — the register is closed.`
-                : "This register is confirmed and can no longer be changed."}
+                ? t("mobile.attendance.cancelledNotice", { kind: kind.toLowerCase() })
+                : t("mobile.attendance.confirmedNotice")}
             </Text>
           </Card>
         ) : notOpen ? (
           <Card className="flex-row items-center gap-3 border-warning/40">
             <Icon as={TriangleAlert} size={18} color="warning" />
             <Text className="flex-1 font-body text-sm text-foreground">
-              Attendance opens 30 minutes before the start. You can prepare marks, but saving will
-              be refused until then.
+              {t("mobile.attendance.notOpen")}
             </Text>
           </Card>
         ) : null}
 
         <View
           accessible
-          accessibilityLabel={`${counts.present} present, ${counts.late} late, ${counts.absent} absent, ${counts.excused} excused`}
+          accessibilityLabel={t("mobile.attendance.countsA11y", {
+            present: counts.present,
+            late: counts.late,
+            absent: counts.absent,
+            excused: counts.excused,
+          })}
           className="flex-row gap-2"
         >
           {(Object.keys(ATTENDANCE) as AttendanceStatus[]).map((s) => (
@@ -213,14 +228,14 @@ function Register({
               className="flex-1 items-center rounded-md border border-border bg-surface py-2.5"
             >
               <DataNum className="text-xl">{counts[s]}</DataNum>
-              <Text className="font-body text-xs text-muted">{ATTENDANCE[s].label}</Text>
+              <Text className="font-body text-xs text-muted">{t(ATTENDANCE[s].labelKey)}</Text>
             </View>
           ))}
         </View>
 
         <Section
-          title={`${rows.length} athletes`}
-          action={readOnly ? undefined : "Mark all present"}
+          title={t("mobile.attendance.athletes", { count: rows.length })}
+          action={readOnly ? undefined : t("mobile.attendance.markAll")}
           onAction={readOnly ? undefined : markAllPresent}
         >
           {teamQ.isPending && athletes.size === 0 ? (
@@ -228,7 +243,9 @@ function Register({
           ) : (
             <View className="overflow-hidden rounded-md border border-border bg-surface">
               {rows.map(({ id, athlete }, i) => {
-                const name = athlete ? `${athlete.firstName} ${athlete.lastName}` : "Athlete";
+                const name = athlete
+                  ? `${athlete.firstName} ${athlete.lastName}`
+                  : t("mobile.attendance.athleteFallback");
                 const jersey = roster.get(id)?.enrollment.jerseyNumber;
                 return (
                   <View
@@ -271,18 +288,22 @@ function Register({
             <Button
               onPress={() => submitWith(true)}
               isDisabled={save.isPending}
-              accessibilityLabel="Submit attendance"
+              accessibilityLabel={t("mobile.attendance.submitA11y")}
             >
               {save.isPending && save.variables?.submit ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">Submit register</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.attendance.submit")}
+              </Button.Label>
             </Button>
             <Button
               variant="secondary"
               onPress={() => submitWith(false)}
               isDisabled={save.isPending || !dirty}
-              accessibilityLabel="Save attendance as draft"
+              accessibilityLabel={t("mobile.attendance.saveDraftA11y")}
             >
-              <Button.Label className="font-body-semibold">Save draft</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {t("mobile.attendance.saveDraft")}
+              </Button.Label>
             </Button>
           </View>
         ) : null}

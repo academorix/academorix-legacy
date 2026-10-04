@@ -10,6 +10,7 @@ import { DayStrip, dayKey, daysFrom } from "@/components/schedule/day-strip";
 import { SubscribeRow } from "@/components/schedule/subscribe-row";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useI18n } from "@/lib/i18n";
 
 import { Agenda } from "./agenda";
 
@@ -42,6 +43,7 @@ export function ScheduleView({
   filters?: readonly ScheduleFilter[];
   selfAthleteId?: Id<"athlete"> | null;
 }) {
+  const { t } = useI18n();
   const [when, setWhen] = useState<"upcoming" | "past">("upcoming");
   const [athleteId, setAthleteId] = useState<Id<"athlete"> | null>(null);
   const today = useToday();
@@ -82,10 +84,14 @@ export function ScheduleView({
           <Segment.ScrollView>
             <Segment.Indicator />
             <Segment.Item value="upcoming">
-              <Segment.Label className="font-body-semibold">Upcoming</Segment.Label>
+              <Segment.Label className="font-body-semibold">
+                {t("mobile.family.schedule.upcoming")}
+              </Segment.Label>
             </Segment.Item>
             <Segment.Item value="past">
-              <Segment.Label className="font-body-semibold">Past</Segment.Label>
+              <Segment.Label className="font-body-semibold">
+                {t("mobile.family.schedule.past")}
+              </Segment.Label>
             </Segment.Item>
           </Segment.ScrollView>
         </Segment.Group>
@@ -99,7 +105,7 @@ export function ScheduleView({
           contentContainerClassName="gap-2 px-4"
         >
           <FilterChip
-            label="Everyone"
+            label={t("mobile.family.schedule.everyone")}
             selected={athleteId === null}
             onPress={() => setAthleteId(null)}
           />
@@ -140,14 +146,14 @@ export function ScheduleView({
                 title={
                   when === "upcoming"
                     ? day
-                      ? "Nothing this day"
-                      : "Nothing scheduled"
-                    : "Nothing in the last two months"
+                      ? t("mobile.family.schedule.emptyDay")
+                      : t("mobile.family.schedule.emptyUpcoming")
+                    : t("mobile.family.schedule.emptyPast")
                 }
                 description={
                   when === "upcoming"
-                    ? `Nothing on the calendar for the next ${UPCOMING_DAYS} days.`
-                    : "Past activity will show here."
+                    ? t("mobile.family.schedule.emptyUpcomingBody", { days: UPCOMING_DAYS })
+                    : t("mobile.family.schedule.emptyPastBody")
                 }
               />
             </View>

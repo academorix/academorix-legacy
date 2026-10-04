@@ -15,6 +15,7 @@ import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 const HISTORY_LIMIT = 12;
 
@@ -23,6 +24,7 @@ const HISTORY_LIMIT = 12;
  * child (never merged, D4), history and saved payment methods.
  */
 export default function FamilyPayments() {
+  const { t } = useI18n();
   const family = useFamily();
   const history = useInvoices();
 
@@ -48,26 +50,30 @@ export default function FamilyPayments() {
                   <Pictogram name="payment" size={32} color="success" />
                   <View>
                     <Text className="font-heading-semibold text-lg text-foreground">
-                      All paid up
+                      {t("mobile.family.payments.allPaid")}
                     </Text>
-                    <Text className="font-body text-sm text-muted">Nothing due right now.</Text>
+                    <Text className="font-body text-sm text-muted">
+                      {t("mobile.family.payments.nothingDue")}
+                    </Text>
                   </View>
                 </View>
               ) : (
                 <>
-                  <Eyebrow>Due now</Eyebrow>
+                  <Eyebrow>{t("mobile.family.payments.dueNow")}</Eyebrow>
                   <DisplayNum className="text-5xl leading-[48px]">
                     {formatTotals(d.openInvoices.map((i) => i.amountDue))}
                   </DisplayNum>
                   <Text
                     className={`font-body-medium text-sm ${overdue ? "text-danger-soft-foreground" : "text-muted"}`}
                   >
-                    {overdue
-                      ? "Some invoices are overdue"
-                      : nextDue
-                        ? `Next due ${shortDate(nextDue.dueOn)}`
-                        : ""}
-                    {` · ${d.openInvoices.length} open`}
+                    {t("mobile.family.payments.openCount", {
+                      summary: overdue
+                        ? t("mobile.family.payments.someOverdue")
+                        : nextDue
+                          ? t("mobile.family.payments.nextDue", { date: shortDate(nextDue.dueOn) })
+                          : "",
+                      count: d.openInvoices.length,
+                    })}
                   </Text>
                 </>
               )}
@@ -76,7 +82,7 @@ export default function FamilyPayments() {
             <CommerceShortcuts />
 
             {d.children.length > 0 ? (
-              <Section title="Memberships">
+              <Section title={t("mobile.family.payments.memberships")}>
                 {d.children.map((c) => (
                   <MembershipCard key={c.athlete.id} child={c} />
                 ))}
@@ -84,7 +90,7 @@ export default function FamilyPayments() {
             ) : null}
 
             {byChild.length > 0 ? (
-              <Section title="Open invoices">
+              <Section title={t("mobile.family.payments.openInvoices")}>
                 {byChild.map(({ child, invoices }) => (
                   <View key={child.athlete.id} className="gap-2">
                     {byChild.length > 1 ? (
@@ -106,7 +112,7 @@ export default function FamilyPayments() {
             ) : null}
 
             {past.length > 0 ? (
-              <Section title="History">
+              <Section title={t("mobile.family.payments.history")}>
                 <Card className="p-0">
                   {past.map((i, idx) => (
                     <Fragment key={i.id}>
@@ -119,8 +125,8 @@ export default function FamilyPayments() {
             ) : null}
 
             <Section
-              title="Payment methods"
-              action="Manage"
+              title={t("mobile.family.payments.methods")}
+              action={t("mobile.family.payments.manage")}
               onAction={() => router.push("/payment-methods")}
             >
               <Card className="gap-3">
@@ -128,7 +134,7 @@ export default function FamilyPayments() {
                   <View className="flex-row items-center gap-3">
                     <Icon as={CreditCard} size={20} color="muted" />
                     <Text className="flex-1 font-body text-sm text-muted">
-                      No saved methods. Only the designated payer needs one.
+                      {t("mobile.family.payments.noMethods")}
                     </Text>
                   </View>
                 ) : (

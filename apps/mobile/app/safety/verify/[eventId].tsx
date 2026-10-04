@@ -11,7 +11,12 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { QrScanner } from "@/components/safety/qr-scanner";
-import { AUTH_STATE, RELATIONSHIP_LABELS, errorText, splitName } from "@/components/safety/labels";
+import {
+  AUTH_STATE,
+  RELATIONSHIP_LABEL_KEYS,
+  errorText,
+  splitName,
+} from "@/components/safety/labels";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
@@ -20,6 +25,7 @@ import { ListSkeleton } from "@/components/ui/screen";
 import { DataNum, Eyebrow, Title } from "@/components/ui/typography";
 import { time } from "@/lib/format";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
 
 type Mode = "code" | "list" | "unknown";
 
@@ -28,6 +34,7 @@ type Mode = "code" | "list" | "unknown";
  * record an unknown person (blocks and alerts). The server makes the release decision.
  */
 export default function VerifyPickupScreen() {
+  const { t } = useI18n();
   const { eventId } = useLocalSearchParams<{ eventId: Id<"event"> }>();
   const q = useSessionSafety(eventId);
   const verify = useVerifyPickup();
@@ -67,7 +74,11 @@ export default function VerifyPickupScreen() {
         },
         onError: (e) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-          toast.show({ variant: "danger", label: "Couldn't verify", description: errorText(e) });
+          toast.show({
+            variant: "danger",
+            label: t("mobile.safety.verify.couldntVerify"),
+            description: errorText(t, e),
+          });
         },
       },
     );
@@ -79,7 +90,7 @@ export default function VerifyPickupScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Verify pickup" }} />
+      <Stack.Screen options={{ title: t("mobile.header.verifyPickup") }} />
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         className="flex-1 bg-background"
@@ -100,13 +111,19 @@ export default function VerifyPickupScreen() {
               <Segment.ScrollView>
                 <Segment.Indicator />
                 <Segment.Item value="code">
-                  <Segment.Label className="font-body-semibold">Code</Segment.Label>
+                  <Segment.Label className="font-body-semibold">
+                    {t("mobile.safety.verify.modeCode")}
+                  </Segment.Label>
                 </Segment.Item>
                 <Segment.Item value="list">
-                  <Segment.Label className="font-body-semibold">From the list</Segment.Label>
+                  <Segment.Label className="font-body-semibold">
+                    {t("mobile.safety.verify.modeList")}
+                  </Segment.Label>
                 </Segment.Item>
                 <Segment.Item value="unknown">
-                  <Segment.Label className="font-body-semibold">Unknown person</Segment.Label>
+                  <Segment.Label className="font-body-semibold">
+                    {t("mobile.safety.verify.modeUnknown")}
+                  </Segment.Label>
                 </Segment.Item>
               </Segment.ScrollView>
             </Segment.Group>
@@ -115,7 +132,7 @@ export default function VerifyPickupScreen() {
           {mode === "code" ? (
             <View className="gap-4">
               <TextField>
-                <Label>Pickup code</Label>
+                <Label>{t("mobile.safety.verify.codeLabel")}</Label>
                 <Input
                   value={code}
                   onChangeText={(v) => setCode(v.replace(/\D/g, "").slice(0, PICKUP_CODE_LENGTH))}
@@ -125,13 +142,11 @@ export default function VerifyPickupScreen() {
                   autoFocus
                   maxLength={PICKUP_CODE_LENGTH}
                   placeholder="000000"
-                  accessibilityLabel="Six-digit pickup code"
+                  accessibilityLabel={t("mobile.safety.verify.codeA11y")}
                   className="text-center font-body-semibold text-4xl tracking-[10px]"
                   style={{ fontVariant: ["tabular-nums"], minHeight: 72 }}
                 />
-                <Description>
-                  The collector shows the 6-digit code from the guardian's app or message.
-                </Description>
+                <Description>{t("mobile.safety.verify.codeHint")}</Description>
               </TextField>
               <Button
                 size="lg"
@@ -139,15 +154,19 @@ export default function VerifyPickupScreen() {
                 onPress={() => submit({ kind: "code", code })}
               >
                 {verify.isPending ? <ButtonSpinner /> : null}
-                <Button.Label className="font-body-semibold">Verify code</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.verify.verifyCode")}
+                </Button.Label>
               </Button>
               <Button
                 variant="tertiary"
                 onPress={() => setScanning(true)}
-                accessibilityLabel="Scan the pickup QR code"
+                accessibilityLabel={t("mobile.safety.verify.scanA11y")}
               >
                 <Icon as={QrCode} size={16} />
-                <Button.Label className="font-body-semibold">Scan QR code</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.verify.scan")}
+                </Button.Label>
               </Button>
               <QrScanner
                 visible={scanning}
@@ -174,7 +193,9 @@ export default function VerifyPickupScreen() {
               {athlete ? (
                 <View className="gap-2">
                   <Eyebrow className="px-1">
-                    Who is collecting {athlete.name.split(" ")[0]}?
+                    {t("mobile.safety.verify.whoCollecting", {
+                      name: athlete.name.split(" ")[0] ?? "",
+                    })}
                   </Eyebrow>
                   {athlete.pickupList.length ? (
                     <View className="overflow-hidden rounded-md border border-border bg-surface">
@@ -189,7 +210,16 @@ export default function VerifyPickupScreen() {
                           >
                             <FilterRow
                               selected={selected}
-                              label={`${p.name}, ${p.isGuardian ? "guardian" : RELATIONSHIP_LABELS[p.relationship]}, ${st.label}${p.photoRef ? ", photo on file" : ""}`}
+                              label={[
+                                p.name,
+                                p.isGuardian
+                                  ? t("mobile.safety.verify.guardianLower")
+                                  : t(RELATIONSHIP_LABEL_KEYS[p.relationship]),
+                                t(st.labelKey),
+                                p.photoRef ? t("mobile.safety.verify.photoOnFileLower") : null,
+                              ]
+                                .filter(Boolean)
+                                .join(", ")}
                               onPress={() => {
                                 void Haptics.selectionAsync();
                                 setPersonId(p.authorisationId);
@@ -206,22 +236,29 @@ export default function VerifyPickupScreen() {
                                   {p.name}
                                 </Text>
                                 <Text className="font-body text-xs text-muted">
-                                  {p.isGuardian ? "Guardian" : RELATIONSHIP_LABELS[p.relationship]}
-                                  {p.photoRef ? " · photo on file" : ""}
+                                  {[
+                                    p.isGuardian
+                                      ? t("mobile.safety.verify.guardian")
+                                      : t(RELATIONSHIP_LABEL_KEYS[p.relationship]),
+                                    p.photoRef ? t("mobile.safety.verify.photoOnFileLower") : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
                                 </Text>
                               </View>
-                              <Pill label={st.label} tone={st.tone} />
+                              <Pill label={t(st.labelKey)} tone={st.tone} />
                             </FilterRow>
                           </View>
                         );
                       })}
                     </View>
                   ) : (
-                    <Text className="px-1 font-body text-muted">No one is on the list.</Text>
+                    <Text className="px-1 font-body text-muted">
+                      {t("mobile.safety.verify.noOneOnList")}
+                    </Text>
                   )}
                   <Text className="px-1 font-body text-xs text-muted">
-                    Compare the person to the photo on file. Non-guardians may also need today's
-                    code.
+                    {t("mobile.safety.verify.compareHint")}
                   </Text>
                 </View>
               ) : null}
@@ -235,7 +272,9 @@ export default function VerifyPickupScreen() {
                 }
               >
                 {verify.isPending ? <ButtonSpinner /> : null}
-                <Button.Label className="font-body-semibold">Release</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.verify.release")}
+                </Button.Label>
               </Button>
             </View>
           ) : null}
@@ -244,19 +283,18 @@ export default function VerifyPickupScreen() {
             <View className="gap-4">
               <View className="rounded-md border border-danger bg-danger-soft p-3">
                 <Text className="font-body-semibold text-sm text-danger-soft-foreground">
-                  The child stays with you. The pickup lead and the guardians are alerted straight
-                  away.
+                  {t("mobile.safety.verify.unknownNotice")}
                 </Text>
               </View>
               <AthletePicker roster={waiting} value={athleteId} onChange={setAthleteId} />
               <TextField isRequired>
-                <Label>Describe the person</Label>
+                <Label>{t("mobile.safety.verify.describePerson")}</Label>
                 <TextArea
                   value={description}
                   onChangeText={setDescription}
-                  placeholder="e.g. Man, 40s, says he's an uncle, grey car"
+                  placeholder={t("mobile.safety.verify.describePlaceholder")}
                   numberOfLines={3}
-                  accessibilityLabel="Describe the person"
+                  accessibilityLabel={t("mobile.safety.verify.describePerson")}
                   className="font-body"
                 />
               </TextField>
@@ -269,7 +307,9 @@ export default function VerifyPickupScreen() {
                   submit({ kind: "unknown", description: description.trim() }, athleteId)
                 }
               >
-                <Button.Label className="font-body-semibold">Block and alert</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.safety.verify.blockAlert")}
+                </Button.Label>
               </Button>
             </View>
           ) : null}
@@ -317,9 +357,10 @@ function AthletePicker({
   value: Id<"athlete"> | null;
   onChange: (id: Id<"athlete">) => void;
 }) {
+  const { t } = useI18n();
   return (
     <View className="gap-2">
-      <Eyebrow className="px-1">Athlete</Eyebrow>
+      <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
       {roster.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
           {roster.map((r) => (
@@ -332,25 +373,31 @@ function AthletePicker({
           ))}
         </View>
       ) : (
-        <Text className="px-1 font-body text-muted">No one is waiting to be collected.</Text>
+        <Text className="px-1 font-body text-muted">{t("mobile.safety.verify.nooneWaiting")}</Text>
       )}
     </View>
   );
 }
 
 function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone: () => void }) {
+  const { t } = useI18n();
   const released = r.outcome === "released";
   const who = r.collector;
+  const state = t(released ? "mobile.safety.verify.released" : "mobile.safety.verify.blocked");
   return (
     <ScrollView
       {...verticalScrollProps()}
       contentContainerClassName="flex-grow items-center justify-center gap-6 px-6 py-10"
     >
-      <Stack.Screen options={{ title: released ? "Released" : "Blocked" }} />
+      <Stack.Screen options={{ title: state }} />
       <View
         accessible
         accessibilityRole="alert"
-        accessibilityLabel={`${released ? "Released" : "Blocked"}. ${r.athleteName ?? ""}. ${r.reason}${who ? `. Collector ${who.name}, ${RELATIONSHIP_LABELS[who.relationship]}` : ""}`}
+        accessibilityLabel={`${t("mobile.safety.verify.resultA11y", {
+          state,
+          athlete: r.athleteName ?? "",
+          reason: r.reason,
+        })}${who ? `. ${t("mobile.safety.verify.collectorA11y", { name: who.name, relation: t(RELATIONSHIP_LABEL_KEYS[who.relationship]) })}` : ""}`}
         className={`w-full items-center gap-4 rounded-md border-2 p-6 ${released ? "border-success bg-success-soft" : "border-danger bg-danger-soft"}`}
       >
         <Icon
@@ -362,7 +409,7 @@ function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone:
         <Title
           className={`text-center text-4xl leading-[44px] ${released ? "text-success-soft-foreground" : "text-danger-soft-foreground"}`}
         >
-          {released ? "Released" : "Blocked"}
+          {state}
         </Title>
         {r.athleteName ? <DataNum className="text-center text-xl">{r.athleteName}</DataNum> : null}
         <Text className="text-center font-body text-base text-foreground">{r.reason}</Text>
@@ -374,26 +421,28 @@ function ResultView({ result: r, onDone }: { result: VerifyPickupResult; onDone:
           <View className="flex-1 gap-0.5">
             <Text className="font-body-semibold text-lg text-foreground">{who.name}</Text>
             <Text className="font-body text-sm text-muted">
-              {RELATIONSHIP_LABELS[who.relationship]}
+              {t(RELATIONSHIP_LABEL_KEYS[who.relationship])}
             </Text>
           </View>
-          {who.photoRef ? <Pill label="Photo on file" tone="neutral" icon={Camera} /> : null}
+          {who.photoRef ? (
+            <Pill label={t("mobile.safety.verify.photoOnFile")} tone="neutral" icon={Camera} />
+          ) : null}
         </View>
       ) : null}
 
       {!released ? (
         <Text className="text-center font-body-semibold text-base text-foreground">
-          Keep the child with you.
-          {r.alerted ? " The pickup lead and the guardians have been alerted." : ""}
+          {t("mobile.safety.verify.keepChild")}
+          {r.alerted ? ` ${t("mobile.safety.verify.alerted")}` : ""}
         </Text>
       ) : r.pickupEvent ? (
         <Text className="text-center font-body text-sm text-muted">
-          Guardians were told at {time(r.pickupEvent.at)}.
+          {t("mobile.safety.verify.guardiansTold", { time: time(r.pickupEvent.at) })}
         </Text>
       ) : null}
 
       <Button size="lg" className="w-full" onPress={onDone}>
-        <Button.Label className="font-body-semibold">Next pickup</Button.Label>
+        <Button.Label className="font-body-semibold">{t("mobile.safety.verify.next")}</Button.Label>
       </Button>
     </ScrollView>
   );

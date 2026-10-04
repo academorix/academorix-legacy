@@ -6,13 +6,15 @@ import { Pressable, Text, View } from "react-native";
 import { Pill, type Tone } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const STATE: Record<OfferView["state"], { label: string; tone: Tone }> = {
-  sent: { label: "Waiting for your answer", tone: "warning" },
-  accepted: { label: "Accepted", tone: "success" },
-  declined: { label: "Declined", tone: "neutral" },
-  expired: { label: "Expired", tone: "danger" },
-  withdrawn: { label: "Withdrawn", tone: "neutral" },
+const STATE: Record<OfferView["state"], { labelKey: AcademorixMessageKey; tone: Tone }> = {
+  sent: { labelKey: "mobile.enrollment.offer.state.sent", tone: "warning" },
+  accepted: { labelKey: "mobile.enrollment.offer.state.accepted", tone: "success" },
+  declined: { labelKey: "mobile.labels.state.declined", tone: "neutral" },
+  expired: { labelKey: "mobile.labels.state.expired", tone: "danger" },
+  withdrawn: { labelKey: "mobile.enrollment.offer.state.withdrawn", tone: "neutral" },
 };
 
 /**
@@ -20,6 +22,7 @@ const STATE: Record<OfferView["state"], { label: string; tone: Tone }> = {
  * accepted, the first invoice to pay. Tapping an open offer opens the answer sheet.
  */
 export function OfferCard({ offer: o }: { offer: OfferView }) {
+  const { t } = useI18n();
   const s = STATE[o.state];
   const open = o.state === "sent" && o.can.respond;
   const body = (
@@ -27,26 +30,37 @@ export function OfferCard({ offer: o }: { offer: OfferView }) {
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-0.5">
           <Heading className="text-base">{o.childName}</Heading>
-          <Text className="font-body text-sm text-muted">A place on {o.teamName}</Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.enrollment.offer.place", { team: o.teamName })}
+          </Text>
         </View>
-        <Pill label={s.label} tone={s.tone} />
+        <Pill label={t(s.labelKey)} tone={s.tone} />
       </View>
       {o.state === "sent" && o.countdown ? (
         <View className="flex-row items-baseline gap-1.5">
           <DataNum className="text-lg">{o.countdown.label}</DataNum>
           <Text className="font-body text-sm text-muted">
-            left to answer{o.countdown.urgent ? " — last day" : ""}
+            {o.countdown.urgent
+              ? t("mobile.enrollment.offer.leftUrgent")
+              : t("mobile.enrollment.offer.left")}
           </Text>
         </View>
       ) : null}
       {o.payLink ? (
         <Text className="font-body text-sm text-foreground">
-          First invoice {o.payLink.number} · {formatMoney(o.payLink.amountDue)}
-          {o.payLink.status === "paid" ? " · paid" : ""}
+          {t(
+            o.payLink.status === "paid"
+              ? "mobile.enrollment.offer.invoicePaid"
+              : "mobile.enrollment.offer.invoice",
+            { number: o.payLink.number, amount: formatMoney(o.payLink.amountDue) },
+          )}
         </Text>
       ) : o.plan && o.state === "sent" ? (
         <Text className="font-body text-sm text-muted">
-          {o.plan.name} · {formatMoney(o.plan.price)} + VAT
+          {t("mobile.enrollment.offer.planPrice", {
+            plan: o.plan.name,
+            price: formatMoney(o.plan.price),
+          })}
         </Text>
       ) : null}
     </Card>
@@ -56,7 +70,9 @@ export function OfferCard({ offer: o }: { offer: OfferView }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={
-        open ? `Answer the offer for ${o.childName}` : `Pay the first invoice for ${o.childName}`
+        open
+          ? t("mobile.enrollment.offer.answerA11y", { name: o.childName })
+          : t("mobile.enrollment.offer.payA11y", { name: o.childName })
       }
       onPress={() =>
         router.push(open ? `/enrollment/offer/${o.id}` : `/pay/${o.payLink!.invoiceId}`)

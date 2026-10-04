@@ -4,12 +4,16 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { time } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const STATE_WORD: Record<TimelineStep["state"], string> = {
-  done: "done",
-  current: "now",
-  skipped: "skipped",
-  upcoming: "not yet",
+import { SESSION_STAGE_KEYS } from "./domain-labels";
+
+const STATE_WORD: Record<TimelineStep["state"], AcademorixMessageKey> = {
+  done: "mobile.safety.timeline.done",
+  current: "mobile.safety.timeline.current",
+  skipped: "mobile.safety.timeline.skipped",
+  upcoming: "mobile.safety.timeline.upcoming",
 };
 
 /**
@@ -17,12 +21,19 @@ const STATE_WORD: Record<TimelineStep["state"], string> = {
  * Each step carries an icon + a word for its state, so colour is never the only signal.
  */
 export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
+  const t = useT();
   return (
     <View accessibilityRole="list" className="gap-0">
       {steps.map((s, i) => {
         const last = i === steps.length - 1;
         const reached = s.state === "done" || s.state === "current";
-        const label = `${s.label}, ${STATE_WORD[s.state]}${s.at ? ` at ${time(s.at)}` : ""}${s.note ? `, ${s.note}` : ""}`;
+        const stageLabel = t(SESSION_STAGE_KEYS[s.stage]);
+        const label = t("mobile.safety.timeline.a11y", {
+          label: stageLabel,
+          state: t(STATE_WORD[s.state]),
+          at: s.at ? time(s.at) : "none",
+          note: s.note ?? "none",
+        });
         return (
           <View key={s.stage} accessible accessibilityLabel={label} className="flex-row gap-3">
             <View className="items-center">
@@ -61,7 +72,7 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                       : "text-foreground"
                   }`}
                 >
-                  {s.label}
+                  {stageLabel}
                 </Text>
                 <Text
                   className="font-body text-sm text-muted"
@@ -70,15 +81,15 @@ export function SessionTimeline({ steps }: { steps: readonly TimelineStep[] }) {
                   {s.at
                     ? time(s.at)
                     : s.state === "skipped"
-                      ? "Skipped"
+                      ? t("mobile.safety.timeline.skippedCap")
                       : s.state === "current"
-                        ? "Now"
+                        ? t("mobile.safety.timeline.nowCap")
                         : "—"}
                 </Text>
               </View>
               {s.state === "current" ? (
                 <Text className="font-body-semibold text-xs text-success-soft-foreground">
-                  Happening now
+                  {t("mobile.safety.timeline.happeningNow")}
                 </Text>
               ) : null}
               {s.note ? <Text className="font-body text-sm text-muted">{s.note}</Text> : null}

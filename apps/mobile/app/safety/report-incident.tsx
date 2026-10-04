@@ -31,8 +31,18 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 const KINDS = Object.keys(INCIDENT_KIND_LABELS) as IncidentKind[];
+const KIND_KEY: Record<IncidentKind, AcademorixMessageKey> = {
+  injury: "mobile.safety.kind.incident.injury",
+  illness: "mobile.safety.kind.incident.illness",
+  behaviour: "mobile.safety.kind.incident.behaviour",
+  near_miss: "mobile.safety.kind.incident.nearMiss",
+  other: "mobile.safety.kind.incident.other",
+};
 
 const hhmm = (d: Date) =>
   `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -51,6 +61,7 @@ function todayAt(v: string): string | null {
 
 /** Coach incident report. A native formSheet; validated with `validateIncidentDraft` before sending. */
 export default function ReportIncidentSheet() {
+  const { t } = useI18n();
   const params = useLocalSearchParams<{ eventId?: Id<"event">; athleteId?: Id<"athlete"> }>();
   const eventId = params.eventId || null;
   const session = useSessionSafety(eventId);
@@ -89,12 +100,12 @@ export default function ReportIncidentSheet() {
       }
     : null;
   const problem = !draft
-    ? "Choose the athlete"
+    ? t("mobile.safety.report.chooseAthlete")
     : !draft.location
-      ? "Where did it happen?"
+      ? t("mobile.safety.report.whereHappened")
       : !draft.outcome
-        ? "Record the outcome (e.g. carried on, collected early, hospital)"
-        : validateIncidentDraft(draft, new Date());
+        ? t("mobile.safety.report.outcomeNeeded")
+        : validationMessage(t, validateIncidentDraft(draft, new Date()));
   const shown = submitted ? (problem ?? serverError) : null;
 
   const submit = async () => {
@@ -109,13 +120,13 @@ export default function ReportIncidentSheet() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
-        label: "Incident reported",
-        description: "Guardians are asked to sign off.",
+        label: t("mobile.safety.report.toastTitle"),
+        description: t("mobile.safety.report.toastBody"),
       });
       setDone(view);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setServerError(errorText(e));
+      setServerError(errorText(t, e));
     }
   };
 
@@ -130,16 +141,14 @@ export default function ReportIncidentSheet() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Report an incident</Title>
+          <Title>{t("mobile.safety.report.title")}</Title>
           <Text className="font-body text-sm text-muted">
-            {session.data
-              ? session.data.session.title
-              : "Guardians receive this report to sign off."}
+            {session.data ? session.data.session.title : t("mobile.safety.report.subtitle")}
           </Text>
         </View>
 
         <View className="gap-2">
-          <Eyebrow className="px-1">Athlete</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.safety.athlete")}</Eyebrow>
           {eventId ? (
             <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
               {roster.map((r) => (
@@ -157,12 +166,12 @@ export default function ReportIncidentSheet() {
         </View>
 
         <View className="gap-2">
-          <Eyebrow className="px-1">What happened</Eyebrow>
+          <Eyebrow className="px-1">{t("mobile.safety.report.whatHappened")}</Eyebrow>
           <View className="flex-row flex-wrap gap-2" accessibilityRole="radiogroup">
             {KINDS.map((k) => (
               <FilterChip
                 key={k}
-                label={INCIDENT_KIND_LABELS[k]}
+                label={t(KIND_KEY[k])}
                 selected={kind === k}
                 onPress={() => {
                   setKind(k);
@@ -175,50 +184,54 @@ export default function ReportIncidentSheet() {
 
         <View className="flex-row gap-3">
           <TextField className="w-28" isRequired>
-            <Label>Time</Label>
+            <Label>{t("mobile.safety.report.time")}</Label>
             <Input
               value={at}
               onChangeText={setAt}
-              placeholder="HH:MM"
+              placeholder={t("mobile.safety.report.timePlaceholder")}
               keyboardType="numbers-and-punctuation"
               maxLength={5}
             />
           </TextField>
           <TextField className="flex-1" isRequired>
-            <Label>Where</Label>
+            <Label>{t("mobile.safety.report.where")}</Label>
             <Input
               value={location}
               onChangeText={setLocation}
-              placeholder="e.g. Pitch 2, near the goal"
+              placeholder={t("mobile.safety.report.wherePlaceholder")}
             />
           </TextField>
         </View>
 
         {kind === "injury" ? (
           <TextField isRequired>
-            <Label>Body part</Label>
-            <Input value={bodyPart} onChangeText={setBodyPart} placeholder="e.g. Left ankle" />
+            <Label>{t("mobile.safety.report.bodyPart")}</Label>
+            <Input
+              value={bodyPart}
+              onChangeText={setBodyPart}
+              placeholder={t("mobile.safety.report.bodyPartPlaceholder")}
+            />
           </TextField>
         ) : null}
 
         <TextField isRequired>
-          <Label>Description</Label>
+          <Label>{t("mobile.safety.report.description")}</Label>
           <TextArea
             value={description}
             onChangeText={setDescription}
-            placeholder="What happened, in order. Facts only."
+            placeholder={t("mobile.safety.report.descriptionPlaceholder")}
             numberOfLines={4}
-            accessibilityLabel="Description"
+            accessibilityLabel={t("mobile.safety.report.description")}
             className="font-body"
           />
         </TextField>
 
         <TextField isRequired>
-          <Label>First aid given</Label>
+          <Label>{t("mobile.safety.report.firstAid")}</Label>
           <Input
             value={firstAid}
             onChangeText={setFirstAid}
-            placeholder='e.g. Ice pack, 10 minutes — or "none"'
+            placeholder={t("mobile.safety.report.firstAidPlaceholder")}
           />
         </TextField>
 
@@ -226,10 +239,10 @@ export default function ReportIncidentSheet() {
           <View className="flex-row items-center justify-between gap-3 rounded-md border border-border bg-surface p-3">
             <View className="flex-1">
               <Text className="font-body-semibold text-sm text-foreground">
-                Suspected concussion
+                {t("mobile.safety.report.concussion")}
               </Text>
               <Text className="font-body text-xs text-muted">
-                Starts the return-to-play protocol. No more play today.
+                {t("mobile.safety.report.concussionHint")}
               </Text>
             </View>
             <Switch
@@ -238,19 +251,19 @@ export default function ReportIncidentSheet() {
                 void Haptics.selectionAsync();
                 setConcussion(v);
               }}
-              accessibilityLabel="Suspected concussion"
+              accessibilityLabel={t("mobile.safety.report.concussion")}
             />
           </View>
         ) : null}
 
         <TextField isRequired>
-          <Label>Outcome</Label>
+          <Label>{t("mobile.safety.report.outcome")}</Label>
           <Input
             value={outcome}
             onChangeText={setOutcome}
-            placeholder="e.g. Sat out, collected by mum at 17:30"
+            placeholder={t("mobile.safety.report.outcomePlaceholder")}
           />
-          <Description>Carried on, collected early, sent to hospital…</Description>
+          <Description>{t("mobile.safety.report.outcomeHint")}</Description>
         </TextField>
 
         {shown ? (
@@ -263,11 +276,11 @@ export default function ReportIncidentSheet() {
           size="lg"
           isDisabled={report.isPending}
           onPress={() => void submit()}
-          accessibilityLabel="Send incident report"
+          accessibilityLabel={t("mobile.safety.report.sendA11y")}
         >
           {report.isPending ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {report.isPending ? "Sending…" : "Send report"}
+            {report.isPending ? t("mobile.safety.report.sending") : t("mobile.safety.report.send")}
           </Button.Label>
         </Button>
       </ScrollView>
@@ -276,19 +289,20 @@ export default function ReportIncidentSheet() {
 }
 
 function Done({ incident: i }: { incident: IncidentView }) {
+  const { t } = useI18n();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-8">
       <View accessible accessibilityRole="alert" className="items-center gap-2">
         <Icon as={CircleCheck} size={48} color="success" />
-        <Title className="text-center">Report sent</Title>
+        <Title className="text-center">{t("mobile.safety.report.sentTitle")}</Title>
         <Text className="text-center font-body text-sm text-muted">
-          {i.athleteName}'s guardians have been asked to read and sign it off.
+          {t("mobile.safety.report.sentBody", { name: i.athleteName })}
         </Text>
       </View>
       {i.rtp ? (
         <View className="gap-2">
           <Text className="font-body-semibold text-base text-foreground">
-            Return-to-play started
+            {t("mobile.safety.report.rtpStarted")}
           </Text>
           <RtpProgress rtp={i.rtp} />
         </View>
@@ -300,21 +314,20 @@ function Done({ incident: i }: { incident: IncidentView }) {
           router.push({ pathname: "/safety/incident/[id]", params: { id: i.id } });
         }}
       >
-        <Button.Label className="font-body-semibold">Open incident</Button.Label>
+        <Button.Label className="font-body-semibold">{t("mobile.safety.report.open")}</Button.Label>
       </Button>
       <Button variant="secondary" onPress={() => router.back()}>
-        <Button.Label className="font-body-semibold">Done</Button.Label>
+        <Button.Label className="font-body-semibold">{t("mobile.safety.done")}</Button.Label>
       </Button>
     </ScrollView>
   );
 }
 
 function AthleteName({ athleteId }: { athleteId: Id<"athlete"> | null }) {
+  const { t } = useI18n();
   if (!athleteId)
     return (
-      <Text className="px-1 font-body text-muted">
-        Open this from a session to choose the athlete.
-      </Text>
+      <Text className="px-1 font-body text-muted">{t("mobile.safety.report.openFromSession")}</Text>
     );
   return <KnownAthlete athleteId={athleteId} />;
 }

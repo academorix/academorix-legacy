@@ -19,6 +19,8 @@ import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
 /**
  * How the academy reaches this guardian about this child: channels (in the order switched
@@ -26,6 +28,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * re-checks. A native formSheet route.
  */
 export default function ContactPreferences() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useAthlete(athleteId);
   const { me } = useSignedIn();
@@ -54,27 +57,29 @@ export default function ContactPreferences() {
   const problem = validateCommunicationPrefs(prefs);
 
   const submit = async () => {
-    if (problem) return setError(problem);
+    if (problem) return setError(validationMessage(t, problem));
     try {
       await save.mutateAsync({ athleteId, communication: prefs });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({ variant: "success", label: "Preferences saved" });
+      toast.show({ variant: "success", label: t("mobile.contact.saved") });
       router.back();
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setError(isApiError(e) ? e.message : "Something went wrong. Try again.");
+      setError(isApiError(e) ? e.message : t("mobile.labels.error.generic"));
     }
   };
 
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
-        <Title>Contact me</Title>
-        <Text className="font-body text-sm text-muted">About {q.data.athlete.firstName}</Text>
+        <Title>{t("mobile.contact.title")}</Title>
+        <Text className="font-body text-sm text-muted">
+          {t("mobile.contact.about", { name: q.data.athlete.firstName })}
+        </Text>
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">Channels</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.contact.channels")}</Eyebrow>
         <ListGroup className="rounded-md">
           {CHANNELS.map((c) => {
             const rank = prefs.channels.indexOf(c.key);
@@ -83,17 +88,23 @@ export default function ContactPreferences() {
               <ListGroup.Item
                 key={c.key}
                 accessibilityRole="switch"
-                accessibilityLabel={on ? `${c.label}, choice ${rank + 1}` : c.label}
+                accessibilityLabel={
+                  on
+                    ? t("mobile.contact.choiceA11y", { channel: t(c.labelKey), rank: rank + 1 })
+                    : t(c.labelKey)
+                }
                 accessibilityState={{ checked: on }}
                 onPress={() => toggle(c.key, !on)}
               >
                 <ListGroup.ItemContent>
                   <ListGroup.ItemTitle className="font-body-semibold">
-                    {c.label}
+                    {t(c.labelKey)}
                   </ListGroup.ItemTitle>
                   {on ? (
                     <ListGroup.ItemDescription className="font-body">
-                      {rank === 0 ? "First choice" : `Choice ${rank + 1}`}
+                      {rank === 0
+                        ? t("mobile.contact.firstChoice")
+                        : t("mobile.contact.choice", { rank: rank + 1 })}
                     </ListGroup.ItemDescription>
                   ) : null}
                 </ListGroup.ItemContent>
@@ -101,21 +112,18 @@ export default function ContactPreferences() {
                   <Switch
                     isSelected={on}
                     onSelectedChange={(v) => toggle(c.key, v)}
-                    accessibilityLabel={c.label}
+                    accessibilityLabel={t(c.labelKey)}
                   />
                 </ListGroup.ItemSuffix>
               </ListGroup.Item>
             );
           })}
         </ListGroup>
-        <Text className="px-1 font-body text-xs text-muted">
-          Switch channels on in the order you prefer them. Urgent safety messages may use every
-          channel.
-        </Text>
+        <Text className="px-1 font-body text-xs text-muted">{t("mobile.contact.hint")}</Text>
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">Language</Eyebrow>
+        <Eyebrow className="px-1">{t("common.language")}</Eyebrow>
         <Segment
           value={prefs.language}
           onValueChange={(v: string) => {
@@ -127,10 +135,14 @@ export default function ContactPreferences() {
             <Segment.ScrollView>
               <Segment.Indicator />
               <Segment.Item value="en">
-                <Segment.Label className="font-body-semibold">English</Segment.Label>
+                <Segment.Label className="font-body-semibold">
+                  {t("setting.option.locale.en")}
+                </Segment.Label>
               </Segment.Item>
               <Segment.Item value="ar">
-                <Segment.Label className="font-body-semibold">العربية</Segment.Label>
+                <Segment.Label className="font-body-semibold">
+                  {t("setting.option.locale.ar")}
+                </Segment.Label>
               </Segment.Item>
             </Segment.ScrollView>
           </Segment.Group>
@@ -147,11 +159,11 @@ export default function ContactPreferences() {
         size="lg"
         isDisabled={save.isPending}
         onPress={() => void submit()}
-        accessibilityLabel="Save preferences"
+        accessibilityLabel={t("mobile.contact.savePreferences")}
       >
         {save.isPending ? <ButtonSpinner /> : null}
         <Button.Label className="font-body-semibold">
-          {save.isPending ? "Saving…" : "Save"}
+          {save.isPending ? t("mobile.contact.saving") : t("mobile.contact.save")}
         </Button.Label>
       </Button>
     </ScrollView>

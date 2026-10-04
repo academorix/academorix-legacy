@@ -3,6 +3,8 @@ import type { PictogramName } from "@academorix/brand/pictograms";
 type PictoName = Exclude<PictogramName, "symbol">;
 import type { SportKey } from "@academorix/domain";
 
+import type { AcademorixMessageKey } from "./message";
+
 /**
  * Programme slots (Brand System · Programme colours). Programmes are a subordinate layer:
  * they help people find and sort things — a tag, a 4px calendar tab, a chart series — and
@@ -50,7 +52,7 @@ export function sportPictogram(sportKey: string): PictoName {
 }
 
 export interface ProgrammeMeta {
-  label: string;
+  labelKey: AcademorixMessageKey;
   icon: PictoName;
   /** Solid fill (dark surfaces, calendar tabs, chart series). */
   solid: string;
@@ -61,49 +63,49 @@ export interface ProgrammeMeta {
 /** Static class names so Uniwind can see every one of them. */
 export const PROGRAMMES: Record<Programme, ProgrammeMeta> = {
   team: {
-    label: "Team sports",
+    labelKey: "mobile.labels.programme.team",
     icon: "programme-team",
     solid: "bg-programme-team",
     soft: "bg-programme-team-soft",
   },
   aquatic: {
-    label: "Aquatic",
+    labelKey: "mobile.labels.programme.aquatic",
     icon: "programme-aquatic",
     solid: "bg-programme-aquatic",
     soft: "bg-programme-aquatic-soft",
   },
   individual: {
-    label: "Individual sports",
+    labelKey: "mobile.labels.programme.individual",
     icon: "programme-individual",
     solid: "bg-programme-individual",
     soft: "bg-programme-individual-soft",
   },
   academic: {
-    label: "Academic",
+    labelKey: "mobile.labels.programme.academic",
     icon: "programme-academic",
     solid: "bg-programme-academic",
     soft: "bg-programme-academic-soft",
   },
   combat: {
-    label: "Combat sports",
+    labelKey: "mobile.labels.programme.combat",
     icon: "programme-combat",
     solid: "bg-programme-combat",
     soft: "bg-programme-combat-soft",
   },
   youth: {
-    label: "Youth",
+    labelKey: "mobile.labels.programme.youth",
     icon: "programme-youth",
     solid: "bg-programme-youth",
     soft: "bg-programme-youth-soft",
   },
   elite: {
-    label: "Elite",
+    labelKey: "mobile.labels.programme.elite",
     icon: "programme-elite",
     solid: "bg-programme-elite",
     soft: "bg-programme-elite-soft",
   },
   community: {
-    label: "Community",
+    labelKey: "mobile.labels.programme.community",
     icon: "programme-community",
     solid: "bg-programme-community",
     soft: "bg-programme-community-soft",

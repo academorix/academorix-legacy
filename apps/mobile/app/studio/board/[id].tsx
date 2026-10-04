@@ -22,6 +22,7 @@ import { useIsWide } from "@/components/ui/adaptive";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 
 /** Tablet tool rail width (Play / Undo / Save stacked beside the field). */
 const RAIL_WIDTH = 200;
@@ -43,6 +44,7 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   // Tablets (width ≥ 600): the field goes full-bleed with the tool rail beside it.
   const wide = useIsWide();
   const { toast } = useToast();
+  const { t } = useI18n();
   const [history, setHistory] = useState(() => createHistory(board.content));
   const [savedRev, setSavedRev] = useState(0);
   const [version, setVersion] = useState(board.version);
@@ -60,10 +62,10 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
   const onMove = useCallback(
     (tokenId: string, x: number, y: number) => {
       setHistory((h) => {
-        const t = h.present.tokens.find((k) => k.id === tokenId);
-        if (!t) return h;
+        const tok = h.present.tokens.find((k) => k.id === tokenId);
+        if (!tok) return h;
         const p = snapPoint({ x, y }, { grid: 0.5, bounds: s.viewBox }).point;
-        return execute(h, { type: "translate", ids: [tokenId], dx: p.x - t.x, dy: p.y - t.y });
+        return execute(h, { type: "translate", ids: [tokenId], dx: p.x - tok.x, dy: p.y - tok.y });
       });
       void Haptics.selectionAsync();
     },
@@ -88,19 +90,19 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
           setVersion(b.version);
           setSavedRev(rev);
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          toast.show({ variant: "success", label: "Board saved" });
+          toast.show({ variant: "success", label: t("mobile.studio.board.saved") });
         },
         onError: (e) =>
           toast.show({
             variant: "danger",
-            label: "Couldn't save",
+            label: t("mobile.studio.board.saveFailed"),
             description: e instanceof Error ? e.message : undefined,
           }),
       },
     );
   };
 
-  const notes = content.tokens.filter((t) => t.note);
+  const notes = content.tokens.filter((k) => k.note);
 
   // Phone: the field spans the screen minus the 16px gutters, tools below.
   // Tablet: the field takes what the rail leaves, capped so the whole pitch fits the window
@@ -120,7 +122,9 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
       {totalDuration(content) > 0 ? (
         <Button variant={playing ? "secondary" : "primary"} onPress={() => setPlaying((p) => !p)}>
           <Button.Label className="font-body-semibold">
-            {playing ? "Stop" : `Play (${content.frames.length} steps)`}
+            {playing
+              ? t("mobile.studio.board.stop")
+              : t("mobile.studio.board.play", { count: content.frames.length })}
           </Button.Label>
         </Button>
       ) : null}
@@ -131,7 +135,9 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
             variant="secondary"
             onPress={() => setHistory(undo)}
           >
-            <Button.Label className="font-body-semibold">Undo</Button.Label>
+            <Button.Label className="font-body-semibold">
+              {t("mobile.studio.board.undo")}
+            </Button.Label>
           </Button>
           <Button
             isDisabled={!dirty || save.isPending}
@@ -139,7 +145,11 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
             onPress={doSave}
           >
             <Button.Label className="font-body-semibold">
-              {save.isPending ? "Saving…" : dirty ? "Save" : "Saved"}
+              {save.isPending
+                ? t("mobile.studio.board.saving")
+                : dirty
+                  ? t("mobile.studio.board.save")
+                  : t("mobile.studio.board.savedState")}
             </Button.Label>
           </Button>
         </>
@@ -147,14 +157,16 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
     </View>
   );
   const hint = board.canEdit ? (
-    <Text className="font-body text-sm text-muted">
-      Drag a player to move them. Full editing (arrows, zones, steps) is in the console.
-    </Text>
+    <Text className="font-body text-sm text-muted">{t("mobile.studio.board.hint")}</Text>
   ) : null;
   const field = (
     <BoardView
       renderer={renderer}
-      accessibilityLabel={`${board.title}: ${s.label} with ${content.tokens.length} players`}
+      accessibilityLabel={t("mobile.studio.board.a11y", {
+        title: board.title,
+        surface: s.label,
+        count: content.tokens.length,
+      })}
       content={content}
       editable={board.canEdit}
       playing={playing}
@@ -190,14 +202,14 @@ function BoardScreen({ board }: { board: StudioBoardView }) {
         <SequenceView sequence={content.sequence} />
       ) : null}
       {notes.length ? (
-        <Section title="Instructions" pictogram="coach">
-          {notes.map((t) => (
-            <Card key={t.id} className="gap-1">
+        <Section title={t("mobile.studio.board.instructions")} pictogram="coach">
+          {notes.map((k) => (
+            <Card key={k.id} className="gap-1">
               <Heading className="text-base">
-                {t.label || t.role}
-                {t.role && t.label ? ` · ${t.role}` : ""}
+                {k.label || k.role}
+                {k.role && k.label ? ` · ${k.role}` : ""}
               </Heading>
-              <Text className="font-body text-foreground">{t.note}</Text>
+              <Text className="font-body text-foreground">{k.note}</Text>
             </Card>
           ))}
         </Section>

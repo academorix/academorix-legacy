@@ -1,3 +1,66 @@
+import { createI18n, type Digits } from "@academorix/i18n";
+import {
+  ACADEMORIX_CATALOGS,
+  ACADEMORIX_LOCALES,
+  type AcademorixLocale,
+  type AcademorixMessageKey,
+} from "@academorix/i18n/definitions";
+
+/*
+ * Date / time / relative helpers shared by the screens. They are plain functions (no hook), so
+ * they read the app language from a module-level binding that `AppI18n` updates on every render
+ * (`bindFormatLocale`) — before any screen below it renders. English keeps its en-GB ordering.
+ */
+
+interface Env {
+  /** Intl tag for dates and numbers. */
+  intl: string;
+  t: (key: AcademorixMessageKey, values?: Record<string, string | number>) => string;
+  /** The catalog language ("en", "ar", "ru"). */
+  lang: string;
+}
+
+const envCache = new Map<string, Env>();
+
+function makeEnv(locale: AcademorixLocale, digits: Digits): Env {
+  const lang = ACADEMORIX_LOCALES.get(locale).catalog;
+  const i18n = createI18n<AcademorixLocale, AcademorixMessageKey>({
+    locales: ACADEMORIX_LOCALES,
+    catalogs: ACADEMORIX_CATALOGS,
+    locale,
+    digits,
+  });
+  return {
+    lang,
+    intl: lang === "en" ? `en-GB-u-nu-${digits}` : `${lang}-u-nu-${digits}`,
+    t: i18n.t as Env["t"],
+  };
+}
+
+let env: Env = makeEnv(ACADEMORIX_LOCALES.defaultLocale, "latn");
+let envKey = `${ACADEMORIX_LOCALES.defaultLocale}|latn`;
+
+/** Called by `AppI18n` whenever the language or digits change. Idempotent and cheap. */
+export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void {
+  const key = `${locale}|${digits}`;
+  if (key === envKey) return;
+  let next = envCache.get(key);
+  if (!next) envCache.set(key, (next = makeEnv(locale, digits)));
+  env = next;
+  envKey = key;
+}
+
+/** The Intl tag of the app language ("en" → en-GB). */
+export const intlLocale = (): string => env.intl;
+
+/** Translate a catalog key with the bound language (for helpers that are not hooks). */
+export const tr: Env["t"] = (key, values) => env.t(key, values);
+
+/** A number in the app language's digits and separators. */
+export function formatNumber(n: number, o?: Intl.NumberFormatOptions): string {
+  return n.toLocaleString(env.intl, o);
+}
+
 const sameDay = (a: Date, b: Date) =>
   a.getFullYear() === b.getFullYear() &&
   a.getMonth() === b.getMonth() &&
@@ -10,14 +73,14 @@ export function dayLabel(iso: string, now = new Date()): string {
   tomorrow.setDate(now.getDate() + 1);
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (sameDay(d, now)) return "Today";
-  if (sameDay(d, tomorrow)) return "Tomorrow";
-  if (sameDay(d, yesterday)) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  if (sameDay(d, now)) return tr("mobile.format.today");
+  if (sameDay(d, tomorrow)) return tr("mobile.format.tomorrow");
+  if (sameDay(d, yesterday)) return tr("mobile.format.yesterday");
+  return d.toLocaleDateString(env.intl, { weekday: "short", day: "numeric", month: "short" });
 }
 
 export function time(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString(env.intl, { hour: "2-digit", minute: "2-digit" });
 }
 
 export function timeRange(startIso: string, endIso: string): string {
@@ -25,7 +88,7 @@ export function timeRange(startIso: string, endIso: string): string {
 }
 
 export function longDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(env.intl, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -34,7 +97,7 @@ export function longDate(iso: string): string {
 
 export function shortDate(isoDate: string): string {
   return new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate).toLocaleDateString(
-    "en-GB",
+    env.intl,
     { day: "numeric", month: "short", year: "numeric" },
   );
 }
@@ -43,22 +106,54 @@ export function shortDate(isoDate: string): string {
 export function dateTile(iso: string): { weekday: string; day: string; month: string } {
   const d = new Date(iso);
   return {
-    weekday: d.toLocaleDateString("en-GB", { weekday: "short" }).toUpperCase(),
-    day: String(d.getDate()),
-    month: d.toLocaleDateString("en-GB", { month: "short" }).toUpperCase(),
+    weekday: d.toLocaleDateString(env.intl, { weekday: "short" }).toLocaleUpperCase(env.lang),
+    day: formatNumber(d.getDate(), { useGrouping: false }),
+    month: d.toLocaleDateString(env.intl, { month: "short" }).toLocaleUpperCase(env.lang),
   };
+}
+
+/** "22 Sep": day + month, no year. */
+export function dayMonth(d: Date): string {
+  return d.toLocaleDateString(env.intl, { day: "numeric", month: "short" });
+}
+
+/** "Sat 27 Sep": weekday + day + month. */
+export function weekdayDayMonth(d: Date): string {
+  return d.toLocaleDateString(env.intl, { weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Any date / time in the app language (en keeps en-GB ordering). */
+export function formatDate(d: Date | number, o: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(env.intl, o).format(d);
 }
 
 export function relativeFromNow(iso: string, now = new Date()): string {
   const mins = Math.round((new Date(iso).getTime() - now.getTime()) / 60_000);
   const abs = Math.abs(mins);
-  if (abs < 1) return "just now";
-  const unit =
-    abs < 60 ? `${abs}m` : abs < 1440 ? `${Math.round(abs / 60)}h` : `${Math.round(abs / 1440)}d`;
-  return mins >= 0 ? `in ${unit}` : `${unit} ago`;
+  if (abs < 1) return tr("mobile.format.justNow");
+  const future = mins >= 0;
+  if (abs < 60) {
+    return tr(future ? "mobile.format.inMinutes" : "mobile.format.minutesAgo", {
+      n: formatNumber(abs),
+    });
+  }
+  if (abs < 1440) {
+    return tr(future ? "mobile.format.inHours" : "mobile.format.hoursAgo", {
+      n: formatNumber(Math.round(abs / 60)),
+    });
+  }
+  return tr(future ? "mobile.format.inDays" : "mobile.format.daysAgo", {
+    n: formatNumber(Math.round(abs / 1440)),
+  });
 }
 
 export function greeting(now = new Date()): string {
   const h = now.getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return tr(
+    h < 12
+      ? "mobile.format.goodMorning"
+      : h < 18
+        ? "mobile.format.goodAfternoon"
+        : "mobile.format.goodEvening",
+  );
 }

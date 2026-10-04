@@ -13,6 +13,8 @@
  *     known `kind`. A label or topic that itself reads as medical/safeguarding is dropped.
  */
 
+import type { AcademorixMessageKey, T } from "./message";
+
 export type AssistantPersona = "coach" | "family" | "athlete";
 
 /** Route segments whose screens never reach the assistant, whatever the record says. */
@@ -79,8 +81,6 @@ export interface BuildAssistantContextInput {
   record?: unknown;
   topic?: string | null;
 }
-
-const PRIVATE_SCREEN: AssistantScreen = { key: "private", label: "This screen is private" };
 
 function segmentsOf(pathname: string): string[] {
   return pathname
@@ -158,46 +158,54 @@ function recordFromRoute(segments: string[], params: Record<string, unknown>) {
   return null;
 }
 
-const TAB_LABEL: Record<string, string> = {
-  roster: "Roster",
-  plans: "Plans",
-  notes: "Notes",
-  me: "Me",
-  schedule: "Schedule",
-  progress: "Progress",
-  goals: "Goals",
-  family: "Family",
-  payments: "Payments",
+const PRIVATE_SCREEN_KEY: AcademorixMessageKey = "mobile.labels.assistant.privateScreen";
+
+const TAB_LABEL_KEY: Record<string, AcademorixMessageKey> = {
+  roster: "mobile.labels.assistant.tab.roster",
+  plans: "mobile.labels.assistant.tab.plans",
+  notes: "mobile.labels.assistant.tab.notes",
+  me: "mobile.labels.assistant.tab.me",
+  schedule: "mobile.labels.assistant.tab.schedule",
+  progress: "mobile.labels.assistant.tab.progress",
+  goals: "mobile.labels.assistant.tab.goals",
+  family: "mobile.labels.assistant.tab.family",
+  payments: "mobile.labels.assistant.tab.payments",
 };
 
-const HOME_LABEL: Record<AssistantPersona, string> = {
-  coach: "Today",
-  family: "Home",
-  athlete: "Home",
+const HOME_LABEL_KEY: Record<AssistantPersona, AcademorixMessageKey> = {
+  coach: "mobile.labels.assistant.home.coach",
+  family: "mobile.labels.assistant.home.family",
+  athlete: "mobile.labels.assistant.home.athlete",
 };
 
-const KIND_NOUN: Record<AssistantRecordKind, string> = {
-  athlete: "Player profile",
-  event: "Session",
-  team: "Team",
-  thread: "Conversation",
-  plan: "Session plan",
-  board: "Tactics board",
-  lineup: "Line-up",
-  invoice: "Invoice",
-  order: "Order",
+const KIND_NOUN_KEY: Record<AssistantRecordKind, AcademorixMessageKey> = {
+  athlete: "mobile.labels.assistant.kind.athlete",
+  event: "mobile.labels.assistant.kind.event",
+  team: "mobile.labels.assistant.kind.team",
+  thread: "mobile.labels.assistant.kind.thread",
+  plan: "mobile.labels.assistant.kind.plan",
+  board: "mobile.labels.assistant.kind.board",
+  lineup: "mobile.labels.assistant.kind.lineup",
+  invoice: "mobile.labels.assistant.kind.invoice",
+  order: "mobile.labels.assistant.kind.order",
 };
 
-const possessive = (name: string) => (/s$/i.test(name) ? `${name}'` : `${name}'s`);
+/** `"yes"` when the English possessive is just an apostrophe ("James'"), else `"no"`. */
+const endsInS = (name: string) => (/s$/i.test(name) ? "yes" : "no");
 
 /** A friendly chip label for a record: "Omar's profile", "U12 Training", "Conversation". */
-export function recordLabel(record: AssistantRecord): string {
-  if (!record.label) return KIND_NOUN[record.kind];
-  if (record.kind === "athlete") return `${possessive(record.label)} profile`;
+export function recordLabel(t: T, record: AssistantRecord): string {
+  if (!record.label) return t(KIND_NOUN_KEY[record.kind]);
+  if (record.kind === "athlete")
+    return t("mobile.labels.assistant.profileOf", {
+      name: record.label,
+      endsS: endsInS(record.label),
+    });
   return record.label;
 }
 
 function screenFor(
+  t: T,
   persona: AssistantPersona,
   segments: string[],
   record: AssistantRecord | null,
@@ -205,24 +213,34 @@ function screenFor(
   const [first, second] = segments;
   if (record) {
     const key = record.kind === "athlete" ? "player" : record.kind;
-    return { key, label: recordLabel(record) };
+    return { key, label: recordLabel(t, record) };
   }
   if (!first || first === persona) {
-    if (!second) return { key: `${persona}.home`, label: HOME_LABEL[persona] };
-    return { key: `${persona}.${second}`, label: TAB_LABEL[second] ?? "This screen" };
+    if (!second) return { key: `${persona}.home`, label: t(HOME_LABEL_KEY[persona]) };
+    return {
+      key: `${persona}.${second}`,
+      label: t(TAB_LABEL_KEY[second] ?? "mobile.labels.assistant.thisScreen"),
+    };
   }
-  if (first === "messages") return { key: "messages", label: "Messages" };
-  return { key: first, label: TAB_LABEL[first] ?? "This screen" };
+  if (first === "messages")
+    return { key: "messages", label: t("mobile.labels.assistant.tab.messages") };
+  return { key: first, label: t(TAB_LABEL_KEY[first] ?? "mobile.labels.assistant.thisScreen") };
 }
 
 /**
  * The only way the assistant learns about the current screen. Private routes return a
  * context with no record and no topic; everything else is stripped and allow-listed.
  */
-export function buildAssistantContext(input: BuildAssistantContextInput): AssistantContext {
+export function buildAssistantContext(t: T, input: BuildAssistantContextInput): AssistantContext {
   const { persona, pathname } = input;
   if (isPrivateRoute(pathname)) {
-    return { persona, private: true, screen: PRIVATE_SCREEN, record: null, topic: null };
+    return {
+      persona,
+      private: true,
+      screen: { key: "private", label: t(PRIVATE_SCREEN_KEY) },
+      record: null,
+      topic: null,
+    };
   }
   const segments = segmentsOf(pathname);
   const params = stripSensitive(input.params ?? {}) as Record<string, unknown>;
@@ -232,7 +250,7 @@ export function buildAssistantContext(input: BuildAssistantContextInput): Assist
   return {
     persona,
     private: false,
-    screen: screenFor(persona, segments, record),
+    screen: screenFor(t, persona, segments, record),
     record,
     topic,
   };
@@ -244,80 +262,122 @@ export function buildAssistantContext(input: BuildAssistantContextInput): Assist
 
 const firstName = (record: AssistantRecord | null) => record?.label?.split(/\s+/)[0];
 
-/** Topic ids the inline cards open the sheet with, and the prompt each one leads with. */
-export const TOPIC_PROMPT: Record<string, string> = {
-  "coach.brief": "Brief me on today",
-  "coach.session-notes": "Draft notes for this session",
-  "coach.player-summary": "Summarise this player's recent sessions",
-  "coach.assessment-wording": "Suggest wording for this assessment",
-  "family.week": "What's on this week?",
-  "family.thread-summary": "Summarise this thread",
-  "family.translate": "Translate this thread (English ↔ Arabic)",
-  "athlete.progress": "How am I progressing?",
-  "athlete.drill": "Suggest a drill for this week",
+/** Topic ids the inline cards open the sheet with, and the prompt (catalog key) each leads with. */
+export const TOPIC_PROMPT_KEY: Record<string, AcademorixMessageKey> = {
+  "coach.brief": "mobile.labels.assistant.prompt.briefToday",
+  "coach.session-notes": "mobile.labels.assistant.prompt.draftNotesThisSession",
+  "coach.player-summary": "mobile.labels.assistant.prompt.summarisePlayerRecent",
+  "coach.assessment-wording": "mobile.labels.assistant.prompt.assessmentWording",
+  "family.week": "mobile.labels.assistant.prompt.whatsOnWeek",
+  "family.thread-summary": "mobile.labels.assistant.prompt.summariseThread",
+  "family.translate": "mobile.labels.assistant.prompt.translateThread",
+  "athlete.progress": "mobile.labels.assistant.prompt.howProgressing",
+  "athlete.drill": "mobile.labels.assistant.prompt.suggestDrill",
 };
 
 /** Up to four prompts that fit the persona and the screen. Private screens get none. */
-export function suggestedPrompts(ctx: AssistantContext): string[] {
+export function suggestedPrompts(t: T, ctx: AssistantContext): string[] {
   if (ctx.private) return [];
   const name = firstName(ctx.record);
-  const base: string[] = [];
+  const base: AcademorixMessageKey[] = [];
   const key = ctx.screen.key;
+  const lastMonth = name
+    ? t("mobile.labels.assistant.prompt.summariseNameLastMonth", { name, endsS: endsInS(name) })
+    : t("mobile.labels.assistant.prompt.summarisePlayerLastMonth");
+  const prompts: string[] = [];
   if (ctx.persona === "coach") {
     if (key === "player") {
-      base.push(
-        name ? `Summarise ${possessive(name)} last month` : "Summarise this player's last month",
-        "What should we work on next?",
-        "Draft a note for the family",
+      prompts.push(
+        lastMonth,
+        t("mobile.labels.assistant.prompt.workOnNext"),
+        t("mobile.labels.assistant.prompt.draftFamilyNote"),
       );
     } else if (key === "event") {
-      base.push("Draft session notes", "Who hasn't replied yet?", "Plan a follow-up session");
+      base.push(
+        "mobile.labels.assistant.prompt.draftSessionNotes",
+        "mobile.labels.assistant.prompt.whoNotReplied",
+        "mobile.labels.assistant.prompt.planFollowUp",
+      );
     } else if (key === "coach.roster") {
-      base.push("Who has missed the most sessions?", "Group players by focus area");
+      base.push(
+        "mobile.labels.assistant.prompt.missedMost",
+        "mobile.labels.assistant.prompt.groupByFocus",
+      );
     } else if (key === "coach.plans") {
-      base.push("Draft a 60-minute session plan", "Suggest a warm-up for U12s");
+      base.push(
+        "mobile.labels.assistant.prompt.draft60Plan",
+        "mobile.labels.assistant.prompt.warmUpU12",
+      );
     } else {
-      base.push("Brief me on today", "Who hasn't replied yet?", "Draft a message to the squad");
+      base.push(
+        "mobile.labels.assistant.prompt.briefToday",
+        "mobile.labels.assistant.prompt.whoNotReplied",
+        "mobile.labels.assistant.prompt.draftSquadMessage",
+      );
     }
   } else if (ctx.persona === "family") {
     if (key === "thread") {
-      base.push("Summarise this thread", "Translate to Arabic", "Translate to English");
+      base.push(
+        "mobile.labels.assistant.prompt.summariseThread",
+        "mobile.labels.assistant.prompt.translateToArabic",
+        "mobile.labels.assistant.prompt.translateToEnglish",
+      );
     } else if (key === "family.payments") {
-      base.push("What do I owe this month?", "Explain this invoice");
+      base.push(
+        "mobile.labels.assistant.prompt.whatDoIOwe",
+        "mobile.labels.assistant.prompt.explainInvoice",
+      );
     } else {
-      base.push("What's on this week?", "What should we bring on Saturday?", "Summarise messages");
+      base.push(
+        "mobile.labels.assistant.prompt.whatsOnWeek",
+        "mobile.labels.assistant.prompt.bringSaturday",
+        "mobile.labels.assistant.prompt.summariseMessages",
+      );
     }
   } else {
     if (key === "athlete.progress" || key === "player") {
-      base.push("How am I progressing?", "Suggest a drill for this week", "What did my coach say?");
+      base.push(
+        "mobile.labels.assistant.prompt.howProgressing",
+        "mobile.labels.assistant.prompt.suggestDrill",
+        "mobile.labels.assistant.prompt.coachSaid",
+      );
     } else {
-      base.push("What's next on my schedule?", "Suggest a drill for this week");
+      base.push(
+        "mobile.labels.assistant.prompt.whatsNextSchedule",
+        "mobile.labels.assistant.prompt.suggestDrill",
+      );
     }
   }
-  const lead = ctx.topic ? TOPIC_PROMPT[ctx.topic] : undefined;
-  const all = lead ? [lead, ...base.filter((p) => p !== lead)] : base;
-  return all.slice(0, 4);
+  const all = [...prompts, ...base.map((k) => t(k))];
+  const leadKey = ctx.topic ? TOPIC_PROMPT_KEY[ctx.topic] : undefined;
+  const lead = leadKey ? t(leadKey) : undefined;
+  const ordered = lead ? [lead, ...all.filter((p) => p !== lead)] : all;
+  return ordered.slice(0, 4);
 }
 
 /** "What I can do" — the planned capabilities, per persona. */
-export function capabilities(persona: AssistantPersona): string[] {
-  const shared = "Answer questions about the screen you're on";
+export function capabilities(t: T, persona: AssistantPersona): string[] {
+  const shared = t("mobile.labels.assistant.can.screen");
   switch (persona) {
     case "coach":
       return [
         shared,
-        "Brief you on the day: sessions, replies, registers",
-        "Draft session notes and assessment wording for you to edit",
-        "Summarise a player's recent sessions",
+        t("mobile.labels.assistant.can.brief"),
+        t("mobile.labels.assistant.can.draftNotes"),
+        t("mobile.labels.assistant.can.summarisePlayer"),
       ];
     case "family":
       return [
         shared,
-        "Summarise the week for each child",
-        "Summarise long message threads",
-        "Translate messages between English and Arabic",
+        t("mobile.labels.assistant.can.weekSummary"),
+        t("mobile.labels.assistant.can.summariseThreads"),
+        t("mobile.labels.assistant.can.translate"),
       ];
     case "athlete":
-      return [shared, "Explain your progress in plain words", "Suggest a drill of the week"];
+      return [
+        shared,
+        t("mobile.labels.assistant.can.explainProgress"),
+        t("mobile.labels.assistant.can.drillOfWeek"),
+      ];
   }
 }

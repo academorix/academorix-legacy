@@ -5,6 +5,7 @@ import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { useI18n } from "@/lib/i18n";
 
 import { useAssistant, type AssistantOpenRequest } from "./assistant";
 
@@ -30,14 +31,15 @@ export function AiCard({
   inline?: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
   const { open, available } = useAssistant();
   const [expanded, setExpanded] = useState(false);
   if (!available) return null;
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${title}. ${description}. Academorix AI, coming soon`}
-      accessibilityHint={inline ? undefined : "Opens the assistant"}
+      accessibilityLabel={t("mobile.ai.card.label", { title, description })}
+      accessibilityHint={inline ? undefined : t("mobile.ai.opensAssistant")}
       accessibilityState={inline ? { expanded } : undefined}
       onPress={() => (inline ? setExpanded((e) => !e) : open({ topic, record }))}
       className={`flex-row items-start gap-3 rounded-md border border-border bg-surface px-4 py-3 ${className}`}
@@ -50,13 +52,12 @@ export function AiCard({
           <Text numberOfLines={1} className="shrink font-body-semibold text-base text-foreground">
             {title}
           </Text>
-          <Pill label="Coming soon" icon={null} />
+          <Pill label={t("common.comingSoon")} icon={null} />
         </View>
         <Text className="font-body text-sm text-muted">{description}</Text>
         {inline && expanded ? (
           <Text accessibilityLiveRegion="polite" className="font-body text-sm text-foreground">
-            Academorix AI isn&apos;t live yet, so nothing has been suggested or filled in. When it
-            is, it will only pre-fill — you decide what&apos;s saved.
+            {t("mobile.ai.card.inlineNote")}
           </Text>
         ) : null}
       </View>

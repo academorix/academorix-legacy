@@ -7,6 +7,7 @@ import {
   type AssistantContext,
   type AssistantRecordKind,
 } from "@/lib/assistant-context";
+import { useI18n } from "@/lib/i18n";
 import { useSession } from "@/lib/session";
 
 import { AssistantSheet } from "./assistant-sheet";
@@ -55,6 +56,7 @@ function readNotify(): boolean {
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const { persona } = useSession();
   const pathname = usePathname();
+  const { t } = useI18n();
   const params = useGlobalSearchParams();
   const [isOpen, setOpen] = useState(false);
   const [request, setRequest] = useState<AssistantOpenRequest>({});
@@ -77,7 +79,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const context: AssistantContext | null = useMemo(
     () =>
       persona
-        ? buildAssistantContext({
+        ? buildAssistantContext(t, {
             persona,
             pathname,
             params,
@@ -85,7 +87,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
             topic: request.topic,
           })
         : null,
-    [persona, pathname, params, request],
+    [t, persona, pathname, params, request],
   );
 
   const value = useMemo(() => ({ open, close, available: !!persona }), [open, close, persona]);

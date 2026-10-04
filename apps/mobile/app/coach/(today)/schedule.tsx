@@ -12,6 +12,7 @@ import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 const DAYS = 14;
 
@@ -23,6 +24,7 @@ const startOfDay = (d: Date) => {
 
 /** C5 — two-week agenda ("Week", pushed from Today) with a day strip, team filter, recurrence labels and conflict banners. */
 export default function CoachSchedule() {
+  const { t } = useI18n();
   // Computed once per mount so the events query key stays stable.
   const range = useMemo(() => {
     const from = startOfDay(new Date());
@@ -78,16 +80,16 @@ export default function CoachSchedule() {
           contentContainerClassName="gap-2 px-4"
         >
           <FilterChip
-            label="All teams"
+            label={t("mobile.goals.team.all")}
             selected={teamId === null}
             onPress={() => setTeamId(null)}
           />
-          {teamsQ.data.map((t) => (
+          {teamsQ.data.map((tm) => (
             <FilterChip
-              key={t.team.id}
-              label={t.team.name}
-              selected={teamId === t.team.id}
-              onPress={() => setTeamId(teamId === t.team.id ? null : t.team.id)}
+              key={tm.team.id}
+              label={tm.team.name}
+              selected={teamId === tm.team.id}
+              onPress={() => setTeamId(teamId === tm.team.id ? null : tm.team.id)}
             />
           ))}
         </ScrollView>
@@ -104,13 +106,17 @@ export default function CoachSchedule() {
               return (
                 <Empty
                   illustration="empty-week"
-                  title={day ? "Nothing this day" : "Nothing scheduled"}
+                  title={
+                    day
+                      ? t("mobile.coach.schedule.nothingThisDay")
+                      : t("mobile.coach.schedule.nothingScheduled")
+                  }
                   description={
                     day
-                      ? "Pick another day or clear the selection."
-                      : "No sessions in the next two weeks."
+                      ? t("mobile.coach.schedule.pickAnotherDay")
+                      : t("mobile.coach.schedule.noSessions")
                   }
-                  actionLabel={day ? "Show all days" : undefined}
+                  actionLabel={day ? t("mobile.coach.schedule.showAllDays") : undefined}
                   onAction={day ? () => setDay(null) : undefined}
                 />
               );

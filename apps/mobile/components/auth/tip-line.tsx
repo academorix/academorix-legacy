@@ -19,10 +19,10 @@ export const TIP_SLIDES: readonly {
   title: AcademorixMessageKey;
   body: AcademorixMessageKey;
 }[] = [
-  { id: "family", title: "auth.slide.family.title", body: "auth.slide.family.body" },
-  { id: "coach", title: "auth.slide.coach.title", body: "auth.slide.coach.body" },
-  { id: "front_desk", title: "auth.slide.frontDesk.title", body: "auth.slide.frontDesk.body" },
-  { id: "owner", title: "auth.slide.owner.title", body: "auth.slide.owner.body" },
+  { id: "family", title: "auth.slide.family.title", body: "auth.slide.family.body" }, // i18n-ignore (message keys)
+  { id: "coach", title: "auth.slide.coach.title", body: "auth.slide.coach.body" }, // i18n-ignore (message keys)
+  { id: "front_desk", title: "auth.slide.frontDesk.title", body: "auth.slide.frontDesk.body" }, // i18n-ignore (message keys)
+  { id: "owner", title: "auth.slide.owner.title", body: "auth.slide.owner.body" }, // i18n-ignore (message keys)
 ];
 
 const INTERVAL_MS = 7_000;

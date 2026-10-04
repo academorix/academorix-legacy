@@ -8,6 +8,7 @@ import {
   type InboxFolder,
   type NotificationCategory,
 } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "expo-haptics";
 import { router, Stack } from "expo-router";
 import { Segment } from "heroui-native-pro";
@@ -22,16 +23,18 @@ import { PushPrimerCard } from "@/components/notifications/push-primer-card";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { useI18n } from "@/lib/i18n";
 
-const FOLDERS: { value: InboxFolder; label: string }[] = [
-  { value: "all", label: "All" },
-  { value: "unread", label: "Unread" },
-  { value: "read", label: "Read" },
-  { value: "archived", label: "Archived" },
+const FOLDERS: { value: InboxFolder; labelKey: AcademorixMessageKey }[] = [
+  { value: "all", labelKey: "mobile.notifications.inbox.folderAll" },
+  { value: "unread", labelKey: "mobile.notifications.inbox.folderUnread" },
+  { value: "read", labelKey: "mobile.notifications.inbox.folderRead" },
+  { value: "archived", labelKey: "mobile.notifications.inbox.folderArchived" },
 ];
 
 /** The inbox: folders, category filters, inline safe actions, deep links. */
 export default function NotificationsInbox() {
+  const { t } = useI18n();
   const [folder, setFolder] = useState<InboxFolder>("all");
   const [category, setCategory] = useState<NotificationCategory | null>(null);
   const q = useNotifications({ folder, ...(category ? { category } : {}), limit: 100 });
@@ -49,25 +52,27 @@ export default function NotificationsInbox() {
     <>
       <Stack.Screen
         options={{
-          title: "Notifications",
+          title: t("mobile.header.notifications"),
           headerRight: () => (
             <View className="flex-row items-center gap-4">
               {counts && counts.unread > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Mark all as read"
+                  accessibilityLabel={t("mobile.notifications.inbox.markAllRead")}
                   hitSlop={8}
                   onPress={() => {
                     void Haptics.selectionAsync();
                     mark.mutate({ ids: "all", action: "read" });
                   }}
                 >
-                  <Text className="font-body-semibold text-sm text-link">Read all</Text>
+                  <Text className="font-body-semibold text-sm text-link">
+                    {t("mobile.notifications.inbox.readAll")}
+                  </Text>
                 </Pressable>
               ) : null}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Notification preferences"
+                accessibilityLabel={t("mobile.notifications.inbox.preferences")}
                 hitSlop={8}
                 onPress={() => router.push("/notifications/preferences")}
               >
@@ -88,8 +93,8 @@ export default function NotificationsInbox() {
                 <Segment.Item key={f.value} value={f.value}>
                   <Segment.Label className="font-body-semibold">
                     {f.value === "unread" && counts?.unread
-                      ? `${f.label} (${counts.unread})`
-                      : f.label}
+                      ? t("mobile.notifications.inbox.folderUnreadCount", { count: counts.unread })
+                      : t(f.labelKey)}
                   </Segment.Label>
                 </Segment.Item>
               ))}
@@ -103,7 +108,7 @@ export default function NotificationsInbox() {
           contentContainerClassName="gap-2 pe-4"
         >
           <FilterChip
-            label="Everything"
+            label={t("mobile.notifications.inbox.everything")}
             selected={category === null}
             onPress={() => setCategory(null)}
           />
@@ -112,7 +117,14 @@ export default function NotificationsInbox() {
             return (
               <FilterChip
                 key={c}
-                label={unread ? `${CATEGORY_SHORT[c]} · ${unread}` : CATEGORY_SHORT[c]}
+                label={
+                  unread
+                    ? t("mobile.notifications.inbox.chipCount", {
+                        label: t(CATEGORY_SHORT[c]),
+                        count: unread,
+                      })
+                    : t(CATEGORY_SHORT[c])
+                }
                 selected={category === c}
                 onPress={() => setCategory(category === c ? null : c)}
               />
@@ -127,15 +139,17 @@ export default function NotificationsInbox() {
                 icon={folder === "archived" ? Archive : folder === "unread" ? BellOff : Inbox}
                 title={
                   folder === "unread"
-                    ? "You're all caught up"
+                    ? t("mobile.notifications.inbox.emptyUnread")
                     : folder === "archived"
-                      ? "Nothing archived"
-                      : "No notifications"
+                      ? t("mobile.notifications.inbox.emptyArchived")
+                      : t("mobile.notifications.inbox.emptyNone")
                 }
                 description={
                   category
-                    ? `Nothing in ${CATEGORY_SHORT[category]} here.`
-                    : "Session changes, reminders and news will appear here."
+                    ? t("mobile.notifications.inbox.emptyCategory", {
+                        category: t(CATEGORY_SHORT[category]),
+                      })
+                    : t("mobile.notifications.inbox.emptyDefault")
                 }
               />
             ) : (
@@ -148,7 +162,7 @@ export default function NotificationsInbox() {
                   />
                 ))}
                 <Text className="px-1 pt-1 font-body text-xs text-muted">
-                  Long-press a notification to archive it.
+                  {t("mobile.notifications.inbox.longPress")}
                 </Text>
               </View>
             )

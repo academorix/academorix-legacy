@@ -5,12 +5,21 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 
-import { paymentMethodExpiry, paymentMethodLabel } from "./money";
+import { useI18n } from "@/lib/i18n";
+
+import { paymentMethodLabel } from "./money";
 
 /** Brand + last 4 (never more), expiry, and a "Default" pill. */
 export function PaymentMethodRow({ method }: { method: PaymentMethod }) {
+  const { t } = useI18n();
   const wallet = method.brand === "apple_pay" || method.brand === "google_pay";
-  const expiry = paymentMethodExpiry(method);
+  const expiry =
+    method.expMonth && method.expYear
+      ? t("mobile.family.paymentMethod.expires", {
+          month: String(method.expMonth).padStart(2, "0"),
+          year: String(method.expYear).slice(-2),
+        })
+      : null;
   return (
     <View className="flex-1 flex-row items-center gap-3">
       <View className="size-10 items-center justify-center rounded-lg bg-surface-secondary">
@@ -22,7 +31,9 @@ export function PaymentMethodRow({ method }: { method: PaymentMethod }) {
         </Text>
         {expiry ? <Text className="font-body text-xs text-muted">{expiry}</Text> : null}
       </View>
-      {method.isDefault ? <Pill label="Default" tone="accent" /> : null}
+      {method.isDefault ? (
+        <Pill label={t("mobile.family.paymentMethod.default")} tone="accent" />
+      ) : null}
     </View>
   );
 }

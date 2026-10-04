@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { Sparkline } from "@/components/viz/sparkline";
+import { useI18n } from "@/lib/i18n";
 
 import { formatDistance } from "./units";
 
@@ -20,6 +21,7 @@ const WEEKS = 6;
  * on the roster has linked Footbar. Tapping a player opens their sessions.
  */
 export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
+  const { t } = useI18n();
   const q = useTeamLoad(teamId, WEEKS);
   const d = q.data;
   if (!d || (d.connectedCount === 0 && d.rows.every((r) => r.sessions === 0))) return null;
@@ -28,7 +30,7 @@ export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
     .filter((r) => r.connection !== null || r.sessions > 0)
     .sort((a, b) => b.distanceM - a.distanceM);
   return (
-    <Section title={`Footbar load · ${WEEKS} weeks`}>
+    <Section title={t("mobile.wearables.teamLoad.title", { weeks: WEEKS })}>
       <View className="overflow-hidden rounded-md border border-border bg-surface">
         {rows.map((r, i) => {
           const weekly = r.weekly.map((w) => formatDistance(w.distanceM)).join(", ");
@@ -36,7 +38,13 @@ export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
             <PressableFeedback
               key={r.athleteId}
               accessibilityRole="button"
-              accessibilityLabel={`${r.athleteName}: ${formatDistance(r.distanceM)} over ${WEEKS} weeks in ${r.sessions} sessions${r.connection === "needs_reconnect" ? ". Reconnect needed" : ""}. Open sessions`}
+              accessibilityLabel={t("mobile.wearables.teamLoad.rowA11y", {
+                name: r.athleteName,
+                distance: formatDistance(r.distanceM),
+                weeks: WEEKS,
+                sessions: r.sessions,
+                reconnect: r.connection === "needs_reconnect" ? "yes" : "no",
+              })}
               onPress={() =>
                 router.push({
                   pathname: "/footbar/sessions/[athleteId]",
@@ -58,18 +66,20 @@ export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
                       strokeWidth={2.25}
                     />
                     <Text className="font-body-semibold text-xs text-warning-soft-foreground">
-                      Reconnect needed
+                      {t("mobile.wearables.reconnectNeeded")}
                     </Text>
                   </View>
                 ) : (
-                  <Text className="font-body text-xs text-muted">{r.sessions} sessions</Text>
+                  <Text className="font-body text-xs text-muted">
+                    {t("mobile.wearables.teamLoad.sessions", { count: r.sessions })}
+                  </Text>
                 )}
               </View>
               <View className="flex-1">
                 <Sparkline
                   values={r.weekly.map((w) => (w.distanceM / peak) * 100)}
                   height={28}
-                  accessibilityLabel={`Weekly distance, oldest first: ${weekly}`}
+                  accessibilityLabel={t("mobile.wearables.teamLoad.weeklyA11y", { values: weekly })}
                 />
               </View>
               <DataNum className="w-16 text-right text-sm">{formatDistance(r.distanceM)}</DataNum>
@@ -78,7 +88,10 @@ export function TeamLoadPanel({ teamId }: { teamId: Id<"team"> }) {
         })}
       </View>
       <Text className="px-1 font-body text-xs text-muted">
-        {d.connectedCount} of {d.rosterCount} players connected.
+        {t("mobile.wearables.teamLoad.connectedCount", {
+          connected: d.connectedCount,
+          total: d.rosterCount,
+        })}
       </Text>
     </Section>
   );

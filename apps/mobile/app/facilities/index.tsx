@@ -8,9 +8,7 @@ import {
 } from "@academorix/api/react";
 import {
   addDays,
-  BOOKING_STATUS_LABEL,
-  describePeak,
-  formatMinutes,
+  type FacilityBookingStatus,
   formatMoney,
   localDateOf,
   money,
@@ -32,6 +30,10 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
+import { formatDate } from "@/lib/format";
+import { describePeakT, formatMinutesT } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 /**
  * Book a court or lane — for families where the academy opened public booking. Pick a space,
@@ -40,17 +42,18 @@ import { Title } from "@/components/ui/typography";
  * pay from Orders; the family can cancel up to the space's cut-off.
  */
 export default function BookFacilityScreen() {
+  const { t } = useI18n();
   const q = useBookableFacilities();
   return (
     <>
-      <Stack.Screen options={{ title: "Book a court or lane", headerLargeTitle: true }} />
+      <Stack.Screen options={{ title: t("mobile.facilities.title"), headerLargeTitle: true }} />
       <QueryState query={q}>
         {(data) =>
           !data.enabled || data.facilities.length === 0 ? (
             <Empty
               icon={MapPin}
-              title="Booking isn't open"
-              description="Your academy doesn't take court or lane bookings in the app yet. Ask the front desk."
+              title={t("mobile.facilities.closed.title")}
+              description={t("mobile.facilities.closed.description")}
             />
           ) : (
             <Booker facilities={data.facilities} />
@@ -61,13 +64,19 @@ export default function BookFacilityScreen() {
   );
 }
 
+const BOOKING_STATUS: Record<FacilityBookingStatus, AcademorixMessageKey> = {
+  held: "mobile.facilities.status.held",
+  pending_payment: "mobile.facilities.status.pending_payment",
+  confirmed: "mobile.facilities.status.confirmed",
+  cancelled: "mobile.facilities.status.cancelled",
+};
+
 const hhmm = (iso: string, tz: string) => utcToLocal(iso, tz).slice(11);
 const dayChip = (date: string) =>
-  new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(
-    new Date(`${date}T12:00:00Z`),
-  );
+  formatDate(new Date(`${date}T12:00:00Z`), { weekday: "short", day: "numeric", timeZone: "UTC" });
 
 function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
+  const { t } = useI18n();
   const { toast } = useToast();
   const [facilityId, setFacilityId] = useState(facilities[0]!.resourceId);
   const f = facilities.find((x) => x.resourceId === facilityId) ?? facilities[0]!;
@@ -104,19 +113,22 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toastSuccess(
         toast,
-        "Booked",
-        `${f.name} · ${dayChip(date)} ${hhmm(chosen.start, f.timeZone)} — pay from Orders`,
+        t("mobile.facilities.booked"),
+        t("mobile.facilities.bookedDesc", {
+          space: f.name,
+          when: `${dayChip(date)} ${hhmm(chosen.start, f.timeZone)}`,
+        }),
       );
       setStart(null);
       if (b.orderId) router.push({ pathname: "/orders/[id]", params: { id: b.orderId } });
     } catch (e) {
-      toastFailure(toast, "Couldn't book", e);
+      toastFailure(toast, t("mobile.facilities.couldntBook"), e);
     }
   };
 
   return (
     <Screen onRefresh={() => Promise.all([slots.refetch(), mine.refetch()])}>
-      <Section title="Space" pictogram="venue">
+      <Section title={t("mobile.facilities.space")} pictogram="venue">
         <View className="gap-3">
           {branches.map((b) => (
             <ChoiceGroup key={b} label={b}>
@@ -136,21 +148,26 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
             </ChoiceGroup>
           ))}
           <Text className="font-body text-sm text-muted">
-            {formatMoney(money(f.pricing.hourlyMinor, f.pricing.currency))} an hour
             {f.pricing.peakHourlyMinor !== null
-              ? ` · ${formatMoney(money(f.pricing.peakHourlyMinor, f.pricing.currency))} at peak (${f.pricing.peak.map(describePeak).join("; ")})`
-              : ""}
+              ? t("mobile.facilities.perHourPeak", {
+                  price: formatMoney(money(f.pricing.hourlyMinor, f.pricing.currency)),
+                  peakPrice: formatMoney(money(f.pricing.peakHourlyMinor, f.pricing.currency)),
+                  windows: f.pricing.peak.map((w) => describePeakT(t, w)).join("; "),
+                })
+              : t("mobile.facilities.perHour", {
+                  price: formatMoney(money(f.pricing.hourlyMinor, f.pricing.currency)),
+                })}
           </Text>
         </View>
       </Section>
 
-      <Section title="When">
+      <Section title={t("mobile.facilities.when")}>
         <View className="gap-4">
-          <ChoiceGroup label="Day">
+          <ChoiceGroup label={t("mobile.facilities.day")}>
             {days.map((d) => (
               <ChoiceChip
                 key={d}
-                label={d === today ? "Today" : dayChip(d)}
+                label={d === today ? t("mobile.facilities.today") : dayChip(d)}
                 selected={d === date}
                 onPress={() => {
                   setDate(d);
@@ -159,11 +176,11 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
               />
             ))}
           </ChoiceGroup>
-          <ChoiceGroup label="How long">
+          <ChoiceGroup label={t("mobile.facilities.howLong")}>
             {lengths.map((m) => (
               <ChoiceChip
                 key={m}
-                label={formatMinutes(m)}
+                label={formatMinutesT(t, m)}
                 selected={m === len}
                 onPress={() => {
                   setMinutes(m);
@@ -173,14 +190,16 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
             ))}
           </ChoiceGroup>
           <View className="gap-2">
-            <Text className="font-body-semibold text-sm text-foreground">Start time</Text>
+            <Text className="font-body-semibold text-sm text-foreground">
+              {t("mobile.facilities.startTime")}
+            </Text>
             {slots.isLoading ? (
-              <Text className="font-body text-sm text-muted">Finding free times…</Text>
+              <Text className="font-body text-sm text-muted">{t("mobile.facilities.finding")}</Text>
             ) : slots.data?.length ? (
               <View
                 className="flex-row flex-wrap gap-2"
                 accessibilityRole="radiogroup"
-                accessibilityLabel="Start time"
+                accessibilityLabel={t("mobile.facilities.startTime")}
               >
                 {slots.data.map((s) => (
                   <ChoiceChip
@@ -193,7 +212,7 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
               </View>
             ) : (
               <Text className="font-body text-sm text-muted">
-                Nothing free that day — try another day or a shorter time.
+                {t("mobile.facilities.nothingFree")}
               </Text>
             )}
           </View>
@@ -211,17 +230,21 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
           </View>
           <Text className="font-body text-base text-foreground">
             {formatMoney(money(chosen.quote.totalMinor, chosen.quote.currency))}
-            <Text className="text-muted"> + VAT · paid from Orders</Text>
+            <Text className="text-muted">{t("mobile.facilities.vatNote")}</Text>
           </Text>
           <Button
             onPress={() => void confirm()}
             isDisabled={book.isPending}
-            accessibilityLabel="Book this time"
+            accessibilityLabel={t("mobile.facilities.bookA11y")}
           >
-            {book.isPending ? <ButtonSpinner /> : <Button.Label>Book</Button.Label>}
+            {book.isPending ? (
+              <ButtonSpinner />
+            ) : (
+              <Button.Label>{t("mobile.facilities.book")}</Button.Label>
+            )}
           </Button>
           <Text className="font-body text-xs text-muted">
-            Free cancellation up to {f.rules.cancelHours} hours before.
+            {t("mobile.facilities.cancelNote", { hours: f.rules.cancelHours })}
           </Text>
         </Card>
       ) : null}
@@ -232,6 +255,7 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
 }
 
 function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) {
+  const { t } = useI18n();
   const cancel = useCancelMyFacilityBooking();
   const { toast } = useToast();
   const now = new Date().toISOString();
@@ -245,7 +269,7 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
         ...(b.orderId
           ? [
               {
-                text: "Open order",
+                text: t("mobile.facilities.openOrder"),
                 onPress: () =>
                   router.push({ pathname: "/orders/[id]", params: { id: b.orderId! } }),
               },
@@ -254,28 +278,32 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
         ...(b.canCancel
           ? [
               {
-                text: "Cancel booking",
+                text: t("mobile.facilities.cancelBooking"),
                 style: "destructive" as const,
                 onPress: () =>
                   void cancel.mutateAsync({ bookingId: b.id }).then(
-                    () => toastSuccess(toast, "Booking cancelled"),
-                    (e: unknown) => toastFailure(toast, "Couldn't cancel", e),
+                    () => toastSuccess(toast, t("mobile.facilities.bookingCancelled")),
+                    (e: unknown) => toastFailure(toast, t("mobile.facilities.couldntCancel"), e),
                   ),
               },
             ]
           : []),
-        { text: "Close", style: "cancel" as const },
+        { text: t("mobile.ui.close"), style: "cancel" as const },
       ],
     );
   return (
-    <Section title="Your bookings">
+    <Section title={t("mobile.facilities.yourBookings")}>
       <Card className="gap-0 p-0">
         {upcoming.map((b, i) => (
           <Pressable
             key={b.id}
             accessibilityRole="button"
-            accessibilityLabel={`${b.label}, ${BOOKING_STATUS_LABEL[b.status]}`}
-            accessibilityHint={b.canCancel ? "Opens options, including cancel" : "Opens options"}
+            accessibilityLabel={`${b.label}, ${t(BOOKING_STATUS[b.status])}`}
+            accessibilityHint={
+              b.canCancel
+                ? t("mobile.facilities.optionsHintCancel")
+                : t("mobile.facilities.optionsHint")
+            }
             onPress={() => open(b)}
             className={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
           >
@@ -289,7 +317,7 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
               </Text>
             </View>
             <Pill
-              label={BOOKING_STATUS_LABEL[b.status]}
+              label={t(BOOKING_STATUS[b.status])}
               tone={
                 b.status === "confirmed"
                   ? "success"

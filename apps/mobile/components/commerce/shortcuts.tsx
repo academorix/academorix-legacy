@@ -7,10 +7,13 @@ import { View } from "react-native";
 import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 
+import { useI18n } from "@/lib/i18n";
+
 import { NavRow, RowDivider } from "./rows";
 
 /** Payments-tab entry points: wallet (balance + expiring nudge), orders (to pay), get help. */
 export function CommerceShortcuts() {
+  const { t } = useI18n();
   const wallet = useWallet();
   const orders = useMyOrders();
   const cases = useMyCases();
@@ -25,35 +28,52 @@ export function CommerceShortcuts() {
     <Card className="p-0">
       <NavRow
         icon={Wallet}
-        title="Wallet"
+        title={t("mobile.header.wallet")}
         detail={
           w
             ? w.usable.amountMinor !== w.balance.amountMinor
-              ? `${formatMoney(w.balance)} · ${formatMoney(w.usable)} usable`
-              : `${formatMoney(w.balance)} credit`
-            : "Credit and history"
+              ? t("mobile.commerce.shortcuts.balanceUsable", {
+                  balance: formatMoney(w.balance),
+                  usable: formatMoney(w.usable),
+                })
+              : t("mobile.commerce.shortcuts.balanceCredit", { balance: formatMoney(w.balance) })
+            : t("mobile.commerce.shortcuts.creditHistory")
         }
-        trailing={expiring ? <Pill label="Expiring soon" tone="warning" /> : null}
+        trailing={
+          expiring ? (
+            <Pill label={t("mobile.commerce.shortcuts.expiringSoon")} tone="warning" />
+          ) : null
+        }
         onPress={() => router.push("/wallet")}
       />
       <RowDivider />
       <NavRow
         icon={ShoppingBag}
-        title="Orders"
-        detail="Memberships, camps, events and kit"
-        trailing={toPay > 0 ? <Pill label={`${toPay} to pay`} tone="warning" /> : null}
+        title={t("mobile.header.orders")}
+        detail={t("mobile.commerce.shortcuts.ordersDetail")}
+        trailing={
+          toPay > 0 ? (
+            <Pill label={t("mobile.commerce.shortcuts.toPay", { count: toPay })} tone="warning" />
+          ) : null
+        }
         onPress={() => router.push("/orders")}
       />
       <RowDivider />
       <NavRow
         icon={LifeBuoy}
-        title="Get help"
+        title={t("mobile.header.getHelp")}
         detail={
           openCases > 0
-            ? `${openCases} open request${openCases === 1 ? "" : "s"}`
-            : "Billing questions, refunds, anything else"
+            ? t("mobile.commerce.shortcuts.openRequests", { count: openCases })
+            : t("mobile.commerce.shortcuts.helpDetail")
         }
-        trailing={waiting > 0 ? <Pill label="Reply needed" tone="warning" /> : <View />}
+        trailing={
+          waiting > 0 ? (
+            <Pill label={t("mobile.commerce.shortcuts.replyNeeded")} tone="warning" />
+          ) : (
+            <View />
+          )
+        }
         onPress={() => router.push("/cases")}
       />
     </Card>

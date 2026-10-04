@@ -21,12 +21,14 @@ import {
   formatSpeed,
 } from "@/components/wearables/units";
 import { longDate, time, timeRange } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
-const PHASE: Record<string, string> = {
-  beg: "Kick-off",
-  ht: "Half-time",
-  pp: "Second half",
-  end: "Full time",
+const PHASE: Record<string, AcademorixMessageKey> = {
+  beg: "mobile.footbar.phase.beg",
+  ht: "mobile.footbar.phase.ht",
+  pp: "mobile.footbar.phase.pp",
+  end: "mobile.footbar.phase.end",
 };
 
 /**
@@ -35,6 +37,7 @@ const PHASE: Record<string, string> = {
  * EPTS fetch.
  */
 export default function FootbarSession() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useWearableSession(id as Id<"wearableSession">);
   return (
@@ -44,12 +47,14 @@ export default function FootbarSession() {
           <Stack.Screen options={{ title: "" }} />
           <Header d={d} />
           <Stats d={d} />
-          <Section title="Distance every 5 minutes">
+          <Section title={t("mobile.footbar.session.splitsTitle")}>
             <Card>
               {d.metrics.splits.length ? (
                 <SplitsChart splits={d.metrics.splits} />
               ) : (
-                <Text className="font-body text-sm text-muted">No splits for this session.</Text>
+                <Text className="font-body text-sm text-muted">
+                  {t("mobile.footbar.session.noSplits")}
+                </Text>
               )}
             </Card>
           </Section>
@@ -61,6 +66,7 @@ export default function FootbarSession() {
 }
 
 function Header({ d }: { d: WearableSessionDetail }) {
+  const { t } = useI18n();
   const ev = d.matchedEvent;
   return (
     <Card className="gap-3">
@@ -71,18 +77,21 @@ function Header({ d }: { d: WearableSessionDetail }) {
         </Text>
       </View>
       <View className="flex-row flex-wrap gap-2">
-        <Pill label={ACTIVITY[d.activity]} />
+        <Pill label={t(ACTIVITY[d.activity])} />
         {d.position ? <Pill label={d.position} /> : null}
         {ev ? (
           <Pill label={d.matchLabel} tone="success" icon={Link2} />
         ) : (
-          <Pill label="Own training" />
+          <Pill label={t("mobile.footbar.ownTraining")} />
         )}
       </View>
       {ev ? (
         <PressableFeedback
           accessibilityRole="button"
-          accessibilityLabel={`Open ${ev.title}, ${ev.teamName}`}
+          accessibilityLabel={t("mobile.footbar.session.openEvent", {
+            title: ev.title,
+            team: ev.teamName,
+          })}
           onPress={() => router.push({ pathname: "/events/[id]", params: { id: ev.id } })}
           className="flex-row items-center justify-between rounded-md bg-surface-secondary px-3 py-2.5"
         >
@@ -97,29 +106,39 @@ function Header({ d }: { d: WearableSessionDetail }) {
 }
 
 function Stats({ d }: { d: WearableSessionDetail }) {
+  const { t } = useI18n();
   const m = d.metrics;
   const items: { label: string; value: string }[] = [
-    { label: "Distance", value: formatDistance(m.distanceM) },
-    { label: "Duration", value: formatDuration(m.playingTimeS ?? m.durationS) },
-    { label: "HSR+", value: formatDistance(m.hsrPlusM) },
-    { label: "Sprints", value: String(m.sprintCount) },
-    { label: "Top sprint", value: formatSpeed(m.maxSprintSpeedMps) },
-    { label: "Avg sprint", value: formatSpeed(m.avgSprintSpeedMps) },
-    { label: "Shots", value: String(m.shotCount) },
-    { label: "Hardest shot", value: formatSpeed(m.maxShotSpeedMps) },
-    { label: "Passes", value: String(m.passCount) },
-    { label: "Activity", value: formatPercent(m.activityPct) },
+    { label: t("mobile.footbar.stat.distance"), value: formatDistance(m.distanceM) },
+    {
+      label: t("mobile.footbar.stat.duration"),
+      value: formatDuration(m.playingTimeS ?? m.durationS),
+    },
+    { label: t("mobile.footbar.stat.hsrPlus"), value: formatDistance(m.hsrPlusM) },
+    { label: t("mobile.footbar.stat.sprints"), value: String(m.sprintCount) },
+    { label: t("mobile.footbar.stat.topSprint"), value: formatSpeed(m.maxSprintSpeedMps) },
+    { label: t("mobile.footbar.stat.avgSprint"), value: formatSpeed(m.avgSprintSpeedMps) },
+    { label: t("mobile.footbar.stat.shots"), value: String(m.shotCount) },
+    { label: t("mobile.footbar.stat.hardestShot"), value: formatSpeed(m.maxShotSpeedMps) },
+    { label: t("mobile.footbar.stat.passes"), value: String(m.passCount) },
+    { label: t("mobile.footbar.stat.activity"), value: formatPercent(m.activityPct) },
   ];
   if (d.activity === "match" && m.rating !== null)
-    items.push({ label: "Rating", value: `${m.rating.toFixed(1)} / 5` });
+    items.push({
+      label: t("mobile.footbar.stat.rating"),
+      value: t("mobile.footbar.stat.ratingValue", { rating: m.rating.toFixed(1) }),
+    });
   return (
-    <Section title="Stats">
+    <Section title={t("mobile.footbar.session.stats")}>
       <View className="flex-row flex-wrap overflow-hidden rounded-md border border-border bg-surface">
         {items.map((s) => (
           <View
             key={s.label}
             accessible
-            accessibilityLabel={`${s.label}: ${s.value}`}
+            accessibilityLabel={t("mobile.footbar.session.statLabel", {
+              label: s.label,
+              value: s.value,
+            })}
             className="w-1/2 gap-0.5 border-b border-border px-4 py-3"
           >
             <Text className="font-body text-xs text-muted">{s.label}</Text>
@@ -132,26 +151,33 @@ function Stats({ d }: { d: WearableSessionDetail }) {
 }
 
 function Timeline({ epts }: { epts: EptsTimelineView }) {
+  const { t } = useI18n();
   if (epts.status === "preparing" || !epts.summary)
     return (
-      <Section title="Match timeline">
+      <Section title={t("mobile.footbar.timeline.title")}>
         <View className="flex-row items-center gap-2 px-1">
           <Icon as={Hourglass} size={16} color="muted" />
-          <Text className="font-body text-sm text-muted">Footbar is preparing the timeline.</Text>
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.footbar.timeline.preparing")}
+          </Text>
         </View>
       </Section>
     );
   const s = epts.summary;
   const longest = Math.max(1, ...s.speedBands.map((b) => b.seconds));
   return (
-    <Section title="Match timeline">
+    <Section title={t("mobile.footbar.timeline.title")}>
       <Card className="gap-4">
         <View className="gap-2.5">
           {s.speedBands.map((b) => (
             <View
               key={b.key}
               accessible
-              accessibilityLabel={`${b.label}: ${formatDuration(b.seconds)}, ${formatDistance(b.meters)}`}
+              accessibilityLabel={t("mobile.footbar.timeline.bandLabel", {
+                label: b.label,
+                duration: formatDuration(b.seconds),
+                distance: formatDistance(b.meters),
+              })}
               className="flex-row items-center gap-3"
             >
               <Text numberOfLines={1} className="w-24 font-body text-sm text-foreground">
@@ -165,17 +191,19 @@ function Timeline({ epts }: { epts: EptsTimelineView }) {
           ))}
         </View>
         <View className="flex-row gap-6">
-          <Mini label="Top speed" value={formatSpeed(s.maxSpeedMps)} />
-          <Mini label="Hard accelerations" value={String(s.highAccCount)} />
-          <Mini label="Hard stops" value={String(s.highDecCount)} />
+          <Mini label={t("mobile.footbar.timeline.topSpeed")} value={formatSpeed(s.maxSpeedMps)} />
+          <Mini label={t("mobile.footbar.timeline.hardAcc")} value={String(s.highAccCount)} />
+          <Mini label={t("mobile.footbar.timeline.hardStops")} value={String(s.highDecCount)} />
         </View>
         {s.phases.length ? (
           <View className="gap-1.5">
-            <Text className="font-body-semibold text-sm text-foreground">Phases</Text>
+            <Text className="font-body-semibold text-sm text-foreground">
+              {t("mobile.footbar.timeline.phases")}
+            </Text>
             {s.phases.map((p) => (
               <View key={`${p.phase}-${p.at}`} className="flex-row justify-between">
                 <Text className="font-body text-sm text-foreground">
-                  {PHASE[p.phase] ?? p.phase}
+                  {PHASE[p.phase] ? t(PHASE[p.phase]!) : p.phase}
                 </Text>
                 <DataNum className="text-sm text-muted">{time(p.at)}</DataNum>
               </View>
@@ -185,7 +213,7 @@ function Timeline({ epts }: { epts: EptsTimelineView }) {
         {s.shots.length ? (
           <View className="gap-1.5">
             <Text className="font-body-semibold text-sm text-foreground">
-              Shots · {s.shots.length}
+              {t("mobile.footbar.timeline.shots", { count: s.shots.length })}
             </Text>
             {s.shots.map((sh, i) => (
               <View key={`${sh.at}-${i}`} className="flex-row justify-between">
@@ -195,7 +223,9 @@ function Timeline({ epts }: { epts: EptsTimelineView }) {
             ))}
           </View>
         ) : null}
-        <Text className="font-body text-xs text-muted">Requested by {epts.requestedBy}</Text>
+        <Text className="font-body text-xs text-muted">
+          {t("mobile.footbar.timeline.requestedBy", { name: epts.requestedBy })}
+        </Text>
       </Card>
     </Section>
   );

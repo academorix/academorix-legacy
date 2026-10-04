@@ -4,6 +4,7 @@ import { Lock, Wallet } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Who pays (D5). The payer sees "You pay"; every other guardian sees a clear
@@ -20,24 +21,33 @@ export function PayerNote({
   isPayer: boolean;
   className?: string;
 }) {
+  const { t } = useI18n();
   const q = useAthlete(athleteId);
   if (isPayer)
     return (
       <View className={`flex-row items-center gap-1.5 ${className}`}>
         <Icon as={Wallet} size={14} color="muted" />
-        <Text className="font-body-medium text-xs text-muted">You're the payer</Text>
+        <Text className="font-body-medium text-xs text-muted">
+          {t("mobile.family.payerNote.you")}
+        </Text>
       </View>
     );
   const payer = q.data?.guardians.find((g) => g.userId === payerUserId)?.user;
   return (
     <View
       accessible
-      accessibilityLabel={`Read only. ${payer ? `Paid by ${payer.firstName}` : "Managed by another guardian"}`}
+      accessibilityLabel={t("mobile.family.payerNote.readOnlyA11y", {
+        hasPayer: payer ? "yes" : "no",
+        name: payer?.firstName ?? "",
+      })}
       className={`flex-row items-center gap-1.5 ${className}`}
     >
       <Icon as={Lock} size={13} color="muted" />
       <Text className="font-body text-xs text-muted">
-        {payer ? `Paid by ${payer.firstName}` : "Managed by another guardian"} · read only
+        {t("mobile.family.payerNote.readOnly", {
+          hasPayer: payer ? "yes" : "no",
+          name: payer?.firstName ?? "",
+        })}
       </Text>
     </View>
   );

@@ -17,9 +17,11 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
 import { useSignedIn } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
 
 /** F6 — one child's invoice: lines, totals, and (payer only) pay with a saved method. */
 export default function InvoiceDetail() {
+  const { t } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me } = useSignedIn();
   const q = useInvoice(id as Id<"invoice">);
@@ -27,7 +29,7 @@ export default function InvoiceDetail() {
 
   return (
     <>
-      <Stack.Screen options={{ title: q.data ? q.data.number : "Invoice" }} />
+      <Stack.Screen options={{ title: q.data ? q.data.number : t("mobile.header.invoice") }} />
       <QueryState query={q}>
         {(inv) => {
           const s = INVOICE[inv.status];
@@ -40,12 +42,14 @@ export default function InvoiceDetail() {
               <Card className="gap-4">
                 <View className="flex-row items-start justify-between gap-3">
                   <View className="flex-1 gap-1">
-                    <Eyebrow>{payable ? "Amount due" : "Total"}</Eyebrow>
+                    <Eyebrow>
+                      {payable ? t("mobile.invoice.amountDue") : t("mobile.invoice.total")}
+                    </Eyebrow>
                     <DisplayNum className="text-5xl leading-[48px]">
                       {formatMoney(payable ? inv.amountDue : inv.total)}
                     </DisplayNum>
                   </View>
-                  <Pill label={s.label} tone={s.tone} />
+                  <Pill label={t(s.labelKey)} tone={s.tone} />
                 </View>
                 {child ? (
                   <View className="flex-row items-center gap-2">
@@ -62,17 +66,17 @@ export default function InvoiceDetail() {
                   </View>
                 ) : null}
                 <View className="gap-1">
-                  <Row label="Invoice" value={inv.number} />
-                  <Row label="Issued" value={shortDate(inv.issuedOn)} />
+                  <Row label={t("mobile.header.invoice")} value={inv.number} />
+                  <Row label={t("mobile.invoice.issued")} value={shortDate(inv.issuedOn)} />
                   <Row
-                    label="Due"
+                    label={t("mobile.invoice.due")}
                     value={shortDate(inv.dueOn)}
                     tone={overdue ? "danger" : undefined}
                   />
                 </View>
               </Card>
 
-              <Section title="Details">
+              <Section title={t("mobile.invoice.details")}>
                 <Card className="gap-3">
                   {inv.lines.map((l, i) => (
                     <Fragment key={`${l.description}-${i}`}>
@@ -94,15 +98,23 @@ export default function InvoiceDetail() {
                     </Fragment>
                   ))}
                   <View className="h-px bg-border" />
-                  <Row label="Subtotal" value={formatMoney(inv.subtotal)} />
+                  <Row label={t("mobile.invoice.subtotal")} value={formatMoney(inv.subtotal)} />
                   {inv.discount.amountMinor > 0 ? (
-                    <Row label="Discount" value={`−${formatMoney(inv.discount)}`} tone="success" />
+                    <Row
+                      label={t("mobile.invoice.discount")}
+                      value={`−${formatMoney(inv.discount)}`}
+                      tone="success"
+                    />
                   ) : null}
-                  <Row label="Tax" value={formatMoney(inv.tax)} />
+                  <Row label={t("mobile.invoice.tax")} value={formatMoney(inv.tax)} />
                   <View className="h-px bg-border" />
-                  <Row label="Total" value={formatMoney(inv.total)} strong />
+                  <Row label={t("mobile.invoice.total")} value={formatMoney(inv.total)} strong />
                   {inv.amountDue.amountMinor !== inv.total.amountMinor ? (
-                    <Row label="Amount due" value={formatMoney(inv.amountDue)} strong />
+                    <Row
+                      label={t("mobile.invoice.amountDue")}
+                      value={formatMoney(inv.amountDue)}
+                      strong
+                    />
                   ) : null}
                 </Card>
               </Section>
@@ -116,10 +128,12 @@ export default function InvoiceDetail() {
                       onPress={() =>
                         router.push({ pathname: "/pay/[invoiceId]", params: { invoiceId: inv.id } })
                       }
-                      accessibilityLabel={`Pay ${formatMoney(inv.amountDue)}`}
+                      accessibilityLabel={t("mobile.invoice.pay", {
+                        amount: formatMoney(inv.amountDue),
+                      })}
                     >
                       <Button.Label className="font-body-semibold">
-                        Pay {formatMoney(inv.amountDue)}
+                        {t("mobile.invoice.pay", { amount: formatMoney(inv.amountDue) })}
                       </Button.Label>
                     </Button>
                     <WalletPayButton invoiceId={inv.id} />
@@ -132,7 +146,7 @@ export default function InvoiceDetail() {
                       isPayer={false}
                     />
                     <Text className="font-body text-sm text-muted">
-                      Only the designated payer can pay this invoice.
+                      {t("mobile.invoice.payerOnly")}
                     </Text>
                   </Card>
                 )

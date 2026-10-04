@@ -29,6 +29,27 @@ export function icuArguments(message: string): string[] {
   return [...collectArguments(parse(message, { ignoreTag: true }), new Set())].sort();
 }
 
+/** The literal (translatable) text of a message — what is left when every `{argument}` is removed. */
+function literalText(els: readonly MessageFormatElement[]): string {
+  let out = "";
+  for (const el of els) {
+    if (el.type === TYPE.literal) out += el.value;
+    else if (el.type === TYPE.tag) out += literalText(el.children);
+    else if (el.type === TYPE.plural || el.type === TYPE.select)
+      for (const opt of Object.values(el.options)) out += " " + literalText(opt.value);
+  }
+  return out;
+}
+
+/** True when a message has Latin words of its own — a template like `{who} · {when}` has none. */
+function hasLatinWords(message: string): boolean {
+  try {
+    return /[A-Za-z]{2}/.test(literalText(parse(message, { ignoreTag: true })));
+  } catch {
+    return /[A-Za-z]{2}/.test(message);
+  }
+}
+
 export interface CatalogReport {
   /** In the source, not in the target. */
   missing: string[];
@@ -73,7 +94,7 @@ export function compareCatalogs(
     const tgt = args(key, translated, "target");
     if (src && tgt && src.join("|") !== tgt.join("|"))
       report.argumentMismatch.push({ key, source: src, target: tgt });
-    if (translated === message && /[A-Za-z]{2}/.test(message) && !allow.has(key))
+    if (translated === message && hasLatinWords(message) && !allow.has(key))
       report.untranslated.push(key);
   }
   for (const key of Object.keys(target)) if (!(key in source)) report.extra.push(key);

@@ -5,6 +5,7 @@ import { CloudOff, SearchX } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from "react-native";
 
+import { useT } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 import { Empty } from "./empty";
@@ -59,6 +60,7 @@ export function QueryState<T>({
   children: (data: T) => ReactNode;
   skeleton?: ReactNode;
 }) {
+  const t = useT();
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.isError) {
     // Switched off or not built: a fact about this build, not a fault — no retry.
@@ -66,25 +68,29 @@ export function QueryState<T>({
       return (
         <Empty
           icon={CloudOff}
-          title="Not available yet"
-          description="This part of Academorix isn't switched on yet."
+          title={t("mobile.queryState.notAvailable.title")}
+          description={t("mobile.queryState.notAvailable.description")}
         />
       );
     if (isApiError(query.error, "not_found"))
       return (
         <Empty
           icon={SearchX}
-          title="Not found"
-          description="This item doesn't exist or isn't shared with you."
+          title={t("mobile.queryState.notFound.title")}
+          description={t("mobile.queryState.notFound.description")}
         />
       );
     return (
       <View className="flex-1">
         <Empty
           icon={CloudOff}
-          title="Couldn't load"
-          description={query.error instanceof Error ? query.error.message : "Something went wrong."}
-          actionLabel="Try again"
+          title={t("mobile.queryState.error.title")}
+          description={
+            query.error instanceof Error
+              ? query.error.message
+              : t("mobile.labels.rsvp.toast.genericError")
+          }
+          actionLabel={t("mobile.queryState.retry")}
           onAction={() => void query.refetch()}
         />
       </View>
@@ -105,9 +111,10 @@ export function ListSkeleton({ rows = 4 }: { rows?: number }) {
 }
 
 export function RetryButton({ onPress }: { onPress: () => void }) {
+  const t = useT();
   return (
     <Button variant="secondary" onPress={onPress}>
-      <Button.Label>Try again</Button.Label>
+      <Button.Label>{t("mobile.queryState.retry")}</Button.Label>
     </Button>
   );
 }

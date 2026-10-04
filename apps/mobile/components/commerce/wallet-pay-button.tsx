@@ -5,9 +5,11 @@ import { Button } from "heroui-native";
 import { Wallet } from "lucide-react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 
 /** "Use wallet credit" — opens the split-pay sheet for an invoice; hidden with no usable credit. */
 export function WalletPayButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
+  const { t } = useI18n();
   const wallet = useWallet();
   const usable = wallet.data?.usable;
   if (!usable || usable.amountMinor <= 0) return null;
@@ -15,11 +17,11 @@ export function WalletPayButton({ invoiceId }: { invoiceId: Id<"invoice"> }) {
     <Button
       variant="secondary"
       onPress={() => router.push({ pathname: "/pay-split", params: { invoiceId } })}
-      accessibilityLabel={`Pay using wallet credit, ${formatMoney(usable)} available`}
+      accessibilityLabel={t("mobile.commerce.walletPay.a11y", { amount: formatMoney(usable) })}
     >
       <Icon as={Wallet} size={18} />
       <Button.Label className="font-body-semibold">
-        Use wallet credit · {formatMoney(usable)}
+        {t("mobile.commerce.walletPay.label", { amount: formatMoney(usable) })}
       </Button.Label>
     </Button>
   );

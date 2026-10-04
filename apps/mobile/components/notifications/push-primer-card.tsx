@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
+import { useI18n } from "@/lib/i18n";
 import { primerDismissedRecently, push, type PushPermission } from "@/lib/push";
 
 /**
@@ -13,6 +14,7 @@ import { primerDismissedRecently, push, type PushPermission } from "@/lib/push";
  * only ever follows an explicit "Turn on".
  */
 export function PushPrimerCard() {
+  const { t } = useI18n();
   const prefs = useNotificationPreferences();
   const [permission, setPermission] = useState<PushPermission | null>(null);
   const [dismissed, setDismissed] = useState(true);
@@ -24,19 +26,23 @@ export function PushPrimerCard() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Turn on push notifications"
-      accessibilityHint="Explains what we send before your phone asks"
+      accessibilityLabel={t("mobile.notifications.primer.a11y")}
+      accessibilityHint={t("mobile.notifications.primer.hint")}
       onPress={() => router.push("/notifications/push")}
       className="flex-row items-center gap-3 rounded-md border border-border bg-surface-secondary p-4"
     >
       <Icon as={BellRing} size={22} />
       <View className="flex-1">
-        <Text className="font-body-semibold text-sm text-foreground">Never miss a change</Text>
+        <Text className="font-body-semibold text-sm text-foreground">
+          {t("mobile.notifications.primer.title")}
+        </Text>
         <Text className="font-body text-xs text-muted">
-          Get session changes and safety notices instantly.
+          {t("mobile.notifications.primer.body")}
         </Text>
       </View>
-      <Text className="font-body-semibold text-sm text-link">Turn on</Text>
+      <Text className="font-body-semibold text-sm text-link">
+        {t("mobile.notifications.primer.turnOn")}
+      </Text>
     </Pressable>
   );
 }

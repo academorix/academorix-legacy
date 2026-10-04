@@ -6,6 +6,7 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 
 import { ELIGIBILITY } from "./labels";
 
@@ -15,16 +16,21 @@ const CHECK_COLOR = {
   warn: "warning-soft-foreground",
   fail: "danger-soft-foreground",
 } as const;
-const CHECK_WORD = { pass: "OK", warn: "Check", fail: "Blocking" } as const;
+const CHECK_WORD = {
+  pass: "mobile.labels.check.pass",
+  warn: "mobile.labels.check.warn",
+  fail: "mobile.athleteProfile.eligibility.blocking",
+} as const;
 
 /**
  * Eligibility per placement (§12.1): age cut-off, documents, medical clearance. The server
  * computes it; this only presents it — status as icon + word, never colour alone.
  */
 export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibility }) {
+  const { t } = useI18n();
   if (eligibility.placements.length === 0) return null;
   return (
-    <Section title="Eligibility" pictogram="attendance">
+    <Section title={t("mobile.athleteProfile.eligibility.title")} pictogram="attendance">
       <Card className="gap-4">
         {eligibility.placements.map((p, i) => {
           const s = ELIGIBILITY[p.result.status];
@@ -39,13 +45,17 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     </Text>
                     <Text className="font-body text-xs text-muted">{p.seasonName}</Text>
                   </View>
-                  <Pill label={s.label} tone={s.tone} />
+                  <Pill label={t(s.labelKey)} tone={s.tone} />
                 </View>
                 {p.result.checks.map((c) => (
                   <View
                     key={c.key}
                     accessible
-                    accessibilityLabel={`${c.label}: ${CHECK_WORD[c.state]}. ${c.detail}`}
+                    accessibilityLabel={t("mobile.athleteProfile.eligibility.checkLabel", {
+                      label: c.label,
+                      state: t(CHECK_WORD[c.state]),
+                      detail: c.detail,
+                    })}
                     className="flex-row items-start gap-2.5"
                   >
                     <View className="pt-0.5">
@@ -54,7 +64,7 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
                     <View className="flex-1">
                       <Text className="font-body-semibold text-sm text-foreground">
                         {c.label} ·{" "}
-                        <Text className="font-body text-muted">{CHECK_WORD[c.state]}</Text>
+                        <Text className="font-body text-muted">{t(CHECK_WORD[c.state])}</Text>
                       </Text>
                       <Text className="font-body text-xs text-muted">{c.detail}</Text>
                     </View>
@@ -66,7 +76,7 @@ export function EligibilityCard({ eligibility }: { eligibility: AthleteEligibili
         })}
         {eligibility.medicalClearance === "unknown" ? (
           <Text className="font-body text-xs text-muted">
-            Medical clearance is recorded by the academy's medical team.
+            {t("mobile.athleteProfile.eligibility.medicalNote")}
           </Text>
         ) : null}
       </Card>
@@ -82,17 +92,23 @@ export function EligibilityBadges({
   eligibility: AthleteEligibility;
   alerts: { expiring: number; expired: number };
 }) {
+  const { t } = useI18n();
   const s = eligibility.status ? ELIGIBILITY[eligibility.status] : null;
   return (
     <>
-      {s ? <Pill label={s.label} tone={s.tone} /> : null}
+      {s ? <Pill label={t(s.labelKey)} tone={s.tone} /> : null}
       {alerts.expired ? (
         <Pill
-          label={`${alerts.expired} document${alerts.expired > 1 ? "s" : ""} expired`}
+          label={t("mobile.athleteProfile.eligibility.documentsExpired", { count: alerts.expired })}
           tone="danger"
         />
       ) : null}
-      {alerts.expiring ? <Pill label={`${alerts.expiring} expiring`} tone="warning" /> : null}
+      {alerts.expiring ? (
+        <Pill
+          label={t("mobile.athleteProfile.eligibility.expiring", { count: alerts.expiring })}
+          tone="warning"
+        />
+      ) : null}
     </>
   );
 }

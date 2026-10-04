@@ -14,6 +14,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
@@ -25,6 +26,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * Per-event "Add to calendar" needs expo-calendar (a native module) — a follow-up.
  */
 export default function CalendarSubscribe() {
+  const { t } = useI18n();
   const feeds = useCalendarFeeds();
   const create = useCreateCalendarFeed();
   const revoke = useRevokeCalendarFeed();
@@ -41,7 +43,7 @@ export default function CalendarSubscribe() {
     } catch (e) {
       toast.show({
         variant: "danger",
-        label: "Couldn't create the link",
+        label: t("mobile.calendar.createFailed"),
         description: e instanceof Error ? e.message : undefined,
       });
     }
@@ -54,10 +56,8 @@ export default function CalendarSubscribe() {
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >
       <View className="gap-1">
-        <Title>Subscribe to calendar</Title>
-        <Text className="font-body text-sm text-muted">
-          Your sessions appear in Google, Apple or Outlook calendar and update when times change.
-        </Text>
+        <Title>{t("mobile.header.subscribeCalendar")}</Title>
+        <Text className="font-body text-sm text-muted">{t("mobile.calendar.intro")}</Text>
       </View>
 
       <QueryState query={feeds}>
@@ -67,37 +67,41 @@ export default function CalendarSubscribe() {
               <View className="flex-row items-center gap-2">
                 <Icon as={CalendarCheck} size={20} color="success" />
                 <Text className="flex-1 font-body-semibold text-base text-foreground">
-                  {created.feed.label} is ready
+                  {t("mobile.calendar.ready", { label: created.feed.label })}
                 </Text>
               </View>
-              <Text className="font-body text-sm text-muted">
-                Share the link to your calendar app now — for your security it isn't shown again.
-              </Text>
+              <Text className="font-body text-sm text-muted">{t("mobile.calendar.shareNow")}</Text>
               <Button
-                accessibilityLabel="Open in the Calendar app"
+                accessibilityLabel={t("mobile.calendar.openA11y")}
                 onPress={() =>
                   void Linking.openURL(created.webcalUrl).catch(() =>
-                    toast.show({ variant: "danger", label: "No calendar app opened the link" }),
+                    toast.show({ variant: "danger", label: t("mobile.calendar.openFailed") }),
                   )
                 }
               >
-                <Button.Label className="font-body-semibold">Open in Calendar</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.calendar.open")}
+                </Button.Label>
               </Button>
               <Button
                 variant="secondary"
-                accessibilityLabel="Share the calendar link"
+                accessibilityLabel={t("mobile.calendar.shareA11y")}
                 onPress={() => void Share.share({ message: created.url, url: created.url })}
               >
                 <Icon as={Share2} size={16} />
-                <Button.Label className="font-body-semibold">Share link</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.calendar.share")}
+                </Button.Label>
               </Button>
               <Button variant="ghost" onPress={() => void Linking.openURL(created.googleUrl)}>
-                <Button.Label className="font-body-semibold">Add to Google Calendar</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.calendar.google")}
+                </Button.Label>
               </Button>
             </View>
           ) : (
             <View className="gap-4">
-              <Eyebrow accessibilityRole="header">Which calendar</Eyebrow>
+              <Eyebrow accessibilityRole="header">{t("mobile.calendar.which")}</Eyebrow>
               <View className="gap-2" accessibilityRole="radiogroup">
                 {data.options.map((o, i) => {
                   const selected = (choice ?? key(data.options[0]!)) === key(o);
@@ -106,7 +110,11 @@ export default function CalendarSubscribe() {
                       key={key(o)}
                       accessibilityRole="radio"
                       accessibilityState={{ checked: selected }}
-                      accessibilityLabel={`${o.label}${o.feedId ? ", already subscribed" : ""}`}
+                      accessibilityLabel={
+                        o.feedId
+                          ? t("mobile.calendar.optionSubscribedA11y", { label: o.label })
+                          : o.label
+                      }
                       onPress={() => {
                         void Haptics.selectionAsync();
                         setChoice(key(o));
@@ -124,10 +132,12 @@ export default function CalendarSubscribe() {
                         </Text>
                         {o.feedId ? (
                           <Text className="font-body text-xs text-muted">
-                            Subscribed — a new link replaces it
+                            {t("mobile.calendar.subscribed")}
                           </Text>
                         ) : i === 0 ? (
-                          <Text className="font-body text-xs text-muted">Recommended</Text>
+                          <Text className="font-body text-xs text-muted">
+                            {t("mobile.calendar.recommended")}
+                          </Text>
                         ) : null}
                       </View>
                     </Pressable>
@@ -142,16 +152,15 @@ export default function CalendarSubscribe() {
                 }}
               >
                 {create.isPending ? <ButtonSpinner /> : null}
-                <Button.Label className="font-body-semibold">Create calendar link</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.calendar.create")}
+                </Button.Label>
               </Button>
-              <Text className="font-body text-xs text-muted">
-                Anyone with the link can see session times, team and venue — never other children's
-                names. Revoke it below if it's shared by mistake.
-              </Text>
+              <Text className="font-body text-xs text-muted">{t("mobile.calendar.privacy")}</Text>
 
               {data.feeds.some((f) => f.active) ? (
                 <View className="gap-2">
-                  <Eyebrow accessibilityRole="header">Your links</Eyebrow>
+                  <Eyebrow accessibilityRole="header">{t("mobile.calendar.yourLinks")}</Eyebrow>
                   {data.feeds
                     .filter((f) => f.active)
                     .map((f) => (
@@ -167,23 +176,31 @@ export default function CalendarSubscribe() {
                             className="font-body text-xs text-muted"
                             style={{ fontVariant: ["tabular-nums"] }}
                           >
-                            ••••{f.tokenHint} · {f.lastFetchedAt ? "in use" : "not opened yet"}
+                            {t("mobile.calendar.linkMeta", {
+                              hint: f.tokenHint,
+                              used: f.lastFetchedAt ? "true" : "false",
+                            })}
                           </Text>
                         </View>
                         <Button
                           size="sm"
                           variant="danger-soft"
-                          accessibilityLabel={`Revoke ${f.label}`}
+                          accessibilityLabel={t("mobile.calendar.revokeA11y", { label: f.label })}
                           onPress={() =>
                             void revoke.mutateAsync({ feedId: f.id }).then(() => {
                               void Haptics.notificationAsync(
                                 Haptics.NotificationFeedbackType.Success,
                               );
-                              toast.show({ variant: "success", label: "Link revoked" });
+                              toast.show({
+                                variant: "success",
+                                label: t("mobile.calendar.revoked"),
+                              });
                             })
                           }
                         >
-                          <Button.Label className="font-body-semibold">Revoke</Button.Label>
+                          <Button.Label className="font-body-semibold">
+                            {t("mobile.calendar.revoke")}
+                          </Button.Label>
                         </Button>
                       </View>
                     ))}

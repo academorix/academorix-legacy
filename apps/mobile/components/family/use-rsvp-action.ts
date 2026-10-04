@@ -6,10 +6,13 @@ import * as Haptics from "expo-haptics";
 import { useToast } from "heroui-native";
 import { useCallback } from "react";
 
-const DONE: Partial<Record<RsvpStatus, string>> = {
-  confirmed: "is going",
-  declined: "can't make it",
-  cancelled: "is no longer going",
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
+
+const DONE: Partial<Record<RsvpStatus, AcademorixMessageKey>> = {
+  confirmed: "mobile.labels.rsvp.toast.isGoing",
+  declined: "mobile.labels.rsvp.toast.cantMakeIt",
+  cancelled: "mobile.labels.rsvp.toast.noLongerGoing",
 };
 
 /**
@@ -21,6 +24,7 @@ export function useRsvpAction() {
   const m = useRespondRsvp();
   const { toast } = useToast();
   const track = useTrack();
+  const { t } = useI18n();
 
   const respond = useCallback(
     async (input: {
@@ -48,25 +52,35 @@ export function useRsvpAction() {
           persona: input.self ? "athlete" : "family",
         });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        const verb = DONE[input.status] ?? "updated";
         toast.show({
           variant: "success",
           label: input.self
-            ? `You're ${input.status === "confirmed" ? "going" : input.status === "declined" ? "not going" : "no longer going"}`
-            : `${input.athleteName} ${verb}`,
+            ? t(
+                input.status === "confirmed"
+                  ? "mobile.labels.rsvp.toast.youGoing"
+                  : input.status === "declined"
+                    ? "mobile.labels.rsvp.toast.youNotGoing"
+                    : "mobile.labels.rsvp.toast.youNoLongerGoing",
+              )
+            : t(DONE[input.status] ?? "mobile.labels.rsvp.toast.updated", {
+                name: input.athleteName,
+              }),
         });
         return true;
       } catch (e) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
         toast.show({
           variant: "danger",
-          label: "Couldn't update RSVP",
-          description: isApiError(e) || e instanceof Error ? e.message : "Something went wrong.",
+          label: t("mobile.labels.rsvp.toast.failed"),
+          description:
+            isApiError(e) || e instanceof Error
+              ? e.message
+              : t("mobile.labels.rsvp.toast.genericError"),
         });
         return false;
       }
     },
-    [m, toast, track],
+    [m, toast, track, t],
   );
 
   return { respond, isPending: m.isPending, pendingVars: m.variables };

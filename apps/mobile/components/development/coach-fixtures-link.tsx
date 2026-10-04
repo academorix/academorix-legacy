@@ -7,9 +7,11 @@ import { Text, View } from "react-native";
 import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { useI18n } from "@/lib/i18n";
 
 /** Coach Today: a link into fixtures & results, flagging started fixtures still to score. */
 export function CoachFixturesLink() {
+  const { t } = useI18n();
   const q = useFixtures({ when: "upcoming" });
   const fixtures = q.data ?? [];
   if (fixtures.length === 0) return null;
@@ -20,18 +22,34 @@ export function CoachFixturesLink() {
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`Fixtures and results${due ? `, ${due} result${due === 1 ? "" : "s"} to enter` : ""}`}
+      accessibilityLabel={
+        due
+          ? t("mobile.development.fixturesLink.a11yDue", { count: due })
+          : t("mobile.development.fixtures.a11y")
+      }
       onPress={() => router.push("/competition")}
       className="flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3"
     >
       <Pictogram name="report" size={24} color="muted" />
       <View className="flex-1 gap-1">
-        <Text className="font-body-semibold text-base text-foreground">Fixtures & results</Text>
+        <Text className="font-body-semibold text-base text-foreground">
+          {t("mobile.development.fixtures.title")}
+        </Text>
         <Text className="font-body text-sm text-muted" numberOfLines={1}>
-          Next: {next.away ? `${next.home.name} v ${next.away.name}` : next.competitionName}
+          {t("mobile.development.fixturesLink.next", {
+            match: next.away
+              ? t("mobile.development.fixtures.versus", {
+                  home: next.home.name,
+                  away: next.away.name,
+                })
+              : next.competitionName,
+          })}
         </Text>
         {due ? (
-          <Pill label={`${due} result${due === 1 ? "" : "s"} to enter`} tone="warning" />
+          <Pill
+            label={t("mobile.development.fixturesLink.toEnter", { count: due })}
+            tone="warning"
+          />
         ) : null}
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />

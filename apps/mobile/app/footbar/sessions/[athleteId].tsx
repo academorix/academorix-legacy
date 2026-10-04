@@ -15,9 +15,11 @@ import { DataNum } from "@/components/ui/typography";
 import { ACTIVITY, weekHeading, weekKey } from "@/components/wearables/labels";
 import { formatDistance, formatSpeed } from "@/components/wearables/units";
 import { dayLabel, time } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 
 /** One athlete's imported Footbar sessions, newest first, grouped by week. */
 export default function FootbarSessions() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const q = useWearableSessions({ athleteId });
   return (
@@ -32,16 +34,22 @@ export default function FootbarSessions() {
         }
         return (
           <Screen onRefresh={q.refetch}>
-            <Stack.Screen options={{ title: first ? `${first}'s sessions` : "Footbar sessions" }} />
+            <Stack.Screen
+              options={{
+                title: first
+                  ? t("mobile.footbar.sessions.titleNamed", { name: first })
+                  : t("mobile.footbar.sessions.title"),
+              }}
+            />
             {sorted.length === 0 ? (
               <Empty
                 illustration="empty-week"
-                title="No sessions yet"
-                description="Sessions appear here after the next Footbar sync."
+                title={t("mobile.footbar.sessions.emptyTitle")}
+                description={t("mobile.footbar.sessions.emptyDescription")}
               />
             ) : (
               [...weeks.values()].map((list) => (
-                <Section key={weekKey(list[0]!.startsAt)} title={weekHeading(list[0]!.startsAt)}>
+                <Section key={weekKey(list[0]!.startsAt)} title={weekHeading(t, list[0]!.startsAt)}>
                   <View className="overflow-hidden rounded-md border border-border bg-surface">
                     {list.map((r, i) => (
                       <SessionRow key={r.id} r={r} first={i === 0} />
@@ -58,11 +66,21 @@ export default function FootbarSessions() {
 }
 
 function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
+  const { t } = useI18n();
   const matched = r.match.kind === "event";
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${r.title}, ${dayLabel(r.startsAt)} ${time(r.startsAt)}, ${matched ? `matched to ${r.matchLabel}` : "own training"}. ${formatDistance(r.distanceM)}, ${r.sprintCount} sprints, top speed ${formatSpeed(r.maxSprintSpeedMps)}`}
+      accessibilityLabel={t("mobile.footbar.sessions.rowLabel", {
+        title: r.title,
+        when: `${dayLabel(r.startsAt)} ${time(r.startsAt)}`,
+        match: matched
+          ? t("mobile.footbar.sessions.matchedTo", { label: r.matchLabel })
+          : t("mobile.footbar.sessions.ownTrainingLower"),
+        distance: formatDistance(r.distanceM),
+        sprints: r.sprintCount,
+        topSpeed: formatSpeed(r.maxSprintSpeedMps),
+      })}
       onPress={() => router.push({ pathname: "/footbar/session/[id]", params: { id: r.id } })}
       className={`gap-2 px-4 py-3 ${first ? "" : "border-t border-border"}`}
     >
@@ -72,7 +90,7 @@ function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
             {r.title}
           </Text>
           <Text className="font-body text-xs text-muted">
-            {dayLabel(r.startsAt)} · {time(r.startsAt)} · {ACTIVITY[r.activity]}
+            {dayLabel(r.startsAt)} · {time(r.startsAt)} · {t(ACTIVITY[r.activity])}
           </Text>
         </View>
         <Icon as={ChevronRight} mirror size={16} color="muted" />
@@ -81,13 +99,16 @@ function SessionRow({ r, first }: { r: WearableSessionRow; first: boolean }) {
         {matched ? (
           <Pill label={r.matchLabel} tone="success" icon={Link2} />
         ) : (
-          <Pill label="Own training" />
+          <Pill label={t("mobile.footbar.ownTraining")} />
         )}
       </View>
       <View className="flex-row gap-5">
-        <Stat label="Distance" value={formatDistance(r.distanceM)} />
-        <Stat label="Sprints" value={String(r.sprintCount)} />
-        <Stat label="Top speed" value={formatSpeed(r.maxSprintSpeedMps)} />
+        <Stat label={t("mobile.footbar.stat.distance")} value={formatDistance(r.distanceM)} />
+        <Stat label={t("mobile.footbar.stat.sprints")} value={String(r.sprintCount)} />
+        <Stat
+          label={t("mobile.footbar.timeline.topSpeed")}
+          value={formatSpeed(r.maxSprintSpeedMps)}
+        />
       </View>
     </PressableFeedback>
   );

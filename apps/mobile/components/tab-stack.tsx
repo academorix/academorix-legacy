@@ -16,7 +16,7 @@ type StackOptions = NonNullable<ComponentProps<typeof Stack.Screen>["options"]>;
  * screens; tab pages use the brand page title — Barlow Condensed 800 italic, 28px at most.
  */
 export const FONT = {
-  title: "Barlow_600SemiBold",
+  title: "Barlow_600SemiBold", // i18n-ignore: font family name
   pageTitle: "BarlowCondensed_800ExtraBold_Italic",
 } as const;
 

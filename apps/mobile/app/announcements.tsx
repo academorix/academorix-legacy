@@ -6,9 +6,11 @@ import { AnnouncementCard } from "@/components/shared/announcement-card";
 import { Empty } from "@/components/ui/empty";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
+import { useI18n } from "@/lib/i18n";
 
 /** Academy announcements the caller can see — pinned first, then newest. */
 export default function Announcements() {
+  const { t } = useI18n();
   const query = useAnnouncements();
   const sorted = useMemo(() => {
     const list = [...(query.data ?? [])];
@@ -24,13 +26,13 @@ export default function Announcements() {
         sorted.length === 0 ? (
           <Empty
             pictogram="message"
-            title="No announcements"
-            description="News from your academy will show up here."
+            title={t("mobile.announcements.empty.title")}
+            description={t("mobile.announcements.empty.description")}
           />
         ) : (
           <Screen onRefresh={() => query.refetch()}>
             {sorted.some((a) => a.pinned) ? (
-              <Section title="Pinned">
+              <Section title={t("mobile.announcements.pinned")}>
                 <View className="gap-3">
                   {sorted
                     .filter((a) => a.pinned)
@@ -41,7 +43,7 @@ export default function Announcements() {
               </Section>
             ) : null}
             {sorted.some((a) => !a.pinned) ? (
-              <Section title="Latest">
+              <Section title={t("mobile.announcements.latest")}>
                 <View className="gap-3">
                   {sorted
                     .filter((a) => !a.pinned)

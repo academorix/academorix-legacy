@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { sport, terminology, type SportKey, type Id } from "@academorix/domain";
 import { useApi, useTeam } from "@academorix/api/react";
+import { useI18n } from "@/lib/i18n";
 
 interface MatchDayScreenProps {
   route: { params: { teamId: string; athleteId?: string } };
@@ -17,6 +18,7 @@ interface MatchDayScreenProps {
 export function MatchDayScreen({ route }: MatchDayScreenProps) {
   const { teamId, athleteId } = route.params;
   const api = useApi();
+  const { t } = useI18n();
 
   const { data: team, isLoading: teamLoading } = useTeam(teamId as Id<"team">);
 
@@ -34,7 +36,7 @@ export function MatchDayScreen({ route }: MatchDayScreenProps) {
   if (!team) {
     return (
       <View className="flex-1 items-center justify-center bg-surface">
-        <Text className="text-muted">Team not found</Text>
+        <Text className="text-muted">{t("mobile.squads.teamNotFound")}</Text>
       </View>
     );
   }
@@ -45,10 +47,10 @@ export function MatchDayScreen({ route }: MatchDayScreenProps) {
 
       <Card className="p-6 bg-card">
         <Text className="text-base text-foreground">
-          Match fixtures and results will appear here.
+          {t("mobile.squads.matchDay.fixturesPlaceholder")}
         </Text>
         <Text className="text-sm text-muted mt-2">
-          This screen requires competition management features.
+          {t("mobile.squads.matchDay.requiresCompetition")}
         </Text>
       </Card>
     </ScrollView>
@@ -56,10 +58,13 @@ export function MatchDayScreen({ route }: MatchDayScreenProps) {
 }
 
 export function MatchEventList({ matchId }: { matchId: Id<"event"> }) {
+  const { t } = useI18n();
   return (
     <View className="bg-card rounded-lg p-4">
-      <Text className="text-lg font-heading-semibold text-foreground mb-3">Match Events</Text>
-      <Text className="text-sm text-muted">Match events will appear here.</Text>
+      <Text className="text-lg font-heading-semibold text-foreground mb-3">
+        {t("mobile.squads.matchDay.eventsTitle")}
+      </Text>
+      <Text className="text-sm text-muted">{t("mobile.squads.matchDay.eventsPlaceholder")}</Text>
     </View>
   );
 }

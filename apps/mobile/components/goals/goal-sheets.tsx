@@ -15,6 +15,7 @@ import { Text, View } from "react-native";
 
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { useI18n } from "@/lib/i18n";
+import { validationMessage } from "@/lib/validation-messages";
 
 import { GoalDateField } from "./goal-date-field";
 import { todayIso } from "./labels";
@@ -142,7 +143,7 @@ export function CheckInSheet({
       startedOn: goal.startedOn > today ? today : goal.startedOn,
       today,
     });
-    if (invalid) return setProblem(invalid);
+    if (invalid) return setProblem(validationMessage(t, invalid));
     setProblem(null);
     m.mutate(
       { goalId: goal.id, ...input },
@@ -225,7 +226,7 @@ export function CheerSheet({
 
   const submit = () => {
     const invalid = validateCheer(message);
-    if (invalid) return setProblem(invalid);
+    if (invalid) return setProblem(validationMessage(t, invalid));
     m.mutate(
       { goalId: goal.id, message: message.trim() },
       {

@@ -19,6 +19,7 @@ import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { ListSkeleton } from "@/components/ui/screen";
 import { Eyebrow, Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
@@ -31,6 +32,7 @@ const returnUrl = () => Linking.createURL("integrations/footbar/connected");
  * returns is confirmed. A native formSheet route.
  */
 export default function FootbarConnectSheet() {
+  const { t } = useI18n();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const status = useFootbarStatus(athleteId);
   const connect = useConnectFootbar();
@@ -46,14 +48,14 @@ export default function FootbarConnectSheet() {
 
   const fail = (e: unknown) => {
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    setError(isApiError(e) ? e.message : "Something went wrong. Try again.");
+    setError(isApiError(e) ? e.message : t("mobile.auth.error.generic"));
   };
 
   const submit = async () => {
     setError(null);
     if (!agreed) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-      setError("Turn on the consent switch to continue.");
+      setError(t("mobile.footbar.connect.consentNeeded"));
       return;
     }
     try {
@@ -66,12 +68,12 @@ export default function FootbarConnectSheet() {
           preferEphemeralSession: true,
         });
         if (res.type !== "success") {
-          setError("Footbar sign-in was cancelled. Nothing was connected.");
+          setError(t("mobile.footbar.connect.cancelled"));
           return;
         }
         const returned = Linking.parse(res.url).queryParams?.state;
         if (typeof returned !== "string" || !returned) {
-          setError("Footbar didn't finish signing in. Start again.");
+          setError(t("mobile.footbar.connect.unfinished"));
           return;
         }
         state = returned;
@@ -80,10 +82,10 @@ export default function FootbarConnectSheet() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",
-        label: "Footbar connected",
+        label: t("mobile.footbar.connect.connected"),
         description: view.sessionCount
-          ? `${view.sessionCount} sessions imported for ${first}.`
-          : `New sessions will import for ${first}.`,
+          ? t("mobile.footbar.connect.imported", { count: view.sessionCount, name: first })
+          : t("mobile.footbar.connect.newSessions", { name: first }),
       });
       router.back();
     } catch (e) {
@@ -94,25 +96,20 @@ export default function FootbarConnectSheet() {
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
       <View className="gap-1">
-        <Title>Share Footbar data</Title>
+        <Title>{t("mobile.footbar.connect.title")}</Title>
         <Text className="font-body text-sm text-muted">
-          With {v.academyName}, for {first}
+          {t("mobile.footbar.connect.with", { academy: v.academyName, name: first })}
         </Text>
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">What is shared</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.footbar.connect.whatShared")}</Eyebrow>
         <View className="gap-3 rounded-md border border-border bg-surface p-4">
-          <Point icon={Activity}>
-            Session stats: distance, sprints, top speed, shots, passes and 5-minute splits.
-          </Point>
-          <Point icon={Watch}>
-            Sessions from {first}'s own tracker and from the academy's fleet trackers.
-          </Point>
-          <Point icon={Clock}>You can disconnect any time; new sessions stop importing.</Point>
+          <Point icon={Activity}>{t("mobile.footbar.connect.pointStats")}</Point>
+          <Point icon={Watch}>{t("mobile.footbar.connect.pointTrackers", { name: first })}</Point>
+          <Point icon={Clock}>{t("mobile.footbar.connect.pointDisconnect")}</Point>
           <Point icon={Trash2}>
-            {v.academyName} keeps or deletes imported stats under its retention policy — you choose
-            when you disconnect.
+            {t("mobile.footbar.connect.pointRetention", { academy: v.academyName })}
           </Point>
         </View>
       </View>
@@ -121,7 +118,10 @@ export default function FootbarConnectSheet() {
         <ListGroup className="rounded-md">
           <ListGroup.Item
             accessibilityRole="switch"
-            accessibilityLabel={`I agree to share ${first}'s Footbar data with ${v.academyName}`}
+            accessibilityLabel={t("mobile.footbar.connect.agreeA11y", {
+              name: first,
+              academy: v.academyName,
+            })}
             accessibilityState={{ checked: agreed }}
             onPress={() => {
               void Haptics.selectionAsync();
@@ -130,17 +130,17 @@ export default function FootbarConnectSheet() {
           >
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
-                I agree to share {first}'s Footbar data
+                {t("mobile.footbar.connect.agreeTitle", { name: first })}
               </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                Recorded with your name and today's date.
+                {t("mobile.footbar.connect.agreeDesc")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
               <Switch
                 isSelected={agreed}
                 onSelectedChange={setAgreed}
-                accessibilityLabel="Consent to share Footbar data"
+                accessibilityLabel={t("mobile.footbar.connect.consentSwitch")}
               />
             </ListGroup.ItemSuffix>
           </ListGroup.Item>
@@ -160,21 +160,19 @@ export default function FootbarConnectSheet() {
           size="lg"
           isDisabled={busy}
           onPress={() => void submit()}
-          accessibilityLabel="Continue to Footbar"
-          accessibilityHint={agreed ? undefined : "Turn on the consent switch first"}
+          accessibilityLabel={t("mobile.footbar.connect.continue")}
+          accessibilityHint={agreed ? undefined : t("mobile.footbar.connect.continueHint")}
         >
           {busy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {busy ? "Connecting…" : "Continue to Footbar"}
+            {busy ? t("mobile.footbar.connect.connecting") : t("mobile.footbar.connect.continue")}
           </Button.Label>
         </Button>
       ) : null}
 
       <View className="flex-row items-center justify-center gap-1.5">
         <Icon as={ShieldCheck} size={14} color="muted" />
-        <Text className="font-body text-xs text-muted">
-          Your Footbar password never reaches the academy.
-        </Text>
+        <Text className="font-body text-xs text-muted">{t("mobile.footbar.connect.password")}</Text>
       </View>
     </ScrollView>
   );

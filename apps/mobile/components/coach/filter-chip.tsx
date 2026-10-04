@@ -1,6 +1,8 @@
 import * as Haptics from "expo-haptics";
 import { Pressable, Text, View } from "react-native";
 
+import { useI18n } from "@/lib/i18n";
+
 /**
  * Selectable filter chip (team / child filters). Selected inverts to the foreground — volt is
  * kept for the one primary action. Selection is announced, not just coloured.
@@ -14,11 +16,12 @@ export function FilterChip({
   selected: boolean;
   onPress: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`Filter: ${label}`}
+      accessibilityLabel={t("mobile.coach.filterLabel", { label })}
       hitSlop={4}
       onPress={() => {
         void Haptics.selectionAsync();

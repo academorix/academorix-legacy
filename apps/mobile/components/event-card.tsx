@@ -16,8 +16,14 @@ import { PROGRAMMES, programmeOf, sportPictogram } from "@/lib/programme";
 import { RSVP } from "./status";
 import { Icon } from "./ui/icon";
 import { Pill } from "./ui/pill";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 
-const OUTCOME = { win: "Win", draw: "Draw", loss: "Loss" } as const;
+const OUTCOME = {
+  win: "mobile.event.detail.outcome.win",
+  draw: "mobile.event.detail.outcome.draw",
+  loss: "mobile.event.detail.outcome.loss",
+} as const;
 
 /**
  * The event row every persona uses. Wording comes from the sport registry
@@ -37,8 +43,9 @@ export function EventCard({
   /** Highlights the card as the one shown in a tablet detail pane. */
   selected?: boolean;
 }) {
+  const { t } = useI18n();
   const { event, team, rsvp, mine } = summary;
-  const cfg = sport(event.sportKey);
+  const cfg = localizedSport(t, event.sportKey);
   const tile = dateTile(event.startsAt);
   const cancelled = event.status === "cancelled";
   const kindLabel = event.kind === "match" ? cfg.terminology.event : cfg.terminology.training;
@@ -102,10 +109,10 @@ export function EventCard({
               <ConflictBanner compact conflicts={summary.conflicts} />
             ) : null}
             {cancelled ? (
-              <Pill label="Cancelled" tone="danger" />
+              <Pill label={t("mobile.event.detail.cancelled")} tone="danger" />
             ) : event.result ? (
               <Pill
-                label={`${OUTCOME[event.result.outcome]} ${event.result.ours}–${event.result.theirs}`}
+                label={`${t(OUTCOME[event.result.outcome])} ${event.result.ours}–${event.result.theirs}`}
                 tone={
                   event.result.outcome === "win"
                     ? "success"
@@ -123,8 +130,8 @@ export function EventCard({
                     key={r.athleteId}
                     label={
                       mode === "family"
-                        ? `${r.athlete.firstName}: ${RSVP[r.status].label}`
-                        : RSVP[r.status].label
+                        ? `${r.athlete.firstName}: ${t(RSVP[r.status].labelKey)}`
+                        : t(RSVP[r.status].labelKey)
                     }
                     tone={RSVP[r.status].tone}
                   />
@@ -133,7 +140,11 @@ export function EventCard({
             )}
             {mode === "coach" && !cancelled && !event.result ? (
               <Text className="font-body text-xs text-muted">
-                {rsvp.confirmed} going · {rsvp.pending} awaiting · {rsvp.declined} not going
+                {t("mobile.eventCard.rsvpCounts", {
+                  going: rsvp.confirmed,
+                  awaiting: rsvp.pending,
+                  notGoing: rsvp.declined,
+                })}
               </Text>
             ) : null}
           </View>

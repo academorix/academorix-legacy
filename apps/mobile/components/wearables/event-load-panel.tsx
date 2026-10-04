@@ -9,8 +9,9 @@ import { Text, View } from "react-native";
 import { Icon } from "@/components/ui/icon";
 import { Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useT } from "@/lib/i18n";
 
-import { formatDistance, formatSpeed } from "./units";
+import { formatDistance, formatSpeed, formatSpeedValue } from "./units";
 
 type Row = EventLoad["rows"][number];
 
@@ -20,12 +21,13 @@ type Row = EventLoad["rows"][number];
  * Footbar (a team whose sport Footbar doesn't cover never shows an empty panel).
  */
 export function EventLoadPanel({ eventId }: { eventId: Id<"event"> }) {
+  const t = useT();
   const q = useEventLoad(eventId);
   const d = q.data;
   if (!d || !d.rows.some((r) => r.connection !== null || r.session !== null)) return null;
   const tracked = d.rows.filter((r) => r.session).length;
   return (
-    <Section title={`Footbar · ${tracked} of ${d.rows.length} tracked`}>
+    <Section title={t("mobile.wearables.eventLoad.title", { tracked, total: d.rows.length })}>
       <View className="overflow-hidden rounded-md border border-border bg-surface">
         {d.rows.map((r, i) => (
           <LoadRow key={r.athleteId} r={r} first={i === 0} />
@@ -36,6 +38,7 @@ export function EventLoadPanel({ eventId }: { eventId: Id<"event"> }) {
 }
 
 function LoadRow({ r, first }: { r: Row; first: boolean }) {
+  const t = useT();
   const border = first ? "" : "border-t border-border";
   const s = r.session;
   const status =
@@ -43,13 +46,17 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
       <View className="flex-row items-center gap-1">
         <Icon as={TriangleAlert} size={12} color="warning-soft-foreground" strokeWidth={2.25} />
         <Text className="font-body-semibold text-xs text-warning-soft-foreground">
-          Reconnect needed
+          {t("mobile.wearables.eventLoad.reconnect")}
         </Text>
       </View>
     ) : r.connection === null || r.connection === "revoked" ? (
-      <Text className="font-body text-xs text-muted">No tracker</Text>
+      <Text className="font-body text-xs text-muted">
+        {t("mobile.wearables.eventLoad.noTracker")}
+      </Text>
     ) : !s ? (
-      <Text className="font-body text-xs text-muted">No session recorded</Text>
+      <Text className="font-body text-xs text-muted">
+        {t("mobile.wearables.eventLoad.noSession")}
+      </Text>
     ) : null;
 
   const body = (
@@ -62,9 +69,15 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
       </View>
       {s ? (
         <>
-          <Cell label="Distance" value={formatDistance(s.distanceM)} />
-          <Cell label="Sprints" value={String(s.sprintCount)} />
-          <Cell label="Top km/h" value={formatSpeed(s.maxSprintSpeedMps).replace(" km/h", "")} />
+          <Cell
+            label={t("mobile.wearables.eventLoad.distance")}
+            value={formatDistance(s.distanceM)}
+          />
+          <Cell label={t("mobile.wearables.eventLoad.sprints")} value={String(s.sprintCount)} />
+          <Cell
+            label={t("mobile.wearables.eventLoad.topSpeed")}
+            value={formatSpeedValue(s.maxSprintSpeedMps)}
+          />
           <Icon as={ChevronRight} mirror size={16} color="muted" />
         </>
       ) : null}
@@ -75,7 +88,13 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
     return (
       <View
         accessible
-        accessibilityLabel={`${r.athleteName}: ${r.connection === "needs_reconnect" ? "Reconnect needed" : r.connection === null || r.connection === "revoked" ? "No tracker" : "No session recorded"}`}
+        accessibilityLabel={`${r.athleteName}: ${
+          r.connection === "needs_reconnect"
+            ? t("mobile.wearables.eventLoad.reconnect")
+            : r.connection === null || r.connection === "revoked"
+              ? t("mobile.wearables.eventLoad.noTracker")
+              : t("mobile.wearables.eventLoad.noSession")
+        }`}
         className={`flex-row items-center gap-3 px-4 py-3 ${border}`}
       >
         {body}
@@ -84,7 +103,13 @@ function LoadRow({ r, first }: { r: Row; first: boolean }) {
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${r.athleteName}: ${formatDistance(s.distanceM)}, ${s.sprintCount} sprints, top speed ${formatSpeed(s.maxSprintSpeedMps)}${r.connection === "needs_reconnect" ? ". Reconnect needed" : ""}`}
+      accessibilityLabel={t("mobile.wearables.eventLoad.rowA11y", {
+        name: r.athleteName,
+        distance: formatDistance(s.distanceM),
+        sprints: s.sprintCount,
+        speed: formatSpeed(s.maxSprintSpeedMps),
+        reconnect: r.connection === "needs_reconnect" ? "yes" : "no",
+      })}
       onPress={() => router.push({ pathname: "/footbar/session/[id]", params: { id: s.id } })}
       className={`flex-row items-center gap-3 px-4 py-3 ${border}`}
     >

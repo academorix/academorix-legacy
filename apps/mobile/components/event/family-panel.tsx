@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { useSignedIn } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Family / athlete RSVP on the event screen (F2, agent-family): one row per own
@@ -14,6 +15,7 @@ import { useSignedIn } from "@/lib/session";
  * when `!detail.canManage`.
  */
 export function FamilyPanel({ detail }: { detail: EventDetail }) {
+  const { t } = useI18n();
   const { me } = useSignedIn();
   if (detail.rsvps.length === 0) return null;
   const open = rsvpOpen(detail.event);
@@ -48,7 +50,7 @@ export function FamilyPanel({ detail }: { detail: EventDetail }) {
                     </Text>
                   ) : null}
                 </View>
-                <Pill label={s.label} tone={s.tone} />
+                <Pill label={t(s.labelKey)} tone={s.tone} />
               </View>
               {open ? (
                 <RsvpActions

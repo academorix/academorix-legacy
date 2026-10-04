@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { relativeFromNow } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import { useSignedIn } from "@/lib/session";
 
 /*
@@ -20,6 +21,7 @@ import { useSignedIn } from "@/lib/session";
  * says so. Staff start threads and (head coaches) team broadcasts from the compose button.
  */
 export default function MessagesInbox() {
+  const { t: tr } = useI18n();
   const [folder, setFolder] = useState<"all" | "unread">("all");
   const inbox = useMessageInbox({ folder });
   const canCompose = inbox.data?.canCompose ?? false;
@@ -31,7 +33,7 @@ export default function MessagesInbox() {
             ? () => (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="New message"
+                  accessibilityLabel={tr("mobile.messages.new")}
                   hitSlop={10}
                   onPress={() => router.push("/messages/new")}
                 >
@@ -43,9 +45,17 @@ export default function MessagesInbox() {
       />
       <Screen onRefresh={() => inbox.refetch()}>
         <View className="flex-row gap-2" accessibilityRole="tablist">
-          <FilterChip label="All" selected={folder === "all"} onPress={() => setFolder("all")} />
           <FilterChip
-            label={`Unread${inbox.data?.unread ? ` (${inbox.data.unread})` : ""}`}
+            label={tr("mobile.messages.all")}
+            selected={folder === "all"}
+            onPress={() => setFolder("all")}
+          />
+          <FilterChip
+            label={
+              inbox.data?.unread
+                ? tr("mobile.messages.unreadCount", { count: inbox.data.unread })
+                : tr("mobile.messages.unread")
+            }
             selected={folder === "unread"}
             onPress={() => setFolder("unread")}
           />
@@ -61,11 +71,15 @@ export default function MessagesInbox() {
             ) : (
               <Empty
                 icon={MessagesSquare}
-                title={folder === "unread" ? "You're all caught up" : "No messages yet"}
+                title={
+                  folder === "unread"
+                    ? tr("mobile.messages.caughtUp")
+                    : tr("mobile.messages.emptyTitle")
+                }
                 description={
                   d.canCompose
-                    ? "Start a conversation with the compose button."
-                    : "Messages from the academy will show up here."
+                    ? tr("mobile.messages.emptyCompose")
+                    : tr("mobile.messages.emptyReadOnly")
                 }
               />
             )
@@ -74,8 +88,7 @@ export default function MessagesInbox() {
         <View className="flex-row items-start gap-2 px-1">
           <Icon as={ShieldCheck} size={16} color="muted" />
           <Text className="flex-1 font-body text-xs text-muted">
-            Messages are kept for safeguarding and can't be deleted by staff. A guardian is always
-            copied when staff message an athlete under 18.
+            {tr("mobile.messages.safeguardingNote")}
           </Text>
         </View>
       </Screen>
@@ -84,11 +97,12 @@ export default function MessagesInbox() {
 }
 
 function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
+  const { t: tr } = useI18n();
   const { me } = useSignedIn();
   const others = t.members.filter((m) => m.userId !== me.user.id);
   const who =
     t.kind === "broadcast"
-      ? (t.audience?.label ?? "Team")
+      ? (t.audience?.label ?? tr("mobile.messages.teamFallback"))
       : others
           .map((m) => m.name)
           .slice(0, 3)
@@ -96,7 +110,7 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${t.subject}. ${who}. ${t.unread ? `${t.unread} unread. ` : ""}${t.lastMessage ? `Last message from ${t.lastMessage.senderName}: ${t.lastMessage.preview}` : ""}`}
+      accessibilityLabel={`${t.subject}. ${who}. ${t.unread ? `${tr("mobile.messages.unreadAria", { count: t.unread })}. ` : ""}${t.lastMessage ? tr("mobile.messages.lastFrom", { name: t.lastMessage.senderName, preview: t.lastMessage.preview }) : ""}`}
       onPress={() => router.push(`/messages/${t.id}`)}
       className={`gap-1 px-4 py-3 ${first ? "" : "border-t border-border"}`}
     >
@@ -119,14 +133,24 @@ function ThreadRow({ t, first }: { t: ThreadSummary; first: boolean }) {
       </Text>
       {t.lastMessage ? (
         <Text numberOfLines={2} className="font-body text-sm text-foreground">
-          <Text className="font-body-semibold">{t.lastMessage.senderName.split(" ")[0]}: </Text>
+          <Text className="font-body-semibold">
+            {tr("mobile.messages.senderPrefix", {
+              name: t.lastMessage.senderName.split(" ")[0] ?? "",
+            })}
+          </Text>
           {t.lastMessage.preview}
         </Text>
       ) : null}
       <View className="flex-row flex-wrap gap-1.5">
-        {t.unread ? <Pill label={`${t.unread} new`} tone="accent" icon={null} /> : null}
+        {t.unread ? (
+          <Pill
+            label={tr("mobile.messages.newCount", { count: t.unread })}
+            tone="accent"
+            icon={null}
+          />
+        ) : null}
         {t.members.some((m) => m.copied) ? (
-          <Pill label="Guardian copied" tone="info" icon={ShieldCheck} />
+          <Pill label={tr("mobile.messages.guardianCopied")} tone="info" icon={ShieldCheck} />
         ) : null}
       </View>
     </PressableFeedback>

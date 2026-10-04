@@ -12,6 +12,7 @@ import { useSignedIn } from "@/lib/session";
 
 import { Crest } from "./crest";
 import { SpeedBar } from "./speed-bar";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * The home-tab header: the academy lockup — crest in the shield frame, academy name and the
@@ -22,6 +23,7 @@ import { SpeedBar } from "./speed-bar";
  * speed bar leads the headline on the reading-start side.
  */
 export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: string }) {
+  const { t } = useI18n();
   const { me, persona } = useSignedIn();
   // The academy comes from TenantProvider (the session's active tenant), never a constant.
   const { branding, canSwitchTenant } = useTenant();
@@ -30,7 +32,7 @@ export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: s
   const name = branding?.name ?? membership?.tenant.name ?? "Your academy";
   const color = branding?.color ?? membership?.tenant.brandColor ?? "#2D2F29";
   const logoUrl = branding?.logoUrl ?? membership?.tenant.logoUrl ?? null;
-  const personaLabel = PERSONAS[persona].label;
+  const personaLabel = t(PERSONAS[persona].labelKey);
 
   const lockup = (
     <>
@@ -60,7 +62,7 @@ export function AcademyHeader({ title, subtitle }: { title: string; subtitle?: s
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${name}, ${personaLabel}`}
-            accessibilityHint="Switch academy"
+            accessibilityHint={t("mobile.brand.switchAcademy")}
             className="flex-1 flex-row items-center gap-3"
             onPress={() => {
               void Haptics.selectionAsync();

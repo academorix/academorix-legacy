@@ -27,6 +27,8 @@ import {
 } from "react";
 import { DevSettings, I18nManager } from "react-native";
 
+import { bindFormatLocale } from "@/lib/format";
+
 /*
  * Mobile i18n. The language and digits choice live in SecureStore (read synchronously, like
  * the appearance), so the first frame is already in the right language. React Native fixes
@@ -88,6 +90,9 @@ export function AppI18n({ children }: { children: ReactNode }) {
   const [digits, setDigitsState] = useState<Digits>(() =>
     read(DIGITS_KEY) === "arab" ? "arab" : "latn",
   );
+
+  // The date / relative helpers in lib/format read the language from this binding.
+  bindFormatLocale(locale, digits);
 
   const setLocale = useCallback((next: AcademorixLocale) => {
     write(LOCALE_KEY, next);

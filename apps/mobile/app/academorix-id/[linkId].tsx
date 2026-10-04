@@ -3,13 +3,7 @@ import {
   useMyAcademorixIds,
   useRevokePersonLink,
 } from "@academorix/api/react";
-import {
-  NEVER_SHARED,
-  NEVER_SHARED_LABEL,
-  PERSON_LINK_STATUS_LABEL,
-  SHARE_FIELD_LABEL,
-  type ShareField,
-} from "@academorix/domain";
+import { NEVER_SHARED, type ShareField } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
 import { Button, useToast } from "heroui-native";
@@ -26,6 +20,8 @@ import { Empty } from "@/components/ui/empty";
 import { ListSkeleton, QueryState } from "@/components/ui/screen";
 import { Title } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import { NEVER_SHARED_KEY, PERSON_LINK_STATUS_KEY, SHARE_FIELD_KEY } from "@/lib/link-case-labels";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
@@ -35,6 +31,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * shown locked: they can never be shared. An approved link can be revoked here any time.
  */
 export default function LinkApprovalSheet() {
+  const { t } = useI18n();
   const { linkId } = useLocalSearchParams<{ linkId: string }>();
   const q = useMyAcademorixIds();
   const r = q.data?.requests.find((x) => x.id === linkId);
@@ -45,7 +42,11 @@ export default function LinkApprovalSheet() {
 
   if (!r)
     return q.data ? (
-      <Empty icon={SearchX} title="Request not found" description="It may have been withdrawn." />
+      <Empty
+        icon={SearchX}
+        title={t("mobile.idLink.notFound.title")}
+        description={t("mobile.idLink.notFound.description")}
+      />
     ) : (
       // Loading, or the registry answered an error (switched off = "not available yet").
       <QueryState query={q} skeleton={<ListSkeleton rows={4} />}>
@@ -57,7 +58,8 @@ export default function LinkApprovalSheet() {
     void Haptics.selectionAsync();
     setFields(chosen.includes(f) ? chosen.filter((x) => x !== f) : [...chosen, f]);
   };
-  const who = r.decidedBy === "self" ? "you" : r.athleteName.split(" ")[0];
+  const selfDecides = r.decidedBy === "self";
+  const who = r.athleteName.split(" ")[0] ?? "";
 
   const approve = async () => {
     try {
@@ -65,39 +67,46 @@ export default function LinkApprovalSheet() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toastSuccess(
         toast,
-        "Link approved",
-        `${r.requesterTenantName} can see ${chosen.length} item${chosen.length === 1 ? "" : "s"}`,
+        t("mobile.idLink.approved"),
+        t("mobile.idLink.approvedBody", {
+          academy: r.requesterTenantName,
+          count: chosen.length,
+        }),
       );
       router.back();
     } catch (e) {
-      toastFailure(toast, "Couldn't approve", e);
+      toastFailure(toast, t("mobile.idLink.approveFailed"), e);
     }
   };
   const decline = async () => {
     try {
       await decide.mutateAsync({ linkId: r.id, approve: false });
-      toastSuccess(toast, "Declined", `${r.requesterTenantName} sees nothing`);
+      toastSuccess(
+        toast,
+        t("mobile.idLink.declined"),
+        t("mobile.idLink.declinedBody", { academy: r.requesterTenantName }),
+      );
       router.back();
     } catch (e) {
-      toastFailure(toast, "Couldn't decline", e);
+      toastFailure(toast, t("mobile.idLink.declineFailed"), e);
     }
   };
   const confirmRevoke = () =>
     Alert.alert(
-      "Stop sharing?",
-      `${r.requesterTenantName} will no longer see anything about ${r.athleteName}.`,
+      t("mobile.idLink.stopTitle"),
+      t("mobile.idLink.stopBody", { academy: r.requesterTenantName, athlete: r.athleteName }),
       [
-        { text: "Keep sharing", style: "cancel" },
+        { text: t("mobile.idLink.keep"), style: "cancel" },
         {
-          text: "Stop sharing",
+          text: t("mobile.idLink.stop"),
           style: "destructive",
           onPress: () =>
             void revoke.mutateAsync({ linkId: r.id }).then(
               () => {
-                toastSuccess(toast, "Sharing stopped");
+                toastSuccess(toast, t("mobile.idLink.stopped"));
                 router.back();
               },
-              (e: unknown) => toastFailure(toast, "Couldn't stop sharing", e),
+              (e: unknown) => toastFailure(toast, t("mobile.idLink.stopFailed"), e),
             ),
         },
       ],
@@ -110,18 +119,18 @@ export default function LinkApprovalSheet() {
       <View className="gap-1">
         <Title>{r.requesterTenantName}</Title>
         <Text className="font-body text-sm text-muted">
-          wants to link {r.athleteName}'s Academorix ID · {r.displayId}
+          {t("mobile.idLink.wants", { athlete: r.athleteName, id: r.displayId })}
         </Text>
         <View className="mt-1 flex-row gap-2">
           <Pill
-            label={PERSON_LINK_STATUS_LABEL[r.status]}
+            label={t(PERSON_LINK_STATUS_KEY[r.status])}
             tone={
               r.status === "pending" ? "warning" : r.status === "approved" ? "success" : "neutral"
             }
           />
           {r.status === "pending" ? (
             <Text className="font-body text-xs text-muted">
-              Answer by {shortDate(r.expiresAt.slice(0, 10))}
+              {t("mobile.idLink.answerBy", { date: shortDate(r.expiresAt.slice(0, 10)) })}
             </Text>
           ) : null}
         </View>
@@ -129,7 +138,7 @@ export default function LinkApprovalSheet() {
 
       <View className="gap-1 rounded-md bg-surface-secondary p-4">
         <Text className="font-body-semibold text-xs uppercase tracking-wider text-muted">
-          Their reason
+          {t("mobile.idLink.reason")}
         </Text>
         <Text className="font-body text-base text-foreground">“{r.purpose}”</Text>
       </View>
@@ -137,10 +146,12 @@ export default function LinkApprovalSheet() {
       <View className="gap-2">
         <Text className="font-body-semibold text-sm text-foreground">
           {r.canDecide
-            ? `What may they see about ${who === "you" ? "you" : who}?`
+            ? selfDecides
+              ? t("mobile.idLink.maySeeSelf")
+              : t("mobile.idLink.maySee", { name: who })
             : r.status === "approved"
-              ? "Shared"
-              : "They asked for"}
+              ? t("mobile.idLink.shared")
+              : t("mobile.idLink.askedFor")}
         </Text>
         <View className="gap-2" accessibilityRole="list">
           {r.requestedFields.map((f) => {
@@ -150,7 +161,7 @@ export default function LinkApprovalSheet() {
                 key={f}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: on, disabled: !r.canDecide }}
-                accessibilityLabel={SHARE_FIELD_LABEL[f]}
+                accessibilityLabel={t(SHARE_FIELD_KEY[f])}
                 disabled={!r.canDecide}
                 onPress={() => toggle(f)}
                 className={`flex-row items-center gap-3 rounded-md border px-4 py-3 ${on ? "border-foreground" : "border-border"}`}
@@ -160,7 +171,7 @@ export default function LinkApprovalSheet() {
                 >
                   {on ? <Icon as={Check} size={14} color="background" strokeWidth={2.5} /> : null}
                 </View>
-                <Text className="font-body text-base text-foreground">{SHARE_FIELD_LABEL[f]}</Text>
+                <Text className="font-body text-base text-foreground">{t(SHARE_FIELD_KEY[f])}</Text>
               </Pressable>
             );
           })}
@@ -168,21 +179,25 @@ export default function LinkApprovalSheet() {
             <View
               key={n}
               accessible
-              accessibilityLabel={`${NEVER_SHARED_LABEL[n]}: never shared`}
+              accessibilityLabel={t("mobile.idLink.neverSharedA11y", {
+                item: t(NEVER_SHARED_KEY[n]),
+              })}
               className="flex-row items-center gap-3 rounded-md border border-dashed border-border px-4 py-3 opacity-70"
             >
               <Icon as={Lock} size={18} color="muted" />
-              <Text className="flex-1 font-body text-base text-muted">{NEVER_SHARED_LABEL[n]}</Text>
-              <Text className="font-body-semibold text-xs text-muted">Never shared</Text>
+              <Text className="flex-1 font-body text-base text-muted">
+                {t(NEVER_SHARED_KEY[n])}
+              </Text>
+              <Text className="font-body-semibold text-xs text-muted">
+                {t("mobile.idLink.neverShared")}
+              </Text>
             </View>
           ))}
         </View>
       </View>
 
-      <Callout tone="info" title="You stay in control" icon={ShieldCheck}>
-        Approving shares only the ticked items with {r.requesterTenantName}. You can stop sharing
-        any time from this screen, and the academy is told. Every view of the shared record is
-        logged.
+      <Callout tone="info" title={t("mobile.idLink.control.title")} icon={ShieldCheck}>
+        {t("mobile.idLink.control.body", { academy: r.requesterTenantName })}
       </Callout>
 
       {r.canDecide ? (
@@ -190,26 +205,28 @@ export default function LinkApprovalSheet() {
           <Button
             onPress={() => void approve()}
             isDisabled={busy || chosen.length === 0}
-            accessibilityLabel={`Approve sharing ${chosen.length} items`}
+            accessibilityLabel={t("mobile.idLink.approveA11y", { count: chosen.length })}
           >
             {decide.isPending ? (
               <ButtonSpinner />
             ) : (
-              <Button.Label>Approve {chosen.length ? `(${chosen.length})` : ""}</Button.Label>
+              <Button.Label>{t("mobile.idLink.approve", { count: chosen.length })}</Button.Label>
             )}
           </Button>
           <Button variant="secondary" onPress={() => void decline()} isDisabled={busy}>
-            <Button.Label>Decline</Button.Label>
+            <Button.Label>{t("mobile.goals.decline.action")}</Button.Label>
           </Button>
           {chosen.length === 0 ? (
-            <Text className="font-body text-xs text-muted">
-              Tick at least one item to approve, or decline.
-            </Text>
+            <Text className="font-body text-xs text-muted">{t("mobile.idLink.tickOne")}</Text>
           ) : null}
         </View>
       ) : r.canRevoke ? (
         <Button variant="danger" onPress={confirmRevoke} isDisabled={busy}>
-          {revoke.isPending ? <ButtonSpinner /> : <Button.Label>Stop sharing</Button.Label>}
+          {revoke.isPending ? (
+            <ButtonSpinner />
+          ) : (
+            <Button.Label>{t("mobile.idLink.stop")}</Button.Label>
+          )}
         </Button>
       ) : null}
     </ScrollView>

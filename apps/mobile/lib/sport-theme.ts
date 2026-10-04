@@ -2,6 +2,9 @@ import { PICTOGRAMS, type PictogramName } from "@academorix/brand/pictograms";
 import type { SportPatternKey } from "@academorix/brand/sport-patterns";
 import { sport, terminology, type Terminology, type TenantSport } from "@academorix/domain";
 
+import { sportNameOf, termsOf } from "./domain-labels";
+import type { T } from "./message";
+
 type PictoName = Exclude<PictogramName, "symbol">;
 
 /**
@@ -33,29 +36,39 @@ export function pictogramOf(name: string): PictoName {
 }
 
 export function sportTheme(
+  t: T,
   sportKey: string | null | undefined,
   overlay?: readonly TenantSport[],
 ): SportTheme {
   const cfg = sport(sportKey);
-  const terms = terminology(cfg.key, overlay);
+  const terms = termsOf(t, cfg.key, terminology(cfg.key, overlay));
+  const name = sportNameOf(t, cfg.key);
   return {
     sportKey: cfg.key,
-    name: cfg.name,
+    name,
     pattern: cfg.card.pattern,
     pictogram: pictogramOf(cfg.card.pictogram),
     terms,
     empty: {
       schedule: {
-        title: `No ${lower(terms.events)} or ${lower(terms.training)} coming up`,
-        description: `When the coach books the next ${lower(terms.training)} or ${lower(terms.event)}, it shows here.`,
+        title: t("mobile.labels.sport.schedule.title", {
+          events: lower(terms.events),
+          training: lower(terms.training),
+        }),
+        description: t("mobile.labels.sport.schedule.description", {
+          training: lower(terms.training),
+          event: lower(terms.event),
+        }),
       },
       progress: {
-        title: `No ${lower(cfg.name)} card yet`,
-        description: `The card fills in after the coach's first assessment at ${lower(terms.training)}.`,
+        title: t("mobile.labels.sport.progress.title", { sport: lower(name) }),
+        description: t("mobile.labels.sport.progress.description", {
+          training: lower(terms.training),
+        }),
       },
       card: {
-        title: "Not assessed yet",
-        description: `Your coach adds ratings after a ${lower(terms.training)} — check back after the next one.`,
+        title: t("mobile.labels.sport.card.title"),
+        description: t("mobile.labels.sport.card.description", { training: lower(terms.training) }),
       },
     },
   };

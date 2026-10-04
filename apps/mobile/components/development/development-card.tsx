@@ -1,5 +1,5 @@
 import { useAthletePerformance, useAwards, useFixtures } from "@academorix/api/react";
-import { NORM_BAND_LABEL, type Id } from "@academorix/domain";
+import type { Id, NormBand } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback, Skeleton } from "heroui-native";
 import { ChevronRight, Medal, Trophy } from "lucide-react-native";
@@ -10,8 +10,18 @@ import { Pill } from "@/components/ui/pill";
 import { Card } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
 import { dayLabel, time } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 
 import { BAND_TONE } from "./labels";
+
+const BAND_KEY: Record<NormBand, AcademorixMessageKey> = {
+  excellent: "mobile.development.card.band.excellent",
+  above: "mobile.development.card.band.above",
+  average: "mobile.development.card.band.average",
+  below: "mobile.development.card.band.below",
+  well_below: "mobile.development.card.band.wellBelow",
+};
 
 /**
  * Progress-tab teaser for one athlete: latest test results with their norm band, the newest
@@ -19,11 +29,12 @@ import { BAND_TONE } from "./labels";
  * fixtures list. Renders nothing until there is something to show.
  */
 export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
+  const { t } = useI18n();
   const perf = useAthletePerformance(athleteId);
   const awards = useAwards({ athleteId });
   if (perf.isPending) return <Skeleton className="h-28 w-full rounded-md" />;
   if (!perf.data) return null;
-  const tested = perf.data.tests.filter((t) => t.latest).slice(0, 3);
+  const tested = perf.data.tests.filter((row) => row.latest).slice(0, 3);
   const pbs = perf.data.personalBests.length;
   const latestAward = awards.data?.[0] ?? null;
   if (tested.length === 0 && !latestAward) return null;
@@ -31,30 +42,34 @@ export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${first}'s tests and awards${pbs ? `, ${pbs} personal bests` : ""}`}
+      accessibilityLabel={t("mobile.development.card.a11y", { name: first ?? "", pbs })}
       onPress={() => router.push({ pathname: "/development/[athleteId]", params: { athleteId } })}
     >
       <Card className="gap-3">
         <View className="flex-row items-center gap-2">
           <Icon as={Medal} size={18} color="muted" />
           <Text className="flex-1 font-body-semibold text-base text-foreground">
-            Tests & awards
+            {t("mobile.development.card.title")}
           </Text>
           {pbs ? (
-            <Pill label={`${pbs} PB${pbs === 1 ? "" : "s"}`} tone="success" icon={null} />
+            <Pill
+              label={t("mobile.development.card.pbs", { count: pbs })}
+              tone="success"
+              icon={null}
+            />
           ) : null}
           <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
-        {tested.map((t) => (
-          <View key={t.test.key} className="flex-row items-center gap-2">
+        {tested.map((row) => (
+          <View key={row.test.key} className="flex-row items-center gap-2">
             <Text className="flex-1 font-body text-sm text-muted" numberOfLines={1}>
-              {t.test.label}
+              {row.test.label}
             </Text>
-            <DataNum className="text-sm">{t.latest!.formatted}</DataNum>
-            {t.latest!.band ? (
+            <DataNum className="text-sm">{row.latest!.formatted}</DataNum>
+            {row.latest!.band ? (
               <Pill
-                label={NORM_BAND_LABEL[t.latest!.band]}
-                tone={BAND_TONE[t.latest!.band]}
+                label={t(BAND_KEY[row.latest!.band])}
+                tone={BAND_TONE[row.latest!.band]}
                 icon={null}
               />
             ) : null}
@@ -77,6 +92,7 @@ export function DevelopmentCard({ athleteId }: { athleteId: Id<"athlete"> }) {
 
 /** The next fixture and the latest result for the teams the viewer follows. */
 export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
+  const { t } = useI18n();
   const upcoming = useFixtures({ when: "upcoming" });
   const results = useFixtures({ when: "results" });
   if (upcoming.isPending || results.isPending)
@@ -87,25 +103,30 @@ export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
   const last = mine(results.data)[0];
   if (!next && !last) return null;
   const label = (f: NonNullable<typeof next>) =>
-    f.away ? `${f.home.name} v ${f.away.name}` : `${f.competitionName} · ${f.roundLabel}`;
+    f.away
+      ? t("mobile.development.fixtures.versus", { home: f.home.name, away: f.away.name })
+      : `${f.competitionName} · ${f.roundLabel}`;
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel="Fixtures and results"
+      accessibilityLabel={t("mobile.development.fixtures.a11y")}
       onPress={() => router.push("/competition")}
     >
       <Card className="gap-3">
         <View className="flex-row items-center gap-2">
           <Icon as={Trophy} size={18} color="muted" />
           <Text className="flex-1 font-body-semibold text-base text-foreground">
-            Fixtures & results
+            {t("mobile.development.fixtures.title")}
           </Text>
           <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
         {next ? (
           <View className="gap-0.5">
             <Text className="font-body text-xs text-muted">
-              Next · {dayLabel(next.startsAt)} {time(next.startsAt)}
+              {t("mobile.development.fixtures.nextAt", {
+                day: dayLabel(next.startsAt),
+                time: time(next.startsAt),
+              })}
             </Text>
             <Text className="font-body-semibold text-sm text-foreground" numberOfLines={1}>
               {label(next)}
@@ -115,7 +136,9 @@ export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
         {last ? (
           <View className="flex-row items-center gap-2">
             <View className="flex-1 gap-0.5">
-              <Text className="font-body text-xs text-muted">Last result</Text>
+              <Text className="font-body text-xs text-muted">
+                {t("mobile.development.fixtures.lastResult")}
+              </Text>
               <Text className="font-body-semibold text-sm text-foreground" numberOfLines={1}>
                 {label(last)}
               </Text>
@@ -123,7 +146,7 @@ export function FixturesCard({ teamIds }: { teamIds: readonly Id<"team">[] }) {
             {last.scoreLabel ? <DataNum className="text-base">{last.scoreLabel}</DataNum> : null}
             {last.outcome ? (
               <Pill
-                label={last.outcome === "win" ? "Won" : last.outcome === "loss" ? "Lost" : "Drew"}
+                label={t("mobile.development.fixtures.outcome", { outcome: last.outcome })}
                 tone={
                   last.outcome === "win"
                     ? "success"

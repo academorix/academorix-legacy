@@ -1,6 +1,8 @@
 import { isApiError } from "@academorix/api";
 import * as Haptics from "expo-haptics";
 
+import { tr } from "@/lib/format";
+
 type Toast = {
   show: (o: { variant: "success" | "danger"; label: string; description?: string }) => void;
 };
@@ -13,10 +15,10 @@ export function toastFailure(toast: Toast, label: string, e: unknown): void {
     variant: "danger",
     label,
     description: aborted
-      ? "Something changed in the meantime — pull to refresh and try again."
+      ? tr("mobile.feedback.changedMeanwhile")
       : isApiError(e) || e instanceof Error
         ? e.message
-        : "Something went wrong.",
+        : tr("mobile.feedback.wentWrong"),
   });
 }
 

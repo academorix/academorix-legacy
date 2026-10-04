@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import config from "../../check.config.json";
 import ar from "../../locales/ar.json";
 import en from "../../locales/en.json";
+import ru from "../../locales/ru.json";
 import { compareCatalogs, findHardcodedStrings, icuArguments, usedKeys } from "./check";
 
 describe("compareCatalogs", () => {
@@ -44,6 +45,24 @@ describe("compareCatalogs", () => {
     expect(r.argumentMismatch).toEqual([]);
     expect(r.invalid).toEqual([]);
     expect(r.untranslated).toEqual([]);
+  });
+
+  it("keeps the shipped Russian catalog complete and argument-compatible", () => {
+    const r = compareCatalogs(en, ru, { allowIdentical: config.allowIdentical });
+    expect(r.missing).toEqual([]);
+    expect(r.extra).toEqual([]);
+    expect(r.argumentMismatch).toEqual([]);
+    expect(r.invalid).toEqual([]);
+    expect(r.untranslated).toEqual([]);
+  });
+
+  it("gives every Russian plural the one / few / many / other forms", () => {
+    const lacking = Object.entries(ru).filter(
+      ([, message]) =>
+        /\bplural\s*,/.test(message) &&
+        !["one", "few", "many", "other"].every((c) => new RegExp(`\\b${c}\\s*\\{`).test(message)),
+    );
+    expect(lacking.map(([k]) => k)).toEqual([]);
   });
 });
 

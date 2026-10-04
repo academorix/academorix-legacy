@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { Pressable, Text, View } from "react-native";
 
 import { ATTENDANCE } from "@/components/status";
+import { useI18n } from "@/lib/i18n";
 
 const ORDER: readonly AttendanceStatus[] = ["present", "late", "absent", "excused"];
 
@@ -31,10 +32,11 @@ export function AttendanceToggle({
   disabled?: boolean;
   athleteName: string;
 }) {
+  const { t } = useI18n();
   return (
     <View
       accessibilityRole="radiogroup"
-      accessibilityLabel={`Attendance for ${athleteName}`}
+      accessibilityLabel={t("mobile.coach.attendanceFor", { name: athleteName })}
       className="flex-row gap-1 rounded-lg bg-surface-secondary p-1"
     >
       {ORDER.map((s) => {
@@ -43,7 +45,7 @@ export function AttendanceToggle({
           <Pressable
             key={s}
             accessibilityRole="radio"
-            accessibilityLabel={ATTENDANCE[s].label}
+            accessibilityLabel={t(ATTENDANCE[s].labelKey)}
             accessibilityState={{ selected: on, disabled: !!disabled }}
             disabled={disabled}
             hitSlop={2}
@@ -57,7 +59,7 @@ export function AttendanceToggle({
             }`}
           >
             <Text className={`font-body-bold text-sm ${on ? SELECTED_TEXT[s] : "text-muted"}`}>
-              {ATTENDANCE[s].short}
+              {t(ATTENDANCE[s].shortKey)}
             </Text>
           </Pressable>
         );

@@ -8,6 +8,7 @@ import { Eyebrow, Title } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { useSignedIn } from "@/lib/session";
 import { verticalScrollProps } from "@/lib/scroll";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * The academy switcher sheet, opened from the header lockup when the person belongs to more
@@ -15,6 +16,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * checks the choice against memberships; the app never picks a tenant on its own.
  */
 export default function SwitchAcademy() {
+  const { t } = useI18n();
   const { persona } = useSignedIn();
   const { toast } = useToast();
   return (
@@ -23,19 +25,25 @@ export default function SwitchAcademy() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerClassName="gap-5 px-5 pb-10 pt-6"
     >
-      <Title>Academies</Title>
-      <Eyebrow>Switch to</Eyebrow>
+      <Title>{t("mobile.header.academies")}</Title>
+      <Eyebrow>{t("mobile.switch.academy.switchTo")}</Eyebrow>
       <TenantList
         describe={(m) =>
           m.personas.length
-            ? m.personas.map((p) => PERSONAS[p as keyof typeof PERSONAS]?.label ?? p).join(" · ")
-            : "Staff"
+            ? m.personas
+                .map((p) =>
+                  PERSONAS[p as keyof typeof PERSONAS]
+                    ? t(PERSONAS[p as keyof typeof PERSONAS].labelKey)
+                    : p,
+                )
+                .join(" · ")
+            : t("mobile.switch.academy.staff")
         }
         onError={(message) => {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
           toast.show({
             variant: "danger",
-            label: "Warning: couldn't switch",
+            label: t("mobile.switch.academy.switchFailed"),
             description: message,
           });
         }}
@@ -45,10 +53,7 @@ export default function SwitchAcademy() {
           else router.replace(PERSONAS[persona].root);
         }}
       />
-      <Text className="font-body text-sm text-muted">
-        Each academy keeps its own people, schedule and payments. You see what your role there
-        allows.
-      </Text>
+      <Text className="font-body text-sm text-muted">{t("mobile.switch.academy.note")}</Text>
     </ScrollView>
   );
 }

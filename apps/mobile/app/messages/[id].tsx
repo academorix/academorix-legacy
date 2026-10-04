@@ -12,6 +12,8 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button, TextArea, TextField, useToast } from "heroui-native";
 import { Check, CheckCheck, Flag, Paperclip, Send, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
+
+import { useI18n } from "@/lib/i18n";
 import {
   ActionSheetIOS,
   Alert,
@@ -51,6 +53,7 @@ export default function ThreadScreen() {
 }
 
 function Conversation({ t }: { t: ThreadDetail }) {
+  const { t: tr } = useI18n();
   const { toast } = useToast();
   const { persona } = useSession();
   const send = useSendMessage();
@@ -77,7 +80,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
       setFiles([]);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: "Not sent", description: errorText(e) });
+      toast.show({
+        variant: "danger",
+        label: tr("mobile.messages.notSent"),
+        description: errorText(tr, e),
+      });
     }
   };
 
@@ -86,44 +93,54 @@ function Conversation({ t }: { t: ThreadDetail }) {
       const f = await pickFile();
       if (f) setFiles((xs) => [...xs, f]);
     } catch (e) {
-      toast.show({ variant: "warning", label: "Can't attach", description: errorText(e) });
+      toast.show({
+        variant: "warning",
+        label: tr("mobile.messages.cantAttach"),
+        description: errorText(tr, e),
+      });
     }
   };
 
   const menu = (m: MessageView) => {
-    const options = [
-      ...(m.canHide ? ["Hide for me"] : []),
-      ...(m.canReport && !m.reportedByMe ? ["Report to the safeguarding lead"] : []),
+    const options: { kind: "hide" | "report"; label: string }[] = [
+      ...(m.canHide ? [{ kind: "hide" as const, label: tr("mobile.messages.hideForMe") }] : []),
+      ...(m.canReport && !m.reportedByMe
+        ? [{ kind: "report" as const, label: tr("mobile.messages.reportToLead") }]
+        : []),
     ];
     if (!options.length) return;
-    const pick = (label: string) => {
-      if (label === "Hide for me")
+    const pick = (kind: "hide" | "report") => {
+      if (kind === "hide")
         void hide
           .mutateAsync({ messageId: m.id })
           .then(() =>
             toast.show({
-              label: "Hidden from your view",
-              description: "The academy keeps the original for safeguarding.",
+              label: tr("mobile.messages.hidden"),
+              description: tr("mobile.messages.hiddenDescription"),
             }),
           )
           .catch((e: unknown) =>
-            toast.show({ variant: "danger", label: "Couldn't hide", description: errorText(e) }),
+            toast.show({
+              variant: "danger",
+              label: tr("mobile.messages.hideFailed"),
+              description: errorText(tr, e),
+            }),
           );
       else setReporting(m);
     };
     if (Platform.OS === "ios")
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: [...options, "Cancel"],
+          options: [...options.map((o) => o.label), tr("mobile.messages.cancel")],
           cancelButtonIndex: options.length,
-          destructiveButtonIndex: options.findIndex((o) => o.startsWith("Report")),
+          destructiveButtonIndex: options.findIndex((o) => o.kind === "report"),
         },
-        (i) => (i < options.length ? pick(options[i]!) : undefined),
+        (i) => (i < options.length ? pick(options[i]!.kind) : undefined),
       );
     else
-      Alert.alert("Message", undefined, [
-        ...options.map((o) => ({ text: o, onPress: () => pick(o) })),
-        { text: "Cancel", style: "cancel" as const },
+      Alert.alert(tr("mobile.messages.message"), undefined, [
+        ...options.map((o) => ({ text: o.label, onPress: () => pick(o.kind) })),
+        { text: tr("mobile.messages.cancel"), style: "cancel" as const },
       ]);
   };
 
@@ -132,11 +149,15 @@ function Conversation({ t }: { t: ThreadDetail }) {
     try {
       const r = await report.mutateAsync({ messageId: reporting.id, note });
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.show({ label: "Reported", description: r.message });
+      toast.show({ label: tr("mobile.messages.reported"), description: r.message });
       setReporting(null);
       setNote("");
     } catch (e) {
-      toast.show({ variant: "danger", label: "Not reported", description: errorText(e) });
+      toast.show({
+        variant: "danger",
+        label: tr("mobile.messages.notReported"),
+        description: errorText(tr, e),
+      });
     }
   };
 
@@ -171,24 +192,23 @@ function Conversation({ t }: { t: ThreadDetail }) {
 
       {reporting ? (
         <View className="gap-3 border-t border-border bg-surface px-4 pb-8 pt-4">
-          <Text className="font-body-semibold text-base text-foreground">Report this message</Text>
-          <Text className="font-body text-sm text-muted">
-            It goes to the Designated Safeguarding Lead with the message quoted. You'll get a
-            reference; you won't be able to read the case back.
+          <Text className="font-body-semibold text-base text-foreground">
+            {tr("mobile.messages.reportTitle")}
           </Text>
+          <Text className="font-body text-sm text-muted">{tr("mobile.messages.reportBody")}</Text>
           <TextField>
             <TextArea
               value={note}
               onChangeText={setNote}
-              placeholder="What worried you? (optional)"
-              accessibilityLabel="What worried you?"
+              placeholder={tr("mobile.messages.reportNotePlaceholder")}
+              accessibilityLabel={tr("mobile.messages.reportNoteLabel")}
               numberOfLines={3}
               className="font-body"
             />
           </TextField>
           <View className="flex-row gap-3">
             <Button variant="secondary" className="flex-1" onPress={() => setReporting(null)}>
-              <Button.Label>Cancel</Button.Label>
+              <Button.Label>{tr("mobile.messages.cancel")}</Button.Label>
             </Button>
             <Button
               variant="danger"
@@ -197,7 +217,9 @@ function Conversation({ t }: { t: ThreadDetail }) {
               onPress={() => void submitReport()}
             >
               {report.isPending ? <ButtonSpinner /> : null}
-              <Button.Label className="font-body-semibold">Report</Button.Label>
+              <Button.Label className="font-body-semibold">
+                {tr("mobile.messages.report")}
+              </Button.Label>
             </Button>
           </View>
         </View>
@@ -205,8 +227,11 @@ function Conversation({ t }: { t: ThreadDetail }) {
         <View className="gap-2 border-t border-border bg-background px-4 pb-8 pt-3">
           {privateReply ? (
             <Text className="font-body text-xs text-muted">
-              Your reply goes privately to{" "}
-              {t.members.find((m) => m.kind === "staff")?.name ?? "the sender"}.
+              {tr("mobile.messages.replyGoesTo", {
+                name:
+                  t.members.find((m) => m.kind === "staff")?.name ??
+                  tr("mobile.messages.theSender"),
+              })}
             </Text>
           ) : null}
           {files.length ? (
@@ -214,7 +239,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
               {files.map((f, i) => (
                 <Pressable
                   key={`${f.name}-${i}`}
-                  accessibilityLabel={`Remove ${f.name}`}
+                  accessibilityLabel={tr("mobile.messages.removeFile", { name: f.name })}
                   onPress={() => setFiles((xs) => xs.filter((_, j) => j !== i))}
                   className="rounded-full bg-surface-secondary px-3 py-1.5"
                 >
@@ -227,7 +252,7 @@ function Conversation({ t }: { t: ThreadDetail }) {
             {!privateReply ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Attach a photo or scan"
+                accessibilityLabel={tr("mobile.messages.attach")}
                 hitSlop={8}
                 onPress={() => void attach()}
                 className="pb-3"
@@ -239,15 +264,19 @@ function Conversation({ t }: { t: ThreadDetail }) {
               <TextArea
                 value={body}
                 onChangeText={setBody}
-                placeholder={privateReply ? "Reply privately…" : "Message"}
-                accessibilityLabel="Message"
+                placeholder={
+                  privateReply
+                    ? tr("mobile.messages.replyPlaceholder")
+                    : tr("mobile.messages.message")
+                }
+                accessibilityLabel={tr("mobile.messages.message")}
                 numberOfLines={3}
                 className="font-body"
               />
             </TextField>
             <Button
               isIconOnly
-              accessibilityLabel="Send"
+              accessibilityLabel={tr("mobile.messages.send")}
               isDisabled={pending || (!body.trim() && !files.length)}
               onPress={() => void submit()}
             >
@@ -269,14 +298,15 @@ function Conversation({ t }: { t: ThreadDetail }) {
 }
 
 function Bubble({ m, onLongPress }: { m: MessageView; onLongPress: () => void }) {
+  const { t: tr } = useI18n();
   const read = m.receipts.length > 0 && m.receipts.every((r) => r.readAt);
   return (
     <Pressable
       onLongPress={onLongPress}
       delayLongPress={350}
       accessibilityRole="text"
-      accessibilityHint={m.canHide || m.canReport ? "Long press for options" : undefined}
-      accessibilityLabel={`${m.mine ? "You" : m.sender.name}, ${time(m.sentAt)}: ${m.body}${m.attachments.length ? `. ${m.attachments.length} attachment${m.attachments.length === 1 ? "" : "s"}` : ""}${m.receiptSummary ? `. ${m.receiptSummary}` : ""}`}
+      accessibilityHint={m.canHide || m.canReport ? tr("mobile.messages.longPressHint") : undefined}
+      accessibilityLabel={`${tr("mobile.messages.bubbleLabel", { sender: m.mine ? tr("mobile.messages.you") : m.sender.name, time: time(m.sentAt), body: m.body })}${m.attachments.length ? `. ${tr("mobile.messages.attachments", { count: m.attachments.length })}` : ""}${m.receiptSummary ? `. ${m.receiptSummary}` : ""}`}
       className={`max-w-[85%] gap-1 rounded-lg px-3.5 py-2.5 ${m.mine ? "self-end bg-surface-secondary" : "self-start border border-border bg-surface"}`}
     >
       {!m.mine ? (

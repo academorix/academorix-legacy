@@ -1,5 +1,6 @@
 import { isApiError } from "@academorix/api";
 import { useRegisterPushDevice } from "@academorix/api/react";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { Button, useToast } from "heroui-native";
@@ -16,20 +17,29 @@ import { ScrollView, Text, View } from "react-native";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Title } from "@/components/ui/typography";
+import { useI18n } from "@/lib/i18n";
 import { dismissPrimer, push } from "@/lib/push";
 import { verticalScrollProps } from "@/lib/scroll";
 
-const REASONS: { icon: LucideIcon; title: string; body: string }[] = [
+const REASONS: {
+  icon: LucideIcon;
+  titleKey: AcademorixMessageKey;
+  bodyKey: AcademorixMessageKey;
+}[] = [
   {
     icon: CalendarClock,
-    title: "Schedule changes",
-    body: "Moved or cancelled sessions, the moment they happen.",
+    titleKey: "mobile.notifications.push.reasonScheduleTitle",
+    bodyKey: "mobile.notifications.push.reasonScheduleBody",
   },
-  { icon: ShieldCheck, title: "Safety notices", body: "Pickup confirmations and welfare updates." },
+  {
+    icon: ShieldCheck,
+    titleKey: "mobile.notifications.push.reasonSafetyTitle",
+    bodyKey: "mobile.notifications.push.reasonSafetyBody",
+  },
   {
     icon: CreditCard,
-    title: "Payments",
-    body: "Reminders before something is due — never marketing unless you opt in.",
+    titleKey: "mobile.notifications.push.reasonPaymentsTitle",
+    bodyKey: "mobile.notifications.push.reasonPaymentsBody",
   },
 ];
 
@@ -39,6 +49,7 @@ const REASONS: { icon: LucideIcon; title: string; body: string }[] = [
  * per-category choices still apply after this.
  */
 export default function PushPrimer() {
+  const { t } = useI18n();
   const register = useRegisterPushDevice();
   const { toast } = useToast();
   const [busy, setBusy] = useState(false);
@@ -53,15 +64,14 @@ export default function PushPrimer() {
         // No push server yet (no APNs key): a local notification confirms the permission works.
         void push.sendTestNotification({ delaySeconds: 2 });
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        toast.show({ variant: "success", label: "Push notifications are on" });
+        toast.show({ variant: "success", label: t("mobile.notifications.push.enabled") });
         router.back();
       } else if (permission === "denied") {
-        toast.show({ label: "You can turn them on later in your phone's Settings." });
+        toast.show({ label: t("mobile.notifications.push.denied") });
         router.back();
       } else {
         toast.show({
-          label:
-            "Push arrives with the next app update. You'll still see everything in your inbox.",
+          label: t("mobile.notifications.push.unavailable"),
         });
         router.back();
       }
@@ -69,7 +79,7 @@ export default function PushPrimer() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       toast.show({
         variant: "danger",
-        label: isApiError(e) ? e.message : "Couldn't turn on push. Try again.",
+        label: isApiError(e) ? e.message : t("mobile.notifications.push.failed"),
       });
     } finally {
       setBusy(false);
@@ -82,24 +92,27 @@ export default function PushPrimer() {
         <View className="size-16 items-center justify-center rounded-full bg-accent-soft">
           <Icon as={BellRing} size={30} />
         </View>
-        <Title className="text-center">Stay in the loop</Title>
+        <Title className="text-center">{t("mobile.notifications.push.title")}</Title>
         <Text className="text-center font-body text-sm text-muted">
-          We only send what matters. You choose the rest, and quiet hours keep nights quiet.
+          {t("mobile.notifications.push.intro")}
         </Text>
       </View>
 
       <View className="gap-4">
         {REASONS.map((r) => (
           <View
-            key={r.title}
+            key={r.titleKey}
             className="flex-row gap-3"
             accessible
-            accessibilityLabel={`${r.title}. ${r.body}`}
+            accessibilityLabel={t("mobile.notifications.push.reasonA11y", {
+              title: t(r.titleKey),
+              body: t(r.bodyKey),
+            })}
           >
             <Icon as={r.icon} size={22} color="muted" />
             <View className="flex-1">
-              <Text className="font-body-semibold text-base text-foreground">{r.title}</Text>
-              <Text className="font-body text-sm text-muted">{r.body}</Text>
+              <Text className="font-body-semibold text-base text-foreground">{t(r.titleKey)}</Text>
+              <Text className="font-body text-sm text-muted">{t(r.bodyKey)}</Text>
             </View>
           </View>
         ))}
@@ -110,10 +123,12 @@ export default function PushPrimer() {
           size="lg"
           isDisabled={busy}
           onPress={() => void turnOn()}
-          accessibilityLabel="Turn on notifications"
+          accessibilityLabel={t("mobile.notifications.push.turnOn")}
         >
           {busy ? <ButtonSpinner /> : null}
-          <Button.Label className="font-body-semibold">Turn on notifications</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.notifications.push.turnOn")}
+          </Button.Label>
         </Button>
         <Button
           size="lg"
@@ -122,9 +137,11 @@ export default function PushPrimer() {
             void dismissPrimer();
             router.back();
           }}
-          accessibilityLabel="Not now"
+          accessibilityLabel={t("mobile.notifications.push.notNow")}
         >
-          <Button.Label className="font-body-semibold">Not now</Button.Label>
+          <Button.Label className="font-body-semibold">
+            {t("mobile.notifications.push.notNow")}
+          </Button.Label>
         </Button>
       </View>
     </ScrollView>

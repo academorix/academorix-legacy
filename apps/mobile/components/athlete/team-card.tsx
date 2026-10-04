@@ -1,6 +1,5 @@
 import type { TeamRef } from "@academorix/api";
 import type { SquadRole } from "@academorix/domain";
-import { sport } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
@@ -11,15 +10,18 @@ import { ProgrammeTag } from "@/components/brand/programme-tag";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { DisplayNum } from "@/components/ui/typography";
+import { localizedSport } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
+import type { AcademorixMessageKey } from "@/lib/message";
 import { sportPictogram } from "@/lib/programme";
 
-const ROLE: Record<SquadRole, string | null> = {
+const ROLE_KEY: Record<SquadRole, AcademorixMessageKey | null> = {
   player: null,
-  captain: "Captain",
-  trialist: "Trialist",
+  captain: "mobile.labels.squadRole.captain",
+  trialist: "mobile.labels.squadRole.trialist",
 };
 
-/** The athlete's team: name, sport, age group; opens the team screen. Wording from the registry. */
+/** The athlete's team: name, age group; opens the team screen. Wording from the registry. */
 export function TeamCard({
   team,
   squadRole,
@@ -29,8 +31,10 @@ export function TeamCard({
   squadRole: SquadRole;
   jerseyNumber: number | null;
 }) {
-  const cfg = sport(team.sportKey);
-  const role = ROLE[squadRole];
+  const { t } = useI18n();
+  const cfg = localizedSport(t, team.sportKey);
+  const roleKey = ROLE_KEY[squadRole];
+  const role = roleKey ? t(roleKey) : null;
   return (
     <PressableFeedback
       accessibilityRole="button"

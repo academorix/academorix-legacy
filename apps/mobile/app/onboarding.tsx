@@ -432,15 +432,14 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const [choice, setChoice] = useState<AcademorixLocale>(
     (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale,
   );
-  const [ruInterest, setRuInterest] = useState(bool(ctx.answers, "ruInterest") ?? false);
   return (
     <StepShell
       nav={nav}
       title={t("mobile.onb.language.title")}
       subtitle={t("mobile.onb.language.subtitle")}
       onContinue={async () => {
-        await ctx.complete({ locale: choice, ruInterest });
-        // Switching direction (EN ⇄ AR) may ask to reload the app; the run already moved on.
+        await ctx.complete({ locale: choice });
+        // Switching direction (EN/RU ⇄ AR) may ask to reload the app; the run already moved on.
         if (choice !== locale) setLocale(choice);
       }}
     >
@@ -452,31 +451,11 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
             selected={choice === l.code}
             onPress={() => {
               setChoice(l.code as AcademorixLocale);
-              ctx.setAnswers({ locale: l.code, ruInterest });
+              ctx.setAnswers({ locale: l.code });
             }}
           />
         ))}
-        <OptionRow
-          title="Русский"
-          description={t("mobile.onb.language.ruSoon")}
-          selected={false}
-          disabled
-          suffix={<Pill label={t("mobile.onb.soon")} tone="neutral" />}
-        />
       </ListGroup>
-      <View className="flex-row items-center justify-between gap-3 px-1">
-        <Text className="flex-1 font-body text-sm text-foreground">
-          {t("mobile.onb.language.ruNotify")}
-        </Text>
-        <Switch
-          isSelected={ruInterest}
-          onSelectedChange={(on) => {
-            setRuInterest(on);
-            ctx.setAnswers({ locale: choice, ruInterest: on });
-          }}
-          accessibilityLabel={t("mobile.onb.language.ruNotify")}
-        />
-      </View>
     </StepShell>
   );
 }

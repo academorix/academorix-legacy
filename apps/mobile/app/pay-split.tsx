@@ -29,6 +29,7 @@ import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
 import { payWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
+import { useI18n } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
@@ -39,6 +40,7 @@ const NEW_CARD = "__new";
  * typed amount parsed with integer math. A native formSheet route.
  */
 export default function PaySplit() {
+  const { t } = useI18n();
   const cardPayments = useCardPayments().state;
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
@@ -72,7 +74,8 @@ export default function PaySplit() {
     }
   }, [qd, walletMinor, methodId, methods]);
 
-  if (!target) return <Text className="p-6 font-body text-muted">Nothing to pay.</Text>;
+  if (!target)
+    return <Text className="p-6 font-body text-muted">{t("mobile.pay.split.nothing")}</Text>;
   if (!qd || walletMinor === null) return <ListSkeleton rows={3} />;
 
   const currency = qd.amountDue.currency;
@@ -81,9 +84,9 @@ export default function PaySplit() {
   const typed = parseMinor(walletText, currency);
   const inputProblem =
     typed === null
-      ? "Enter an amount like 25.00"
+      ? t("mobile.pay.split.enterAmount")
       : typed > max
-        ? `You can use up to ${formatMoney(qd.maxFromWallet)}`
+        ? t("mobile.pay.split.upTo", { amount: formatMoney(qd.maxFromWallet) })
         : null;
   const fromWallet = inputProblem ? walletMinor : (typed ?? 0);
   const onCard = due - fromWallet;
@@ -104,21 +107,28 @@ export default function PaySplit() {
   const walletStr = formatMoney(money(fromWallet, currency));
   const cardStr = formatMoney(money(onCard, currency));
   const breakdown = [
-    fromWallet > 0 ? `${walletStr} from wallet` : null,
-    needsCard ? `${cardStr} on ${method ? describeMethod(method) : "a card"}` : null,
+    fromWallet > 0 ? t("mobile.pay.split.fromWallet", { amount: walletStr }) : null,
+    needsCard
+      ? method
+        ? t("mobile.pay.split.onMethod", { amount: cardStr, method: describeMethod(method) })
+        : t("mobile.pay.split.onCard", { amount: cardStr })
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
 
   const submit = async () => {
     if (blocked) return;
-    const auth = await confirmWithBiometrics("payment", `Confirm payment: ${breakdown}`);
+    const auth = await confirmWithBiometrics(
+      "payment",
+      t("mobile.pay.split.confirmPayment", { breakdown }),
+    );
     if (!auth.ok) {
       if (auth.reason !== "cancelled")
         toast.show({
           variant: "danger",
-          label: "Couldn't confirm it's you",
-          description: "Try again, or use your passcode.",
+          label: t("mobile.pay.split.couldntConfirm"),
+          description: t("mobile.pay.split.tryAgainPasscode"),
         });
       return;
     }
@@ -137,12 +147,12 @@ export default function PaySplit() {
         setSheetBusy(false);
         if (!done.ok) {
           if (!done.cancelled)
-            toastFailure(toast, "Card payment didn't go through", new Error(done.message));
+            toastFailure(toast, t("mobile.pay.split.cardFailed"), new Error(done.message));
           else
             toast.show({
               variant: "danger",
-              label: "Payment not completed",
-              description: "The card part is still due. Open the invoice to try again.",
+              label: t("mobile.pay.split.notCompleted"),
+              description: t("mobile.pay.split.stillDue"),
             });
           return;
         }
@@ -158,12 +168,12 @@ export default function PaySplit() {
       }
       toastSuccess(
         toast,
-        `Paid ${formatMoney(qd.amountDue)}`,
-        `${breakdown}. Wallet balance ${formatMoney(r.walletBalance)}.`,
+        t("mobile.pay.split.paid", { amount: formatMoney(qd.amountDue) }),
+        t("mobile.pay.split.paidDetail", { breakdown, balance: formatMoney(r.walletBalance) }),
       );
       router.back();
     } catch (e) {
-      toastFailure(toast, "Payment didn't go through", e);
+      toastFailure(toast, t("mobile.pay.split.failed"), e);
     }
   };
 
@@ -178,11 +188,11 @@ export default function PaySplit() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="gap-1">
-          <Title>Pay {formatMoney(qd.amountDue)}</Title>
+          <Title>{t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}</Title>
           <Text className="font-body text-sm text-muted">
             {max > 0
-              ? `You have ${formatMoney(qd.walletUsable)} wallet credit to use.`
-              : "No wallet credit to use — this goes on your card."}
+              ? t("mobile.pay.split.walletHave", { amount: formatMoney(qd.walletUsable) })
+              : t("mobile.pay.split.walletNone")}
           </Text>
         </View>
 
@@ -191,33 +201,43 @@ export default function PaySplit() {
             <View
               className="flex-row flex-wrap gap-2"
               accessibilityRole="radiogroup"
-              accessibilityLabel="Wallet credit to use"
+              accessibilityLabel={t("mobile.pay.split.walletGroup")}
             >
-              <ChoiceChip label="No credit" selected={fromWallet === 0} onPress={() => pick(0)} />
+              <ChoiceChip
+                label={t("mobile.pay.split.noCredit")}
+                selected={fromWallet === 0}
+                onPress={() => pick(0)}
+              />
               {halfOf(max) > 0 && halfOf(max) !== max ? (
                 <ChoiceChip
-                  label={`Half · ${formatMoney(money(halfOf(max), currency))}`}
+                  label={t("mobile.pay.split.half", {
+                    amount: formatMoney(money(halfOf(max), currency)),
+                  })}
                   selected={fromWallet === halfOf(max)}
                   onPress={() => pick(halfOf(max))}
                 />
               ) : null}
               <ChoiceChip
-                label={`${max === due ? "All of it" : "All credit"} · ${formatMoney(qd.maxFromWallet)}`}
+                label={t(max === due ? "mobile.pay.split.allOfIt" : "mobile.pay.split.allCredit", {
+                  amount: formatMoney(qd.maxFromWallet),
+                })}
                 selected={fromWallet === max}
                 onPress={() => pick(max)}
               />
             </View>
             <TextField isInvalid={!!inputProblem}>
-              <Label>From wallet ({currency})</Label>
+              <Label>{t("mobile.pay.split.fromWalletLabel", { currency })}</Label>
               <Input
                 value={walletText}
-                onChangeText={(t) => {
-                  setWalletText(t);
-                  const v = parseMinor(t, currency);
+                onChangeText={(text) => {
+                  setWalletText(text);
+                  const v = parseMinor(text, currency);
                   if (v !== null && v <= max) setWalletMinor(v);
                 }}
                 keyboardType="decimal-pad"
-                accessibilityLabel={`Wallet credit to use, up to ${formatMoney(qd.maxFromWallet)}`}
+                accessibilityLabel={t("mobile.pay.split.walletA11y", {
+                  amount: formatMoney(qd.maxFromWallet),
+                })}
               />
               {inputProblem ? <FieldError>{inputProblem}</FieldError> : null}
             </TextField>
@@ -225,23 +245,26 @@ export default function PaySplit() {
         ) : null}
 
         {cardOff ? (
-          <Callout tone="info" title="Card payments aren't set up">
-            This app build can&apos;t take card payments yet. Use wallet credit for the full amount,
-            or pay the academy directly (bank transfer or cash) and ask them to record it.
+          <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
+            {t("mobile.pay.split.cardsOffBody")}
           </Callout>
         ) : needsCard ? (
           methods.length === 0 && cardPayments !== "ready" ? (
             <Card className="gap-2">
               <Text className="font-body text-sm text-foreground">
-                Add a card to pay the remaining {cardStr}.
+                {t("mobile.pay.split.addCardPrompt", { amount: cardStr })}
               </Text>
               <Button variant="secondary" onPress={() => router.push("/payment-methods/new")}>
-                <Button.Label className="font-body-semibold">Add a card</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.header.addCard")}
+                </Button.Label>
               </Button>
             </Card>
           ) : (
             <View className="gap-2">
-              <Text className="font-body-semibold text-sm text-foreground">Card for the rest</Text>
+              <Text className="font-body-semibold text-sm text-foreground">
+                {t("mobile.pay.split.cardForRest")}
+              </Text>
               <RadioButtonGroup
                 value={methodId}
                 onValueChange={(v: string) => setMethodId(v)}
@@ -260,13 +283,16 @@ export default function PaySplit() {
                   </RadioButtonGroup.Item>
                 ))}
                 {cardPayments === "ready" ? (
-                  <RadioButtonGroup.Item value={NEW_CARD} accessibilityLabel="Use a new card">
+                  <RadioButtonGroup.Item
+                    value={NEW_CARD}
+                    accessibilityLabel={t("mobile.pay.split.useNewCard")}
+                  >
                     <RadioButtonGroup.ItemContent>
                       <Text className="font-body-medium text-sm text-foreground">
-                        Use a new card
+                        {t("mobile.pay.split.useNewCard")}
                       </Text>
                       <Text className="font-body text-xs text-muted">
-                        Stripe&apos;s secure sheet opens when you pay (test mode)
+                        {t("mobile.pay.split.newCardHint")}
                       </Text>
                     </RadioButtonGroup.ItemContent>
                     <Radio />
@@ -283,7 +309,7 @@ export default function PaySplit() {
             className="flex-1 font-body-semibold text-sm text-foreground"
             accessibilityLiveRegion="polite"
           >
-            {breakdown || "Nothing to pay"}
+            {breakdown || t("mobile.pay.split.nothingShort")}
           </Text>
         </Card>
 
@@ -291,11 +317,16 @@ export default function PaySplit() {
           size="lg"
           isDisabled={blocked || pay.isPending || sheetBusy}
           onPress={() => void submit()}
-          accessibilityLabel={`Pay ${formatMoney(qd.amountDue)}: ${breakdown}`}
+          accessibilityLabel={t("mobile.pay.split.payA11y", {
+            amount: formatMoney(qd.amountDue),
+            breakdown,
+          })}
         >
           {pay.isPending || sheetBusy ? <ButtonSpinner /> : null}
           <Button.Label className="font-body-semibold">
-            {pay.isPending || sheetBusy ? "Paying…" : `Pay ${formatMoney(qd.amountDue)}`}
+            {pay.isPending || sheetBusy
+              ? t("mobile.pay.split.paying")
+              : t("mobile.pay.split.title", { amount: formatMoney(qd.amountDue) })}
           </Button.Label>
         </Button>
       </ScrollView>

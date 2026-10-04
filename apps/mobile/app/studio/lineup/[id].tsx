@@ -11,6 +11,9 @@ import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Heading } from "@/components/ui/typography";
+import { formatDate } from "@/lib/format";
+import { setPieceLabel } from "@/lib/domain-labels";
+import { useI18n } from "@/lib/i18n";
 
 /** Match-day lineup: the starting shape, bench, captain and set-piece takers, with availability. */
 export default function LineupScreen() {
@@ -28,13 +31,16 @@ function Row({
   role: string;
   captain: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <View className="flex-row items-start gap-3 py-2">
       <Text className="w-12 font-body-semibold text-muted">{role}</Text>
       <View className="flex-1 gap-1">
         <Text className="font-body-semibold text-foreground">
-          {p ? `${p.number !== null ? `#${p.number} ` : ""}${p.name}` : "Empty"}
-          {captain ? " (C)" : ""}
+          {p
+            ? `${p.number !== null ? `#${p.number} ` : ""}${p.name}`
+            : t("mobile.studio.lineup.empty")}
+          {captain ? ` ${t("mobile.studio.lineup.captainMark")}` : ""}
         </Text>
         {p ? <PlayerStatus p={p} /> : null}
       </View>
@@ -43,6 +49,7 @@ function Row({
 }
 
 function LineupBody({ lineup }: { lineup: StudioLineupView }) {
+  const { t } = useI18n();
   const { width } = useWindowDimensions();
   const squadQ = useStudioSquad(lineup.teamId, lineup.eventId);
   const byId = useMemo(
@@ -60,8 +67,12 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
     [byId],
   );
   const content = useMemo(() => lineupBoard(lineup, names), [lineup, names]);
-  const setPieceLabel = (k: string) =>
-    sport(lineup.sportKey).studio.setPieces.find((x) => x.key === k)?.label ?? k;
+  const setPiece = (k: string) =>
+    setPieceLabel(
+      t,
+      k,
+      sport(lineup.sportKey).studio.setPieces.find((x) => x.key === k)?.label ?? k,
+    );
   const fm = formation(lineup.formationId);
 
   return (
@@ -73,7 +84,7 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
         {lineup.session ? (
           <Pill
             icon={null}
-            label={new Date(lineup.session.startsAt).toLocaleString(undefined, {
+            label={formatDate(new Date(lineup.session.startsAt), {
               weekday: "short",
               day: "numeric",
               month: "short",
@@ -85,13 +96,17 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
       </View>
       {lineup.surfaceId ? (
         <BoardView
-          accessibilityLabel={`Starting lineup in ${fm?.name ?? "no formation"}`}
+          accessibilityLabel={
+            fm
+              ? t("mobile.studio.lineup.boardLabel", { formation: fm.name })
+              : t("mobile.studio.lineup.boardLabelNoFormation")
+          }
           content={content}
           squad={byId}
           width={width - 32}
         />
       ) : null}
-      <Section title="Starting" pictogram="programme-team">
+      <Section title={t("mobile.studio.lineup.starting")} pictogram="programme-team">
         <Card className="py-2">
           {lineup.slots.map((s) => (
             <Row
@@ -103,22 +118,30 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
           ))}
         </Card>
       </Section>
-      <Section title={`Bench (${lineup.bench.length})`} pictogram="athlete">
+      <Section
+        title={t("mobile.studio.lineup.bench", { count: lineup.bench.length })}
+        pictogram="athlete"
+      >
         <Card className="py-2">
           {lineup.bench.map((a, i) => (
-            <Row key={a} captain={a === lineup.captainId} p={byId.get(a)} role={`S${i + 1}`} />
+            <Row
+              key={a}
+              captain={a === lineup.captainId}
+              p={byId.get(a)}
+              role={t("mobile.studio.lineup.subRole", { n: i + 1 })}
+            />
           ))}
           {!lineup.bench.length ? (
-            <Text className="py-2 font-body text-muted">No substitutes named.</Text>
+            <Text className="py-2 font-body text-muted">{t("mobile.studio.lineup.noSubs")}</Text>
           ) : null}
         </Card>
       </Section>
       {lineup.setPieces.length ? (
-        <Section title="Set pieces" pictogram="next">
+        <Section title={t("mobile.studio.lineup.setPieces")} pictogram="next">
           <Card className="gap-2">
             {lineup.setPieces.map((p) => (
               <View key={p.kind} className="flex-row justify-between gap-3">
-                <Text className="font-body text-muted">{setPieceLabel(p.kind)}</Text>
+                <Text className="font-body text-muted">{setPiece(p.kind)}</Text>
                 <Text className="flex-1 text-right font-body-semibold text-foreground">
                   {p.takerId ? (byId.get(p.takerId)?.name ?? "—") : "—"}
                   {p.note ? ` · ${p.note}` : ""}
@@ -130,7 +153,7 @@ function LineupBody({ lineup }: { lineup: StudioLineupView }) {
       ) : null}
       {lineup.notes ? (
         <Card>
-          <Heading className="text-base">Notes</Heading>
+          <Heading className="text-base">{t("mobile.studio.lineup.notes")}</Heading>
           <Text className="font-body text-foreground">{lineup.notes}</Text>
         </Card>
       ) : null}

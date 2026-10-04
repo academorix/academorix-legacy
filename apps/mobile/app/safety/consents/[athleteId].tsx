@@ -1,10 +1,5 @@
 import { useConsentCenter, useSetConsent } from "@academorix/api/react";
-import {
-  CONSENT_CENTER_KINDS,
-  CONSENT_CENTER_LABELS,
-  type ConsentCenterKind,
-  type Id,
-} from "@academorix/domain";
+import { CONSENT_CENTER_KINDS, type ConsentCenterKind, type Id } from "@academorix/domain";
 import * as Haptics from "expo-haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup, Switch, useToast } from "heroui-native";
@@ -18,6 +13,7 @@ import { QueryState, Screen } from "@/components/ui/screen";
 import { Section } from "@/components/ui/section";
 import { dayLabel, shortDate, time } from "@/lib/format";
 import { Empty } from "@/components/ui/empty";
+import { CONSENT_KIND_KEYS } from "@/components/safety/domain-labels";
 import { useI18n } from "@/lib/i18n";
 
 /** One toggle per consent kind (confirm + haptic on change) and the full decision history. */
@@ -29,17 +25,19 @@ export default function ConsentCenter() {
   const { toast } = useToast();
 
   const change = (kind: ConsentCenterKind, next: boolean, first: string) => {
-    const label = CONSENT_CENTER_LABELS[kind].label.toLowerCase();
+    const label = t(CONSENT_KIND_KEYS[kind].labelKey).toLowerCase();
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Alert.alert(
-      next ? `Allow ${label}?` : `Turn off ${label}?`,
+      next
+        ? t("mobile.safety.consents.allowTitle", { label })
+        : t("mobile.safety.consents.turnOffTitle", { label }),
       kind === "photo" && !next
-        ? `${first} will be blurred in team photos from now on. Other guardians see the change.`
-        : `The academy follows this for ${first} from now on. Other guardians see the change.`,
+        ? t("mobile.safety.consents.photoOffBody", { first })
+        : t("mobile.safety.consents.followBody", { first }),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("mobile.safety.common.cancel"), style: "cancel" },
         {
-          text: next ? "Allow" : "Turn off",
+          text: next ? t("mobile.safety.consents.allow") : t("mobile.safety.consents.turnOff"),
           style: next ? "default" : "destructive",
           onPress: () =>
             set.mutate(
@@ -49,15 +47,17 @@ export default function ConsentCenter() {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
                   toast.show({
                     variant: "success",
-                    label: next ? "Consent given" : "Consent turned off",
+                    label: next
+                      ? t("mobile.safety.consents.given")
+                      : t("mobile.safety.consents.turnedOff"),
                   });
                 },
                 onError: (e) => {
                   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
                   toast.show({
                     variant: "danger",
-                    label: "Couldn't save",
-                    description: errorText(e),
+                    label: t("mobile.safety.common.couldntSave"),
+                    description: errorText(t, e),
                   });
                 },
               },
@@ -69,50 +69,64 @@ export default function ConsentCenter() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "Consents" }} />
+      <Stack.Screen options={{ title: t("mobile.safety.consents.title") }} />
       <QueryState query={q}>
         {(d) => {
           const first = d.athleteName.split(" ")[0] ?? d.athleteName;
           return (
             <Screen onRefresh={() => q.refetch()}>
               <Text className="px-1 font-body text-sm text-muted">
-                What the academy may do with {first}'s image and data. Every change is recorded with
-                who and when.
+                {t("mobile.safety.consents.intro", { first })}
               </Text>
 
               {!d.current.photo.granted ? (
-                <Callout tone="info" icon={EyeOff} title={`${first} is blurred in team media`}>
-                  Photo consent is off, so the academy blurs {first}'s face in team photos shared
-                  with families.
+                <Callout
+                  tone="info"
+                  icon={EyeOff}
+                  title={t("mobile.safety.consents.blurredTitle", { first })}
+                >
+                  {t("mobile.safety.consents.blurredBody", { first })}
                 </Callout>
               ) : null}
 
               <ListGroup className="rounded-md">
                 {CONSENT_CENTER_KINDS.map((k) => {
                   const v = d.current[k];
-                  const meta = CONSENT_CENTER_LABELS[k];
-                  const state = v.granted ? "On" : "Off";
+                  const meta = CONSENT_KIND_KEYS[k];
+                  const metaLabel = t(meta.labelKey);
+                  const metaDescription = t(meta.descriptionKey);
+                  const state = v.granted
+                    ? t("mobile.safety.common.on")
+                    : t("mobile.safety.common.off");
                   return (
                     <ListGroup.Item
                       key={k}
                       accessibilityRole="switch"
-                      accessibilityLabel={`${meta.label}: ${state}`}
-                      accessibilityHint={`${meta.description} Double-tap to change.`}
+                      accessibilityLabel={t("mobile.safety.consents.rowLabel", {
+                        label: metaLabel,
+                        state,
+                      })}
+                      accessibilityHint={t("mobile.safety.consents.rowHint", {
+                        description: metaDescription,
+                      })}
                       accessibilityState={{ checked: v.granted, disabled: set.isPending }}
                       onPress={() => change(k, !v.granted, first)}
                     >
                       <ListGroup.ItemContent>
                         <ListGroup.ItemTitle className="font-body-semibold">
-                          {meta.label}
+                          {metaLabel}
                         </ListGroup.ItemTitle>
                         <ListGroup.ItemDescription className="font-body">
-                          {meta.description}
+                          {metaDescription}
                         </ListGroup.ItemDescription>
                         <Text className="pt-1 font-body text-xs text-muted">
-                          {state}
                           {v.byName && v.at
-                            ? ` · ${v.byName}, ${shortDate(v.at)}`
-                            : " · not recorded yet"}
+                            ? t("mobile.safety.consents.stateBy", {
+                                state,
+                                name: v.byName,
+                                date: shortDate(v.at),
+                              })
+                            : t("mobile.safety.consents.stateNotRecorded", { state })}
                         </Text>
                       </ListGroup.ItemContent>
                       <ListGroup.ItemSuffix>
@@ -120,7 +134,7 @@ export default function ConsentCenter() {
                           isSelected={v.granted}
                           isDisabled={set.isPending}
                           onSelectedChange={(next) => change(k, next, first)}
-                          accessibilityLabel={meta.label}
+                          accessibilityLabel={metaLabel}
                         />
                       </ListGroup.ItemSuffix>
                     </ListGroup.Item>
@@ -128,27 +142,43 @@ export default function ConsentCenter() {
                 })}
               </ListGroup>
 
-              <Section title="History">
+              <Section title={t("mobile.safety.common.history")}>
                 {d.history.length ? (
                   <View className="overflow-hidden rounded-md border border-border bg-surface">
                     {d.history.map((h, i) => (
                       <View
                         key={h.id}
                         accessible
-                        accessibilityLabel={`${CONSENT_CENTER_LABELS[h.kind].label} ${h.granted ? "allowed" : "turned off"} by ${h.byName}, ${dayLabel(h.at)} ${time(h.at)}${h.note ? `. ${h.note}` : ""}`}
+                        accessibilityLabel={t("mobile.safety.consents.historyLabel", {
+                          label: t(CONSENT_KIND_KEYS[h.kind].labelKey),
+                          granted: h.granted ? "yes" : "no",
+                          name: h.byName,
+                          day: dayLabel(h.at),
+                          time: time(h.at),
+                          hasNote: h.note ? "yes" : "no",
+                          note: h.note ?? "",
+                        })}
                         className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                       >
                         <View className="flex-row items-center justify-between gap-2">
                           <Text className="font-body-semibold text-sm text-foreground">
-                            {CONSENT_CENTER_LABELS[h.kind].label}
+                            {t(CONSENT_KIND_KEYS[h.kind].labelKey)}
                           </Text>
                           <Pill
-                            label={h.granted ? "Allowed" : "Off"}
+                            label={
+                              h.granted
+                                ? t("mobile.safety.consents.allowed")
+                                : t("mobile.safety.common.off")
+                            }
                             tone={h.granted ? "success" : "neutral"}
                           />
                         </View>
                         <Text className="font-body text-xs text-muted">
-                          {h.byName} · {shortDate(h.at)} {time(h.at)}
+                          {t("mobile.safety.consents.entryMeta", {
+                            name: h.byName,
+                            date: shortDate(h.at),
+                            time: time(h.at),
+                          })}
                         </Text>
                         {h.note ? (
                           <Text className="font-body text-sm text-foreground">“{h.note}”</Text>

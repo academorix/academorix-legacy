@@ -13,6 +13,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, AppState, Linking, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { formatDate } from "@/lib/format";
+import { useI18n } from "@/lib/i18n";
 import {
   APP_PLATFORM,
   APP_VERSION,
@@ -50,6 +52,7 @@ export interface ConfigGateState {
 }
 
 export function useConfigGate(): ConfigGateState {
+  const { t } = useI18n();
   const track = useTrack();
   const input = useMemo<BootstrapInput>(
     () => ({ platform: APP_PLATFORM, version: APP_VERSION }),
@@ -121,16 +124,16 @@ export function useConfigGate(): ConfigGateState {
     });
     const url = policy?.updateUrl ?? null;
     Alert.alert(
-      "Update available",
-      "A newer version of Academorix is available.",
+      t("mobile.configGate.updateAvailable"),
+      t("mobile.configGate.newerVersion"),
       url
         ? [
-            { text: "Later", style: "cancel" },
-            { text: "Update", onPress: () => void Linking.openURL(url) },
+            { text: t("mobile.configGate.later"), style: "cancel" },
+            { text: t("mobile.configGate.update"), onPress: () => void Linking.openURL(url) },
           ]
-        : [{ text: "OK" }],
+        : [{ text: t("mobile.configGate.ok") }],
     );
-  }, [decision, policy, cached, track]);
+  }, [decision, policy, cached, track, t]);
 
   return { decision, updateUrl: policy?.updateUrl ?? null, maintenance, limited };
 }
@@ -147,33 +150,30 @@ export function MemberConfigSync() {
   return null;
 }
 
-/* The full-screen states render before the signed-in app: static English + Arabic, like the
-   configuration-error screen in app/_layout.tsx. */
+/* The full-screen states render before the signed-in app, in the device language. */
 
 export function UpdateScreen({ url }: { url: string | null }) {
+  const { t } = useI18n();
   return (
     <View
       accessibilityRole="alert"
       className="flex-1 items-center justify-center gap-3 bg-background px-8"
     >
-      <Text className="text-center font-heading text-2xl text-foreground">Update required</Text>
-      <Text className="text-center text-base text-muted">
-        This version of Academorix is no longer supported. Update the app to keep going.
+      <Text className="text-center font-heading text-2xl text-foreground">
+        {t("mobile.configGate.updateRequired")}
       </Text>
-      <Text className="text-center text-base text-muted">
-        لم يعد هذا الإصدار مدعومًا. حدّث التطبيق للمتابعة.
-      </Text>
+      <Text className="text-center text-base text-muted">{t("mobile.configGate.unsupported")}</Text>
       {url ? (
         <Button
-          accessibilityLabel="Update Academorix"
+          accessibilityLabel={t("mobile.configGate.updateA11y")}
           onPress={() => void Linking.openURL(url)}
           variant="primary"
         >
-          <Button.Label>Update</Button.Label>
+          <Button.Label>{t("mobile.configGate.update")}</Button.Label>
         </Button>
       ) : (
         <Text className="text-center text-sm text-muted">
-          Update from the App Store or Google Play.
+          {t("mobile.configGate.updateFromStore")}
         </Text>
       )}
     </View>
@@ -187,6 +187,7 @@ export function MaintenanceScreen({
   message: string | null;
   until: string | null;
 }) {
+  const { t } = useI18n();
   const back = until ? new Date(until) : null;
   return (
     <View
@@ -194,25 +195,25 @@ export function MaintenanceScreen({
       className="flex-1 items-center justify-center gap-3 bg-background px-8"
     >
       <Text className="text-center font-heading text-2xl text-foreground">
-        Down for maintenance
+        {t("mobile.configGate.maintenance")}
       </Text>
       <Text className="text-center text-base text-muted">
-        {message ?? "Academorix is being updated. Your data is safe — please check back shortly."}
+        {message ?? t("mobile.configGate.maintenanceBody")}
       </Text>
       {back && !Number.isNaN(back.getTime()) ? (
         <Text className="text-center text-sm text-muted">
-          Expected back {back.toLocaleString()}
+          {t("mobile.configGate.expectedBack", {
+            when: formatDate(back, { dateStyle: "short", timeStyle: "medium" }),
+          })}
         </Text>
       ) : null}
-      <Text className="text-center text-base text-muted">
-        نقوم بأعمال صيانة. بياناتك آمنة — يرجى المحاولة لاحقًا.
-      </Text>
     </View>
   );
 }
 
 /** Offline with no cache younger than 7 days: the app runs on built-in defaults (6.3). */
 export function LimitedModeNotice() {
+  const { t } = useI18n();
   const insets = useSafeAreaInsets();
   return (
     <View
@@ -221,7 +222,7 @@ export function LimitedModeNotice() {
       style={{ paddingTop: insets.top + 8 }}
     >
       <Text className="text-center text-sm text-warning-soft-foreground">
-        Limited mode — you&apos;re offline and some settings may be out of date.
+        {t("mobile.configGate.limited")}
       </Text>
     </View>
   );

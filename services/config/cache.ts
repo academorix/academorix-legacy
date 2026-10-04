@@ -16,7 +16,7 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
   defaultExpiry: expireInHours(24),
 });
 
-/** Hinted bootstrap requests per address per minute (hashed keys), see hints.ts. */
+/** Bootstrap requests (all, and hinted) per address per minute (hashed keys), see hints.ts. */
 export const hintCounters = new IntKeyspace<RateLimitKey>(cluster, {
   keyPattern: "config/hint/:bucket/:key/:window",
   defaultExpiry: expireInMinutes(2),

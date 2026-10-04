@@ -25,9 +25,17 @@ import { tenantCaller } from "../lib/authz";
 import { envConfig } from "../lib/env-config";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import {
+  clientIp,
+  countMiss,
+  RATE_LIMITED,
+  skipIp,
+  spent,
+  type RateLimitRule,
+} from "../lib/rate-limit";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, publicShareMisses } from "./cache";
 import {
   AwardRow,
   AwardTemplateRow,
@@ -391,5 +399,31 @@ export async function resolveShare(token: string): Promise<ShareSnapshotWire | n
 export const publicShare = api(
   { expose: true, auth: false, method: "GET", path: "/public/shares/:token", sensitive: true },
   async ({ token }: { token: string }): Promise<PublicShareWire> =>
-    guard(async () => ({ snapshot: await resolveShare(token) })),
+    guard(async () => ({ snapshot: await limitedShare(token, clientIp()) })),
 );
+
+/**
+ * Misses (unknown / expired / revoked tokens) per address: past the allowance every lookup
+ * from that address is `resource_exhausted` until the minute ends. Only misses count, because
+ * the landing Worker fetches every visitor's valid link from a few shared egress addresses.
+ */
+export const SHARE_MISS_LIMIT: RateLimitRule = {
+  bucket: "share-miss-ip",
+  max: 30,
+  windowMs: 60_000,
+};
+
+/** `resolveShare` behind the miss limit (exported for tests). */
+export async function limitedShare(
+  token: string,
+  ip: string,
+  resolve: (token: string) => Promise<ShareSnapshotWire | null> = resolveShare,
+  now = Date.now(),
+): Promise<ShareSnapshotWire | null> {
+  const limited = !skipIp(ip);
+  if (limited && (await spent(publicShareMisses, SHARE_MISS_LIMIT, ip, now)))
+    throw APIError.resourceExhausted(RATE_LIMITED);
+  const snapshot = await resolve(token);
+  if (!snapshot && limited) await countMiss(publicShareMisses, SHARE_MISS_LIMIT, ip, now);
+  return snapshot;
+}

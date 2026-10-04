@@ -8,6 +8,8 @@ import log from "encore.dev/log";
 import pg from "pg";
 
 import { envConfig } from "../lib/env-config";
+import { authRateLimitStorage, CLIENT_IP_HEADER } from "./auth-rate-limit";
+import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
@@ -156,8 +158,19 @@ function create() {
       },
     },
     socialProviders: socialProviders(),
-    rateLimit: { enabled: !isLocal(), window: plan.rateLimit.window, max: plan.rateLimit.max },
-    advanced: { database: { generateId: () => uuidv7() } },
+    // Counted in the shared cache, per client address (auth-rate-limit.ts): Better Auth's
+    // default memory store is per instance and would key every caller into one bucket.
+    rateLimit: {
+      enabled: !isLocal(),
+      window: plan.rateLimit.window,
+      max: plan.rateLimit.max,
+      customStorage: authRateLimitStorage(signupAttempts),
+    },
+    advanced: {
+      database: { generateId: () => uuidv7() },
+      // Stamped by the /auth/* handler (identity/api.ts); a client-sent value is overwritten.
+      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },
+    },
     plugins: [
       // Spec 044: the layered password rule on every route that sets a password.
       passwordPolicyPlugin(),

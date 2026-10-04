@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 
-import { currentRequest } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 
 import { cluster } from "../lib/cache-cluster";
+import { clientIp } from "../lib/rate-limit";
 
 /*
  * Rate limits for the public (no sign-in) registration link: a counter per (tenant, operation,
@@ -30,17 +30,7 @@ export const PUBLIC_LIMITS = {
   submit: { max: 10, windowMs: 3_600_000 },
 } as const;
 
-/** The caller's IP (first X-Forwarded-For hop, else X-Real-IP), or "unknown". */
-export function clientIp(): string {
-  const req = currentRequest();
-  const headers = req && req.type === "api-call" ? req.headers : {};
-  const pick = (name: string) => {
-    const v = headers[name] ?? headers[name.toLowerCase()];
-    return Array.isArray(v) ? v[0] : v;
-  };
-  const fwd = pick("x-forwarded-for")?.split(",")[0]?.trim();
-  return fwd || pick("x-real-ip")?.trim() || "unknown";
-}
+export { clientIp };
 
 export const ipHash = (tenantId: string, ip: string) =>
   createHash("sha256").update(`${tenantId}:${ip}`).digest("hex").slice(0, 32);

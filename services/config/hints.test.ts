@@ -4,7 +4,15 @@ import { iam } from "~encore/clients";
 
 import { bootstrapSources, serveBootstrap } from "./api";
 import { hintCounters } from "./cache";
-import { HINT_RULE, hintAllowed, pickHint, resolveHint, type HintOwners } from "./hints";
+import {
+  BOOTSTRAP_RULE,
+  HINT_RULE,
+  hintAllowed,
+  pickHint,
+  resolveHint,
+  withinLimit,
+  type HintOwners,
+} from "./hints";
 import { configAcademy, type ConfigAcademy } from "./test-world";
 
 /* Property 7 and Requirement 3: single, ordered, non-disclosing hint resolution. */
@@ -116,5 +124,22 @@ describe("hints against the real owners", () => {
     const r = await serveBootstrap(q({ workspace: A.slug }), { address: addr }, bootstrapSources);
     expect(r.status).toBe(200);
     expect(JSON.parse(r.body!).academy).toBeNull();
+  });
+});
+
+describe("every bootstrap request, per address", () => {
+  const plain = new URLSearchParams({ platform: "web", version: "1.0.0" });
+
+  it("past BOOTSTRAP_RULE.max a minute from one address: 429 resource_exhausted", async () => {
+    const addr = `192.0.2.${Math.floor(Math.random() * 250)}`;
+    const now = Date.now();
+    for (let i = 0; i < BOOTSTRAP_RULE.max; i++)
+      expect(await withinLimit(hintCounters, BOOTSTRAP_RULE, addr, now)).toBe(true);
+    const r = await serveBootstrap(plain, { address: addr }, bootstrapSources);
+    expect(r.status).toBe(429);
+    expect(JSON.parse(r.body!).code).toBe("resource_exhausted");
+    // another address is unaffected
+    const other = await serveBootstrap(plain, { address: `${addr}1` }, bootstrapSources);
+    expect(other.status).toBe(200);
   });
 });

@@ -35,20 +35,38 @@ export function pickHint(q: { invite?: string | null; workspace?: string | null 
 
 export const HINT_RULE: RateLimitRule = { bucket: "bootstrap-hint", max: 60, windowMs: 60_000 };
 
-/** Count one hinted request from `address`; false once the minute's allowance is spent. */
-export async function hintAllowed(
+/**
+ * Every bootstrap request, hinted or not, per address. Generous on purpose: an app launch is
+ * one request, and a school or club network puts many devices behind one address.
+ */
+export const BOOTSTRAP_RULE: RateLimitRule = {
+  bucket: "bootstrap-ip",
+  max: 120,
+  windowMs: 60_000,
+};
+
+/** Count one request from `address` under `rule`; false once the window's allowance is spent. */
+export async function withinLimit(
   counter: IntKeyspace<RateLimitKey>,
+  rule: RateLimitRule,
   address: string,
   now = Date.now(),
 ): Promise<boolean> {
   try {
-    await hit(counter, HINT_RULE, address, now);
+    await hit(counter, rule, address, now);
     return true;
   } catch (e) {
     if (e instanceof APIError && e.code === "resource_exhausted") return false;
     return true; // counter unavailable: best effort, like every public limit here
   }
 }
+
+/** Count one hinted request from `address`; false once the minute's allowance is spent. */
+export const hintAllowed = (
+  counter: IntKeyspace<RateLimitKey>,
+  address: string,
+  now = Date.now(),
+): Promise<boolean> => withinLimit(counter, HINT_RULE, address, now);
 
 /** What config needs from the owners to resolve a hint (bound to ~encore/clients in api.ts). */
 export interface HintOwners {

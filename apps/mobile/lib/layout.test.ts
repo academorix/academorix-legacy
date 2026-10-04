@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { BREAKPOINTS, breakpointFor, isWideBreakpoint, masterPaneWidth } from "./layout";
+import {
+  AUTH_SPLIT_MIN_WIDTH,
+  authLayoutFor,
+  BREAKPOINTS,
+  breakpointFor,
+  isWideBreakpoint,
+  masterPaneWidth,
+} from "./layout";
 
 describe("breakpointFor", () => {
   it("treats phones as compact", () => {
@@ -43,5 +50,23 @@ describe("masterPaneWidth", () => {
     expect(masterPaneWidth(600)).toBe(300);
     expect(masterPaneWidth(820)).toBe(328);
     expect(masterPaneWidth(1366)).toBe(400);
+  });
+});
+
+describe("authLayoutFor", () => {
+  it("keeps phones, Slide Over and narrow Split View in one column", () => {
+    expect(authLayoutFor(393)).toEqual({ split: false }); // iPhone portrait
+    expect(authLayoutFor(320)).toEqual({ split: false }); // iPad Slide Over
+    expect(authLayoutFor(AUTH_SPLIT_MIN_WIDTH - 1)).toEqual({ split: false }); // phone landscape
+    expect(authLayoutFor(Number.NaN)).toEqual({ split: false });
+  });
+
+  it("splits half and half from iPad portrait", () => {
+    expect(authLayoutFor(AUTH_SPLIT_MIN_WIDTH)).toMatchObject({ split: true, formFlex: 1 });
+    expect(authLayoutFor(1032)).toEqual({ split: true, formFlex: 1, panelFlex: 1 }); // 13" portrait
+  });
+
+  it("gives the panel 7/12 on a wide landscape iPad", () => {
+    expect(authLayoutFor(1376)).toEqual({ split: true, formFlex: 5, panelFlex: 7 }); // 13" landscape
   });
 });

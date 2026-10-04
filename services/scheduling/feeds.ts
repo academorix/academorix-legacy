@@ -22,9 +22,18 @@ import type { AuthData } from "../lib/auth-data";
 import { can, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import {
+  clientIpFrom,
+  consume,
+  countMiss,
+  RATE_LIMITED,
+  skipIp,
+  spent,
+  type RateLimitRule,
+} from "../lib/rate-limit";
 import { coversPath } from "../lib/relations";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore } from "./cache";
+import { feedCounters, idempotencyStore } from "./cache";
 import {
   EventRow,
   FeedRow,
@@ -419,19 +428,58 @@ export async function renderFeedIcs(feedId: string, file: string): Promise<strin
 }
 
 /**
+ * Limits for the public feed: fetches per feed id (a subscribed calendar polls every few hours;
+ * this caps a leaked link being hammered), and misses per address (a guesser). Valid fetches do
+ * not count against an address: Google / Microsoft fetch every subscriber's feed from a few
+ * shared addresses.
+ */
+export const FEED_LIMITS = {
+  feed: { bucket: "feed-fetch", max: 30, windowMs: 60_000 },
+  missIp: { bucket: "feed-miss-ip", max: 30, windowMs: 60_000 },
+} as const satisfies Record<string, RateLimitRule>;
+
+/** `renderFeedIcs` behind FEED_LIMITS: the ICS body, `null` (404) or "limited" (exported for tests). */
+export async function limitedFeedIcs(
+  feedId: string,
+  file: string,
+  ip: string,
+  render: (feedId: string, file: string) => Promise<string | null> = renderFeedIcs,
+  now = Date.now(),
+): Promise<string | null | "limited"> {
+  const perIp = !skipIp(ip);
+  if (perIp && (await spent(feedCounters, FEED_LIMITS.missIp, ip, now))) return "limited";
+  if (!(await consume(feedCounters, FEED_LIMITS.feed, feedId, now)).allowed) return "limited";
+  let body: string | null;
+  try {
+    body = await render(feedId, file);
+  } catch {
+    body = null;
+  }
+  if (!body && perIp) await countMiss(feedCounters, FEED_LIMITS.missIp, ip, now);
+  return body;
+}
+
+/**
  * PUBLIC BY DESIGN — calendar apps subscribe without credentials. The token in the path is
  * the credential (hashed at rest, revocable); every miss is the same 404, nothing to probe.
  */
 export const calendarFeedIcs = api.raw(
   { expose: true, auth: false, method: "GET", path: "/feeds/:feedId/:file", sensitive: true },
   async (req, res) => {
-    let body: string | null = null;
-    try {
-      const parts = (req.url ?? "").split("?")[0]!.split("/").filter(Boolean);
-      body = await renderFeedIcs(parts.at(-2) ?? "", parts.at(-1) ?? "");
-    } catch {
-      body = null;
+    const parts = (req.url ?? "").split("?")[0]!.split("/").filter(Boolean);
+    const r = await limitedFeedIcs(
+      parts.at(-2) ?? "",
+      parts.at(-1) ?? "",
+      clientIpFrom(req.headers),
+    );
+    if (r === "limited") {
+      res.statusCode = 429;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.setHeader("Retry-After", "60");
+      res.end(RATE_LIMITED);
+      return;
     }
+    const body = r;
     if (!body) {
       res.statusCode = 404;
       res.setHeader("Content-Type", "text/plain; charset=utf-8");

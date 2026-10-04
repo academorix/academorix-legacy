@@ -1,7 +1,6 @@
 import { normalizeEmail } from "@academorix/identity";
 import { fromPublicId, newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError, type Header } from "encore.dev/api";
-import { IntKeyspace, expireInMinutes } from "encore.dev/storage/cache";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -9,11 +8,12 @@ import type { TenancySnapshotWire } from "../lib/contracts/tenancy";
 import { caller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
+import { hit, hitIp, type RateLimitRule } from "../lib/rate-limit";
+import { stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { getAuth } from "./better-auth";
-import { idempotencyStore } from "./cache";
+import { idempotencyStore, signupAttempts } from "./cache";
 import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
-import { cluster } from "../lib/cache-cluster";
 import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
 import { activeMembershipsOf, membershipOf, withUser } from "./membership-store";
@@ -29,15 +29,17 @@ export const betterAuth = api.raw(
       resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
       return;
     }
+    stampClientIp(req.headers);
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },
 );
 
-const lookups = new IntKeyspace<{ email: string }>(cluster, {
-  keyPattern: "identity/lookup/:email",
-  defaultExpiry: expireInMinutes(1),
-});
+/** `POST /identity/lookup`: per address and per network (hashed keys, `signupAttempts`). */
+export const LOOKUP_LIMITS = {
+  email: { bucket: "lookup-email", max: 10, windowMs: 60_000 },
+  ip: { bucket: "lookup-ip", max: 30, windowMs: 60_000 },
+} as const satisfies Record<string, RateLimitRule>;
 
 interface LookupRequest {
   email: string;
@@ -72,13 +74,8 @@ export const lookup = api(
       const email = normalizeEmail(req.email ?? "");
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
         throw APIError.invalidArgument("enter a valid email address");
-      let n = 0;
-      try {
-        n = await lookups.increment({ email }, 1);
-      } catch {
-        n = 0;
-      }
-      if (n > 10) throw APIError.resourceExhausted("too many attempts; try again in a minute");
+      await hitIp(signupAttempts, LOOKUP_LIMITS.ip);
+      await hit(signupAttempts, LOOKUP_LIMITS.email, email);
       return {
         email,
         methods: ["password", "passkey", "magic_link"],

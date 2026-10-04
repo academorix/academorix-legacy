@@ -21,5 +21,5 @@
 | Operator user ids, change reasons     | `*.updated_by`, `override_history`      | internal | reasons are operator-entered free text; may name an academy            |
 | Academy name, slug, logo, brand colour | none (composed from tenancy per request) | public   | public by design (Requirement 3.6); no members, plan or contact details |
 
-No person data is stored or served beyond ids; the hint rate-limit counter keeps only a salted
-hash of the caller's address for two minutes.
+No person data is stored or served beyond ids; the bootstrap rate-limit counters (every request,
+and hinted requests) keep only a salted hash of the caller's address for two minutes.

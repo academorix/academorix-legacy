@@ -7,6 +7,7 @@ import { getAuthData } from "~encore/auth";
 import { commerce, iam, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
+import { clientIpFrom, RATE_LIMITED } from "../lib/rate-limit";
 import { hintCounters } from "./cache";
 import {
   composeBootstrap,
@@ -16,7 +17,7 @@ import {
   type MemberSources,
 } from "./compose";
 import { etagOf, notModified } from "./etag";
-import { hintAllowed, pickHint, type HintOwners } from "./hints";
+import { BOOTSTRAP_RULE, hintAllowed, pickHint, withinLimit, type HintOwners } from "./hints";
 import { SecretLeakError, assertNoSecret } from "./sentinel";
 import { effectiveFlags, isPlatform, platformStatus, releasePolicies } from "./store";
 
@@ -131,6 +132,12 @@ export async function serveBootstrap(
       body: errorBody("invalid_argument", "version must be a version number"),
     };
   try {
+    if (!(await withinLimit(hintCounters, BOOTSTRAP_RULE, headers.address)))
+      return {
+        status: 429,
+        headers: { "Retry-After": "60" },
+        body: errorBody("resource_exhausted", RATE_LIMITED),
+      };
     let hint = pickHint({ invite: query.get("invite"), workspace: query.get("workspace") });
     if (hint && !(await hintAllowed(hintCounters, headers.address))) hint = null;
     const payload = await composeBootstrap({ platform, version, hint }, sources);
@@ -163,14 +170,10 @@ function write(res: ServerResponse, s: Served): void {
   res.end(s.body ?? undefined);
 }
 
-/** The caller's address for the hint limit (first X-Forwarded-For hop, else the socket). */
+/** The caller's address for the bootstrap limits (lib/rate-limit's rule, else the socket). */
 function addressOf(req: IncomingMessage): string {
-  const fwd = req.headers["x-forwarded-for"];
-  const first = (Array.isArray(fwd) ? fwd[0] : fwd)?.split(",")[0]?.trim();
-  const real = req.headers["x-real-ip"];
-  return (
-    first || (Array.isArray(real) ? real[0] : real)?.trim() || req.socket.remoteAddress || "unknown"
-  );
+  const ip = clientIpFrom(req.headers);
+  return ip !== "unknown" ? ip : req.socket.remoteAddress || "unknown";
 }
 
 /** `GET /config/bootstrap` — PUBLIC by necessity (pre-sign-in); see the file header. */

@@ -4,7 +4,9 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { api, APIError as EncoreError } from "encore.dev/api";
 
 import { guard } from "../lib/errors";
+import { hitIp, type RateLimitRule } from "../lib/rate-limit";
 import { checkBreached } from "./breach-check";
+import { signupAttempts } from "./cache";
 import { db } from "./db";
 import { passwordPolicyFor } from "./security-settings";
 
@@ -163,6 +165,13 @@ export interface PasswordPolicyResponse {
   breachCheck: boolean;
 }
 
+/** `POST /identity/password/policy`: per network (a token answer is a DB read). */
+export const PASSWORD_POLICY_LIMIT: RateLimitRule = {
+  bucket: "password-policy-ip",
+  max: 30,
+  windowMs: 60_000,
+};
+
 export const passwordPolicy = api(
   // Public on purpose: the sign-up and reset pages show the rule before the visitor has a
   // session. With a token it answers that account's rule (no token / an invalid one = the
@@ -172,6 +181,7 @@ export const passwordPolicy = api(
     guard(async () => {
       if (req.token !== undefined && (typeof req.token !== "string" || req.token.length > 512))
         throw EncoreError.invalidArgument("invalid token");
+      await hitIp(signupAttempts, PASSWORD_POLICY_LIMIT);
       const userUuid = req.token ? await resetTokenUser(req.token) : null;
       const p = await passwordPolicyFor(userUuid);
       return { minLength: p.minLength, maxLength: p.maxLength, breachCheck: p.breachCheck };

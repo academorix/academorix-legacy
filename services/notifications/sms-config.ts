@@ -101,7 +101,7 @@ export async function loadSmsConfig(em: EntityManager): Promise<SmsConfig | null
   const rows = await em.execute<ConfigRow[]>(
     `SELECT provider, account_model, sender, status, paused_reason, verified_at, version,
             updated_by::text AS updated_by, updated_at
-       FROM provider_configs WHERE channel = 'sms'`,
+       FROM provider_configs WHERE channel = 'sms' AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
   );
   const r = rows[0];
   if (!r || !isSmsProvider(r.provider)) return null;
@@ -127,7 +127,7 @@ export async function setSmsStatus(
     `UPDATE provider_configs
         SET status = ?, paused_reason = ?, verified_at = CASE WHEN ? = 'verified' THEN now() ELSE verified_at END,
             version = version + 1, updated_at = now()
-      WHERE channel = 'sms'`,
+      WHERE channel = 'sms' AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [status, reason, status],
   );
 }
@@ -170,7 +170,7 @@ export async function readSecret(
   provider: SmsProviderId,
 ): Promise<SmsCredentials | null> {
   const rows = await em.execute<{ key_id: string; ciphertext: string }[]>(
-    `SELECT key_id, ciphertext FROM provider_credentials WHERE provider = ?`,
+    `SELECT key_id, ciphertext FROM provider_credentials WHERE provider = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [provider],
   );
   const r = rows[0];
@@ -186,7 +186,8 @@ export async function secretStatus(
   provider: SmsProviderId,
 ): Promise<{ set: boolean; setAt: Date | null; setBy: string | null }> {
   const rows = await em.execute<{ set_at: Date; set_by: string | null }[]>(
-    `SELECT set_at, set_by::text AS set_by FROM provider_credentials WHERE provider = ?`,
+    `SELECT set_at, set_by::text AS set_by FROM provider_credentials
+      WHERE provider = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [provider],
   );
   const r = rows[0];

@@ -119,7 +119,8 @@ export async function handleSmsWebhook(
     const hash = sha256Hex(parsed.from);
     const rows = await em.execute<{ recipient_user_id: string }[]>(
       `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
-        WHERE channel = 'sms' AND to_hash = ? ORDER BY created_at DESC LIMIT 1`,
+        WHERE channel = 'sms' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        ORDER BY created_at DESC LIMIT 1`,
       [hash],
     );
     const userId = rows[0] ? toPublicId("user", rows[0].recipient_user_id) : null;

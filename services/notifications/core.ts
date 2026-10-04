@@ -123,7 +123,8 @@ export async function marketingConsentOf(
   userId: string,
 ): Promise<Partial<Record<string, boolean>>> {
   const rows = await em.execute<{ channel: string; value: string }[]>(
-    `SELECT channel, value FROM marketing_consents WHERE user_id = ?`,
+    `SELECT channel, value FROM marketing_consents
+      WHERE user_id = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     [fromPublicId("user", userId)],
   );
   return Object.fromEntries(rows.map((r) => [r.channel, r.value === "opt_in"]));

@@ -16,6 +16,8 @@ export interface AccessClaims extends JWTPayload {
   name?: string;
   personId?: string | null;
   activeTenantId?: string | null;
+  /** The Better Auth session the token was minted from. */
+  sid?: string;
 }
 
 let cache: { at: number; keys: Map<string, { key: VerifyKey; alg: string }> } | null = null;

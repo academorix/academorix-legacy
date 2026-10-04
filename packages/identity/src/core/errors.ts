@@ -24,10 +24,13 @@ export type IdentityErrorCode =
 
 export class IdentityError extends Error {
   readonly code: IdentityErrorCode;
-  constructor(code: IdentityErrorCode, message?: string) {
+  /** The provider's own error code (e.g. a WebAuthn `ERROR_INVALID_RP_ID`), for diagnostics. */
+  readonly detail: string | undefined;
+  constructor(code: IdentityErrorCode, message?: string, detail?: string) {
     super(message ?? code);
     this.name = "IdentityError";
     this.code = code;
+    this.detail = detail;
   }
 }
 

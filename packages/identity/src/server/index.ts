@@ -42,7 +42,9 @@ export interface AuthServerConfigSketch {
   secret: "BetterAuthSecret";
   emailAndPassword: {
     enabled: boolean;
+    /** The Platform Minimum's floor (spec 044): academies may only lengthen it. */
     minPasswordLength: number;
+    maxPasswordLength: number;
     requireEmailVerification: boolean;
   };
   session: {
@@ -82,7 +84,13 @@ export const ACADEMORIX_AUTH_SERVER = defineAuthServerConfig({
     "https://*.academorix.app",
   ],
   secret: "BetterAuthSecret",
-  emailAndPassword: { enabled: true, minPasswordLength: 12, requireEmailVerification: true },
+  // Platform Minimum (spec 044, owner decision 2026-10-04): 8–128 + common list + breach check.
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    maxPasswordLength: 128,
+    requireEmailVerification: true,
+  },
   session: {
     expiresIn: 60 * 60 * 24 * 30,
     updateAge: 60 * 60 * 24,

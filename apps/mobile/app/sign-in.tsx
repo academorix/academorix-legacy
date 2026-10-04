@@ -6,8 +6,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
+import { TipLine } from "@/components/auth/tip-line";
+import { TwoFactorStep } from "@/components/auth/two-factor-step";
 import { Wordmark } from "@/components/brand/wordmark";
-import { Illustration } from "@/components/brand/illustration";
 import { SpeedBar } from "@/components/brand/speed-bar";
 import { Avatar } from "@/components/ui/avatar";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
@@ -21,9 +22,11 @@ import { LTR_INPUT, useT } from "@/lib/i18n";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
- * Sign-in, through `@academorix/identity` (Better Auth, email + password). In local development
- * the dev seed's accounts are listed below the form (`useDemoAccounts` — the backend's
- * local-only endpoint; empty everywhere else): tapping one fills in its email.
+ * Sign-in, through `@academorix/identity` (Better Auth, email + password), in the app's one-column
+ * Auth Frame (spec 044, Requirement 2.3): the brand header, the Tip Line (it stops once the form
+ * is touched), the form with the eye toggle, then — when the account has two-step verification
+ * on — the code step. In local development the dev seed's accounts are listed below the form
+ * (`useDemoAccounts` — the backend's local-only endpoint; empty everywhere else).
  */
 export default function SignIn() {
   const { signIn } = useSession();
@@ -34,24 +37,31 @@ export default function SignIn() {
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(false);
 
   const go = async (address: string) => {
     setError(null);
     setPending(address);
     try {
-      await signIn(address, password);
+      if ((await signIn(address, password)) === "two_factor") {
+        setPassword("");
+        setTwoFactor(true);
+      }
     } catch (e) {
       setError(
         isIdentityError(e, "invalid_credentials")
-          ? "That email and password don't match."
+          ? t("mobile.auth.error.credentials")
           : isIdentityError(e, "console_only")
-            ? "This account uses the Academorix web dashboard."
-            : "Something went wrong. Try again.",
+            ? t("mobile.auth.error.consoleOnly")
+            : t("mobile.auth.error.generic"),
       );
     } finally {
       setPending(null);
     }
   };
+
+  if (twoFactor) return <TwoFactorStep onBack={() => setTwoFactor(false)} />;
 
   return (
     <SafeAreaView className="flex-1 bg-background">
@@ -65,12 +75,14 @@ export default function SignIn() {
           keyboardShouldPersistTaps="handled"
         >
           <Hero />
+          <TipLine stopped={touched} />
 
           <View className="gap-3">
             <TextField isInvalid={!!error}>
-              <Label className="font-body-semibold">Email</Label>
+              <Label className="font-body-semibold">{t("mobile.auth.email")}</Label>
               <Input
                 value={email}
+                onFocus={() => setTouched(true)}
                 onChangeText={setEmail}
                 placeholder="you@example.com"
                 autoCapitalize="none"
@@ -84,9 +96,12 @@ export default function SignIn() {
               {error ? <FieldError>{error}</FieldError> : null}
             </TextField>
             <PasswordField
-              label="Password"
+              label={t("mobile.auth.password")}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(v) => {
+                setTouched(true);
+                setPassword(v);
+              }}
               autoComplete="current-password"
               returnKeyType="go"
               onSubmitEditing={() => email.trim() && password && void go(email)}
@@ -117,7 +132,9 @@ export default function SignIn() {
               {pending === email ? (
                 <ButtonSpinner />
               ) : (
-                <Button.Label className="font-body-semibold">Continue</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.auth.continue")}
+                </Button.Label>
               )}
             </Button>
           </View>
@@ -170,29 +187,28 @@ export default function SignIn() {
 }
 
 /**
- * Brand hero: the wordmark, the headline with the speed bar leading it on the reading-start
- * side, and the team-pennant spot illustration — neutral ground, volt only in the marks.
+ * Brand header: the wordmark, then the headline with the speed bar leading it on the
+ * reading-start side — neutral ground, volt only in the marks. The illustration gave way to the
+ * Tip Line (spec 044), which says what the app does instead.
  */
 function Hero() {
+  const t = useT();
   return (
-    <View className="gap-6 rounded-md border border-border bg-surface p-6">
+    <View className="gap-5 pt-2">
       <Wordmark height={28} />
       <View className="flex-row gap-3">
-        <SpeedBar width={10} height={72} className="mt-1" />
+        <SpeedBar width={10} height={60} className="mt-1" />
         <View className="flex-1 gap-2">
           <Text
             accessibilityRole="header"
             className="font-display text-4xl uppercase leading-9 text-foreground"
           >
-            Your academy,{"\n"}in your pocket
+            {t("mobile.auth.tagline")}
           </Text>
           <Text className="font-body text-base leading-6 text-muted">
-            Sessions, squads, progress and payments — one app for coaches, families and athletes.
+            {t("mobile.auth.subtitle")}
           </Text>
         </View>
-      </View>
-      <View className="items-center">
-        <Illustration name="team-pennant" width={240} />
       </View>
     </View>
   );

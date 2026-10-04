@@ -3,6 +3,8 @@ import { queryKeys, useApi, useMe } from "@academorix/api/react";
 import type { Me } from "@academorix/domain";
 import {
   isIdentityError,
+  passkeyErrorName,
+  type PasskeyErrorName,
   refuseOnConsole,
   type SignInMethod,
   type SignInOutcome,
@@ -19,6 +21,7 @@ import {
   type ReactNode,
 } from "react";
 
+import { rememberAcademies } from "./auth-branding";
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
@@ -35,6 +38,12 @@ export type ConsoleStatus = "loading" | "signed_out" | "ready";
 export type SignInResult =
   | { ok: true }
   | { ok: false; reason: "no_console"; name: string }
+  /** The password was right; the account has two-step verification on (spec 044, 6.4). */
+  | { ok: false; reason: "two_factor" }
+  | { ok: false; reason: "cancelled" }
+  /** The passkey ceremony failed; `errorName` is the WebAuthn DOMException name. */
+  | { ok: false; reason: "passkey"; errorName: PasskeyErrorName }
+  | { ok: false; reason: "invalid_code" | "rate_limited"; message: string }
   | { ok: false; reason: "unknown_account" | "error"; message: string };
 
 /**
@@ -45,10 +54,39 @@ export type ConsoleSignIn =
   | { email: string; method: "password"; password: string }
   | { email: string; method: Exclude<SignInMethod, "password" | "social" | "magic_link"> };
 
+/** How the last session of this tab ended: it expired / was revoked, or the person signed out. */
+export type SessionEnd = "expired" | "signed_out" | null;
+
+const EXPIRED_EMAIL_KEY = "academorix.console.expiredEmail";
+
+function rememberExpiredEmail(email: string | null) {
+  try {
+    if (email) window.sessionStorage.setItem(EXPIRED_EMAIL_KEY, email);
+  } catch {
+    /* storage blocked: the screen asks for the email */
+  }
+}
+
+/** The email of the session that just expired in this tab (read once by /session-expired). */
+export function expiredSessionEmail(): string | null {
+  try {
+    return window.sessionStorage.getItem(EXPIRED_EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
 interface ConsoleSession {
   status: ConsoleStatus;
   me: Me | null;
+  ended: SessionEnd;
   signIn(input: ConsoleSignIn): Promise<SignInResult>;
+  /** Answers a `two_factor` result with a code from the authenticator or a backup code. */
+  completeTwoFactor(input: {
+    factor: "totp" | "backup_code";
+    code: string;
+    trustDevice?: boolean;
+  }): Promise<SignInResult>;
   signOut(): Promise<void>;
 }
 
@@ -90,33 +128,49 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const me = meQuery.data ?? null;
   const unauthenticated = isApiError(meQuery.error, "unauthenticated");
   const notConsole = me !== null && !me.consoleRole;
+  // How the last session ended — the gate routes to the session-expired or signed-out screen.
+  const [ended, setEnded] = useState<SessionEnd>(null);
+  const lastEmail = meQuery.data?.user.email ?? null;
   useEffect(() => {
-    if (signedIn && !onSignup && (unauthenticated || notConsole)) clear();
-  }, [signedIn, onSignup, unauthenticated, notConsole, clear]);
+    if (signedIn && !onSignup && (unauthenticated || notConsole)) {
+      if (unauthenticated) {
+        // Spec 044, 9.1: the expiry screen keeps the email filled (this tab only).
+        rememberExpiredEmail(lastEmail);
+        setEnded("expired");
+      }
+      clear();
+    }
+  }, [signedIn, onSignup, unauthenticated, notConsole, clear, lastEmail]);
+
+  /** A sign-in step finished: either the session exists now, or a second factor is due. */
+  const finish = useCallback(
+    async (outcome: SignInOutcome): Promise<SignInResult> => {
+      if (outcome.status === "two_factor_required") return { ok: false, reason: "two_factor" };
+      if (outcome.status !== "signed_in")
+        return { ok: false, reason: "error", message: "Sign-in failed. Try again." };
+      const who = await api.me();
+      try {
+        refuseOnConsole(Boolean(who.consoleRole));
+      } catch {
+        await identity.signOut();
+        await api.signOut();
+        return { ok: false, reason: "no_console", name: who.user.firstName };
+      }
+      // Academy Context for this browser's next visit to a workspace URL (public fields only).
+      rememberAcademies(who.memberships);
+      setEnded(null);
+      qc.clear();
+      qc.setQueryData(queryKeys.me, who);
+      setSignedIn(true);
+      return { ok: true };
+    },
+    [api, qc],
+  );
 
   const signIn = useCallback(
     async (input: ConsoleSignIn): Promise<SignInResult> => {
       try {
-        const outcome = await start(input);
-        if (outcome.status !== "signed_in")
-          return {
-            ok: false,
-            reason: "error",
-            message:
-              "This account uses two-step verification, which the console can't complete yet.",
-          };
-        const who = await api.me();
-        try {
-          refuseOnConsole(Boolean(who.consoleRole));
-        } catch {
-          await identity.signOut();
-          await api.signOut();
-          return { ok: false, reason: "no_console", name: who.user.firstName };
-        }
-        qc.clear();
-        qc.setQueryData(queryKeys.me, who);
-        setSignedIn(true);
-        return { ok: true };
+        return await finish(await start(input));
       } catch (e) {
         if (isIdentityError(e, "invalid_credentials"))
           return {
@@ -124,6 +178,10 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             reason: "unknown_account",
             message: "That email and password don't match.",
           };
+        // A failed passkey ceremony stays on the method step and says why (spec 044, 4.3).
+        if (input.method === "passkey")
+          return { ok: false, reason: "passkey", errorName: passkeyErrorName(e) };
+        if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
         return {
           ok: false,
           reason: "error",
@@ -131,13 +189,43 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
         };
       }
     },
-    [api, qc],
+    [finish],
+  );
+
+  const completeTwoFactor = useCallback(
+    async (input: {
+      factor: "totp" | "backup_code";
+      code: string;
+      trustDevice?: boolean;
+    }): Promise<SignInResult> => {
+      try {
+        return await finish(
+          await identity.verify2FA({
+            factor: input.factor,
+            code: input.code,
+            trustDevice: input.trustDevice ?? false,
+          }),
+        );
+      } catch (e) {
+        if (isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials"))
+          return { ok: false, reason: "invalid_code", message: "That code didn't work." };
+        if (isIdentityError(e, "rate_limited"))
+          return { ok: false, reason: "rate_limited", message: "Too many attempts." };
+        return {
+          ok: false,
+          reason: "error",
+          message: isIdentityError(e) || isApiError(e) ? e.message : "Sign-in failed. Try again.",
+        };
+      }
+    },
+    [finish],
   );
 
   const signOut = useCallback(async () => {
     try {
       await identity.signOut();
     } finally {
+      setEnded("signed_out");
       clear();
       qc.clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
@@ -163,8 +251,15 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   }, [status]);
 
   const value = useMemo<ConsoleSession>(
-    () => ({ status, me: me?.consoleRole ? me : null, signIn, signOut }),
-    [status, me, signIn, signOut],
+    () => ({
+      status,
+      me: me?.consoleRole ? me : null,
+      ended,
+      signIn,
+      completeTwoFactor,
+      signOut,
+    }),
+    [status, me, ended, signIn, completeTwoFactor, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

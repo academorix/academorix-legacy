@@ -42,6 +42,7 @@ const PLATFORM: EmailTemplateName[] = [
   "account-exists",
   "reset-password",
   "new-sign-in",
+  "password-breached",
   "trial-reminder",
 ];
 

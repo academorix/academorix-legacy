@@ -26,8 +26,16 @@ interface SessionValue {
   me: Me | null;
   /** The experience the user is in; one of `me.personas`. */
   persona: Persona | null;
-  /** Better Auth email + password. */
-  signIn: (email: string, password: string) => Promise<void>;
+  /**
+   * Better Auth email + password. Resolves `"two_factor"` when the account has two-step
+   * verification on (spec 044, 6.4): answer it with `verifyTwoFactor`.
+   */
+  signIn: (email: string, password: string) => Promise<"signed_in" | "two_factor">;
+  verifyTwoFactor: (input: {
+    factor: "totp" | "backup_code";
+    code: string;
+    trustDevice?: boolean;
+  }) => Promise<void>;
   signOut: () => Promise<void>;
   setPersona: (p: Persona) => Promise<void>;
 }
@@ -82,19 +90,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
   }, [load]);
 
+  /** A sign-in step finished with a session: load `me` and the persona. */
+  const enter = useCallback(async () => {
+    await api.signOut(); // forget any bearer pinned for the previous person
+    qc.clear();
+    await load(await store.get(PERSONA_KEY));
+  }, [qc, load]);
+
   const signIn = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<"signed_in" | "two_factor"> => {
       const outcome = await identity.signInPassword({ email, password });
+      if (outcome.status === "two_factor_required") return "two_factor";
       if (outcome.status !== "signed_in")
         throw new IdentityError(
           "unknown",
           "This sign-in needs a step the app doesn't support yet.",
         );
-      await api.signOut(); // forget any bearer pinned for the previous person
-      qc.clear();
-      await load(await store.get(PERSONA_KEY));
+      await enter();
+      return "signed_in";
     },
-    [qc, load],
+    [enter],
+  );
+
+  const verifyTwoFactor = useCallback(
+    async (input: { factor: "totp" | "backup_code"; code: string; trustDevice?: boolean }) => {
+      const outcome = await identity.verify2FA({
+        factor: input.factor,
+        code: input.code,
+        trustDevice: input.trustDevice ?? false,
+      });
+      if (outcome.status !== "signed_in") throw new IdentityError("invalid_code");
+      await enter();
+    },
+    [enter],
   );
 
   const signOut = useCallback(async () => {
@@ -119,8 +147,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ status, me, persona, signIn, signOut, setPersona }),
-    [status, me, persona, signIn, signOut, setPersona],
+    () => ({ status, me, persona, signIn, verifyTwoFactor, signOut, setPersona }),
+    [status, me, persona, signIn, verifyTwoFactor, signOut, setPersona],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

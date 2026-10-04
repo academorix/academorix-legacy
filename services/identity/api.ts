@@ -98,6 +98,8 @@ export const switchTenant = api(
   async (req: SwitchTenantRequest): Promise<TenancySnapshotWire> =>
     guard(async () => {
       const a = caller();
+      // A cookie / bearer session, or the mobile app's JWT (its `sid` claim names the session
+      // it was minted from). An API key or a JWT without `sid` has no session to switch.
       if (!a.sessionID)
         throw APIError.failedPrecondition(
           "switching needs a session; sign in again to get a new token",
@@ -110,7 +112,14 @@ export const switchTenant = api(
             ? await membershipOf(a.userID, req.tenantId)
             : null;
           if (!m) throw APIError.notFound("academy not found");
-          await db.exec`UPDATE session SET "activeTenantId" = ${req.tenantId} WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}`;
+          // Only a live session of this user: a JWT can outlive its session (sign-out,
+          // revocation) by up to its own lifetime, and then there is nothing to switch.
+          const moved = await db.queryRow<{ id: string }>`
+            UPDATE session SET "activeTenantId" = ${req.tenantId}
+            WHERE id = ${a.sessionID} AND "userId" = ${fromPublicId("user", a.userID)}
+              AND "expiresAt" > now()
+            RETURNING id`;
+          if (!moved) throw APIError.unauthenticated("the session has ended; sign in again");
           await withUser(a.userID, (em) =>
             em.nativeUpdate(MembershipRow, { id: m.id }, { lastActiveAt: new Date() }),
           );

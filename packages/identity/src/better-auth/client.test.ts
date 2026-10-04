@@ -38,6 +38,7 @@ describe("Better Auth adapter", () => {
         activeTenantId: "ten_elite",
         expiresAt: "2026-10-01T00:00:00.000Z",
         token: "tok",
+        twoFactorEnabled: false,
       },
     });
   });

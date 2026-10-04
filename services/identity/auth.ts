@@ -11,6 +11,7 @@ import { toIamGrants } from "../lib/grants";
 import { getAuth } from "./better-auth";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
+import { sessionMaxAgeHoursFor } from "./security-settings";
 
 /*
  * The one authHandler. A session cookie, a bearer session token or a JWKS-verified JWT
@@ -47,7 +48,9 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       userUuid: claims.sub,
       name: claims.name ?? "",
       personID: claims.personId ?? null,
-      sessionID: null,
+      // The session the JWT was minted from (claim `sid`). Only identity's switch-tenant writes
+      // through it, and it re-checks that the session is still live first.
+      sessionID: typeof claims.sid === "string" ? claims.sid : null,
       activeTenantId: claims.activeTenantId ?? null,
     };
   }
@@ -59,6 +62,9 @@ async function identify(p: AuthParams): Promise<Identified | null> {
   if (!s) return null;
   const user = s.user as typeof s.user & { personId?: string | null };
   const session = s.session as typeof s.session & { activeTenantId?: string | null };
+  // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
+  // `security.session.maxAgeHours` decides, counted from the session's creation.
+  if (await sessionTooOld(user.id, session.createdAt)) return null;
   return {
     method: bearer ? "bearer" : "session_cookie",
     userUuid: user.id,
@@ -67,6 +73,14 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     sessionID: session.id,
     activeTenantId: session.activeTenantId ?? null,
   };
+}
+
+/** Whether a session created at `createdAt` outlived the member's strictest lifetime. */
+export async function sessionTooOld(userUuid: string, createdAt: Date | string, now = Date.now()) {
+  const created = new Date(createdAt).getTime();
+  if (Number.isNaN(created)) return false;
+  const hours = await sessionMaxAgeHoursFor(userUuid);
+  return now - created > hours * 3_600_000;
 }
 
 /** Build AuthData for a known user (also used by switch-tenant and the dev seed). */

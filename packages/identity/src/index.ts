@@ -46,3 +46,32 @@ export {
   type BiometricReason,
   type BiometricResult,
 } from "./core/biometric";
+export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
+export {
+  ACADEMY_MIN_LENGTH_CEILING,
+  ACADEMY_SESSION_MIN_HOURS,
+  checkAcademySecurityValues,
+  effectivePasswordPolicy,
+  effectiveSessionMaxAgeHours,
+  firstPasswordProblem,
+  passwordChecklist,
+  PLATFORM_PASSWORD_MINIMUM,
+  PLATFORM_SESSION_MAX_HOURS,
+  type AcademySecurityField,
+  type AcademySecurityValues,
+  type PasswordPolicy,
+  type PasswordRuleId,
+  type PasswordRuleResult,
+  type PolicyBoundViolation,
+} from "./core/password-policy";
+export {
+  DEFAULT_GRACE_DAYS,
+  factorRequirement,
+  PROTECTED_ROLES,
+  type AcceptedFactor,
+  type FactorGateResult,
+  type GateMembership,
+  type ProtectedRole,
+  type SecurityPolicy,
+} from "./core/factor-gate";

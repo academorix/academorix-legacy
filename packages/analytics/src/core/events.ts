@@ -75,6 +75,29 @@ export const ACADEMORIX_EVENTS = defineEvents({
     sport: p.label(),
     source: p.enum(["console", "family", "import"]),
   },
+
+  // --- authentication (spec 044, Requirement 11.3 / 11.4): enums and a boolean only -------
+  auth_step: {
+    screen: p.enum([
+      "email",
+      "workspace",
+      "method",
+      "magic_sent",
+      "two_factor",
+      "backup_code",
+      "session_expired",
+      "signed_out",
+    ]),
+    method: p.enum(["password", "passkey", "magic_link", "totp", "backup_code", "none"]),
+    outcome: p.enum(["shown", "success", "failure"]),
+    surface: p.enum(["console", "mobile"]),
+    has_academy_context: p.boolean(),
+  },
+  auth_slide_viewed: {
+    /** The Slide Registry's stable id ("coach", "trial" …), never its text. */
+    slide_id: p.label(),
+    context: p.enum(["signin", "signup"]),
+  },
 });
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;

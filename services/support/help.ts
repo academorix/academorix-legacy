@@ -53,7 +53,7 @@ export const help = api(
         route,
         articles: articlesFor(route).map((x) => ({
           id: x.id,
-          title: x.title[lang],
+          title: x.title[lang === "ru" ? "en" : lang],
           url: `${base}/${lang}/articles/${x.id}`,
         })),
         helpCentreUrl: `${base}/${lang}`,

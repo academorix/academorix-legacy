@@ -3,11 +3,13 @@ import { useCan, useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
 import { Outlet, useParams } from "react-router";
 
+import { APP_ENV } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
-import type { SettingsValues } from "@academorix/api";
+import { hasCapability, type SettingsValues } from "@academorix/api";
+import { useLoadedMemberConfig } from "@academorix/api/react";
 
 import type { FormValues } from "../crud/types";
 import { CreateFlow, defineCreateFlow } from "../flows";
@@ -40,6 +42,7 @@ export function SpecSettingsPage() {
   const activeSlug =
     me?.memberships.find((m) => m.tenant.id === me.activeTenantId)?.tenant.slug ?? null;
   const { structure, scope } = useSettingsScope();
+  const member = useLoadedMemberConfig();
   const key = useScopeKey(page, level);
   const can = useCan({ resource: "scope-settings", action: "edit" });
   const tenantRead = useCan({
@@ -109,6 +112,12 @@ export function SpecSettingsPage() {
             <ComingSoonCard key={c.id} title={c.title}>
               {c.comingSoon}
             </ComingSoonCard>
+          );
+        if (c.capability && !hasCapability(member, c.capability, APP_ENV))
+          return (
+            <SettingsCard key={c.id} helper={c.helper} title={c.title}>
+              <p className="px-4 py-3 type-small text-muted">{c.capabilityNote}</p>
+            </SettingsCard>
           );
         const fields = c.fields?.(ctx) ?? [];
         // A row that links to a module switched off in this environment isn't offered.

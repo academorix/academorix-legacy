@@ -12,6 +12,7 @@ import {
   type NavigateOptions,
 } from "react-router";
 
+import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
@@ -21,6 +22,7 @@ import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
+import { useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
 
 declare module "react-aria-components" {
@@ -63,9 +65,12 @@ function ConfiguredRoot() {
   return (
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
       <ConsoleAnalytics>
-        <ConsoleSessionProvider>
-          <Outlet />
-        </ConsoleSessionProvider>
+        {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
+        <ConfigGate>
+          <ConsoleSessionProvider>
+            <Outlet />
+          </ConsoleSessionProvider>
+        </ConfigGate>
       </ConsoleAnalytics>
     </AriaRouterProvider>
   );
@@ -83,7 +88,9 @@ function FullScreenSpinner({ label }: { label: string }) {
 export function ConsoleGate() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { status } = useConsoleSession();
+  const { status, me } = useConsoleSession();
+  // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
+  useLiveModulesVersion();
 
   useEffect(() => {
     if (status === "signed_out")
@@ -93,6 +100,7 @@ export function ConsoleGate() {
   if (status !== "ready") return <FullScreenSpinner label="Loading the console" />;
   return (
     <ConsoleRefine>
+      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
       <ConsoleTenancy>
         <AssistantProvider>
           <ConsoleShell>

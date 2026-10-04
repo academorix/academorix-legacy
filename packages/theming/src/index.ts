@@ -18,6 +18,7 @@ export {
   DARK_MIN_L,
 } from "./core/derive";
 export * from "./core/compute";
-export { NATIVE_COLOR_ROLES } from "./core/baseline.generated";
+export { NATIVE_COLOR_ROLES } from "./core/baseline";
+export * from "./core/semantic";
 export * from "./fonts";
 export * from "./presets";

@@ -3,6 +3,9 @@
 @import "@heroui-pro/react/css";
 /* Academorix Brand System v1 — HeroUI roles + brand scales, light (:root) and dark (.dark). */
 @import "@academorix/brand/tokens.css";
+/* THE semantic theme (light + dark), shared 1:1 with the console and the mobile app. Generated
+   from packages/theming/src/core/semantic.ts — borderless filled fields, radius, every role. */
+@import "@academorix/theming/theme.css";
 /* Brand-level patterns from the brand kit (lanes, programme field, slash field, tick rows). */
 @import "@academorix/brand/patterns.css";
 

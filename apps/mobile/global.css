@@ -4,8 +4,15 @@
 @import "heroui-native/styles";
 @import "heroui-native-pro/styles";
 
-/* Academorix Brand System v1 — generated colour roles (@variant light/dark). Never hand-edit it. */
+/* Academorix Brand System v1 — programme colours + tag roles (@variant light/dark). */
 @import "@academorix/brand/native.css";
+/*
+ * THE semantic theme (light + dark), shared 1:1 with the console and the landing: every role as
+ * `--color-<role>` (what the tenant runtime updates) with each HeroUI Native `--<role>` pointed
+ * at it, borderless filled fields and the radius. Generated from
+ * packages/theming/src/core/semantic.ts — overrides native.css's roles. Never hand-edit it.
+ */
+@import "@academorix/theming/native.css";
 
 @source './node_modules/heroui-native/lib';
 @source './node_modules/heroui-native-pro/lib';
@@ -13,14 +20,10 @@
 @source '../../packages/tenancy/src/native';
 
 /*
- * Brand extras + type + radius. Values are copied verbatim from @academorix/brand/tokens.css
- * (the web token set); tenants tint via brandColor at runtime, not here.
+ * Brand extras + type. Values are copied verbatim from @academorix/brand/tokens.css (the web
+ * token set); radius and colour roles come from @academorix/theming/native.css.
  */
 @theme static {
-  /* Radius is tight: 4px base, 6px for cards (radius × 1.5). HeroUI's scale is derived from it. */
-  --radius: 0.25rem;
-  --field-radius: 0.25rem;
-
   /* Barlow for UI/body; Barlow Condensed (italic 800/900, uppercase) for display and titles. */
   --font-body: "Barlow_400Regular";
   --font-body-medium: "Barlow_500Medium";
@@ -99,117 +102,8 @@
 }
 
 /*
- * HeroUI Native reads unprefixed role variables (`--background`, `--accent`, …) and derives its
- * hover/soft shades from them; native.css defines the `--color-*` names. Point each HeroUI
- * variable at the brand role so native.css stays the single source of the values.
- */
-@layer theme {
-  :root {
-    @variant light {
-      --background: var(--color-background);
-      --foreground: var(--color-foreground);
-      --surface: var(--color-surface);
-      --surface-foreground: var(--color-surface-foreground);
-      --surface-secondary: var(--color-surface-secondary);
-      --surface-secondary-foreground: var(--color-surface-secondary-foreground);
-      --surface-tertiary: var(--color-surface-tertiary);
-      --surface-tertiary-foreground: var(--color-surface-tertiary-foreground);
-      --overlay: var(--color-overlay);
-      --overlay-foreground: var(--color-overlay-foreground);
-      --backdrop: var(--color-backdrop);
-      --muted: var(--color-muted);
-      --default: var(--color-default);
-      --default-foreground: var(--color-default-foreground);
-      --accent: var(--color-accent);
-      --accent-foreground: var(--color-accent-foreground);
-      --success: var(--color-success);
-      --success-foreground: var(--color-success-foreground);
-      --warning: var(--color-warning);
-      --warning-foreground: var(--color-warning-foreground);
-      --danger: var(--color-danger);
-      --danger-foreground: var(--color-danger-foreground);
-      --field-background: var(--color-field-background);
-      --field-foreground: var(--color-field-foreground);
-      --field-placeholder: var(--color-field-placeholder);
-      --field-border: var(--color-field-border);
-      --border: var(--color-border);
-      --separator: var(--color-separator);
-      --focus: var(--color-focus);
-      --link: var(--color-link);
-      --segment: var(--color-surface);
-      /* Soft accent (secondary buttons, soft chips): brand accent-soft + volt-900 text — volt text on paper is unreadable. */
-      --color-accent-soft: oklch(0.95 0.08 130);
-      --color-accent-soft-foreground: oklch(0.33 0.09 138);
-      --segment-foreground: var(--color-surface-foreground);
-
-      /* The logo mark: grass-volt on paper. */
-      --color-mark: oklch(0.5 0.14 136);
-      /* Volt fills on paper carry a 1.5px graphite keyline (Palette). */
-      --color-keyline: oklch(0.2 0.012 120);
-
-      /* Soft status chips (tokens.css): pale tint + same-hue label. Success is teal, never green. */
-      --color-success-soft: oklch(0.95 0.03 180);
-      --color-success-soft-foreground: oklch(0.41 0.085 180);
-      --color-warning-soft: oklch(0.95 0.042 65);
-      --color-warning-soft-foreground: oklch(0.43 0.119 65);
-      --color-danger-soft: oklch(0.95 0.045 25);
-      --color-danger-soft-foreground: oklch(0.43 0.13 25);
-    }
-
-    @variant dark {
-      --background: var(--color-background);
-      --foreground: var(--color-foreground);
-      --surface: var(--color-surface);
-      --surface-foreground: var(--color-surface-foreground);
-      --surface-secondary: var(--color-surface-secondary);
-      --surface-secondary-foreground: var(--color-surface-secondary-foreground);
-      --surface-tertiary: var(--color-surface-tertiary);
-      --surface-tertiary-foreground: var(--color-surface-tertiary-foreground);
-      --overlay: var(--color-overlay);
-      --overlay-foreground: var(--color-overlay-foreground);
-      --backdrop: var(--color-backdrop);
-      --muted: var(--color-muted);
-      --default: var(--color-default);
-      --default-foreground: var(--color-default-foreground);
-      --accent: var(--color-accent);
-      --accent-foreground: var(--color-accent-foreground);
-      --success: var(--color-success);
-      --success-foreground: var(--color-success-foreground);
-      --warning: var(--color-warning);
-      --warning-foreground: var(--color-warning-foreground);
-      --danger: var(--color-danger);
-      --danger-foreground: var(--color-danger-foreground);
-      --field-background: var(--color-field-background);
-      --field-foreground: var(--color-field-foreground);
-      --field-placeholder: var(--color-field-placeholder);
-      --field-border: var(--color-field-border);
-      --border: var(--color-border);
-      --separator: var(--color-separator);
-      --focus: var(--color-focus);
-      --link: var(--color-link);
-      --segment: var(--color-surface-tertiary);
-      --color-accent-soft: oklch(0.3 0.07 130);
-      --color-accent-soft-foreground: var(--color-foreground);
-      --segment-foreground: var(--color-surface-tertiary-foreground);
-
-      /* The logo mark: volt on night. */
-      --color-mark: oklch(0.92 0.209 130);
-      /* tokens.css keyline on night is volt — invisible on a volt fill, which is the point. */
-      --color-keyline: oklch(0.92 0.209 130);
-
-      --color-success-soft: oklch(0.3 0.05 178);
-      --color-success-soft-foreground: var(--color-foreground);
-      --color-warning-soft: oklch(0.3 0.05 70);
-      --color-warning-soft-foreground: var(--color-foreground);
-      --color-danger-soft: oklch(0.3 0.05 25);
-      --color-danger-soft-foreground: var(--color-foreground);
-    }
-  }
-}
-
-/*
- * Brand radius on HeroUI components: buttons take --radius (4px), surfaces (cards) take
- * radius × 1.5 (6px). HeroUI ships 3xl/4xl here (pill buttons, soft cards).
+ * Brand radius on HeroUI components: buttons take --radius (8px), surfaces (cards) take
+ * radius × 1.5 (12px), like fields. HeroUI ships 3xl/4xl here (pill buttons, soft cards).
  */
 .button__root--size-sm,
 .button__root--size-md,

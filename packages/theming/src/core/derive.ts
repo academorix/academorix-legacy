@@ -5,7 +5,7 @@
  */
 
 import { clamp, contrastRatio, formatOklch, mixOklab, toOklch, type Oklch } from "./color";
-import { BASELINE_DECLARED } from "./baseline.generated";
+import { BASELINE_DECLARED } from "./baseline";
 import type { ColorMode, TokenMap, TokenName } from "./tokens";
 
 export const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
@@ -113,4 +113,25 @@ export function completeDerived(tokens: Partial<TokenMap>, mode: ColorMode): Tok
   t["academy-accent-soft"] ??= t["accent-soft"];
   t["academy-accent-soft-foreground"] ??= t["accent-soft-foreground"];
   return t;
+}
+
+/** Minimum lightness gap between a field's fill and the page / a card it sits on. */
+export const FIELD_FILL_MIN_DL = 0.06;
+
+/**
+ * Borderless fields must still read as fields: keep `field-background` at least 0.06 L away
+ * from both `background` and `surface` — darker on light grounds, lighter on dark ones (hue,
+ * chroma and alpha held). Fields stay borderless whatever a preset declares.
+ */
+export function separateFieldFill(t: TokenMap, mode: ColorMode): void {
+  const field = toOklch(t["field-background"]);
+  const grounds = [toOklch(t.background).l, toOklch(t.surface).l];
+  const gap = FIELD_FILL_MIN_DL + 0.005;
+  const target =
+    mode === "light"
+      ? Math.min(field.l, Math.min(...grounds) - gap)
+      : Math.max(field.l, Math.max(...grounds) + gap);
+  if (target !== field.l) t["field-background"] = formatOklch({ ...field, l: clamp(target, 0, 1) });
+  for (const n of ["field-border", "field-border-hover", "field-border-focus"] as const)
+    t[n] = declared(mode, n)!;
 }

@@ -538,6 +538,9 @@ importers:
       '@academorix/forms':
         specifier: workspace:^
         version: link:../../packages/forms
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../packages/theming
       '@gravity-ui/icons':
         specifier: ^2.13.0
         version: 2.22.0(react@19.3.0)

@@ -139,17 +139,35 @@ function RootStack() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="announcements" options={{ title: t("mobile.header.announcements") }} />
+          <Stack.Screen
+            name="announcements"
+            options={{ title: t("mobile.header.announcements") }}
+          />
           {/* Messages (M10), documents & e-signature, medical (M11) — agent-care. */}
-          <Stack.Screen name="messages/index" options={{ title: t("mobile.header.messages"), headerLargeTitle: true }} />
+          <Stack.Screen
+            name="messages/index"
+            options={{ title: t("mobile.header.messages"), headerLargeTitle: true }}
+          />
           <Stack.Screen name="messages/[id]" options={{ title: "" }} />
           <Stack.Screen
             name="messages/new"
-            options={{ title: t("mobile.header.newMessage"), presentation: "formSheet", sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.newMessage"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen name="documents/index" options={{ title: t("mobile.header.documents") }} />
-          <Stack.Screen name="documents/sign/[id]" options={{ title: t("mobile.header.signForm") }} />
-          <Stack.Screen name="medical/[athleteId]" options={{ title: t("mobile.header.medical") }} />
+          <Stack.Screen
+            name="documents/sign/[id]"
+            options={{ title: t("mobile.header.signForm") }}
+          />
+          <Stack.Screen
+            name="medical/[athleteId]"
+            options={{ title: t("mobile.header.medical") }}
+          />
           <Stack.Screen name="medical/team" options={{ title: t("mobile.header.medical") }} />
           {/* Coach Studio (viewer + light edit) and the athlete's read-only "My role". */}
           <Stack.Screen name="studio/board/[id]" options={{ title: "" }} />
@@ -157,17 +175,35 @@ function RootStack() {
           <Stack.Screen name="studio/plan/[id]" options={{ title: "" }} />
           <Stack.Screen name="my-role/index" options={{ title: t("mobile.header.myRole") }} />
           <Stack.Screen name="front-desk/index" options={{ title: t("mobile.header.frontDesk") }} />
-          <Stack.Screen name="enrollment/index" options={{ title: t("mobile.header.enrollment") }} />
+          <Stack.Screen
+            name="enrollment/index"
+            options={{ title: t("mobile.header.enrollment") }}
+          />
           <Stack.Screen
             name="enrollment/register"
-            options={{ title: t("mobile.header.requestPlace"), presentation: "formSheet", sheetAllowedDetents: [0.9], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.requestPlace"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="enrollment/offer/[id]"
-            options={{ title: t("mobile.header.placeOffer"), presentation: "formSheet", sheetAllowedDetents: [0.7, 0.95], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.placeOffer"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 0.95],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen name="my-role/[id]" options={{ title: "" }} />
-          <Stack.Screen name="notifications/index" options={{ title: t("mobile.header.notifications") }} />
+          <Stack.Screen
+            name="notifications/index"
+            options={{ title: t("mobile.header.notifications") }}
+          />
           <Stack.Screen
             name="notifications/preferences"
             options={{ title: t("mobile.header.notificationSettings") }}
@@ -224,12 +260,18 @@ function RootStack() {
             }}
           />
           {/* Facilities (M11): book a court / lane. Academorix ID: link requests + approval sheet. */}
-          <Stack.Screen name="facilities/index" options={{ title: "Book a court or lane", headerLargeTitle: true }} />
-          <Stack.Screen name="academorix-id/index" options={{ title: "Academorix ID", headerLargeTitle: true }} />
+          <Stack.Screen
+            name="facilities/index"
+            options={{ title: t("mobile.header.bookCourt"), headerLargeTitle: true }}
+          />
+          <Stack.Screen
+            name="academorix-id/index"
+            options={{ title: t("mobile.header.academixId"), headerLargeTitle: true }}
+          />
           <Stack.Screen
             name="academorix-id/[linkId]"
             options={{
-              title: "Link request",
+              title: t("mobile.header.linkRequest"),
               presentation: "formSheet",
               sheetAllowedDetents: [0.85, 1],
               sheetGrabberVisible: true,
@@ -237,7 +279,10 @@ function RootStack() {
             }}
           />
           {/* Family commerce: wallet, saved cards, orders, split pay, refunds, returns, cases. */}
-          <Stack.Screen name="wallet" options={{ title: t("mobile.header.wallet"), headerLargeTitle: true }} />
+          <Stack.Screen
+            name="wallet"
+            options={{ title: t("mobile.header.wallet"), headerLargeTitle: true }}
+          />
           <Stack.Screen
             name="payment-methods/index"
             options={{ title: t("mobile.header.paymentMethods"), headerLargeTitle: true }}
@@ -252,7 +297,10 @@ function RootStack() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="orders/index" options={{ title: t("mobile.header.orders"), headerLargeTitle: true }} />
+          <Stack.Screen
+            name="orders/index"
+            options={{ title: t("mobile.header.orders"), headerLargeTitle: true }}
+          />
           <Stack.Screen name="orders/[id]" options={{ title: t("mobile.header.order") }} />
           <Stack.Screen
             name="pay-split"
@@ -317,41 +365,107 @@ function RootStack() {
           <Stack.Screen name="footbar/session/[id]" options={{ title: "" }} />
           {/* Guardian safety & compliance (family + coach). */}
           <Stack.Screen name="safety/index" options={{ title: t("mobile.header.safety") }} />
-          <Stack.Screen name="safety/tracker/[athleteId]" options={{ title: t("mobile.header.tracker") }} />
-          <Stack.Screen name="safety/pickup/[athleteId]" options={{ title: t("mobile.header.pickup") }} />
-          <Stack.Screen name="safety/consents/[athleteId]" options={{ title: t("mobile.header.consents") }} />
-          <Stack.Screen name="safety/access/[athleteId]" options={{ title: t("mobile.header.whoViewed") }} />
-          <Stack.Screen name="safety/medical/[athleteId]" options={{ title: t("mobile.header.medicalCard") }} />
-          <Stack.Screen name="safety/alerts" options={{ title: t("mobile.header.emergencyAlerts") }} />
+          <Stack.Screen
+            name="safety/tracker/[athleteId]"
+            options={{ title: t("mobile.header.tracker") }}
+          />
+          <Stack.Screen
+            name="safety/pickup/[athleteId]"
+            options={{ title: t("mobile.header.pickup") }}
+          />
+          <Stack.Screen
+            name="safety/consents/[athleteId]"
+            options={{ title: t("mobile.header.consents") }}
+          />
+          <Stack.Screen
+            name="safety/access/[athleteId]"
+            options={{ title: t("mobile.header.whoViewed") }}
+          />
+          <Stack.Screen
+            name="safety/medical/[athleteId]"
+            options={{ title: t("mobile.header.medicalCard") }}
+          />
+          <Stack.Screen
+            name="safety/alerts"
+            options={{ title: t("mobile.header.emergencyAlerts") }}
+          />
           <Stack.Screen name="safety/incidents" options={{ title: t("mobile.header.incidents") }} />
-          <Stack.Screen name="safety/incident/[id]" options={{ title: t("mobile.header.incident") }} />
-          <Stack.Screen name="safety/session/[eventId]" options={{ title: t("mobile.header.sessionSafety") }} />
-          <Stack.Screen name="safety/verify/[eventId]" options={{ title: t("mobile.header.verifyPickup"), presentation: "modal" }} />
-          <Stack.Screen name="safety/roll-call/[id]" options={{ title: t("mobile.header.rollCall") }} />
+          <Stack.Screen
+            name="safety/incident/[id]"
+            options={{ title: t("mobile.header.incident") }}
+          />
+          <Stack.Screen
+            name="safety/session/[eventId]"
+            options={{ title: t("mobile.header.sessionSafety") }}
+          />
+          <Stack.Screen
+            name="safety/verify/[eventId]"
+            options={{ title: t("mobile.header.verifyPickup"), presentation: "modal" }}
+          />
+          <Stack.Screen
+            name="safety/roll-call/[id]"
+            options={{ title: t("mobile.header.rollCall") }}
+          />
           <Stack.Screen
             name="safety/pickup-person"
-            options={{ title: t("mobile.header.pickupPerson"), presentation: "formSheet", sheetAllowedDetents: [0.85, 1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.pickupPerson"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.85, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="safety/code"
-            options={{ title: t("mobile.header.pickupCode"), presentation: "formSheet", sheetAllowedDetents: [0.7, 1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.pickupCode"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.7, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="safety/medical-edit"
-            options={{ title: t("mobile.header.editMedicalCard"), presentation: "formSheet", sheetAllowedDetents: [1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.editMedicalCard"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="safety/report-incident"
-            options={{ title: t("mobile.header.reportIncident"), presentation: "formSheet", sheetAllowedDetents: [1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.reportIncident"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           <Stack.Screen
             name="safety/concern"
-            options={{ title: t("mobile.header.concern"), presentation: "formSheet", sheetAllowedDetents: [0.9, 1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.concern"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.9, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
           {/* Native consent sheet for analytics (PostHog) — nothing leaves the phone before a choice. */}
           <Stack.Screen
             name="consent"
-            options={{ title: "Privacy choices", presentation: "formSheet", sheetAllowedDetents: [0.75, 1], sheetGrabberVisible: true, headerShown: false }}
+            options={{
+              title: t("mobile.header.privacyChoices"),
+              presentation: "formSheet",
+              sheetAllowedDetents: [0.75, 1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
           />
         </Stack.Protected>
       </Stack>

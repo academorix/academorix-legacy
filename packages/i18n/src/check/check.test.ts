@@ -37,7 +37,13 @@ describe("compareCatalogs", () => {
   });
 
   it("keeps the shipped Arabic catalog complete and argument-compatible", () => {
-    const r = compareCatalogs(en, ar, { allowIdentical: ["nav.item.ai-overview"] });
+    const r = compareCatalogs(en, ar, {
+      allowIdentical: [
+        "nav.item.ai-overview",
+        "mobile.signin.placeholder.email", // Email placeholders are not translated
+        "mobile.form.placeholder.timeExample", // Time format is consistent across locales
+      ],
+    });
     expect(r.missing).toEqual([]);
     expect(r.extra).toEqual([]);
     expect(r.argumentMismatch).toEqual([]);
@@ -61,7 +67,7 @@ describe("findHardcodedStrings", () => {
     "      <span>Academorix</span>",
     "      <em>Ignored text</em> {/* i18n-ignore */}",
     "      <Kbd>K</Kbd>",
-    '      <Item textValue={`${a.nativeLabel} ${a.label}`} />',
+    "      <Item textValue={`${a.nativeLabel} ${a.label}`} />",
     "    </Button>",
     "  );",
     "}",

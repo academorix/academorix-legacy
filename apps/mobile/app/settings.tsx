@@ -104,17 +104,17 @@ export default function Settings() {
       </View>
 
       <View className="gap-3">
-        <Eyebrow className="px-1">Security & privacy</Eyebrow>
+        <Eyebrow className="px-1">{t("mobile.security.title")}</Eyebrow>
         <ListGroup className="rounded-md">
           <ListGroup.Item accessible={false}>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
-                Unlock with {faceId}
+                {t("mobile.security.unlockWith", { biometric: faceId })}
               </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
                 {canUseBiometrics
-                  ? "Ask for it when you come back to the app."
-                  : "Set up Face ID or a passcode on this phone first."}
+                  ? t("mobile.security.unlockDescription")
+                  : t("mobile.security.setupBiometrics")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
@@ -122,17 +122,17 @@ export default function Settings() {
                 isDisabled={!canUseBiometrics || !prefs}
                 isSelected={!!prefs?.unlock}
                 onSelectedChange={(on) => void toggleBiometric("unlock", on)}
-                accessibilityLabel={`Unlock with ${faceId}`}
+                accessibilityLabel={t("mobile.security.unlockWith", { biometric: faceId })}
               />
             </ListGroup.ItemSuffix>
           </ListGroup.Item>
           <ListGroup.Item accessible={false}>
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
-                Confirm payments with {faceId}
+                {t("mobile.security.confirmPayments", { biometric: faceId })}
               </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                Checked every time before money leaves your account.
+                {t("mobile.security.confirmPaymentsDescription")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix>
@@ -140,21 +140,21 @@ export default function Settings() {
                 isDisabled={!canUseBiometrics || !prefs}
                 isSelected={canUseBiometrics && !!prefs?.payments}
                 onSelectedChange={(on) => void toggleBiometric("payments", on)}
-                accessibilityLabel={`Confirm payments with ${faceId}`}
+                accessibilityLabel={t("mobile.security.confirmPayments", { biometric: faceId })}
               />
             </ListGroup.ItemSuffix>
           </ListGroup.Item>
           <ListGroup.Item
             accessibilityRole="button"
-            accessibilityLabel="Privacy choices"
+            accessibilityLabel={t("mobile.header.privacyChoices")}
             onPress={() => router.push("/consent")}
           >
             <ListGroup.ItemContent>
               <ListGroup.ItemTitle className="font-body-semibold">
-                Privacy choices
+                {t("mobile.header.privacyChoices")}
               </ListGroup.ItemTitle>
               <ListGroup.ItemDescription className="font-body">
-                Anonymous usage data
+                {t("mobile.settings.privacyChoicesHint")}
               </ListGroup.ItemDescription>
             </ListGroup.ItemContent>
             <ListGroup.ItemSuffix />

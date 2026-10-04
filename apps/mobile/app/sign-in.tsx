@@ -1,14 +1,6 @@
 import { useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError } from "@academorix/identity";
-import {
-  Button,
-  FieldError,
-  Input,
-  Label,
-  ListGroup,
-  Spinner,
-  TextField,
-} from "heroui-native";
+import { Button, FieldError, Input, Label, ListGroup, Spinner, TextField } from "heroui-native";
 import { ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
@@ -24,6 +16,7 @@ import { Eyebrow } from "@/components/ui/typography";
 import { PERSONAS } from "@/lib/persona";
 import { identityIsLive } from "@/lib/identity";
 import { useSession } from "@/lib/session";
+import { useI18n } from "@/lib/i18n";
 
 /**
  * Sign-in, through `@academorix/identity`. The fixture adapter signs in by email only
@@ -33,6 +26,7 @@ import { useSession } from "@/lib/session";
 export default function SignIn() {
   const { signIn } = useSession();
   const demo = useDemoAccounts();
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   // Live backend (EXPO_PUBLIC_API_MODE=http): email + password; fixtures sign in by email.
   const [password, setPassword] = useState("");
@@ -48,11 +42,11 @@ export default function SignIn() {
       setError(
         isIdentityError(e, "invalid_credentials")
           ? identityIsLive
-            ? "That email and password don't match."
-            : "We couldn't find an account with that email."
+            ? t("mobile.signin.error.invalidCredentialsLive")
+            : t("mobile.signin.error.invalidCredentialsFixture")
           : isIdentityError(e, "console_only")
-            ? "This account uses the Academorix web dashboard."
-            : "Something went wrong. Try again.",
+            ? t("mobile.signin.error.consoleOnly")
+            : t("mobile.signin.error.unknown"),
       );
     } finally {
       setPending(null);
@@ -73,11 +67,11 @@ export default function SignIn() {
 
           <View className="gap-3">
             <TextField isInvalid={!!error}>
-              <Label className="font-body-semibold">Email</Label>
+              <Label className="font-body-semibold">{t("mobile.signin.email")}</Label>
               <Input
                 value={email}
                 onChangeText={setEmail}
-                placeholder="you@example.com"
+                placeholder={t("mobile.signin.placeholder.email")}
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
@@ -89,7 +83,7 @@ export default function SignIn() {
             </TextField>
             {identityIsLive ? (
               <TextField>
-                <Label className="font-body-semibold">Password</Label>
+                <Label className="font-body-semibold">{t("mobile.signin.password")}</Label>
                 <Input
                   value={password}
                   onChangeText={setPassword}
@@ -110,45 +104,49 @@ export default function SignIn() {
               {pending === email ? (
                 <ButtonSpinner />
               ) : (
-                <Button.Label className="font-body-semibold">Continue</Button.Label>
+                <Button.Label className="font-body-semibold">
+                  {t("mobile.signin.continue")}
+                </Button.Label>
               )}
             </Button>
           </View>
 
           <View className="gap-3">
-            <Eyebrow>Demo accounts · Elite Sports Academy</Eyebrow>
+            <Eyebrow>{t("mobile.signin.demoAccounts")}</Eyebrow>
             <ListGroup className="rounded-md">
-              {(demo.data ?? []).filter((a) => a.personas.length > 0).map((a) => {
-                const [first = "", last = ""] = a.name.split(" ");
-                return (
-                  <ListGroup.Item
-                    key={a.email}
-                    disabled={!!pending}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Sign in as ${a.name}, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
-                    onPress={() => void go(a.email)}
-                  >
-                    <ListGroup.ItemPrefix>
-                      <Avatar firstName={first} lastName={last} seed={a.email} />
-                    </ListGroup.ItemPrefix>
-                    <ListGroup.ItemContent>
-                      <ListGroup.ItemTitle className="font-body-semibold">
-                        {a.name} · {a.personas.map((p) => PERSONAS[p].label).join(" + ")}
-                      </ListGroup.ItemTitle>
-                      <ListGroup.ItemDescription className="font-body">
-                        {a.description}
-                      </ListGroup.ItemDescription>
-                    </ListGroup.ItemContent>
-                    <ListGroup.ItemSuffix>
-                      {pending === a.email ? (
-                        <Spinner size="sm" />
-                      ) : (
-                        <Icon as={ChevronRight} size={18} color="muted" />
-                      )}
-                    </ListGroup.ItemSuffix>
-                  </ListGroup.Item>
-                );
-              })}
+              {(demo.data ?? [])
+                .filter((a) => a.personas.length > 0)
+                .map((a) => {
+                  const [first = "", last = ""] = a.name.split(" ");
+                  return (
+                    <ListGroup.Item
+                      key={a.email}
+                      disabled={!!pending}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Sign in as ${a.name}, ${a.personas.map((p) => PERSONAS[p].label).join(" and ")}`}
+                      onPress={() => void go(a.email)}
+                    >
+                      <ListGroup.ItemPrefix>
+                        <Avatar firstName={first} lastName={last} seed={a.email} />
+                      </ListGroup.ItemPrefix>
+                      <ListGroup.ItemContent>
+                        <ListGroup.ItemTitle className="font-body-semibold">
+                          {a.name} · {a.personas.map((p) => PERSONAS[p].label).join(" + ")}
+                        </ListGroup.ItemTitle>
+                        <ListGroup.ItemDescription className="font-body">
+                          {a.description}
+                        </ListGroup.ItemDescription>
+                      </ListGroup.ItemContent>
+                      <ListGroup.ItemSuffix>
+                        {pending === a.email ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <Icon as={ChevronRight} size={18} color="muted" />
+                        )}
+                      </ListGroup.ItemSuffix>
+                    </ListGroup.Item>
+                  );
+                })}
             </ListGroup>
           </View>
         </ScrollView>
@@ -162,6 +160,7 @@ export default function SignIn() {
  * side, and the team-pennant spot illustration — neutral ground, volt only in the marks.
  */
 function Hero() {
+  const { t } = useI18n();
   return (
     <View className="gap-6 rounded-md border border-border bg-surface p-6">
       <Wordmark height={28} />
@@ -172,10 +171,10 @@ function Hero() {
             accessibilityRole="header"
             className="font-display text-4xl uppercase leading-9 text-foreground"
           >
-            Your academy,{"\n"}in your pocket
+            {t("mobile.signin.hero.title")}
           </Text>
           <Text className="font-body text-base leading-6 text-muted">
-            Sessions, squads, progress and payments — one app for coaches, families and athletes.
+            {t("mobile.signin.hero.description")}
           </Text>
         </View>
       </View>

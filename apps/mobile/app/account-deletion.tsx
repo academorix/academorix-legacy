@@ -61,18 +61,12 @@ export default function AccountDeletionScreen() {
     >
       <View style={{ gap: 16 }}>
         <Title>{t("accountDeletion.title")}</Title>
-        <Text className="font-body text-muted">
-          {t("accountDeletion.explanation")}
-        </Text>
-        <Text className="font-body text-muted">
-          {t("accountDeletion.retention")}
-        </Text>
+        <Text className="font-body text-muted">{t("accountDeletion.explanation")}</Text>
+        <Text className="font-body text-muted">{t("accountDeletion.retention")}</Text>
       </View>
 
       <View style={{ gap: 12 }}>
-        <Text className="font-body-semibold text-text">
-          {t("accountDeletion.confirmLabel")}
-        </Text>
+        <Text className="font-body-semibold text-text">{t("accountDeletion.confirmLabel")}</Text>
         <TextInput
           accessibilityLabel={t("accountDeletion.confirmHint")}
           value={confirmText}
@@ -85,9 +79,7 @@ export default function AccountDeletionScreen() {
         />
       </View>
 
-      {error ? (
-        <Text className="font-body text-destructive">{error}</Text>
-      ) : null}
+      {error ? <Text className="font-body text-destructive">{error}</Text> : null}
 
       <View style={{ gap: 12, paddingTop: 16 }}>
         <Button
@@ -98,9 +90,7 @@ export default function AccountDeletionScreen() {
           accessibilityLabel={t("accountDeletion.deleteButton")}
         >
           <Button.Label className="font-body-semibold">
-            {isDeleting
-              ? t("accountDeletion.deleting")
-              : t("accountDeletion.deleteButton")}
+            {isDeleting ? t("accountDeletion.deleting") : t("accountDeletion.deleteButton")}
           </Button.Label>
         </Button>
         <Button

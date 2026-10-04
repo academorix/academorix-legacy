@@ -4939,5 +4939,6 @@
   "accountDeletion.placeholder": "DELETE",
   "accountDeletion.confirmHint": "اكتب كلمة DELETE بالأحرف الكبيرة",
   "accountDeletion.deleteButton": "حذف الحساب",
-  "accountDeletion.deleting": "جارٍ الحذف…"
+  "accountDeletion.deleting": "جارٍ الحذف…",
+  "console.signup.language.ru": "الروسية"
 }

@@ -41,7 +41,8 @@ export const useResendVerification = () => {
 export const useRequestPasswordReset = () => {
   const api = useApi();
   return useMutation({
-    mutationFn: (input: { email: string; locale: "en" | "ar" | "ru" }) => api.requestPasswordReset(input),
+    mutationFn: (input: { email: string; locale: "en" | "ar" | "ru" }) =>
+      api.requestPasswordReset(input),
   });
 };
 

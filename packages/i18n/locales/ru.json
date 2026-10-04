@@ -4939,5 +4939,6 @@
   "accountDeletion.placeholder": "DELETE",
   "accountDeletion.confirmHint": "Напишите слово DELETE заглавными буквами",
   "accountDeletion.deleteButton": "Удалить аккаунт",
-  "accountDeletion.deleting": "Удаление…"
+  "accountDeletion.deleting": "Удаление…",
+  "console.signup.language.ru": "Русский"
 }

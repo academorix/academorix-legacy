@@ -798,7 +798,8 @@ export const testSendCampaign = api(
       const a = me();
       manage(a);
       const channels = checkChannels(req.channels);
-      const locale: MarketingLocale = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
+      const locale: MarketingLocale =
+        req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
       await hit(sendLimits, TEST_LIMIT, `${a.tenantID}:${a.userID}`);
       return idempotent(
         idempotencyStore,

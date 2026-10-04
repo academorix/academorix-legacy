@@ -118,14 +118,11 @@ export function consolePage(path: string): string {
 }
 
 function formatAt(at: Date, locale: EmailLocale): string {
-  const f = new Intl.DateTimeFormat(
-    locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB",
-    {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    },
-  );
+  const f = new Intl.DateTimeFormat(locale === "ar" ? "ar" : locale === "ru" ? "ru" : "en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
   return `${f.format(at)} UTC`;
 }
 

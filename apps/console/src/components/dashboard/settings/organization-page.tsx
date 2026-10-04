@@ -575,7 +575,11 @@ const regionName = (code: string) => {
     return code;
   }
 };
-const LANGUAGE_LABEL: Record<SignupLanguage, string> = { en: "English", ar: "العربية" };
+const LANGUAGE_LABEL: Record<SignupLanguage, string> = {
+  en: "English",
+  ar: "العربية",
+  ru: "Русский",
+};
 
 /**
  * Settings → Organization → Create academy: a real `createAcademy` for the signed-in owner

@@ -95,7 +95,7 @@ export interface GuardianEntry {
   custodyNote: string;
   consents: Record<ConsentKind, boolean>;
   channels: CommunicationChannel[];
-  language: "en" | "ar";
+  language: "en" | "ar" | "ru";
 }
 
 export interface DocumentEntry {

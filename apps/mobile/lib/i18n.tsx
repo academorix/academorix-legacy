@@ -97,9 +97,12 @@ function storedLocale(): AcademorixLocale {
   return ACADEMORIX_LOCALES.get(l).qa && !__DEV__ ? ACADEMORIX_LOCALES.defaultLocale : l;
 }
 
+/** Catalogs whose text is not Latin script; every other catalog (and pseudo-locale) is Latin. */
+const CATALOG_SCRIPT: Readonly<Record<string, Script>> = { ar: "arabic", ru: "cyrillic" };
+
 /** The writing system of a locale's text (pseudo-locales use the English catalog → Latin). */
 export function scriptOf(locale: AcademorixLocale): Script {
-  return ACADEMORIX_LOCALES.get(locale).catalog === "ar" ? "arabic" : "latin";
+  return CATALOG_SCRIPT[ACADEMORIX_LOCALES.get(locale).catalog] ?? "latin";
 }
 
 /** The writing system of the current language — for type that classes don't reach. */

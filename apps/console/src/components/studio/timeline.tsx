@@ -9,6 +9,8 @@ import { PauseFill, PlayFill, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
 
+import { compactFieldClass } from "./studio-kit";
+
 /**
  * Keyframes + playback. Step 0 is the board as drawn; each added step records where
  * players move next (drag them while the step is selected). Play animates through.
@@ -142,7 +144,7 @@ export function Timeline({
           <label className="flex items-center gap-1 text-xs">
             <span className="text-muted">Label</span>
             <input
-              className="w-32 rounded-md border border-border bg-field px-2 py-1 text-xs"
+              className={`w-32 ${compactFieldClass}`}
               maxLength={40}
               value={activeFrame.label ?? ""}
               onChange={(e) => patchFrame(active, { label: e.target.value || null })}
@@ -151,7 +153,7 @@ export function Timeline({
           <label className="flex items-center gap-1 text-xs">
             <span className="text-muted">Duration</span>
             <input
-              className="w-16 rounded-md border border-border bg-field px-2 py-1 text-xs tabular-nums"
+              className={`w-16 tabular-nums ${compactFieldClass}`}
               max={20}
               min={0.1}
               step={0.1}

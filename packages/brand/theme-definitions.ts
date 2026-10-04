@@ -4,7 +4,7 @@
  * by the console, the mobile app and the tenancy service (which validates a saved theme with
  * the same list). Every face is SIL OFL 1.1 and vendored in the brand kit
  * (brand-kits/academorix/fonts). Adding a face: vendor it for every surface first, then add it
- * here. Cyrillic-covering faces beyond Geist arrive with the Russian locale (spec 043 OQ3).
+ * here. Cyrillic text falls back to ACADEMORIX_CYRILLIC_FALLBACK (spec 043 OQ3).
  */
 
 export type ThemeFontScript = "latin" | "arabic" | "cyrillic";
@@ -18,10 +18,25 @@ export interface ThemeFontEntry {
   licence: string;
 }
 
-/** The brand stacks (tokens.css --font-sans / --font-display / --font-arabic / --font-arabic-display). */
+/*
+ * Cyrillic fallback (Russian): Barlow / Barlow Condensed have no Cyrillic glyphs. Roboto and
+ * Roboto Condensed (Apache-2.0 / OFL-1.1, Google Fonts) are the closest open match: the same
+ * straight-sided, DIN-like grotesque skeleton with similar width and x-height, and Roboto
+ * Condensed carries the 800 / 900 italics the brand's condensed italic titles need (Oswald has
+ * no italic; Golos Text / Inter Tight have no condensed width). They sit right after Barlow in
+ * every stack, so Latin keeps Barlow and only Cyrillic glyphs fall through (web apps load just
+ * the Cyrillic subset, unicode-range scoped); the mobile app swaps the roles per script.
+ */
+export const ACADEMORIX_CYRILLIC_FALLBACK = {
+  sans: "Roboto",
+  display: "Roboto Condensed",
+} as const;
+
+/** The brand stacks (tokens.css --font-sans / --font-display / --font-arabic / --font-arabic-display), with the Cyrillic fallback. */
 export const ACADEMORIX_FONT_BASELINE = {
-  sans: '"Barlow", ui-sans-serif, system-ui, sans-serif',
-  display: '"Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif',
+  sans: '"Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+  display:
+    '"Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
   arabic: '"Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif',
   arabicDisplay: '"Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif',
 } as const;

@@ -60,6 +60,7 @@ import { SearchFilter } from "@/components/dashboard/filters";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 
 import {
+  fieldClass,
   minutesLabel,
   SelectInput,
   SessionAttach,
@@ -187,7 +188,7 @@ function BlockRow({
           <label className="flex w-24 flex-col gap-1">
             <span className="type-label text-muted">Minutes</span>
             <input
-              className="w-full rounded-lg border border-border bg-field px-2.5 py-1.5 text-sm tabular-nums"
+              className={`tabular-nums ${fieldClass}`}
               disabled={readOnly}
               max={180}
               min={1}
@@ -239,7 +240,7 @@ function BlockRow({
           ) : null}
           <input
             aria-label={`Notes for ${block.title}`}
-            className="min-w-48 flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-sm hover:border-border focus:border-border"
+            className="min-w-48 flex-1 rounded-field bg-transparent px-1.5 py-0.5 text-sm text-field-foreground outline-none transition-colors placeholder:text-field-placeholder hover:bg-field focus:bg-field focus-visible:ring-2 focus-visible:ring-focus"
             disabled={readOnly}
             maxLength={500}
             placeholder="Coaching notes…"

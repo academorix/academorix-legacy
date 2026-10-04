@@ -25,9 +25,11 @@
  * motion, elevation) comes from the brand tokens unchanged.
  */
 :root {
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Barlow Condensed", "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-endorse: "Geist", ui-sans-serif, system-ui, sans-serif;
+  /* Roboto / Roboto Condensed: the Cyrillic fallback (Barlow has none); Latin stays Barlow. */
+  --font-sans: "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-display:
+    "Barlow Condensed", "Roboto Condensed", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif;
+  --font-endorse: "Geist", "Roboto", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace;
 }
 

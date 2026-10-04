@@ -39,6 +39,8 @@ export interface DemoPastSession {
   startsAt: string;
   durationMinutes: number;
   coachStaffIds: string[];
+  /** The booked spaces (`res_…`); the venue line should name them. */
+  resourceIds?: string[];
   venue: string;
   notes: string | null;
 }
@@ -92,7 +94,7 @@ export const seedDemoPastSessions = api(
           title: s.title,
           start,
           end: new Date(start.getTime() + s.durationMinutes * 60_000),
-          resourceIds: [],
+          resourceIds: s.resourceIds ?? [],
           coachStaffIds: s.coachStaffIds,
           seriesId: null,
           key: null,

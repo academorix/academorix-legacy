@@ -1,6 +1,8 @@
 import { ACADEMORIX_ROLES } from "@academorix/iam";
 
 import type { AuthData } from "../lib/auth-data";
+import { DEMO_ACCOUNTS } from "../lib/seed/demo-accounts";
+import { buildDemoWorld } from "../lib/seed/demo-world";
 import { authAs, grant } from "../lib/synthetic-auth";
 
 /*
@@ -41,6 +43,14 @@ export function demoSeedContext(opts: {
   now?: Date;
 }): DemoSeedContext {
   const byEmail = new Map(opts.users.map((u) => [u.email.toLowerCase(), u.userId]));
+  // Display names as the people are called in the demo world ("Sara Al Mansoori"), so what a
+  // demo person writes is signed with their name (services remember the caller's name).
+  const names = new Map<string, string>(
+    DEMO_ACCOUNTS.map((d) => [d.email.toLowerCase(), d.name] as const),
+  );
+  for (const u of buildDemoWorld(opts.now).users)
+    if (!names.has(u.email.toLowerCase()))
+      names.set(u.email.toLowerCase(), `${u.firstName} ${u.lastName}`);
   return {
     tenantId: opts.tenantId,
     slug: opts.slug,
@@ -57,7 +67,7 @@ export function demoSeedContext(opts: {
         authData: authAs({
           tenantID: opts.tenantId,
           userID: byEmail.get(email.toLowerCase()),
-          name: email.split("@")[0] ?? "Demo user",
+          name: names.get(email.toLowerCase()) ?? email.split("@")[0] ?? "Demo user",
           grants: grants.map(([role, path]) => grant(role, path)),
         }),
       };

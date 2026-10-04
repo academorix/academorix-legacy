@@ -28,7 +28,7 @@ export const demoCoverage = api(
 // --- demo writer -------------------------------------------------------------------------------
 
 export interface DemoFileSlot {
-  /** document | message | signature | pickup_photo | template */
+  /** document | message | signature | pickup_photo | template | card_photo */
   purpose: string;
   name: string;
   mime: string;
@@ -52,7 +52,7 @@ export const seedDemoFiles = api(
   { expose: false, method: "POST", path: "/internal/files/demo/slots" },
   async (req: DemoFilesRequest): Promise<{ fileIds: string[]; created: number }> => {
     assertDemoSeedAllowed();
-    const purposes = ["document", "message", "signature", "pickup_photo", "template"];
+    const purposes = ["document", "message", "signature", "pickup_photo", "template", "card_photo"];
     for (const f of req.files) {
       if (!purposes.includes(f.purpose)) throw APIError.invalidArgument("unknown purpose");
       fromPublicId("user", f.uploadedBy);

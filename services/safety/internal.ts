@@ -39,6 +39,7 @@ import {
   publishAlert,
   recordAccess,
   rememberTenant,
+  renameGuardianPickupRows,
   selfAthleteOf,
   staffOfUser,
   today,
@@ -251,6 +252,7 @@ async function upsertDirectory(
       office,
       updatedAt: new Date(),
     });
+  await renameGuardianPickupRows(em, userId, name);
 }
 
 /** Upsert an athlete with their guardians and teams (people, the dev seed, tests). */

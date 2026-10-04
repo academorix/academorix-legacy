@@ -59,6 +59,28 @@ credentials (one lapsed), safeguarding cases; medical cards, profiles, clearance
 notification inbox, preferences and delivery log; CRM leads; audit events; calendar feeds; wearables (sandbox, no
 provider tokens); saved reports and digests.
 
+What the app screens show for Elite (the records area, `services/tenancy/demo-world-records.ts`, and the
+coverage test's `assertPopulated`):
+
+- **Eligibility** — every placed athlete holds a verified proof of identity (birth certificate, passport or Emirates
+  ID), a medical form and a pre-participation clearance, each document with a real file: a small, watermarked,
+  fictional PDF (`services/lib/seed/demo-pdf.ts`; samples in `services/lib/seed/assets/documents/`) uploaded through
+  the files service like the apps do, so "View file" opens a signed URL. Three athletes stay **Not eligible** on
+  purpose (`DEMO_ELIGIBILITY_GAPS` in `services/lib/seed/demo-world.ts`): Omar Rossi (U10, medical form expired),
+  Zara Youssef (U12 Girls, no proof of identity), Noah Kapoor (swim, clearance expired). A few medical forms wait in
+  the front desk's verification queue.
+- **Sessions** — real titles ("U10 Boys Training", "U12 Girls vs Al Wasl Juniors", "Advanced Swim Squad · Dubai Junior
+  Gala") on each squad's own space (Pitch 1, Pitch 2, Court 2, 25m Pool) at Dubai times, six weeks of history with
+  submitted registers (present / late / absent / excused) and four weeks ahead.
+- **Pickup** — guardians by name on their children's lists, plus one or two named pickup people per family (other
+  parent, grandparent, driver, nanny).
+- **Player cards** — two assessments per athlete (start of term, this month) spread over the tiers, two testing
+  sessions per squad, a goal for everyone; a code-of-conduct waiver most families signed (Sara still has it to sign);
+  membership invoices mostly paid, some overdue; an in-app inbox for every guardian and coach.
+- **Portraits** — when generated portraits exist under `services/lib/seed/assets/portraits/{athletes,staff,guardians}/<slug>.jpg`
+  (slugs: `services/lib/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
+  missing files are skipped. Staff avatars have no write path yet.
+
 Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids
 change on every reset; address records by slug, email or name.

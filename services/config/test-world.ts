@@ -44,8 +44,11 @@ export async function configAcademy(label: string): Promise<ConfigAcademy> {
   return { tenantId: t.tenantId, slug, rootPath: t.rootPath, owner, parent };
 }
 
-export const operatorAuth = (): AuthData =>
-  authAs({ tenantID: null, name: "Platform Operator", operator: true });
+/** An operator who signed in with a second factor (spec 046, criterion 5.3). */
+export const operatorAuth = (): AuthData => ({
+  ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
+  secondFactor: "totp",
+});
 
 export { idem };
 

@@ -7,6 +7,7 @@ import {
   FINANCIAL_TAG,
   guardDecision,
   isStrippedPermission,
+  operatorFactorSatisfied,
   stripSpecialGrants,
 } from "./support-access";
 
@@ -136,5 +137,18 @@ describe("Impersonation Middleware decision", () => {
     expect(
       guardDecision({ operator: false, actingFor: acting(true), tags: [FINANCIAL_TAG] }),
     ).toEqual({ kind: "financial" });
+  });
+});
+
+describe("Operator second factor (criterion 5.3, every operator surface)", () => {
+  it("needs the Operator Flag, no session and a recorded factor; fails closed", () => {
+    for (const f of ["totp", "backup_code", "passkey"] as const)
+      expect(operatorFactorSatisfied({ operator: true, secondFactor: f })).toBe(true);
+    expect(operatorFactorSatisfied({ operator: true, secondFactor: null })).toBe(false);
+    expect(operatorFactorSatisfied({ operator: true })).toBe(false);
+    expect(operatorFactorSatisfied({ operator: false, secondFactor: "totp" })).toBe(false);
+    expect(
+      operatorFactorSatisfied({ operator: true, secondFactor: "totp", actingFor: acting(true) }),
+    ).toBe(false);
   });
 });

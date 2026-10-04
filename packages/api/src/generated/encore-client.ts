@@ -38,6 +38,7 @@ export default class Client {
     public readonly calendar_sync: calendar_sync.ServiceClient
     public readonly commerce: commerce.ServiceClient
     public readonly competition: competition.ServiceClient
+    public readonly config: config.ServiceClient
     public readonly development: development.ServiceClient
     public readonly documents: documents.ServiceClient
     public readonly facilities: facilities.ServiceClient
@@ -78,6 +79,7 @@ export default class Client {
         this.calendar_sync = new calendar_sync.ServiceClient(base)
         this.commerce = new commerce.ServiceClient(base)
         this.competition = new competition.ServiceClient(base)
+        this.config = new config.ServiceClient(base)
         this.development = new development.ServiceClient(base)
         this.documents = new documents.ServiceClient(base)
         this.facilities = new facilities.ServiceClient(base)
@@ -4339,6 +4341,43 @@ export namespace competition {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/competition/fixtures/${encodeURIComponent(fixtureId)}/schedule`, JSON.stringify(body), {headers})
             return await resp.json() as FixtureDetailWire
+        }
+    }
+}
+
+/**
+ * config — remote configuration (spec 042). Owns release policy, platform status and feature-flag
+ * overrides (global / tenant / user over the coded catalogue in `@academorix/api` flags.ts) and
+ * composes the two payloads every client reads first: the public `GET /config/bootstrap` and the
+ * signed-in `GET /me/config`, both ETag-validated. Everything else in the payloads is read from
+ * the services that own it (tenancy, iam, commerce) through `~encore/clients`.
+ * 
+ * No read-only guard: the read endpoints are reads, and the only writes are operator endpoints
+ * (`expose: false`) that act on the platform, not on an academy's data.
+ */
+export namespace config {
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.bootstrap = this.bootstrap.bind(this)
+            this.myConfig = this.myConfig.bind(this)
+        }
+
+        /**
+         * `GET /config/bootstrap` — PUBLIC by necessity (pre-sign-in); see the file header.
+         */
+        public async bootstrap(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/config/bootstrap`, body, options)
+        }
+
+        /**
+         * `GET /me/config` — the caller's Member Config for the active academy (AuthData only).
+         */
+        public async myConfig(method: "GET", body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/me/config`, body, options)
         }
     }
 }

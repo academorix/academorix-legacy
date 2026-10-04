@@ -27,6 +27,8 @@ export function authAs(opts: {
   name?: string;
   /** The academy is read-only (its trial ended without a plan). */
   readOnly?: boolean;
+  /** A Platform Operator (tests only until spec 046 wires the roster). */
+  operator?: boolean;
 }): AuthData {
   const grants = opts.grants ?? [];
   return {
@@ -42,5 +44,6 @@ export function authAs(opts: {
     permissions: [],
     grantsVersion: 1,
     tenantReadOnly: opts.readOnly ?? false,
+    ...(opts.operator ? { operator: true } : {}),
   };
 }

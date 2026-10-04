@@ -31,6 +31,32 @@ export const ACADEMORIX_EVENTS = defineEvents({
   // --- consent --------------------------------------------------------------------------
   consent_updated: { analytics: p.boolean(), replay: p.boolean() },
 
+  // --- remote config (spec 042): platform, version, outcome, cache age — no person or academy
+  config_loaded: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["network", "cache", "defaults"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_update_required: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["notice", "force"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_maintenance_shown: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["maintenance"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+  config_offline_fallback: {
+    platform: p.enum(["ios", "android", "web"]),
+    app_version: p.label(),
+    outcome: p.enum(["cache", "defaults"]),
+    cache_age: p.enum(["none", "lt_1h", "lt_1d", "lt_7d", "gte_7d"]),
+  },
+
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {
     event_id: p.id(),

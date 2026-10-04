@@ -436,3 +436,4 @@ export * from "./registers";
 export * from "./memberships";
 export * from "./signup";
 export * from "./access";
+export * from "./config";

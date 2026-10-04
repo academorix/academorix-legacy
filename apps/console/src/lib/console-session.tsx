@@ -21,6 +21,7 @@ import {
 
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
+import { clearMemberCaches, setLiveMember } from "./remote-config";
 
 /**
  * Console (web dashboard) session, through `@academorix/identity` (Better Auth's HttpOnly
@@ -139,6 +140,9 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       clear();
       qc.clear();
+      // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
+      clearMemberCaches();
+      setLiveMember(null);
     }
   }, [clear, qc]);
 

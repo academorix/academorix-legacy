@@ -11,6 +11,7 @@ import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
 import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
+import { CONFIG_ROUTES } from "./routes-config";
 import { DEVELOPMENT_ROUTES } from "./routes-development";
 import { ENGAGE_ROUTES } from "./routes-engage";
 import { FINANCE_ROUTES } from "./routes-finance";
@@ -136,6 +137,9 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   // categories, recurring) and payroll (profiles, preview, runs, adjustments, approve, bank / WPS
   // export, paid) — routes-finance.ts; the P&L view (`financeOverview`) is in routes-ops2.ts.
   "finance",
+  // Remote config (spec 042): the bootstrap and member payloads. Always on in practice —
+  // createHttpClient never switches it off (an app needs it before anything else).
+  "config",
 ];
 
 export const HTTP_ROUTES: HttpRoutes = {
@@ -1135,6 +1139,9 @@ export const HTTP_ROUTES: HttpRoutes = {
   // OPS round 2: tenant context, commerce + invoicing settings, approvals, owner snapshot,
   // assessments, wearable suggestions, public registration link, archive (routes-ops2.ts).
   ...OPS2_ROUTES,
+
+  // Remote config (spec 042): bootstrap + member payloads with ETag re-validation.
+  ...CONFIG_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

@@ -27,7 +27,8 @@ import { Card } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { Callout } from "@/components/safety/callout";
 import { confirmWithBiometrics } from "@/lib/biometrics";
-import { cardPayments, payWithSheet } from "@/lib/stripe";
+import { payWithSheet } from "@/lib/stripe";
+import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
 
 const NEW_CARD = "__new";
@@ -38,6 +39,7 @@ const NEW_CARD = "__new";
  * typed amount parsed with integer math. A native formSheet route.
  */
 export default function PaySplit() {
+  const cardPayments = useCardPayments().state;
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }

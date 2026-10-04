@@ -4,6 +4,7 @@ import { createNativeIdentityClient } from "@academorix/identity/native/live";
 import * as SecureStore from "expo-secure-store";
 
 import { APP_ENV } from "./config";
+import { maintenanceBlock } from "./remote-config";
 
 /*
  * The app's backend: the Encore API for this build's environment.
@@ -34,6 +35,8 @@ export const backend =
           baseURL: API_MODE.baseURL,
           auth: jwtBearerAuth({ authBaseURL: `${API_MODE.baseURL}/auth`, session }),
           localDevelopment: API_MODE.localDevelopment,
+          // Maintenance (spec 042): only the config calls go out until the platform is back.
+          blocked: maintenanceBlock,
           ...(API_MODE.services ? { services: API_MODE.services } : {}),
         }),
         identity: createNativeIdentityClient({

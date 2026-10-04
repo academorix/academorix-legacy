@@ -16,7 +16,22 @@ export const stripeKeyIsTest = STRIPE_KEY.startsWith("pk_test_");
 
 export type CardPayments = "ready" | "not_set_up";
 
+/** The build-time answer (no Member Config yet). Screens use `useCardPayments()`. */
 export const cardPayments: CardPayments = stripeKeyIsTest ? "ready" : "not_set_up";
+
+/**
+ * Card payments from the academy's Payment Config (spec 042 Member Config) when it answered: its
+ * publishable key (public configuration, never a secret) and whether `card` is an enabled
+ * method; otherwise the build's env key. Still test mode only: a live key is never "ready".
+ */
+export function resolveCardPayments(
+  payments: { status: string; publishableKey: string | null; methods: string[] } | null | undefined,
+): { state: CardPayments; key: string } {
+  const remote = payments?.status === "ok" ? payments : null;
+  const key = remote?.publishableKey || STRIPE_KEY;
+  const cardOn = remote ? remote.methods.includes("card") : true;
+  return { state: key.startsWith("pk_test_") && cardOn ? "ready" : "not_set_up", key };
+}
 
 export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
 

@@ -1,0 +1,278 @@
+import {
+  FLAG_CATALOGUE,
+  isVersion,
+  overrideRefusal,
+  type ConfigPlatform,
+  type FlagLayer,
+  type PlatformStatus,
+  type ReleasePolicy,
+} from "@academorix/api";
+import { fromPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
+import { api, APIError, type Header } from "encore.dev/api";
+import log from "encore.dev/log";
+import { getAuthData } from "~encore/auth";
+import { tenancy } from "~encore/clients";
+
+import type { AuthData } from "../lib/auth-data";
+import { guard } from "../lib/errors";
+import { idempotent } from "../lib/idempotency";
+import { publishOverrideChanged, recordAudit } from "./audit-publish";
+import { idempotencyStore } from "./cache";
+import {
+  inLayer,
+  isPlatform,
+  listOverrides,
+  writeOverride,
+  writePlatformStatus,
+  writeReleasePolicy,
+} from "./store";
+
+/*
+ * Operator surface (expose: false). The operator console (specs 046 / PENDING #13) calls these;
+ * every call must carry the Operator Flag on AuthData (`operator: true`), which no academy member
+ * has. Writes take an `Idempotency-Key`, deduped 24h per operator (Requirement 4.6).
+ *
+ *   POST /internal/config/overrides         set (value) or remove (null) one flag override
+ *   POST /internal/config/overrides/list    the overrides stored at one layer / subject
+ *   POST /internal/config/release-policy    one platform's minimum / force-update versions
+ *   POST /internal/config/status            operational | maintenance (+ message, until)
+ *
+ * An override write is closed over the catalogue (unknown key → invalid_argument naming it; a
+ * layer the key doesn't allow → failed_precondition), appends a history row in the same
+ * transaction, publishes `flag-override-changed`, and — for the tenant layer — records
+ * `feature_flag.overridden` in that academy's audit log (Requirement 4.4).
+ */
+
+type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
+
+function operator(): AuthData {
+  const a = getAuthData() as AuthData | null;
+  if (!a?.operator) throw APIError.permissionDenied("platform operators only");
+  return a;
+}
+
+export interface WriteOverrideRequest extends Idem {
+  layer: FlagLayer;
+  /** `ten_…` — required for the tenant layer. */
+  tenantId?: string;
+  /** `usr_…` — required for the user layer. */
+  userId?: string;
+  key: string;
+  /** The new value (catalogue type), or null to remove the override. */
+  value: boolean | number | string | null;
+  reason: string;
+}
+
+export interface WriteOverrideResult {
+  layer: FlagLayer;
+  subject: string | null;
+  key: string;
+  before: boolean | number | string | null;
+  after: boolean | number | string | null;
+}
+
+const scalar = (v: unknown): boolean | number | string | null =>
+  typeof v === "boolean" || typeof v === "number" || typeof v === "string" ? v : null;
+
+function subjectOf(req: { layer: FlagLayer; tenantId?: string; userId?: string }): {
+  tenantID: string | null;
+  userUuid: string | null;
+  subject: string | null;
+} {
+  if (req.layer === "tenant") {
+    if (!req.tenantId || !tryFromPublicId("tenant", req.tenantId))
+      throw APIError.invalidArgument("tenantId (ten_…) is required for the tenant layer");
+    return { tenantID: req.tenantId, userUuid: null, subject: req.tenantId };
+  }
+  if (req.layer === "user") {
+    const uuid = req.userId ? tryFromPublicId("user", req.userId) : null;
+    if (!uuid) throw APIError.invalidArgument("userId (usr_…) is required for the user layer");
+    return { tenantID: null, userUuid: uuid, subject: req.userId! };
+  }
+  return { tenantID: null, userUuid: null, subject: null };
+}
+
+export const setFlagOverride = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/overrides" },
+  async (req: WriteOverrideRequest): Promise<WriteOverrideResult> =>
+    guard(async () => {
+      const a = operator();
+      const refusal = overrideRefusal(FLAG_CATALOGUE, req.key, req.layer, req.value);
+      if (refusal === "unknown_key")
+        throw APIError.invalidArgument(`unknown flag key "${req.key}"`);
+      if (refusal === "not_overridable")
+        throw APIError.failedPrecondition(
+          `flag "${req.key}" cannot be overridden at the ${req.layer} layer`,
+        );
+      if (refusal === "wrong_type")
+        throw APIError.invalidArgument(
+          `flag "${req.key}" takes a ${FLAG_CATALOGUE[req.key as keyof typeof FLAG_CATALOGUE].type}`,
+        );
+      const reason = req.reason.trim();
+      if (!reason) throw APIError.invalidArgument("a reason is required");
+      const who = subjectOf(req);
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.userID, op: "setFlagOverride", key: req.idempotencyKey },
+        async (): Promise<WriteOverrideResult> => {
+          const { before } = await inLayer(req.layer, who.tenantID, (em) =>
+            writeOverride(em, {
+              layer: req.layer,
+              tenantUuid: who.tenantID ? fromPublicId("tenant", who.tenantID) : null,
+              userUuid: who.userUuid,
+              key: req.key,
+              value: req.value,
+              actorUuid: fromPublicId("user", a.userID),
+              reason,
+              idempotencyKey: req.idempotencyKey,
+              historyId: uuidv7(),
+            }),
+          );
+          const result: WriteOverrideResult = {
+            layer: req.layer,
+            subject: who.subject,
+            key: req.key,
+            before: scalar(before),
+            after: req.value,
+          };
+          await announce(a, result, reason, req.idempotencyKey);
+          return result;
+        },
+      );
+    }),
+);
+
+/** After the commit: the change event and, for one academy, its audit log. Best effort. */
+async function announce(
+  a: AuthData,
+  r: WriteOverrideResult,
+  reason: string,
+  idempotencyKey: string,
+): Promise<void> {
+  const json = (v: unknown) => (v === null ? null : JSON.stringify(v));
+  try {
+    await publishOverrideChanged({
+      version: 1,
+      layer: r.layer,
+      subject: r.subject,
+      key: r.key,
+      before: json(r.before),
+      after: json(r.after),
+      actorUserId: a.userID,
+      occurredAt: new Date().toISOString(),
+    });
+    if (r.layer === "tenant" && r.subject) {
+      const root = await tenancy.rootScope({ authData: { ...a, tenantID: r.subject } });
+      await recordAudit(a, r.subject, {
+        action: "feature_flag.overridden",
+        scopePath: root.path,
+        target: { type: "settings", id: `flag:${r.key}`, label: r.key },
+        changes: [
+          {
+            field: r.key,
+            ...(r.before === null ? {} : { before: r.before }),
+            ...(r.after === null ? {} : { after: r.after }),
+            class: "internal",
+          },
+        ],
+        reason,
+        idempotencyKey,
+      });
+    }
+  } catch (e) {
+    // The override and its history row are committed; the history is the durable record.
+    log.error("config: override change not announced", {
+      key: r.key,
+      layer: r.layer,
+      error: e instanceof Error ? e.name : "unknown",
+    });
+  }
+}
+
+export interface ListOverridesRequest {
+  layer: FlagLayer;
+  tenantId?: string;
+  userId?: string;
+}
+
+export const listFlagOverrides = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/overrides/list" },
+  async (
+    req: ListOverridesRequest,
+  ): Promise<{
+    overrides: { key: string; value: boolean | number | string | null; updatedAt: string }[];
+  }> =>
+    guard(async () => {
+      operator();
+      const who = subjectOf(req);
+      const rows = await listOverrides(req.layer, who.tenantID, who.userUuid);
+      return { overrides: rows.map((r) => ({ ...r, value: scalar(r.value) })) };
+    }),
+);
+
+export interface ReleasePolicyRequest extends Idem {
+  platform: ConfigPlatform;
+  minimumVersion: string;
+  forceUpdateBelow: string;
+  updateUrl: string | null;
+}
+
+export const setReleasePolicy = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/release-policy" },
+  async (req: ReleasePolicyRequest): Promise<ReleasePolicy> =>
+    guard(async () => {
+      const a = operator();
+      if (!isPlatform(req.platform)) throw APIError.invalidArgument("unknown platform");
+      if (!isVersion(req.minimumVersion) || !isVersion(req.forceUpdateBelow))
+        throw APIError.invalidArgument("versions must be version numbers");
+      if (req.updateUrl !== null && !req.updateUrl.startsWith("https://"))
+        throw APIError.invalidArgument("updateUrl must be https");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.userID, op: "setReleasePolicy", key: req.idempotencyKey },
+        async () => {
+          const policy: ReleasePolicy = {
+            platform: req.platform,
+            minimumVersion: req.minimumVersion.trim(),
+            forceUpdateBelow: req.forceUpdateBelow.trim(),
+            updateUrl: req.updateUrl,
+          };
+          await writeReleasePolicy({ ...policy, actorUuid: fromPublicId("user", a.userID) });
+          log.info("config: release policy changed", { ...policy, by: a.userID });
+          return policy;
+        },
+      );
+    }),
+);
+
+export interface PlatformStatusRequest extends Idem {
+  state: "operational" | "maintenance";
+  message: string | null;
+  until: string | null;
+}
+
+export const setPlatformStatus = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/config/status" },
+  async (req: PlatformStatusRequest): Promise<PlatformStatus> =>
+    guard(async () => {
+      const a = operator();
+      if (req.state !== "operational" && req.state !== "maintenance")
+        throw APIError.invalidArgument("state must be operational or maintenance");
+      if (req.until !== null && Number.isNaN(Date.parse(req.until)))
+        throw APIError.invalidArgument("until must be an ISO time");
+      return idempotent(
+        idempotencyStore,
+        { tenant: a.userID, op: "setPlatformStatus", key: req.idempotencyKey },
+        async () => {
+          const status: PlatformStatus = {
+            state: req.state,
+            message: req.message?.trim() || null,
+            until: req.until ? new Date(req.until).toISOString() : null,
+          };
+          await writePlatformStatus({ ...status, actorUuid: fromPublicId("user", a.userID) });
+          log.info("config: platform status changed", { state: status.state, by: a.userID });
+          return status;
+        },
+      );
+    }),
+);

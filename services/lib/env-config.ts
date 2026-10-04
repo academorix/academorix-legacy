@@ -56,6 +56,12 @@ export interface EnvConfig {
   readonly calendar: { readonly google: string; readonly microsoft: string };
   /** The cross-academy person registry (blocked on the data-residency decision). */
   readonly personRegistryEnabled: boolean;
+  /**
+   * Stripe publishable key (`pk_test_…` / `pk_live_…`) — public by design, served to clients in
+   * the Member Config (spec 042). "" = card payments not configured for clients here. Its pair,
+   * `StripeSecretKey`, is a secret() and never appears in this file.
+   */
+  readonly stripePublishableKey: string;
 }
 
 // --- Values the owner fills in (empty = off) -----------------------------------------------
@@ -106,6 +112,12 @@ const PUBLIC_API_ORIGIN = {
   staging: "https://staging.api.academorix.com",
   production: "",
 } as const;
+
+/**
+ * Stripe publishable keys (public, not secrets), per environment. The owner fills them from the
+ * Stripe dashboard (test mode for staging). "" = clients get `publishableKey: null`.
+ */
+const STRIPE_PUBLISHABLE_KEY = { staging: "", production: "" } as const;
 
 /** Residency decision pending: the registry stays off everywhere (tests enable it themselves). */
 const PERSON_REGISTRY_ENABLED = false;
@@ -175,6 +187,9 @@ export function configFor(name: EnvName, apiBaseUrl: string): EnvConfig {
       microsoft: sandbox ? "academorix-local-microsoft" : MICROSOFT_CALENDAR_CLIENT_ID,
     },
     personRegistryEnabled: PERSON_REGISTRY_ENABLED,
+    stripePublishableKey: sandbox
+      ? ""
+      : STRIPE_PUBLISHABLE_KEY[name === "production" ? "production" : "staging"],
   };
 }
 

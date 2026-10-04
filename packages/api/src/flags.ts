@@ -155,13 +155,227 @@ export function moduleEnabled(
   return env === "development" || MODULE_FLAGS[key].pilot;
 }
 
-/** A resolved predicate for one environment (parse the override lists once). */
+/**
+ * A resolved predicate for one environment (parse the override lists once).
+ *
+ * `remote` (spec 042): the enabled module set from the Member Config, when the app has one —
+ * the server's answer (catalogue default → operator overrides → plan) replaces the build-time
+ * default. The env lists still win: `off` is the build's kill switch, `on` its escape hatch.
+ */
 export function moduleFlags(
   env: AppEnv,
   overrides: ModuleOverrides = {},
+  remote?: () => ReadonlySet<string> | null,
 ): (key: ModuleKey) => boolean {
   const on = keysOf(overrides.on);
   const off = keysOf(overrides.off);
-  return (key) =>
-    off.has(key) ? false : on.has(key) ? true : env === "development" || MODULE_FLAGS[key].pilot;
+  return (key) => {
+    if (off.has(key)) return false;
+    if (on.has(key)) return true;
+    const live = remote?.() ?? null;
+    if (live) return live.has(key);
+    return env === "development" || MODULE_FLAGS[key].pilot;
+  };
+}
+
+// ── Flag catalogue (spec 042 remote-config) ─────────────────────────────────────────────────
+/*
+ * Every flag a client reads, in code: its type, its default per environment, whether a Platform
+ * Operator may override it per tenant / per user, and (for entitlements) which plans include it.
+ * The server (`services/config`) imports this same object, refuses an override for a key that is
+ * not here, and layers stored overrides over these defaults with `layerFlags`:
+ *
+ *   catalogue default (env) → global override → tenant override → user override
+ *
+ * Module flags are generated from MODULE_FLAGS (development: on, staging / production: `pilot`);
+ * capability flags are declared below. A screen that names a key outside the catalogue does not
+ * compile (`FlagKey`). This is configuration, not experiments: experiments stay in PostHog.
+ *
+ * Transitional storage: 049 settings-framework turns each key into the setting
+ * `modules.<key>` / `capabilities.<key>` and moves the stored overrides into its own tables;
+ * `layerFlags` stays the resolution order.
+ */
+
+export type FlagType = "boolean" | "string" | "number";
+export type FlagScalar = boolean | string | number;
+type ScalarOf<T extends FlagType> = T extends "boolean"
+  ? boolean
+  : T extends "number"
+    ? number
+    : string;
+
+/** A plan id as tenancy reports it (`starter` | `pro` | `business` | `enterprise`). */
+export type FlagPlanId = "starter" | "pro" | "business" | "enterprise";
+
+export interface FlagDefinition<T extends FlagType = FlagType> {
+  label: string;
+  kind: "module" | "capability";
+  type: T;
+  default: Readonly<Record<AppEnv, ScalarOf<T>>>;
+  /** A Platform Operator may set a value for one academy. */
+  tenantOverridable: boolean;
+  /** A Platform Operator may set a value for one user. */
+  userOverridable: boolean;
+  /**
+   * The plans that include it (an entitlement). Absent = every plan, and academies without a
+   * plan record (sales-provisioned). Listing plans here is how a capability becomes gated.
+   */
+  plans?: readonly FlagPlanId[];
+  note?: string;
+}
+
+export type FlagCatalogue = Readonly<Record<string, FlagDefinition>>;
+
+type ModuleFlagDefinitions = { readonly [K in ModuleKey]: FlagDefinition<"boolean"> };
+
+const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
+  MODULE_KEYS.map((k) => {
+    const m: ModuleFlag = MODULE_FLAGS[k];
+    const def: FlagDefinition<"boolean"> = {
+      label: m.label,
+      kind: "module",
+      type: "boolean",
+      default: { development: true, staging: m.pilot, production: m.pilot },
+      tenantOverridable: true,
+      userOverridable: false,
+      ...(m.note ? { note: m.note } : {}),
+    };
+    return [k, def];
+  }),
+) as ModuleFlagDefinitions;
+
+/** Capabilities that are not a whole module. */
+export const CAPABILITY_FLAGS = {
+  /**
+   * The academy's own logo and colours on its console, app and emails (spec 043). Owner
+   * decision 2026-10-04: on every plan for now, gatable later by listing `plans`.
+   */
+  academyBranding: {
+    label: "Academy branding",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Early-access previews for a pilot academy or one user (support turns it on without a
+   * release). Off by default everywhere; a screen behind it still relies on the API to allow
+   * each action.
+   */
+  earlyAccess: {
+    label: "Early-access previews",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: true,
+  },
+} as const satisfies Record<string, FlagDefinition>;
+
+export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {
+  ...MODULE_FLAG_DEFINITIONS,
+  ...CAPABILITY_FLAGS,
+};
+
+export type FlagKey = keyof typeof FLAG_CATALOGUE;
+export const FLAG_KEYS = Object.keys(FLAG_CATALOGUE) as readonly FlagKey[];
+export const isFlagKey = (k: string): k is FlagKey => Object.hasOwn(FLAG_CATALOGUE, k);
+
+/** The value type of one flag: `FlagValue<"studio">` is `boolean`. */
+export type FlagValue<K extends FlagKey> = ScalarOf<(typeof FLAG_CATALOGUE)[K]["type"]>;
+export type FlagValues = { [K in FlagKey]: FlagValue<K> };
+
+export type FlagLayer = "global" | "tenant" | "user";
+export type OverrideMap = Readonly<Record<string, unknown>>;
+
+const fits = (def: FlagDefinition, v: unknown): v is FlagScalar =>
+  typeof v === def.type && (def.type !== "number" || Number.isFinite(v));
+
+/**
+ * Effective flags: the catalogue default for `env`, then the global override, then the tenant
+ * override (only where the key is tenant-overridable), then the user override (only where
+ * user-overridable). A stored value of the wrong type is skipped (never coerced), and a key the
+ * catalogue doesn't know is ignored. Pure: the same inputs always give the same map.
+ */
+export function layerFlags<C extends FlagCatalogue>(
+  catalogue: C,
+  env: AppEnv,
+  layers: { global?: OverrideMap; tenant?: OverrideMap; user?: OverrideMap } = {},
+): Record<keyof C & string, FlagScalar> {
+  const out: Record<string, FlagScalar> = {};
+  for (const key of Object.keys(catalogue)) {
+    const def = catalogue[key]!;
+    let v: FlagScalar = def.default[env];
+    const g = layers.global?.[key];
+    if (g !== undefined && fits(def, g)) v = g;
+    const t = layers.tenant?.[key];
+    if (def.tenantOverridable && t !== undefined && fits(def, t)) v = t;
+    const u = layers.user?.[key];
+    if (def.userOverridable && u !== undefined && fits(def, u)) v = u;
+    out[key] = v;
+  }
+  return out as Record<keyof C & string, FlagScalar>;
+}
+
+/** The catalogue defaults for an environment (no overrides). */
+export const defaultFlags = (env: AppEnv): FlagValues =>
+  layerFlags(FLAG_CATALOGUE, env) as FlagValues;
+
+/**
+ * Why an override write is refused, or null when it may be stored: the key must be in the
+ * catalogue, the layer must be permitted for it, and the value must have the flag's type
+ * (`null` deletes an override and always fits).
+ */
+export function overrideRefusal(
+  catalogue: FlagCatalogue,
+  key: string,
+  layer: FlagLayer,
+  value: unknown,
+): "unknown_key" | "not_overridable" | "wrong_type" | null {
+  if (!Object.hasOwn(catalogue, key)) return "unknown_key";
+  const def = catalogue[key]!;
+  if (layer === "tenant" && !def.tenantOverridable) return "not_overridable";
+  if (layer === "user" && !def.userOverridable) return "not_overridable";
+  if (value !== null && !fits(def, value)) return "wrong_type";
+  return null;
+}
+
+/** Whether a plan includes a flag (null plan = sales-provisioned: everything included). */
+export function planIncludes(def: FlagDefinition, plan: string | null): boolean {
+  if (!def.plans || plan === null) return true;
+  return (def.plans as readonly string[]).includes(plan);
+}
+
+/** The module keys a plan allows (Plan Entitlements). */
+export function planModules(
+  plan: string | null,
+  catalogue: FlagCatalogue = FLAG_CATALOGUE,
+): string[] {
+  return Object.keys(catalogue).filter((k) => {
+    const def = catalogue[k]!;
+    return def.kind === "module" && planIncludes(def, plan);
+  });
+}
+
+/** The capability keys a plan includes (entitlements such as `academyBranding`). */
+export function planCapabilities(
+  plan: string | null,
+  catalogue: FlagCatalogue = FLAG_CATALOGUE,
+): string[] {
+  return Object.keys(catalogue).filter((k) => {
+    const def = catalogue[k]!;
+    return def.kind === "capability" && planIncludes(def, plan);
+  });
+}
+
+/**
+ * Enabled keys: allowed by the plan AND switched on by the effective flags (Property 3).
+ * Order follows `allowed`.
+ */
+export function enabledModules(
+  allowed: readonly string[],
+  flags: Readonly<Record<string, unknown>>,
+): string[] {
+  return allowed.filter((k) => flags[k] === true);
 }

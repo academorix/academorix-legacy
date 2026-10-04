@@ -10,7 +10,8 @@ import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Title } from "@/components/ui/typography";
-import { cardPayments, saveCardWithSheet } from "@/lib/stripe";
+import { saveCardWithSheet } from "@/lib/stripe";
+import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
 
 /**
@@ -19,7 +20,7 @@ import { verticalScrollProps } from "@/lib/scroll";
  * the key, card payments are off and the screen says so — a card is never faked.
  */
 export default function AddCard() {
-  return cardPayments === "ready" ? <AddCardWithSheet /> : <CardsNotSetUp />;
+  return useCardPayments().state === "ready" ? <AddCardWithSheet /> : <CardsNotSetUp />;
 }
 
 /** A live backend but no Stripe test key in this build: say so, never fake a card. */

@@ -30,4 +30,5 @@ export * from "./console-pages";
 export * from "./signup";
 export * from "./access";
 export * from "./flags";
+export * from "./config";
 export * from "./shares";

@@ -2,6 +2,7 @@ import { createHttpClient } from "@academorix/api/http";
 import { createWebIdentityClient } from "@academorix/identity/web";
 
 import { API_MODE } from "./config";
+import { maintenanceBlock } from "./remote-config";
 import { activeScope } from "./tenancy";
 
 /*
@@ -27,6 +28,8 @@ export function createLive() {
       auth: { kind: "cookie" },
       scopePath: () => activeScope.path(),
       localDevelopment,
+      // Maintenance (spec 042): only the config calls go out until the platform is back.
+      blocked: maintenanceBlock,
       ...(services ? { services } : {}),
     }),
     identity: createWebIdentityClient({ baseURL: `${baseURL}/auth`, apiBaseURL: baseURL }),

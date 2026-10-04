@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 
-import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, toPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { appMeta } from "encore.dev";
 import { api, APIError, type Header } from "encore.dev/api";
@@ -313,6 +313,29 @@ export const revokeStaffInvite = api(
           return wire(row);
         },
       );
+    }),
+);
+
+/**
+ * Internal (spec 042 remote-config): the academy a pending, unexpired invite token belongs to,
+ * so the sign-in page can carry that academy's branding. Nothing about the invitee (email,
+ * role, name) leaves this endpoint; an unknown, spent or expired token answers `null`.
+ */
+export const inviteAcademy = api(
+  { expose: false, method: "POST", path: "/internal/iam/invites/academy" },
+  async (req: { token: string }): Promise<{ tenantId: string | null }> =>
+    guard(async () => {
+      const [tenantPart, secret] = req.token.split(".");
+      if (!tenantPart || !secret || !tryFromPublicId("tenant", tenantPart))
+        return { tenantId: null };
+      const rows = await withTenant(await getOrm(), { tenantID: tenantPart }, (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT 1 AS n FROM staff_invites
+            WHERE token_hash = ? AND status = 'pending' AND expires_at > now() LIMIT 1`,
+          [hash(req.token)],
+        ),
+      );
+      return { tenantId: rows.length > 0 ? tenantPart : null };
     }),
 );
 

@@ -47,11 +47,24 @@ export const isNotAvailable = (e: unknown): e is NotAvailableError =>
   e instanceof NotAvailableError;
 
 /**
+ * Refused without a request because the platform is in maintenance (spec 042, Requirement 1.3):
+ * only the config calls go out until the status is `operational` again.
+ */
+export class MaintenanceError extends ApiError {
+  constructor(message: string | null) {
+    super("unavailable", message ?? "Academorix is down for maintenance.");
+    this.name = "MaintenanceError";
+  }
+}
+
+export const isMaintenance = (e: unknown): e is MaintenanceError => e instanceof MaintenanceError;
+
+/**
  * Whether a failed read is worth retrying: a network hiccup is, an answer is not (the http
  * layer already retried 429 / 503). Use as react-query's `retry: shouldRetry`-style predicate.
  */
 export function isRetryableError(e: unknown): boolean {
-  if (isNotAvailable(e)) return false;
+  if (isNotAvailable(e) || isMaintenance(e)) return false;
   if (!(e instanceof ApiError)) return true;
   return e.code === "unavailable" || e.code === "aborted";
 }

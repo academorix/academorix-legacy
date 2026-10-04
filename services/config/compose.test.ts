@@ -1,0 +1,162 @@
+import { FLAG_CATALOGUE, layerFlags, planModules, type EffectiveFlags } from "@academorix/api";
+import { newPublicId } from "@academorix/db";
+import { describe, expect, it } from "vitest";
+
+import {
+  composeMember,
+  withDeadline,
+  type AcademyProfileFull,
+  type MemberSources,
+  type PaymentAnswer,
+  type PlanAnswer,
+} from "./compose";
+
+/* Properties 3 and 9; Requirements 2.3, 2.4, 2.6 — with fake owners (no network). */
+
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
+}
+
+const tenantID = newPublicId("tenant");
+const userID = newPublicId("user");
+const profile: AcademyProfileFull = {
+  id: tenantID,
+  slug: "elite",
+  name: "Elite",
+  logoUrl: null,
+  brandColor: "#0E7C66",
+  defaultLocale: "ar",
+  reportingCurrency: "AED",
+};
+const plan: PlanAnswer = {
+  plan: "pro",
+  status: "trialing",
+  trialEndsAt: "2026-10-20T00:00:00.000Z",
+  limits: { athletes: 200, branches: 2 },
+  usage: { branches: 1 },
+};
+const pay: PaymentAnswer = { connect: "pending", currencies: ["AED"], methods: ["desk", "wallet"] };
+
+type Owner = "academyProfile" | "academyPlan" | "paymentConfig";
+const SECTION_OF: Record<Owner, ("academy" | "modules" | "plan" | "payments" | "locale")[]> = {
+  academyProfile: ["academy", "locale"],
+  academyPlan: ["plan", "modules"],
+  paymentConfig: ["payments"],
+};
+
+function sources(
+  opts: {
+    fail?: Owner[];
+    hang?: Owner[];
+    flags?: EffectiveFlags;
+    plan?: Partial<PlanAnswer>;
+  } = {},
+): MemberSources {
+  const run = <T>(o: Owner, v: T): Promise<T> =>
+    opts.hang?.includes(o)
+      ? new Promise<T>(() => {})
+      : opts.fail?.includes(o)
+        ? Promise.reject(new Error("down"))
+        : Promise.resolve(v);
+  return {
+    flags: async () =>
+      opts.flags ?? { source: "store", values: layerFlags(FLAG_CATALOGUE, "production") },
+    academyProfile: () => run("academyProfile", profile),
+    academyPlan: () => run("academyPlan", { ...plan, ...opts.plan }),
+    paymentConfig: () => run("paymentConfig", pay),
+    publishableKey: () => "pk_test_123",
+  };
+}
+
+describe("Property 9: degradation is per section, never whole", () => {
+  it("exactly the failed owners' sections are unavailable", async () => {
+    const owners: Owner[] = ["academyProfile", "academyPlan", "paymentConfig"];
+    for (let mask = 0; mask < 8; mask++) {
+      const fail = owners.filter((_, i) => mask & (1 << i));
+      const m = await composeMember({ tenantID, userID }, sources({ fail }));
+      const down = new Set(fail.flatMap((o) => SECTION_OF[o]));
+      for (const s of ["academy", "modules", "plan", "payments", "locale"] as const)
+        expect([s, m[s]!.status]).toEqual([s, down.has(s) ? "unavailable" : "ok"]);
+      expect(m.flags.status).toBe("ok");
+      if (!down.has("payments")) expect(m.payments.publishableKey).toBe("pk_test_123");
+    }
+  });
+
+  it("an owner that hangs is cut at the deadline and marked timeout", async () => {
+    expect(await withDeadline(() => new Promise(() => {}), 20)).toEqual({
+      ok: false,
+      reason: "timeout",
+    });
+    expect(await withDeadline(async () => 1, 20)).toEqual({ ok: true, value: 1 });
+  });
+
+  it("the store being down still serves catalogue defaults, flagged (9.2)", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      sources({ flags: { source: "defaults", values: layerFlags(FLAG_CATALOGUE, "production") } }),
+    );
+    expect(m.flags).toMatchObject({ status: "ok", source: "defaults" });
+  });
+});
+
+describe("Property 3: modules = plan ∩ flags", () => {
+  it("holds for random flag maps", async () => {
+    const r = rng(9);
+    for (let i = 0; i < 50; i++) {
+      const values = layerFlags(FLAG_CATALOGUE, "production");
+      for (const k of Object.keys(values))
+        if (r() < 0.5) values[k as keyof typeof values] = !values[k as keyof typeof values];
+      const m = await composeMember(
+        { tenantID, userID },
+        sources({ flags: { source: "store", values } }),
+      );
+      const allowed = planModules("pro");
+      expect(m.modules.enabled).toEqual(
+        allowed.filter((k) => values[k as keyof typeof values] === true),
+      );
+      expect(m.plan.modules).toEqual(allowed);
+    }
+  });
+
+  it("capabilities follow the same rule (academyBranding on every plan today)", async () => {
+    const m = await composeMember({ tenantID, userID }, sources());
+    expect(m.plan.capabilities).toContain("academyBranding");
+    expect(m.modules.capabilities).toContain("academyBranding");
+  });
+});
+
+describe("member payload shape", () => {
+  it("carries branding, plan, payments, locale and an honest onboarding section (2.1)", async () => {
+    const m = await composeMember({ tenantID, userID }, sources());
+    expect(m.academy).toMatchObject({ status: "ok", id: tenantID, branding: { slug: "elite" } });
+    expect(m.plan).toMatchObject({ plan: "pro", planStatus: "trialing", readOnly: false });
+    expect(m.payments).toMatchObject({
+      connect: "pending",
+      currencies: ["AED"],
+      methods: ["desk", "wallet"],
+    });
+    expect(m.locale).toMatchObject({ status: "ok", default: "ar", supported: ["en", "ar"] });
+    expect(m.onboarding).toMatchObject({ status: "unavailable", reason: "not_provided" });
+  });
+
+  it("no active academy: user-level parts and academy: null (2.3)", async () => {
+    const m = await composeMember({ tenantID: null, userID }, sources());
+    expect(m.academy).toBeNull();
+    expect(m.flags.status).toBe("ok");
+    expect(m.locale).toMatchObject({ status: "ok", default: "en" });
+    expect(m.modules).toMatchObject({ status: "unavailable", reason: "no_academy", enabled: [] });
+  });
+
+  it("a read-only plan says readOnly with the trial end (2.4)", async () => {
+    const m = await composeMember(
+      { tenantID, userID },
+      sources({ plan: { status: "read_only", trialEndsAt: "2026-09-01T00:00:00.000Z" } }),
+    );
+    expect(m.plan).toMatchObject({
+      readOnly: true,
+      planStatus: "read_only",
+      trialEndsAt: "2026-09-01T00:00:00.000Z",
+    });
+  });
+});

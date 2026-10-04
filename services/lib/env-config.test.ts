@@ -44,7 +44,8 @@ describe("configFor", () => {
   });
 
   it("production: Footbar not configured until the app is registered", () => {
-    const c = configFor("production", "https://api.academorix.com");
+    const c = configFor("production", "https://prod-academorix-xt52.encr.app");
+    expect(c.apiBaseUrl).toBe("https://api.academorix.com");
     expect(c.consoleUrl).toBe("https://console.academorix.com");
     expect(c.siteUrl).toBe("https://academorix.com");
     expect(c.passkeyRpId).toBe("academorix.com");

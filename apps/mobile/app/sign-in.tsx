@@ -8,6 +8,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 
 import { TipLine } from "@/components/auth/tip-line";
 import { TwoFactorStep } from "@/components/auth/two-factor-step";
+import { PoweredBy } from "@/components/appearance/branding";
 import { Wordmark } from "@/components/brand/wordmark";
 import { SpeedBar } from "@/components/brand/speed-bar";
 import { Avatar } from "@/components/ui/avatar";
@@ -180,6 +181,9 @@ export default function SignIn() {
               </ListGroup>
             </View>
           )}
+          {/* Spec 043, 4.2 — the last academy's brand is active: the platform stays visible.
+              INTEGRATION(044): the redesigned auth screens keep this mark. */}
+          <PoweredBy />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

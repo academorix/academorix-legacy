@@ -6,6 +6,7 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
 import { LineupRow } from "./entities";
 import { getOrm } from "./orm";
@@ -185,6 +186,7 @@ export const saveStudioLineup = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
+          if (l.version > 1) await publishRecordChanged(a, "lineup", l.id, l.version);
           return lineupView(a, l, t, await sessionRef(l.eventId));
         },
       );

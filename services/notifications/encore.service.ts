@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * notifications — turns intents (from events and internal calls) into an inbox row and
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * the delivery log with retries; email (Resend), push (Expo), SMS / WhatsApp stubs;
  * announcements with audiences; daily digests.
  */
-export default new Service("notifications", { middlewares: [readOnlyGuard] });
+export default new Service("notifications", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

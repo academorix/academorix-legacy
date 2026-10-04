@@ -55,8 +55,8 @@ export const readSecret = api(
         throw APIError.permissionDenied(`${req.key} is readable by ${def.module} only`);
       return withTenant(await getOrm(), a, async (em) => {
         const [row] = await em.execute<{ ciphertext: string | null }[]>(
-          `SELECT ciphertext FROM secret_values WHERE key = ?`,
-          [def.key],
+          `SELECT ciphertext FROM secret_values WHERE tenant_id = ?::uuid AND key = ?`,
+          [fromPublicId("tenant", a.tenantID), def.key],
         );
         if (!row?.ciphertext) return { value: null };
         return { value: await openSecret(em, a.tenantID, def.key, row.ciphertext) };
@@ -161,11 +161,13 @@ export const importLegacyOverrides = api(
           });
         } else {
           if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          const tenantUuid = fromPublicId("tenant", row.tenantId);
           seq = await withTenant(orm, { tenantID: row.tenantId }, async (em) => {
             const [cur] = await em.execute<{ value: unknown; cleared: boolean; version: number }[]>(
               `SELECT value, cleared, version FROM scope_values
-               WHERE scope_kind = 'tenant' AND scope_ref = '' AND key = ? FOR UPDATE`,
-              [row.key],
+               WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = '' AND key = ?
+               FOR UPDATE`,
+              [tenantUuid, row.key],
             );
             if (cur && !cur.cleared && JSON.stringify(cur.value) === value) return null;
             if (!cur && value === null) return null;
@@ -173,20 +175,20 @@ export const importLegacyOverrides = api(
             const [out] = await em.execute<{ seq: string }[]>(
               `INSERT INTO scope_values (tenant_id, scope_kind, scope_ref, key, value, cleared, enforced,
                  version, seq, updated_by, updated_at)
-               VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'tenant', '', ?, ?::jsonb, ?,
-                 false, ?, nextval('settings_seq'), ?, now())
+               VALUES (?::uuid, 'tenant', '', ?, ?::jsonb, ?, false, ?, nextval('settings_seq'), ?,
+                 now())
                ON CONFLICT (tenant_id, scope_kind, scope_ref, key) DO UPDATE SET value = EXCLUDED.value,
                  cleared = EXCLUDED.cleared, version = EXCLUDED.version, seq = EXCLUDED.seq,
                  updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at
                RETURNING seq`,
-              [row.key, value, value === null, version, actor],
+              [tenantUuid, row.key, value, value === null, version, actor],
             );
             await em.execute(
               `INSERT INTO value_history (id, tenant_id, scope_kind, scope_ref, key, before, after, version, actor, at)
-               VALUES (?::uuid, NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'tenant', '', ?,
-                 ?::jsonb, ?::jsonb, ?, ?, now())`,
+               VALUES (?::uuid, ?::uuid, 'tenant', '', ?, ?::jsonb, ?::jsonb, ?, ?, now())`,
               [
                 uuidv7(),
+                tenantUuid,
                 row.key,
                 cur && !cur.cleared ? JSON.stringify(cur.value) : null,
                 value,
@@ -242,11 +244,13 @@ export const compareLegacyOverrides = api(
                 [fromPublicId("user", row.userId ?? ""), row.key],
               ),
             );
-          return withTenant(orm, { tenantID: row.tenantId ?? null }, (em) =>
+          if (!row.tenantId) throw APIError.invalidArgument("tenant rows need tenantId");
+          const tenantUuid = fromPublicId("tenant", row.tenantId);
+          return withTenant(orm, { tenantID: row.tenantId }, (em) =>
             em.execute<{ value: unknown; cleared: boolean }[]>(
               `SELECT value, cleared FROM scope_values
-               WHERE scope_kind = 'tenant' AND scope_ref = '' AND key = ?`,
-              [row.key],
+               WHERE tenant_id = ?::uuid AND scope_kind = 'tenant' AND scope_ref = '' AND key = ?`,
+              [tenantUuid, row.key],
             ),
           );
         };

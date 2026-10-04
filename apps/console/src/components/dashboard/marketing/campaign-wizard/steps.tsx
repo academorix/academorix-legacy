@@ -1,0 +1,500 @@
+import type { AudienceView, MarketingAudiencePreview, TestSendResult } from "@academorix/api";
+import { useMarketingOverview, useSmsProvider } from "@academorix/api/react";
+import {
+  MARKETING_CHANNELS,
+  MARKETING_LOCALES,
+  parseClock,
+  sendTimes,
+  validateSchedule,
+  type AudienceFilters,
+  type CampaignSchedule,
+  type MarketingChannel,
+  type MarketingLocale,
+  type MarketingPolicy,
+} from "@academorix/domain";
+import { CircleCheck, CircleInfo, CircleXmark, TriangleExclamation } from "@gravity-ui/icons";
+import {
+  Button,
+  Checkbox,
+  Description,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  TextField,
+} from "@heroui/react";
+import { useMemo, type ReactNode } from "react";
+import { Link } from "react-router";
+
+import { useT } from "@/lib/i18n";
+
+import { EnumCombobox } from "../../pickers";
+import { AudienceCounts, AudienceFilterFields } from "../audience-builder";
+import {
+  CHANNEL_ICON,
+  CheckList,
+  isoToZonedWall,
+  useChannelLabel,
+  useFormatDateTime,
+  useWeekdays,
+  zonedWallToIso,
+} from "../shared";
+
+/*
+ * The wizard's steps (2.1): Audience (saved or inline filters, live counts — 2.2), Channels
+ * (SMS only once the provider is verified), Schedule (now / later in academy time / weekly,
+ * with the first three send times after quiet hours — 2.5) and Confirm (approval notice, test
+ * send to your own address — 2.4, 2.6). Content lives in ../content-editor.tsx.
+ */
+
+// --- audience ------------------------------------------------------------------------------------
+
+export function AudienceStep({
+  mode,
+  onMode,
+  audienceId,
+  onAudienceId,
+  filters,
+  onFilters,
+  audiences,
+  effectiveFilters,
+}: {
+  mode: "saved" | "filters";
+  onMode: (m: "saved" | "filters") => void;
+  audienceId: string | null;
+  onAudienceId: (id: string | null) => void;
+  filters: AudienceFilters;
+  onFilters: (f: AudienceFilters) => void;
+  audiences: readonly AudienceView[];
+  effectiveFilters: AudienceFilters | null;
+}) {
+  const t = useT();
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+      <div className="min-w-0 space-y-4">
+        <RadioGroup
+          orientation="horizontal"
+          value={mode}
+          onChange={(v) => onMode(v as "saved" | "filters")}
+        >
+          <Label>{t("marketing.wizard.audienceSource")}</Label>
+          {(["saved", "filters"] as const).map((m) => (
+            <Radio key={m} isDisabled={m === "saved" && !audiences.length} value={m}>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Radio.Content>
+                <Label>{t(`marketing.wizard.audience.${m}`)}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+        {mode === "saved" ? (
+          <EnumCombobox
+            description={
+              audiences.find((a) => a.id === audienceId)?.description ??
+              t("marketing.wizard.pickAudienceHint")
+            }
+            label={t("marketing.wizard.savedAudience")}
+            options={audiences.map((a) => ({ id: a.id, label: a.name }))}
+            value={audienceId}
+            onChange={onAudienceId}
+          />
+        ) : (
+          <AudienceFilterFields value={filters} onChange={onFilters} />
+        )}
+      </div>
+      <section
+        aria-label={t("marketing.audience.liveCount")}
+        className="h-fit rounded-md border border-separator p-3"
+      >
+        <h3 className="type-label mb-2 text-muted">{t("marketing.audience.liveCount")}</h3>
+        {effectiveFilters ? (
+          <AudienceCounts channels={[]} filters={effectiveFilters} />
+        ) : (
+          <p className="type-small text-muted">{t("marketing.wizard.pickAudienceHint")}</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+// --- channels ------------------------------------------------------------------------------------
+
+/** Which channels can be picked now, and why not (SMS waits for a verified provider). */
+export function useChannelAvailability() {
+  const t = useT();
+  const overview = useMarketingOverview();
+  const sms = useSmsProvider();
+  return useMemo(() => {
+    const out = {} as Record<MarketingChannel, { available: boolean; note: string | null }>;
+    for (const c of MARKETING_CHANNELS) {
+      const o = overview.data?.channels.find((x) => x.channel === c);
+      out[c] = { available: o?.available ?? c !== "sms", note: o?.note ?? null };
+    }
+    const smsOk = sms.data?.status === "verified";
+    out.sms = smsOk
+      ? { available: true, note: null }
+      : {
+          available: false,
+          note:
+            sms.data?.status === "paused"
+              ? t("marketing.wizard.smsPaused")
+              : t("marketing.wizard.smsUnverified"),
+        };
+    return out;
+  }, [overview.data, sms.data, t]);
+}
+
+export function ChannelsStep({
+  value,
+  onChange,
+}: {
+  value: readonly MarketingChannel[];
+  onChange: (next: MarketingChannel[]) => void;
+}) {
+  const t = useT();
+  const label = useChannelLabel();
+  const availability = useChannelAvailability();
+  const toggle = (c: MarketingChannel, on: boolean) =>
+    onChange(MARKETING_CHANNELS.filter((x) => (x === c ? on : value.includes(x))));
+  return (
+    <fieldset className="space-y-3">
+      <legend className="type-label mb-2 text-muted">{t("marketing.wizard.channelsLegend")}</legend>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {MARKETING_CHANNELS.map((c) => {
+          const a = availability[c];
+          const I = CHANNEL_ICON[c];
+          return (
+            <li key={c} className="rounded-md border border-separator p-3">
+              <Checkbox
+                isDisabled={!a.available}
+                isSelected={value.includes(c) && a.available}
+                onChange={(on) => toggle(c, on)}
+              >
+                <Checkbox.Control>
+                  <Checkbox.Indicator />
+                </Checkbox.Control>
+                <Checkbox.Content>
+                  <Label className="flex items-center gap-1.5">
+                    <I aria-hidden className="size-4" />
+                    {label(c)}
+                  </Label>
+                  <Description>{t(`marketing.wizard.channelHint.${c}`)}</Description>
+                </Checkbox.Content>
+              </Checkbox>
+              {a.note ? (
+                <p className="type-small mt-2 flex items-start gap-1.5 text-muted">
+                  <CircleInfo aria-hidden className="mt-0.5 size-3.5 shrink-0" />
+                  <span>
+                    {a.note}{" "}
+                    {c === "sms" ? (
+                      <Link className="text-link" to="/marketing/settings">
+                        {t("marketing.wizard.openSettings")}
+                      </Link>
+                    ) : null}
+                  </span>
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
+
+// --- schedule ------------------------------------------------------------------------------------
+
+const validClock = (v: string) => {
+  try {
+    parseClock(v);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Localised schedule problems (the domain's `validateSchedule` is the gate). */
+export function useScheduleProblems(s: CampaignSchedule): string[] {
+  const t = useT();
+  return useMemo(() => {
+    if (validateSchedule(s, new Date()).length === 0) return [];
+    if (s.kind === "at") {
+      const at = Date.parse(s.at);
+      return [
+        Number.isNaN(at) ? t("marketing.schedule.pickDateTime") : t("marketing.schedule.past"),
+      ];
+    }
+    if (s.kind === "weekly") {
+      const out: string[] = [];
+      if (!s.days.length) out.push(t("marketing.schedule.pickDays"));
+      if (!validClock(s.time)) out.push(t("marketing.schedule.pickTime"));
+      if (s.until && !/^\d{4}-\d{2}-\d{2}$/.test(s.until))
+        out.push(t("marketing.schedule.badUntil"));
+      return out;
+    }
+    return [];
+  }, [s, t]);
+}
+
+export function ScheduleStep({
+  value,
+  onChange,
+  policy,
+  allowWeekly,
+}: {
+  value: CampaignSchedule;
+  onChange: (s: CampaignSchedule) => void;
+  policy: MarketingPolicy;
+  /** A single send is never recurring. */
+  allowWeekly: boolean;
+}) {
+  const t = useT();
+  const weekdays = useWeekdays();
+  const problems = useScheduleProblems(value);
+  const tz = policy.timezone;
+  const kinds = allowWeekly ? (["now", "at", "weekly"] as const) : (["now", "at"] as const);
+
+  const setKind = (k: CampaignSchedule["kind"]) => {
+    if (k === value.kind) return;
+    if (k === "now") onChange({ kind: "now" });
+    else if (k === "at")
+      onChange({ kind: "at", at: new Date(Date.now() + 3_600_000).toISOString() });
+    else onChange({ kind: "weekly", days: [], time: "17:00", until: null });
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
+      <div className="min-w-0 space-y-4">
+        <RadioGroup value={value.kind} onChange={(v) => setKind(v as CampaignSchedule["kind"])}>
+          <Label>{t("marketing.schedule.when")}</Label>
+          {kinds.map((k) => (
+            <Radio key={k} value={k}>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Radio.Content>
+                <Label>{t(`marketing.schedule.kind.${k}`)}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+
+        {value.kind === "at" ? (
+          <TextField
+            isInvalid={problems.length > 0}
+            value={value.at ? isoToZonedWall(value.at, tz) : ""}
+            onChange={(v) => onChange({ kind: "at", at: zonedWallToIso(v, tz) ?? "" })}
+          >
+            <Label>{t("marketing.schedule.dateTime")}</Label>
+            <Input type="datetime-local" />
+            <Description>{t("marketing.schedule.inTimezone", { timezone: tz })}</Description>
+          </TextField>
+        ) : null}
+
+        {value.kind === "weekly" ? (
+          <div className="space-y-4">
+            <CheckList<string>
+              label={t("marketing.schedule.days")}
+              options={weekdays.map((d, i) => ({ id: String(i), label: d }))}
+              value={value.days.map(String)}
+              onChange={(ids) =>
+                onChange({ ...value, days: ids.map(Number).sort((a, b) => a - b) })
+              }
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                isInvalid={!validClock(value.time)}
+                value={value.time}
+                onChange={(v) => onChange({ ...value, time: v })}
+              >
+                <Label>{t("marketing.schedule.time")}</Label>
+                <Input type="time" />
+                <Description>{t("marketing.schedule.inTimezone", { timezone: tz })}</Description>
+              </TextField>
+              <TextField
+                value={value.until ?? ""}
+                onChange={(v) => onChange({ ...value, until: v || null })}
+              >
+                <Label>{t("marketing.schedule.until")}</Label>
+                <Input type="date" />
+                <Description>{t("marketing.schedule.untilHint")}</Description>
+              </TextField>
+            </div>
+          </div>
+        ) : null}
+
+        {problems.length ? (
+          <ul className="space-y-1 text-sm text-danger" role="alert">
+            {problems.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+      <SendTimes policy={policy} schedule={value} valid={problems.length === 0} />
+    </div>
+  );
+}
+
+/** The first three send times, already moved out of quiet hours (2.5). */
+export function SendTimes({
+  schedule,
+  policy,
+  valid,
+}: {
+  schedule: CampaignSchedule;
+  policy: MarketingPolicy;
+  valid: boolean;
+}) {
+  const t = useT();
+  const when = useFormatDateTime(policy.timezone);
+  const times = useMemo(
+    () => (valid ? sendTimes(schedule, policy, new Date(), 3) : []),
+    [schedule, policy, valid],
+  );
+  const requested =
+    schedule.kind === "at" ? Date.parse(schedule.at) : schedule.kind === "now" ? Date.now() : null;
+  return (
+    <section
+      aria-label={t("marketing.schedule.nextSends")}
+      className="h-fit space-y-2 rounded-md border border-separator p-3"
+    >
+      <h3 className="type-label text-muted">{t("marketing.schedule.nextSends")}</h3>
+      {times.length ? (
+        <ol className="space-y-1 text-sm">
+          {times.map((d) => {
+            const moved =
+              requested !== null
+                ? d.getTime() - requested > 60_000
+                : schedule.kind === "weekly" &&
+                  isoToZonedWall(d.toISOString(), policy.timezone).slice(11) !== schedule.time;
+            return (
+              <li key={d.toISOString()} className="tabular-nums">
+                <time dateTime={d.toISOString()}>{when(d)}</time>
+                {moved ? (
+                  <span className="type-small block text-muted">
+                    {t("marketing.schedule.movedQuietHours")}
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      ) : (
+        <p className="type-small text-muted">{t("marketing.schedule.noTimes")}</p>
+      )}
+      <p className="type-small text-muted">
+        {t("marketing.schedule.quietHours", {
+          start: policy.quietHours.start,
+          end: policy.quietHours.end,
+          timezone: policy.timezone,
+        })}
+      </p>
+    </section>
+  );
+}
+
+// --- confirm -------------------------------------------------------------------------------------
+
+export function ConfirmSummary({
+  rows,
+  preview,
+  threshold,
+}: {
+  rows: readonly { label: string; value: ReactNode }[];
+  preview: MarketingAudiencePreview | undefined;
+  threshold: number;
+}) {
+  const t = useT();
+  return (
+    <div className="space-y-4">
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {rows.map((r) => (
+          <div key={r.label} className="rounded-md bg-surface-secondary p-3">
+            <dt className="type-label text-muted">{r.label}</dt>
+            <dd className="mt-1 text-sm font-medium [overflow-wrap:anywhere]">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+      {preview?.approvalRequired ? (
+        <p
+          className="flex items-start gap-2 rounded-md bg-warning-soft px-3 py-2 text-sm text-warning-soft-foreground"
+          role="note"
+        >
+          <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0" />
+          {t("marketing.confirm.approvalRequired", { threshold })}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function TestSendPanel({
+  locale,
+  onLocale,
+  onSend,
+  pending,
+  result,
+}: {
+  locale: MarketingLocale;
+  onLocale: (l: MarketingLocale) => void;
+  onSend: () => void;
+  pending: boolean;
+  result: TestSendResult | null;
+}) {
+  const t = useT();
+  const channel = useChannelLabel();
+  return (
+    <section
+      aria-label={t("marketing.confirm.testSend")}
+      className="space-y-3 rounded-md border border-separator p-3"
+    >
+      <h3 className="font-semibold">{t("marketing.confirm.testSend")}</h3>
+      <p className="type-small text-muted">{t("marketing.confirm.testSendHint")}</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <RadioGroup
+          orientation="horizontal"
+          value={locale}
+          onChange={(v) => onLocale(v as MarketingLocale)}
+        >
+          <Label>{t("marketing.confirm.testLanguage")}</Label>
+          {MARKETING_LOCALES.map((l) => (
+            <Radio key={l} value={l}>
+              <Radio.Control>
+                <Radio.Indicator />
+              </Radio.Control>
+              <Radio.Content>
+                <Label>{t(`marketing.locale.${l}`)}</Label>
+              </Radio.Content>
+            </Radio>
+          ))}
+        </RadioGroup>
+        <Button isPending={pending} size="sm" variant="secondary" onPress={onSend}>
+          {t("marketing.confirm.sendTest")}
+        </Button>
+      </div>
+      {result ? (
+        <ul aria-live="polite" className="space-y-1 text-sm">
+          {result.results.map((r) => {
+            const I =
+              r.status === "sent" ? CircleCheck : r.status === "failed" ? CircleXmark : CircleInfo;
+            return (
+              <li key={r.channel} className="flex items-start gap-1.5">
+                <I
+                  aria-hidden
+                  className={`mt-0.5 size-4 shrink-0 ${r.status === "sent" ? "text-success" : r.status === "failed" ? "text-danger" : "text-muted"}`}
+                />
+                <span>
+                  {channel(r.channel)}: {t(`marketing.confirm.testStatus.${r.status}`)}
+                  {r.note ? <span className="text-muted"> · {r.note}</span> : null}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
+}

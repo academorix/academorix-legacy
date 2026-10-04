@@ -94,6 +94,8 @@ export interface DemoWorld {
   personas: Map<string, Persona[]>;
   /** userId → console role for academy staff who use the web dashboard. */
   consoleRoles: Map<string, Role>;
+  /** userId → the scope (seed key) a console role is granted on, when not the academy root. */
+  consoleScopes: Map<string, string>;
   /** userId → athleteId for athletes with their own login (older and adult athletes). */
   athleteLogins: Map<string, Id<"athlete">>;
   tenancy: DemoTenancy;
@@ -407,6 +409,8 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     user("usr_karim", "Karim", "Saleh", "+971 50 900 5000"),
     // An adult athlete with her own login (no guardians).
     user("usr_maya", "Maya", "Khoury", "+971 50 900 6000"),
+    // The welfare officer: Downtown's branch manager and a designated safeguarding lead.
+    user("usr_huda", "Huda", "Saeed", "+971 50 900 7000"),
   ];
 
   const staff: Staff[] = [
@@ -1164,6 +1168,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     ["usr_noor", "medical"],
     ["usr_farah", "admin"],
     ["usr_karim", "finance"],
+    ["usr_huda", "branch_manager"],
     // Every coach with a team gets the team-scoped coach console — head coaches included.
     ["usr_daniel", "coach"],
     ["usr_omar", "coach"],
@@ -1190,6 +1195,7 @@ export function buildDemoWorld(now: Date = new Date()): DemoWorld {
     demoAccounts: DEMO_ACCOUNTS,
     personas,
     consoleRoles,
+    consoleScopes: new Map<string, string>([["usr_huda", "scp_downtown"]]),
     athleteLogins: new Map<string, Id<"athlete">>([
       ["usr_zain", "ath_zain"],
       ["usr_maya", "ath_maya"],

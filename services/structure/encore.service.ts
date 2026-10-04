@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * structure — organizations, branches, teams hierarchy, seasons with registration
@@ -9,4 +11,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * A team IS a scope node (tenancy owns the tree). Structure keeps the profile,
  * seasons, windows, age rules, and the organization/branch/region registry.
  */
-export default new Service("structure", { middlewares: [readOnlyGuard] });
+export default new Service("structure", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

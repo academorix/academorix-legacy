@@ -1,3 +1,4 @@
+import { useStartJourney } from "@academorix/api/react";
 import { isAcademyPlanId, isSelfServePlan } from "@academorix/domain";
 import { ArrowLeft, CircleCheck, Rocket } from "@gravity-ui/icons";
 import { Button, Card, Link, Spinner } from "@heroui/react";
@@ -217,12 +218,30 @@ function ReturnedVerified({ onVerified }: { onVerified: () => void }) {
   );
 }
 
-/** Step 4 — then a full page load, so the console session and the new academy load fresh. */
+/**
+ * Step 4 — start the founder's two onboarding journeys (spec 045: the academy's essentials,
+ * then their own preferences), then a full page load of the academy wizard, so the console
+ * session and the new academy load fresh. If starting fails, the dashboard still opens.
+ */
+const FIRST_RUN = "/onboarding/academy";
 function Done({ name }: { name: string }) {
   const { t } = useI18n();
+  const start = useStartJourney();
+  const startRef = useRef(start.mutateAsync);
   useEffect(() => {
-    const id = window.setTimeout(() => window.location.assign("/?welcome=1"), 1800);
-    return () => window.clearTimeout(id);
+    let live = true;
+    const go = (to: string) => live && window.location.assign(to);
+    const started = Promise.all([
+      startRef.current({ journey: "academy" }),
+      startRef.current({ journey: "personal" }),
+    ]);
+    const id = window.setTimeout(() => {
+      started.then(() => go(FIRST_RUN)).catch(() => go("/?welcome=1"));
+    }, 1800);
+    return () => {
+      live = false;
+      window.clearTimeout(id);
+    };
   }, []);
   return (
     <Card className="space-y-4 p-6 text-center" role="status">
@@ -231,7 +250,7 @@ function Done({ name }: { name: string }) {
         <h1 className="type-h3">{t("console.signup.done.title", { name })}</h1>
         <p className="type-small text-muted">{t("console.signup.done.body")}</p>
       </div>
-      <Button fullWidth onPress={() => window.location.assign("/?welcome=1")}>
+      <Button fullWidth onPress={() => window.location.assign(FIRST_RUN)}>
         {t("console.signup.done.open")}
       </Button>
     </Card>

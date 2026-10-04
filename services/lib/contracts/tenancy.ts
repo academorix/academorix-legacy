@@ -111,3 +111,27 @@ export interface AccountAcademyWire {
   status: string;
   brandColor: string;
 }
+
+// --- academy theme (spec 043) --------------------------------------------------------------
+
+/** The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened). */
+export interface TenantThemeInputWire {
+  logo: { light: string | null; dark: string | null };
+  /** oklch() after a save (hex accepted on input). */
+  primary: string | null;
+  accent: string | null;
+  /** none | sm | md | lg | full */
+  radius: string;
+  fontId: string | null;
+  /** light | dark | system */
+  defaultMode: string;
+  allowUserMode: boolean;
+}
+
+/** `GET /tenancy/theme`: the active academy theme (null = Academorix baseline). */
+export interface TenantThemeWire {
+  tenantId: string;
+  theme: TenantThemeInputWire | null;
+  /** The caller may edit it (`settings.tenant.edit`). */
+  canEdit: boolean;
+}

@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * files — uploads and downloads for the care services through a private Encore object-storage
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * object, a virus-scan hook (placeholder: marks clean) and signed download URLs for the uploader
  * and the readers the owning service granted. Nothing is ever public.
  */
-export default new Service("files", { middlewares: [readOnlyGuard] });
+export default new Service("files", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

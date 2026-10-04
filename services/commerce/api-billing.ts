@@ -858,7 +858,13 @@ interface RecordPaymentRequest extends Idem {
  * (finance.manage or payments.record_desk). Posts Dr bank / cash drawer, Cr receivable.
  */
 export const recordInvoicePayment = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/invoices/:id/payments" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/invoices/:id/payments",
+    tags: ["financial"],
+  },
   async (req: RecordPaymentRequest): Promise<AdminInvoiceRowWire> =>
     guard(async () => {
       const a = me();
@@ -905,7 +911,7 @@ export const recordInvoicePayment = api(
  * `setup_intent.succeeded` webhook saves the card (brand / last 4 / expiry + `pm_…` only).
  */
 export const createCardSetup = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/card-setup" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/card-setup", tags: ["financial"] },
   async (req: Idem): Promise<CardSetupWire> =>
     guard(async () => {
       const a = me();

@@ -10,7 +10,8 @@ quiet hours, or in the daily digest. Failed deliveries retry on the domain's `RE
 cloud the email goes to the Mailpit container — read it at http://localhost:8025, `MAILPIT_URL`
 overrides, local only — elsewhere logged redacted and the delivery marked `skipped`; `encore test` never sends) rendered from `@academorix/emails` (payment-due, payment-failed,
 session-change, digest, announcement) · push via Expo (`ExpoAccessToken` optional; dead tokens
-revoked) · SMS / WhatsApp stubs (`skipped`, unavailable in `CHANNEL_INFO`). Recipient email
+revoked) · SMS through the academy's provider — Unifonic or Twilio behind one port
+(`providers/`), see below · WhatsApp stub (`skipped`). Recipient email
 addresses come from `identity.contacts` (internal, added for this service) at send time and are
 never stored here.
 
@@ -29,6 +30,11 @@ never stored here.
 | `emitIntents`                                               | POST        | `/internal/notifications/intents`                                             | internal: safety, identity (tenant from AuthData)                   |
 | `runDeliveries` / `runDigests`                              | POST        | `/internal/notifications/…`                                                   | internal (crons)                                                    |
 | `sendTransactionalEmail`                                    | POST        | `/internal/notifications/transactional-email`                                 | internal: identity (verification / magic-link emails; no inbox row) |
+| `smsProviderConfig` / `updateSmsProviderConfig`             | GET / PUT   | `/notifications/admin/providers/sms`                                          | marketing.view or settings.tenant.edit / settings.tenant.edit       |
+| `setSmsProviderCredentials`                                 | PUT         | `/notifications/admin/providers/sms/credentials`                              | settings.tenant.edit; write-only, encrypted, never returned         |
+| `verifySmsProviderConfig`                                   | POST        | `/notifications/admin/providers/sms/verify`                                   | settings.tenant.edit; provider call + test SMS to the admin's number |
+| `smsWebhook`                                                | POST (raw)  | `/notifications/webhooks/sms/:provider/:tenantId`                             | **public**, provider-signed (Twilio `X-Twilio-Signature`; Unifonic bearer / HMAC) — 401 otherwise |
+| `syncMarketingConsent` / `deliverMarketing` / `sendMarketingTest` | POST  | `/internal/notifications/marketing-…`                                         | internal: marketing (second consent layer, hand-off, test to the caller) |
 
 **Events → intents.** `invoice-changed`, `refund-changed`, `wallet-credited` (commerce) →
 payments; `session-changed` (scheduling) → schedule / rsvp for the athletes' guardians;
@@ -56,3 +62,24 @@ accepts it. The console's delivery log (`/notifications/admin/deliveries`) shows
 its status and provider ref (`mailpit:…`, Resend id, Expo ticket id).
 
 Settings → Notifications' template list is `NOTIFICATION_TEMPLATES` in `templates.ts`; `sent30d` counts deliveries per `category.kind` in the last 30 days.
+
+## SMS (spec 048)
+
+One port (`providers/sms.ts`), two adapters (`unifonic.ts`, `twilio.ts`), chosen per academy in
+`provider_configs` (provider, account model, sender, status). SMS is available to an academy only
+while its config is `verified` (a provider call plus a test SMS to the admin's own number); a BYO
+authentication failure pauses it and tells the admin who set it up.
+
+- **Managed** (Academorix's account): secrets `UnifonicAppSid`, `UnifonicWebhookSecret`,
+  `TwilioAccountSid`, `TwilioAuthToken` — names only, a human sets each value.
+- **BYO** (the academy's account): credentials are encrypted with the `ProviderCredentialKey`
+  keyring (AES-256-GCM, AAD = tenant + provider) in `provider_credentials` — INTEGRATION(049):
+  replaced by the settings service's `secret` keys. They are never returned, logged or audited.
+- Marketing intents (category `marketing`) reach a channel only with an opt-in in
+  `marketing_consents` (kept in step by marketing) — the second consent layer.
+- Webhooks: `POST /notifications/webhooks/sms/:provider/:tenantId`, signature-verified with that
+  academy's (or the managed) credentials. Status → the delivery row + `delivery-updated`;
+  STOP / إيقاف / توقف / الغاء → `inbound-keyword` (marketing appends the opt-out) and one
+  confirmation (Twilio answers its own English keywords itself).
+- Each SMS delivery records `provider`, `account_model`, `units` (segments) and a SHA-256 of the
+  number (`to_hash`, for STOP matching) — never the number.

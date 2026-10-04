@@ -60,7 +60,7 @@ export const PII_KEY_PATTERN =
   /(^|_)(name|first|last|full|e?mail|phone|mobile|tel|dob|birth|address|street|postcode|zip|medic|allerg|condition|diagnos|injur|note|message|comment|text|guardian|parent|child|athlete|kid|photo|image|avatar|passport|national|iban|card|token|password|secret|ip)[a-z]*(_|$)/i;
 
 /** Keys that are allowed even though a pattern word appears (the value is an enum or id, not PII). */
-const PII_KEY_EXCEPTIONS = new Set(["form_id", "step_id", "event_kind", "card_kind"]);
+const PII_KEY_EXCEPTIONS = new Set(["form_id", "step_id", "event_kind", "card_kind", "text_size"]);
 
 export class CatalogError extends Error {
   constructor(message: string) {

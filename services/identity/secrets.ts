@@ -12,6 +12,12 @@ const appleClientSecret = secret("AppleClientSecret");
 const microsoftClientSecret = secret("MicrosoftClientSecret");
 /** Better Auth Infrastructure (dashboard) project key. Empty = the dashboard plugin is off. */
 const betterAuthApiKey = secret("BetterAuthApiKey");
+/**
+ * The shared password of the demo-world accounts (identity/demo-accounts.ts), used only where
+ * the seed policy allows demo data (local, development, staging). Production holds a throw-away
+ * value only so Encore deploys; nothing reads it there. Never logged, returned or stored in a file.
+ */
+const demoAccountPasswordSecret = secret("DemoAccountPassword");
 
 function read(s: () => string): string | undefined {
   try {
@@ -53,4 +59,10 @@ export function socialSecrets() {
  */
 export function dashApiKey(): string | undefined {
   return read(betterAuthApiKey);
+}
+
+/** The demo accounts' password, or undefined when unset / shorter than the 12-character minimum. */
+export function demoAccountPassword(): string | undefined {
+  const v = read(demoAccountPasswordSecret);
+  return v && v.length >= 12 && v.length <= 128 ? v : undefined;
 }

@@ -189,6 +189,10 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
+  /** Onboarding (045): one member's (or one academy's) progress through a journey. */
+  onboardingRun: "onr",
+  /** Onboarding (045): one "start with sample data" load and its removal. */
+  sampleLoad: "sml",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---
@@ -217,6 +221,24 @@ export const ID_PREFIX = {
   emergencyBroadcast: "emb",
   /** Safety: one "who viewed my child's data" entry. */
   accessLogEntry: "alg",
+  // --- support access (spec 046) ---
+  /** Support: a Grantor's time-boxed Support Grant (account or academy scope). */
+  supportGrant: "sag",
+  /** Support: an operator's Impersonation Session under a Support Grant. */
+  impersonationSession: "ims",
+  /** Support: a contact-support ticket. */
+  supportTicket: "stk",
+  // --- marketing (spec 048) ---
+  /** Marketing: a campaign or single send (promotional, category `marketing`). */
+  campaign: "mca",
+  /** Marketing: a saved audience (filters over guardians and adult athletes). */
+  audience: "mau",
+  /** Marketing: a reusable message template (per channel, EN / AR). */
+  marketingTemplate: "mtp",
+  /** Marketing: one append-only consent record (opt-in / opt-out per channel). */
+  marketingConsent: "mcn",
+  /** Marketing: one recipient × channel send of a campaign. */
+  marketingSend: "msd",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

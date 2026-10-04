@@ -16,7 +16,7 @@ import {
   memoryConsentStorage,
   readStoredConsent,
 } from "./consent";
-import { ACADEMORIX_EVENTS } from "./events";
+import { ACADEMORIX_EVENTS, MARKETING_CHANNEL_SETS, marketingChannelSet } from "./events";
 import { normalizePath, REDACTED, sanitizeProps, scrubLabel } from "./redact";
 import { replayAllowedOn } from "./replay";
 import { createAnalytics, type AnalyticsAdapter, type TrackedEvent } from "./tracker";
@@ -68,6 +68,14 @@ describe("no child PII — catalog", () => {
 
   it("the standard catalog passes its own check", () => {
     expect(() => defineEvents(ACADEMORIX_EVENTS)).not.toThrow();
+  });
+
+  it("a marketing channel list is one closed enum value, in canonical order", () => {
+    expect(marketingChannelSet(["sms", "email"])).toBe("email,sms");
+    expect(marketingChannelSet(["in_app", "push", "email", "sms"])).toBe("email,push,in_app,sms");
+    expect(marketingChannelSet([])).toBeNull();
+    expect(marketingChannelSet(["whatsapp"])).toBeNull();
+    expect(new Set(MARKETING_CHANNEL_SETS).size).toBe(15);
   });
 });
 
@@ -294,6 +302,22 @@ describe("masked replay gating", () => {
     consent.dispatch({ type: "withdraw" });
     expect(analytics.replaying).toBe(false);
     expect(provider.replay).toEqual([true, false, true, false]);
+  });
+
+  it("a support session (spec 046, 8.3) stops replay and tags every event", () => {
+    const { analytics, consent, provider } = setup();
+    consent.dispatch({ type: "accept_all" });
+    analytics.page("/athletes");
+    expect(analytics.replaying).toBe(true);
+    analytics.setImpersonated(true);
+    expect(analytics.replaying).toBe(false);
+    analytics.page("/schedule");
+    expect(analytics.replaying).toBe(false);
+    expect(provider.events.at(-1)?.context).toMatchObject({ impersonated: "true" });
+    analytics.setImpersonated(false);
+    expect(analytics.replaying).toBe(true);
+    analytics.track("help_opened", { route: "/schedule", category: "panel" });
+    expect(provider.events.at(-1)?.context).not.toHaveProperty("impersonated");
   });
 });
 

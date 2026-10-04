@@ -43,12 +43,16 @@ function envelope(): Keyring {
   return kek;
 }
 
-/** The academy's data key as a one-entry keyring (created on first use). Inside withTenant. */
+/**
+ * The academy's data key as a one-entry keyring (created on first use). Inside withTenant, and
+ * every query also names the tenant explicitly (both layers: RLS + an application predicate).
+ */
 async function dataKey(em: EntityManager, tenantId: string): Promise<Keyring> {
   const tenantUuid = fromPublicId("tenant", tenantId);
   const aad = `settings-dek:${tenantUuid}`;
   const [row] = await em.execute<{ wrapped_key: string; kek_id: string }[]>(
-    `SELECT wrapped_key, kek_id FROM tenant_data_keys`,
+    `SELECT wrapped_key, kek_id FROM tenant_data_keys WHERE tenant_id = ?::uuid`,
+    [tenantUuid],
   );
   let raw: string;
   if (row) {
@@ -62,7 +66,8 @@ async function dataKey(em: EntityManager, tenantId: string): Promise<Keyring> {
       [tenantUuid, sealed.blob, sealed.keyId],
     );
     const [winner] = await em.execute<{ wrapped_key: string; kek_id: string }[]>(
-      `SELECT wrapped_key, kek_id FROM tenant_data_keys`,
+      `SELECT wrapped_key, kek_id FROM tenant_data_keys WHERE tenant_id = ?::uuid`,
+      [tenantUuid],
     );
     raw = envelope().open({ keyId: winner!.kek_id, blob: winner!.wrapped_key }, aad);
   }

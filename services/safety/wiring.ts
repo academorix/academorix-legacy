@@ -3,6 +3,7 @@ import { Subscription } from "encore.dev/pubsub";
 import { iam } from "~encore/clients";
 
 import { grantChanged, type GrantChangedV1 } from "../iam/events";
+import { athleteUpdated, type AthleteUpdatedV1 } from "../people/events";
 import { rosterChanged, type RosterChangedV1 } from "../scheduling/events";
 import {
   staffChanged,
@@ -25,6 +26,9 @@ import { retryOnConflict } from "../lib/retry";
  *   iam.grant-changed (dsl)    → the DSL rota (holders of the `dsl` role)
  *   scheduling.roster-changed  → athletes known from a roster (desk pickup for a
  *                                scheduling-only roster: no more "athlete not found")
+ *   people.athlete-updated     → name, birth date, status and the athlete's OWN login
+ *                                (`selfUserId`): without it a coach couldn't message a 13+
+ *                                athlete with their own account (messaging's contacts)
  */
 
 const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
@@ -112,9 +116,29 @@ export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {
   });
 }
 
+export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
+  if (msg.version !== 1) return;
+  await inTenant(msg.tenantId, async (em) => {
+    await rememberTenant(em, msg.tenantId);
+    await upsertAthlete(em, msg.tenantId, {
+      athleteId: msg.athleteId,
+      scopePath: msg.scopePath,
+      firstName: msg.firstName,
+      lastName: msg.lastName,
+      dateOfBirth: msg.dateOfBirth,
+      status: msg.status,
+      athleteUserId: msg.selfUserId,
+    });
+    await em.flush();
+  });
+}
+
 export const _staff = new Subscription(staffChanged, "safety-staff", { handler: onStaffChanged });
 export const _teams = new Subscription(teamChanged, "safety-teams", { handler: onTeamChanged });
 export const _dsl = new Subscription(grantChanged, "safety-dsl-rota", { handler: onGrantChanged });
 export const _rosters = new Subscription(rosterChanged, "safety-rosters", {
   handler: onRosterChanged,
+});
+export const _athleteUpdates = new Subscription(athleteUpdated, "safety-athlete-updates", {
+  handler: onAthleteUpdated,
 });

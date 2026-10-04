@@ -107,6 +107,8 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
   { id: "goals", what: "goals", paths: ["/development/goals"], anyOf: [W, "goals.view"] },
   { id: "studio", what: "Coach Studio", paths: ["/studio"], anyOf: [W, "studio.use"] },
   { id: "messages", what: "messages", paths: ["/messages"], anyOf: [W, "messages.send"] },
+  // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
+  { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {
     id: "fixtures",
     what: "fixtures",

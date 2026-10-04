@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * commerce — the one double-entry ledger (balances derived, never stored), invoices with VAT by
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * expiry), returns, disputes, resolution cases, discounts, instalment plans, dunning, desk
  * payments, ZATCA invoice data, Stripe PaymentIntents + the signed webhook.
  */
-export default new Service("commerce", { middlewares: [readOnlyGuard] });
+export default new Service("commerce", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

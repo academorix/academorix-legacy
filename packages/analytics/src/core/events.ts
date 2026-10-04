@@ -1,5 +1,39 @@
 import { defineEvents, p } from "./catalog";
 
+/** Marketing channels in canonical order (spec 048: email, push, in_app, sms). */
+const MARKETING_CHANNEL_ORDER = ["email", "push", "in_app", "sms"] as const;
+
+/**
+ * Every non-empty channel set as one enum value ("email,push"), so a campaign's channel list
+ * is still a closed enum (the catalog has no list type).
+ */
+export const MARKETING_CHANNEL_SETS = [
+  "email",
+  "push",
+  "in_app",
+  "sms",
+  "email,push",
+  "email,in_app",
+  "email,sms",
+  "push,in_app",
+  "push,sms",
+  "in_app,sms",
+  "email,push,in_app",
+  "email,push,sms",
+  "email,in_app,sms",
+  "push,in_app,sms",
+  "email,push,in_app,sms",
+] as const;
+export type MarketingChannelSet = (typeof MARKETING_CHANNEL_SETS)[number];
+
+/** A channel list as its catalog enum value (canonical order, unknown channels dropped). */
+export function marketingChannelSet(channels: readonly string[]): MarketingChannelSet | null {
+  const v = MARKETING_CHANNEL_ORDER.filter((c) => channels.includes(c)).join(",");
+  return (MARKETING_CHANNEL_SETS as readonly string[]).includes(v)
+    ? (v as MarketingChannelSet)
+    : null;
+}
+
 /*
  * The standard Academorix catalog. Apps may add their own with `mergeCatalogs`; a new
  * domain event goes here when more than one surface sends it.
@@ -66,6 +100,23 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
   },
   settings_search_miss: { query_length: p.number() },
+  // --- onboarding (spec 045 Req 9, 11.10): ids, enums and buckets only ---------------------
+  onboarding_step: {
+    journey: p.enum(["personal", "academy"]),
+    step_id: p.label(),
+    outcome: p.enum(["shown", "completed", "skipped"]),
+    surface: p.enum(["console", "mobile"]),
+    persona: p.enum(["coach", "family", "athlete", "staff"]),
+  },
+  onboarding_completed: {
+    journey: p.enum(["personal", "academy"]),
+    steps_skipped: p.number(),
+    duration_bucket: p.enum(["under_2m", "2_5m", "5_15m", "over_15m", "unknown"]),
+  },
+  onboarding_sample: {
+    action: p.enum(["load", "remove"]),
+    size: p.enum(["none", "minimal", "full"]),
+  },
 
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {
@@ -108,6 +159,94 @@ export const ACADEMORIX_EVENTS = defineEvents({
     slide_id: p.label(),
     context: p.enum(["signin", "signup"]),
   },
+  // --- theming (spec 043 `branding.saved` / `appearance.changed`; snake_case per the catalog)
+  branding_saved: {
+    has_logo_dark: p.boolean(),
+    radius: p.enum(["none", "sm", "md", "lg", "full"]),
+    /** A vetted font id, or `baseline`. */
+    font: p.label(),
+    mode_locked: p.boolean(),
+    findings: p.number(),
+  },
+  appearance_changed: {
+    mode: p.enum(["light", "dark", "system"]),
+    /** `academy` or a Colour Preset's Product Name. */
+    preset: p.enum([
+      "academy",
+      "sky",
+      "mint",
+      "lavender",
+      "coral",
+      "cobalt",
+      "indigo",
+      "crimson",
+      "tangerine",
+      "emerald",
+      "ink",
+    ]),
+    text_size: p.enum(["sm", "md", "lg", "xl"]),
+  },
+  // --- support access + help (spec 046, Requirement 7) ------------------------------------
+  /** A Support Grant changed: catalogued enums / numbers only — never the reason or a name. */
+  support_grant: {
+    event: p.enum(["created", "entered", "revoked", "expired"]),
+    scope: p.enum(["account", "academy"]),
+    duration_hours: p.number(),
+    special: p.boolean(),
+  },
+  help_opened: {
+    route: p.path(),
+    category: p.enum(["panel", "settings", "profile"]),
+  },
+  help_ticket: {
+    route: p.path(),
+    category: p.enum(["question", "problem", "billing", "account", "feature_request", "other"]),
+  },
+  // --- marketing (spec 048, 10.2 / 10.3): enums and booleans only, never a count or a person
+  /** A campaign changed state from the console (created → draft, scheduled, approved, cancelled). */
+  marketing_campaign: {
+    state: p.enum(["draft", "scheduled", "awaiting_approval", "sending", "sent", "cancelled"]),
+    /** The channel set, in canonical order (`marketingChannelSet`). */
+    channels: p.enum(MARKETING_CHANNEL_SETS),
+    /** The recipient count as a bucket — never the count itself. */
+    audience_bucket: p.enum(["1", "2_50", "51_200", "201_1000", "1000_plus"]),
+    approval_required: p.boolean(),
+  },
+  /** A guardian changed their own marketing consent in the app. */
+  marketing_consent_changed: {
+    channel: p.enum(["email", "push", "in_app", "sms"]),
+    value: p.enum(["opt_in", "opt_out"]),
+  },
+  // --- collaboration (spec 047 criterion 6.3: enums only, no ids, no names) ----------------
+  presence_room_joined: presenceProps(),
+  presence_softlock_shown: presenceProps(),
+  presence_conflict: presenceProps(),
 });
+
+function presenceProps() {
+  return {
+    record_type: p.enum([
+      "board",
+      "plan",
+      "lineup",
+      "athlete",
+      "household",
+      "session",
+      "register",
+      "invoice",
+    ]),
+    participants_bucket: p.enum(["1", "2", "3-5", "6-10", "11+"]),
+    outcome: p.enum([
+      "live",
+      "partial",
+      "unavailable",
+      "shown",
+      "reloaded",
+      "overwritten",
+      "cancelled",
+    ]),
+    surface: p.enum(["console", "mobile"]),
+  };
+}
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;

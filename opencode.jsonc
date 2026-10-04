@@ -1,0 +1,46 @@
+// File contract:
+// Purpose: opencode (v2) project configuration for delegated runs (ADR-0001, docs/delegation.md): the default
+//          model, the instructions every run reads, and the permissions every run inherits. Agents live under
+//          .opencode/agents (generated from .claude/agents by tools/scripts/agents-sync.mjs).
+// Secrets: forbidden (no tokens here; Bedrock credentials come from the AWS profile)
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "amazon-bedrock/zai.glm-5",
+  "instructions": ["AGENTS.md", "docs/delegation.md"],
+  "permissions": [
+    // No network, no sub-agents.
+    { "action": "webfetch", "resource": "*", "effect": "deny" },
+    { "action": "websearch", "resource": "*", "effect": "deny" },
+    { "action": "subagent", "resource": "*", "effect": "deny" },
+    // Delegated runs never write git.
+    { "action": "shell", "resource": "git add*", "effect": "deny" },
+    { "action": "shell", "resource": "git commit*", "effect": "deny" },
+    { "action": "shell", "resource": "git push*", "effect": "deny" },
+    { "action": "shell", "resource": "git checkout*", "effect": "deny" },
+    { "action": "shell", "resource": "git restore*", "effect": "deny" },
+    { "action": "shell", "resource": "git reset*", "effect": "deny" },
+    { "action": "shell", "resource": "git stash*", "effect": "deny" },
+    { "action": "shell", "resource": "git rm*", "effect": "deny" },
+    { "action": "shell", "resource": "git mv*", "effect": "deny" },
+    { "action": "shell", "resource": "git rebase*", "effect": "deny" },
+    { "action": "shell", "resource": "git merge*", "effect": "deny" },
+    // Network fetches from the shell.
+    { "action": "shell", "resource": "curl*", "effect": "deny" },
+    { "action": "shell", "resource": "wget*", "effect": "deny" },
+    // Secrets: never read, never fetched.
+    { "action": "shell", "resource": "infisical*", "effect": "deny" },
+    { "action": "shell", "resource": "encore secret*", "effect": "deny" },
+    { "action": "shell", "resource": "printenv*", "effect": "deny" },
+    { "action": "shell", "resource": "*.env*", "effect": "deny" },
+    { "action": "shell", "resource": "*.secrets*", "effect": "deny" },
+    { "action": "read", "resource": ".env*", "effect": "deny" },
+    { "action": "read", "resource": "**/.env*", "effect": "deny" },
+    { "action": "read", "resource": ".secrets*", "effect": "deny" },
+    { "action": "read", "resource": "**/.secrets*", "effect": "deny" },
+    { "action": "edit", "resource": "**/.env*", "effect": "deny" },
+    { "action": "edit", "resource": "**/.secrets*", "effect": "deny" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+  ],
+}

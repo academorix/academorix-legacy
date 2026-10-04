@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * person-registry — the Academorix ID (Global ID): a platform-level registry OUTSIDE every
@@ -10,4 +12,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * BLOCKED on the data-residency decision: every endpoint answers failed_precondition unless
  * `personRegistryEnabled` (lib/env-config.ts) is true (tests run with it enabled).
  */
-export default new Service("person-registry", { middlewares: [readOnlyGuard] });
+export default new Service("person-registry", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

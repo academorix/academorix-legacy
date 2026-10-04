@@ -4,7 +4,7 @@ import { studio } from "~encore/clients";
 
 import { idem } from "../lib/testing";
 import { opsWorld, type OpsWorld } from "../scheduling/test-world";
-import { BoardRow, DrillRow, LineupRow, PlanRow } from "./entities";
+import { BoardDocumentRow, BoardRow, DrillRow, LineupRow, PlanRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
@@ -86,6 +86,20 @@ describe("studio isolation", () => {
     ).toBe("not_found");
   });
 
+  it("live boards (spec 047): B cannot join, load or persist A's board", async () => {
+    expect(
+      await studio.studioRecordAccess({ type: "board", id: boardA }, { authData: B.owner }),
+    ).toEqual({ readable: false, editable: false, version: null });
+    expect(await code(studio.studioBoardDocument({ id: boardA }, { authData: B.owner }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(
+        studio.saveStudioBoardDocument({ id: boardA, update: "AAAA" }, { authData: B.owner }),
+      ),
+    ).toBe("not_found");
+  });
+
   it("RLS fail-closed: a query without withTenant sees zero rows", async () => {
     const conn = (await getOrm()).em.fork().getConnection();
     for (const t of [
@@ -94,6 +108,7 @@ describe("studio isolation", () => {
       "session_plans",
       "lineups",
       "athlete_medical_status",
+      "board_documents",
     ])
       expect((await conn.execute(`SELECT count(*)::int AS n FROM ${t}`))[0]?.n, t).toBe(0);
   });
@@ -104,5 +119,6 @@ describe("studio isolation", () => {
     await expect(em.find(DrillRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(PlanRow, {})).rejects.toThrow(/filter 'tenant'/);
     await expect(em.find(LineupRow, {})).rejects.toThrow(/filter 'tenant'/);
+    await expect(em.find(BoardDocumentRow, {})).rejects.toThrow(/filter 'tenant'/);
   });
 });

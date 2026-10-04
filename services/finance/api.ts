@@ -315,7 +315,7 @@ export const vendors = api(
 
 /** `POST /finance/vendors` */
 export const saveVendor = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/vendors" },
+  { expose: true, auth: true, method: "POST", path: "/finance/vendors", tags: ["financial"] },
   async (
     req: Idem & {
       id?: string;
@@ -631,7 +631,7 @@ const payeeOf = (e: Expense): ExpensePayee =>
 
 /** `POST /finance/expenses/pay` — mark approved expenses paid: Dr payable, Cr bank. */
 export const payExpenses = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/expenses/pay" },
+  { expose: true, auth: true, method: "POST", path: "/finance/expenses/pay", tags: ["financial"] },
   async (req: Idem & { ids: string[] }): Promise<BulkResultWire> =>
     guard(async () => {
       const a = me();
@@ -739,7 +739,7 @@ interface SavePayProfileRequest extends Idem {
 
 /** `POST /finance/pay-profiles` — create / update (payroll.manage). Bank fields are PII: the audit keeps the masked view. */
 export const savePayProfile = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-profiles" },
+  { expose: true, auth: true, method: "POST", path: "/finance/pay-profiles", tags: ["financial"] },
   async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
       const a = me();
@@ -1003,7 +1003,7 @@ export const payRun = api(
 
 /** `POST /finance/pay-runs` — prepare (or recalculate) a month's draft run (payroll.prepare). */
 export const preparePayRun = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-runs" },
+  { expose: true, auth: true, method: "POST", path: "/finance/pay-runs", tags: ["financial"] },
   async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
@@ -1069,7 +1069,13 @@ export const preparePayRun = api(
 
 /** `POST /finance/pay-runs/:id/adjustments` — add (or `remove`) a bonus / deduction while draft; payslips recalculate. */
 export const adjustPayRun = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-runs/:id/adjustments" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/pay-runs/:id/adjustments",
+    tags: ["financial"],
+  },
   async (
     req: Idem & {
       id: string;
@@ -1160,7 +1166,13 @@ export const adjustPayRun = api(
  * Cr payroll_withholdings.
  */
 export const approvePayRun = api(
-  { expose: true, auth: true, method: "PUT", path: "/finance/pay-runs/:id/approve" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/finance/pay-runs/:id/approve",
+    tags: ["financial"],
+  },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
@@ -1271,7 +1283,13 @@ function buildExport(
  * Moves an approved run to exported.
  */
 export const exportPayRun = api(
-  { expose: true, auth: true, method: "POST", path: "/finance/pay-runs/:id/export" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/finance/pay-runs/:id/export",
+    tags: ["financial"],
+  },
   async (
     req: Idem & { id: string; format: "bank_csv" | "wps_sif" },
   ): Promise<PayrollExportFileWire> =>
@@ -1333,7 +1351,13 @@ export const exportPayRun = api(
 
 /** `PUT /finance/pay-runs/:id/paid` — after the bank confirms: Dr wages_payable, Cr bank (per branch). */
 export const markPayRunPaid = api(
-  { expose: true, auth: true, method: "PUT", path: "/finance/pay-runs/:id/paid" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/finance/pay-runs/:id/paid",
+    tags: ["financial"],
+  },
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();

@@ -1,0 +1,183 @@
+import * as Y from "yjs";
+
+import { fromBase64, toBase64 } from "./base64";
+import type { CursorWire, DocClientMessage, DocServerMessage, PeerWire } from "./protocol";
+import { HEARTBEAT_MS } from "./rules";
+import { Reconnector, type SocketOpener } from "./socket";
+
+/*
+ * The client side of a Live Board (Phase 2): a Yjs document kept in step with
+ * `/studio/sync/:boardId`.
+ *
+ *   connect    → sync1 (our state vector)
+ *   ← sync2    the server's diff for us + its state vector; we apply it, then
+ *   → sync2    whatever the server lacks — which is every edit made while offline (4.6)
+ *   ⇄ update   incremental Yjs updates both ways
+ *   ⇄ aware    cursors and selections (ephemeral, never persisted)
+ *
+ * Local edits keep applying to the document while disconnected; the handshake on reconnect
+ * carries them, so there is no outbox to replay and no Conflict Warning (CRDT merge).
+ */
+
+export const REMOTE = Symbol("remote");
+
+export type DocStatus = "connecting" | "live" | "reconnecting" | "unavailable";
+
+export interface PeerView extends PeerWire {
+  cursor: CursorWire | null;
+  selection: string[];
+  seenAt: number;
+}
+
+export interface DocSessionState {
+  status: DocStatus;
+  /** From the server's `hello`; false until known. */
+  canEdit: boolean;
+  /** First sync done: the document holds the server's state. */
+  synced: boolean;
+  peers: PeerView[];
+  /** Set when the server refused the document (`not_found`, `too_large`, …). */
+  error: string | null;
+}
+
+const AWARE_MIN_MS = 50;
+
+export class LiveDocSession {
+  readonly doc = new Y.Doc();
+  private conn: Reconnector;
+  private state: DocSessionState = {
+    status: "connecting",
+    canEdit: false,
+    synced: false,
+    peers: [],
+    error: null,
+  };
+  private listeners = new Set<(s: DocSessionState) => void>();
+  private peers = new Map<string, PeerView>();
+  private self: string | null = null;
+  private heartbeat: ReturnType<typeof setInterval> | null = null;
+  private awareTimer: ReturnType<typeof setTimeout> | null = null;
+  private awareLast = 0;
+  private aware: { cursor: CursorWire | null; selection: string[] } | null = null;
+  private handshaken = false;
+
+  constructor(
+    open: SocketOpener,
+    path: string,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.conn = new Reconnector(open, path, {
+      open: () => this.onOpen(),
+      message: (d) => this.onMessage(d as DocServerMessage),
+      down: (final) => this.onDown(final),
+    });
+    this.doc.on("update", (update: Uint8Array, origin: unknown) => {
+      if (origin === REMOTE || !this.handshaken) return;
+      this.conn.send({ t: "update", update: toBase64(update) } satisfies DocClientMessage);
+    });
+  }
+
+  start(): this {
+    this.conn.start();
+    return this;
+  }
+
+  subscribe(l: (s: DocSessionState) => void): () => void {
+    this.listeners.add(l);
+    l(this.state);
+    return () => this.listeners.delete(l);
+  }
+
+  get snapshot(): DocSessionState {
+    return this.state;
+  }
+
+  /** Share the pointer (board metres) and selection; throttled to one frame per 50 ms. */
+  setAwareness(cursor: CursorWire | null, selection: string[]): void {
+    this.aware = { cursor, selection };
+    if (this.awareTimer) return;
+    const wait = Math.max(0, this.awareLast + AWARE_MIN_MS - this.now());
+    this.awareTimer = setTimeout(() => {
+      this.awareTimer = null;
+      this.awareLast = this.now();
+      if (this.aware) this.conn.send({ t: "aware", ...this.aware } satisfies DocClientMessage);
+    }, wait);
+  }
+
+  close(): void {
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    if (this.awareTimer) clearTimeout(this.awareTimer);
+    this.conn.stop();
+    this.doc.destroy();
+  }
+
+  // --- internals ---------------------------------------------------------------------------
+
+  private set(patch: Partial<DocSessionState>): void {
+    this.state = { ...this.state, ...patch };
+    for (const l of this.listeners) l(this.state);
+  }
+
+  private onOpen(): void {
+    this.handshaken = false;
+    this.conn.send({
+      t: "sync1",
+      sv: toBase64(Y.encodeStateVector(this.doc)),
+    } satisfies DocClientMessage);
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    this.heartbeat = setInterval(() => this.conn.send({ t: "heartbeat" }), HEARTBEAT_MS);
+  }
+
+  private onDown(final: boolean): void {
+    this.handshaken = false;
+    if (this.heartbeat) clearInterval(this.heartbeat);
+    this.heartbeat = null;
+    this.peers.clear();
+    this.set({ status: final ? "unavailable" : "reconnecting", peers: [] });
+  }
+
+  private onMessage(m: DocServerMessage): void {
+    if (!m || typeof m !== "object") return;
+    switch (m.t) {
+      case "hello":
+        this.self = m.self;
+        this.set({ canEdit: m.canEdit });
+        return;
+      case "sync2": {
+        Y.applyUpdate(this.doc, fromBase64(m.update), REMOTE);
+        const missing = Y.encodeStateAsUpdate(this.doc, fromBase64(m.sv));
+        // An empty update is 2 bytes (no structs, empty delete set).
+        if (missing.length > 2 && this.state.canEdit)
+          this.conn.send({ t: "sync2", update: toBase64(missing) } satisfies DocClientMessage);
+        this.handshaken = true;
+        this.set({ status: "live", synced: true, error: null });
+        if (this.aware) this.conn.send({ t: "aware", ...this.aware } satisfies DocClientMessage);
+        return;
+      }
+      case "update":
+        Y.applyUpdate(this.doc, fromBase64(m.update), REMOTE);
+        return;
+      case "aware": {
+        if (m.peer.key === this.self) return;
+        this.peers.set(m.peer.key, {
+          ...m.peer,
+          cursor: m.cursor,
+          selection: m.selection,
+          seenAt: this.now(),
+        });
+        this.set({ peers: [...this.peers.values()] });
+        return;
+      }
+      case "peer_left":
+        if (this.peers.delete(m.key)) this.set({ peers: [...this.peers.values()] });
+        return;
+      case "degraded":
+        return;
+      case "error":
+        if (m.code === "rate_limited") return;
+        this.set({ error: m.code, ...(m.code === "not_found" ? { status: "unavailable" } : {}) });
+        if (m.code === "not_found") this.conn.stop();
+        return;
+    }
+  }
+}

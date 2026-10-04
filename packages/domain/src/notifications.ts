@@ -241,9 +241,12 @@ export interface NotificationPayloads {
     access_changed: { summary: string };
     /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
     trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
+    provider_paused: { channel: string; provider: string };
   };
   marketing: {
-    promotion: { campaignId: string; url?: string };
+    /** One campaign send (spec 048): `sendId` ties delivery results back to marketing. */
+    promotion: { campaignId: string; sendId?: string; url?: string; unsubscribeUrl?: string };
   };
 }
 
@@ -480,7 +483,9 @@ export interface ChannelDecision {
     | "digest"
     | "channel_unavailable"
     | "not_requested"
-    | "no_push_permission";
+    | "no_push_permission"
+    /** Marketing only: no effective opt-in for this channel (spec 048, second consent layer). */
+    | "no_consent";
 }
 
 export interface DeliveryPlan {
@@ -492,6 +497,13 @@ export interface DeliveryPlan {
 export interface DeliveryContext {
   /** Recipient has granted OS push permission on at least one device. */
   pushPermitted?: boolean;
+  /**
+   * Per-academy availability (SMS once the academy's provider is verified). Omitted channels
+   * fall back to `CHANNEL_INFO[channel].available`.
+   */
+  channelAvailable?: Partial<Record<NotificationChannel, boolean>>;
+  /** Marketing only: channels with an effective opt-in. Every other channel is skipped. */
+  marketingConsent?: Partial<Record<NotificationChannel, boolean>>;
 }
 
 /**
@@ -516,13 +528,18 @@ export function shouldDeliver(
   const decisions = NOTIFICATION_CHANNELS.map((channel): ChannelDecision => {
     if (intent.channels && !intent.channels.includes(channel))
       return { channel, action: "skip", reason: "not_requested" };
-    if (!CHANNEL_INFO[channel].available)
+    if (!(ctx.channelAvailable?.[channel] ?? CHANNEL_INFO[channel].available))
       return { channel, action: "skip", reason: "channel_unavailable" };
+    if (intent.category === "marketing" && !ctx.marketingConsent?.[channel])
+      return { channel, action: "skip", reason: "no_consent" };
     if (channel === "push" && ctx.pushPermitted === false)
       return { channel, action: "skip", reason: "no_push_permission" };
 
     const forced = mandatory && MANDATORY_CHANNELS.includes(channel);
-    const enabled = channelEnabled(prefs, intent.category, channel, intent.athleteId);
+    // Marketing: the consent ledger (checked above) is the switch, not the preferences matrix.
+    const enabled =
+      intent.category === "marketing" ||
+      channelEnabled(prefs, intent.category, channel, intent.athleteId);
     if (!enabled && !forced) {
       return { channel, action: "skip", reason: child?.paused ? "child_paused" : "muted" };
     }
@@ -774,6 +791,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  // Support access (spec 046): granted / entered / revoked / expired — the grants list.
+  "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
+  "account.provider_paused": () => ({ mobile: "/settings", console: "/marketing/settings" }),
+  // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
+  "marketing.promotion": () => ({
+    mobile: "/notifications/preferences",
+    console: "/notifications/preferences",
+  }),
 };
 
 export function deepLinkFor(n: {

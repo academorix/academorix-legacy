@@ -1,0 +1,724 @@
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import type { Answers } from "@academorix/api";
+import {
+  useNotificationPreferences,
+  useUpdateNotificationPreferences,
+  type UseJourney,
+} from "@academorix/api/react";
+import {
+  COLOUR_PRESETS,
+  isColourPresetId,
+  isLockedCell,
+  ONBOARDING_NOTIFICATION_CATEGORIES,
+  ONBOARDING_NOTIFICATION_CHANNELS,
+  ONBOARDING_QUIET_HOURS,
+  onboardingNotificationDefaults,
+  type ColourPresetId,
+  type NotificationCategory,
+  type NotificationChannel,
+} from "@academorix/domain";
+import {
+  Bell,
+  Check,
+  CircleCheckFill,
+  Fingerprint,
+  Key,
+  Lock,
+  Moon,
+  ShieldCheck,
+  Sun,
+} from "@gravity-ui/icons";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  Input,
+  Label,
+  Radio,
+  RadioGroup,
+  Switch,
+  TextField,
+} from "@heroui/react";
+import { clsx } from "clsx";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+
+import { useConsoleSession } from "@/lib/console-session";
+import { useDigitsPreference, useI18n } from "@/lib/i18n";
+import { useTheme, type Theme } from "@/lib/theme";
+
+import { Celebration } from "./celebration";
+import {
+  applyColourPreset,
+  saveUserSettings,
+  SECURITY_ENROLMENT_READY,
+  SECURITY_ROUTES,
+  storedColourPreset,
+  useSecurityStatus,
+} from "./integrations";
+import { JourneyRunner, type StepContext, type StepDefinition } from "./journey-runner";
+import { StepShell } from "./wizard-frame";
+
+/*
+ * /onboarding/personal — the Personal Journey on the console (spec 045 Req 1, 3, 8): language →
+ * appearance → notifications → preferences → security → celebration. Every choice previews live
+ * (language, mode, preset) and is written by its owner on Continue; Skip and Finish later are
+ * always there. The console has no push primer: its notification step offers email digests and
+ * desktop notifications instead (1.6).
+ */
+
+export function PersonalJourneyPage() {
+  const { t } = useI18n();
+  const steps: StepDefinition[] = [
+    {
+      id: "language",
+      name: t("console.onb.step.language"),
+      render: (c) => <LanguageStep ctx={c} />,
+    },
+    {
+      id: "appearance",
+      name: t("console.onb.step.appearance"),
+      render: (c) => <AppearanceStep ctx={c} />,
+    },
+    {
+      id: "notifications",
+      name: t("console.onb.step.notifications"),
+      render: (c) => <NotificationsStep ctx={c} />,
+    },
+    {
+      id: "preferences",
+      name: t("console.onb.step.preferences"),
+      render: (c) => <PreferencesStep ctx={c} />,
+    },
+    {
+      id: "security",
+      name: t("console.onb.step.security"),
+      render: (c) => <SecurityStep ctx={c} />,
+    },
+  ];
+  return (
+    <JourneyRunner
+      celebrate={(j) => <PersonalCelebration j={j} />}
+      docTitle={t("console.onb.personal.docTitle")}
+      journey="personal"
+      steps={steps}
+    />
+  );
+}
+
+const str = (a: Answers | null, k: string): string | null =>
+  a && typeof a[k] === "string" ? (a[k] as string) : null;
+const bool = (a: Answers | null, k: string): boolean | null =>
+  a && typeof a[k] === "boolean" ? (a[k] as boolean) : null;
+
+// --- language ---------------------------------------------------------------------------------
+
+function LanguageStep({ ctx }: { ctx: StepContext }) {
+  const { t, locale, setLocale } = useI18n();
+  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
+  const [ruInterest, setRuInterest] = useState(bool(ctx.answers, "ruInterest") ?? false);
+  const chosen = (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale;
+
+  // A resumed draft in another language applies at once (the page speaks it).
+  useEffect(() => {
+    if (chosen !== locale) setLocale(chosen);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on mount
+  }, []);
+
+  function pick(code: AcademorixLocale) {
+    setLocale(code);
+    ctx.setAnswers({ locale: code, ruInterest });
+  }
+
+  return (
+    <StepShell
+      illustration="onboarding"
+      subtitle={t("console.onb.language.subtitle")}
+      title={t("console.onb.language.title")}
+      onContinue={async () => {
+        await saveUserSettings({ "appearance.locale": locale });
+        await ctx.complete({ locale, ruInterest });
+      }}
+    >
+      <RadioGroup
+        aria-label={t("console.onb.language.title")}
+        className="grid gap-2 sm:grid-cols-3"
+        value={locale}
+        onChange={(v) => pick(v as AcademorixLocale)}
+      >
+        {languages.map((l) => (
+          <ChoiceCard key={l.code} lang={l.code} title={l.nativeLabel} value={l.code} />
+        ))}
+      </RadioGroup>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-dashed border-separator p-3">
+        <div className="min-w-0">
+          <p className="font-medium" lang="ru">
+            Русский
+          </p>
+          <p className="type-small text-muted">{t("console.onb.language.ruSoon")}</p>
+        </div>
+        <Checkbox
+          isSelected={ruInterest}
+          onChange={(on) => {
+            setRuInterest(on);
+            ctx.setAnswers({ locale, ruInterest: on });
+          }}
+        >
+          <Checkbox.Control>
+            <Checkbox.Indicator />
+          </Checkbox.Control>
+          <Checkbox.Content>
+            <Label>{t("console.onb.language.ruNotify")}</Label>
+          </Checkbox.Content>
+        </Checkbox>
+      </div>
+    </StepShell>
+  );
+}
+
+/** A radio drawn as a card (keyboard: arrows; the selected one carries the accent border + check). */
+function ChoiceCard({
+  value,
+  title,
+  description,
+  lang,
+  leading,
+  isDisabled,
+}: {
+  value: string;
+  title: string;
+  description?: string;
+  lang?: string;
+  leading?: React.ReactNode;
+  isDisabled?: boolean;
+}) {
+  return (
+    <Radio
+      className="group mt-0! w-full flex-row items-start gap-3 rounded-lg border border-separator p-3 transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      isDisabled={isDisabled}
+      value={value}
+    >
+      <Radio.Control>
+        <Radio.Indicator />
+      </Radio.Control>
+      <Radio.Content className="min-w-0 flex-1">
+        <Label className="flex items-center gap-2 font-semibold" lang={lang}>
+          {leading}
+          {title}
+        </Label>
+        {description ? <p className="type-small text-muted">{description}</p> : null}
+      </Radio.Content>
+    </Radio>
+  );
+}
+
+// --- appearance -------------------------------------------------------------------------------
+
+function AppearanceStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useI18n();
+  const { theme, setTheme } = useTheme();
+  const [preset, setPreset] = useState<ColourPresetId>(() => {
+    const a = str(ctx.answers, "preset");
+    return isColourPresetId(a) ? a : (storedColourPreset() ?? "academy");
+  });
+  const mode = (str(ctx.answers, "mode") as Theme | null) ?? theme;
+
+  useEffect(() => {
+    if (mode !== theme) setTheme(mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply a resumed draft once
+  }, []);
+
+  const save = (next: { mode?: Theme; preset?: ColourPresetId }) =>
+    ctx.setAnswers({ mode: next.mode ?? theme, preset: next.preset ?? preset });
+
+  return (
+    <StepShell
+      illustration="onboarding"
+      subtitle={t("console.onb.appearance.subtitle")}
+      title={t("console.onb.appearance.title")}
+      onContinue={async () => {
+        applyColourPreset(preset);
+        await saveUserSettings({ "appearance.mode": theme, "appearance.preset": preset });
+        await ctx.complete({ mode: theme, preset });
+      }}
+    >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("console.onb.appearance.mode")}</legend>
+        <RadioGroup
+          aria-label={t("console.onb.appearance.mode")}
+          className="grid gap-2 sm:grid-cols-2"
+          value={theme}
+          onChange={(v) => {
+            setTheme(v as Theme);
+            save({ mode: v as Theme });
+          }}
+        >
+          <ChoiceCard
+            description={t("console.onb.appearance.lightHint")}
+            leading={<Sun aria-hidden className="size-4" />}
+            title={t("console.onb.appearance.light")}
+            value="light"
+          />
+          <ChoiceCard
+            description={t("console.onb.appearance.darkHint")}
+            leading={<Moon aria-hidden className="size-4" />}
+            title={t("console.onb.appearance.dark")}
+            value="dark"
+          />
+        </RadioGroup>
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("console.onb.appearance.preset")}</legend>
+        <p className="type-small text-muted">{t("console.onb.appearance.presetHint")}</p>
+        <RadioGroup
+          aria-label={t("console.onb.appearance.preset")}
+          className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+          value={preset}
+          onChange={(v) => {
+            if (!isColourPresetId(v)) return;
+            setPreset(v);
+            applyColourPreset(v);
+            save({ preset: v });
+          }}
+        >
+          {COLOUR_PRESETS.map((p) => (
+            <ChoiceCard
+              key={p.id}
+              leading={
+                <span
+                  aria-hidden
+                  className={clsx(
+                    "inline-block size-4 shrink-0 rounded-full border border-separator",
+                    p.swatch === null && "bg-accent",
+                  )}
+                  style={p.swatch ? { backgroundColor: p.swatch } : undefined}
+                />
+              }
+              title={t.dynamic(`common.onb.preset.${p.id}`, p.id)}
+              value={p.id}
+            />
+          ))}
+        </RadioGroup>
+      </fieldset>
+    </StepShell>
+  );
+}
+
+// --- notifications ----------------------------------------------------------------------------
+
+type Matrix = Partial<Record<NotificationCategory, Partial<Record<NotificationChannel, boolean>>>>;
+
+function NotificationsStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useI18n();
+  const prefs = useNotificationPreferences();
+  const update = useUpdateNotificationPreferences();
+  const defaults = useMemo(() => onboardingNotificationDefaults(), []);
+  const saved = ctx.answers;
+  const [matrix, setMatrix] = useState<Matrix>(() => {
+    const raw = str(saved, "matrix");
+    return raw ? (JSON.parse(raw) as Matrix) : defaults;
+  });
+  const [quiet, setQuiet] = useState({
+    enabled: bool(saved, "quietEnabled") ?? ONBOARDING_QUIET_HOURS.enabled,
+    start: str(saved, "quietStart") ?? ONBOARDING_QUIET_HOURS.start,
+    end: str(saved, "quietEnd") ?? ONBOARDING_QUIET_HOURS.end,
+  });
+  const [digest, setDigest] = useState(bool(saved, "digest") ?? false);
+  const [desktop, setDesktop] = useState(bool(saved, "desktop") ?? false);
+
+  const answers = (
+    over: Partial<{ matrix: Matrix; quiet: typeof quiet; digest: boolean; desktop: boolean }>,
+  ) => {
+    const m = over.matrix ?? matrix;
+    const q = over.quiet ?? quiet;
+    return {
+      matrix: JSON.stringify(m),
+      quietEnabled: q.enabled,
+      quietStart: q.start,
+      quietEnd: q.end,
+      digest: over.digest ?? digest,
+      desktop: over.desktop ?? desktop,
+    };
+  };
+
+  function toggle(c: NotificationCategory, ch: NotificationChannel, on: boolean) {
+    const m = { ...matrix, [c]: { ...matrix[c], [ch]: on } };
+    setMatrix(m);
+    ctx.setAnswers(answers({ matrix: m }));
+  }
+
+  async function requestDesktop(on: boolean) {
+    let granted = on;
+    if (on && typeof Notification !== "undefined" && Notification.permission !== "granted")
+      granted = (await Notification.requestPermission()) === "granted";
+    setDesktop(granted);
+    ctx.setAnswers(answers({ desktop: granted }));
+  }
+
+  const timeOk = (v: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+
+  return (
+    <StepShell
+      canContinue={!quiet.enabled || (timeOk(quiet.start) && timeOk(quiet.end))}
+      illustration="empty-schedule"
+      subtitle={t("console.onb.notifications.subtitle")}
+      title={t("console.onb.notifications.title")}
+      onContinue={async () => {
+        const patchMatrix: Matrix = {};
+        for (const c of ONBOARDING_NOTIFICATION_CATEGORIES)
+          for (const ch of ONBOARDING_NOTIFICATION_CHANNELS)
+            if (!isLockedCell(c, ch))
+              patchMatrix[c] = { ...patchMatrix[c], [ch]: Boolean(matrix[c]?.[ch]) };
+        const digestCats: NotificationCategory[] = ["announcements", "documents", "messages"];
+        await update.mutateAsync({
+          idempotencyKey: ctx.writeKey("preferences"),
+          patch: {
+            matrix: patchMatrix,
+            quietHours: quiet,
+            ...(digest
+              ? {
+                  mode: Object.fromEntries(digestCats.map((c) => [c, "digest"])),
+                  digestAt: "18:00",
+                }
+              : {}),
+          },
+        });
+        await ctx.complete(answers({}));
+      }}
+    >
+      <div className="overflow-x-auto rounded-lg border border-separator">
+        <table className="w-full min-w-[420px] text-sm">
+          <caption className="sr-only">{t("console.onb.notifications.title")}</caption>
+          <thead>
+            <tr className="border-b border-separator text-muted">
+              <th className="px-3 py-2 text-start font-medium" scope="col">
+                {t("console.onb.notifications.category")}
+              </th>
+              {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => (
+                <th key={ch} className="w-24 px-3 py-2 text-center font-medium" scope="col">
+                  {t(`console.onb.channel.${ch as "push" | "email"}`)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ONBOARDING_NOTIFICATION_CATEGORIES.map((c) => (
+              <tr key={c} className="border-b border-separator last:border-0">
+                <th className="px-3 py-2 text-start font-normal" scope="row">
+                  <span className="font-medium">{t.dynamic(`common.onb.category.${c}`, c)}</span>
+                </th>
+                {ONBOARDING_NOTIFICATION_CHANNELS.map((ch) => {
+                  const locked = isLockedCell(c, ch);
+                  const label = `${t.dynamic(`common.onb.category.${c}`, c)} · ${t(`console.onb.channel.${ch as "push" | "email"}`)}`;
+                  return (
+                    <td key={ch} className="px-3 py-2 text-center">
+                      <span className="inline-flex items-center gap-1">
+                        <Switch
+                          aria-label={
+                            locked ? `${label} — ${t("console.onb.notifications.locked")}` : label
+                          }
+                          isDisabled={locked}
+                          isSelected={locked || Boolean(matrix[c]?.[ch])}
+                          size="sm"
+                          onChange={(on) => toggle(c, ch, on)}
+                        >
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch>
+                        {locked ? <Lock aria-hidden className="size-3 text-muted" /> : null}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="type-caption flex items-center gap-1.5 text-muted">
+        <Lock aria-hidden className="size-3" />
+        {t("console.onb.notifications.lockedHint")}
+      </p>
+
+      <div className="space-y-3 rounded-lg border border-separator p-3">
+        <Switch
+          className="flex-row items-start gap-3"
+          isSelected={quiet.enabled}
+          onChange={(on) => {
+            const q = { ...quiet, enabled: on };
+            setQuiet(q);
+            ctx.setAnswers(answers({ quiet: q }));
+          }}
+        >
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Content className="flex flex-col gap-0.5">
+            <Label>{t("console.onb.notifications.quiet")}</Label>
+          </Switch.Content>
+        </Switch>
+        {quiet.enabled ? (
+          <div className="grid grid-cols-2 gap-3 sm:max-w-xs">
+            {(["start", "end"] as const).map((k) => (
+              <TextField
+                key={k}
+                isInvalid={!timeOk(quiet[k])}
+                value={quiet[k]}
+                onChange={(v) => {
+                  const q = { ...quiet, [k]: v };
+                  setQuiet(q);
+                  ctx.setAnswers(answers({ quiet: q }));
+                }}
+              >
+                <Label>{t(`console.onb.notifications.quiet.${k}`)}</Label>
+                <Input dir="ltr" type="time" />
+              </TextField>
+            ))}
+          </div>
+        ) : null}
+        <p className="type-caption text-muted">{t("console.onb.notifications.quietHint")}</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Switch
+          className="flex-row items-start gap-3"
+          isSelected={digest}
+          onChange={(on) => {
+            setDigest(on);
+            ctx.setAnswers(answers({ digest: on }));
+          }}
+        >
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Content className="flex flex-col gap-0.5">
+            <Label>{t("console.onb.notifications.digest")}</Label>
+            <p className="type-caption text-muted">{t("console.onb.notifications.digestHint")}</p>
+          </Switch.Content>
+        </Switch>
+        <Switch
+          className="flex-row items-start gap-3"
+          isSelected={desktop}
+          onChange={(on) => void requestDesktop(on)}
+        >
+          <Switch.Control>
+            <Switch.Thumb />
+          </Switch.Control>
+          <Switch.Content className="flex flex-col gap-0.5">
+            <Label className="flex items-center gap-1.5">
+              <Bell aria-hidden className="size-3.5" />
+              {t("console.onb.notifications.desktop")}
+            </Label>
+            <p className="type-caption text-muted">{t("console.onb.notifications.desktopHint")}</p>
+          </Switch.Content>
+        </Switch>
+      </div>
+      {prefs.isError ? (
+        <p className="type-small text-warning" role="status">
+          {t("console.onb.notifications.loadError")}
+        </p>
+      ) : null}
+    </StepShell>
+  );
+}
+
+// --- preferences ------------------------------------------------------------------------------
+
+function PreferencesStep({ ctx }: { ctx: StepContext }) {
+  const { t } = useI18n();
+  const { digits, setDigits } = useDigitsPreference();
+  const update = useUpdateNotificationPreferences();
+  const zone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Dubai", []);
+  const [useDeviceZone, setUseDeviceZone] = useState(bool(ctx.answers, "deviceZone") ?? true);
+
+  return (
+    <StepShell
+      illustration="attendance"
+      subtitle={t("console.onb.preferences.subtitle")}
+      title={t("console.onb.preferences.title")}
+      onContinue={async () => {
+        await saveUserSettings({ "appearance.digits": digits });
+        if (useDeviceZone)
+          await update.mutateAsync({
+            idempotencyKey: ctx.writeKey("timezone"),
+            patch: { timezone: zone },
+          });
+        await ctx.complete({ digits, deviceZone: useDeviceZone, timezone: zone });
+      }}
+    >
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">{t("console.onb.preferences.digits")}</legend>
+        <RadioGroup
+          aria-label={t("console.onb.preferences.digits")}
+          className="grid gap-2 sm:grid-cols-2"
+          value={digits}
+          onChange={(v) => {
+            setDigits(v === "arab" ? "arab" : "latn");
+            ctx.setAnswers({ digits: v, deviceZone: useDeviceZone });
+          }}
+        >
+          <ChoiceCard description="0 1 2 3 4" title={t("common.digits.latn")} value="latn" />
+          <ChoiceCard description="٠ ١ ٢ ٣ ٤" title={t("common.digits.arab")} value="arab" />
+        </RadioGroup>
+      </fieldset>
+      <Switch
+        className="flex-row items-start gap-3"
+        isSelected={useDeviceZone}
+        onChange={(on) => {
+          setUseDeviceZone(on);
+          ctx.setAnswers({ digits, deviceZone: on });
+        }}
+      >
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Content className="flex flex-col gap-0.5">
+          <Label>{t("console.onb.preferences.zone", { zone })}</Label>
+          <p className="type-caption text-muted">{t("console.onb.preferences.zoneHint")}</p>
+        </Switch.Content>
+      </Switch>
+    </StepShell>
+  );
+}
+
+// --- security ---------------------------------------------------------------------------------
+
+function SecurityStep({ ctx }: { ctx: StepContext }) {
+  const { t, locale } = useI18n();
+  const navigate = useNavigate();
+  const status = useSecurityStatus().data;
+  const required = status.requirement === "required";
+  const enrolled = status.passkeys > 0 || status.totp;
+  const graceEnds = status.graceEndsAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(status.graceEndsAt))
+    : null;
+
+  const cards = [
+    {
+      id: "passkey" as const,
+      icon: Fingerprint,
+      done: status.passkeys > 0,
+      to: SECURITY_ROUTES.passkey,
+    },
+    { id: "twoFactor" as const, icon: Key, done: status.totp, to: SECURITY_ROUTES.twoFactor },
+  ];
+
+  return (
+    <StepShell
+      continueLabel={enrolled ? t("console.onb.continue") : t("console.onb.security.later")}
+      illustration="onboarding"
+      skippable={false}
+      subtitle={
+        required
+          ? t("console.onb.security.requiredHint", { date: graceEnds ?? "—" })
+          : t("console.onb.security.subtitle")
+      }
+      title={t("console.onb.security.title")}
+      onContinue={() => ctx.complete({ later: !enrolled, required })}
+    >
+      <div className="flex">
+        <Chip color={required ? "warning" : "default"} size="sm" variant="soft">
+          <ShieldCheck aria-hidden className="size-3.5" />
+          {required ? t("console.onb.security.required") : t("console.onb.security.recommended")}
+        </Chip>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {cards.map((c) => (
+          <li key={c.id} className="flex flex-col gap-3 rounded-lg border border-separator p-4">
+            <div className="flex items-center gap-2">
+              <c.icon aria-hidden className="size-5 text-accent" />
+              <p className="font-semibold">{t(`console.onb.security.${c.id}`)}</p>
+              {c.done ? (
+                <CircleCheckFill
+                  aria-label={t("console.onb.security.done")}
+                  className="ms-auto size-4 text-success"
+                />
+              ) : null}
+            </div>
+            <p className="type-small flex-1 text-muted">
+              {t(`console.onb.security.${c.id}Benefit`)}
+            </p>
+            {SECURITY_ENROLMENT_READY ? (
+              <Button
+                size="sm"
+                variant={c.done ? "ghost" : "secondary"}
+                onPress={() =>
+                  void navigate(`${c.to}?return=${encodeURIComponent("/onboarding/personal")}`)
+                }
+              >
+                {c.done ? t("console.onb.security.manage") : t("console.onb.security.setUp")}
+              </Button>
+            ) : (
+              <Chip className="self-start" size="sm" variant="soft">
+                {t("console.onb.security.soon")}
+              </Chip>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="type-caption text-muted">{t("console.onb.security.reminder")}</p>
+    </StepShell>
+  );
+}
+
+// --- celebration ------------------------------------------------------------------------------
+
+function PersonalCelebration({ j }: { j: UseJourney }) {
+  const { t } = useI18n();
+  const { me } = useConsoleSession();
+  const navigate = useNavigate();
+  const run = j.run;
+  const done = (id: "language" | "appearance" | "notifications" | "preferences" | "security") =>
+    run?.completed.includes(id) ?? false;
+  const later = run?.answers.security?.later === true || run?.skipped.includes("security");
+  const items = [
+    { key: "language", ok: done("language") },
+    { key: "appearance", ok: done("appearance") },
+    { key: "notifications", ok: done("notifications") },
+    { key: "preferences", ok: done("preferences") },
+  ] as const;
+  return (
+    <Celebration
+      primary={{
+        label: t("console.onb.celebrate.toDashboard"),
+        onPress: () => void navigate("/", { replace: true }),
+      }}
+      subtitle={t("console.onb.personal.celebrateSubtitle")}
+      title={t("console.onb.personal.celebrateTitle", { name: me?.user.firstName ?? "" })}
+    >
+      <ul className="space-y-2">
+        {items.map((i) => (
+          <li key={i.key} className="flex items-center gap-2">
+            {i.ok ? (
+              <Check aria-hidden className="size-4 text-success" />
+            ) : (
+              <span
+                aria-hidden
+                className="inline-block size-4 rounded-full border border-separator"
+              />
+            )}
+            <span className={clsx(!i.ok && "text-muted")}>
+              {t(`console.onb.step.${i.key}`)}
+              <span className="sr-only">
+                {" "}
+                — {i.ok ? t("console.onb.stepDone") : t("console.onb.stepSkipped")}
+              </span>
+            </span>
+          </li>
+        ))}
+        <li className="flex items-center gap-2">
+          {later ? (
+            <ShieldCheck aria-hidden className="size-4 text-warning" />
+          ) : (
+            <Check aria-hidden className="size-4 text-success" />
+          )}
+          <span>
+            {later ? t("console.onb.celebrate.securityLater") : t("console.onb.step.security")}
+          </span>
+        </li>
+      </ul>
+    </Celebration>
+  );
+}

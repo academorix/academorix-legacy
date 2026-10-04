@@ -18,12 +18,14 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
+import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { RowsSkeleton } from "@/components/dashboard/ui";
 import { ConsoleAnalytics } from "@/lib/analytics";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -107,7 +109,11 @@ export function ConsoleGate() {
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
       <ConsoleTenancy>
+        {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
+        <ThemeSync />
         <AssistantProvider>
+          {/* A new account's journey opens before the home screen (spec 045). */}
+          <JourneyAutoOpen />
           <ConsoleShell>
             <Suspense fallback={<PageSkeleton />}>
               {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
@@ -119,6 +125,26 @@ export function ConsoleGate() {
         </AssistantProvider>
       </ConsoleTenancy>
     </ConsoleRefine>
+  );
+}
+
+/**
+ * The onboarding journeys (spec 045): signed in like the console, but full screen — no shell,
+ * no tenancy chrome — so the first run reads as one focused flow.
+ */
+export function OnboardingGate() {
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const { status } = useConsoleSession();
+  useEffect(() => {
+    if (status === "signed_out")
+      void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
+  }, [status, pathname, search, navigate]);
+  if (status !== "ready") return <FullScreenSpinner label="Loading" />;
+  return (
+    <Suspense fallback={<FullScreenSpinner label="Loading" />}>
+      <Outlet />
+    </Suspense>
   );
 }
 

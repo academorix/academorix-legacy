@@ -4,6 +4,9 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import log from "encore.dev/log";
 
+import { isDemoWorldAddress } from "../lib/seed/demo-accounts";
+import { seedAllowed } from "../lib/seed/policy";
+
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
  * error, never logs an address, a token or a key (errors are redacted to a code).
@@ -35,6 +38,15 @@ export type SendOutcome =
 
 export const EMAIL_FROM = "Academorix <notifications@academorix.com>";
 
+/** "Elite Academy via Academorix <notifications@academorix.com>" — the name stripped of address syntax. */
+export function fromWithName(name: string): string {
+  const clean = name
+    .replace(/[<>"\r\n@]/g, "")
+    .trim()
+    .slice(0, 60);
+  return clean ? `${clean} via Academorix <notifications@academorix.com>` : EMAIL_FROM;
+}
+
 const redact = (s: string) => `…${createHash("sha256").update(s).digest("hex").slice(0, 8)}`;
 
 export async function sendEmail(input: {
@@ -43,6 +55,11 @@ export async function sendEmail(input: {
   html: string;
   text: string;
   idempotencyKey: string;
+  /** Display name shown before the address (marketing: the academy's from-name). */
+  fromName?: string | null;
+  replyTo?: string | null;
+  /** Extra headers, e.g. `List-Unsubscribe` on marketing mail (spec 048). */
+  headers?: Record<string, string>;
 }): Promise<SendOutcome> {
   const key = read(resendApiKey);
   if (!key) {
@@ -56,6 +73,15 @@ export async function sendEmail(input: {
     });
     return { status: "skipped", error: "email provider not configured" };
   }
+  // The demo world (local, development, staging — owner decision 2026-10-04) uses fictional
+  // addresses: never hand those to the real provider. Production holds no demo world.
+  if (seedAllowed(appMeta().environment, "demo") && isDemoWorldAddress(input.to)) {
+    log.info("email not sent: demo-world address", {
+      to: redact(input.to),
+      subject: input.subject,
+    });
+    return { status: "skipped", error: "demo-world address" };
+  }
   try {
     const r = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -65,11 +91,13 @@ export async function sendEmail(input: {
         "idempotency-key": input.idempotencyKey,
       },
       body: JSON.stringify({
-        from: EMAIL_FROM,
+        from: input.fromName ? fromWithName(input.fromName) : EMAIL_FROM,
         to: [input.to],
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+        ...(input.headers ? { headers: input.headers } : {}),
       }),
     });
     const body = (await r.json().catch(() => ({}))) as { id?: string; name?: string };

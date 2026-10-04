@@ -1,18 +1,26 @@
 #!/usr/bin/env node
-// Load the fixture world (Elite Sports Academy + Ace Tennis Club, demo accounts, memberships,
-// grants) into the LOCAL backend. Start it first with `pnpm dev` (encore run).
+// Load the demo world (Elite Sports Academy + Ace Tennis Club, every persona, every service's
+// demo rows — the same world staging gets from POST /ops/seed-demo) into the LOCAL backend.
+// Start it first with `pnpm dev` (encore run).
 //
 //   ACADEMORIX_DEMO_PASSWORD=<your choice, 12+ chars> pnpm --filter @academorix/backend seed:dev
+//   … seed:dev -- --reset      FULL wipe of every app table first (or use
+//                              tools/scripts/seed-env.sh local --reset: `encore db reset --all`)
 //
 // The password is read from your shell and sent to your local backend only; it is never stored
-// in the repo. Without it, demo accounts are passwordless (sign in with a magic link).
+// in the repo. Without it, demo accounts are passwordless (sign in with a magic link or
+// POST /dev/sign-in). Accounts and what to test with each: docs/DEMO-ACCOUNTS.md.
 const base = process.env.ACADEMORIX_API_URL ?? "http://localhost:4000";
 const demoPassword = process.env.ACADEMORIX_DEMO_PASSWORD || undefined;
+const reset = process.argv.includes("--reset");
 
-const res = await fetch(`${base}/dev/seed`, {
+const res = await fetch(`${base}/dev/seed-world`, {
   method: "POST",
   headers: { "content-type": "application/json" },
-  body: JSON.stringify(demoPassword ? { demoPassword } : {}),
+  body: JSON.stringify({
+    ...(demoPassword ? { demoPassword } : {}),
+    ...(reset ? { reset, confirm: "local" } : {}),
+  }),
 });
 const body = await res.json().catch(() => ({}));
 if (!res.ok) {
@@ -20,33 +28,16 @@ if (!res.ok) {
   process.exit(1);
 }
 for (const t of body.tenants)
+  console.log(`${t.created ? "created" : "exists "}  ${t.slug}  ${t.tenantId}`);
+console.log(`${body.users} people, ${body.passwordAccounts} password accounts.`);
+if (body.purge)
   console.log(
-    `${t.created ? "created" : "exists "}  ${t.slug}  ${t.tenantId}  (${t.nodes} scope nodes)`,
+    `reset: ${body.purge.deleted} rows of ${body.purge.tenants} academies deleted in ${body.purge.services} services`,
   );
-console.log(`${body.users.length} users, ${body.grants} grants.`);
-for (const u of body.users) console.log(`  ${u.email}`);
-
-// Goals (development): people's events build development's read models asynchronously, so
-// ask a few times until the athletes are there. A no-op for academies that already have goals.
-for (let attempt = 1; attempt <= 10; attempt++) {
-  const g = await fetch(`${base}/dev/seed-goals`, { method: "POST" });
-  const gb = await g.json().catch(() => ({}));
-  if (!g.ok) {
-    console.error(`Goal seed failed (${g.status}):`, gb.message ?? gb);
-    break;
-  }
-  if (gb.goals > 0 || gb.alreadySeeded > 0 || attempt === 10) {
-    console.log(`${gb.goals} demo goals in ${gb.tenants} academ${gb.tenants === 1 ? "y" : "ies"}.`);
-    break;
-  }
-  await new Promise((r) => setTimeout(r, 2000));
-}
-
-// Money history for the console's money screens (products, a promo code, wallet credit, a paid
-// kit order with a return and a refund, a saved test card). A no-op for academies that have it.
-{
-  const m = await fetch(`${base}/dev/seed-commerce`, { method: "POST" });
-  const mb = await m.json().catch(() => ({}));
-  if (!m.ok) console.error(`Commerce seed failed (${m.status}):`, mb.message ?? mb);
-  else console.log(`Commerce: ${mb.tenants} academ${mb.tenants === 1 ? "y" : "ies"} seeded.`);
-}
+for (const s of body.steps.filter((x) => x.name !== "settle"))
+  console.log(`${s.ok ? "ok  " : "FAIL"} ${s.name}: ${s.detail}`);
+const c = body.coverage;
+console.log(`coverage: ${c.withRows}/${c.tables} tenant-owned tables have rows`);
+for (const t of c.empty) console.log(`  empty: ${t}`);
+for (const t of c.unreadable) console.log(`  unreadable: ${t}`);
+if (c.empty.length || c.unreadable.length) process.exitCode = 1;

@@ -42,7 +42,11 @@ export async function globalOverrides(): Promise<Overrides> {
 
 export async function tenantOverrides(tenantID: string): Promise<Overrides> {
   return withTenant(await getOrm(), { tenantID }, async (em) =>
-    toMap(await em.execute(`SELECT key, value FROM flag_overrides_tenant`)),
+    toMap(
+      await em.execute(`SELECT key, value FROM flag_overrides_tenant WHERE tenant_id = ?::uuid`, [
+        fromPublicId("tenant", tenantID),
+      ]),
+    ),
   );
 }
 
@@ -128,9 +132,17 @@ const TABLE: Record<FlagLayer, string> = {
   user: "flag_overrides_user",
 };
 
-/** Subject column + value for the layer (tenant_id comes from app.tenant_id under RLS). */
-function subjectWhere(layer: FlagLayer, userUuid: string | null): { sql: string; args: unknown[] } {
+/**
+ * Subject column + value for the layer. The tenant layer names its tenant explicitly (from
+ * AuthData via the caller) as well as running under RLS: both layers, always.
+ */
+function subjectWhere(
+  layer: FlagLayer,
+  userUuid: string | null,
+  tenantUuid: string | null,
+): { sql: string; args: unknown[] } {
   if (layer === "user") return { sql: " AND user_id = ?", args: [userUuid] };
+  if (layer === "tenant") return { sql: " AND tenant_id = ?::uuid", args: [tenantUuid] };
   return { sql: "", args: [] };
 }
 
@@ -153,7 +165,7 @@ export async function writeOverride(
   },
 ): Promise<{ before: unknown }> {
   const t = TABLE[w.layer];
-  const where = subjectWhere(w.layer, w.userUuid);
+  const where = subjectWhere(w.layer, w.userUuid, w.tenantUuid);
   const prev = await em.execute<{ value: unknown }[]>(
     `SELECT value FROM ${t} WHERE key = ?${where.sql} FOR UPDATE`,
     [w.key, ...where.args],
@@ -220,7 +232,7 @@ export async function listOverrides(
   tenantID: string | null,
   userUuid: string | null,
 ): Promise<{ key: string; value: unknown; updatedAt: string }[]> {
-  const where = subjectWhere(layer, userUuid);
+  const where = subjectWhere(layer, userUuid, tenantID ? fromPublicId("tenant", tenantID) : null);
   const rows = await inLayer(layer, tenantID, (em) =>
     em.execute<{ key: string; value: unknown; updated_at: Date | string }[]>(
       `SELECT key, value, updated_at FROM ${TABLE[layer]} WHERE true${where.sql} ORDER BY key`,

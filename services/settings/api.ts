@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 
 import { caller, can, requirePermission } from "../lib/authz";
@@ -197,11 +197,15 @@ export const history = api(
       const chain = await buildChain(a, sel);
       requirePermission(a, "settings.tenant.view", chain.scopePath);
       const ref = sel.scope === "node" ? chain.nodes.at(-1)!.uuid : "";
+      // buildChain refused a node outside the caller's academy (not_found); the tenant
+      // predicate below is the application layer beside RLS.
+      const tenantUuid = fromPublicId("tenant", chain.tenantId!);
       const rows = await withTenant(await getOrm(), a, (em) =>
         em.execute<{ before: unknown; after: unknown; version: number; actor: string; at: Date }[]>(
           `SELECT before, after, version, actor, at FROM value_history
-           WHERE scope_kind = ? AND scope_ref = ? AND key = ? ORDER BY at DESC LIMIT 100`,
-          [sel.scope, ref, def.key],
+           WHERE tenant_id = ?::uuid AND scope_kind = ? AND scope_ref = ? AND key = ?
+           ORDER BY at DESC LIMIT 100`,
+          [tenantUuid, sel.scope, ref, def.key],
         ),
       );
       return {

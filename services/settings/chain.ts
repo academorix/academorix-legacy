@@ -1,7 +1,8 @@
 import { ACADEMY_PLAN_IDS, type AcademyPlanId } from "@academorix/domain";
-import { fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
+import { confinedRole, fromPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { Layer, LayerValue, ScopeRef } from "@academorix/settings";
 import { APIError } from "encore.dev/api";
+import type { Transaction } from "encore.dev/storage/sqldb";
 import { tenancy } from "~encore/clients";
 
 import type { AuthData } from "../lib/auth-data";
@@ -16,8 +17,10 @@ import { hasPlanGates, REGISTRY } from "./registry";
  *   - platform values: global table;
  *   - plan: computed from tenancy's plan record, never stored (2.4);
  *   - tenant, node and per-tenant user values: `scope_values` inside `withTenant` (RLS);
- *   - node ancestry: tenancy's `scopes` ltree, read-only, with `app.tenant_id` set from
- *     AuthData — a node of another academy is simply not found (2.5);
+ *   - node ancestry: tenancy's `scopes` ltree, read-only — both layers: every query names the
+ *     caller's tenant (from AuthData) explicitly, and the transaction sets `app.tenant_id` and
+ *     the confined RLS role, so tenancy's RLS applies too. A node of another academy is
+ *     simply not found (2.5);
  *   - user values: the caller's own only (`user_values`, or `scope_values` for keys flagged
  *     `perTenantUser`).
  */
@@ -89,23 +92,41 @@ function layerOf(scope: Layer["scope"], ref: string | null, rows: ValueRow[]): L
   return { scope, ref, values, seq };
 }
 
-/** Node ancestors, root → leaf, read from tenancy's scope tree under the caller's tenant. */
+/**
+ * Enter the caller's tenant on a raw tenancy transaction. `tenancyDb` is Encore's own pool, not
+ * the ORM's, so the RLS confinement of `@academorix/db` (rls-role.ts) does not reach it: where
+ * the platform role bypasses RLS (Encore's build cluster connects as a superuser) this sets the
+ * same confined role transaction-locally. The ORM is initialised first so the role exists.
+ */
+async function enterTenancy(tx: Transaction, tenantUuid: string): Promise<void> {
+  const role = confinedRole(await getOrm());
+  if (role) await tx.exec`SELECT set_config('role', ${role}, true)`;
+  await tx.exec`SELECT set_config('app.tenant_id', ${tenantUuid}, true)`;
+}
+
+/**
+ * Node ancestors, root → leaf, read from tenancy's scope tree under the caller's tenant. Both
+ * the node and every ancestor must belong to that tenant — decided by the query itself, not
+ * only by RLS.
+ */
 async function ancestors(tenantId: string, where: { nodeUuid?: string; path?: string }) {
   const tenantUuid = fromPublicId("tenant", tenantId);
   const tx = await tenancyDb.begin();
   try {
-    await tx.exec`SELECT set_config('app.tenant_id', ${tenantUuid}, true)`;
+    await enterTenancy(tx, tenantUuid);
     const out: ChainNode[] = [];
     const rows = where.nodeUuid
       ? tx.query<{ id: string; path: string }>`
           SELECT a.id::text AS id, a.path::text AS path
           FROM scopes n JOIN scopes a ON a.path @> n.path AND a.tenant_id = n.tenant_id
-          WHERE n.id = ${where.nodeUuid}::uuid AND n.status <> 'archived' AND a.status <> 'archived'
+          WHERE n.tenant_id = ${tenantUuid}::uuid AND a.tenant_id = ${tenantUuid}::uuid
+            AND n.id = ${where.nodeUuid}::uuid AND n.status <> 'archived' AND a.status <> 'archived'
           ORDER BY nlevel(a.path)`
       : tx.query<{ id: string; path: string }>`
           SELECT a.id::text AS id, a.path::text AS path
           FROM scopes a
-          WHERE a.path @> ${where.path}::ltree AND a.status <> 'archived'
+          WHERE a.tenant_id = ${tenantUuid}::uuid
+            AND a.path @> ${where.path}::ltree AND a.status <> 'archived'
           ORDER BY nlevel(a.path)`;
     for await (const r of rows)
       out.push({ id: toPublicId("scope", r.id), uuid: r.id, path: r.path });
@@ -124,12 +145,12 @@ export async function nodesUnder(
   const tenantUuid = fromPublicId("tenant", tenantId);
   const tx = await tenancyDb.begin();
   try {
-    await tx.exec`SELECT set_config('app.tenant_id', ${tenantUuid}, true)`;
+    await enterTenancy(tx, tenantUuid);
     const out: { id: string; type: string; name: string; path: string }[] = [];
     const rows = tx.query<{ id: string; type: string; name: string; path: string }>`
       SELECT id::text AS id, type, name, path::text AS path
       FROM scopes
-      WHERE parent_id IS NOT NULL AND status = 'active'
+      WHERE tenant_id = ${tenantUuid}::uuid AND parent_id IS NOT NULL AND status = 'active'
         AND path <@ ANY(string_to_array(${paths.join(",")}, ',')::ltree[])
       ORDER BY path
       LIMIT 500`;
@@ -192,17 +213,23 @@ export async function buildChain(a: AuthData, sel: Selector): Promise<Chain> {
   if (sel.scope !== "platform" && tenantId) {
     layers.push({ scope: "plan", ref: plan.plan, values: {}, seq: 0 });
     const nodeRefs = `{${nodes.map((n) => n.uuid).join(",")}}`;
+    const tenantUuid = fromPublicId("tenant", tenantId);
     const { scoped, secretRows } = await withTenant(orm, a, async (em) => ({
       scoped: await em.execute<(ValueRow & { scope_kind: string; scope_ref: string })[]>(
         `SELECT scope_kind, scope_ref, key, value, enforced, cleared, version, seq FROM scope_values
-         WHERE scope_kind = 'tenant'
-            OR (scope_kind = 'node' AND scope_ref = ANY(?::text[]))
-            OR (scope_kind = 'user' AND scope_ref = ?)`,
-        [nodeRefs, userUuid],
+         WHERE tenant_id = ?::uuid
+           AND (scope_kind = 'tenant'
+             OR (scope_kind = 'node' AND scope_ref = ANY(?::text[]))
+             OR (scope_kind = 'user' AND scope_ref = ?))`,
+        [tenantUuid, nodeRefs, userUuid],
       ),
       secretRows: await em.execute<
         { key: string; is_set: boolean; set_at: Date; set_by: string; seq: string | number }[]
-      >(`SELECT key, ciphertext IS NOT NULL AS is_set, set_at, set_by, seq FROM secret_values`),
+      >(
+        `SELECT key, ciphertext IS NOT NULL AS is_set, set_at, set_by, seq FROM secret_values
+         WHERE tenant_id = ?::uuid`,
+        [tenantUuid],
+      ),
     }));
     const tenantLayer = layerOf(
       "tenant",

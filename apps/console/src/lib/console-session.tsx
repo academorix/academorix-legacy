@@ -122,12 +122,18 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   const onSignup = useLocation().pathname === "/sign-up";
   const meQuery = useMe(signedIn === true && !onSignup);
 
+  /**
+   * Forgets the session on this tab. Every cached read goes with it — not only `me`: a list,
+   * a record or an access answer from this person must never render for whoever signs in next.
+   * In-flight reads are cancelled first so a late answer can't land in the emptied cache.
+   */
   const clear = useCallback(() => {
     dropSupportToken();
     void identity.signOut().catch(() => undefined);
     void api.signOut().catch(() => undefined);
     setSignedIn(false);
-    qc.removeQueries({ queryKey: queryKeys.me });
+    void qc.cancelQueries().catch(() => undefined);
+    qc.clear();
     clearSignedInHint();
   }, [api, qc]);
 
@@ -171,6 +177,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       // Academy Context for this browser's next visit to a workspace URL (public fields only).
       rememberAcademies(who.memberships);
       setEnded(null);
+      await qc.cancelQueries().catch(() => undefined);
       qc.clear();
       qc.setQueryData(queryKeys.me, who);
       setSignedIn(true);
@@ -243,12 +250,11 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setEnded("signed_out");
       clear();
-      qc.clear();
       // Remote config (spec 042): the academies' Member Configs go; the Bootstrap Config stays.
       clearMemberCaches();
       setLiveMember(null);
     }
-  }, [clear, qc, me]);
+  }, [clear, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

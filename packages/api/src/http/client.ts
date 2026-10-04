@@ -205,15 +205,19 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
   // --- session plumbing ----------------------------------------------------------------------
   out["setToken"] = (t: string | null) => {
     staticToken = t;
+    // Whoever the pinned (or unpinned) token names, a JWT minted for someone else must not follow.
+    if (auth.kind === "bearer") auth.invalidate?.();
   };
   out["signIn"] = async () => {
     // Signing in is Better Auth's (`@academorix/identity`): password, magic link, passkey.
     throw new NotAvailableError("Demo sign-in");
   };
   out["signOut"] = async () => {
-    // The session itself is ended by `@academorix/identity`; this forgets the client's state.
+    // The session itself is ended by `@academorix/identity`; this forgets the client's state —
+    // including the cached JWT, which names the previous person (and their active tenant).
     snapshot = null;
     staticToken = null;
+    if (auth.kind === "bearer") auth.invalidate?.();
   };
   out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
     if (!opts.localDevelopment) return [];

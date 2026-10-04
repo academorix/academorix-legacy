@@ -1,0 +1,45 @@
+/*
+ * Everything this device holds for the person who is signed in, dropped in one place.
+ *
+ * Runs on sign-out, on every new sign-in (before the next person's `me` loads), on entering or
+ * ending a support session, and after an academy switch. Kept free of React Native imports so
+ * it is unit-tested in node (`session-reset.test.ts`); `session.tsx` wires the real pieces.
+ *
+ * What it clears:
+ *   - the API client's per-person state: a pinned bearer, the tenancy snapshot and the cached
+ *     short-lived JWT (which names the previous person — reusing it showed their data);
+ *   - TanStack Query: in-flight queries are cancelled first (so a late response cannot land in
+ *     the next person's cache), then every query and mutation is removed. The app has no
+ *     persisted query cache — if one is ever added, it must be cleared here as well;
+ *   - the image cache (memory + disk): private photos load through signed URLs;
+ *   - the remote Member Config (the Bootstrap Config stays).
+ *
+ * The session token in SecureStore is ended by `identity.signOut()` in the session provider.
+ */
+
+/** The subset of QueryClient this needs. */
+export interface ResettableQueryClient {
+  cancelQueries(): Promise<void>;
+  clear(): void;
+}
+
+export interface SessionResetDeps {
+  /** Forgets the API client's pinned token, tenancy snapshot and cached JWT. */
+  forgetApiState: () => Promise<void> | void;
+  queryClient: ResettableQueryClient;
+  /** expo-image's caches; failures are ignored. */
+  clearImageCache?: () => Promise<unknown> | unknown;
+  /** Remote config: drop the Member Config. */
+  forgetMemberConfig?: () => void;
+}
+
+export async function resetPerUserState(deps: SessionResetDeps): Promise<void> {
+  // Cancel before anything else so no in-flight request resolves into a cleared cache.
+  await deps.queryClient.cancelQueries().catch(() => undefined);
+  await Promise.resolve(deps.forgetApiState()).catch(() => undefined);
+  deps.queryClient.clear();
+  deps.forgetMemberConfig?.();
+  await Promise.resolve()
+    .then(() => deps.clearImageCache?.())
+    .catch(() => undefined);
+}

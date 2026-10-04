@@ -15,6 +15,7 @@ import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { shortDate } from "@/lib/format";
+import { useCardPayments } from "@/lib/stripe-provider";
 
 const HISTORY_LIMIT = 12;
 
@@ -25,6 +26,8 @@ const HISTORY_LIMIT = 12;
 export default function FamilyPayments() {
   const family = useFamily();
   const history = useInvoices();
+  // Saved cards only mean something where the app can take card payments.
+  const cardsReady = useCardPayments().state === "ready";
 
   return (
     <QueryState query={family}>
@@ -118,29 +121,32 @@ export default function FamilyPayments() {
               </Section>
             ) : null}
 
-            <Section
-              title="Payment methods"
-              action="Manage"
-              onAction={() => router.push("/payment-methods")}
-            >
-              <Card className="gap-3">
-                {d.paymentMethods.length === 0 ? (
-                  <View className="flex-row items-center gap-3">
-                    <Icon as={CreditCard} size={20} color="muted" />
-                    <Text className="flex-1 font-body text-sm text-muted">
-                      No saved methods. Only the designated payer needs one.
-                    </Text>
-                  </View>
-                ) : (
-                  d.paymentMethods.map((m, idx) => (
-                    <Fragment key={m.id}>
-                      {idx > 0 ? <View className="h-px bg-border" /> : null}
-                      <PaymentMethodRow method={m} />
-                    </Fragment>
-                  ))
-                )}
-              </Card>
-            </Section>
+            {cardsReady || d.paymentMethods.length > 0 ? (
+              <Section
+                title="Payment methods"
+                {...(cardsReady
+                  ? { action: "Manage", onAction: () => router.push("/payment-methods") }
+                  : {})}
+              >
+                <Card className="gap-3">
+                  {d.paymentMethods.length === 0 ? (
+                    <View className="flex-row items-center gap-3">
+                      <Icon as={CreditCard} size={20} color="muted" />
+                      <Text className="flex-1 font-body text-sm text-muted">
+                        No saved methods. Only the designated payer needs one.
+                      </Text>
+                    </View>
+                  ) : (
+                    d.paymentMethods.map((m, idx) => (
+                      <Fragment key={m.id}>
+                        {idx > 0 ? <View className="h-px bg-border" /> : null}
+                        <PaymentMethodRow method={m} />
+                      </Fragment>
+                    ))
+                  )}
+                </Card>
+              </Section>
+            ) : null}
           </Screen>
         );
       }}

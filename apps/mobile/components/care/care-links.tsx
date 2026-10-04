@@ -10,7 +10,7 @@ import {
 } from "lucide-react-native";
 
 import { Icon } from "@/components/ui/icon";
-import { moduleOn } from "@/lib/config";
+import { useModuleOn, useRouteOn } from "@/lib/modules";
 import { Pill } from "@/components/ui/pill";
 import { useSignedIn } from "@/lib/session";
 
@@ -18,29 +18,38 @@ import { useSignedIn } from "@/lib/session";
  * Messages, documents & forms, and medical entries for the "Me" / "Family" tab — every
  * persona gets Messages; families get Documents & forms and each child's medical profile;
  * coaches get their teams' medical status. Counts come from the server; the server
- * re-checks every call.
+ * re-checks every call. An entry whose module is off in this environment is not offered (and
+ * its counts are not fetched).
  */
 export function CareLinks() {
   const { persona } = useSignedIn();
-  const inbox = useMessageInbox();
+  const messagesOn = useRouteOn("/messages");
+  const documentsOn = useRouteOn("/documents");
+  const medicalProfilesOn = useModuleOn("medicalRecords");
+  const teamMedicalOn = useRouteOn("/medical/team");
+  const inbox = useMessageInbox({ enabled: messagesOn });
   const family = persona === "family";
-  const docs = useMyDocuments(family);
+  const docs = useMyDocuments(family && documentsOn);
   const kids = useFamily();
   const teams = useMyTeams();
   const unread = inbox.data?.unread ?? 0;
   const actions = docs.data?.actionCount ?? 0;
-  const children = family ? (kids.data?.children ?? []) : [];
-  const coachTeams = persona === "coach" ? (teams.data ?? []) : [];
+  const children = family && medicalProfilesOn ? (kids.data?.children ?? []) : [];
+  const coachTeams = persona === "coach" && teamMedicalOn ? (teams.data ?? []) : [];
+  if (!messagesOn && !(family && documentsOn) && children.length === 0 && !coachTeams.length)
+    return null;
   return (
     <ListGroup className="rounded-md">
-      <Row
-        icon={MessagesSquare}
-        title="Messages"
-        description={unread ? `${unread} unread` : "Your conversations with the academy"}
-        badge={unread ? `${unread}` : null}
-        href="/messages"
-      />
-      {family ? (
+      {messagesOn ? (
+        <Row
+          icon={MessagesSquare}
+          title="Messages"
+          description={unread ? `${unread} unread` : "Your conversations with the academy"}
+          badge={unread ? `${unread}` : null}
+          href="/messages"
+        />
+      ) : null}
+      {family && documentsOn ? (
         <Row
           icon={FileSignature}
           title="Documents & forms"
@@ -54,17 +63,15 @@ export function CareLinks() {
         />
       ) : null}
       {/* Full medical profiles are off in the pilot (medical status only): module flags. */}
-      {moduleOn("medicalRecords")
-        ? children.map((c) => (
-            <Row
-              key={c.athlete.id}
-              icon={HeartPulse}
-              title={`${c.athlete.firstName}'s medical profile`}
-              description="Allergies, immunisations, clearances"
-              href={`/medical/${c.athlete.id}`}
-            />
-          ))
-        : null}
+      {children.map((c) => (
+        <Row
+          key={c.athlete.id}
+          icon={HeartPulse}
+          title={`${c.athlete.firstName}'s medical profile`}
+          description="Allergies, immunisations, clearances"
+          href={`/medical/${c.athlete.id}`}
+        />
+      ))}
       {coachTeams.length ? (
         <Row
           icon={HeartPulse}

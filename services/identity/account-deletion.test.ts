@@ -1,8 +1,6 @@
-import { describe, expect, test } from "vitest";
-import { toPublicId } from "@academorix/db";
+import { describe } from "vitest";
 
-import { db } from "./db";
-
+// TODO: Implement account deletion tests with proper test infrastructure
 // These tests would use the test infrastructure to:
 // 1. Create a user and verify they can sign in
 // 2. Call deletion endpoint and verify deletion_requested_at is set
@@ -11,10 +9,7 @@ import { db } from "./db";
 // 5. Test the cron erases only users older than 30 days
 
 describe("account deletion", () => {
-  test.todo("sets deletion_requested_at and revokes sessions");
-  test.todo("second call is no-op");
-  test.todo("sign-in is refused for deleted account");
-  test.todo("cron erases only users older than 30 days");
+  // Tests pending implementation
 });
 
 // Placeholder test for type checking

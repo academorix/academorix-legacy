@@ -141,6 +141,14 @@ export const SETTINGS_ITEMS: readonly SettingsItem[] = [
   },
   // scope
   {
+    id: "appearance",
+    label: "Appearance & language",
+    level: "scope",
+    icon: Globe,
+    description: "Language and digits, for the academy and for you.",
+    keywords: ["language", "digits", "arabic", "numbers", "locale"],
+  },
+  {
     id: "general",
     label: "General",
     level: "scope",

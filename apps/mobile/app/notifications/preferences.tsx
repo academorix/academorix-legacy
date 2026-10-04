@@ -24,6 +24,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { FilterChip } from "@/components/coach/filter-chip";
 import { CATEGORY_ICON, CHANNEL_SHORT } from "@/components/notifications/labels";
+import { MarketingConsentSection } from "@/components/notifications/marketing-consent";
 import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
@@ -164,96 +165,101 @@ function Editor({ view }: { view: PreferencesView }) {
 
       <View className="gap-3">
         <Eyebrow className="px-1">What you get, and where</Eyebrow>
-        {view.categories.map((cat) => {
-          const paused = !!childPref?.paused && !cat.mandatory;
-          return (
-            <View
-              key={cat.category}
-              className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
-            >
-              <View className="flex-row gap-3">
-                <Icon as={CATEGORY_ICON[cat.category]} size={20} color="muted" />
-                <View className="flex-1 gap-0.5">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="font-body-semibold text-base text-foreground">
-                      {t(`notifications.category.${cat.category}`)}
-                    </Text>
-                    {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
-                  </View>
-                  <Text className="font-body text-sm text-muted">
-                    {t(`notifications.category.${cat.category}.description`)}
-                  </Text>
-                </View>
-              </View>
-              <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
-                {channels.map((c) => {
-                  const locked = cat.locked.includes(c.channel);
-                  const on = locked || channelEnabled(pref, cat.category, c.channel, child);
-                  return (
-                    <Pressable
-                      key={c.channel}
-                      accessibilityRole="switch"
-                      accessibilityLabel={`${cat.label}, ${c.label}`}
-                      accessibilityState={{ checked: on, disabled: locked || paused }}
-                      accessibilityHint={locked ? "Always on" : undefined}
-                      disabled={locked || paused || save.isPending}
-                      onPress={() => toggleCell(cat, c.channel, !on)}
-                      className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
-                        on ? "border-foreground bg-foreground" : "border-border bg-surface"
-                      }`}
-                    >
-                      {locked ? (
-                        <Icon as={Lock} size={12} color="background" />
-                      ) : on ? (
-                        <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
-                      ) : null}
-                      <Text
-                        className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
-                      >
-                        {CHANNEL_SHORT[c.channel]}
+        {/* Marketing is governed by consent (below), not the matrix (spec 048). */}
+        {view.categories
+          .filter((cat) => cat.category !== "marketing")
+          .map((cat) => {
+            const paused = !!childPref?.paused && !cat.mandatory;
+            return (
+              <View
+                key={cat.category}
+                className={`gap-3 rounded-md border border-border bg-surface p-4 ${paused ? "opacity-50" : ""}`}
+              >
+                <View className="flex-row gap-3">
+                  <Icon as={CATEGORY_ICON[cat.category]} size={20} color="muted" />
+                  <View className="flex-1 gap-0.5">
+                    <View className="flex-row items-center gap-1.5">
+                      <Text className="font-body-semibold text-base text-foreground">
+                        {t(`notifications.category.${cat.category}`)}
                       </Text>
-                    </Pressable>
-                  );
-                })}
+                      {cat.mandatory ? <Icon as={Lock} size={14} color="muted" /> : null}
+                    </View>
+                    <Text className="font-body text-sm text-muted">
+                      {t(`notifications.category.${cat.category}.description`)}
+                    </Text>
+                  </View>
+                </View>
+                <View className="flex-row flex-wrap gap-2" accessibilityRole="none">
+                  {channels.map((c) => {
+                    const locked = cat.locked.includes(c.channel);
+                    const on = locked || channelEnabled(pref, cat.category, c.channel, child);
+                    return (
+                      <Pressable
+                        key={c.channel}
+                        accessibilityRole="switch"
+                        accessibilityLabel={`${cat.label}, ${c.label}`}
+                        accessibilityState={{ checked: on, disabled: locked || paused }}
+                        accessibilityHint={locked ? "Always on" : undefined}
+                        disabled={locked || paused || save.isPending}
+                        onPress={() => toggleCell(cat, c.channel, !on)}
+                        className={`flex-row items-center gap-1.5 rounded-full border px-3 py-1.5 ${
+                          on ? "border-foreground bg-foreground" : "border-border bg-surface"
+                        }`}
+                      >
+                        {locked ? (
+                          <Icon as={Lock} size={12} color="background" />
+                        ) : on ? (
+                          <Icon as={Check} size={12} color="background" strokeWidth={2.5} />
+                        ) : null}
+                        <Text
+                          className={`font-body-semibold text-xs ${on ? "text-background" : "text-muted"}`}
+                        >
+                          {CHANNEL_SHORT[c.channel]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+                {cat.mandatoryReason ? (
+                  <Text className="font-body text-xs text-muted">
+                    {cat.mandatory ? "Always on. " : ""}
+                    {cat.mandatoryReason}
+                  </Text>
+                ) : null}
+                {!cat.mandatory && !child ? (
+                  <Segment
+                    value={pref.mode[cat.category]}
+                    onValueChange={(v: string) => {
+                      const mode = v === "digest" ? "digest" : "instant";
+                      const next = structuredClone(pref);
+                      next.mode[cat.category] = mode;
+                      void commit({ mode: { [cat.category]: mode } }, next);
+                    }}
+                  >
+                    <Segment.Group>
+                      <Segment.ScrollView>
+                        <Segment.Indicator />
+                        <Segment.Item value="instant">
+                          <Segment.Label className="font-body-semibold">Instant</Segment.Label>
+                        </Segment.Item>
+                        <Segment.Item value="digest">
+                          <Segment.Label className="font-body-semibold">Daily digest</Segment.Label>
+                        </Segment.Item>
+                      </Segment.ScrollView>
+                    </Segment.Group>
+                  </Segment>
+                ) : null}
               </View>
-              {cat.mandatoryReason ? (
-                <Text className="font-body text-xs text-muted">
-                  {cat.mandatory ? "Always on. " : ""}
-                  {cat.mandatoryReason}
-                </Text>
-              ) : null}
-              {!cat.mandatory && !child ? (
-                <Segment
-                  value={pref.mode[cat.category]}
-                  onValueChange={(v: string) => {
-                    const mode = v === "digest" ? "digest" : "instant";
-                    const next = structuredClone(pref);
-                    next.mode[cat.category] = mode;
-                    void commit({ mode: { [cat.category]: mode } }, next);
-                  }}
-                >
-                  <Segment.Group>
-                    <Segment.ScrollView>
-                      <Segment.Indicator />
-                      <Segment.Item value="instant">
-                        <Segment.Label className="font-body-semibold">Instant</Segment.Label>
-                      </Segment.Item>
-                      <Segment.Item value="digest">
-                        <Segment.Label className="font-body-semibold">Daily digest</Segment.Label>
-                      </Segment.Item>
-                    </Segment.ScrollView>
-                  </Segment.Group>
-                </Segment>
-              ) : null}
-            </View>
-          );
-        })}
+            );
+          })}
         {later.length ? (
           <Text className="px-1 font-body text-xs text-muted">
             {later.join(" and ")} are coming later.
           </Text>
         ) : null}
       </View>
+
+      {!child ? <MarketingConsentSection /> : null}
 
       {!child ? <Timing pref={pref} onCommit={commit} /> : null}
 

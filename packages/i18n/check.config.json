@@ -2,7 +2,14 @@
   "$comment": "i18n check (scripts/check.mjs). shellFiles are repo-relative: the files that must read every user-facing string from the catalog. Add a file once it is fully adopted.",
   "source": "locales/en.json",
   "targets": ["locales/ar.json"],
-  "allowIdentical": ["console.assistant.contextLabel"],
+  "allowIdentical": [
+    "console.assistant.contextLabel",
+    "marketing.preview.encoding.gsm7",
+    "marketing.report.range",
+    "marketing.sms.providerName.unifonic",
+    "marketing.sms.providerName.twilio",
+    "mobile.marketing.changed"
+  ],
   "allow": ["Academorix", "K", "⌘K", "—"],
   "shellFiles": [
     "apps/console/src/components/dashboard/shell.tsx",
@@ -29,6 +36,21 @@
     "apps/console/src/components/dashboard/plan/upgrade-prompt.tsx",
     "apps/console/src/routes/forgot-password.tsx",
     "apps/console/src/routes/reset-password.tsx",
-    "apps/mobile/app/forgot-password.tsx"
+    "apps/mobile/app/forgot-password.tsx",
+    "apps/console/src/components/dashboard/marketing/audience-builder.tsx",
+    "apps/console/src/components/dashboard/marketing/audiences-view.tsx",
+    "apps/console/src/components/dashboard/marketing/automations-view.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-detail.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/index.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/results.tsx",
+    "apps/console/src/components/dashboard/marketing/campaign-wizard/steps.tsx",
+    "apps/console/src/components/dashboard/marketing/campaigns-view.tsx",
+    "apps/console/src/components/dashboard/marketing/content-editor.tsx",
+    "apps/console/src/components/dashboard/marketing/household-marketing.tsx",
+    "apps/console/src/components/dashboard/marketing/reports-view.tsx",
+    "apps/console/src/components/dashboard/marketing/settings-view.tsx",
+    "apps/console/src/components/dashboard/marketing/shared.tsx",
+    "apps/console/src/components/dashboard/marketing/template-editor.tsx",
+    "apps/console/src/components/dashboard/marketing/templates-view.tsx"
   ]
 }

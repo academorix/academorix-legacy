@@ -46,6 +46,18 @@ export const storedTheme = (raw: unknown): TenantThemeInput | null => readTenant
 const isDefault = (t: TenantThemeInput) =>
   isBaselineInput(t) && t.defaultMode === "dark" && t.allowUserMode;
 
+type RefusalFinding = { code: string; subject: string; expected: string | null };
+
+/**
+ * 7.5: a refused theme carries its findings — `findings` for the Branding page, and `fields`
+ * (field = the control, message = the finding code) for the shared http error mapping.
+ */
+const refused = (message: string, findings: RefusalFinding[]) =>
+  APIError.invalidArgument(message).withDetails({
+    findings,
+    fields: findings.map((f) => ({ field: f.subject, message: f.code })),
+  });
+
 const toWire = (t: TenantThemeInput | null): TenantThemeInputWire | null =>
   t && {
     logo: { ...t.logo },
@@ -91,26 +103,21 @@ export const saveTenantTheme = api(
       if (read) {
         // Unknown enum values are defaulted by readTenantTheme; refuse them explicitly instead.
         if (req.theme!.radius !== read.radius)
-          throw APIError.invalidArgument("radius is none | sm | md | lg | full").withDetails({
-            findings: [{ code: "BRAND_TENANT_RADIUS_INVALID", subject: "radius" }],
-          });
+          throw refused("radius is none | sm | md | lg | full", [
+            { code: "BRAND_TENANT_RADIUS_INVALID", subject: "radius", expected: null },
+          ]);
         if (req.theme!.defaultMode !== read.defaultMode)
-          throw APIError.invalidArgument("defaultMode is light | dark | system").withDetails({
-            findings: [{ code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode" }],
-          });
+          throw refused("defaultMode is light | dark | system", [
+            { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
+          ]);
         const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
           (f) => f.severity === "error",
         );
         if (errors.length)
-          throw APIError.invalidArgument(
+          throw refused(
             `theme refused: ${errors.map((f) => f.code).join(", ")}`,
-          ).withDetails({
-            findings: errors.map((f) => ({
-              code: f.code,
-              subject: f.subject,
-              expected: f.expected ?? null,
-            })),
-          });
+            errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
+          );
       }
       if (input) {
         // 1.1: colours are stored as oklch.

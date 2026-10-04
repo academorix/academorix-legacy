@@ -85,6 +85,9 @@ importers:
       '@academorix/tenancy':
         specifier: workspace:^
         version: link:../../packages/tenancy
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../packages/theming
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
@@ -251,6 +254,9 @@ importers:
       '@academorix/tenancy':
         specifier: workspace:^
         version: link:../../packages/tenancy
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../../packages/theming
       '@expo-google-fonts/barlow':
         specifier: ^0.4.1
         version: 0.4.1
@@ -739,6 +745,9 @@ importers:
 
   packages/emails:
     dependencies:
+      '@academorix/theming':
+        specifier: workspace:^
+        version: link:../theming
       '@react-email/components':
         specifier: ^1.0.12
         version: 1.0.12(react-dom@19.2.3(react@19.2.3))(react@19.2.3)

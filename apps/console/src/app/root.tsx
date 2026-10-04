@@ -22,6 +22,7 @@ import { ConsoleAnalytics } from "@/lib/analytics";
 import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -94,6 +95,8 @@ export function ConsoleGate() {
   return (
     <ConsoleRefine>
       <ConsoleTenancy>
+        {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
+        <ThemeSync />
         <AssistantProvider>
           <ConsoleShell>
             <Suspense fallback={<PageSkeleton />}>

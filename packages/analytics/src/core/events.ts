@@ -49,6 +49,34 @@ export const ACADEMORIX_EVENTS = defineEvents({
     sport: p.label(),
     source: p.enum(["console", "family", "import"]),
   },
+
+  // --- theming (spec 043 `branding.saved` / `appearance.changed`; snake_case per the catalog)
+  branding_saved: {
+    has_logo_dark: p.boolean(),
+    radius: p.enum(["none", "sm", "md", "lg", "full"]),
+    /** A vetted font id, or `baseline`. */
+    font: p.label(),
+    mode_locked: p.boolean(),
+    findings: p.number(),
+  },
+  appearance_changed: {
+    mode: p.enum(["light", "dark", "system"]),
+    /** `academy` or a Colour Preset's Product Name. */
+    preset: p.enum([
+      "academy",
+      "sky",
+      "mint",
+      "lavender",
+      "coral",
+      "cobalt",
+      "indigo",
+      "crimson",
+      "tangerine",
+      "emerald",
+      "ink",
+    ]),
+    text_size: p.enum(["sm", "md", "lg", "xl"]),
+  },
 });
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;

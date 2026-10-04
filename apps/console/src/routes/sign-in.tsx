@@ -6,6 +6,7 @@ import { Button, Card, FieldError, Input, Label, Link, TextField } from "@heroui
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { PoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
 import { PasswordField } from "@/components/password-field";
 import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
@@ -68,6 +69,8 @@ function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
           {children}
+          {/* Spec 043, 4.1 — INTEGRATION(044): the redesigned auth frame keeps this mark. */}
+          <PoweredBy signedOut />
         </div>
       </main>
     </>

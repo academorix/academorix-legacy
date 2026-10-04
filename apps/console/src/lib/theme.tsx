@@ -1,39 +1,98 @@
 import {
+  DEFAULT_APPEARANCE,
+  previewTheme,
+  readAppearance,
+  type AppearancePreference,
+  type TenantThemeInput,
+  type ThemeOutput,
+} from "@academorix/theming";
+import {
+  applyTheme,
+  createThemeStorage,
+  ensureTransitionStyle,
+  prePaintRecord,
+  resolveMode,
+} from "@academorix/theming/web";
+import {
   createContext,
   useCallback,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 
+import { THEME_DEFS, THEME_STORAGE_PREFIX } from "./theme-defs";
+
 /*
- * Light / dark for the console SPA. Night (dark) is the default (brand rule). The
- * choice is kept per device; index.html applies it before first paint, so there's no
- * flash. (next-themes renders an inline <script>, which React 19 warns about in a
- * client-rendered app — this is the same API without it.)
+ * The console's theme runtime (spec 043). Inputs: the active academy's Tenant Theme Input and
+ * the member's Appearance Preference (mode, colour preset, text size). Output: one Theme Output
+ * from @academorix/theming, applied to :root — animated 240 ms unless the OS asks for reduced
+ * motion — and stored as the Pre-paint Theme that index.html applies before first paint (no
+ * flash in a tab or the installed PWA). `system` mode follows the OS live.
+ *
+ * Night (dark) stays the default when nothing is chosen (brand rule). The server inputs are fed
+ * in by <ThemeSync> (signed in, inside the API providers); this provider owns the computation.
  */
 
 export type Theme = "light" | "dark";
+/** Pre-043 key: the light/dark toggle. Still written so a signed-out screen keeps the mode. */
 export const THEME_KEY = "academorix.console.theme";
+const APPEARANCE_KEY = "academorix.appearance";
+
+const storage = createThemeStorage(THEME_STORAGE_PREFIX);
 
 interface ThemeState {
+  /** The applied mode. */
   theme: Theme;
   resolvedTheme: Theme;
+  /** Toggle light / dark (the account menu). */
   setTheme(theme: Theme): void;
+  /** The member's Appearance Preference (local first, server once known). */
+  appearance: AppearancePreference;
+  setAppearance(patch: Partial<AppearancePreference>): void;
+  /** The academy's theme input (null = baseline). */
+  tenantInput: TenantThemeInput | null;
+  /** The academy locks the mode (8.8). */
+  modeLocked: boolean;
+  output: ThemeOutput;
+  /** Fed by <ThemeSync>. */
+  feed(f: Feed): void;
+}
+
+interface Feed {
+  tenantId?: string | null;
+  tenantInput?: TenantThemeInput | null;
+  /** The server's appearance (null = never saved). */
+  serverAppearance?: AppearancePreference | null;
+  /** Persist an appearance change to the server. */
+  persist?: ((a: AppearancePreference) => void) | null;
 }
 
 const ThemeContext = createContext<ThemeState | null>(null);
 
-function stored(): Theme | null {
+/** The member's stored choice; `explicit` is false when they never chose (academy default applies). */
+function storedAppearance(defaultMode: Theme): { a: AppearancePreference; explicit: boolean } {
   try {
-    const t = window.localStorage.getItem(THEME_KEY);
-    return t === "light" || t === "dark" ? t : null;
+    const raw = window.localStorage.getItem(APPEARANCE_KEY);
+    const a = raw ? readAppearance(JSON.parse(raw)) : null;
+    if (a) return { a, explicit: true };
+    const legacy = window.localStorage.getItem(THEME_KEY);
+    if (legacy === "light" || legacy === "dark")
+      return { a: { ...DEFAULT_APPEARANCE, mode: legacy }, explicit: true };
   } catch {
-    return null;
+    /* storage blocked */
   }
+  return { a: { ...DEFAULT_APPEARANCE, mode: defaultMode }, explicit: false };
 }
+
+const prefersDark = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function ThemeProvider({
   children,
@@ -42,25 +101,115 @@ export function ThemeProvider({
   children: ReactNode;
   defaultTheme?: Theme;
 }) {
-  const [theme, setThemeState] = useState<Theme>(() => stored() ?? defaultTheme);
+  const [initial] = useState(() => storedAppearance(defaultTheme));
+  const [appearance, setAppearanceState] = useState<AppearancePreference>(initial.a);
+  const [explicit, setExplicit] = useState(initial.explicit);
+  const [tenantId, setTenantId] = useState<string | null>(null);
+  const [tenantInput, setTenantInput] = useState<TenantThemeInput | null>(null);
+  const [osDark, setOsDark] = useState(prefersDark);
+  const persistRef = useRef<((a: AppearancePreference) => void) | null>(null);
+  const applied = useRef(false);
+  // Until the academy's theme is known, the pre-paint script's work stands: applying the
+  // baseline first would flash Academorix colours before the academy's (5.3).
+  const [fed, setFed] = useState(false);
+
+  // 5.6: `system` follows the OS, live.
+  useEffect(() => {
+    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!mq) return;
+    const on = () => setOsDark(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+
+  const output = useMemo(
+    () =>
+      previewTheme(
+        tenantInput,
+        explicit ? appearance : { ...appearance, mode: tenantInput?.defaultMode ?? defaultTheme },
+        THEME_DEFS,
+      ),
+    [tenantInput, appearance, explicit, defaultTheme],
+  );
+  const mode = resolveMode(output.mode, osDark);
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    root.classList.toggle("light", theme === "light");
-    root.style.colorScheme = theme;
-  }, [theme]);
+    const last = storage.active();
+    if (!fed && !applied.current && last && storage.read(last)) return;
+    ensureTransitionStyle(document);
+    // The first apply only animates when it changes what the pre-paint script painted (5.3).
+    const painted = root.getAttribute("data-theme-hash");
+    const animate =
+      applied.current ||
+      (painted !== null && painted !== output.hash) ||
+      (painted === null && !output.isBaseline);
+    applyTheme(root, output, { mode, animate, reducedMotion: prefersReducedMotion() });
+    applied.current = true;
+    if (tenantId) {
+      storage.write(tenantId, prePaintRecord(output));
+      storage.setActive(tenantId);
+    }
+    if (explicit)
+      try {
+        window.localStorage.setItem(THEME_KEY, mode);
+      } catch {
+        /* storage blocked: the choice lasts for this visit */
+      }
+  }, [output, mode, tenantId, explicit, fed]);
 
-  const setTheme = useCallback((t: Theme) => {
-    setThemeState(t);
-    try {
-      window.localStorage.setItem(THEME_KEY, t);
-    } catch {
-      /* storage blocked: the choice lasts for this visit */
+  const setAppearance = useCallback((patch: Partial<AppearancePreference>) => {
+    setExplicit(true);
+    setAppearanceState((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(next));
+      } catch {
+        /* storage blocked */
+      }
+      persistRef.current?.(next);
+      return next;
+    });
+  }, []);
+
+  const feed = useCallback((f: Feed) => {
+    if (f.tenantId !== undefined) {
+      setTenantId(f.tenantId);
+      if (f.tenantId === null) storage.setActive(null);
+    }
+    if (f.tenantInput !== undefined) {
+      setTenantInput(f.tenantInput);
+      setFed(true);
+    }
+    if (f.persist !== undefined) persistRef.current = f.persist;
+    if (f.serverAppearance) {
+      const server = f.serverAppearance;
+      setExplicit(true);
+      setAppearanceState(server);
+      try {
+        window.localStorage.setItem(APPEARANCE_KEY, JSON.stringify(server));
+      } catch {
+        /* storage blocked */
+      }
     }
   }, []);
 
-  const value = useMemo(() => ({ theme, resolvedTheme: theme, setTheme }), [theme, setTheme]);
+  const value = useMemo<ThemeState>(
+    () => ({
+      theme: mode,
+      resolvedTheme: mode,
+      setTheme: (t) => {
+        if (!tenantInput || tenantInput.allowUserMode) setAppearance({ mode: t });
+      },
+      appearance: explicit ? appearance : { ...appearance, mode: output.mode },
+      setAppearance,
+      tenantInput,
+      modeLocked: !!tenantInput && !tenantInput.allowUserMode,
+      output,
+      feed,
+    }),
+    [mode, appearance, explicit, setAppearance, tenantInput, output, feed],
+  );
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
@@ -68,4 +217,10 @@ export function useTheme(): ThemeState {
   const t = useContext(ThemeContext);
   if (!t) throw new Error("useTheme must be used inside <ThemeProvider>");
   return t;
+}
+
+/** The stored theme of the last active academy is not the baseline (signed-out Powered-by). */
+export function lastAcademyIsBranded(): boolean {
+  const id = storage.active();
+  return id ? storage.read(id)?.isBaseline === false : false;
 }

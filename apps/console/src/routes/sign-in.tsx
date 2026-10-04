@@ -1,9 +1,11 @@
 import type { DemoAccount } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
-import { useApi, useDemoAccounts } from "@academorix/api/react";
+import { themingKeys, useApi, useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
+import { readTenantTheme } from "@academorix/theming";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
 import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
@@ -14,6 +16,7 @@ import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace
 import { PasswordField } from "@/components/password-field";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
+import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { isNetworkFailure } from "@/lib/network-error";
@@ -57,6 +60,8 @@ const RESEND_AFTER_S = 30;
 
 export default function SignInPage() {
   const api = useApi();
+  const queryClient = useQueryClient();
+  const { feed: feedTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const [params] = useSearchParams();
@@ -149,6 +154,20 @@ export default function SignInPage() {
     const active = me.memberships.find((m) => m.tenant.id === me.activeTenantId);
     const slug = chosen?.slug ?? active?.tenant.slug;
     if (slug) markWorkspaceActive(slug);
+    // Paint the academy's brand here, while the sign-in button still shows its spinner, so the
+    // console opens in the academy's colours (the theme runtime animates the change) instead
+    // of opening in Academorix colours and switching a few seconds later. The result seeds the
+    // query <ThemeSync> reads, so it doesn't fetch again. A failure only delays the brand.
+    try {
+      const view = await queryClient.fetchQuery({
+        queryKey: themingKeys.tenant,
+        queryFn: () => api.tenantTheme(),
+        staleTime: 0,
+      });
+      feedTheme({ tenantId: view.tenantId, tenantInput: readTenantTheme(view.theme) });
+    } catch {
+      /* <ThemeSync> applies it once the console loads */
+    }
     void navigate(next, { replace: true });
   }
 

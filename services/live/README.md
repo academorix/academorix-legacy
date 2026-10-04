@@ -16,7 +16,8 @@ from the stored row (the tenant root for tenant-wide records like seasons).
 
 **Filter** (`filter.ts`, tested in `live.test.ts`). A notice reaches a connection only when its
 `tenantId` is the connection's AuthData tenant **and** its `scopePath` sits at or below one of
-the connection's `grantedPaths` (`isWithin`, label-aware). Empty grants hear nothing. The frame
+the connection's active **staff-role** grant paths (`staffPaths`, `isWithin`, label-aware) —
+family grants (guardian, athlete) hear nothing. Empty grants hear nothing. The frame
 sent drops the tenant and the path. A connection lives at most 30 minutes, so grant changes are
 picked up on the reconnect.
 

@@ -4,7 +4,9 @@
   client sends nothing; never add a tenant, scope or filter parameter to `/live/changes`.
 - `record-changed` v1 carries ids only. Never add a name, amount, status or any record field —
   the client refetches through the owner's API, which applies the real read checks.
-- The access rule is `visibleTo` in `filter.ts` (same tenant + scope inside a granted path).
+- The access rule is `visibleTo` in `filter.ts` (same tenant + scope inside a granted path),
+  over the paths of the caller's **staff-role** grants only (`staffPaths`): a family grant
+  (guardian, athlete) never turns into a feed of other children's record ids.
   Change it only with a test in `live.test.ts`.
 - Publishers import only the `recordChanged` Topic from `events.ts` and wrap the publish in
   `announce()` (`lib/realtime/changes.ts`) so a failed notice never fails a committed write.

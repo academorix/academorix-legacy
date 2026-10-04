@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import type { RecordChangedV1 } from "./events";
-import { changeFrame, isRecordChange, visibleTo, type LiveFrame, type Viewer } from "./filter";
+import {
+  changeFrame,
+  isRecordChange,
+  staffPaths,
+  visibleTo,
+  type LiveFrame,
+  type Viewer,
+} from "./filter";
 import { ChangeHub, type ChangeRelay } from "./hub";
 
 /*
@@ -165,5 +172,23 @@ describe("ChangeHub", () => {
     await hub.publish(change());
     expect(inbox.get("a")).toHaveLength(0);
     expect(inbox.get("b")).toHaveLength(1);
+  });
+});
+
+describe("staffPaths — which grants a connection listens on", () => {
+  const g = (role: string | null, scopePath: string) => ({ role, scopePath });
+
+  it("keeps staff-role grant paths, deduped", () => {
+    expect(staffPaths([g("admin", "root"), g("coach", "root.north"), g("admin", "root")])).toEqual([
+      "root",
+      "root.north",
+    ]);
+  });
+
+  it("drops family roles and role-less grants (a guardian's root grant is not a feed)", () => {
+    expect(staffPaths([g("guardian", "root"), g("athlete", "root"), g(null, "root")])).toEqual([]);
+    expect(staffPaths([g("guardian", "root"), g("coach", "root.north.u10")])).toEqual([
+      "root.north.u10",
+    ]);
   });
 });

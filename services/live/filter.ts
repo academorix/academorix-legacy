@@ -1,4 +1,5 @@
 import { isWithin } from "@academorix/domain";
+import { STAFF_ROLE_KEYS } from "@academorix/iam";
 
 import type { RecordChangedV1 } from "./events";
 
@@ -44,6 +45,23 @@ export function isRecordChange(x: unknown): x is RecordChangedV1 {
     OPS.has(e.op) &&
     typeof e.at === "string"
   );
+}
+
+const STAFF_ROLES: ReadonlySet<string> = new Set(STAFF_ROLE_KEYS);
+
+/**
+ * The paths a connection listens on: the scope paths of the caller's staff-role grants only.
+ * A family grant (guardian, athlete) also yields a granted path — often the academy root — and
+ * must not turn into a feed of every other child's record ids. Families' own screens refresh
+ * on their own fetches.
+ */
+export function staffPaths(
+  grants: readonly { role: string | null; scopePath: string }[],
+): string[] {
+  const out = new Set<string>();
+  for (const g of grants)
+    if (g.role && STAFF_ROLES.has(g.role) && g.scopePath) out.add(g.scopePath);
+  return [...out];
 }
 
 /** Whether `viewer` may hear about `e`: same tenant, and the record inside a granted path. */

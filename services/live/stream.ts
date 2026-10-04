@@ -4,7 +4,7 @@ import { api } from "encore.dev/api";
 
 import { tenantCaller } from "../lib/authz";
 import { hub } from "./fanout";
-import type { LiveFrame } from "./filter";
+import { staffPaths, type LiveFrame } from "./filter";
 
 /** Keep-alive; a failed send is also how a dropped client is noticed (no inbound half). */
 const PING_MS = 25_000;
@@ -47,7 +47,11 @@ export const changes = api.streamOut<LiveFrame>(
     try {
       await hub.open({
         id,
-        viewer: { tenantID: a.tenantID, grantedPaths: [...a.grantedPaths] },
+        // Staff grants only, and only paths AuthData also lists as granted (active grants).
+        viewer: {
+          tenantID: a.tenantID,
+          grantedPaths: staffPaths(a.grants).filter((p) => a.grantedPaths.includes(p)),
+        },
         send,
       });
       send({ t: "hello" });

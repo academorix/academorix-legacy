@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 
 import { SelectField } from "./select-field";
-import { ALL, type PickerFieldProps, type PickerOption } from "./types";
+import { ALL, SEARCH_THRESHOLD, type PickerFieldProps, type PickerOption } from "./types";
 
 /*
  * A fixed list (statuses, categories, periods, a role). A select-style trigger: ≤ 7 options
@@ -40,14 +40,25 @@ export function EnumCombobox(props: EnumComboboxProps | EnumMultiComboboxProps) 
     () => [...(allLabel ? [{ id: ALL, label: allLabel }] : []), ...(options as PickerOption[])],
     [options, allLabel],
   );
+  // The threshold counts the real options — the added "All …" row doesn't tip a 7-option
+  // list into the searchable variant.
+  const searchable = options.length > SEARCH_THRESHOLD;
   if (props.multiple)
-    return <SelectField {...(rest as EnumMultiComboboxProps)} multiple options={all} />;
+    return (
+      <SelectField
+        {...(rest as EnumMultiComboboxProps)}
+        multiple
+        options={all}
+        searchable={searchable}
+      />
+    );
   const single = rest as EnumComboboxProps;
   return (
     <SelectField
       {...single}
       multiple={false}
       options={all}
+      searchable={searchable}
       value={single.value ?? (allLabel ? ALL : null)}
       onChange={(id) => single.onChange(id ?? (allLabel ? ALL : null))}
     />

@@ -190,11 +190,9 @@ export function SelectField(props: SelectFieldProps) {
   // What the trigger shows. Rendered from our own map, not React Aria's collection, so an
   // async pick that the current search no longer returns still shows its label.
   const valueText = props.multiple
-    ? selected.length === 1
-      ? selected[0]!.label
-      : selected.length > 1
-        ? t("console.picker.selectedCount", { count: selected.length })
-        : null
+    ? selectedIds.length > 1
+      ? t("console.picker.selectedCount", { count: selectedIds.length })
+      : (selected[0]?.label ?? null)
     : (selected[0]?.label ?? null);
   const shownValue = (defaultChildren: ReactNode) =>
     valueText === null ? (
@@ -208,6 +206,13 @@ export function SelectField(props: SelectFieldProps) {
 
   const hasValue = selectedIds.length > 0;
   const showClear = Boolean(clearable && hasValue && !isDisabled);
+  // The Autocomplete's clear (×) is pointer-only (tabIndex -1), so keyboard users clear with
+  // Backspace / Delete on the trigger — the same shortcut HeroUI's Select.Trigger has.
+  const clearFromKeyboard = (e: { key: string }) => {
+    if (!showClear || (e.key !== "Backspace" && e.key !== "Delete")) return;
+    if (props.multiple) props.onChange([]);
+    else props.onChange(null);
+  };
   const fieldPlaceholder =
     placeholder ?? (props.multiple ? t("console.picker.add") : t("console.picker.choose"));
 
@@ -247,7 +252,12 @@ export function SelectField(props: SelectFieldProps) {
   const err = <FieldError>{errorMessage}</FieldError>;
 
   const field = searchable ? (
-    <Autocomplete<object, "single" | "multiple"> {...root} {...selection} allowsEmptyCollection>
+    <Autocomplete<object, "single" | "multiple">
+      {...root}
+      {...selection}
+      allowsEmptyCollection
+      onKeyDown={clearFromKeyboard}
+    >
       {labelEl}
       <Autocomplete.Trigger>
         {startAdornment}

@@ -23,6 +23,7 @@ scheduling event (`scheduling.setSessionStudio`, internal). Rules come from
 | `attachToSession`                                     | POST             | `/studio/attach`                       | one plan / lineup per session; `eventId: null` detaches                 |
 | `sessionStudio`                                       | GET              | `/studio/sessions/:eventId`            | what's attached + what could be                                         |
 | `myRoles` / `myRole`                                  | GET              | `/studio/my-roles[/:id]`               | athletes + guardians: shared boards / lineups they (their child) are on |
+| `studioRecordAccess` / `studioBoardDocument` / `saveStudioBoardDocument` | internal | `/internal/studio/…` | spec 047: Room admission; a Live Board's Yjs state (merged, never replaced; re-projects `content`, bumps `version`) |
 
 **Access.** Read a team's items: `studio.use` on the team node. Edit: `studio.team.edit`
 (owner / admin anywhere, coaches own-teams via `allowedOn`). Personal items (no team): the
@@ -41,3 +42,9 @@ team read model yet (shown as null / empty).
 
 Tests: `studio.test.ts` (access, squad + medical, boards, drills, plans / lineups / sessions,
 my role, isolation), `migrations.test.ts`.
+
+**Collaboration (spec 047).** Board / plan / lineup saves publish `studio-record-changed` v1
+(`events.ts`: id, new version, editor's display name — no content); presence turns it into
+`record_changed` in the record's Room. `board_documents` holds a Live Board's Yjs state
+(`2_board_documents.up.sql`, RLS ENABLE + FORCE); `content` stays the readable projection every
+other reader uses, and a single-editor save is folded into the document on the next live open.

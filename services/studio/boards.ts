@@ -5,6 +5,7 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { publishRecordChanged } from "./record-changed";
 import { idempotencyStore } from "./cache";
 import { BoardRow, DrillRow } from "./entities";
 import { getOrm } from "./orm";
@@ -230,6 +231,7 @@ export const saveStudioBoard = api(
             changes: [{ field: "version", after: b.version, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
+          if (b.version > 1) await publishRecordChanged(a, "board", b.id, b.version);
           return boardView(a, b, t);
         },
       );

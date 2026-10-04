@@ -51,11 +51,13 @@ export default class Client {
     public readonly notifications: notifications.ServiceClient
     public readonly people: people.ServiceClient
     public readonly person_registry: person_registry.ServiceClient
+    public readonly presence: presence.ServiceClient
     public readonly reports: reports.ServiceClient
     public readonly safety: safety.ServiceClient
     public readonly scheduling: scheduling.ServiceClient
     public readonly structure: structure.ServiceClient
     public readonly studio: studio.ServiceClient
+    public readonly studio_sync: studio_sync.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
     public readonly wearables: wearables.ServiceClient
     private readonly options: ClientOptions
@@ -91,11 +93,13 @@ export default class Client {
         this.notifications = new notifications.ServiceClient(base)
         this.people = new people.ServiceClient(base)
         this.person_registry = new person_registry.ServiceClient(base)
+        this.presence = new presence.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)
         this.safety = new safety.ServiceClient(base)
         this.scheduling = new scheduling.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
+        this.studio_sync = new studio_sync.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
     }
@@ -14005,6 +14009,67 @@ export namespace person_registry {
 }
 
 /**
+ * presence — who is viewing or editing a record (spec 047 Phase 1): one authenticated
+ * `streamInOut` per client (`/presence`), Rooms keyed by the tenant from AuthData and admitted
+ * by the record's owner, Participant state in the shared cache with a 30 s TTL, fan-out across
+ * instances through the `presence-fanout` topic. No database: presence is ephemeral.
+ */
+export namespace presence {
+    export interface ParticipantValue {
+        userId: string
+        name: string
+        avatarRef: string | null
+        colour: number
+        state: "viewing" | "editing"
+    }
+
+    /**
+     * Inbound frame (flat; narrowed by `parsePresenceClientMessage`).
+     */
+    export interface PresenceInFrame {
+        t: string
+        room?: string
+        state?: string
+    }
+
+    /**
+     * The flat outbound frame (what the endpoint declares).
+     */
+    export interface PresenceOutFrame {
+        t: string
+        room?: string
+        seq?: number
+        participants?: ParticipantValue[]
+        participant?: ParticipantValue
+        truncated?: boolean
+        total?: number
+        version?: number
+        by?: string
+        mode?: string
+        code?: string
+        userId?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.presence = this.presence.bind(this)
+        }
+
+        /**
+         * The one presence stream (3.1): join / leave Rooms, heartbeat, viewing / editing in; Presence
+         * Events out. Auth is the session (cookie on the console's same-site WebSocket, bearer on
+         * mobile); the tenant is AuthData's — a frame never names one.
+         */
+        public async presence(): Promise<StreamInOut<PresenceInFrame, PresenceOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/presence`)
+        }
+    }
+}
+
+/**
  * reports — attendance analytics and the report catalog (revenue, arrears, retention, coach
  * utilisation, occupancy, enrollment funnel) over read models built from the owners' events,
  * CSV export (audited), saved reports, and scheduled e-mail digests (a cron that emits
@@ -18147,6 +18212,58 @@ export namespace studio {
 }
 
 /**
+ * studio-sync — Live Boards (spec 047 Phase 2): Coach Studio boards edited together as a Yjs
+ * document over `/studio/sync/:boardId` (`streamInOut`), with remote cursors. Studio owns the
+ * board and its persisted document (`studio.board_documents`, RLS); this service holds the
+ * live copy per instance, fans updates out through `studio-sync-fanout`, and persists through
+ * studio's internal endpoints. Online-only document collaboration — not an offline sync engine.
+ */
+export namespace studio_sync {
+    /**
+     * Inbound frame (flat; narrowed by `parseDocClientMessage`).
+     */
+    export interface DocInFrame {
+        t: string
+        sv?: string
+        update?: string
+        cursor?: src.CursorWire | null
+        selection?: string[]
+    }
+
+    export interface DocOutFrame {
+        t: string
+        self?: string
+        canEdit?: boolean
+        colour?: number
+        update?: string
+        sv?: string
+        peer?: src.PeerWire
+        cursor?: src.CursorWire | null
+        selection?: string[]
+        key?: string
+        mode?: string
+        code?: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.studioSync = this.studioSync.bind(this)
+        }
+
+        /**
+         * One Live Board connection: Yjs sync + awareness for `boardId`. Admission and the edit right
+         * come from studio as the signed-in Member; another tenant's board is `not_found` (5.3).
+         */
+        public async studioSync(boardId: string): Promise<StreamInOut<DocInFrame, DocOutFrame>> {
+            return await this.baseClient.createStreamInOut(`/studio/sync/${encodeURIComponent(boardId)}`)
+        }
+    }
+}
+
+/**
  * tenancy — accounts, tenants (academies), business entities, each tenant's scope levels and
  * its scope tree (ltree). Creating a node goes provisioning → active; a sweeper reconciles
  * nodes left in provisioning.
@@ -20822,6 +20939,11 @@ export namespace front_desk {
 }
 
 export namespace src {
+    export interface CursorWire {
+        x: number
+        y: number
+    }
+
     /**
      * ISO-8601 timestamp (UTC).
      */
@@ -20831,6 +20953,17 @@ export namespace src {
      * Calendar date, `YYYY-MM-DD`.
      */
     export type IsoDate = string
+
+    export interface PeerWire {
+        /**
+         * One per connection (a Coach with two tabs is two peers).
+         */
+        key: string
+
+        userId: string
+        name: string
+        colour: number
+    }
 
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic"
 

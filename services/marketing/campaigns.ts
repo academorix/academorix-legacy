@@ -29,6 +29,7 @@ import { recordSystemAudit, rootPathOf } from "./audit-publish";
 import { campaignStateChanged } from "./events";
 import { getOrm } from "./orm";
 import { readSettings, type MarketingSettings } from "./settings";
+import { tid } from "./tenant-sql";
 
 /*
  * Campaigns: rows, results and the dispatcher.
@@ -133,8 +134,8 @@ export function toCampaign(r: CampaignSqlRow): CampaignRecord {
 
 export async function loadCampaign(em: EntityManager, id: string): Promise<CampaignRecord | null> {
   const rows = await em.execute<CampaignSqlRow[]>(
-    `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns WHERE id = ?`,
-    [fromPublicId("campaign", id)],
+    `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns WHERE id = ? AND tenant_id = ?::uuid`,
+    [fromPublicId("campaign", id), tid(em)],
   );
   return rows[0] ? toCampaign(rows[0]) : null;
 }
@@ -172,14 +173,14 @@ export async function resultsFor(
             count(*) FILTER (WHERE opened_at IS NOT NULL)::int AS opened,
             count(*) FILTER (WHERE clicked_at IS NOT NULL)::int AS clicked,
             count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed
-       FROM sends WHERE campaign_id = ANY(?::uuid[])
+       FROM sends WHERE campaign_id = ANY(?::uuid[]) AND tenant_id = ?::uuid
       GROUP BY campaign_id, channel`,
-    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`],
+    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`, tid(em)],
   );
   const users = await em.execute<{ campaign_id: string; n: number }[]>(
     `SELECT campaign_id::text AS campaign_id, count(DISTINCT user_id)::int AS n
-       FROM sends WHERE campaign_id = ANY(?::uuid[]) GROUP BY campaign_id`,
-    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`],
+       FROM sends WHERE campaign_id = ANY(?::uuid[]) AND tenant_id = ?::uuid GROUP BY campaign_id`,
+    [`{${campaignIds.map((c) => fromPublicId("campaign", c)).join(",")}}`, tid(em)],
   );
   for (const r of rows) {
     const id = toPublicId("campaign", r.campaign_id);
@@ -252,10 +253,10 @@ export async function academyName(tenantId: string): Promise<string> {
 export async function rememberTenant(em: EntityManager, rootPath: string | null) {
   await em.execute(
     `INSERT INTO known_tenants (tenant_id, root_path, first_seen_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, now())
+     VALUES (?::uuid, ?, now())
      ON CONFLICT (tenant_id) DO UPDATE
        SET root_path = COALESCE(known_tenants.root_path, EXCLUDED.root_path)`,
-    [rootPath],
+    [tid(em), rootPath],
   );
 }
 
@@ -308,9 +309,9 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
   const { due, rootPath } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const rows = await em.execute<CampaignSqlRow[]>(
       `UPDATE campaigns SET state = 'sending', updated_at = now(), version = version + 1
-        WHERE state = 'scheduled' AND next_send_at <= ?
+        WHERE state = 'scheduled' AND next_send_at <= ? AND tenant_id = ?::uuid
         RETURNING ${CAMPAIGN_COLUMNS}`,
-      [now.toISOString()],
+      [now.toISOString(), tid(em)],
     );
     return { due: rows.map(toCampaign), rootPath: await rootPathOf(em) };
   });
@@ -331,10 +332,11 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
         await em.execute(
           `INSERT INTO sends (id, tenant_id, campaign_id, occurrence, user_id, channel, status, reason,
                               scheduled_at, created_at, updated_at)
-           VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, ?, ?, ?, ?, now(), now())
+           VALUES (?, ?::uuid, ?, ?, ?, ?, ?, ?, ?, now(), now())
            ON CONFLICT (campaign_id, occurrence, user_id, channel) DO NOTHING`,
           [
             fromPublicId("marketingSend", newPublicId("marketingSend")),
+            tid(em),
             fromPublicId("campaign", c.id),
             occurrence,
             fromPublicId("user", p.recipient.userId),
@@ -346,11 +348,13 @@ async function claimDue(tenantId: string, now: Date): Promise<number> {
         );
       }
       await em.execute(
-        `UPDATE campaigns SET recipients = ?, occurrence = ?, updated_at = now() WHERE id = ?`,
+        `UPDATE campaigns SET recipients = ?, occurrence = ?, updated_at = now()
+          WHERE id = ? AND tenant_id = ?::uuid`,
         [
           new Set(ev.pairs.map((p) => p.recipient.userId)).size,
           occurrence,
           fromPublicId("campaign", c.id),
+          tid(em),
         ],
       );
     });
@@ -369,9 +373,10 @@ async function recentSends(
   if (userIds.length === 0) return out;
   const rows = await em.execute<{ user_id: string; channel: string; at: Date }[]>(
     `SELECT user_id::text AS user_id, channel, COALESCE(sent_at, scheduled_at) AS at FROM sends
-      WHERE user_id = ANY(?::uuid[]) AND status IN ('handed','sent','delivered')
+      WHERE tenant_id = ?::uuid AND user_id = ANY(?::uuid[]) AND status IN ('handed','sent','delivered')
         AND COALESCE(sent_at, scheduled_at) > ?`,
     [
+      tid(em),
       `{${[...new Set(userIds)].map((u) => fromPublicId("user", u)).join(",")}}`,
       new Date(now.getTime() - 7 * 86_400_000).toISOString(),
     ],
@@ -416,10 +421,10 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
   return withTenant(orm, { tenantID: tenantId }, async (em) => {
     const due = await em.execute<DueSendRow[]>(
       `SELECT s.id::text AS id, s.campaign_id::text AS campaign_id, s.user_id::text AS user_id, s.channel
-         FROM sends s JOIN campaigns c ON c.id = s.campaign_id
-        WHERE s.status = 'queued' AND s.scheduled_at <= ? AND c.state = 'sending'
+         FROM sends s JOIN campaigns c ON c.id = s.campaign_id AND c.tenant_id = s.tenant_id
+        WHERE s.tenant_id = ?::uuid AND s.status = 'queued' AND s.scheduled_at <= ? AND c.state = 'sending'
         ORDER BY s.scheduled_at, s.id LIMIT ${HAND_PER_TICK}`,
-      [now.toISOString()],
+      [tid(em), now.toISOString()],
     );
     if (due.length === 0) return 0;
     const settings = await readSettings(em);
@@ -448,8 +453,9 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
       if (!c || !r || r.blocker) {
         // No longer a recipient (consent withdrawn, blocker, left the academy): skip (6.3).
         await em.execute(
-          `UPDATE sends SET status = 'skipped', reason = ?, updated_at = now() WHERE id = ?`,
-          [r?.blocker ? "blocked" : "no_consent", row.id],
+          `UPDATE sends SET status = 'skipped', reason = ?, updated_at = now()
+            WHERE id = ? AND tenant_id = ?::uuid`,
+          [r?.blocker ? "blocked" : "no_consent", row.id, tid(em)],
         );
         continue;
       }
@@ -487,10 +493,10 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
     // before this hand-off returns.
     for (const i of intents)
       if (i.token)
-        await em.execute(`UPDATE sends SET unsubscribe_hash = ? WHERE id = ?`, [
-          sha256Hex(i.token),
-          i.row.id,
-        ]);
+        await em.execute(
+          `UPDATE sends SET unsubscribe_hash = ? WHERE id = ? AND tenant_id = ?::uuid`,
+          [sha256Hex(i.token), i.row.id, tid(em)],
+        );
     let results: HandOffResult[] = [];
     try {
       results = (
@@ -519,7 +525,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
                 sent_at = CASE WHEN ? THEN COALESCE(sent_at, now()) ELSE sent_at END,
                 delivered_at = CASE WHEN ? = 'delivered' THEN COALESCE(delivered_at, now()) ELSE delivered_at END,
                 updated_at = now()
-          WHERE id = ?`,
+          WHERE id = ? AND tenant_id = ?::uuid`,
         [
           status,
           skipped ? r.reason : null,
@@ -527,6 +533,7 @@ async function handDue(tenantId: string, now: Date): Promise<number> {
           !skipped,
           status,
           i.row.id,
+          tid(em),
         ],
       );
     }
@@ -540,8 +547,10 @@ async function finish(tenantId: string, now: Date): Promise<void> {
   const done = await withTenant(orm, { tenantID: tenantId }, async (em) => {
     const rows = await em.execute<CampaignSqlRow[]>(
       `SELECT ${CAMPAIGN_COLUMNS} FROM campaigns c
-        WHERE state = 'sending'
-          AND NOT EXISTS (SELECT 1 FROM sends s WHERE s.campaign_id = c.id AND s.status = 'queued')`,
+        WHERE c.tenant_id = ?::uuid AND state = 'sending'
+          AND NOT EXISTS (SELECT 1 FROM sends s
+                           WHERE s.tenant_id = c.tenant_id AND s.campaign_id = c.id AND s.status = 'queued')`,
+      [tid(em)],
     );
     const settings: MarketingSettings = await readSettings(em);
     const rootPath = await rootPathOf(em);
@@ -559,15 +568,17 @@ async function finish(tenantId: string, now: Date): Promise<void> {
       if (next) {
         await em.execute(
           `UPDATE campaigns SET state = 'scheduled', next_send_at = ?, sent_at = now(),
-                  updated_at = now(), version = version + 1 WHERE id = ? AND state = 'sending'`,
-          [next.toISOString(), fromPublicId("campaign", c.id)],
+                  updated_at = now(), version = version + 1
+            WHERE id = ? AND tenant_id = ?::uuid AND state = 'sending'`,
+          [next.toISOString(), fromPublicId("campaign", c.id), tid(em)],
         );
         out.push({ c, state: "scheduled", rootPath });
       } else {
         await em.execute(
           `UPDATE campaigns SET state = 'sent', sent_at = now(), next_send_at = NULL,
-                  updated_at = now(), version = version + 1 WHERE id = ? AND state = 'sending'`,
-          [fromPublicId("campaign", c.id)],
+                  updated_at = now(), version = version + 1
+            WHERE id = ? AND tenant_id = ?::uuid AND state = 'sending'`,
+          [fromPublicId("campaign", c.id), tid(em)],
         );
         out.push({ c, state: "sent", rootPath });
       }

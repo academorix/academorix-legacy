@@ -19,6 +19,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { readSettings, validatePatch, writeSettings, type MarketingSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { tid } from "./tenant-sql";
 import type {
   AudienceOptionsWire,
   AudiencePreviewWire,
@@ -80,7 +81,9 @@ export const audiences = api(
           em,
           a,
           await em.execute<AudienceSqlRow[]>(
-            `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE archived_at IS NULL ORDER BY name LIMIT 200`,
+            `SELECT ${AUDIENCE_COLUMNS} FROM audiences
+              WHERE tenant_id = ?::uuid AND archived_at IS NULL ORDER BY name LIMIT 200`,
+            [tid(em)],
           ),
         ),
       }));
@@ -160,9 +163,10 @@ export const createAudience = api(
             const id = newPublicId("audience");
             await em.execute(
               `INSERT INTO audiences (id, tenant_id, name, filters, last_count, created_by, created_at, updated_at)
-               VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::jsonb, ?, ?, now(), now())`,
+               VALUES (?, ?::uuid, ?, ?::jsonb, ?, ?, now(), now())`,
               [
                 fromPublicId("audience", id),
+                tid(em),
                 name,
                 JSON.stringify(filters),
                 ev.recipients.length,
@@ -177,8 +181,8 @@ export const createAudience = api(
               idempotencyKey: req.idempotencyKey,
             });
             const rows = await em.execute<AudienceSqlRow[]>(
-              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ?`,
-              [fromPublicId("audience", id)],
+              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+              [fromPublicId("audience", id), tid(em)],
             );
             return (await audienceViews(em, a, rows))[0]!;
           }),
@@ -208,8 +212,8 @@ export const updateAudience = api(
             let rows: AudienceSqlRow[] = [];
             try {
               rows = await em.execute<AudienceSqlRow[]>(
-                `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ?`,
-                [fromPublicId("audience", req.audienceId)],
+                `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+                [fromPublicId("audience", req.audienceId), tid(em)],
               );
             } catch {
               rows = [];
@@ -228,7 +232,7 @@ export const updateAudience = api(
             await em.execute(
               `UPDATE audiences SET name = ?, filters = ?::jsonb, last_count = ?, updated_at = now(),
                       archived_at = CASE WHEN ? THEN COALESCE(archived_at, now()) WHEN ? THEN NULL ELSE archived_at END
-                WHERE id = ?`,
+                WHERE id = ? AND tenant_id = ?::uuid`,
               [
                 name,
                 JSON.stringify(filters),
@@ -236,6 +240,7 @@ export const updateAudience = api(
                 req.archived === true,
                 req.archived === false,
                 cur.id,
+                tid(em),
               ],
             );
             await recordAudit(a, a.tenantID, {
@@ -256,8 +261,8 @@ export const updateAudience = api(
               idempotencyKey: req.idempotencyKey,
             });
             const after = await em.execute<AudienceSqlRow[]>(
-              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ?`,
-              [cur.id],
+              `SELECT ${AUDIENCE_COLUMNS} FROM audiences WHERE id = ? AND tenant_id = ?::uuid`,
+              [cur.id, tid(em)],
             );
             return (await audienceViews(em, a, after))[0]!;
           }),
@@ -312,7 +317,9 @@ export const marketingTemplates = api(
       return inTenant(a, async (em) => ({
         items: await templateViews(
           await em.execute<TemplateSqlRow[]>(
-            `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE archived_at IS NULL ORDER BY name LIMIT 200`,
+            `SELECT ${TEMPLATE_COLUMNS} FROM templates
+              WHERE tenant_id = ?::uuid AND archived_at IS NULL ORDER BY name LIMIT 200`,
+            [tid(em)],
           ),
         ),
         fields: PERSONALISATION_FIELDS.map((f) => ({ field: f, ...FIELD_INFO[f] })),
@@ -353,9 +360,10 @@ export const createMarketingTemplate = api(
             const id = newPublicId("marketingTemplate");
             await em.execute(
               `INSERT INTO templates (id, tenant_id, name, channels, content, updated_by, created_at, updated_at)
-               VALUES (?, NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?::text[], ?::jsonb, ?, now(), now())`,
+               VALUES (?, ?::uuid, ?, ?::text[], ?::jsonb, ?, now(), now())`,
               [
                 fromPublicId("marketingTemplate", id),
+                tid(em),
                 name,
                 `{${channels.join(",")}}`,
                 JSON.stringify(req.content),
@@ -372,8 +380,8 @@ export const createMarketingTemplate = api(
             return (
               await templateViews(
                 await em.execute<TemplateSqlRow[]>(
-                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ?`,
-                  [fromPublicId("marketingTemplate", id)],
+                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                  [fromPublicId("marketingTemplate", id), tid(em)],
                 ),
               )
             )[0]!;
@@ -405,8 +413,8 @@ export const updateMarketingTemplate = api(
             let rows: TemplateSqlRow[] = [];
             try {
               rows = await em.execute<TemplateSqlRow[]>(
-                `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ?`,
-                [fromPublicId("marketingTemplate", req.templateId)],
+                `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                [fromPublicId("marketingTemplate", req.templateId), tid(em)],
               );
             } catch {
               rows = [];
@@ -420,7 +428,7 @@ export const updateMarketingTemplate = api(
             await em.execute(
               `UPDATE templates SET name = ?, channels = ?::text[], content = ?::jsonb, updated_by = ?, updated_at = now(),
                       archived_at = CASE WHEN ? THEN COALESCE(archived_at, now()) WHEN ? THEN NULL ELSE archived_at END
-                WHERE id = ?`,
+                WHERE id = ? AND tenant_id = ?::uuid`,
               [
                 name,
                 `{${channels.join(",")}}`,
@@ -429,6 +437,7 @@ export const updateMarketingTemplate = api(
                 req.archived === true,
                 req.archived === false,
                 cur.id,
+                tid(em),
               ],
             );
             await recordAudit(a, a.tenantID, {
@@ -451,8 +460,8 @@ export const updateMarketingTemplate = api(
             return (
               await templateViews(
                 await em.execute<TemplateSqlRow[]>(
-                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ?`,
-                  [cur.id],
+                  `SELECT ${TEMPLATE_COLUMNS} FROM templates WHERE id = ? AND tenant_id = ?::uuid`,
+                  [cur.id, tid(em)],
                 ),
               )
             )[0]!;
@@ -495,9 +504,9 @@ async function reportRows(
             count(*) FILTER (WHERE unsubscribed_at IS NOT NULL)::int AS unsubscribed,
             COALESCE(sum(units), 0)::int AS units
        FROM sends
-      WHERE to_char(scheduled_at, 'YYYY-MM') BETWEEN ? AND ?
+      WHERE tenant_id = ?::uuid AND to_char(scheduled_at, 'YYYY-MM') BETWEEN ? AND ?
       GROUP BY 1, 2 ORDER BY 1 DESC, 2`,
-    [r.from, r.to],
+    [tid(em), r.from, r.to],
   );
   return rows;
 }

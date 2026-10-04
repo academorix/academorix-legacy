@@ -25,6 +25,7 @@ import { appendConsent, ledgerOf, type ConsentRecord } from "./consent";
 import { getOrm } from "./orm";
 import { readSettings } from "./settings";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { tid } from "./tenant-sql";
 import type { ConsentChannelStateWire, MyConsentWire, PersonConsentViewWire } from "./wire";
 
 /*
@@ -281,8 +282,8 @@ export async function unsubscribeByToken(token: string): Promise<"done" | "unkno
       }[]
     >(
       `SELECT id::text AS id, user_id::text AS user_id, channel, unsubscribed_at, campaign_id::text AS campaign_id
-         FROM sends WHERE unsubscribe_hash = ? LIMIT 1`,
-      [hash],
+         FROM sends WHERE unsubscribe_hash = ? AND tenant_id = ?::uuid LIMIT 1`,
+      [hash, tid(em)],
     );
     const s = rows[0];
     if (!s) return null;
@@ -298,9 +299,11 @@ export async function unsubscribeByToken(token: string): Promise<"done" | "unkno
         evidence: `campaign ${toPublicId("campaign", s.campaign_id)}`,
       },
     ]);
-    await em.execute(`UPDATE sends SET unsubscribed_at = now(), updated_at = now() WHERE id = ?`, [
-      s.id,
-    ]);
+    await em.execute(
+      `UPDATE sends SET unsubscribed_at = now(), updated_at = now()
+        WHERE id = ? AND tenant_id = ?::uuid`,
+      [s.id, tid(em)],
+    );
     return {
       done: true as const,
       audit: { id: recs[0]!.id, channel: s.channel, root: await rootPathOf(em) },
@@ -411,17 +414,20 @@ export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery
     const orm = await getOrm();
     await withTenant(orm, { tenantID: msg.tenantId }, async (em) => {
       const id = fromPublicId("marketingSend", msg.sendId);
-      const rows = await em.execute<{ status: string }[]>(`SELECT status FROM sends WHERE id = ?`, [
-        id,
-      ]);
+      const t = tid(em);
+      const rows = await em.execute<{ status: string }[]>(
+        `SELECT status FROM sends WHERE id = ? AND tenant_id = ?::uuid`,
+        [id, t],
+      );
       const cur = rows[0];
       if (!cur) return;
       const at = msg.occurredAt;
       if (msg.status === "opened" || msg.status === "clicked") {
         const col = msg.status === "opened" ? "opened_at" : "clicked_at";
         await em.execute(
-          `UPDATE sends SET ${col} = COALESCE(${col}, ?::timestamptz), updated_at = now() WHERE id = ?`,
-          [at, id],
+          `UPDATE sends SET ${col} = COALESCE(${col}, ?::timestamptz), updated_at = now()
+            WHERE id = ? AND tenant_id = ?::uuid`,
+          [at, id, t],
         );
         return;
       }
@@ -435,7 +441,7 @@ export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery
                 sent_at = CASE WHEN ? THEN COALESCE(sent_at, ?::timestamptz) ELSE sent_at END,
                 delivered_at = CASE WHEN ? THEN COALESCE(delivered_at, ?::timestamptz) ELSE delivered_at END,
                 updated_at = now()
-          WHERE id = ?`,
+          WHERE id = ? AND tenant_id = ?::uuid`,
         [
           next,
           msg.status === "failed" || msg.status === "bounced" || msg.status === "skipped"
@@ -449,6 +455,7 @@ export const _deliveries = new Subscription(deliveryUpdated, "marketing-delivery
           msg.status === "delivered",
           at,
           id,
+          t,
         ],
       );
     });
@@ -472,9 +479,11 @@ export const _keywords = new Subscription(inboundKeyword, "marketing-inbound-key
       ]);
       await em.execute(
         `UPDATE sends SET unsubscribed_at = COALESCE(unsubscribed_at, now()), updated_at = now()
-          WHERE id = (SELECT id FROM sends WHERE user_id = ? AND channel = 'sms' AND sent_at IS NOT NULL
+          WHERE tenant_id = ?::uuid
+            AND id = (SELECT id FROM sends
+                       WHERE tenant_id = ?::uuid AND user_id = ? AND channel = 'sms' AND sent_at IS NOT NULL
                        ORDER BY sent_at DESC LIMIT 1)`,
-        [fromPublicId("user", msg.recipientUserId)],
+        [tid(em), tid(em), fromPublicId("user", msg.recipientUserId)],
       );
       return { id: recs[0]!.id, root: await rootPathOf(em) };
     });

@@ -21,6 +21,7 @@ import { OPS2_ROUTES } from "./routes-ops2";
 import { PERSON_REGISTRY_ROUTES } from "./routes-person-registry";
 import { STRUCTURE_ROUTES } from "./routes-structure";
 import { STUDIO_ROUTES } from "./routes-studio";
+import { SUPPORT_ROUTES } from "./routes-support";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
 
@@ -130,6 +131,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "calendar-sync",
   // Assistant interest capture (OPS, 2026-10-03): ask, launch list, own saved requests.
   "assistant",
+  // Support access + help (spec 046): grants, the session marker, operator console, tickets.
+  "support",
   // Share links (card / award / goal): the records they name are http now.
   "shares",
   // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,
@@ -1112,6 +1115,9 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Assistant: AI feature interest, waitlist.
   ...ASSISTANT_ROUTES,
+
+  // Support access + help (spec 046): grants, sessions, operator console, tickets, Intercom.
+  ...SUPPORT_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,

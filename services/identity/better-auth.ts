@@ -132,6 +132,8 @@ function create() {
       updateAge: plan.session.updateAge,
       additionalFields: {
         activeTenantId: { type: "string", required: false, input: false },
+        // Support access (spec 046): set only by POST /internal/identity/impersonate.
+        impersonationId: { type: "string", required: false, input: false },
       },
     },
     user: {
@@ -151,6 +153,9 @@ function create() {
             name: user.name,
             personId: (user as { personId?: string | null }).personId ?? null,
             activeTenantId: (session as { activeTenantId?: string | null }).activeTenantId ?? null,
+            // A JWT minted from an Impersonation Session stays one (spec 046).
+            impersonationId:
+              (session as { impersonationId?: string | null }).impersonationId ?? null,
           }),
         },
       }),

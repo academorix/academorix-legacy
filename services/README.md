@@ -150,6 +150,7 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 | `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
 | `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
 | `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
+| `IntercomIdentitySecret`        | support       | optional (chat)      | Intercom Messenger identity verification: `user_hash` = HMAC-SHA256 of the user id (spec 046); unset = no Messenger              |
 | `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
 | `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
 

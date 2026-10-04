@@ -164,7 +164,13 @@ interface OnboardingRequest extends Idem {
  * and return a fresh hosted onboarding link (single-use, short-lived).
  */
 export const startConnectOnboarding = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/admin/connect/onboarding" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/connect/onboarding",
+    tags: ["financial"],
+  },
   async (
     req: OnboardingRequest,
   ): Promise<{ url: string; expiresAt: string; status: ConnectStatusWire }> =>

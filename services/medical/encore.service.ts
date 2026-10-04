@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * medical — special-category data in its own database: the medical card, the profile extension
@@ -10,4 +12,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * Every read is audited (`record.viewed`) and reaches the family's access log (via
  * `medical-accessed`); status changes publish `medical-status-changed`.
  */
-export default new Service("medical", { middlewares: [readOnlyGuard] });
+export default new Service("medical", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

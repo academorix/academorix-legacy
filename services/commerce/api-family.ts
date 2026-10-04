@@ -126,7 +126,13 @@ interface AddMethodRequest {
 
 /** `POST /commerce/payment-methods` — store brand/last4/expiry + provider ref (never a PAN / CVC). */
 export const addPaymentMethod = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/payment-methods" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/payment-methods",
+    tags: ["financial"],
+  },
   async (req: AddMethodRequest): Promise<SavedPaymentMethodWire> =>
     guard(async () => {
       const a = me();
@@ -194,7 +200,13 @@ interface MethodChange {
 
 /** `PUT /commerce/payment-methods/:id/default` */
 export const setDefaultPaymentMethod = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/payment-methods/:id/default" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/payment-methods/:id/default",
+    tags: ["financial"],
+  },
   async (req: MethodChange): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
@@ -214,7 +226,13 @@ export const setDefaultPaymentMethod = api(
 
 /** `PUT /commerce/payment-methods/:id/autopay` — charge this card automatically when invoices are issued / retried. */
 export const setAutopay = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/payment-methods/:id/autopay" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/payment-methods/:id/autopay",
+    tags: ["financial"],
+  },
   async (
     req: MethodChange & { enabled: boolean },
   ): Promise<{ methods: SavedPaymentMethodWire[] }> =>
@@ -245,7 +263,13 @@ export const setAutopay = api(
 
 /** `PUT /commerce/payment-methods/:id/remove` — soft remove (history keeps the reference). */
 export const removePaymentMethod = api(
-  { expose: true, auth: true, method: "PUT", path: "/commerce/payment-methods/:id/remove" },
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/commerce/payment-methods/:id/remove",
+    tags: ["financial"],
+  },
   async (req: MethodChange): Promise<{ methods: SavedPaymentMethodWire[] }> =>
     guard(async () => {
       const a = me();
@@ -408,7 +432,7 @@ interface PayRequest {
  * (a Stripe PaymentIntent; the card part settles when the signed webhook confirms it).
  */
 export const payWithSplit = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/pay" },
+  { expose: true, auth: true, method: "POST", path: "/commerce/pay", tags: ["financial"] },
   async (req: PayRequest): Promise<PaymentResultWire & { order: OrderRowOutWire | null }> =>
     guard(async () => {
       const a = me();
@@ -528,7 +552,13 @@ interface RequestRefundRequest {
 
 /** `POST /commerce/refunds/request` — a family's request; always waits for staff approval. */
 export const requestRefund = api(
-  { expose: true, auth: true, method: "POST", path: "/commerce/refunds/request" },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/refunds/request",
+    tags: ["financial"],
+  },
   async (req: RequestRefundRequest): Promise<RefundOutWire> =>
     guard(async () => {
       const a = me();

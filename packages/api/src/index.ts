@@ -21,6 +21,7 @@ export * from "./finance";
 export * from "./facilities";
 export * from "./person-links";
 export * from "./assistant";
+export * from "./support";
 export * from "./reports";
 export * from "./messaging";
 export * from "./documents";

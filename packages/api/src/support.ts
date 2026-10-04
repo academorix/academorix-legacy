@@ -1,0 +1,203 @@
+/**
+ * Support access and in-app help (spec 046) — the contract. Served by `services/support`.
+ *
+ *   - Support Grants: a member lets Academorix support into their account (`account`), or an
+ *     Academy Owner into the academy (`academy`), for 1, 4, 24 or 72 hours with a reason;
+ *     revocable at any time; special-category data (medical, safeguarding, clinical messages)
+ *     stays closed unless the grant's Special Allowance opens it.
+ *   - Impersonation Sessions: an operator enters an active grant from the Operator Console; every
+ *     request is recorded, payments / payouts / bank details and credentials are refused, and the
+ *     apps show a non-dismissible banner from `supportSession().actingFor`.
+ *   - Help: articles per route, the Help Centre, contact-support tickets, and the Intercom identity
+ *     for console staff (allow-listed attributes only).
+ *
+ * Tenant, operator and grant never come from the client: the server reads them from the session.
+ */
+import type { Iso } from "@academorix/domain";
+
+export type SupportGrantScope = "account" | "academy";
+export type SupportGrantStatus = "active" | "revoked" | "expired";
+/** Allowed grant durations, hours (criterion 1.1). */
+export const SUPPORT_GRANT_HOURS = [1, 4, 24, 72] as const;
+export type SupportGrantHours = (typeof SUPPORT_GRANT_HOURS)[number];
+export const SUPPORT_REASON_MIN = 10;
+export const SUPPORT_REASON_MAX = 500;
+
+/** The data classes a Special Allowance opens (named in the second confirmation, 1.6). */
+export const SPECIAL_ALLOWANCE_CLASSES = ["medical", "safeguarding", "clinical_messages"] as const;
+
+export interface SupportPersonRef {
+  userId: string;
+  name: string;
+}
+
+export interface SupportGrant {
+  id: string;
+  scope: SupportGrantScope;
+  status: SupportGrantStatus;
+  reason: string;
+  special: boolean;
+  hours: number;
+  grantor: SupportPersonRef;
+  impersonated: SupportPersonRef;
+  tenantId: string | null;
+  createdAt: Iso;
+  expiresAt: Iso;
+  endedAt: Iso | null;
+  mine: boolean;
+  canRevoke: boolean;
+  activity: { sessions: number; lastEnteredAt: Iso | null; lastActionAt: Iso | null };
+}
+
+export interface SupportActivityEntry {
+  at: Iso;
+  operatorName: string;
+  method: string;
+  route: string;
+  service: string;
+  outcome: string | null;
+  redacted: boolean;
+}
+
+export interface SupportActivity {
+  grant: SupportGrant;
+  sessions: readonly {
+    id: string;
+    operatorName: string;
+    startedAt: Iso;
+    endedAt: Iso | null;
+    endReason: string | null;
+  }[];
+  entries: readonly SupportActivityEntry[];
+}
+
+/** The Acting-For Marker as the apps see it (drives the Impersonation Banner). */
+export interface SupportActingFor {
+  operatorUserId: string;
+  operatorName: string;
+  grantId: string;
+  grantScope: string;
+  sessionId: string;
+  special: boolean;
+  expiresAt: Iso;
+  memberName: string;
+}
+
+export interface SupportSession {
+  operator: boolean;
+  capabilities: readonly string[];
+  actingFor: SupportActingFor | null;
+}
+
+export interface OperatorTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  plan: string | null;
+  planStatus: string | null;
+  usage: { branches: number | null; athletes: number | null; staffLogins: number | null };
+}
+
+export interface OperatorGrant {
+  id: string;
+  scope: SupportGrantScope;
+  tenantId: string | null;
+  tenantName: string | null;
+  grantorName: string;
+  impersonatedName: string;
+  reason: string;
+  special: boolean;
+  expiresAt: Iso;
+}
+
+export interface EnteredSupportSession {
+  sessionId: string;
+  /** A bearer credential for the impersonated member: memory / sessionStorage only, never logged. */
+  token: string;
+  expiresAt: Iso;
+  grantId: string;
+  memberName: string;
+}
+
+export interface HelpArticle {
+  id: string;
+  title: string;
+  url: string;
+}
+
+export interface HelpForRoute {
+  route: string;
+  articles: readonly HelpArticle[];
+  helpCentreUrl: string;
+  searchUrl: string;
+}
+
+export const SUPPORT_TICKET_CATEGORIES = [
+  "question",
+  "problem",
+  "billing",
+  "account",
+  "feature_request",
+  "other",
+] as const;
+export type SupportTicketCategory = (typeof SUPPORT_TICKET_CATEGORIES)[number];
+
+export interface SupportTicketInput {
+  idempotencyKey: string;
+  surface: "console" | "mobile";
+  route: string;
+  category: SupportTicketCategory;
+  message: string;
+  appVersion: string;
+  locale: string;
+  screenshotRef?: string | null;
+}
+
+export interface SupportTicket {
+  id: string;
+  createdAt: Iso;
+  status: string;
+}
+
+/** The only attributes Intercom ever receives (criterion 6.9). */
+export const INTERCOM_ATTRIBUTE_KEYS = [
+  "user_id",
+  "role",
+  "academy_id",
+  "academy_name",
+  "plan",
+  "locale",
+] as const;
+export type IntercomAttributeKey = (typeof INTERCOM_ATTRIBUTE_KEYS)[number];
+
+export interface IntercomIdentity {
+  enabled: boolean;
+  reason: string | null;
+  appId: string | null;
+  userHash: string | null;
+  attributes: Record<IntercomAttributeKey, string | null> | null;
+  region: "us" | "eu" | "au";
+}
+
+export interface SupportApi {
+  createSupportGrant(input: {
+    idempotencyKey: string;
+    scope: SupportGrantScope;
+    hours: SupportGrantHours;
+    reason: string;
+    special?: boolean;
+    impersonatedUserId?: string;
+  }): Promise<SupportGrant>;
+  supportGrants(): Promise<readonly SupportGrant[]>;
+  revokeSupportGrant(input: { idempotencyKey: string; id: string }): Promise<SupportGrant>;
+  supportGrantActivity(id: string): Promise<SupportActivity>;
+  supportSession(): Promise<SupportSession>;
+  operatorTenants(): Promise<readonly OperatorTenant[]>;
+  operatorGrants(): Promise<readonly OperatorGrant[]>;
+  enterSupportGrant(input: { idempotencyKey: string; id: string }): Promise<EnteredSupportSession>;
+  exitSupportSession(id: string): Promise<{ ended: boolean }>;
+  helpForRoute(q: { route: string; locale?: string }): Promise<HelpForRoute>;
+  createSupportTicket(input: SupportTicketInput): Promise<SupportTicket>;
+  intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
+}

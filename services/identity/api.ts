@@ -12,6 +12,7 @@ import { idempotent } from "../lib/idempotency";
 import { authDataFor } from "./auth";
 import { getAuth } from "./better-auth";
 import { idempotencyStore } from "./cache";
+import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { cluster } from "../lib/cache-cluster";
 import { db } from "./db";
 import { MembershipRow, PersonRow } from "./entities";
@@ -22,6 +23,12 @@ import { getOrm } from "./orm";
 export const betterAuth = api.raw(
   { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
   async (req, resp) => {
+    // Support access (spec 046): an Impersonation Session never changes a credential.
+    if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
+      resp.writeHead(412, { "content-type": "application/json" });
+      resp.end(JSON.stringify({ code: "failed_precondition", message: CREDENTIAL_REFUSAL }));
+      return;
+    }
     const { toNodeHandler } = await import("better-auth/node");
     await toNodeHandler(getAuth())(req, resp);
   },
@@ -106,6 +113,9 @@ export const switchTenant = api(
         idempotencyStore,
         { tenant: null, op: `switchTenant:${a.userID}`, key: req.idempotencyKey },
         async () => {
+          // An academy-scope Impersonation Session stays inside its academy (spec 046).
+          if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+            throw APIError.notFound("academy not found");
           const m = req.tenantId.startsWith("ten_")
             ? await membershipOf(a.userID, req.tenantId)
             : null;
@@ -122,6 +132,7 @@ export const switchTenant = api(
               personID: a.personID,
               sessionID: a.sessionID,
               activeTenantId: req.tenantId,
+              impersonationId: a.actingFor?.sessionID ?? null,
             },
             null,
           );

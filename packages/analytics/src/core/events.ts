@@ -49,6 +49,23 @@ export const ACADEMORIX_EVENTS = defineEvents({
     sport: p.label(),
     source: p.enum(["console", "family", "import"]),
   },
+
+  // --- support access + help (spec 046, Requirement 7) ------------------------------------
+  /** A Support Grant changed: catalogued enums / numbers only — never the reason or a name. */
+  support_grant: {
+    event: p.enum(["created", "entered", "revoked", "expired"]),
+    scope: p.enum(["account", "academy"]),
+    duration_hours: p.number(),
+    special: p.boolean(),
+  },
+  help_opened: {
+    route: p.path(),
+    category: p.enum(["panel", "settings", "profile"]),
+  },
+  help_ticket: {
+    route: p.path(),
+    category: p.enum(["question", "problem", "billing", "account", "feature_request", "other"]),
+  },
 });
 
 export type AcademorixEvents = typeof ACADEMORIX_EVENTS;

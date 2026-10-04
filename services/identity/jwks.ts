@@ -16,6 +16,8 @@ export interface AccessClaims extends JWTPayload {
   name?: string;
   personId?: string | null;
   activeTenantId?: string | null;
+  /** Set when the JWT was minted from an Impersonation Session (spec 046). */
+  impersonationId?: string | null;
 }
 
 let cache: { at: number; keys: Map<string, { key: VerifyKey; alg: string }> } | null = null;

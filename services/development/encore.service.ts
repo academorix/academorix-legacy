@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * development — the player card (current values + assessment history per season), performance
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * applied only when an assessment is saved), pathways (promotion opens a transfer in people),
  * scouting (restricted) and awards / certificates (the minors consent rule).
  */
-export default new Service("development", { middlewares: [readOnlyGuard] });
+export default new Service("development", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

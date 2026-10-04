@@ -56,6 +56,7 @@ export default class Client {
     public readonly scheduling: scheduling.ServiceClient
     public readonly structure: structure.ServiceClient
     public readonly studio: studio.ServiceClient
+    public readonly support: support.ServiceClient
     public readonly tenancy: tenancy.ServiceClient
     public readonly wearables: wearables.ServiceClient
     private readonly options: ClientOptions
@@ -96,6 +97,7 @@ export default class Client {
         this.scheduling = new scheduling.ServiceClient(base)
         this.structure = new structure.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
+        this.support = new support.ServiceClient(base)
         this.tenancy = new tenancy.ServiceClient(base)
         this.wearables = new wearables.ServiceClient(base)
     }
@@ -18142,6 +18144,434 @@ export namespace studio {
             return await resp.json() as {
     teams: StudioTeamWire[]
 }
+        }
+    }
+}
+
+/**
+ * support — consented, audited support access (spec 046): Support Grants (account / academy,
+ * time-boxed, revocable), Impersonation Sessions and every request served in them, the operator
+ * roster, Support Tickets, route help and the Intercom identity hash for console staff.
+ * 
+ * It mounts neither `readOnlyGuard` (granting support must work while an academy is read-only)
+ * nor `impersonationGuard` (an Impersonation Session can never manage support access itself —
+ * refused in code — and the requests it serves are recorded here directly).
+ */
+export namespace support {
+    export interface ActingForWire {
+        operatorUserId: string
+        operatorName: string
+        grantId: string
+        grantScope: string
+        sessionId: string
+        special: boolean
+        expiresAt: string
+        /**
+         * The Impersonated Member's display name for the banner.
+         */
+        memberName: string
+    }
+
+    export interface CreateGrantRequest {
+        idempotencyKey: string
+        scope: GrantScope
+        /**
+         * 1, 4, 24 or 72.
+         */
+        hours: number
+
+        /**
+         * Why support needs access (10–500 characters).
+         */
+        reason: string
+
+        /**
+         * Special Allowance: opens medical, safeguarding and clinical messages. Default off.
+         */
+        special?: boolean
+
+        /**
+         * Academy scope: the member support acts as (default: the owner).
+         */
+        impersonatedUserId?: string
+    }
+
+    export interface CreateTicketRequest {
+        idempotencyKey: string
+        surface: string
+        route: string
+        category: string
+        message: string
+        appVersion: string
+        locale: string
+        /**
+         * A platform/files id (`fil_…`) the member attached; omitted = no screenshot.
+         */
+        screenshotRef?: string | null
+    }
+
+    export interface EnterRequest {
+        idempotencyKey: string
+    }
+
+    export interface EnteredSessionWire {
+        sessionId: string
+        /**
+         * A bearer session token for the Impersonated Member, carrying the impersonation marker. It is
+         * a credential: never logged; the operator console keeps it in memory / sessionStorage only.
+         */
+        token: string
+
+        expiresAt: string
+        grantId: string
+        memberName: string
+    }
+
+    export type GrantScope = "account" | "academy"
+
+    export interface HelpArticleWire {
+        id: string
+        title: string
+        url: string
+    }
+
+    export interface HelpWire {
+        route: string
+        articles: HelpArticleWire[]
+        helpCentreUrl: string
+        /**
+         * Help Centre search, shown when `articles` is empty (criterion 6.6).
+         */
+        searchUrl: string
+    }
+
+    export interface IntercomIdentityWire {
+        /**
+         * False = do not load the Messenger (flag off, not staff, inside a session, not configured).
+         */
+        enabled: boolean
+
+        reason: string | null
+        appId: string | null
+        /**
+         * HMAC-SHA256(IntercomIdentitySecret, user_id), hex; null when disabled.
+         */
+        userHash: string | null
+
+        /**
+         * Exactly the Intercom Attributes allow-list; null when disabled.
+         */
+        attributes: {
+            "user_id": string
+            role: string
+            "academy_id": string
+            "academy_name": string
+            plan: string | null
+            locale: string
+        } | null
+
+        /**
+         * Workspace region for the privacy notice (criterion 6.11).
+         */
+        region: "us" | "eu" | "au"
+    }
+
+    export interface OperatorGrantWire {
+        id: string
+        scope: "account" | "academy"
+        tenantId: string | null
+        tenantName: string | null
+        grantorName: string
+        impersonatedName: string
+        reason: string
+        special: boolean
+        expiresAt: string
+    }
+
+    export interface OperatorTenantWire {
+        id: string
+        name: string
+        slug: string
+        status: string
+        plan: string | null
+        planStatus: string | null
+        /**
+         * Usage counts only — never a name (criterion 5.5). Null = not reported yet.
+         */
+        usage: {
+            branches: number | null
+            athletes: number | null
+            staffLogins: number | null
+        }
+    }
+
+    export interface PersonRefWire {
+        userId: string
+        name: string
+    }
+
+    export interface RevokeGrantRequest {
+        idempotencyKey: string
+    }
+
+    export interface SupportActivityEntryWire {
+        at: string
+        operatorName: string
+        method: string
+        /**
+         * The route; special-category routes show only the service unless the caller may reveal.
+         */
+        route: string
+
+        service: string
+        outcome: string | null
+        /**
+         * True when route details were hidden (criterion 4.3).
+         */
+        redacted: boolean
+    }
+
+    export interface SupportActivityWire {
+        grant: SupportGrantWire
+        sessions: {
+            id: string
+            operatorName: string
+            startedAt: string
+            endedAt: string | null
+            endReason: string | null
+        }[]
+        entries: SupportActivityEntryWire[]
+    }
+
+    export interface SupportGrantWire {
+        /**
+         * `sag_…`
+         */
+        id: string
+
+        scope: "account" | "academy"
+        status: "active" | "revoked" | "expired"
+        reason: string
+        /**
+         * Special Allowance: medical, safeguarding and clinical messages opened.
+         */
+        special: boolean
+
+        hours: number
+        grantor: PersonRefWire
+        impersonated: PersonRefWire
+        /**
+         * The academy (`academy` scope); null for `account`.
+         */
+        tenantId: string | null
+
+        createdAt: string
+        expiresAt: string
+        endedAt: string | null
+        /**
+         * The caller created this grant (may revoke and see its activity).
+         */
+        mine: boolean
+
+        /**
+         * The caller may revoke it (grantor, or an Academy Owner for an academy grant).
+         */
+        canRevoke: boolean
+
+        /**
+         * Operator activity: sessions entered and the latest action (criterion 2.2).
+         */
+        activity: {
+            sessions: number
+            lastEnteredAt: string | null
+            lastActionAt: string | null
+        }
+    }
+
+    export interface SupportSessionWire {
+        /**
+         * The caller carries the Operator Flag (outside a session).
+         */
+        operator: boolean
+
+        capabilities: string[]
+        /**
+         * Present inside an Impersonation Session: drives the Impersonation Banner.
+         */
+        actingFor: ActingForWire | null
+    }
+
+    export interface SupportTicketWire {
+        /**
+         * `stk_…`
+         */
+        id: string
+
+        createdAt: string
+        status: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.createGrant = this.createGrant.bind(this)
+            this.createTicket = this.createTicket.bind(this)
+            this.enterGrant = this.enterGrant.bind(this)
+            this.exitSession = this.exitSession.bind(this)
+            this.grantActivity = this.grantActivity.bind(this)
+            this.help = this.help.bind(this)
+            this.intercomIdentity = this.intercomIdentity.bind(this)
+            this.listGrants = this.listGrants.bind(this)
+            this.operatorGrants = this.operatorGrants.bind(this)
+            this.operatorTenants = this.operatorTenants.bind(this)
+            this.revokeGrant = this.revokeGrant.bind(this)
+            this.supportSession = this.supportSession.bind(this)
+        }
+
+        public async createGrant(params: CreateGrantRequest): Promise<SupportGrantWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                hours:              params.hours,
+                impersonatedUserId: params.impersonatedUserId,
+                reason:             params.reason,
+                scope:              params.scope,
+                special:            params.special,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/grants`, JSON.stringify(body), {headers})
+            return await resp.json() as SupportGrantWire
+        }
+
+        public async createTicket(params: CreateTicketRequest): Promise<SupportTicketWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                appVersion:    params.appVersion,
+                category:      params.category,
+                locale:        params.locale,
+                message:       params.message,
+                route:         params.route,
+                screenshotRef: params.screenshotRef,
+                surface:       params.surface,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
+            return await resp.json() as SupportTicketWire
+        }
+
+        public async enterGrant(id: string, params: EnterRequest): Promise<EnteredSessionWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/grants/${encodeURIComponent(id)}/enter`, undefined, {headers})
+            return await resp.json() as EnteredSessionWire
+        }
+
+        public async exitSession(id: string): Promise<{
+    ended: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/sessions/${encodeURIComponent(id)}/exit`)
+            return await resp.json() as {
+    ended: boolean
+}
+        }
+
+        public async grantActivity(id: string): Promise<SupportActivityWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/grants/${encodeURIComponent(id)}/activity`)
+            return await resp.json() as SupportActivityWire
+        }
+
+        public async help(params: {
+    route?: string
+    locale?: string
+}): Promise<HelpWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale: params.locale,
+                route:  params.route,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/help`, undefined, {query})
+            return await resp.json() as HelpWire
+        }
+
+        public async intercomIdentity(params: {
+    locale?: string
+}): Promise<IntercomIdentityWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                locale: params.locale,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/intercom/identity`, undefined, {query})
+            return await resp.json() as IntercomIdentityWire
+        }
+
+        public async listGrants(): Promise<{
+    grants: SupportGrantWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/grants`)
+            return await resp.json() as {
+    grants: SupportGrantWire[]
+}
+        }
+
+        public async operatorGrants(): Promise<{
+    grants: OperatorGrantWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/grants`)
+            return await resp.json() as {
+    grants: OperatorGrantWire[]
+}
+        }
+
+        public async operatorTenants(): Promise<{
+    tenants: OperatorTenantWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants`)
+            return await resp.json() as {
+    tenants: OperatorTenantWire[]
+}
+        }
+
+        public async revokeGrant(id: string, params: RevokeGrantRequest): Promise<SupportGrantWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/grants/${encodeURIComponent(id)}/revoke`, undefined, {headers})
+            return await resp.json() as SupportGrantWire
+        }
+
+        public async supportSession(): Promise<SupportSessionWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/session`)
+            return await resp.json() as SupportSessionWire
         }
     }
 }

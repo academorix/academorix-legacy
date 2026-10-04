@@ -101,6 +101,7 @@ import type { FinanceApi } from "./finance";
 import type { ArchiveApi } from "./archive";
 import type { HouseholdsApi } from "./households";
 import type { SettingsApi } from "./settings";
+import type { SettingsFrameworkApi } from "./settings-fw";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
 import type { AssistantApi } from "./assistant";
@@ -268,6 +269,7 @@ export interface AcademorixClient
     NotificationsApi,
     TenancyApi,
     SettingsApi,
+    SettingsFrameworkApi,
     ArchiveApi,
     HouseholdsApi,
     SafetyApi,

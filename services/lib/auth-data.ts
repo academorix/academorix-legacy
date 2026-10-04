@@ -45,4 +45,10 @@ export interface AuthData {
    * lib/read-only.ts. Resolved by the authHandler from tenancy; absent = false.
    */
   tenantReadOnly?: boolean;
+  /**
+   * INTEGRATION(046): the Operator Flag — true only for a user on the operator roster, never
+   * from a tenant role. Spec 046 sets it in the authHandler; until then nothing sets it and
+   * every operator-only write (settings' platform scope) is refused. Absent = false.
+   */
+  operator?: boolean;
 }

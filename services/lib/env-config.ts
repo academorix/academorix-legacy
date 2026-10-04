@@ -110,7 +110,7 @@ const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
  */
 const PUBLIC_API_ORIGIN = {
   staging: "https://staging.api.academorix.com",
-  production: "",
+  production: "https://api.academorix.com",
 } as const;
 
 /**

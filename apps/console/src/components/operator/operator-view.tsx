@@ -9,6 +9,7 @@ import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo, ShieldExclamation, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Table, toast } from "@heroui/react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import { SupportConfirmDialog } from "@/components/help/confirm-dialog";
 import { ToneChip } from "@/components/dashboard/tone-chip";
@@ -24,19 +25,13 @@ import { beginSupportSession, takeSupportEndedNotice } from "@/lib/support-sessi
  * the member, under the Impersonation Banner.
  */
 
-/**
- * INTEGRATION(044): factorRequirement({ operator: true }) — the operator console needs a second
- * factor on every sign-in regardless of the academy's policy (criterion 5.3). Spec 044 owns the
- * factor check; until it lands this answers true and the server's operator guard is the gate.
- */
-export function operatorFactorSatisfied(): boolean {
-  return true;
-}
-
 export function OperatorView() {
   const { t } = useI18n();
   const session = useSupportSession();
   const operator = session.data?.operator === true && !session.data.actingFor;
+  // Criterion 5.3: the server's answer — this sign-in completed a second factor. The operator
+  // endpoints refuse without it regardless; this only picks the state to show.
+  const factor = operator && session.data?.operatorFactor === true;
 
   // Back from a session the server ended (revoked / expired): say so once.
   useEffect(() => {
@@ -44,16 +39,36 @@ export function OperatorView() {
   }, [t]);
 
   if (session.isPending) return <RowsSkeleton label={t("support.operator.title")} rows={6} />;
-  if (!operator || !operatorFactorSatisfied())
+  if (!operator)
     return (
       <div className="mx-auto max-w-2xl space-y-6" data-testid="operator-no-access">
         <PageHeader title={t("support.operator.title")} />
         <p className="flex items-start gap-2 rounded-lg border border-separator px-4 py-4 text-sm">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
-          <span>
-            {!operator ? t("support.console.notOperator") : t("support.operator.secondFactor")}
-          </span>
+          <span>{t("support.console.notOperator")}</span>
         </p>
+      </div>
+    );
+  if (!factor)
+    return (
+      <div className="mx-auto max-w-2xl space-y-6" data-testid="operator-factor-required">
+        <PageHeader title={t("support.operator.title")} />
+        <div
+          className="flex items-start gap-3 rounded-lg border border-separator px-4 py-4"
+          role="status"
+        >
+          <ShieldKeyhole aria-hidden className="mt-0.5 size-5 shrink-0 text-warning" />
+          <div className="space-y-2">
+            <p className="text-sm font-semibold">{t("support.operator.factorRequired")}</p>
+            <p className="type-small text-muted">{t("support.operator.factorRequiredBody")}</p>
+            <Link
+              className="type-small inline-block font-semibold underline-offset-4 hover:underline"
+              to="/me/security"
+            >
+              {t("support.operator.factorRequiredLink")}
+            </Link>
+          </div>
+        </div>
       </div>
     );
   return <OperatorConsole />;

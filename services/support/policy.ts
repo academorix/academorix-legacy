@@ -68,21 +68,32 @@ export function refuseInsideSession(a: Pick<AuthData, "actingFor">): void {
   if (a.actingFor) throw APIError.permissionDenied("not available under support access");
 }
 
+/** The second factors that open the Operator Console (criterion 5.3). */
+export const OPERATOR_FACTORS: readonly string[] = ["totp", "backup_code", "passkey"];
+
+/** Stable message of the refusal; the console shows its own enrol / re-sign-in state. */
+export const OPERATOR_FACTOR_REQUIRED = "the operator console needs a second factor";
+
 /** The caller must be an Operator outside any session; anyone else gets `not_found`. */
-export function requireOperatorFlag(a: Pick<AuthData, "operator" | "actingFor">): void {
+export function requireOperatorFlag(
+  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
+): void {
   if (a.operator !== true || a.actingFor) throw APIError.notFound("not found");
-  if (!operatorFactorSatisfied(a))
-    throw APIError.permissionDenied("the operator console needs a second factor");
+  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
 }
 
 /**
- * INTEGRATION(044): criterion 5.3 — the Operator Console requires a second factor on every
- * sign-in. Spec 044 adds `factorRequirement(...)` with `operator: true` as an always-require input
- * and records the session's factor; until it lands this answers true and the console carries the
- * matching stub. Replace with: `factorRequirement({ operator: true, ... }) satisfied by session`.
+ * Criterion 5.3 — the Operator Console requires a second factor on every sign-in, regardless of
+ * any academy's policy: this session must have been signed in with a TOTP code, a backup code
+ * or a passkey (`AuthData.secondFactor`, stamped by identity when the session was created). A
+ * password, magic-link, social or trusted-device sign-in does not count. Fails closed: no
+ * operator flag, an Impersonation Session, or a missing / unknown factor answers false.
  */
-export function operatorFactorSatisfied(_a: Pick<AuthData, "operator">): boolean {
-  return true;
+export function operatorFactorSatisfied(
+  a: Pick<AuthData, "operator" | "actingFor" | "secondFactor">,
+): boolean {
+  if (a.operator !== true || a.actingFor) return false;
+  return typeof a.secondFactor === "string" && OPERATOR_FACTORS.includes(a.secondFactor);
 }
 
 /** Paths whose details stay hidden in the Support activity view without a reveal permission. */

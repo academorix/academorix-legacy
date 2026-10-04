@@ -49,7 +49,7 @@ describe("support access: impersonation sessions", () => {
     await expect(
       support.enterGrant(
         { id: grantId, idempotencyKey: idem() },
-        { authData: { ...W.coach, tenantID: null, operator: true } },
+        { authData: { ...W.coach, tenantID: null, operator: true, secondFactor: "totp" } },
       ),
     ).rejects.toMatchObject({ code: "not_found" });
   });

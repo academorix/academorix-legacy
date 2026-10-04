@@ -85,6 +85,11 @@ export interface SupportActingFor {
 
 export interface SupportSession {
   operator: boolean;
+  /**
+   * The server's answer to criterion 5.3: this sign-in completed a second factor (TOTP, backup
+   * code or passkey), so the Operator Console opens. False whenever `operator` is false.
+   */
+  operatorFactor: boolean;
   capabilities: readonly string[];
   actingFor: SupportActingFor | null;
 }

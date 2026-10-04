@@ -23,6 +23,7 @@ import {
   isAcademyOwner,
   isGrantHours,
   isSpecialRoute,
+  operatorFactorSatisfied,
   refuseInsideSession,
   rootPathOf,
   seesAcademyGrants,
@@ -307,6 +308,7 @@ export const supportSession = api(
       if (a.actingFor)
         return {
           operator: false,
+          operatorFactor: false,
           capabilities: [],
           actingFor: {
             operatorUserId: a.actingFor.operatorUserID,
@@ -319,11 +321,19 @@ export const supportSession = api(
             memberName: a.displayName,
           },
         };
-      if (a.operator !== true) return { operator: false, capabilities: [], actingFor: null };
+      if (a.operator !== true)
+        return { operator: false, operatorFactor: false, capabilities: [], actingFor: null };
       const row = await withGlobal(await getOrm(), (em) =>
         em.findOne(OperatorRosterRow, { userId: a.userID as never }),
       );
       if (!row) log.warn("support: operator flag without a roster row");
-      return { operator: !!row, capabilities: row?.capabilities ?? [], actingFor: null };
+      return {
+        operator: !!row,
+        // Criterion 5.3: whether this sign-in completed a second factor; the console shows the
+        // enrol / sign-in-again state when it did not (the operator endpoints refuse anyway).
+        operatorFactor: !!row && operatorFactorSatisfied(a),
+        capabilities: row?.capabilities ?? [],
+        actingFor: null,
+      };
     }),
 );

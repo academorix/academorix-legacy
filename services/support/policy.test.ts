@@ -9,6 +9,8 @@ import {
   isAcademyOwner,
   isGrantHours,
   isSpecialRoute,
+  operatorFactorSatisfied,
+  requireOperatorFlag,
   rootPathOf,
   seesAcademyGrants,
   validReason,
@@ -49,6 +51,36 @@ describe("support policy (spec 046)", () => {
     expect(isSpecialRoute("people", "/athletes/ath_1")).toBe(false);
   });
 
+  it("5.3: the operator console needs a second factor on this sign-in, failing closed", () => {
+    const op = { operator: true, actingFor: null };
+    expect(operatorFactorSatisfied({ ...op, secondFactor: "totp" })).toBe(true);
+    expect(operatorFactorSatisfied({ ...op, secondFactor: "backup_code" })).toBe(true);
+    expect(operatorFactorSatisfied({ ...op, secondFactor: "passkey" })).toBe(true);
+    // Password / magic link / social / trusted device: no factor recorded.
+    expect(operatorFactorSatisfied({ ...op, secondFactor: null })).toBe(false);
+    expect(operatorFactorSatisfied(op)).toBe(false);
+    expect(operatorFactorSatisfied({ ...op, secondFactor: "sms" as never })).toBe(false);
+    // Not an operator, or inside an Impersonation Session: never.
+    expect(operatorFactorSatisfied({ operator: false, secondFactor: "totp" })).toBe(false);
+    expect(operatorFactorSatisfied({ secondFactor: "passkey" })).toBe(false);
+    expect(operatorFactorSatisfied({ ...op, secondFactor: "totp", actingFor: actingFor() })).toBe(
+      false,
+    );
+  });
+
+  it("5.3: requireOperatorFlag — not_found without the flag, permission_denied without a factor", () => {
+    expect(() => requireOperatorFlag({ operator: false, secondFactor: "totp" })).toThrow(
+      expect.objectContaining({ code: "not_found" }),
+    );
+    expect(() =>
+      requireOperatorFlag({ operator: true, secondFactor: "totp", actingFor: actingFor() }),
+    ).toThrow(expect.objectContaining({ code: "not_found" }));
+    expect(() => requireOperatorFlag({ operator: true, secondFactor: null })).toThrow(
+      expect.objectContaining({ code: "permission_denied" }),
+    );
+    expect(() => requireOperatorFlag({ operator: true, secondFactor: "passkey" })).not.toThrow();
+  });
+
   it("help articles: longest prefix wins; unknown routes have none (search fallback)", () => {
     expect(articlesFor("/athletes/ath_1").map((x) => x.id)).toContain("add-athletes");
     expect(articlesFor("/settings/security").map((x) => x.id)).toEqual(["two-factor"]);
@@ -84,3 +116,15 @@ describe("Intercom identity (Property 10, server half)", () => {
     expect(attrs.locale).toBe("en");
   });
 });
+
+function actingFor() {
+  return {
+    operatorUserID: "usr_op",
+    operatorName: "Sam Support",
+    grantID: "sag_1",
+    grantScope: "account",
+    sessionID: "ims_1",
+    special: false,
+    expiresAt: "2026-10-05T00:00:00Z",
+  };
+}

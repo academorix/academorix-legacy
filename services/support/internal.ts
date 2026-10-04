@@ -16,7 +16,14 @@ import {
 } from "./entities";
 import { endGrant, endSessionsOf } from "./lifecycle";
 import { getOrm } from "./orm";
-import { OPERATOR_CAPABILITIES, effectiveStatus, rootPathOf, validReason } from "./policy";
+import {
+  OPERATOR_CAPABILITIES,
+  OPERATOR_FACTOR_REQUIRED,
+  effectiveStatus,
+  operatorFactorSatisfied,
+  rootPathOf,
+  validReason,
+} from "./policy";
 import { academyGrant, accountGrant, fromAcademy, fromAccount, withPrivileged } from "./store";
 
 /*
@@ -213,6 +220,8 @@ async function assertRosterAuthority(): Promise<string | null> {
   }
   if (a.actingFor || a.operator !== true)
     throw APIError.permissionDenied("the roster is changed by an operator with roster");
+  // Changing the roster is an operator action: it needs the second factor too (criterion 5.3).
+  if (!operatorFactorSatisfied(a)) throw APIError.permissionDenied(OPERATOR_FACTOR_REQUIRED);
   const me = await withGlobal(orm, (em) =>
     em.findOne(OperatorRosterRow, { userId: a.userID as never }),
   );

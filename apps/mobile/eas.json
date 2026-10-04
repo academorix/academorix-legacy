@@ -56,7 +56,8 @@
     },
     "production": {
       "ios": {
-        "appleTeamId": "X9L33G82W3"
+        "appleTeamId": "X9L33G82W3",
+        "ascAppId": "6818081943"
       },
       "android": {
         "track": "internal",

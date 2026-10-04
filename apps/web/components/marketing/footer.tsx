@@ -12,6 +12,9 @@ import { SpeedBar } from "./speed-bar";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
 
+// Evaluated once per process; the footer is rendered on the server.
+const COPYRIGHT_YEAR = new Date().getFullYear();
+
 /**
  * Site footer: link columns from the `navigation` document; tagline, motto, copyright, contact
  * and social links from `siteSettings`. Logo, tagline, copyright, the language and currency
@@ -98,7 +101,7 @@ export function MarketingFooter({
       </div>
       <div className="mx-auto mt-10 flex max-w-7xl flex-col gap-3 border-t border-separator pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-          <p>{fill(footer.copyright, { year: new Date().getFullYear() })}</p>
+          <p>{fill(footer.copyright, { year: COPYRIGHT_YEAR })}</p>
           <PrivacyChoicesButton />
         </div>
         <div className="flex flex-wrap items-center gap-2 sm:gap-3">

@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Load the demo world into ANY non-production environment — owner decisions 2026-10-04: local,
+# dev, preview and staging all hold the same full demo world. Production is refused in code
+# (services/lib/seed/policy.ts); this script refuses it too.
+#
+#   bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>]
+#
+#   (no flag)   seed: idempotent, a rerun creates no duplicates
+#   --reset     FULL wipe first: EVERY row of EVERY app table in every service — real sign-ups
+#               included — then the demo world. You are asked to type the environment's name.
+#   --pr <n>    preview only: the pull request number (or set SEED_API_URL)
+#
+# local    needs `encore run` (services/). --reset runs `encore db reset --all` (every service
+#          database, migrations re-applied), then POST /dev/seed-world. The demo accounts get
+#          ACADEMORIX_DEMO_PASSWORD from your shell when set (else passwordless).
+# cloud    POST /ops/seed-demo | /ops/reset-demo with that environment's SeedKey, read from
+#          Infisical (/services/backend; dev and previews use the `dev` values, staging `staging`)
+#          into a shell variable and handed to curl on stdin — never echoed, never on a command
+#          line, never in a file. The run is queued; the script follows it and prints the coverage.
+#
+# Demo accounts and what to test: docs/DEMO-ACCOUNTS.md. Their password is the
+# DemoAccountPassword secret in Infisical — this script never reads it.
+set -euo pipefail
+set +x
+
+usage() { echo "usage: $0 <local|dev|preview|staging> [--reset] [--pr <n>]" >&2; exit 2; }
+env_name="${1:-}"; shift || true
+reset=0; pr=""
+while (($#)); do
+  case "$1" in
+    --reset) reset=1 ;;
+    --pr) pr="${2:-}"; shift ;;
+    *) usage ;;
+  esac
+  shift
+done
+
+case "$env_name" in
+  local|dev|preview|staging) ;;
+  prod|production) echo "production is never seeded or wiped." >&2; exit 1 ;;
+  *) usage ;;
+esac
+
+root="$(git rev-parse --show-toplevel)"
+
+confirm_reset() {
+  local expect="$1"
+  echo "--reset WIPES EVERY ROW of every app table in every service of '$expect'"
+  echo "(real sign-ups included), then loads the demo world."
+  read -r -p "Type the environment name ($expect) to continue: " typed
+  [[ "$typed" == "$expect" ]] || { echo "not confirmed; nothing done." >&2; exit 1; }
+}
+
+# --- local ---------------------------------------------------------------------------------------
+if [[ "$env_name" == "local" ]]; then
+  command -v encore >/dev/null || { echo "encore CLI not found" >&2; exit 1; }
+  if ((reset)); then
+    confirm_reset local
+    (cd "$root/services" && encore db reset --all)
+    echo "databases reset; if \`encore run\` was running, give it a moment to reconnect (or restart it)."
+  fi
+  cd "$root/services"
+  exec node scripts/seed-dev.mjs
+fi
+
+# --- cloud: dev, preview, staging ------------------------------------------------------------------
+app_id="academorix-xt52"
+case "$env_name" in
+  staging) infisical_env="staging"; encore_env="staging"; default_url="https://staging.api.academorix.com" ;;
+  dev) infisical_env="dev"; encore_env="dev"; default_url="https://dev-$app_id.encr.app" ;;
+  preview)
+    infisical_env="dev"
+    [[ -n "$pr" || -n "${SEED_API_URL:-}" ]] || { echo "preview needs --pr <n> or SEED_API_URL" >&2; exit 2; }
+    encore_env="pr$pr"; default_url="https://pr$pr-$app_id.encr.app" ;;
+esac
+api="${SEED_API_URL:-$default_url}"
+
+command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+command -v curl >/dev/null || { echo "curl not found" >&2; exit 1; }
+command -v node >/dev/null || { echo "node not found (reads the JSON answers)" >&2; exit 1; }
+
+((reset)) && confirm_reset "$encore_env"
+
+if ! key="$(infisical secrets get SeedKey --env="$infisical_env" --path=/services/backend --plain --silent 2>/dev/null)" \
+  || [[ -z "$key" ]]; then
+  echo "SeedKey is missing in Infisical ($infisical_env, /services/backend)." >&2
+  exit 1
+fi
+trap 'unset key' EXIT
+
+idem="seed-env-$env_name-$(date -u +%Y%m%dT%H%M%S)-$RANDOM$RANDOM"
+
+# The key travels on stdin (`-H @-`), never as an argument. Prints the body, then the status code.
+post() {
+  printf 'X-Seed-Key: %s\nIdempotency-Key: %s\n' "$key" "$idem" |
+    curl --silent --show-error --max-time 60 -X POST -H @- \
+      -H 'content-type: application/json' --data-binary "$2" \
+      --write-out '\n%{http_code}' "$api$1"
+}
+get() {
+  printf 'X-Seed-Key: %s\n' "$key" |
+    curl --silent --show-error --max-time 60 -H @- --write-out '\n%{http_code}' "$api$1"
+}
+json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);const r=('"$1"')(v);if(r!==undefined)console.log(r)})'; }
+
+if ((reset)); then
+  path="/ops/reset-demo"; body="{\"confirm\":\"$encore_env\"}"
+else
+  path="/ops/seed-demo"; body='{}'
+fi
+echo "POST $api$path"
+out="$(post "$path" "$body")"
+code="${out##*$'\n'}"
+resp="${out%$'\n'*}"
+if [[ "$code" != "200" ]]; then
+  # not_found = wrong key, SeedKey unset in Encore, or an environment that refuses seeding.
+  echo "refused ($code): $(printf '%s' "$resp" | json 'v=>v.message??v.code')" >&2
+  exit 1
+fi
+run_id="$(printf '%s' "$resp" | json 'v=>v.runId')"
+status_path="$(printf '%s' "$resp" | json 'v=>v.statusPath')"
+echo "queued run $run_id ($(printf '%s' "$resp" | json 'v=>v.status'))"
+
+deadline=$((SECONDS + 45 * 60))
+while ((SECONDS < deadline)); do
+  sleep 15
+  out="$(get "$status_path")"
+  code="${out##*$'\n'}"
+  resp="${out%$'\n'*}"
+  [[ "$code" == "200" ]] || { echo "status check failed ($code), retrying"; continue; }
+  status="$(printf '%s' "$resp" | json 'v=>v.status')"
+  echo "  $(date -u +%H:%M:%S)  $status"
+  case "$status" in
+    succeeded)
+      printf '%s' "$resp" | json 'v=>{const r=v.result,c=r.coverage;
+        const lines=[`academies: ${r.tenants.map(t=>`${t.slug} (${t.created?"new":"existing"})`).join(", ")}`,
+          `people: ${r.users}, password accounts: ${r.passwordAccounts}`,
+          ...(r.purge?[`reset: ${r.purge.deleted} rows of ${r.purge.tenants} academies deleted in ${r.purge.services} services`]:[]),
+          ...r.steps.filter(s=>s.name!=="settle").map(s=>`${s.ok?"ok  ":"FAIL"} ${s.name}: ${s.detail}`),
+          `coverage: ${c.withRows}/${c.tables} tenant-owned tables have rows`,
+          ...c.empty.map(t=>`  empty: ${t}`),...c.unreadable.map(t=>`  unreadable: ${t}`)];
+        return lines.join("\n")}'
+      exit 0
+      ;;
+    failed)
+      echo "run failed: $(printf '%s' "$resp" | json 'v=>v.error')" >&2
+      exit 1
+      ;;
+  esac
+done
+echo "gave up waiting after 45 minutes; check run $run_id later: GET $status_path" >&2
+exit 1

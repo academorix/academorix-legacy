@@ -29,7 +29,8 @@ import { error as logError } from "encore.dev/log";
 import { requirePermission, tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { idempotent } from "../lib/idempotency";
-import { seedAllowed } from "../lib/seed/policy";
+import { openDevSeedAllowed } from "../lib/seed/policy";
+import { assertDemoSeedAllowed } from "../lib/seed/tenant-data";
 import { rootOf } from "./api-pathways";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
@@ -957,7 +958,8 @@ export async function settleAfterWrite(
 // --- dev seed (local only) ------------------------------------------------------------------------------
 
 /**
- * `POST /dev/seed-goals` — gives 6–10 athletes of every seeded academy 1–3 goals across the four
+ * `POST /dev/seed-goals` (open, local / development only) and `seedGoalsDemo` (private, the
+ * demo-world run, staging included) — give 6–10 athletes of every seeded academy 1–3 goals across the four
  * types and states (one proposed, one behind, one achieved…). Local only; a no-op for a tenant
  * that already has goals. The seed script calls it after `/dev/seed`, once people's events
  * have built development's read models.
@@ -965,20 +967,37 @@ export async function settleAfterWrite(
 export const seedGoals = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-goals" },
   async (): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
-    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
-    let tenants = 0;
-    let goals = 0;
-    let alreadySeeded = 0;
-    for (const t of await knownTenants()) {
-      const n = await seedGoalsFor(t);
-      if (n > 0) tenants++;
-      if (n < 0) alreadySeeded++;
-      goals += Math.max(0, n);
-    }
-    return { tenants, goals, alreadySeeded };
+    // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    return seedGoalsForAll(await knownTenants());
   },
 );
+
+/** Private: the demo-world run's goals step for the demo tenants it names. */
+export const seedGoalsDemo = api(
+  { expose: false, method: "POST", path: "/internal/development/demo/seed-goals" },
+  async (req: {
+    tenantIds: string[];
+  }): Promise<{ tenants: number; goals: number; alreadySeeded: number }> => {
+    assertDemoSeedAllowed();
+    return seedGoalsForAll(req.tenantIds);
+  },
+);
+
+async function seedGoalsForAll(
+  tenantIds: readonly string[],
+): Promise<{ tenants: number; goals: number; alreadySeeded: number }> {
+  let tenants = 0;
+  let goals = 0;
+  let alreadySeeded = 0;
+  for (const t of tenantIds) {
+    const n = await seedGoalsFor(t);
+    if (n > 0) tenants++;
+    if (n < 0) alreadySeeded++;
+    goals += Math.max(0, n);
+  }
+  return { tenants, goals, alreadySeeded };
+}
 
 export async function seedGoalsFor(tenantId: string): Promise<number> {
   const orm = await getOrm();

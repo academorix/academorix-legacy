@@ -1,15 +1,30 @@
 /*
- * Where seed data may be loaded. One rule for every seed endpoint (`/dev/seed`, `/dev/seed-*`,
- * tenancy's `seedTestAcademy`), checked in code against Encore's `appMeta().environment`:
+ * Where seed data may be loaded and where the database may be wiped. One rule for every seed /
+ * wipe path, checked in code against Encore's `appMeta().environment`:
  *
- *   local (`encore run`, `encore test`)   demo world: yes   test academy: yes
- *   Encore "development" environment      demo world: yes   test academy: yes
- *   staging (the environment named        demo world: never test academy: on explicit request
- *     "staging", whatever its type)                         (the private `seedTestAcademy`)
- *   production, preview (ephemeral) and
- *     anything else                       nothing, ever
+ *   environment                              demo world   full wipe (reset)   open /dev/seed*
+ *   local (`encore run`, `encore test`)      yes          yes                 yes
+ *   Encore "development" environment         yes          yes                 yes
+ *   preview (Encore "ephemeral", per PR)     yes          yes                 no
+ *   staging (the environment named           yes          yes                 no
+ *     "staging", whatever its type)
+ *   production, and anything else            NEVER        NEVER               no
  *
- * A refused seed answers `not_found`, as if the endpoint did not exist.
+ * OWNER DECISIONS (2026-10-04):
+ *   - staging (and every non-production environment) gets the FULL demo world — Elite Sports
+ *     Academy + Ace Tennis Club, every persona with a password account, rows in every
+ *     tenant-owned table — so every role and every table can be tested end to end, by hand and by
+ *     E2E agents. It replaces the earlier rule "staging never loads the demo world".
+ *   - `--reset` is a FULL wipe: every row of every app table in every service (real sign-ups
+ *     included), then the demo world again, so local, dev, preview and staging end up identical.
+ *   - Production is refused in code, always: here, in every private seed / purge endpoint, and
+ *     in the key-protected ops trigger, whatever key is presented.
+ *
+ * Outside local / development the seed is reachable only through `POST /ops/seed-demo` /
+ * `POST /ops/reset-demo` (tenancy/demo-ops.ts), which require the `SeedKey` secret; the open
+ * (unauthenticated) `/dev/seed*` endpoints answer `not_found` there.
+ *
+ * A refused seed or wipe answers `not_found`, as if the endpoint did not exist.
  */
 
 /** The fields of Encore's `EnvironmentMeta` the policy reads. */
@@ -27,15 +42,40 @@ export type SeedKind = "demo" | "test-academy";
 
 export const STAGING_ENVIRONMENT = "staging";
 
-export const isStaging = (env: SeedEnvironment): boolean =>
-  env.name.trim().toLowerCase() === STAGING_ENVIRONMENT;
+const norm = (s: string) => s.trim().toLowerCase();
+
+export const isStaging = (env: SeedEnvironment): boolean => norm(env.name) === STAGING_ENVIRONMENT;
+
+/** Production by name or by type (a production-typed environment that isn't staging). */
+export const isProduction = (env: SeedEnvironment): boolean =>
+  ["production", "prod"].includes(norm(env.name)) || (env.type === "production" && !isStaging(env));
 
 /** Local development / test runs, or an Encore environment of type "development". */
 const isDevelopment = (env: SeedEnvironment): boolean =>
-  !isStaging(env) && (env.type === "development" || (env.cloud === "local" && env.type === "test"));
+  !isStaging(env) &&
+  !isProduction(env) &&
+  (env.type === "development" || (env.cloud === "local" && env.type === "test"));
 
-/** Whether `kind` may be seeded in `env`. Production never seeds. */
-export function seedAllowed(env: SeedEnvironment, kind: SeedKind): boolean {
-  if (kind === "demo") return isDevelopment(env);
-  return isDevelopment(env) || isStaging(env);
+/** An Encore preview environment (one per pull request). */
+const isPreview = (env: SeedEnvironment): boolean =>
+  !isStaging(env) && !isProduction(env) && env.type === "ephemeral" && env.cloud !== "local";
+
+/** Whether `kind` may be seeded in `env`. Production and unknown environments never seed. */
+export function seedAllowed(env: SeedEnvironment, _kind: SeedKind): boolean {
+  return isDevelopment(env) || isPreview(env) || isStaging(env);
+}
+
+/** Whether every app table may be wiped (`--reset`). Exactly where seeding is allowed. */
+export function resetAllowed(env: SeedEnvironment): boolean {
+  return seedAllowed(env, "demo");
+}
+
+/** Whether the open (unauthenticated) `/dev/seed*` endpoints may run: local / development only. */
+export function openDevSeedAllowed(env: SeedEnvironment): boolean {
+  return isDevelopment(env);
+}
+
+/** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging" }`). */
+export function resetConfirmed(env: SeedEnvironment, confirm: string | undefined): boolean {
+  return !!confirm && norm(confirm) === norm(env.name) && norm(env.name) !== "";
 }

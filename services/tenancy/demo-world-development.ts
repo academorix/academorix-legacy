@@ -1,0 +1,819 @@
+import { applyFormation, emptyBoardContent, formation, sport } from "@academorix/domain";
+import { development, people, studio, tenancy, wearables } from "~encore/clients";
+
+import type { DemoAreaSeed, DemoSeedContext } from "./demo-world-context";
+
+/*
+ * Demo world — development area (tenancy/demo-run.ts runs it for Elite after the tenancy seed,
+ * the original goals seed and the platform / operations / money areas).
+ *
+ *   development  academy name read model, player-card settings, assessments (cards), two
+ *                testing sessions (results, PBs → card suggestions), a goal + a guardian's cheer,
+ *                special cards, a card photo, an award, a share link, a swimming pathway with
+ *                recommendations and a promotion (a people transfer request), scouting
+ *                (prospects, notes, a watch list)
+ *   studio       drills (academy + own), a board, a session plan, a lineup
+ *   wearables    Footbar SANDBOX only: Adam's guardian consent + a token-less connection and
+ *                four sessions (wearables' private demo writer — no Footbar secret exists here),
+ *                then a coach's EPTS quote. The imports' `wearable-session-imported` events make
+ *                development queue pending card suggestions (coach approval).
+ *
+ * Every write goes through the owning service's endpoint as a demo person with a stable
+ * Idempotency-Key, and each block first checks the table counts (the services' own
+ * `demoCoverage`), so a second run creates nothing. `studio.athlete_medical_status` is a read
+ * model of medical's `medical-status-changed` events: the care area's clearances fill it.
+ */
+
+type Caller = { authData: DemoSeedContext["owner"]["authData"] };
+
+interface TeamInfo {
+  id: string;
+  name: string;
+  sportKey: string;
+  scopePath: string;
+  ageGroup: string;
+  status: string;
+}
+
+interface RosterAthlete {
+  athleteId: string;
+  enrollmentId: string;
+  firstName: string;
+  lastName: string;
+}
+
+const DAY = 86_400_000;
+
+/** A deterministic 0..1 per (string, salt) — stable demo numbers without a PRNG. */
+function jitter(s: string, salt: number): number {
+  let h = 2166136261 ^ salt;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 1000) / 1000;
+}
+
+const round = (v: number, d: number) => Math.round(v * 10 ** d) / 10 ** d;
+
+export const seedDevelopment: DemoAreaSeed = async (ctx) => {
+  const failures: string[] = [];
+  const summary: string[] = [];
+  const block = async (name: string, fn: () => Promise<string | null>) => {
+    try {
+      const r = await fn();
+      if (r) summary.push(`${name} ${r}`);
+    } catch (e) {
+      failures.push(`${name}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  };
+
+  const root = ctx.rootPath;
+  const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
+  const year = ctx.now.getUTCFullYear();
+
+  // --- the world as the owning services see it ---------------------------------------------------
+  const teams: TeamInfo[] = (await tenancy.adminTeams(ctx.owner)).teams.map((r) => ({
+    id: r.team.id,
+    name: r.team.name,
+    sportKey: r.team.sportKey,
+    scopePath: r.team.scopePath,
+    ageGroup: r.team.ageGroup,
+    status: r.team.status,
+  }));
+  const team = (name: string) => teams.find((t) => t.name === name && t.status === "active");
+  const u10 = team("U10 Boys");
+  const u12g = team("U12 Girls");
+  const swim = team("Advanced Swim Squad");
+  const tennis = team("Junior Tennis Group");
+  const riyadh = team("Riyadh Performance Squad");
+
+  const rosters = new Map<string, RosterAthlete[]>();
+  const roster = async (t: TeamInfo | undefined): Promise<RosterAthlete[]> => {
+    if (!t) return [];
+    const have = rosters.get(t.id);
+    if (have) return have;
+    const r = (await people.teamRosterEntries({ teamId: t.id }, ctx.owner)).entries
+      .map((e) => ({
+        athleteId: e.athlete.id,
+        enrollmentId: e.enrollment.id,
+        firstName: e.athlete.firstName,
+        lastName: e.athlete.lastName,
+      }))
+      .sort((x, y) => `${x.lastName} ${x.firstName}`.localeCompare(`${y.lastName} ${y.firstName}`));
+    rosters.set(t.id, r);
+    return r;
+  };
+  const named = (rs: RosterAthlete[], first: string, last: string) =>
+    rs.find((x) => x.firstName === first && x.lastName === last);
+
+  const u10Roster = await roster(u10);
+  const adam = named(u10Roster, "Adam", "Al Mansoori");
+
+  // Demo people (iam roles on the paths the tenancy seed granted them).
+  const reem = ctx.as("reem@elite.academy", [["owner", root]]);
+  const farah = ctx.as("farah@elite.academy", [["admin", root]]);
+  const omar = ctx.as("omar@elite.academy", [
+    ...(u10 ? [["head_coach", u10.scopePath] as const] : []),
+    ...(u12g ? [["coach", u12g.scopePath] as const] : []),
+  ]);
+  const daniel = ctx.as("daniel@elite.academy", [
+    ...(u12g ? [["head_coach", u12g.scopePath] as const] : []),
+    ...(tennis ? [["head_coach", tennis.scopePath] as const] : []),
+    ...(u10 ? [["coach", u10.scopePath] as const] : []),
+  ]);
+  const lina = ctx.as("lina@elite.academy", swim ? [["head_coach", swim.scopePath]] : []);
+  const sara = ctx.as("sara@elite.academy", [["guardian", root]]);
+  const coachOf = (t: TeamInfo): Caller =>
+    t.id === u10?.id ? omar : t.id === swim?.id ? lina : t.id === u12g?.id ? daniel : daniel;
+
+  // "Already there?" — row counts of the owners' tenant-owned tables (this tenant only).
+  const countsOf = async (r: Promise<{ tables: { table: string; rows: number }[] }>) => {
+    const m = new Map((await r).tables.map((t) => [t.table, t.rows]));
+    return (table: string) => m.get(table) ?? 0;
+  };
+  const dev = () => countsOf(development.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const std = () => countsOf(studio.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  const wrb = () => countsOf(wearables.demoCoverage({ tenantIds: [ctx.tenantId] }));
+  let devRows = await dev();
+
+  // --- development: academy name (certificates, share pages) ---------------------------------------
+  await block("academy", async () => {
+    if (devRows("dev_tenant") > 0) return null;
+    const name =
+      (await tenancy.tenantSummaries({ ids: [ctx.tenantId] })).tenants[0]?.name ??
+      "Elite Sports Academy";
+    await development.syncAcademy({ tenantId: ctx.tenantId, name });
+    return "named";
+  });
+
+  // --- development: player-card settings (numbers hidden on cards of under-8s) ---------------------
+  await block("card settings", async () => {
+    if (devRows("dev_settings") > 0) return null;
+    await development.savePlayerCardSettings(
+      { idempotencyKey: ctx.key("dev", "card-settings"), settings: { hideNumbersUnderAge: 8 } },
+      reem,
+    );
+    return "saved";
+  });
+
+  // --- development: assessments → cards ------------------------------------------------------------
+  const ratingValues = (sportKey: string, a: RosterAthlete, base: number) => {
+    const out: Record<string, number | string> = {};
+    for (const [i, def] of sport(sportKey).attributeSet.attributes.entries()) {
+      if (def.type === "rating") out[def.key] = Math.round(base - 8 + jitter(a.athleteId, i) * 18);
+      else if (def.type === "select" && def.options?.length)
+        out[def.key] = def.options[Math.floor(jitter(a.athleteId, 50 + i) * def.options.length)]!;
+    }
+    return out;
+  };
+  const swimValues = (a: RosterAthlete) => ({
+    free50: round(29 + jitter(a.athleteId, 1) * 5, 2),
+    back50: round(34 + jitter(a.athleteId, 2) * 5, 2),
+    breast50: round(38 + jitter(a.athleteId, 3) * 5, 2),
+    fly50: round(33 + jitter(a.athleteId, 4) * 6, 2),
+    stroke: ["Freestyle", "Backstroke", "Breaststroke", "Butterfly", "IM"][
+      Math.floor(jitter(a.athleteId, 5) * 5)
+    ]!,
+  });
+  await block("assessments", async () => {
+    if (devRows("assessments") > 0) return null;
+    let n = 0;
+    for (const [t, base] of [
+      [u10, 58],
+      [u12g, 62],
+      [swim, 0],
+      [tennis, 56],
+    ] as const) {
+      if (!t) continue;
+      for (const a of await roster(t)) {
+        const isAdam = a.athleteId === adam?.athleteId;
+        const values =
+          t.sportKey === "swimming"
+            ? swimValues(a)
+            : isAdam
+              ? // Adam's pace / shooting sit low on purpose: his Footbar data argues them up.
+                { ...ratingValues(t.sportKey, a, base), pac: 52, sho: 50, position: "FWD" }
+              : ratingValues(t.sportKey, a, base);
+        await development.saveAssessment(
+          {
+            idempotencyKey: ctx.key("dev", "assess", a.enrollmentId),
+            enrollmentId: a.enrollmentId,
+            values,
+            note: isAdam ? "Brave on the ball; work on his weaker left foot." : null,
+          },
+          coachOf(t),
+        );
+        n++;
+      }
+    }
+    if (adam) {
+      // A second look a month on: the card history shows the passing improve.
+      await development.saveAssessment(
+        {
+          idempotencyKey: ctx.key("dev", "assess2", adam.enrollmentId),
+          enrollmentId: adam.enrollmentId,
+          values: { pas: 64, dri: 63 },
+          note: "Passing has come on well since the start of term.",
+        },
+        omar,
+      );
+      n++;
+    }
+    return `${n} assessments`;
+  });
+
+  // --- development: testing sessions (results, PBs → card suggestions) -----------------------------
+  await block("tests", async () => {
+    if (devRows("test_sessions") > 0) return null;
+    let n = 0;
+    if (u10 && u10Roster.length) {
+      for (const [i, offset, title] of [
+        [0, -42, "Start-of-term testing"],
+        [1, -7, "Mid-term testing"],
+      ] as const) {
+        const better = i === 1 ? 0.12 : 0;
+        const results = u10Roster.flatMap((a) => [
+          {
+            athleteId: a.athleteId,
+            testKey: "sprint_20m",
+            value: round(4.35 - better - jitter(a.athleteId, 11) * 0.5, 2),
+          },
+          {
+            athleteId: a.athleteId,
+            testKey: "agility_505",
+            value: round(3.2 - better / 2 - jitter(a.athleteId, 12) * 0.35, 2),
+          },
+          {
+            athleteId: a.athleteId,
+            testKey: "vertical_jump",
+            value: Math.round(22 + i * 2 + jitter(a.athleteId, 13) * 9),
+          },
+        ]);
+        await development.recordTestResults(
+          {
+            idempotencyKey: ctx.key("dev", "tests", u10.id, String(i)),
+            teamId: u10.id,
+            testedOn: day(offset),
+            title,
+            results,
+          },
+          omar,
+        );
+        n++;
+      }
+    }
+    if (swim) {
+      const rs = await roster(swim);
+      if (rs.length) {
+        await development.recordTestResults(
+          {
+            idempotencyKey: ctx.key("dev", "tests", swim.id, "0"),
+            teamId: swim.id,
+            testedOn: day(-10),
+            title: "Time trial",
+            results: rs.flatMap((a) => [
+              {
+                athleteId: a.athleteId,
+                testKey: "swim_50_free",
+                value: round(28.6 + jitter(a.athleteId, 21) * 4.5, 2),
+              },
+              {
+                athleteId: a.athleteId,
+                testKey: "swim_50_back",
+                value: round(33.4 + jitter(a.athleteId, 22) * 4.5, 2),
+              },
+            ]),
+          },
+          lina,
+        );
+        n++;
+      }
+    }
+    return `${n} sessions`;
+  });
+
+  // --- development: a goal with a guardian's cheer ---------------------------------------------------
+  await block("goal cheer", async () => {
+    if (devRows("goal_cheers") > 0) return null;
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    const goals = await development.athleteGoals({ athleteId: adam.athleteId }, sara);
+    let goalId =
+      goals.current.find((g) => g.status === "active")?.id ??
+      goals.past.find((g) => g.status === "achieved")?.id;
+    if (!goalId)
+      goalId = (
+        await development.createGoal(
+          {
+            idempotencyKey: ctx.key("dev", "goal", adam.athleteId),
+            athleteId: adam.athleteId,
+            teamId: u10?.id ?? null,
+            type: "milestone",
+            title: "Score in a league match",
+            description: "Get in the box and shoot when you see the goal.",
+            target: {
+              attribute: null,
+              metricKey: null,
+              unit: null,
+              direction: "higher",
+              commitment: null,
+              baseline: null,
+              target: null,
+            },
+            dueDate: day(45),
+          },
+          // Academy staff: development's enrollment read model holds the branch path, so a
+          // team-scoped coach grant doesn't cover the athlete there yet (reported).
+          farah,
+        )
+      ).id;
+    await development.cheerGoal(
+      {
+        idempotencyKey: ctx.key("dev", "cheer", goalId),
+        goalId,
+        message: "So proud of you, Adam — keep going!",
+      },
+      sara,
+    );
+    return "1 cheer";
+  });
+
+  // --- development: special cards + a card photo -----------------------------------------------------
+  await block("special cards", async () => {
+    if (devRows("special_cards") > 0) return null;
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    await development.awardSpecialCard(
+      {
+        idempotencyKey: ctx.key("dev", "special", adam.athleteId, "potm"),
+        athleteId: adam.athleteId,
+        sportKey: "football",
+        kind: "player_of_match",
+        title: "vs Marina Sharks",
+      },
+      reem,
+    );
+    const improved = u10Roster.find((a) => a.athleteId !== adam.athleteId);
+    if (improved)
+      await development.awardSpecialCard(
+        {
+          idempotencyKey: ctx.key("dev", "special", improved.athleteId, "improved"),
+          athleteId: improved.athleteId,
+          sportKey: "football",
+          kind: "most_improved",
+          title: "Autumn term",
+        },
+        reem,
+      );
+    return improved ? "2 cards" : "1 card";
+  });
+
+  await block("card photo", async () => {
+    if (devRows("card_photos") > 0) return null;
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    // A stored-file reference (never a data: URI or a public URL); photo consent is recorded.
+    await development.setCardPhoto(
+      {
+        idempotencyKey: ctx.key("dev", "photo", adam.athleteId),
+        athleteId: adam.athleteId,
+        photoUri: "files/demo-card-photo-adam",
+        cutoutUri: "files/demo-card-cutout-adam",
+      },
+      sara,
+    );
+    return "1 photo";
+  });
+
+  // --- development: an award (the seeded template) + a share link ------------------------------------
+  await block("award", async () => {
+    if (devRows("awards") > 0) return null;
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    const templates = (await development.awardTemplates(reem)).templates.filter(
+      (t) => t.active && (t.sportKey === null || t.sportKey === "football"),
+    );
+    const t = templates[0];
+    if (!t) throw new Error("no active award template for football");
+    await development.issueAward(
+      {
+        idempotencyKey: ctx.key("dev", "award", t.id, adam.athleteId),
+        templateId: t.id,
+        athleteId: adam.athleteId,
+        teamId: u10?.id ?? null,
+        level: t.levels[0] ?? null,
+        period: `Autumn term ${year}`,
+        reason: "Outstanding effort and attitude at every session this term.",
+      },
+      reem,
+    );
+    return `1 award (${t.name})`;
+  });
+
+  await block("share", async () => {
+    if (devRows("shares") > 0) return null;
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    await development.createShareLink(
+      {
+        idempotencyKey: ctx.key("dev", "share", "card", adam.athleteId),
+        kind: "card",
+        locale: "en",
+        ttlDays: 30,
+        athleteId: adam.athleteId,
+        sportKey: "football",
+      },
+      sara,
+    );
+    return "1 link";
+  });
+
+  // --- development: a swimming pathway, recommendations, a promotion ---------------------------------
+  await block("pathways", async () => {
+    if (!swim || !riyadh)
+      throw new Error("the swim squads (Advanced, Riyadh Performance) were not found");
+    let pathwayId = (await development.pathways(reem)).pathways.find(
+      (p) => p.name === "Swimming performance pathway",
+    )?.id;
+    if (!pathwayId)
+      pathwayId = (
+        await development.savePathway(
+          {
+            idempotencyKey: ctx.key("dev", "pathway", "swim"),
+            name: "Swimming performance pathway",
+            sportKey: "swimming",
+            stages: [
+              {
+                key: "advanced",
+                label: "Advanced squad",
+                teamIds: [swim.id],
+                criteria: {
+                  minAge: 12,
+                  minAttendancePct: 80,
+                  minMonthsInStage: 6,
+                  tests: [{ testKey: "swim_50_free", minPercentile: 60 }],
+                  coachRecommendation: true,
+                },
+              },
+              {
+                key: "performance",
+                label: "Performance squad",
+                teamIds: [riyadh.id],
+                criteria: {},
+              },
+            ],
+          },
+          reem,
+        )
+      ).id;
+    const swimmers = await roster(swim);
+    const zain = named(swimmers, "Zain", "Rahman");
+    const others = swimmers.filter((s) => s.firstName !== "Layla" && s.firstName !== "Zain");
+    devRows = await dev();
+    let recs = 0;
+    if (devRows("pathway_recommendations") === 0)
+      for (const s of [zain, others[0]].filter((x): x is RosterAthlete => !!x)) {
+        await development.recommendForPromotion(
+          {
+            idempotencyKey: ctx.key("dev", "recommend", pathwayId, s.athleteId),
+            pathwayId,
+            athleteId: s.athleteId,
+            recommended: true,
+          },
+          lina,
+        );
+        recs++;
+      }
+    let promoted = 0;
+    if (devRows("promotions") === 0) {
+      const board = await development.pathwayBoard({ id: pathwayId }, farah);
+      const pick = board.candidates.find(
+        (c) =>
+          !c.pendingTransfer &&
+          c.athleteId === others[0]?.athleteId &&
+          c.toStage.teams.some((t) => t.id === riyadh.id),
+      );
+      if (!pick) throw new Error("no promotable candidate in the swimming pathway");
+      await development.promoteAthlete(
+        {
+          idempotencyKey: ctx.key("dev", "promote", pathwayId, pick.athleteId),
+          pathwayId,
+          athleteId: pick.athleteId,
+          toTeamId: riyadh.id,
+          effectiveOn: day(21),
+          overrideReason: "Family relocating to Riyadh — joins the launch squad",
+        },
+        farah,
+      );
+      promoted++;
+    }
+    return `1 pathway, ${recs} recommendations, ${promoted} promotion`;
+  });
+
+  // --- development: scouting --------------------------------------------------------------------------
+  await block("scouting", async () => {
+    devRows = await dev();
+    const prospects: string[] = [];
+    if (devRows("prospects") === 0)
+      for (const p of [
+        {
+          first: "Rayan",
+          last: "Qasim",
+          club: "Al Wasl Juniors",
+          pos: "FWD",
+          contact: "Hiba Qasim",
+        },
+        {
+          first: "Mateo",
+          last: "Ferraz",
+          club: "Marina Sharks",
+          pos: "MID",
+          contact: "Lucia Ferraz",
+        },
+        {
+          first: "Idris",
+          last: "Kamal",
+          club: "Sharjah Eagles",
+          pos: "DEF",
+          contact: "Amal Kamal",
+        },
+      ])
+        prospects.push(
+          (
+            await development.saveProspect(
+              {
+                idempotencyKey: ctx.key("dev", "prospect", p.first, p.last),
+                firstName: p.first,
+                lastName: p.last,
+                birthYear: year - 9,
+                sportKey: "football",
+                currentClub: p.club,
+                position: p.pos,
+                contactName: p.contact,
+                contactEmail: `${p.contact.split(" ")[0]!.toLowerCase()}.${p.last.toLowerCase()}@example.com`,
+              },
+              omar,
+            )
+          ).id,
+        );
+    else
+      prospects.push(
+        ...(await development.scoutingOverview(omar)).prospects.map((p) => p.id).slice(0, 3),
+      );
+    let notes = 0;
+    if (devRows("scouting_notes") === 0) {
+      const bodies = [
+        {
+          rating: 4,
+          tags: ["pace", "finishing"],
+          body: "Quick off the mark, finishes with both feet. Worth a trial before the winter break.",
+          context: "U10 league — Al Wasl Juniors vs Marina Sharks",
+        },
+        {
+          rating: 3,
+          tags: ["vision"],
+          body: "Good first touch and sees the pass early; drifts out of games when tired.",
+          context: "Spring cup",
+        },
+      ];
+      for (const [i, id] of prospects.slice(0, 2).entries()) {
+        const b = bodies[i]!;
+        await development.addScoutingNote(
+          {
+            idempotencyKey: ctx.key("dev", "note", id),
+            subject: { kind: "prospect", prospectId: id },
+            visibility: "coaches",
+            rating: b.rating,
+            tags: b.tags,
+            body: b.body,
+            context: b.context,
+          },
+          omar,
+        );
+        notes++;
+      }
+      if (adam) {
+        await development.addScoutingNote(
+          {
+            idempotencyKey: ctx.key("dev", "note", adam.athleteId),
+            subject: { kind: "athlete", athleteId: adam.athleteId },
+            visibility: "panel",
+            rating: 4,
+            tags: ["leadership", "pace"],
+            body: "Natural captain; ready to train up with the U12 group once a session a week.",
+            context: null,
+          },
+          omar,
+        );
+        notes++;
+      }
+    }
+    let lists = 0;
+    if (devRows("watch_lists") === 0) {
+      const list = await development.saveWatchList(
+        {
+          idempotencyKey: ctx.key("dev", "watchlist", "u10-trials"),
+          name: "U10 trial targets",
+          sportKey: "football",
+          visibility: "coaches",
+        },
+        omar,
+      );
+      for (const id of prospects)
+        await development.setWatchListEntry(
+          {
+            idempotencyKey: ctx.key("dev", "watch", list.id, id),
+            watchListId: list.id,
+            subject: { kind: "prospect", prospectId: id },
+            on: true,
+            note: null,
+          },
+          omar,
+        );
+      lists++;
+    }
+    return `${prospects.length} prospects, ${notes} notes, ${lists} watch list`;
+  });
+
+  // --- studio: drills, a board, a plan, a lineup ------------------------------------------------------
+  await block("studio", async () => {
+    if (!u10) throw new Error("U10 Boys not found");
+    const rows = await std();
+    const made: string[] = [];
+    // Adam (captain) first, then the squad in name order.
+    const squad = adam
+      ? [adam, ...u10Roster.filter((a) => a.athleteId !== adam.athleteId)]
+      : u10Roster;
+    let ownDrillId: string | null = null;
+    if (rows("drills") === 0) {
+      await studio.saveStudioDrill(
+        {
+          idempotencyKey: ctx.key("studio", "drill", "academy-rondo"),
+          sportKey: "football",
+          source: "academy",
+          title: "Rondo 4v2",
+          category: "technical",
+          objective: "Keep the ball under pressure with quick one- and two-touch passing",
+          durationMin: 12,
+          intensity: 3,
+          minPlayers: 6,
+          maxPlayers: 10,
+          equipment: ["cone", "ball"],
+          coachingPoints: ["Body open to the field", "Pass to the far foot", "Move after the pass"],
+          tags: ["passing", "pressing"],
+          ageGroups: ["U10", "U12"],
+        },
+        reem,
+      );
+      ownDrillId = (
+        await studio.saveStudioDrill(
+          {
+            idempotencyKey: ctx.key("studio", "drill", "omar-1v1"),
+            sportKey: "football",
+            title: "1v1 to mini goals",
+            category: "physical",
+            objective: "Beat a defender at pace and finish early",
+            durationMin: 15,
+            intensity: 4,
+            minPlayers: 4,
+            maxPlayers: 12,
+            equipment: ["mini_goal", "cone", "ball"],
+            coachingPoints: ["Attack the front foot", "Change of pace after the feint"],
+            tags: ["1v1", "finishing"],
+            ageGroups: ["U10"],
+          },
+          omar,
+        )
+      ).id;
+      made.push("2 drills");
+    } else ownDrillId = (await studio.studioDrills({}, omar)).drills[0]?.id ?? null;
+
+    if (rows("studio_boards") === 0) {
+      const placed = applyFormation(emptyBoardContent("field", "football-7"), "7-231");
+      const content = {
+        ...placed,
+        formationId: "7-231",
+        tokens: placed.tokens.map((t, i) => ({ ...t, athleteId: squad[i]?.athleteId ?? null })),
+        notes: [],
+      };
+      await studio.saveStudioBoard(
+        {
+          idempotencyKey: ctx.key("studio", "board", u10.id),
+          title: "2-3-1 shape — pressing from the front",
+          sportKey: "football",
+          teamId: u10.id,
+          content,
+          sharedWithAthletes: true,
+        },
+        omar,
+      );
+      made.push("1 board");
+    }
+
+    if (rows("session_plans") === 0) {
+      await studio.saveStudioPlan(
+        {
+          idempotencyKey: ctx.key("studio", "plan", u10.id),
+          title: "Thursday training — press and finish",
+          sportKey: "football",
+          teamId: u10.id,
+          objectives: "Win the ball back high and finish within five seconds",
+          blocks: [
+            {
+              id: "b1",
+              phase: "warm_up",
+              title: "Dynamic warm-up + rondo",
+              drillId: null,
+              durationMin: 12,
+              intensity: 2,
+              notes: null,
+            },
+            {
+              id: "b2",
+              phase: "drill",
+              title: "1v1 to mini goals",
+              drillId: ownDrillId,
+              durationMin: 15,
+              intensity: 4,
+              notes: "Rotate defenders every 3 reps",
+            },
+            {
+              id: "b3",
+              phase: "game",
+              title: "7v7 — goal counts double after a regain",
+              drillId: null,
+              durationMin: 25,
+              intensity: 4,
+              notes: null,
+            },
+            {
+              id: "b4",
+              phase: "cool_down",
+              title: "Stretch + reflection",
+              drillId: null,
+              durationMin: 8,
+              intensity: 1,
+              notes: null,
+            },
+          ],
+        },
+        omar,
+      );
+      made.push("1 plan");
+    }
+
+    if (rows("lineups") === 0) {
+      const fm = formation("7-231");
+      if (!fm) throw new Error("formation 7-231 not found");
+      const starters = squad.slice(0, fm.slots.length);
+      const captain = adam ?? starters[0];
+      await studio.saveStudioLineup(
+        {
+          idempotencyKey: ctx.key("studio", "lineup", u10.id),
+          title: "Saturday 7-a-side",
+          teamId: u10.id,
+          eventId: null,
+          surfaceId: "football-7",
+          sharedWithAthletes: true,
+          formationId: fm.id,
+          slots: fm.slots.map((s, i) => ({
+            slotId: s.id,
+            role: s.role,
+            athleteId: starters[i]?.athleteId ?? null,
+          })),
+          bench: squad.slice(fm.slots.length, fm.slots.length + 5).map((a) => a.athleteId),
+          captainId: captain?.athleteId ?? null,
+          setPieces: [
+            { kind: "corner_left", takerId: captain?.athleteId ?? null, boardId: null, note: null },
+          ],
+          notes: "Rotate the bench every 10 minutes.",
+        },
+        omar,
+      );
+      made.push("1 lineup");
+    }
+    return made.length ? made.join(", ") : null;
+  });
+
+  // --- wearables: Footbar SANDBOX (Adam, football, Sara's consent) -------------------------------------
+  await block("footbar", async () => {
+    if (!adam) throw new Error("Adam (U10 Boys) not found");
+    const rows = await wrb();
+    let made = "";
+    if (rows("connections") === 0 || rows("wearable_sessions") === 0) {
+      const guardian = ctx.userId("sara@elite.academy");
+      if (!guardian) throw new Error("sara@elite.academy has no user id");
+      const r = await wearables.seedDemoFootbarSandbox({
+        tenantId: ctx.tenantId,
+        athleteId: adam.athleteId,
+        guardianUserId: guardian,
+        now: ctx.now.toISOString(),
+      });
+      made = `${r.sessionsImported} sessions`;
+    }
+    if (rows("epts_requests") === 0) {
+      const list = (await wearables.wearableSessions({ athleteId: adam.athleteId }, omar)).sessions;
+      const match = list.find((s) => s.activity === "match") ?? list[0];
+      if (!match) throw new Error("no imported session to quote");
+      await wearables.quoteEpts({ wearableSessionId: match.id }, omar);
+      made = made ? `${made}, 1 EPTS quote` : "1 EPTS quote";
+    }
+    return made || null;
+  });
+
+  if (failures.length) throw new Error(failures.join("; "));
+  return summary.length ? summary.join(" · ") : "already seeded";
+};

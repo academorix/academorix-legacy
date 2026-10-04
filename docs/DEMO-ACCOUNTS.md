@@ -1,0 +1,64 @@
+# Demo accounts
+
+The people of the demo world (`services/lib/seed/demo-accounts.ts`, `services/lib/seed/demo-world.ts`), for
+testing every role end to end by hand and by E2E agents.
+
+| Where | How it gets there | Password |
+| --- | --- | --- |
+| Local (`encore run`) | `bash tools/scripts/seed-env.sh local` (or `pnpm --filter @academorix/backend seed:dev`; `POST /dev/seed-world`) | `ACADEMORIX_DEMO_PASSWORD` from your shell (12+ characters), or none — then sign in with a magic link or `POST /dev/sign-in` |
+| Dev, preview, staging | `bash tools/scripts/seed-env.sh <dev\|preview\|staging>` (`POST /ops/seed-demo`, see `docs/staging.md`) | **from Infisical `DemoAccountPassword`** (that environment's values, `/services/backend`) — the same for every account below |
+| Production | never seeded, never wiped — refused in code | — |
+
+Owner decisions 2026-10-04: every non-production environment holds the same full demo world. Every account below is an email + password
+account with a verified address. The addresses are fictional demo addresses: the seed never mails them, and outside
+production no email to a demo-world address (`elite.academy`, `example.com`) is handed to the email provider
+(`notifications/channels.ts`) — so "Forgot password?" does not work for them on staging; use the password. Never
+put the password in a file, a test, a ticket or a chat — read it from Infisical when you need it.
+
+## Sign-in accounts
+
+Academies: **Elite Sports Academy** (`elite`, the full world: Dubai, organization → branches → teams) and **Ace
+Tennis Club** (`ace`, academy → squads, tree and people only). Console = `staging.console.academorix.com`; app =
+the EAS preview build pointed at the staging API.
+
+| Persona | Email | Role (grants) | Academy | Surface | What to test |
+| --- | --- | --- | --- | --- | --- |
+| Owner | `reem@elite.academy` | owner at `elite`; owner at `ace`; on the DSL rota (`dsl`) | Elite, Ace | console | every module; billing / plan; tenant switch Elite ↔ Ace; safeguarding cases as a DSL; audit log with PII reveal (reason required) |
+| Admin | `farah@elite.academy` | admin at `elite` | Elite | console | structure, people, settings, staff invites; **cannot** read safeguarding cases or clinical notes |
+| Front desk | `hessa@elite.academy` | front_desk at `elite` | Elite | console | reception board, today's arrivals and check-in, visitors, day passes, desk payments; read-only on structure and seasons; no safeguarding |
+| Finance | `karim@elite.academy` | finance at `elite` | Elite | console | invoices (issued / paid / overdue / void), payments, refunds incl. the one pending approval, credit notes, disputes, expenses, vendors, pay profiles (bank details masked), the draft pay run, exports |
+| Medical staff | `noor@elite.academy` | medical at `elite` | Elite | console | medical profiles, clinical notes, clearances, injuries and return-to-play; every read lands in the family's access log |
+| Branch manager + DSL | `huda@elite.academy` | branch_manager at `elite.sport.downtown` (Downtown Sports Park); `dsl` at `elite` | Elite | console | the branch-scoped console (only Downtown's teams and people); the safeguarding cases inbox and case notes; message oversight |
+| Head coach + parent | `omar@elite.academy` | head_coach U10 Boys; coach U12 Girls (assistant); guardian of Yousef (11, tennis, membership past due) | Elite | app (coach + family), console (coach) | today's U10 register (submitted), RSVPs, messaging a parent; switching coach ↔ family persona; Yousef's overdue invoice |
+| Head coach | `lina@elite.academy` | head_coach Advanced Swim Squad | Elite | app, console (coach) | today's swim session (register saved as a draft), attendance, the medical card inside the on-duty window only |
+| Coach (two academies) | `daniel@elite.academy` | coach U12 Girls + Junior Tennis, assistant U10 at Elite; coach Mini tennis + head coach Performance squad at Ace | Elite, Ace | console (coach), app | the team-scoped console (no Finance: 403), session planning in Studio, tenant switch Elite ↔ Ace |
+| Guardian (two children, two academies) | `sara@elite.academy` | guardian of Adam (9, U10 football) and Layla (12, swim); parent at Ace | Elite, Ace | app (the console tells her to use the app) | sees only her own children; pays Adam's membership (Stripe test card 4242 4242 4242 4242); signs the photo-consent form; pickup people and codes; tenant switch |
+| Co-guardian | `khalid@elite.academy` | guardian of Adam and Layla (co-guardian); pays Layla's membership | Elite | app (Arabic, WhatsApp channel) | read-only on Adam's membership (Sara pays); withdrew transport consent for Layla (latest decision wins); shared custody note |
+| Athlete 13+ | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
+| Adult athlete | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
+
+## Personas without an own sign-in
+
+| Persona | Who | Why | How to test |
+| --- | --- | --- | --- |
+| Junior athlete (under 13) | Adam Al Mansoori (9, U10 Boys, captain, mild asthma on his medical card) | the default autonomy policy (`packages/domain/src/safety/autonomy.ts`): under 13 an account is guardian-managed, no own login | sign in as Sara or Khalid; as Omar (his head coach) for registers and the on-duty medical card |
+| Other guardians | `parent.<team>_<n>@example.com` (generated, one per squad athlete), Nadia Rahman | passwordless background people (`example.com` is reserved, never deliverable) | they appear in rosters, invoices, messages and the CRM |
+| Platform operator | — | not modelled: `AuthData` has no platform-operator flag yet; operator-only actions (the staging test academy) run from Encore's API explorer | — |
+
+## What the demo world contains
+
+Every tenant-owned table of every service holds rows for the demo academies — the coverage test
+(`services/lib/seed/coverage.test.ts`) fails otherwise, and every staging run reports
+`coverage: N/N tenant-owned tables have rows`. In outline: the scope trees, seasons, teams, staff, ~42 athletes
+with guardians, households, consents and memberships; past and upcoming sessions, a recurring series, today's
+sessions with registers and desk arrivals, past registers, fixtures and a league table; assessments, goals, player
+cards, awards and Studio boards; products, invoices in every state, desk payments, refunds (one over the approval
+threshold, pending), wallet credit, credit notes, a payment plan and a dispute; expenses, vendors, pay profiles and a
+draft pay run; document requests and e-signatures; pickup people, codes and gate events, incidents, staff
+credentials (one lapsed), safeguarding cases; medical cards, profiles, clearances and injuries; message threads;
+notification inbox, preferences and delivery log; CRM leads; audit events; calendar feeds; wearables (sandbox, no
+provider tokens); saved reports and digests.
+
+Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
+in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids
+change on every reset; address records by slug, email or name.

@@ -103,6 +103,88 @@ A human sets every value; nothing is written into a file, test or chat.
   `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
 - Mobile build-time values are non-secret `EXPO_PUBLIC_*` env on the EAS profile.
 
+## Demo world (every non-production environment)
+
+**Owner decisions (2026-10-04):**
+
+- Staging — and local, dev and every preview — holds the **full demo world**: Elite Sports Academy (every module
+  populated) and Ace Tennis Club, a password account for every persona, rows in every tenant-owned table of every
+  service. Every role and every table can be tested end to end, by hand and by E2E agents, and every environment
+  ends up with the same world.
+- `--reset` is a **full wipe**: every row of every app table in every service — tenant-owned and global, real
+  sign-ups and Better Auth's tables included; schema and migrations kept — then the demo world again. Append-only
+  tables refuse deletion by design; their old rows stay under deleted tenant ids, unreachable. For a byte-clean
+  database use `seed-env.sh local --reset` (`encore db reset --all`) locally, or reset the Encore environment's
+  databases from the Encore Cloud dashboard.
+- **Production is refused in code, always**: the seed policy (`services/lib/seed/policy.ts`), every private seed /
+  wipe endpoint (`purgeAll` re-checks the environment itself), and the ops trigger, whatever key is presented. Tests
+  prove it (`lib/seed/policy.test.ts`, `lib/seed/purge-all.test.ts`, `tenancy/demo-ops.test.ts`).
+
+| Endpoint (tenancy) | Does |
+| --- | --- |
+| `POST /ops/seed-demo` | queues a demo-world run (idempotent: a rerun creates no duplicates) |
+| `POST /ops/reset-demo` | body `{ "confirm": "<environment name>" }` — queues a run that first deletes every row of every app table of every service (each service's private `purgeAll` in its own database: tenant by tenant inside `withTenant`, then the global tables — no RLS bypass; append-only rows such as the ledger and audit log stay under tenant ids that no longer exist, unreachable), then seeds |
+| `GET /ops/seed-demo/runs/:runId` | the run's status and result: steps, accounts, and `coverage: N/N tenant-owned tables have rows` |
+
+Guards, in order: the seed policy; a per-IP rate limit; header `X-Seed-Key` compared in constant time with this
+environment's Encore secret `SeedKey` (unset or wrong → `not_found`). POSTs also need an `Idempotency-Key`. One run
+at a time; the run takes minutes, so the endpoint only queues it and tenancy's worker (Pub/Sub
+`demo-seed-requested`) runs it. The open developer endpoints (`/dev/seed`, `/dev/seed-world`, `/dev/seed-*`,
+`/dev/sign-in`) answer only on local and the Encore development environment.
+
+How it loads: tenancy's seed (tenants, trees, accounts, memberships, grants, teams, athletes, sessions …), then every
+service's own seed called through `~encore/clients` (private `expose: false` endpoints in each service's
+`demo-data.ts` / `dev-seed*.ts`, and the area seeds `tenancy/demo-world-*.ts`), so the read models are built by the
+same events as in production. The run ends with a row count of every tenant-owned table (`demoCoverage` in each
+service); `services/lib/seed/coverage.test.ts` fails if any is empty.
+
+**Run it** (a human): `bash tools/scripts/seed-env.sh <local|dev|preview|staging> [--reset] [--pr <n>]`
+(`tools/scripts/seed-staging.sh` = `seed-env.sh staging`). `local` uses `encore db reset --all` for `--reset` and the
+open `POST /dev/seed-world`; the cloud environments use the ops trigger with that environment's `SeedKey` from
+Infisical (`/services/backend`; dev and previews read the `dev` values, staging `staging`), passed on curl's stdin —
+never echoed, never on a command line. `--reset` asks you to type the environment's name.
+
+**Accounts:** `docs/DEMO-ACCOUNTS.md`. The password of every demo account is the Infisical secret
+`DemoAccountPassword`; identity sets it (`identity/demo-accounts.ts`) and never logs, returns or stores it in a file.
+Rotate: change it in Infisical, sync to Encore, run the seed again (the run resets the demo accounts' passwords).
+Outside production no email to a demo-world address (`elite.academy`, `example.com`) is handed to Resend.
+
+**Secrets** (names only — a human sets the values; `sync-to-encore.sh` picks both up by scanning the `secret("…")`
+declarations, no change needed; it skips empty values):
+
+| Secret | dev / preview (`dev`) | staging | production |
+| --- | --- | --- | --- |
+| `SeedKey` | random, 24+ characters | random, 24+ characters | any random non-empty value (Encore refuses to deploy a declared secret without a value; the trigger refuses production whatever the key) |
+| `DemoAccountPassword` | 12–128 characters | 12–128 characters | any random non-empty value (never read there) |
+
+Add both to Infisical `/services/backend` (`dev`, `staging`, `prod`) and run
+`bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr`, `… staging <encore-type>` and `… prod prod`
+**before** the deploy that introduces them.
+
+**Determinism:** names, structure, amounts and dates come from `services/lib/seed/demo-world.ts` (a fixed-seed
+PRNG; dates relative to the day of the run) and the area seeds, so every environment shows the same academies,
+people, teams, sessions and money on the same relative days. Database ids are minted by the owning services
+(UUIDv7) and differ between environments and after each reset — address demo records by slug, email or name, never
+by id. Stable ids would need every create path to accept a caller-chosen id (see the plan below).
+
+### Plan: per-tenant sample data ("Start with sample data" / "Remove sample data")
+
+Not built yet; the demo-world generator is shaped for it:
+
+1. **Entry point:** `seedSampleTenant({ tenantId, size: "none" | "minimal" | "full" })` in tenancy, reusing the area
+   seeds (`DemoAreaSeed(ctx)`) with a `size` on `DemoSeedContext`: `minimal` = one row per entity (one branch, team,
+   athlete + guardian, session, invoice …), `full` = the Elite shape scaled to a small academy. It runs against an
+   existing tenant (the founder's), as the founder's own owner grant, never creating tenants or accounts.
+2. **Marker:** a per-service `sample_records (tenant_id, table_name, row_id, created_at)` registry table (RLS ENABLE +
+   FORCE, `tenantTableSql`) written by each service's create path when the call carries a `sample: true` flag (one
+   optional field on the internal create functions, not a column on every table). Chosen over an `is_sample` column on
+   ~220 tables: one migration per service, no schema churn on product tables, and the coverage test can assert it.
+3. **Removal:** `removeSampleData({ tenantId })` fans out to each service's private `purgeSample` (delete the
+   registered rows inside `withTenant`, children before parents, append-only rows kept and hidden by the registry),
+   publishing the same deletion / archive events as the real delete paths so read models follow.
+4. **Onboarding:** the sign-up wizard offers "Start with sample data" (`minimal`), Settings offers "Remove sample
+   data" (owner / admin, audited).
+
 ## Deployment sequence
 
 1. **Backend.** Link the app to Encore Cloud once (`cd services && encore app link`), pick AWS
@@ -118,6 +200,8 @@ A human sets every value; nothing is written into a file, test or chat.
 ## Verify
 
 - Backend: health endpoint answers, sign-up creates an academy, `encore test` green on the commit.
+- Demo world: `bash tools/scripts/seed-env.sh staging` ends with `coverage: N/N`; sign in as a few personas from
+  `docs/DEMO-ACCOUNTS.md` (owner, coach, guardian) in the console and the app.
 - Console and landing load, no console errors, Arabic and RTL toggles work, no fixture calls in the network log.
 - Pilot journey from `docs/LAUNCH-PLAN.md` §3 passes end to end (sign-up to pickup and notification).
 - Mobile preview build installs and signs in against the staging API.

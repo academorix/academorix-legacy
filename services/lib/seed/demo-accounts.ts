@@ -5,8 +5,13 @@ import type { Id, Persona, Role } from "@academorix/domain";
  * developer signs in as. identity's local-only `GET /dev/demo-accounts` lists the ones the seed
  * created in this database, for the apps' sign-in screens.
  *
- * Seed data only: it is loaded where `seedPolicy` (./policy.ts) allows demo data (local, the
- * Encore development environment) and never in staging or production.
+ * Seed data only: it is loaded where the seed policy (./policy.ts) allows demo data — local, the
+ * Encore development environment and staging (owner decision 2026-10-04; staging only through
+ * the key-protected `POST /ops/seed-demo`) — never production. In staging every account here has
+ * an email + password credential whose password is the `DemoAccountPassword` secret
+ * (identity/demo-accounts.ts); docs/DEMO-ACCOUNTS.md says what to test with each.
+ *
+ * The addresses are fictional demo addresses of the demo world; nothing in the seed mails them.
  */
 
 export interface DemoAccount {
@@ -92,6 +97,14 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
     personas: ["athlete"],
   },
   {
+    email: "huda@elite.academy",
+    name: "Huda Saeed",
+    description:
+      "Branch manager, Downtown Sports Park · designated safeguarding lead (DSL rota) — the cases inbox",
+    personas: [],
+    consoleRole: "branch_manager",
+  },
+  {
     email: "maya@elite.academy",
     name: "Maya Khoury",
     description: "Adult athlete, 19 · Junior Tennis Group assistant player — signs her own forms",
@@ -100,4 +113,17 @@ export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
 ];
 
 /** The demo academy's designated safeguarding leads (a restricted `dsl` grant each). */
-export const DEMO_DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem"];
+export const DEMO_DSL_USER_IDS: readonly Id<"user">[] = ["usr_reem", "usr_huda"];
+
+/** The demo world's mail domains (sign-in accounts) and the reserved example domains it uses. */
+const DEMO_MAIL_DOMAINS = ["elite.academy", "example.com", "example.test"];
+
+/**
+ * Whether an address belongs to the demo world: a demo sign-in domain (or a subdomain, e.g.
+ * `student.elite.academy`) or a reserved example domain. Outbound mail to these is never handed
+ * to the real email provider where the demo world can exist (notifications/channels.ts).
+ */
+export function isDemoWorldAddress(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@").pop() ?? "";
+  return DEMO_MAIL_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+}

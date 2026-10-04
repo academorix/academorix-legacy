@@ -3,12 +3,14 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { competition, tenancy } from "~encore/clients";
 
-import { seedAllowed } from "../lib/seed/policy";
+import { openDevSeedAllowed } from "../lib/seed/policy";
+import { assertDemoSeedAllowed } from "../lib/seed/tenant-data";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { knownTenants } from "./core";
 
 /*
- * `POST /dev/seed-competition` — LOCAL ONLY (not_found anywhere but Encore's local cloud). After
+ * `POST /dev/seed-competition` — open, local / development only (not_found elsewhere, staging
+ * included); `seedCompetitionDemo` — the same, private, for the demo-world run. After
  * `/dev/seed` (whose `tenants[].tenantId` it takes as `tenantIds`), give every seeded academy one football league (our first football team plus three
  * invented clubs, a double round robin that started 10 days ago) with the first of our fixtures
  * played, so the competition screens and the contract recordings have a competition, a table, a
@@ -80,22 +82,35 @@ async function seedTenant(tenantId: string): Promise<boolean> {
   return true;
 }
 
+async function seedCompetitionFor(tenants: readonly string[]): Promise<{ seeded: number }> {
+  let seeded = 0;
+  for (const t of tenants) {
+    try {
+      if (await seedTenant(t)) seeded++;
+    } catch (e) {
+      log.warn("seed-competition: academy skipped", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  return { seeded };
+}
+
 export const seedCompetition = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-competition" },
   async (req: { tenantIds?: string[] }): Promise<{ seeded: number }> => {
-    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
-    let seeded = 0;
+    // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
     // The ids `/dev/seed` returned (this service only learns a tenant once someone uses it).
-    for (const t of req.tenantIds?.length ? req.tenantIds : await knownTenants()) {
-      try {
-        if (await seedTenant(t)) seeded++;
-      } catch (e) {
-        log.warn("seed-competition: academy skipped", {
-          error: e instanceof Error ? e.message : String(e),
-        });
-      }
-    }
-    return { seeded };
+    return seedCompetitionFor(req.tenantIds?.length ? req.tenantIds : await knownTenants());
+  },
+);
+
+/** Private: the demo-world run's competition step for the demo tenants it names. */
+export const seedCompetitionDemo = api(
+  { expose: false, method: "POST", path: "/internal/notifications/demo/seed-competition" },
+  async (req: { tenantIds: string[] }): Promise<{ seeded: number }> => {
+    assertDemoSeedAllowed();
+    return seedCompetitionFor(req.tenantIds);
   },
 );

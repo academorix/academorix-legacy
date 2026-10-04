@@ -45,4 +45,10 @@ export interface AuthData {
    * lib/read-only.ts. Resolved by the authHandler from tenancy; absent = false.
    */
   tenantReadOnly?: boolean;
+  /**
+   * The Operator Flag: an Academorix staff member acting through the operator surface (spec 046
+   * sets it from the operator roster). Absent for every academy member — today's authHandler
+   * never sets it, so operator-only endpoints (e.g. config's overrides) refuse everyone.
+   */
+  operator?: boolean;
 }

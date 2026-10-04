@@ -100,6 +100,56 @@ export const tenantSummaries = api(
     }),
 );
 
+export interface AcademyProfileRequest {
+  /** A workspace slug (a public hint, spec 042) … */
+  slug?: string;
+  /** … or the session's membership-checked tenant (`ten_…`), never client input. */
+  tenantId?: string;
+}
+
+export interface AcademyProfile {
+  id: string;
+  slug: string;
+  name: string;
+  logoUrl: string | null;
+  brandColor: string;
+  defaultLocale: string | null;
+  reportingCurrency: string;
+}
+
+/**
+ * The academy fields remote config (spec 042) composes: the public branding by workspace slug
+ * (sign-in pages) or by the session's tenant, plus the locale and currency the member payload
+ * needs. Only `active` academies answer; anything else is `null` — no existence leak.
+ */
+export const academyProfile = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/academy-profile" },
+  async (req: AcademyProfileRequest): Promise<{ academy: AcademyProfile | null }> =>
+    guard(async () => {
+      const slug = req.slug?.trim().toLowerCase();
+      if (!slug && !req.tenantId) return { academy: null };
+      const orm = await getOrm();
+      return withGlobal(orm, async (em) => {
+        const t = await em.findOne(
+          TenantRow,
+          slug ? { slug, status: "active" } : { id: req.tenantId as never, status: "active" },
+        );
+        if (!t) return { academy: null };
+        return {
+          academy: {
+            id: t.id,
+            slug: t.slug,
+            name: t.name,
+            logoUrl: t.logoUrl ?? null,
+            brandColor: t.brandColor,
+            defaultLocale: t.defaultLocale ?? null,
+            reportingCurrency: t.reportingCurrency,
+          },
+        };
+      });
+    }),
+);
+
 export interface ProvisionTenantRequest {
   /** Existing account, or null to create one named `accountName`. */
   accountId: string | null;

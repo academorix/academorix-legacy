@@ -258,6 +258,19 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: true,
     userOverridable: false,
   },
+  /**
+   * Early-access previews for a pilot academy or one user (support turns it on without a
+   * release). Off by default everywhere; a screen behind it still relies on the API to allow
+   * each action.
+   */
+  earlyAccess: {
+    label: "Early-access previews",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: true,
+    userOverridable: true,
+  },
 } as const satisfies Record<string, FlagDefinition>;
 
 export const FLAG_CATALOGUE: ModuleFlagDefinitions & typeof CAPABILITY_FLAGS = {

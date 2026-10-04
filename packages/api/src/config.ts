@@ -1,5 +1,5 @@
 import {
-  CAPABILITY_FLAGS,
+  type CAPABILITY_FLAGS,
   FLAG_CATALOGUE,
   defaultFlags,
   isFlagKey,
@@ -118,7 +118,8 @@ export interface MemberConfig {
   };
   plan: ConfigSection & {
     plan: string | null;
-    status: "trialing" | "active" | "read_only" | null;
+    /** The plan's state (the section's own `status` says whether tenancy answered). */
+    planStatus: "trialing" | "active" | "read_only" | null;
     trialEndsAt: string | null;
     readOnly: boolean;
     limits: Record<string, number | boolean | null> | null;

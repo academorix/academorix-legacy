@@ -412,6 +412,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // remote config (042): a Platform Operator overrode a feature flag for this academy
+  "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)

@@ -12,6 +12,26 @@ list that no longer exists; use these instead. Plan and persona list: `docs/TEST
 | `athlete-profile.yaml` | Zain Rahman (athlete, 15) | Progress/player card → Me profile → sign out |
 | `sign-out.yaml` | Sara | sign out, relaunch without clearing state, still signed out |
 
+### Spec 050 journeys (scaffolded, not yet run)
+
+Written against labels that exist in the code on 2026-10-04 and checked with `maestro
+check-syntax`; running and stabilising them is tracked in
+[`docs/specs/050-mobile-e2e/tasks.md`](../../../../docs/specs/050-mobile-e2e/tasks.md) (tasks 7.2–7.8).
+They sign in through `subflows/sign-in-persona.yaml`: the dev account list when `EMAIL` is unset
+(development), typed e-mail when it is set (staging / Release builds: `-e EMAIL_SARA=… -e
+EMAIL_LINA=… -e EMAIL_ZAIN=…`, values from Infisical `/ci`, never in a file). They sign out through
+`subflows/sign-out-persona.yaml`, which also works for the family tab set (its account tab is
+"Family", not "Me" — the reason `sign-out.yaml` above cannot pass yet).
+
+| Flow | Persona | What it proves |
+| --- | --- | --- |
+| `family-home-payments.yaml` (J1) | Sara | Home → RSVP → Schedule → Progress → Payments → invoice; no Pay button without card payments |
+| `family-safety-pickup-code.yaml` (J2) | Sara | Safety → pickup people & codes → issue a code → code sheet → cancel |
+| `coach-session-safety.yaml` (J3) | Lina | Today → register submitted → Session safety → Verify pickup (no messages module needed) |
+| `athlete-progress-goals.yaml` (J4) | Zain (or Maya) | Progress card not empty → Goals → propose sheet → Me |
+| `session-isolation.yaml` (J5) | Sara → Zain → Sara | no data of the previous person after sign-out on a warm app (**expected red** until spec 050 tasks 14.1–14.3) |
+| `locale-arabic-rtl.yaml` (J6) | Zain | Settings → العربية → restart → mirrored Arabic tabs → back to English |
+
 Shared steps live in `../subflows/`: `launch-live.yaml` (clean launch + Metro), `sign-in-live.yaml`
 (pick a seeded account from the sign-in screen's list, type the password), `sign-out.yaml`.
 

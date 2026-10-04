@@ -1,0 +1,25 @@
+# Sign in by typing the e-mail (staging / Release builds: no dev account list, no Metro).
+# Spec 050, criterion 6.3. SCAFFOLD — written, not yet run (task 7.3).
+#
+# env (pass from your shell or CI; never write a value here):
+#   EMAIL          the persona's e-mail (CI: EMAIL_SARA / EMAIL_LINA / EMAIL_ZAIN from Infisical /ci)
+#   DEMO_PASSWORD  the demo world's password
+#
+# Selectors: the "Email" / "Password" labels and "Continue" button exist in app/sign-in.tsx
+# (mobile.auth.email, mobile.auth.password, mobile.auth.continue). Switch to id: signIn.email,
+# signIn.password, signIn.submit once task 5.2 adds them.
+appId: app.academorix.mobile
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Password"
+    timeout: 60000
+- tapOn: "Email"
+- inputText: ${EMAIL}
+- tapOn: "Password"
+- inputText: ${DEMO_PASSWORD}
+- hideKeyboard
+- tapOn: "Continue"
+- runFlow: skip-onboarding.yaml

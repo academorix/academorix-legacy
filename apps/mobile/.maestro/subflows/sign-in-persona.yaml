@@ -1,0 +1,18 @@
+# Sign in as a persona on either backend (spec 050, criterion 6.3):
+#   - EMAIL set (staging / the `e2e` Release build)  → sign-in-email.yaml (types the address)
+#   - EMAIL unset (development dev client + Metro)    → sign-in-live.yaml (picks NAME from the dev list)
+# then puts off the personal journey if it auto-opens. SCAFFOLD — written, not yet run (task 7.3).
+#
+# env: NAME (display name, development), EMAIL (staging), DEMO_PASSWORD (both; from your shell).
+appId: app.academorix.mobile
+---
+- runFlow:
+    when:
+      true: ${typeof EMAIL !== "undefined" && EMAIL !== ""}
+    file: sign-in-email.yaml
+- runFlow:
+    when:
+      true: ${typeof EMAIL === "undefined" || EMAIL === ""}
+    commands:
+      - runFlow: sign-in-live.yaml
+      - runFlow: skip-onboarding.yaml

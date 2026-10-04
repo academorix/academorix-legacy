@@ -189,6 +189,10 @@ export const ID_PREFIX = {
   privateBooking: "pvb",
   /** Assistant: one saved request / "notify me" (interest capture before the engine exists). */
   assistantRequest: "air",
+  /** Onboarding (045): one member's (or one academy's) progress through a journey. */
+  onboardingRun: "onr",
+  /** Onboarding (045): one "start with sample data" load and its removal. */
+  sampleLoad: "sml",
   /** Athletes: one lifecycle change (suspend / reactivate / archive), append-only. */
   athleteStatusChange: "asc",
   // --- growth services (agent-be-growth) ---

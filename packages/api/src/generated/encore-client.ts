@@ -49,6 +49,7 @@ export default class Client {
     public readonly medical: medical.ServiceClient
     public readonly messaging: messaging.ServiceClient
     public readonly notifications: notifications.ServiceClient
+    public readonly onboarding: onboarding.ServiceClient
     public readonly people: people.ServiceClient
     public readonly person_registry: person_registry.ServiceClient
     public readonly reports: reports.ServiceClient
@@ -89,6 +90,7 @@ export default class Client {
         this.medical = new medical.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
         this.notifications = new notifications.ServiceClient(base)
+        this.onboarding = new onboarding.ServiceClient(base)
         this.people = new people.ServiceClient(base)
         this.person_registry = new person_registry.ServiceClient(base)
         this.reports = new reports.ServiceClient(base)
@@ -11012,6 +11014,269 @@ export namespace notifications {
 }
 
 /**
+ * onboarding — spec 045. The journey runs (a member's personal setup, an academy's first run),
+ * their drafts and the "start with sample data" loads. It stores progress only: every setting a
+ * step configures is written by its owner (tenancy, notifications, iam, settings) through the
+ * owner's API with a per-record idempotency key, and the sample data itself is generated and
+ * removed by the seed engine (INTEGRATION(seed), see sample-engine.ts).
+ */
+export namespace onboarding {
+    export type AnswerValue = string | number | boolean | string[] | null
+
+    export type AnswersWire = { [key: string]: AnswerValue }
+
+    export interface CompleteRequest {
+        answers: AnswersWire
+        idempotencyKey: string
+    }
+
+    export interface DraftRequest {
+        stepId: string
+        answers: AnswersWire
+        /**
+         * ISO time the device wrote it (newest wins across devices).
+         */
+        updatedAt: string
+
+        device: "console" | "mobile"
+        idempotencyKey: string
+    }
+
+    export interface DraftWire {
+        stepId: string
+        answers: AnswersWire
+        updatedAt: string
+        device: "console" | "mobile"
+    }
+
+    export interface JourneyRunWire {
+        id: string
+        journey: src.JourneyId
+        status: src.RunStatus
+        currentStep: string | null
+        /**
+         * The journey's steps, in order.
+         */
+        steps: string[]
+
+        completed: string[]
+        skipped: string[]
+        /**
+         * Finished steps' answers, by step id.
+         */
+        answers: { [key: string]: AnswersWire }
+
+        draft: DraftWire | null
+        deferredAt: string | null
+        autoOpen: boolean
+        startedAt: string | null
+        completedAt: string | null
+        updatedAt: string
+    }
+
+    export interface JourneySummaryWire {
+        journey: src.JourneyId
+        runId: string | null
+        status: "not_started" | "in_progress" | "complete"
+        nextStep: string | null
+        /**
+         * Open the journey before the home screen (a new account's run, not deferred).
+         */
+        autoOpen: boolean
+
+        done: number
+        total: number
+        /**
+         * Personal only: security was put off ("I'll do it later") — show the reminder item.
+         */
+        securityReminder: boolean
+    }
+
+    export interface LoadRequest {
+        idempotencyKey: string
+        size: src.SampleSize
+    }
+
+    export interface OnboardingSummaryWire {
+        personal: JourneySummaryWire
+        /**
+         * Null unless the caller may set the academy up (`settings.tenant.edit`).
+         */
+        academy: JourneySummaryWire | null
+
+        sample: SampleStateWire
+    }
+
+    export interface RemoveRequest {
+        idempotencyKey: string
+    }
+
+    export interface RunRequest {
+        idempotencyKey: string
+    }
+
+    export interface SampleStateWire {
+        status: src.SampleStatus
+        size: "minimal" | "full" | null
+        loadId: string | null
+        counts: { [key: string]: number }
+        removedCounts: { [key: string]: number } | null
+        loadedAt: string | null
+        removedAt: string | null
+        error: string | null
+        /**
+         * True while the engine is the INTEGRATION(seed) stub (it creates no rows yet).
+         */
+        engineStub: boolean
+    }
+
+    export interface StartRequest {
+        journey: src.JourneyId
+        idempotencyKey: string
+    }
+
+    export interface StepRequest {
+        idempotencyKey: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.completeOnboardingStep = this.completeOnboardingStep.bind(this)
+            this.finishOnboardingLater = this.finishOnboardingLater.bind(this)
+            this.loadOnboardingSample = this.loadOnboardingSample.bind(this)
+            this.onboardingRun = this.onboardingRun.bind(this)
+            this.onboardingSample = this.onboardingSample.bind(this)
+            this.onboardingSummary = this.onboardingSummary.bind(this)
+            this.removeOnboardingSample = this.removeOnboardingSample.bind(this)
+            this.saveOnboardingDraft = this.saveOnboardingDraft.bind(this)
+            this.skipOnboardingStep = this.skipOnboardingStep.bind(this)
+            this.startOnboardingRun = this.startOnboardingRun.bind(this)
+        }
+
+        public async completeOnboardingStep(runId: string, stepId: string, params: CompleteRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                answers: params.answers,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/onboarding/runs/${encodeURIComponent(runId)}/steps/${encodeURIComponent(stepId)}/complete`, JSON.stringify(body), {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        public async finishOnboardingLater(runId: string, params: RunRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/onboarding/runs/${encodeURIComponent(runId)}/finish-later`, undefined, {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        public async loadOnboardingSample(params: LoadRequest): Promise<SampleStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                size: params.size,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/onboarding/sample`, JSON.stringify(body), {headers})
+            return await resp.json() as SampleStateWire
+        }
+
+        public async onboardingRun(runId: string): Promise<JourneyRunWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/onboarding/runs/${encodeURIComponent(runId)}`)
+            return await resp.json() as JourneyRunWire
+        }
+
+        public async onboardingSample(): Promise<SampleStateWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/onboarding/sample`)
+            return await resp.json() as SampleStateWire
+        }
+
+        public async onboardingSummary(): Promise<OnboardingSummaryWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/onboarding/summary`)
+            return await resp.json() as OnboardingSummaryWire
+        }
+
+        public async removeOnboardingSample(params: RemoveRequest): Promise<SampleStateWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("DELETE", `/onboarding/sample`, undefined, {headers})
+            return await resp.json() as SampleStateWire
+        }
+
+        public async saveOnboardingDraft(runId: string, params: DraftRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                answers:   params.answers,
+                device:    params.device,
+                stepId:    params.stepId,
+                updatedAt: params.updatedAt,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/onboarding/runs/${encodeURIComponent(runId)}/draft`, JSON.stringify(body), {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        public async skipOnboardingStep(runId: string, stepId: string, params: StepRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/onboarding/runs/${encodeURIComponent(runId)}/steps/${encodeURIComponent(stepId)}/skip`, undefined, {headers})
+            return await resp.json() as JourneyRunWire
+        }
+
+        public async startOnboardingRun(params: StartRequest): Promise<JourneyRunWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                journey: params.journey,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/onboarding/runs`, JSON.stringify(body), {headers})
+            return await resp.json() as JourneyRunWire
+        }
+    }
+}
+
+/**
  * people — athletes, guardians and guardian links, consents, document records (verify /
  * reject), enrollments, transfers (a state machine with approval), eligibility, CSV import,
  * the atomic create flow, the family's reads, and the enrollment / CRM pipeline (leads,
@@ -20831,6 +21096,17 @@ export namespace src {
      * Calendar date, `YYYY-MM-DD`.
      */
     export type IsoDate = string
+
+    export type JourneyId = "personal" | "academy"
+
+    export type RunStatus = "not_started" | "in_progress" | "complete"
+
+    /**
+     * `docs/staging.md` "Plan: per-tenant sample data": the generator's entry point takes these.
+     */
+    export type SampleSize = "none" | "minimal" | "full"
+
+    export type SampleStatus = "none" | "loading" | "loaded" | "failed" | "removed"
 
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic"
 

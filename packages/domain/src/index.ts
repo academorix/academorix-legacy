@@ -36,3 +36,4 @@ export * from "./medical";
 export * from "./academy-plans";
 export * from "./signup";
 export * from "./assistant";
+export * from "./onboarding";

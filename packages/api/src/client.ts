@@ -114,6 +114,7 @@ import type { WearablesClient } from "./wearables";
 import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
+import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 
 /*
@@ -292,7 +293,8 @@ export interface AcademorixClient
     ConsolePagesApi,
     AssistantApi,
     AccessApi,
-    SignupApi {
+    SignupApi,
+    OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

@@ -412,6 +412,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // self-serve sign-up: the founder creates the academy; its Academorix plan
   "academy.created": a("Academy created", "settings", "settings", "create"),
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
+  // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
+  "sample_data.loaded": a("Sample data loaded", "settings", "settings", "create"),
+  "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)

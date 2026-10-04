@@ -31,6 +31,9 @@ export const TenantRow = defineEntity({
       .json<{ sportKey: string; enabled: boolean; terminology?: Record<string, string> }[]>()
       .defaultRaw("'[]'"),
     flags: p.json<Record<string, boolean>>().defaultRaw("'{}'"),
+    /** The App Store review academy (the one fictional academy production holds): left out of
+     *  the trial sweep, billing / dunning and marketing dispatch; labelled for operators. */
+    isDemo: p.boolean().default(false),
     status: p.text(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),

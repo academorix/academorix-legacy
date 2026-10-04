@@ -19,6 +19,8 @@ export interface OperatorDirectoryEntry {
   name: string;
   slug: string;
   status: string;
+  /** The App Store review academy (`tenants.is_demo`): not a customer. */
+  isDemo: boolean;
   plan: string | null;
   planStatus: string | null;
   branches: number | null;
@@ -45,6 +47,7 @@ export const operatorDirectory = api(
           name: t.name,
           slug: t.slug,
           status: t.status,
+          isDemo: t.isDemo,
           plan: extra.plan?.plan ?? null,
           planStatus: extra.plan?.status ?? null,
           branches: extra.branches,

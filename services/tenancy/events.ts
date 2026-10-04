@@ -202,7 +202,8 @@ export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
 export interface DemoSeedRequestedV1 {
   version: 1;
   runId: string;
-  mode: "seed" | "reset";
+  /** `review`: the App Store review academy only (tenancy/review-run.ts) — production too. */
+  mode: "seed" | "reset" | "review";
   requestedAt: string;
 }
 

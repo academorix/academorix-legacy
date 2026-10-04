@@ -7,8 +7,13 @@ import log from "encore.dev/log";
 import { iam, identity } from "~encore/clients";
 
 import { DEMO_ACCOUNTS, DEMO_DSL_USER_IDS } from "../lib/seed/demo-accounts";
-import { buildDemoWorld } from "../lib/seed/demo-world";
-import { openDevSeedAllowed, seedAllowed, type SeedKind } from "../lib/seed/policy";
+import { buildDemoWorld, type DemoWorld } from "../lib/seed/demo-world";
+import {
+  openDevSeedAllowed,
+  reviewSeedAllowed,
+  seedAllowed,
+  type SeedKind,
+} from "../lib/seed/policy";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { ScopeRow, TenantRow } from "./entities";
 import { provisionTenant } from "./internal";
@@ -90,12 +95,29 @@ export interface DemoPasswordSource {
   useDemoPasswordSecret: boolean;
 }
 
-const SIGN_IN_EMAILS = new Set(DEMO_ACCOUNTS.map((a) => a.email.toLowerCase()));
+export interface SeedDemoTenancyOptions {
+  /** The world to load; the demo world by default. */
+  world?: DemoWorld;
+  /**
+   * The App Store review academy (services/lib/seed/review-world.ts, tenancy/review-run.ts):
+   * admitted in production too, its tenant flagged `is_demo`, and it never seeds into an academy
+   * that isn't flagged.
+   */
+  review?: boolean;
+}
 
 /** The demo world's tenancy part: users, tenants, trees, memberships, grants, Elite's records. */
-export async function seedDemoTenancy(source: DemoPasswordSource): Promise<SeedResult> {
-  assertSeedAllowed("demo");
-  const world = buildDemoWorld();
+export async function seedDemoTenancy(
+  source: DemoPasswordSource,
+  opts: SeedDemoTenancyOptions = {},
+): Promise<SeedResult> {
+  if (opts.review) {
+    if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+  } else assertSeedAllowed("demo");
+  const world = opts.world ?? buildDemoWorld();
+  const signInEmails = new Set(
+    (opts.world ? world.demoAccounts : DEMO_ACCOUNTS).map((a) => a.email.toLowerCase()),
+  );
   const orm = await getOrm();
   const out: SeedResult = { tenants: [], users: [], grants: 0, passwordAccounts: 0, world: null };
   const emails = new Map<string, string>();
@@ -111,7 +133,7 @@ export async function seedDemoTenancy(source: DemoPasswordSource): Promise<SeedR
       givenName: u.firstName,
       familyName: u.lastName,
     };
-    const r = SIGN_IN_EMAILS.has(email)
+    const r = signInEmails.has(email)
       ? await identity.ensureDemoAccount({ ...identityFields, ...source })
       : await identity.createUser({ ...identityFields, password: null });
     if ("passwordSet" in r && r.passwordSet) out.passwordAccounts++;
@@ -126,7 +148,7 @@ export async function seedDemoTenancy(source: DemoPasswordSource): Promise<SeedR
     const existing = await withGlobal(orm, (em) =>
       em.findOne(TenantRow, { slug: seedTenant.slug }),
     );
-    if (existing && !isDemoTenantRow(existing)) {
+    if (existing && (opts.review ? !existing.isDemo : !isDemoTenantRow(existing))) {
       // A real academy holds the demo slug (staging sign-up): never seed into it.
       log.warn("demo seed: slug taken by a tenant the seed did not create", {
         slug: seedTenant.slug,
@@ -157,6 +179,7 @@ export async function seedDemoTenancy(source: DemoPasswordSource): Promise<SeedR
         reportingCurrency: seedTenant.reportingCurrency,
         sports: seedTenant.sports.map((s) => ({ sportKey: s.sportKey, enabled: s.enabled })),
         flags: { ...world.tenancy.flags.get(seedTenant.id) },
+        isDemo: opts.review === true,
         scopeConfig: {
           enabled: [...(cfg?.enabled ?? [])],
           labels: cfg?.labels ? { ...cfg.labels } : undefined,

@@ -116,7 +116,7 @@ A human sets every value; nothing is written into a file, test or chat.
   tables refuse deletion by design; their old rows stay under deleted tenant ids, unreachable. For a byte-clean
   database use `seed-env.sh local --reset` (`encore db reset --all`) locally, or reset the Encore environment's
   databases from the Encore Cloud dashboard.
-- **Production is refused in code, always**: the seed policy (`services/lib/seed/policy.ts`), every private seed /
+- **Production is refused in code, always** — except the App Store review academy (below): the seed policy (`services/lib/seed/policy.ts`), every private seed /
   wipe endpoint (`purgeAll` re-checks the environment itself), and the ops trigger, whatever key is presented. Tests
   prove it (`lib/seed/policy.test.ts`, `lib/seed/purge-all.test.ts`, `tenancy/demo-ops.test.ts`).
 
@@ -154,8 +154,8 @@ declarations, no change needed; it skips empty values):
 
 | Secret | dev / preview (`dev`) | staging | production |
 | --- | --- | --- | --- |
-| `SeedKey` | random, 24+ characters | random, 24+ characters | any random non-empty value (Encore refuses to deploy a declared secret without a value; the trigger refuses production whatever the key) |
-| `DemoAccountPassword` | 12–128 characters | 12–128 characters | any random non-empty value (never read there) |
+| `SeedKey` | random, 24+ characters | random, 24+ characters | random, 24+ characters (production accepts only `mode: "review"`) |
+| `DemoAccountPassword` | 12–128 characters | 12–128 characters | 12–128 characters — the two App Store review accounts' password |
 
 Add both to Infisical `/services/backend` (`dev`, `staging`, `prod`) and run
 `bash tools/scripts/secrets/sync-to-encore.sh dev local,dev,pr`, `… staging <encore-type>` and `… prod prod`
@@ -166,6 +166,36 @@ PRNG; dates relative to the day of the run) and the area seeds, so every environ
 people, teams, sessions and money on the same relative days. Database ids are minted by the owning services
 (UUIDv7) and differ between environments and after each reset — address demo records by slug, email or name, never
 by id. Stable ids would need every create path to accept a caller-chosen id (see the plan below).
+
+### App Store review academy (production)
+
+The **one** seed production allows: `POST /ops/seed-demo` with body `{ "mode": "review" }` creates or refreshes
+exactly one academy, **Academorix Demo Academy** (slug `review`, `tenants.is_demo = true`), with the sign-in accounts
+`review@academorix.com` (guardian) and `review-coach@academorix.com` (coach) — see `docs/DEMO-ACCOUNTS.md`. Same
+guards as above (rate limit, `X-Seed-Key` = production's `SeedKey`, `Idempotency-Key`); in production every other
+mode, `/ops/reset-demo` and the open `/dev/*` endpoints stay `not_found` with any key (`tenancy/demo-ops.test.ts`).
+
+- **Refresh = replace, that tenant only.** If an academy with slug `review` exists it must be flagged `is_demo`
+  (otherwise the run stops, nothing written). Each service deletes that tenant's rows through its private
+  `purgeReviewTenant` — slug asserted first, `WHERE tenant_id = …` on every statement as well as `withTenant`, global
+  tables untouched — then tenancy deletes the registry row (id + slug + `is_demo` in the predicate) and loads the
+  review world again (new ids). A `sample_data.loaded` audit event is recorded in the new academy.
+- **Excluded as a demo academy (`is_demo`):** tenancy's trial sweep; commerce's membership billing, dunning and
+  wallet-credit expiry crons; marketing's campaign dispatch; the operator console's academy count (the directory
+  still lists it, with `isDemo`). Mail to its other people (`review.example.com`) is never handed to Resend.
+
+Run it (a human; read the key from Infisical `/services/backend` → `prod` → `SeedKey`, pass it on stdin, never on the
+command line or in a file):
+
+```bash
+read -rs SEED_KEY   # paste production's SeedKey
+printf 'X-Seed-Key: %s\n' "$SEED_KEY" | curl -sS -X POST https://api.academorix.com/ops/seed-demo \
+  -H @- -H "Idempotency-Key: review-$(date +%Y%m%d%H%M)" -H 'Content-Type: application/json' \
+  -d '{"mode":"review"}'
+# → { runId, mode: "review", status: "queued", statusPath }; then GET statusPath with the same X-Seed-Key header
+```
+
+The run takes a few minutes. Refresh before each store submission (sessions move with the calendar).
 
 ### Plan: per-tenant sample data ("Start with sample data" / "Remove sample data")
 

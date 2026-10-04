@@ -3,8 +3,11 @@ import { newPublicId, toPublicId, uuidv7 } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 
+import { appMeta } from "encore.dev";
+
 import { DEMO_ACCOUNTS } from "../lib/seed/demo-accounts";
-import { assertDemoSeedAllowed } from "../lib/seed/tenant-data";
+import { reviewSeedAllowed, seedAllowed, type SeedEnvironment } from "../lib/seed/policy";
+import { isReviewAccountEmail } from "../lib/seed/review-world";
 import { guard } from "../lib/errors";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
@@ -26,9 +29,22 @@ import { demoAccountPassword } from "./secrets";
  * demo addresses never receive mail from the seed. The password is never logged or returned.
  *
  * A reset empties identity entirely (`purgeAll`, identity/demo-purge.ts) before reseeding.
+ *
+ * The App Store review academy (services/lib/seed/review-world.ts) is the one exception that
+ * reaches production: its two addresses (`review@…`, `review-coach@…`) are accepted wherever
+ * `reviewSeedAllowed` holds — production included — and nothing else is, there.
  */
 
 const SIGN_IN_EMAILS = new Set(DEMO_ACCOUNTS.map((a) => normalizeEmail(a.email)));
+
+/** Whether `email` may be created / given the demo password in this environment. */
+export function demoAccountAllowed(
+  email: string,
+  env: SeedEnvironment = appMeta().environment,
+): boolean {
+  if (SIGN_IN_EMAILS.has(email)) return seedAllowed(env, "demo");
+  return isReviewAccountEmail(email) && reviewSeedAllowed(env);
+}
 
 interface EnsureDemoAccountRequest {
   email: string;
@@ -58,9 +74,9 @@ export const ensureDemoAccount = api(
   },
   async (req: EnsureDemoAccountRequest): Promise<EnsureDemoAccountResponse> =>
     guard(async () => {
-      assertDemoSeedAllowed();
       const email = normalizeEmail(req.email);
-      if (!SIGN_IN_EMAILS.has(email))
+      if (!reviewSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+      if (!demoAccountAllowed(email))
         throw APIError.invalidArgument("not an address of the demo world");
       const password = req.useDemoPasswordSecret ? demoAccountPassword() : req.password;
       if (password != null && (password.length < 12 || password.length > 128))

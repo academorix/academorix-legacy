@@ -11,10 +11,10 @@ import type { PlanSummary } from "./sections/types";
  */
 export async function getPlanSummaries(
   locale: Locale,
-): Promise<{ plans: PlanSummary[]; trialBand: TrialBand | null }> {
+): Promise<{ plans: PlanSummary[]; trialBand: TrialBand | null; priceNote: string | null }> {
   const pricing = await getPage("page", "pricing", locale);
   const plans = pricing?.sections.find((s): s is PricingPlansSection => s._type === "pricingPlans");
-  if (!plans) return { plans: [], trialBand: null };
+  if (!plans) return { plans: [], trialBand: null, priceNote: null };
   const summaries = plans.plans.map((p) => ({
     id: p.id,
     name: p.name,
@@ -25,5 +25,6 @@ export async function getPlanSummaries(
     featured: p.featured,
     cta: p.cta,
   }));
-  return { plans: summaries, trialBand: plans.trialBand ?? null };
+  // The pricing page's footnote ("VAT is not currently charged …") goes wherever prices show.
+  return { plans: summaries, trialBand: plans.trialBand ?? null, priceNote: plans.note ?? null };
 }

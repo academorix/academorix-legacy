@@ -13,7 +13,9 @@ export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteCont
   );
   const [settings, pricing, sports] = await Promise.all([
     getSiteSettings(locale),
-    needsPlans ? getPlanSummaries(locale) : Promise.resolve({ plans: [], trialBand: null }),
+    needsPlans
+      ? getPlanSummaries(locale)
+      : Promise.resolve({ plans: [], trialBand: null, priceNote: null }),
     getAll("sport", locale),
   ]);
   return {
@@ -21,6 +23,7 @@ export async function siteContext(doc: AnyDoc, locale: Locale): Promise<SiteCont
     settings,
     plans: pricing.plans,
     trialBand: pricing.trialBand,
+    priceNote: pricing.priceNote,
     sportNames: Object.fromEntries(sports.map((s) => [s.slug, s.title])),
   };
 }

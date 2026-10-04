@@ -153,7 +153,7 @@ We use Better Auth for **authentication only**: users, sessions, credentials, pa
   - ~~delete the unused `audiences.tsx` / `testimonials.tsx`~~ ✅;
   - rename `apps/web` → `apps/landing`;
   - legal texts (lawyer) 🔒;
-  - confirm pricing (36 TODO markers) 🔒;
+  - ~~confirm pricing (36 TODO markers)~~ ✅ (2026-10-04: none left; plans, limits and trial from `@academorix/domain`; re-import `page-pricing`);
   - real testimonials and logos 🔒.
 - **Studio:**
   - `npx sanity deploy` 🔒;

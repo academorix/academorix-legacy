@@ -70,8 +70,8 @@ export const STRINGS: Record<string, string> = {
   "No setup fee": "بلا رسوم إعداد",
   "Monthly plans cancel any time": "الخطط الشهرية تُلغى في أي وقت",
   "Free for families to use": "مجاني للعائلات",
-  "Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
-    "الأسعار لا تشمل ضريبة القيمة المضافة. شركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
+  "VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable. Card processing fees charged by the payment provider apply on top of the Academorix payment fee.":
+    "لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق. وتُضاف رسوم معالجة البطاقات التي يفرضها مزوّد الدفع إلى رسوم الدفع في Academorix.",
   "Not sure yet?": "لم تقرّر بعد؟",
   "Try every Pro feature free for 15 days. No card needed.":
     "جرّب كل مزايا الخطة الاحترافية مجاناً لمدة 15 يومًا، بلا بطاقة دفع.",
@@ -81,8 +81,8 @@ export const STRINGS: Record<string, string> = {
   "Estimate your monthly price": "قدّر سعرك الشهري",
   "Move the sliders to your size. We pick the lowest-cost plan that fits, counting extra athletes where that costs less than moving up a plan.":
     "حرّك المؤشرات لتناسب حجمك. نختار الخطة الأقل تكلفة التي تناسبك، مع احتساب الرياضيين الإضافيين حين يكون ذلك أقل تكلفة من الانتقال إلى خطة أعلى.",
-  "Estimate only, before VAT, the online payment fee and card processing fees. Your quote is confirmed on the demo call.":
-    "تقدير فقط، قبل ضريبة القيمة المضافة ورسوم الدفع الإلكتروني ورسوم معالجة البطاقات. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
+  "Estimate only, before the online payment fee and card processing fees. VAT is not currently charged. Your quote is confirmed on the demo call.":
+    "تقدير فقط، قبل رسوم الدفع الإلكتروني ورسوم معالجة البطاقات. لا تُفرض ضريبة القيمة المضافة حالياً. يُؤكَّد عرض سعرك خلال مكالمة العرض التوضيحي.",
   "You're Enterprise-sized": "حجمك يناسب خطة المؤسسات",
   "More than five branches is an Enterprise plan. We price it with you, based on your branches, programmes and rollout.":
     "أكثر من خمسة فروع يعني خطة المؤسسات. نسعّرها معك، بناءً على فروعك وبرامجك وخطة الإطلاق.",
@@ -157,8 +157,8 @@ export const STRINGS: Record<string, string> = {
     "الرياضي الذي لديه عضوية نشطة خلال الشهر. الرياضيون المؤرشفون وسجلّهم لا يُحتسبون ضمن حدّك.",
   "Which currency will we be billed in, and is VAT included?":
     "بأي عملة ستتم فوترتنا، وهل ضريبة القيمة المضافة مشمولة؟",
-  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. Prices exclude VAT. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable.":
-    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). الأسعار لا تشمل ضريبة القيمة المضافة. شركة Figentra Technologies FZ-LLC غير مسجّلة حالياً لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
+  "Academies in the UAE are billed in AED, in Saudi Arabia in SAR, and elsewhere in USD. VAT is not currently charged: Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees where applicable.":
+    "تُفوتَر الأكاديميات في الإمارات بالدرهم (AED)، وفي السعودية بالريال (SAR)، وفي غيرها بالدولار (USD). لا تُفرض ضريبة القيمة المضافة حالياً، إذ إن شركة Figentra Technologies FZ-LLC غير مسجّلة لضريبة القيمة المضافة، وإذا سُجّلت فستُضاف الضريبة إلى الرسوم حيث تنطبق.",
   "Is there a setup fee?": "هل هناك رسوم إعداد؟",
   "No. Every plan includes self-serve onboarding and the help center. Pro and above add guided onboarding, and Enterprise gets dedicated onboarding.":
     "لا. كل خطة تشمل إعداداً ذاتياً ومركز المساعدة. وتضيف الخطة الاحترافية وما فوقها إعداداً بمرافقة، وتحصل خطة المؤسسات على إعداد مخصّص.",

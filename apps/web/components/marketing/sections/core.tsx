@@ -649,6 +649,7 @@ function PricingTeaser({ section, site }: SectionProps<PricingTeaserSection>) {
         ))}
       </ul>
       {site.trialBand ? <TrialBand band={site.trialBand} className="mt-4" /> : null}
+      {site.priceNote ? <p className="type-caption mt-3 text-muted">{site.priceNote}</p> : null}
       <p className="mt-8">
         <Link className={textLinkCls} href={section.link.href}>
           {section.link.label} <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />

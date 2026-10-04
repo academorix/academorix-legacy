@@ -5,7 +5,7 @@
  * The app owns the React side (provider, Reanimated crossfade, storage).
  */
 
-import { NATIVE_COLOR_ROLES } from "../core/baseline.generated";
+import { NATIVE_COLOR_ROLES } from "../core/baseline";
 import { parseColor, toHex } from "../core/color";
 import type { ThemeOutput } from "../core/compute";
 import { RuntimeApplyError } from "../core/findings";

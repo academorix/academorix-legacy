@@ -4,7 +4,7 @@
  */
 
 import { formatOklch, hueDistance, parseColor, toOklch, type Oklch } from "./color";
-import { BASELINE_DECLARED } from "./baseline.generated";
+import { BASELINE_DECLARED } from "./baseline";
 import type { Finding } from "./findings";
 import {
   MODE_PREFERENCES,

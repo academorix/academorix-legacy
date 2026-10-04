@@ -87,11 +87,12 @@ export const PRESET_GROUPS: readonly TokenGroup[] = [
 
 export const SEMANTIC_TOKENS: readonly TokenName[] = TOKEN_GROUPS.semantic;
 
+/** Radius steps; `md` is the baseline (semantic.ts BASE_RADIUS): fields = radius × 1.5. */
 export const RADIUS_STEPS = {
   none: { radius: "0rem", fieldRadius: "0rem" },
-  sm: { radius: "0.125rem", fieldRadius: "0.125rem" },
-  md: { radius: "0.25rem", fieldRadius: "0.25rem" },
-  lg: { radius: "0.5rem", fieldRadius: "0.5rem" },
+  sm: { radius: "0.25rem", fieldRadius: "0.375rem" },
+  md: { radius: "0.5rem", fieldRadius: "0.75rem" },
+  lg: { radius: "0.75rem", fieldRadius: "1rem" },
   full: { radius: "1rem", fieldRadius: "9999px" },
 } as const;
 

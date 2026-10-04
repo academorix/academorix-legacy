@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { baselineFromCss, renderBaselineModule } from "../src/build/baseline-source";
 import { presetsFromCss, renderPresetJson } from "../src/build/presets-source";
 import { UPSTREAM_TO_PRODUCT } from "../src/presets/map";
 import { VENDORED_PRESETS } from "../src";
@@ -73,13 +72,6 @@ describe("licence-files (9.2)", () => {
     expect(notice).toContain("NextUI Inc.");
     expect(notice).toMatch(/modified/i);
     expect(notice).toContain("--radius");
-  });
-});
-
-describe("baseline drift", () => {
-  it("baseline.generated.ts matches @academorix/brand", () => {
-    const src = baselineFromCss(read("../../brand/tokens.css"), read("../../brand/native.css"));
-    expect(read("../src/core/baseline.generated.ts")).toBe(renderBaselineModule(src));
   });
 });
 

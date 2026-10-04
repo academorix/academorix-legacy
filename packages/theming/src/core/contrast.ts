@@ -31,7 +31,8 @@ export const PAIRS: readonly ContrastPair[] = [
   p("segment-foreground", "segment"),
   p("field-foreground", "field-background"),
   p("field-placeholder", "field-background"),
-  p("field-border", "field-background", 3),
+  // Fields are borderless (field-border is transparent): the fill separation is enforced in
+  // compute (`separateFieldFill`), and the focus ring is gated against the fill below.
   p("accent-foreground", "accent"),
   p("accent-soft-foreground", "accent-soft"),
   p("academy-accent-foreground", "academy-accent"),
@@ -39,6 +40,7 @@ export const PAIRS: readonly ContrastPair[] = [
   p("link", "background"),
   p("link", "surface"),
   p("focus", "background", 3),
+  p("focus", "field-background", 3),
   p("mark", "background", 3),
   p("keyline", "background", 3),
 ];

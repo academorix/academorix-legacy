@@ -9,13 +9,14 @@
 
 import { formatOklch, toOklch } from "./color";
 import { gate } from "./contrast";
-import { BASELINE_DECLARED } from "./baseline.generated";
+import { BASELINE_DECLARED } from "./baseline";
 import {
   accentFamily,
   completeDerived,
   deriveAccent,
   focusFor,
   linkFor,
+  separateFieldFill,
   tint,
   type AccentFamily,
 } from "./derive";
@@ -162,8 +163,10 @@ export function computeTheme(
         }
   }
 
-  // Locked semantics, always the baseline's (2.3), then the gate (3.1–3.3, 8.9).
+  // Locked semantics, always the baseline's (2.3), borderless filled fields, then the gate
+  // (3.1–3.3, 8.9).
   for (const mode of MODES) {
+    separateFieldFill(out[mode], mode);
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
     findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
   }

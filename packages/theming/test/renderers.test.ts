@@ -227,7 +227,7 @@ describe("cssVariables", () => {
       defs,
     );
     const v = cssVariables(out, "light");
-    expect(v["--radius"]).toBe("0.5rem");
+    expect(v["--radius"]).toBe("0.75rem");
     expect(v["--accent"]).toBe(out.light.accent);
   });
 });

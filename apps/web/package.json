@@ -23,6 +23,7 @@
     "@academorix/domain": "workspace:^",
     "@academorix/emails": "workspace:^",
     "@academorix/forms": "workspace:^",
+    "@academorix/theming": "workspace:^",
     "@gravity-ui/icons": "^2.13.0",
     "@heroui-pro/react": "catalog:",
     "@heroui/react": "catalog:",

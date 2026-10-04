@@ -4,14 +4,16 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { documents, notifications, people, safety, tenancy } from "~encore/clients";
 
-import { seedAllowed } from "../lib/seed/policy";
+import { openDevSeedAllowed } from "../lib/seed/policy";
+import { assertDemoSeedAllowed } from "../lib/seed/tenant-data";
 import { authAs, grant } from "../lib/synthetic-auth";
 import { knownTenants } from "./core";
 import { AnnouncementRow } from "./entities";
 import { getOrm } from "./orm";
 
 /*
- * `POST /dev/seed-ops` — LOCAL ONLY (not_found anywhere but Encore's local cloud). After
+ * `POST /dev/seed-ops` — open, local / development only (not_found elsewhere, staging included);
+ * `seedOpsDemo` — the same, private, for the demo-world run (tenancy/demo-run.ts). After
  * `/dev/seed`, give every seeded academy a little operations history so the console's
  * notification / safety / documents screens and the contract recordings have rows: a pinned
  * announcement (sent) and a scheduled one, a document record near expiry, a consent form sent
@@ -134,22 +136,34 @@ async function seedTenant(tenantId: string): Promise<boolean> {
   return true;
 }
 
+async function seedOpsFor(tenants: readonly string[]): Promise<{ seeded: number }> {
+  let seeded = 0;
+  for (const t of tenants) {
+    try {
+      if (await seedTenant(t)) seeded++;
+    } catch (e) {
+      log.warn("seed-ops: academy skipped", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  return { seeded };
+}
+
 export const seedOps = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-ops" },
   async (): Promise<{ seeded: number }> => {
-    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
-    const tenants = await knownTenants();
-    let seeded = 0;
-    for (const t of tenants) {
-      try {
-        if (await seedTenant(t)) seeded++;
-      } catch (e) {
-        log.warn("seed-ops: academy skipped", {
-          error: e instanceof Error ? e.message : String(e),
-        });
-      }
-    }
-    return { seeded };
+    // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    return seedOpsFor(await knownTenants());
+  },
+);
+
+/** Private: the demo-world run's operations step for the demo tenants it names. */
+export const seedOpsDemo = api(
+  { expose: false, method: "POST", path: "/internal/notifications/demo/seed-ops" },
+  async (req: { tenantIds: string[] }): Promise<{ seeded: number }> => {
+    assertDemoSeedAllowed();
+    return seedOpsFor(req.tenantIds);
   },
 );

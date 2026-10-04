@@ -17,6 +17,7 @@
 | Password hash                                        | `account.password`         | secret       | never read outside Better Auth                                      |
 | Session tokens, IP, user agent                       | `session`                  | secret / pii | never returned except the bearer token to its owner                 |
 | Users, sessions, sign-in activity (Better Auth dashboard) | Better Auth Infrastructure (external) | pii | only where secret `BetterAuthApiKey` is set (`dash()` plugin); owner decision 2026-10-03 — list it as a processor in the privacy notice |
+| Demo-world account passwords (staging) | credential hash in `account` | secret | value = secret `DemoAccountPassword`, set by `ensureDemoAccount` only where the seed policy allows demo data; never logged, returned or in a file |
 | TOTP secret, backup codes                            | `twoFactor`                | secret       |                                                                     |
 | Passkey public keys                                  | `passkey`                  | internal     |                                                                     |
 | Given / family name                                  | `persons`                  | pii          | cross-academy person; read by its user or through a membership      |

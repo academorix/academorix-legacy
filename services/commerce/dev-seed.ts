@@ -4,18 +4,22 @@ import { api, APIError } from "encore.dev/api";
 import log from "encore.dev/log";
 import { commerce } from "~encore/clients";
 
-import { seedAllowed } from "../lib/seed/policy";
+import { openDevSeedAllowed } from "../lib/seed/policy";
+import { assertDemoSeedAllowed } from "../lib/seed/tenant-data";
 import { authAs, grant } from "../lib/synthetic-auth";
-import { InvoiceRow } from "./entities";
+import { InvoiceRow, ProductRow } from "./entities";
 import { getOrm } from "./orm";
 import { knownTenants } from "./outbox";
 
 /*
- * `POST /dev/seed-commerce` — LOCAL ONLY (answers not_found anywhere but Encore's local cloud).
+ * `POST /dev/seed-commerce` — open, local / development only (not_found elsewhere, staging
+ * included); `seedCommerceDemo` — the same, private, for the demo-world run (tenancy/demo-run.ts,
+ * staging through the key-protected `POST /ops/seed-demo`).
  * After `/dev/seed` (memberships + first invoices), give every seeded academy a small shop and
  * some money history so the console's money screens and the contract recordings have rows:
  * products, a promo code, wallet credit, a paid kit order with a return and a refund, a saved
- * test card. Idempotent: every step carries a fixed Idempotency-Key, so a second run replays.
+ * test card. Idempotent: an academy that already has products is left alone, and every step
+ * carries a fixed Idempotency-Key, so a retried run replays.
  * Every write goes through the real endpoints (their permissions, ledger postings and audit).
  */
 
@@ -41,9 +45,10 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
       `SELECT root_path::text AS root_path FROM known_tenants
         WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
     );
-    return { invoices, root: root[0]?.root_path ?? null };
+    const products = await em.count(ProductRow, {}, { filters: { scope: false } });
+    return { invoices, root: root[0]?.root_path ?? null, products };
   });
-  if (!state.root || state.invoices.length === 0) return false;
+  if (!state.root || state.invoices.length === 0 || state.products > 0) return false;
   const owner = authAs({
     tenantID: tenantId,
     grants: [grant("owner", state.root)],
@@ -206,25 +211,44 @@ async function seedTenant(tenantId: string, errors: string[]): Promise<boolean> 
   return true;
 }
 
+interface SeedCommerceResult {
+  tenants: number;
+  skipped: number;
+  errors: string[];
+}
+
+async function seedCommerceFor(tenantIds: readonly string[]): Promise<SeedCommerceResult> {
+  let tenants = 0;
+  let skipped = 0;
+  const errors: string[] = [];
+  for (const t of tenantIds)
+    try {
+      if (await seedTenant(t, errors)) tenants++;
+      else skipped++;
+    } catch (e) {
+      log.error("seed-commerce failed for a tenant", {
+        tenant: t,
+        error: e instanceof Error ? e.message : "unknown",
+      });
+    }
+  for (const e of errors) log.warn("seed-commerce step failed", { error: e });
+  return { tenants, skipped, errors };
+}
+
 export const seedCommerce = api(
   { expose: true, auth: false, method: "POST", path: "/dev/seed-commerce" },
-  async (): Promise<{ tenants: number; skipped: number; errors: string[] }> => {
-    // Demo data: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
-    if (!seedAllowed(appMeta().environment, "demo")) throw APIError.notFound("not found");
-    let tenants = 0;
-    let skipped = 0;
-    const errors: string[] = [];
-    for (const t of await knownTenants())
-      try {
-        if (await seedTenant(t, errors)) tenants++;
-        else skipped++;
-      } catch (e) {
-        log.error("seed-commerce failed for a tenant", {
-          tenant: t,
-          error: e instanceof Error ? e.message : "unknown",
-        });
-      }
-    for (const e of errors) log.warn("seed-commerce step failed", { error: e });
-    return { tenants, skipped, errors };
+  async (): Promise<SeedCommerceResult> => {
+    // Open seed: local / development only (services/lib/seed/policy.ts); a 404 elsewhere.
+    if (!openDevSeedAllowed(appMeta().environment)) throw APIError.notFound("not found");
+    return seedCommerceFor(await knownTenants());
+  },
+);
+
+/** Private: the demo-world run's commerce step for the demo tenants it names. */
+export const seedCommerceDemo = api(
+  { expose: false, method: "POST", path: "/internal/commerce/demo/seed" },
+  async (req: { tenantIds: string[] }): Promise<SeedCommerceResult> => {
+    assertDemoSeedAllowed();
+    return seedCommerceFor(req.tenantIds);
   },
 );

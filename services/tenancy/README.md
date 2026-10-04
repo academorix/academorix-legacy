@@ -87,3 +87,23 @@ node itself).
 | `archiveStructure`      | POST | `/tenancy/archive/:resource`          | `teams` / `branches`; structure.edit on the node; refused while athletes are enrolled / teams are active |
 | `invoicingMap`          | POST | `/internal/tenancy/invoicing-map`     | internal (commerce): entities with masked tax numbers + each node's invoicing entity |
 
+
+## Demo world (owner decision 2026-10-04) — `demo-run.ts`, `demo-ops.ts`, `demo-world-*.ts`
+
+Every non-production environment holds the same full demo world; production never seeds or wipes,
+refused in code (`../lib/seed/policy.ts`).
+
+| Endpoint | Exposure | Does |
+| --- | --- | --- |
+| `POST /ops/seed-demo`, `POST /ops/reset-demo` | public, `auth: false`, guarded: seed policy → per-IP rate limit → `X-Seed-Key` vs secret `SeedKey` (constant time) — every refusal `not_found`; `Idempotency-Key` required; reset also `{ confirm: <env name> }` | queue a demo-world run (Pub/Sub `demo-seed-requested`, worker `demo-seed-worker`); reset first empties every app table of every service (each service's private `purgeAll`, `demo-purge.ts`) |
+| `GET /ops/seed-demo/runs/:runId` | same guards | status + result (steps, coverage) from the cache, 72 h |
+| `POST /dev/seed-world` | open, local / development only | the same run for a local backend (`pnpm seed:dev`) |
+| `runDemoSeed`, `demoTenantIds` | private | the run, synchronously (coverage test) |
+
+The run: `seedDemoTenancy` (`dev-seed.ts`), the per-service seeds (`development.seedGoalsDemo`,
+`commerce.seedCommerceDemo`, `notifications.seedOpsDemo` / `seedCompetitionDemo`), the areas
+(`demo-world-platform|operations|money|development|care.ts`, through `~encore/clients`), then every
+service's `demoCoverage` (rows per tenant-owned table; `../lib/seed/tenant-data.ts`). Each service's
+`demo-data.ts` holds its private `demoCoverage` (and any demo writer it needs), `demo-purge.ts` its `purgeAll`.
+Secrets declared here: `SeedKey` (`secrets.ts`). Runbook: `docs/staging.md`; accounts:
+`docs/DEMO-ACCOUNTS.md`.

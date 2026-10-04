@@ -4,6 +4,9 @@ import { appMeta } from "encore.dev";
 import { secret } from "encore.dev/config";
 import log from "encore.dev/log";
 
+import { isDemoWorldAddress } from "../lib/seed/demo-accounts";
+import { seedAllowed } from "../lib/seed/policy";
+
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
  * error, never logs an address, a token or a key (errors are redacted to a code).
@@ -69,6 +72,15 @@ export async function sendEmail(input: {
       subject: input.subject,
     });
     return { status: "skipped", error: "email provider not configured" };
+  }
+  // The demo world (local, development, staging — owner decision 2026-10-04) uses fictional
+  // addresses: never hand those to the real provider. Production holds no demo world.
+  if (seedAllowed(appMeta().environment, "demo") && isDemoWorldAddress(input.to)) {
+    log.info("email not sent: demo-world address", {
+      to: redact(input.to),
+      subject: input.subject,
+    });
+    return { status: "skipped", error: "demo-world address" };
   }
   try {
     const r = await fetch("https://api.resend.com/emails", {

@@ -2,7 +2,9 @@
 
 How Academorix is verified against the **real backend**. The apps have no fixture mode: the console and the
 mobile app talk only to the API (`APP_ENV` = `development` | `staging` | `production`). The demo data lives in the
-backend's dev seed (`POST /dev/seed`, local and the Encore development environment only).
+backend's demo world: locally `POST /dev/seed-world` (open, local and the Encore development environment only), and
+on staging the key-protected `POST /ops/seed-demo` (owner decision 2026-10-04 — see `docs/staging.md`). Every persona
+and account: `docs/DEMO-ACCOUNTS.md`.
 
 ## Environments
 
@@ -12,13 +14,14 @@ backend's dev seed (`POST /dev/seed`, local and the Encore development environme
 | Console | `:3200` (dev server) | `staging.console.academorix.com` |
 | Landing | `:3000` | Worker preview |
 | Mobile | iPhone 17 Pro simulator, Metro `:8082`, API `http://localhost:4000` | EAS `preview` build on a device |
-| Demo data | yes, from the seed | **never** (the seed answers `not_found`); one empty test academy via the operator-only `seedTestAcademy` |
+| Demo data | yes, from the seed | **yes — the full demo world** (owner decision 2026-10-04), loaded with `bash tools/scripts/seed-env.sh staging` (same world on dev and previews); password accounts for every persona, password from Infisical `DemoAccountPassword` |
 | Dev hooks (`/dev/sign-in`, `/dev/demo-accounts`, `/dev/signup-outbox`) | yes, local cloud only | no |
 | Stripe | test keys | test keys |
 
-The journey suites need the seed and the dev hooks, so they run on **development only** and skip themselves
-elsewhere. Staging gets the fixture-free parts (landing and console smoke, below) plus a manual pass: sign up with a
-real inbox, sign in with a test account an operator created, and the device-only checklist.
+The journey suites that need the dev hooks (`/dev/sign-in`, the signup outbox) run on **development only** and skip
+themselves elsewhere. Staging has the same demo world, so every persona can be signed in with its password (UI
+journeys with `ACADEMORIX_DEMO_PASSWORD` set to the Infisical `DemoAccountPassword` value in your shell — never in a
+file) plus the device-only checklist.
 
 ## Credentials
 
@@ -43,15 +46,15 @@ pnpm --filter @academorix/backend seed:dev
 
 | Persona | Seeded account | Surface | Notes |
 | --- | --- | --- | --- |
-| Owner | Reem Aziz | console | every module; also the only Designated Safeguarding Lead (DSL) |
-| Admin | — | console | **not seeded** (see Seed gaps) |
+| Owner | Reem Aziz | console | every module; also on the DSL rota (with Huda Saeed) |
+| Admin | Farah Al Nuaimi | console | structure, people, settings |
 | Coach | Daniel Costa (console), Lina Park, Omar Haddad (mobile) | console / mobile | team-scoped |
 | Guardian / parent | Sara Al Mansoori (pays Adam), Khalid Al Mansoori (pays Layla) | mobile; the console refuses | Omar is also a parent |
-| Adult athlete | — | mobile | **not seeded**; Zain Rahman (15) covers the athlete persona |
+| Adult athlete | Maya Khoury (19) | mobile | her own payer; Zain Rahman (15) is the 13+ athlete |
 | Front desk | Hessa Al Suwaidi | console | no safeguarding cases |
-| Finance | — | console | **not seeded**; finance is exercised as the owner |
+| Finance | Karim Saleh | console | invoices, refunds, expenses, payroll |
 | Medical staff | Dr Noor Khalil | console | clinical notes, clearances |
-| DSL / safeguarding lead | Reem Aziz | console | cases are DSL-rota only; owner/admin otherwise cannot read them |
+| DSL / safeguarding lead | Huda Saeed (also Downtown branch manager), Reem Aziz | console | cases are DSL-rota only; owner/admin otherwise cannot read them |
 
 ## Journeys
 
@@ -133,7 +136,8 @@ Not automatable on a simulator; run by a person on a TestFlight / EAS preview bu
 
 ## Seed gaps (found while writing the suite)
 
-- No **admin**, **finance** or **adult athlete** demo account; those journeys run as the owner or the 15-year-old athlete.
+- Fixed 2026-10-04: admin (Farah), finance (Karim), adult athlete (Maya) and a dedicated DSL / branch manager (Huda)
+  are seeded; every tenant-owned table has demo rows (`services/lib/seed/coverage.test.ts`).
 - Cash payments: the console says the receipt number is optional, but `POST /commerce/admin/invoices/:id/payments`
   rejects an empty reference. The journey fills one; the UI or the API should change.
 - Trial candidates, today's reception arrivals, a session for Lina today and registers are assumed present in the seed

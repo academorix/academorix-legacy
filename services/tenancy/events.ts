@@ -193,6 +193,23 @@ export const trialReminder = new Topic<TrialReminderV1>("trial-reminder", {
   deliveryGuarantee: "at-least-once",
 });
 
+// --- demo world (staging ops) ---------------------------------------------------------------------
+//
+// `POST /ops/seed-demo` / `POST /ops/reset-demo` (tenancy/demo-ops.ts) only queue a run: the
+// demo world takes minutes to load through the services, longer than a request may stay open.
+// tenancy's own worker subscription runs it and records the status in the cache.
+
+export interface DemoSeedRequestedV1 {
+  version: 1;
+  runId: string;
+  mode: "seed" | "reset";
+  requestedAt: string;
+}
+
+export const demoSeedRequested = new Topic<DemoSeedRequestedV1>("demo-seed-requested", {
+  deliveryGuarantee: "at-least-once",
+});
+
 // --- academy branding (spec 043) -------------------------------------------------------------
 
 /**

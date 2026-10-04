@@ -1,0 +1,94 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.0",
+    "copyright": "2026 Figentra Technologies FZ-LLC",
+    "categories": ["SPORTS", "EDUCATION"],
+    "release": {
+      "automaticRelease": false
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "INFREQUENT_OR_MILD",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "koreaAgeRatingOverride": "NONE"
+    },
+    "info": {
+      "en-US": {
+        "title": "Academorix: Sports Academy",
+        "subtitle": "Training, attendance & pickup",
+        "promoText": "Your academy's schedule, attendance, invoices and safe pickup in one app for parents, coaches and athletes. Sign in with the account your academy set up.",
+        "description": "Academorix is the app for families, coaches and athletes at sports academies that run on Academorix. Your academy sets up your account; the app then shows you what is yours (your children, your teams, your sessions) and nothing else.\n\nFOR PARENTS AND GUARDIANS\n• One schedule for every child's sessions and matches. Add them to your calendar with one tap.\n• Know who is collecting your child: add trusted pickup people with a photo, and share a one-time pickup code that expires.\n• Academy announcements and schedule changes arrive as notifications.\n• See your invoices, what is due and what you have paid.\n• Read and sign forms, upload documents and manage consents for each child.\n• Request a place for a child, answer offers and see where you are on a waitlist.\n• Follow progress: attendance, goals and progress cards.\n• Hear about an incident or injury involving your child, and answer an emergency alert with \"I'm safe\" or \"Need help\".\n\nFOR COACHES\n• Today: your sessions, your teams and who is expected.\n• Take the register at the pitch, court or poolside in a few taps.\n• Team rosters and player profiles, with each athlete's availability (available, injured, cleared). Never a diagnosis.\n• Report an incident from the session and run an emergency roll call.\n• Keep track of your athletes' goals.\n\nFOR ATHLETES\n• Your schedule, your goals and your progress in one place.\n\nBUILT FOR CHILDREN'S DATA\n• Each academy's data is kept separate from every other academy's.\n• People see only what their role allows: families see their own children, coaches see the athletes they coach.\n• No ads. Product analytics stay off unless you agree, and never include your child's name.\n• Lock the app with Face ID, and turn on two-step verification for your account.\n\nONE APP, EVERY SPORT\nFootball, swimming, tennis and more. The app uses your academy's own words for sessions, squads and teams.\n\nENGLISH AND ARABIC\nChoose English or Arabic in Settings.\n\nGOOD TO KNOW\nAcademorix is for members of an academy that uses Academorix. To sign in you need the account your academy created for you. No account yet? Ask your academy. Academy owners can learn more at academorix.com.",
+        "keywords": [
+          "coach",
+          "parent",
+          "football",
+          "swimming",
+          "tennis",
+          "youth",
+          "kids",
+          "club",
+          "team",
+          "roster",
+          "register",
+          "invoice",
+          "fees",
+          "schedule"
+        ],
+        "releaseNotes": "The first release of Academorix for families, coaches and athletes: schedules, attendance, safe pickup, invoices, documents and academy announcements in one app.",
+        "marketingUrl": "https://academorix.com",
+        "supportUrl": "https://academorix.com/contact",
+        "privacyPolicyUrl": "https://academorix.com/legal/privacy"
+      },
+      "ar-SA": {
+        "title": "Academorix: أكاديميتك الرياضية",
+        "subtitle": "الحصص والحضور والاستلام الآمن",
+        "promoText": "جدول أكاديميتك والحضور والفواتير والاستلام الآمن في تطبيق واحد لأولياء الأمور والمدربين والرياضيين. سجّل الدخول بالحساب الذي أنشأته لك أكاديميتك.",
+        "description": "Academorix تطبيق العائلات والمدربين والرياضيين في الأكاديميات الرياضية التي تعمل على Academorix. تُنشئ أكاديميتك حسابك، ثم يعرض لك التطبيق ما يخصّك وحدك: أبناءك وفرقك وحصصك، ولا شيء سواها.\n\nلأولياء الأمور\n• جدول واحد لحصص جميع أبنائك ومبارياتهم، مع إضافتها إلى تقويمك بلمسة واحدة.\n• اعرف من سيستلم طفلك: أضف الأشخاص الموثوقين المخوّلين بالاستلام مع صورهم، وشارك رمز استلام صالحاً لمرة واحدة تنتهي صلاحيته تلقائياً.\n• تصلك إعلانات الأكاديمية وتغييرات الجدول في إشعارات.\n• اطّلع على فواتيرك والمبالغ المستحقة وما سدّدته.\n• اقرأ النماذج ووقّعها، وارفع المستندات، وأدِر موافقات كل طفل.\n• اطلب مقعداً لطفلك، وردّ على العروض، وتابع موقعك في قائمة الانتظار.\n• تابع التقدّم: الحضور والأهداف وبطاقات التقدّم.\n• تُبلَّغ بأي حادث أو إصابة تخصّ طفلك، وتردّ على تنبيه الطوارئ بـ«أنا بخير» أو «أحتاج مساعدة».\n\nللمدربين\n• يومك في شاشة واحدة: حصصك وفرقك ومن يُنتظر حضوره.\n• سجّل الحضور في الملعب أو على حافة المسبح ببضع لمسات.\n• قوائم الفرق وملفات اللاعبين، مع جاهزية كل رياضي (متاح، مصاب، حاصل على إذن العودة) دون أي تشخيص طبي.\n• أبلغ عن حادث من الحصة مباشرة، ونفّذ تفقّد الحضور في حالات الطوارئ.\n• تابع أهداف رياضييك.\n\nللرياضيين\n• جدولك وأهدافك وتقدّمك في مكان واحد.\n\nمصمَّم لحماية بيانات الأطفال\n• بيانات كل أكاديمية منفصلة تماماً عن بيانات غيرها من الأكاديميات.\n• لا يرى أحد إلا ما يسمح به دوره: العائلة ترى أبناءها، والمدرب يرى الرياضيين الذين يدرّبهم.\n• بلا إعلانات. تحليلات الاستخدام متوقفة ما لم توافق عليها، ولا تتضمن اسم طفلك أبداً.\n• اقفل التطبيق ببصمة الوجه (Face ID)، وفعّل التحقق بخطوتين لحسابك.\n\nتطبيق واحد لكل الرياضات\nكرة القدم والسباحة والتنس وغيرها. يستخدم التطبيق مصطلحات أكاديميتك نفسها للحصص والمجموعات والفرق.\n\nبالعربية والإنجليزية\nاختر لغة التطبيق من الإعدادات.\n\nقبل أن تبدأ\nAcademorix مخصّص لأعضاء الأكاديميات التي تستخدم Academorix، ويتطلّب تسجيل الدخول الحساب الذي أنشأته لك أكاديميتك. ليس لديك حساب بعد؟ تواصل مع أكاديميتك. ويمكن لأصحاب الأكاديميات معرفة المزيد عبر academorix.com.",
+        "keywords": [
+          "أكاديمية",
+          "كرة القدم",
+          "سباحة",
+          "تنس",
+          "مدرب",
+          "ولي الأمر",
+          "أطفال",
+          "نادي",
+          "فريق",
+          "تدريب",
+          "حضور",
+          "فواتير",
+          "رسوم",
+          "جدول",
+          "أكاديموريكس"
+        ],
+        "releaseNotes": "الإصدار الأول من Academorix للعائلات والمدربين والرياضيين: الجداول والحضور والاستلام الآمن والفواتير والمستندات وإعلانات الأكاديمية في تطبيق واحد.",
+        "marketingUrl": "https://academorix.com/ar",
+        "supportUrl": "https://academorix.com/ar/contact",
+        "privacyPolicyUrl": "https://academorix.com/ar/legal/privacy"
+      }
+    },
+    "review": {
+      "firstName": "",
+      "lastName": "",
+      "email": "hello@academorix.com",
+      "phone": "",
+      "demoUsername": "",
+      "demoRequired": true,
+      "notes": "WHO THE APP IS FOR\nAcademorix is the companion app for members of sports academies that use the Academorix platform: parents and guardians, coaches and athletes. Academy owners and staff run the academy from a separate web console. There is no public sign-up in the app: each account is created by the member's academy, so a reviewer needs the demo account provided in the Sign-In Information section.\n\nHOW TO SIGN IN\n1. Open the app and enter the demo email and password from Sign-In Information.\n2. Sign-in is email and password only. The app offers no third-party or social login.\n3. The demo account is a guardian in a test academy with fictional children, sessions and invoices. If the account has more than one role, Switch profile on the Me tab changes between them.\n\nWHAT TO TRY\n- Home and Schedule: a child's upcoming sessions; Add to calendar (write-only calendar access).\n- Safety (from the Home tab): pickup people and a one-time pickup code (camera access is used only to scan a pickup QR code or photograph a pickup person).\n- Payments tab: invoices and payment history. The academy fees shown are for real-world sports coaching delivered outside the app, not digital content. Card payment is not enabled in this version.\n- Documents: read and sign a form.\n- Settings: language (English / Arabic), appearance, notifications, Face ID lock, product-analytics consent.\n\nPRIVACY\nThe app handles children's data on behalf of the academy. Analytics are off until the user agrees on the consent screen. There is no advertising and no tracking across apps or websites.\n\nCONTACT\nhello@academorix.com"
+    }
+  }
+}

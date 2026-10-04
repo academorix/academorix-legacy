@@ -100,6 +100,7 @@ export type AuditTargetType =
   | "wearable_connection"
   | "epts_request"
   | "calendar_connection"
+  | "connect_account"
   | "global_person"
   // support access (spec 046)
   | "support_grant"
@@ -198,6 +199,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   wearable_connection: "Wearable connection",
   epts_request: "EPTS timeline request",
   calendar_connection: "Calendar connection",
+  connect_account: "Payout account",
   global_person: "Academorix ID",
   membership: "Membership",
   announcement: "Announcement",
@@ -265,6 +267,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "athlete.created": a("Athlete registered", "athletes", "athlete", "create"),
   "athlete.updated": a("Athlete updated", "athletes", "athlete", "update"),
   "athlete.status_changed": a("Athlete status changed", "athletes", "athlete", "transition"),
+  "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
+  "card_settings.updated": a("Player card settings updated", "development", "settings", "update"),
   "athlete.imported": a("Athletes imported", "athletes", "athlete", "create"),
   "guardian_link.saved": a("Guardian link saved", "athletes", "guardian_link", "update"),
   "guardian_link.removed": a("Guardian link removed", "athletes", "guardian_link", "delete"),
@@ -314,6 +318,22 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "dispute.accepted": a("Dispute accepted", "billing", "dispute", "transition", "financial"),
   // money services (agent-be-money): the Encore commerce / notifications services
   "invoice.issued": a("Invoice issued", "billing", "invoice", "create", "financial"),
+  "invoice.reminder_sent": a("Invoice reminder sent", "billing", "invoice", "update", "financial"),
+  "dispute.evidence_added": a("Dispute evidence added", "billing", "dispute", "update", "financial"),
+  "connect.account_created": a(
+    "Payout account created",
+    "billing",
+    "connect_account",
+    "create",
+    "financial",
+  ),
+  "connect.account_updated": a(
+    "Payout account updated",
+    "billing",
+    "connect_account",
+    "update",
+    "financial",
+  ),
   "invoice.voided": a("Invoice voided", "billing", "invoice", "transition", "financial"),
   "invoice.payment_failed": a("Payment failed", "billing", "invoice", "transition", "financial"),
   "credit_note.issued": a("Credit note issued", "billing", "invoice", "create", "financial"),
@@ -422,6 +442,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "scope.saved": a("Scope node saved", "structure", "scope", "update"),
   "team.created": a("Team created", "structure", "team", "create"),
   "team.updated": a("Team updated", "structure", "team", "update"),
+  "team.archived": a("Team archived", "structure", "team", "transition"),
+  "branch.archived": a("Branch archived", "structure", "branch", "transition"),
   "staff_invite.created": a("Staff invited", "access", "staff_invite", "create", "security"),
   "staff_invite.revoked": a(
     "Staff invite revoked",
@@ -789,6 +811,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "scheduling",
     "calendar_connection",
     "transition",
+  ),
+  "calendar_connection.updated": a(
+    "Calendar connection updated",
+    "scheduling",
+    "calendar_connection",
+    "update",
   ),
   "calendar_connection.disconnected": a(
     "Calendar disconnected",

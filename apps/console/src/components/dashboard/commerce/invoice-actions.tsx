@@ -15,7 +15,7 @@ import { useConsoleSession } from "@/lib/console-session";
 
 import { useConsoleList, type InvoiceRecord } from "../refine";
 
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { ReasonDialog } from "../reason-dialog";
 import { Bound, bulkToast, fieldErrors, money, toastError } from "./kit";
@@ -192,20 +192,22 @@ export function RecordPaymentSheet({
       size="sm"
       onOpenChange={onOpenChange}
     >
-      {isOpen && invoice ? (
-        <RecordPaymentBody invoice={invoice} onDone={() => onOpenChange(false)} />
-      ) : null}
+      {isOpen && invoice ? <RecordPaymentBody invoice={invoice} /> : null}
     </OverlaySheet>
   );
 }
 
-function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDone: () => void }) {
+function RecordPaymentBody({ invoice }: { invoice: AdminInvoiceRow }) {
+  const layer = useOverlayLayer();
   const record = useRecordInvoicePayment();
   const [method, setMethod] = useState<ManualPaymentMethod>("transfer");
   const [amount, setAmount] = useState<number | null>(invoice.amountDue.amountMinor);
   const [reference, setReference] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [key] = useState(newIdempotencyKey);
+  // Unsaved when anything differs from what the sheet opened with.
+  const isDirty =
+    method !== "transfer" || amount !== invoice.amountDue.amountMinor || reference.trim() !== "";
 
   const submit = async () => {
     const e: Record<string, string> = {};
@@ -229,7 +231,8 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
           method === "cash" ? "cash" : "bank transfer"
         }`,
       });
-      onDone();
+      // Saved: close without the discard prompt.
+      layer.forceClose();
     } catch (err) {
       setErrors(fieldErrors(err));
       toastError(err, "Couldn't record the payment");
@@ -246,7 +249,12 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
       subtitle={`${invoice.payerName} · ${money(invoice.amountDue)} due`}
       title={`Record payment · ${invoice.number}`}
     >
-      <div className="space-y-4">
+      <OverlayForm
+        className="space-y-4"
+        id={`record-payment-${invoice.id}`}
+        isDirty={isDirty}
+        onSubmit={() => void submit()}
+      >
         <p className="type-small text-muted">
           For money received outside the app. The payment is posted to the ledger and the invoice
           updates; it is audited.
@@ -286,7 +294,7 @@ function RecordPaymentBody({ invoice, onDone }: { invoice: AdminInvoiceRow; onDo
           value={reference}
           onChange={(v) => setReference(String(v ?? ""))}
         />
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

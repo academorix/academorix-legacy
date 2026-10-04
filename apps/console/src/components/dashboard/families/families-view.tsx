@@ -22,7 +22,14 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { DrawerSection, OverlaySheet, ResourceDrawer, RouteDrawer } from "../drawer";
+import {
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  RouteDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { ALL } from "../filters";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { plural } from "../labels";
@@ -588,21 +595,18 @@ function MessageHouseholds({
       size="md"
       onOpenChange={(o) => !o && onClose()}
     >
-      {households ? <MessageBody households={households} onClose={onClose} /> : null}
+      {households ? <MessageBody households={households} /> : null}
     </OverlaySheet>
   );
 }
 
-function MessageBody({
-  households,
-  onClose,
-}: {
-  households: readonly Household[];
-  onClose: () => void;
-}) {
+function MessageBody({ households }: { households: readonly Household[] }) {
   const start = useStartThread();
+  const layer = useOverlayLayer();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
+  // A drafted message: closing asks before discarding it.
+  const isDirty = subject.trim() !== "" || body.trim() !== "";
   const [busy, setBusy] = useState(false);
   const recipients = households.reduce((n, h) => n + h.guardians.length, 0);
 
@@ -633,7 +637,8 @@ function MessageBody({
       toast.danger(`${plural(failed.length, "household")} not sent`, {
         description: failed.join("\n"),
       });
-    if (!failed.length) onClose();
+    // All sent: close without the discard prompt.
+    if (!failed.length) layer.forceClose();
   };
 
   return (
@@ -648,7 +653,13 @@ function MessageBody({
       subtitle={`${plural(recipients, "guardian")} · one private thread per household`}
       title={households.length === 1 ? `Message ${households[0]!.name}` : "Message households"}
     >
-      <div className="space-y-4">
+      {/* Sending is the footer button only — Enter in the subject never sends. */}
+      <OverlayForm
+        className="space-y-4"
+        id="families-message"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <TextField isRequired value={subject} onChange={setSubject}>
           <Label>Subject</Label>
           <Input maxLength={120} placeholder="Kit collection this Saturday" />
@@ -661,7 +672,7 @@ function MessageBody({
           Delivered in the app and by each guardian&apos;s preferred channels, respecting their
           quiet hours. Families never see each other.
         </p>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

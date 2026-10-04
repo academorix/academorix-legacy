@@ -7,7 +7,7 @@ import { clsx } from "clsx";
 import { useState } from "react";
 
 import { errorMessage } from "../crud/use-resource";
-import { DrawerFacts, DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import { DrawerFacts, DrawerSection, OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import {
   actionLabel,
   fieldLabel,
@@ -59,6 +59,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
   const doReveal = async () => {
     try {
       setShown(await reveal.mutateAsync({ eventId: event.id, reason: reason.trim() }));
+      setReason("");
       toast.success("Values revealed", {
         description: "Your reveal was recorded in the audit log.",
       });
@@ -162,10 +163,11 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
         {shown.redacted ? (
           <DrawerSection title="Hidden values">
             {mayReveal ? (
-              <form
+              <OverlayForm
                 className="space-y-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
+                id={`audit-reveal-${event.id}`}
+                isDirty={reason.trim() !== ""}
+                onSubmit={() => {
                   if (reason.trim().length >= 3) void doReveal();
                 }}
               >
@@ -186,7 +188,7 @@ function EventBody({ event, canReveal }: { event: AuditEventView; canReveal: Aud
                   <Eye aria-hidden className="size-4" />
                   Reveal values
                 </Button>
-              </form>
+              </OverlayForm>
             ) : (
               <p className="type-small text-muted">
                 {shown.revealable ? FIELD_CLASS_LABELS[shown.revealable] : "Some"} values are

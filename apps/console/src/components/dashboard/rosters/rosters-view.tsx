@@ -29,7 +29,7 @@ import {
   useResource,
   type ResourceColumn,
 } from "../crud";
-import { OverlaySheet, ResourceDrawer } from "../drawer";
+import { OverlayForm, OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { LEVEL_LABEL, plural } from "../labels";
 import { EnumCombobox } from "../pickers";
@@ -289,7 +289,7 @@ export function RostersView() {
         size="sm"
         onOpenChange={(o) => !o && setEditing(null)}
       >
-        {editing ? <EditEntry row={editing} onDone={() => setEditing(null)} /> : null}
+        {editing ? <EditEntry row={editing} /> : null}
       </OverlaySheet>
       <ReasonDialog
         body="Their enrollment on this team ends today. Their history, attendance and invoices stay."
@@ -412,13 +412,18 @@ function StaffLine({ team }: { team: RosterTeam }) {
   );
 }
 
-function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
+function EditEntry({ row }: { row: Row }) {
+  const layer = useOverlayLayer();
   const update = useUpdateRosterEntry();
-  const [num, setNum] = useState(row.jerseyNumber === null ? "" : String(row.jerseyNumber));
+  const initialNum = row.jerseyNumber === null ? "" : String(row.jerseyNumber);
+  const [num, setNum] = useState(initialNum);
   const [position, setPosition] = useState<string | null>(row.position);
   const [role, setRole] = useState<string>(row.squadRole);
   const bad = num.trim() !== "" && !/^\d{1,2}$/.test(num.trim());
+  /** Unsaved edits: closing (×, Cancel, Esc, backdrop) asks first. */
+  const isDirty = num.trim() !== initialNum || position !== row.position || role !== row.squadRole;
   const save = async () => {
+    if (bad) return;
     try {
       await update.mutateAsync({
         enrollmentId: row.enrollmentId,
@@ -427,7 +432,7 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
         squadRole: role as SquadRole,
       });
       toast.success("Roster updated", { description: row.name });
-      onDone();
+      layer.forceClose();
     } catch (e) {
       toast.danger("Couldn't save", { description: errorMessage(e) });
     }
@@ -443,7 +448,12 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
       subtitle={row.team.name}
       title={row.name}
     >
-      <div className="space-y-4">
+      <OverlayForm
+        className="space-y-4"
+        id="roster-entry-form"
+        isDirty={isDirty}
+        onSubmit={() => void save()}
+      >
         <TextField isInvalid={bad} value={num} onChange={setNum}>
           <Label>Shirt number</Label>
           <Input inputMode="numeric" maxLength={2} placeholder="0–99" />
@@ -464,7 +474,7 @@ function EditEntry({ row, onDone }: { row: Row; onDone: () => void }) {
           onChange={(v) => setRole(v ?? "player")}
         />
         <p className="type-small text-muted">Numbers are unique within a team.</p>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

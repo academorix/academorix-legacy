@@ -3,9 +3,10 @@ import { useCreateSupportTicket } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
 import { CircleInfo } from "@gravity-ui/icons";
 import { Button, Description, FieldError, Label, TextArea, TextField, toast } from "@heroui/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
+import { useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { EnumCombobox } from "@/components/dashboard/pickers";
 import { describeError } from "@/components/dashboard/refine/http-error";
 import { APP_VERSION } from "@/lib/config";
@@ -31,6 +32,12 @@ export function ContactSupportForm({ onDone }: { onDone?: () => void }) {
   const [message, setMessage] = useState("");
   const [tried, setTried] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A drafted ticket: closing the enclosing sheet (×, Back, Esc, backdrop) asks first.
+  const dirty = category !== null || message.trim().length > 0;
+  const setLayerDirty = useOptionalOverlayLayer()?.setDirty;
+  useEffect(() => setLayerDirty?.(dirty), [dirty, setLayerDirty]);
+  useEffect(() => () => setLayerDirty?.(false), [setLayerDirty]);
 
   const length = message.trim().length;
   const messageInvalid = length < MESSAGE_MIN || length > MESSAGE_MAX;

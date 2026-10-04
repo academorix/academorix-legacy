@@ -18,7 +18,7 @@ import { useParams } from "react-router";
 
 import { useT } from "@/lib/i18n";
 
-import { ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
+import { ResourceDrawer, RouteDrawer, RouteOverlayForm, useRouteOverlay } from "../drawer";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { ContentEditor } from "./content-editor";
 import { CheckList, useChannelLabel, useErrorText } from "./shared";
@@ -69,14 +69,24 @@ function TemplateEditor({
   const { tenant } = useTenant();
   const create = useCreateMarketingTemplate();
   const update = useUpdateMarketingTemplate();
-  const [name, setName] = useState(existing?.name ?? "");
-  const [channels, setChannels] = useState<MarketingChannel[]>([...(existing?.channels ?? [])]);
-  const [content, setContent] = useState<MarketingContent>(
-    existing?.content ?? { default: { en: { body: "" } } },
-  );
+  const [initial] = useState(() => ({
+    name: existing?.name ?? "",
+    channels: [...(existing?.channels ?? [])] as MarketingChannel[],
+    content: existing?.content ?? ({ default: { en: { body: "" } } } as MarketingContent),
+  }));
+  const [name, setName] = useState(initial.name);
+  const [channels, setChannels] = useState<MarketingChannel[]>(initial.channels);
+  const [content, setContent] = useState<MarketingContent>(initial.content);
 
   const valid = name.trim().length > 0 && validateContent(content).length === 0;
   const pending = create.isPending || update.isPending;
+  const formId = "template-editor-form";
+  // Unsaved edits ask "Discard unsaved changes?" on ×, Cancel, Esc, backdrop and navigation.
+  const isDirty =
+    !pending &&
+    (name !== initial.name ||
+      JSON.stringify(channels) !== JSON.stringify(initial.channels) ||
+      JSON.stringify(content) !== JSON.stringify(initial.content));
   const academy = settings.data?.emailFromName || tenant?.name || t("common.academy");
 
   const save = async () => {
@@ -131,7 +141,14 @@ function TemplateEditor({
       subtitle={t("marketing.template.editorSubtitle")}
       title={existing ? existing.name : t("marketing.template.new")}
     >
-      <div className="space-y-6">
+      <RouteOverlayForm
+        className="space-y-6"
+        id={formId}
+        isDirty={isDirty}
+        onSubmit={() => {
+          if (valid && !pending) void save();
+        }}
+      >
         <div className="grid gap-4 md:grid-cols-2">
           <TextField isRequired value={name} onChange={setName}>
             <Label>{t("marketing.template.name")}</Label>
@@ -152,7 +169,7 @@ function TemplateEditor({
           value={content}
           onChange={setContent}
         />
-      </div>
+      </RouteOverlayForm>
     </ResourceDrawer>
   );
 }

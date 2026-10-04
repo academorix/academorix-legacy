@@ -24,7 +24,13 @@ import {
   type ResourceColumn,
   type RowAction,
 } from "../crud";
-import { DrawerSection, OverlaySheet, ResourceDrawer } from "../drawer";
+import {
+  DrawerSection,
+  OverlayForm,
+  OverlaySheet,
+  ResourceDrawer,
+  useOverlayLayer,
+} from "../drawer";
 import { PageShell } from "../layout";
 import { EmptyNote } from "../ui";
 import {
@@ -212,7 +218,7 @@ export function BookingsView() {
         searchPlaceholder="Title, space or hirer"
       />
       <OverlaySheet ariaLabel="New booking" isOpen={creating} size="lg" onOpenChange={setCreating}>
-        {creating ? <NewBookingDrawer onDone={() => setCreating(false)} /> : null}
+        {creating ? <NewBookingDrawer /> : null}
       </OverlaySheet>
       <NotePrompt
         required
@@ -242,7 +248,8 @@ export function BookingsView() {
 
 // --- new booking ----------------------------------------------------------------------------------
 
-function NewBookingDrawer({ onDone }: { onDone: () => void }) {
+function NewBookingDrawer() {
+  const layer = useOverlayLayer();
   const facilities = useFacilities();
   const payers = useAdminPayers();
   const create = useCreateFacilityBooking();
@@ -264,7 +271,7 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
     facilities.data?.facilities.find((f) => f.resource.id === resourceId)?.timeZone ?? "Asia/Dubai";
 
   const tomorrow = isoToWall(new Date(Date.now() + DAY).toISOString(), "Asia/Dubai").slice(0, 10);
-  const [values, setValues] = useState<FacilityBookingValues>({
+  const [initial] = useState<FacilityBookingValues>(() => ({
     resourceId: "",
     kind: "hire",
     title: "",
@@ -276,7 +283,12 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
     hirerName: "",
     hirerEmail: "",
     hirerPhone: "",
-  });
+  }));
+  const [values, setValues] = useState<FacilityBookingValues>(initial);
+  // Closing (×, Cancel, Esc, backdrop) asks first once anything differs from the blank form.
+  const isDirty = (Object.keys(initial) as (keyof FacilityBookingValues)[]).some(
+    (k) => (values[k] ?? null) !== (initial[k] ?? null),
+  );
   const [touched, setTouched] = useState(false);
   const [ack, setAck] = useState(false);
   const errors = touched ? facilityBookingForm.validate(values, ctx) : {};
@@ -321,7 +333,7 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
           ? `Booked — ${b.orderNumber} sent to ${b.customer.kind === "member" ? b.customer.name : "the hirer"}`
           : "Booked",
       );
-      onDone();
+      layer.forceClose();
     } catch (e) {
       toast.danger("Couldn't book", { description: errorMessage(e) });
     }
@@ -349,7 +361,13 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
       subtitle="Checked live against sessions, other bookings, closures and opening hours."
       title="New booking"
     >
-      <div className="grid gap-5">
+      {/* Enter doesn't book: the primary button (which honours the clash check) is the only submit. */}
+      <OverlayForm
+        className="grid gap-5"
+        id="new-booking"
+        isDirty={isDirty}
+        onSubmit={() => undefined}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           {facilityBookingForm
             .fieldsFor(ctx)
@@ -422,7 +440,7 @@ function NewBookingDrawer({ onDone }: { onDone: () => void }) {
             </div>
           ) : null}
         </DrawerSection>
-      </div>
+      </OverlayForm>
     </ResourceDrawer>
   );
 }

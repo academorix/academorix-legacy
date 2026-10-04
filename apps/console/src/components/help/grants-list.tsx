@@ -6,7 +6,7 @@ import { Sheet } from "@heroui-pro/react/sheet";
 import { Button, Card, toast } from "@heroui/react";
 import { useState } from "react";
 
-import { OverlaySheet } from "@/components/dashboard/drawer";
+import { OverlaySheet, useOptionalOverlayLayer } from "@/components/dashboard/drawer";
 import { ToneChip, type ChipTone } from "@/components/dashboard/tone-chip";
 import { EmptyNote, ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
@@ -92,6 +92,8 @@ export function SupportAccessView() {
 
 function SheetTitle({ title, onClose }: { title: string; onClose: () => void }) {
   const { t } = useI18n();
+  // Through the layer, so unsaved edits (the grant form) ask "Discard unsaved changes?" first.
+  const layer = useOptionalOverlayLayer();
   return (
     <Sheet.Header className="flex flex-row items-center gap-2 border-b border-separator pt-[max(1rem,env(safe-area-inset-top))] pb-3">
       <Sheet.Heading className="type-h3 min-w-0 flex-1 truncate">{title}</Sheet.Heading>
@@ -101,7 +103,7 @@ function SheetTitle({ title, onClose }: { title: string; onClose: () => void }) 
         className="-me-1.5 size-11 shrink-0 sm:size-9"
         size="sm"
         variant="ghost"
-        onPress={onClose}
+        onPress={() => (layer ? layer.requestClose() : onClose())}
       >
         <Xmark aria-hidden className="size-4" />
       </Button>

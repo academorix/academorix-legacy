@@ -9506,6 +9506,10 @@ export namespace identity {
         consoleRole: string | null
     }
 
+    export interface MyAppearanceResponse {
+        appearance: UserAppearanceWire | null
+    }
+
     export interface RegisterAccountRequest {
         email: string
         /**
@@ -9548,6 +9552,13 @@ export namespace identity {
         status: "password_reset"
     }
 
+    export interface SaveAppearanceRequest {
+        idempotencyKey: string
+        mode?: string
+        preset?: string
+        textSize?: string
+    }
+
     export interface SignupOutboxRequest {
         email: string
     }
@@ -9575,6 +9586,25 @@ export namespace identity {
         tenantId: string
     }
 
+    export interface UserAppearanceWire {
+        /**
+         * light | dark | system
+         */
+        mode: string
+
+        /**
+         * `academy` or a Colour Preset's Product Name
+         */
+        preset: string
+
+        /**
+         * sm | md | lg | xl
+         */
+        textSize: string
+
+        updatedAt: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -9586,9 +9616,11 @@ export namespace identity {
             this.forgotPassword = this.forgotPassword.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
+            this.myAppearance = this.myAppearance.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
+            this.saveMyAppearance = this.saveMyAppearance.bind(this)
             this.signupOutbox = this.signupOutbox.bind(this)
             this.signupStatus = this.signupStatus.bind(this)
             this.switchTenant = this.switchTenant.bind(this)
@@ -9635,6 +9667,15 @@ export namespace identity {
             return await resp.json() as MeWire
         }
 
+        /**
+         * `GET /identity/me/appearance`
+         */
+        public async myAppearance(): Promise<MyAppearanceResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/appearance`)
+            return await resp.json() as MyAppearanceResponse
+        }
+
         public async registerAccount(params: RegisterAccountRequest): Promise<RegisterAccountResponse> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/signup/account`, JSON.stringify(params))
@@ -9655,6 +9696,27 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/identity/password/reset`, JSON.stringify(params))
             return await resp.json() as ResetPasswordResponse
+        }
+
+        /**
+         * `PATCH /identity/me/appearance` — partial update; missing fields keep their stored value.
+         */
+        public async saveMyAppearance(params: SaveAppearanceRequest): Promise<MyAppearanceResponse> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                mode:     params.mode,
+                preset:   params.preset,
+                textSize: params.textSize,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/identity/me/appearance`, JSON.stringify(body), {headers})
+            return await resp.json() as MyAppearanceResponse
         }
 
         public async signupOutbox(params: SignupOutboxRequest): Promise<SignupOutboxResponse> {
@@ -18784,6 +18846,14 @@ export namespace tenancy {
         name: string
     }
 
+    export interface SaveTenantThemeRequest {
+        idempotencyKey: string
+        /**
+         * null resets to the Academorix defaults.
+         */
+        theme: contracts.TenantThemeInputWire | null
+    }
+
     export interface ScopeSettingsWire {
         key: string
         values: { [key: string]: SettingsValue }
@@ -18947,6 +19017,7 @@ export namespace tenancy {
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
+            this.saveTenantTheme = this.saveTenantTheme.bind(this)
             this.scopeSettings = this.scopeSettings.bind(this)
             this.seed = this.seed.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
@@ -18955,6 +19026,7 @@ export namespace tenancy {
             this.setSportTerminology = this.setSportTerminology.bind(this)
             this.teamDetail = this.teamDetail.bind(this)
             this.tenantContext = this.tenantContext.bind(this)
+            this.tenantTheme = this.tenantTheme.bind(this)
             this.updateBusinessEntity = this.updateBusinessEntity.bind(this)
             this.updateSeasonStatus = this.updateSeasonStatus.bind(this)
             this.upsertAgeRule = this.upsertAgeRule.bind(this)
@@ -19642,6 +19714,25 @@ export namespace tenancy {
         }
 
         /**
+         * `PATCH /tenancy/theme` — save (or reset) the academy's theme.
+         */
+        public async saveTenantTheme(params: SaveTenantThemeRequest): Promise<contracts.TenantThemeWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                theme: params.theme,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/tenancy/theme`, JSON.stringify(body), {headers})
+            return await resp.json() as contracts.TenantThemeWire
+        }
+
+        /**
          * `GET /settings/:key` — a settings page's stored values (`{}` until saved). `settings.tenant.view`.
          */
         public async scopeSettings(key: string): Promise<ScopeSettingsWire> {
@@ -19784,6 +19875,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/tenant-context`)
             return await resp.json() as TenantContextWire
+        }
+
+        /**
+         * `GET /tenancy/theme` — the active academy's theme.
+         */
+        public async tenantTheme(): Promise<contracts.TenantThemeWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/theme`)
+            return await resp.json() as contracts.TenantThemeWire
         }
 
         /**
@@ -20684,6 +20784,46 @@ export namespace contracts {
         sportKey: string
         enabled: boolean
         terminology?: { [key: string]: string }
+    }
+
+    /**
+     * The Tenant Theme Input on the wire (@academorix/theming TenantThemeInput, unions widened).
+     */
+    export interface TenantThemeInputWire {
+        logo: {
+            light: string | null
+            dark: string | null
+        }
+        /**
+         * oklch() after a save (hex accepted on input).
+         */
+        primary: string | null
+
+        accent: string | null
+        /**
+         * none | sm | md | lg | full
+         */
+        radius: string
+
+        fontId: string | null
+        /**
+         * light | dark | system
+         */
+        defaultMode: string
+
+        allowUserMode: boolean
+    }
+
+    /**
+     * `GET /tenancy/theme`: the active academy theme (null = Academorix baseline).
+     */
+    export interface TenantThemeWire {
+        tenantId: string
+        theme: TenantThemeInputWire | null
+        /**
+         * The caller may edit it (`settings.tenant.edit`).
+         */
+        canEdit: boolean
     }
 
     export interface TenantWire {

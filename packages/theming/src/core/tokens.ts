@@ -1,0 +1,111 @@
+/*
+ * The token set a Theme Output carries, grouped by the layer that owns each group (design:
+ * Layer Order baseline → tenant → user preset → mode; a later layer overwrites only the
+ * groups it owns). Names are HeroUI v3 CSS variables without the leading `--`.
+ */
+
+export const TOKEN_GROUPS = {
+  surfaces: [
+    "background",
+    "foreground",
+    "surface",
+    "surface-foreground",
+    "surface-secondary",
+    "surface-secondary-foreground",
+    "surface-tertiary",
+    "surface-tertiary-foreground",
+    "overlay",
+    "overlay-foreground",
+    "muted",
+    "border",
+    "separator",
+    "scrollbar",
+    "segment",
+    "segment-foreground",
+  ],
+  default: ["default", "default-foreground", "default-hover"],
+  fields: [
+    "field-background",
+    "field-foreground",
+    "field-placeholder",
+    "field-border",
+    "field-border-hover",
+    "field-border-focus",
+  ],
+  accent: [
+    "accent",
+    "accent-foreground",
+    "accent-hover",
+    "accent-soft",
+    "accent-soft-foreground",
+    "accent-soft-hover",
+  ],
+  focus: ["focus"],
+  link: ["link"],
+  /** The academy's second colour (keyline, mark, chips). Tenant-owned; presets leave it. */
+  academy: [
+    "academy-accent",
+    "academy-accent-foreground",
+    "academy-accent-soft",
+    "academy-accent-soft-foreground",
+    "mark",
+    "keyline",
+  ],
+  /** Locked Semantic Colours: always the baseline's (2.3). */
+  semantic: [
+    "success",
+    "success-foreground",
+    "success-soft",
+    "success-soft-foreground",
+    "warning",
+    "warning-foreground",
+    "warning-soft",
+    "warning-soft-foreground",
+    "danger",
+    "danger-foreground",
+    "danger-soft",
+    "danger-soft-foreground",
+  ],
+  backdrop: ["backdrop"],
+} as const;
+
+export type TokenGroup = keyof typeof TOKEN_GROUPS;
+export type TokenName = (typeof TOKEN_GROUPS)[TokenGroup][number];
+export type TokenMap = Record<TokenName, string>;
+
+export const TOKEN_NAMES: readonly TokenName[] = Object.values(TOKEN_GROUPS).flat();
+
+/** The groups a Colour Preset may recolour (8.3). Everything else stays the academy's. */
+export const PRESET_GROUPS: readonly TokenGroup[] = [
+  "surfaces",
+  "fields",
+  "default",
+  "accent",
+  "focus",
+  "link",
+];
+
+export const SEMANTIC_TOKENS: readonly TokenName[] = TOKEN_GROUPS.semantic;
+
+export const RADIUS_STEPS = {
+  none: { radius: "0rem", fieldRadius: "0rem" },
+  sm: { radius: "0.125rem", fieldRadius: "0.125rem" },
+  md: { radius: "0.25rem", fieldRadius: "0.25rem" },
+  lg: { radius: "0.5rem", fieldRadius: "0.5rem" },
+  full: { radius: "1rem", fieldRadius: "9999px" },
+} as const;
+
+export type RadiusStep = keyof typeof RADIUS_STEPS;
+export const RADIUS_STEP_IDS = Object.keys(RADIUS_STEPS) as RadiusStep[];
+
+/** Text size steps → root scale (8.5). */
+export const TEXT_SCALE = { sm: 0.9375, md: 1, lg: 1.125, xl: 1.25 } as const;
+export type TextSize = keyof typeof TEXT_SCALE;
+export const TEXT_SIZES = Object.keys(TEXT_SCALE) as TextSize[];
+
+export type ColorMode = "light" | "dark";
+export type ModePreference = ColorMode | "system";
+export const MODE_PREFERENCES: readonly ModePreference[] = ["light", "dark", "system"];
+
+export const isTokenName = (s: string): s is TokenName =>
+  (TOKEN_NAMES as readonly string[]).includes(s);

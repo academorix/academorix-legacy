@@ -6,6 +6,7 @@ import {
   ChevronsExpandVertical,
   Magnifier,
   Moon,
+  Palette,
   Person,
   Shield,
   Sparkles,
@@ -35,6 +36,9 @@ import { physicalSide } from "@academorix/i18n";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { useTenant } from "@academorix/tenancy";
 import { useTheme } from "@/lib/theme";
+import { AppearanceDialog } from "@/components/appearance/appearance-editor";
+import { BrandLogo } from "@/components/appearance/brand-logo";
+import { PoweredBy } from "@/components/appearance/powered-by";
 
 import { PlanBanner } from "./plan/plan-banner";
 import { WorkspaceLogo } from "./workspace/workspace-picker";
@@ -235,7 +239,7 @@ function AcademyHeader() {
         onClick={() => setOpen(true)}
       >
         {academy ? (
-          <WorkspaceLogo size={32} workspace={academy} />
+          <BrandLogo fallback={<WorkspaceLogo size={32} workspace={academy} />} size={32} />
         ) : (
           <Skeleton className="size-8 rounded-md" />
         )}
@@ -294,6 +298,8 @@ function NavPanel({
       {rail ? null : (
         <Sidebar.Footer>
           <p className="type-caption px-2 text-muted">{t("console.shell.footer")}</p>
+          {/* Spec 043, 4.1: the platform stays visible under an academy brand. */}
+          <PoweredBy className="px-2 pt-2" />
         </Sidebar.Footer>
       )}
     </>
@@ -470,7 +476,8 @@ function UserMenu() {
   const { digits, setDigits } = useDigitsPreference();
   const { openSettings: openPrivacyChoices } = useConsent();
   // The theme toggle lives here (not as a header icon) so the phone header stays uncrowded.
-  const { resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme, modeLocked } = useTheme();
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const dark = mounted && resolvedTheme === "dark";
@@ -478,102 +485,111 @@ function UserMenu() {
   const name = fullName(me.user);
   const languages = ACADEMORIX_LOCALES.list({ includeQa: SHOW_QA_LOCALES });
   return (
-    <Dropdown>
-      <Button
-        aria-label={t("console.shell.accountOf", { name })}
-        className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
-        size="sm"
-        variant="ghost"
-      >
-        <InitialsAvatar className="size-7" text={initials(me.user)} />
-        <span className="hidden text-start lg:block">
-          <span className="block text-sm leading-tight font-semibold">{name}</span>
-          <span className="block text-xs leading-tight text-muted">
-            {me.consoleRole
-              ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
-              : ""}
-          </span>
-        </span>
-      </Button>
-      <Dropdown.Popover placement="bottom end">
-        <div className="px-3 pt-2 pb-1">
-          <p className="text-sm font-semibold">{name}</p>
-          <p className="text-xs text-muted">{me.user.email}</p>
-        </div>
-        <Dropdown.Menu
-          aria-label={t("console.shell.account")}
-          onAction={(key) => {
-            if (key === "theme") setTheme(dark ? "light" : "dark");
-            if (key === "profile") void navigate("/me");
-            if (key === "privacy") openPrivacyChoices();
-            if (key === "sign-out")
-              void signOut().then(() => navigate("/signed-out", { replace: true }));
-          }}
+    <>
+      <AppearanceDialog isOpen={appearanceOpen} onOpenChange={setAppearanceOpen} />
+      <Dropdown>
+        <Button
+          aria-label={t("console.shell.accountOf", { name })}
+          className="h-11 min-w-11 gap-2 px-1.5 sm:h-9 sm:min-w-9"
+          size="sm"
+          variant="ghost"
         >
-          {/* Language: sets lang + dir on <html> (I18nProvider syncDocument). */}
-          <Dropdown.Section
-            selectedKeys={new Set([locale])}
-            selectionMode="single"
-            onSelectionChange={(keys) => {
-              const next = keys === "all" ? null : [...keys][0];
-              if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
+          <InitialsAvatar className="size-7" text={initials(me.user)} />
+          <span className="hidden text-start lg:block">
+            <span className="block text-sm leading-tight font-semibold">{name}</span>
+            <span className="block text-xs leading-tight text-muted">
+              {me.consoleRole
+                ? t.dynamic(`console.shell.role.${me.consoleRole}`, roleLabel(me.consoleRole))
+                : ""}
+            </span>
+          </span>
+        </Button>
+        <Dropdown.Popover placement="bottom end">
+          <div className="px-3 pt-2 pb-1">
+            <p className="text-sm font-semibold">{name}</p>
+            <p className="text-xs text-muted">{me.user.email}</p>
+          </div>
+          <Dropdown.Menu
+            aria-label={t("console.shell.account")}
+            onAction={(key) => {
+              if (key === "theme") setTheme(dark ? "light" : "dark");
+              if (key === "appearance") setAppearanceOpen(true);
+              if (key === "profile") void navigate("/me");
+              if (key === "privacy") openPrivacyChoices();
+              if (key === "sign-out")
+                void signOut().then(() => navigate("/signed-out", { replace: true }));
             }}
           >
-            <Header>{t("console.shell.language")}</Header>
-            {languages.map((l) => (
-              <Dropdown.Item key={l.code} id={l.code} textValue={`${l.nativeLabel} ${l.label}`}>
-                <Dropdown.ItemIndicator />
-                <Label lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</Label>
-              </Dropdown.Item>
-            ))}
-          </Dropdown.Section>
-          <Dropdown.Section
-            selectedKeys={digits === "arab" ? new Set(["arab"]) : new Set<string>()}
-            selectionMode="multiple"
-            onSelectionChange={(keys) =>
-              setDigits(keys !== "all" && keys.has("arab") ? "arab" : "latn")
-            }
-          >
-            <Header>{t("common.digits")}</Header>
-            <Dropdown.Item id="arab" textValue={t("common.digits.arab")}>
-              <Dropdown.ItemIndicator />
-              <Label>{t("common.digits.arab")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-          <Dropdown.Section>
-            <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
-              <Person aria-hidden className="size-4" />
-              <Label>{t("console.shell.myProfile")}</Label>
-            </Dropdown.Item>
-            <Dropdown.Item id="privacy" textValue={t("console.shell.privacyChoices")}>
-              <Shield aria-hidden className="size-4" />
-              <Label>{t("console.shell.privacyChoices")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-          <Dropdown.Section>
-            <Dropdown.Item
-              id="theme"
-              textValue={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
+            {/* Language: sets lang + dir on <html> (I18nProvider syncDocument). */}
+            <Dropdown.Section
+              selectedKeys={new Set([locale])}
+              selectionMode="single"
+              onSelectionChange={(keys) => {
+                const next = keys === "all" ? null : [...keys][0];
+                if (next && ACADEMORIX_LOCALES.isLocale(next)) setLocale(next as AcademorixLocale);
+              }}
             >
-              {dark ? (
-                <Sun aria-hidden className="size-4" />
-              ) : (
-                <Moon aria-hidden className="size-4" />
-              )}
-              <Label>
-                {dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
-              </Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-          <Dropdown.Section>
-            <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
-              <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-              <Label>{t("console.shell.signOut")}</Label>
-            </Dropdown.Item>
-          </Dropdown.Section>
-        </Dropdown.Menu>
-      </Dropdown.Popover>
-    </Dropdown>
+              <Header>{t("console.shell.language")}</Header>
+              {languages.map((l) => (
+                <Dropdown.Item key={l.code} id={l.code} textValue={`${l.nativeLabel} ${l.label}`}>
+                  <Dropdown.ItemIndicator />
+                  <Label lang={l.pseudo ? undefined : l.code}>{l.nativeLabel}</Label>
+                </Dropdown.Item>
+              ))}
+            </Dropdown.Section>
+            <Dropdown.Section
+              selectedKeys={digits === "arab" ? new Set(["arab"]) : new Set<string>()}
+              selectionMode="multiple"
+              onSelectionChange={(keys) =>
+                setDigits(keys !== "all" && keys.has("arab") ? "arab" : "latn")
+              }
+            >
+              <Header>{t("common.digits")}</Header>
+              <Dropdown.Item id="arab" textValue={t("common.digits.arab")}>
+                <Dropdown.ItemIndicator />
+                <Label>{t("common.digits.arab")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+            <Dropdown.Section>
+              <Dropdown.Item id="profile" textValue={t("console.shell.myProfile")}>
+                <Person aria-hidden className="size-4" />
+                <Label>{t("console.shell.myProfile")}</Label>
+              </Dropdown.Item>
+              <Dropdown.Item id="privacy" textValue={t("console.shell.privacyChoices")}>
+                <Shield aria-hidden className="size-4" />
+                <Label>{t("console.shell.privacyChoices")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+            <Dropdown.Section>
+              <Dropdown.Item id="appearance" textValue={t("theming.appearance.open")}>
+                <Palette aria-hidden className="size-4" />
+                <Label>{t("theming.appearance.open")}</Label>
+              </Dropdown.Item>
+              <Dropdown.Item
+                id="theme"
+                isDisabled={modeLocked}
+                textValue={dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
+              >
+                {dark ? (
+                  <Sun aria-hidden className="size-4" />
+                ) : (
+                  <Moon aria-hidden className="size-4" />
+                )}
+                <Label>
+                  {dark ? t("console.shell.themeToLight") : t("console.shell.themeToDark")}
+                </Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+            <Dropdown.Section>
+              <Dropdown.Item id="sign-out" textValue={t("console.shell.signOut")} variant="danger">
+                <ArrowRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
+                <Label>{t("console.shell.signOut")}</Label>
+              </Dropdown.Item>
+            </Dropdown.Section>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
+    </>
   );
 }
 

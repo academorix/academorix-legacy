@@ -12,6 +12,8 @@ import { tenantCaller } from "../lib/authz";
 import { guard } from "../lib/errors";
 import { AccountRow, ScopeConfigRow, ScopeRow, TenantRow } from "./entities";
 import { getOrm } from "./orm";
+import { themeWire } from "./theme";
+import type { TenantThemeInputWire } from "../lib/contracts/tenancy";
 import { activateNode, publishScope } from "./tree";
 
 /*
@@ -74,6 +76,8 @@ export interface TenantSummary {
   status: string;
   /** The language the academy works in (en | ar); null when never chosen. Email copy uses it. */
   defaultLocale: string | null;
+  /** Spec 043: the academy's Tenant Theme Input (null = Academorix baseline). Email uses it. */
+  theme: TenantThemeInputWire | null;
 }
 
 /** Public-facing summaries of academies (switcher, workspace hints). The registry is global. */
@@ -94,6 +98,7 @@ export const tenantSummaries = api(
             brandColor: t.brandColor,
             status: t.status,
             defaultLocale: t.defaultLocale ?? null,
+            theme: themeWire(t.theme),
           })),
         };
       });

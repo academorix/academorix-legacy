@@ -117,6 +117,7 @@ import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
 import type { ConfigApi } from "./config";
 import type { AccessApi } from "./access";
+import type { ThemingApi } from "./theming";
 
 /*
  * Read models are shaped for screens (one request per screen), the way the
@@ -296,7 +297,8 @@ export interface AcademorixClient
     AssistantApi,
     AccessApi,
     SignupApi,
-    ConfigApi {
+    ConfigApi,
+    ThemingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

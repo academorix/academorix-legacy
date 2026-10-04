@@ -1,0 +1,135 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { tenancy } from "~encore/clients";
+
+import { authAs, grant, idem, testSlug } from "../lib/testing";
+
+/*
+ * Spec 043: the academy theme (GET/PATCH /tenancy/theme) — validated with @academorix/theming,
+ * colours stored as oklch, `settings.tenant.edit` only, idempotent, tenant-isolated.
+ */
+
+const code = async (p: Promise<unknown>) => {
+  try {
+    await p;
+    return "ok";
+  } catch (e) {
+    return (e as { code?: string }).code ?? String(e);
+  }
+};
+
+async function academy(tag: string) {
+  const t = await tenancy.provisionTenant({
+    accountId: null,
+    accountName: `${tag} group`,
+    slug: testSlug(tag),
+    name: `${tag} academy`,
+    businessType: "academy",
+    brandColor: "#123456",
+    reportingCurrency: "AED",
+    sports: [],
+    flags: {},
+    scopeConfig: { enabled: ["academy", "branch", "team"] },
+  });
+  return {
+    ...t,
+    owner: { authData: authAs({ tenantID: t.tenantId, grants: [grant("owner", t.rootPath)] }) },
+    coach: { authData: authAs({ tenantID: t.tenantId, grants: [grant("coach", t.rootPath)] }) },
+  };
+}
+
+const theme = (over: Record<string, unknown> = {}) => ({
+  logo: { light: null, dark: null },
+  primary: "#1D4ED8",
+  accent: null,
+  radius: "lg",
+  fontId: "geist",
+  defaultMode: "system",
+  allowUserMode: true,
+  ...over,
+});
+
+let A: Awaited<ReturnType<typeof academy>>;
+let B: Awaited<ReturnType<typeof academy>>;
+
+beforeAll(async () => {
+  A = await academy("thma");
+  B = await academy("thmb");
+});
+
+describe("academy theme", () => {
+  it("starts as the baseline; any member reads it", async () => {
+    const r = await tenancy.tenantTheme(B.coach);
+    expect(r).toMatchObject({ tenantId: B.tenantId, theme: null, canEdit: false });
+  });
+
+  it("owner saves: colours normalised to oklch, readable by members (1.1, 7.4)", async () => {
+    const saved = await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme() },
+      A.owner,
+    );
+    expect(saved.theme?.primary).toMatch(/^oklch\(/);
+    expect(saved.theme).toMatchObject({ radius: "lg", fontId: "geist", defaultMode: "system" });
+    const read = await tenancy.tenantTheme(A.coach);
+    expect(read.theme).toEqual(saved.theme);
+    expect(read.canEdit).toBe(false);
+  });
+
+  it("refuses a semantic conflict, an unknown font and a bad radius with findings (1.2, 1.3, 7.5)", async () => {
+    for (const [over, finding] of [
+      [{ primary: "oklch(0.55 0.2 28)" }, "BRAND_TENANT_SEMANTIC_CONFLICT"],
+      [{ fontId: "comic" }, "BRAND_TENANT_FONT_UNKNOWN"],
+      [{ radius: "huge" }, "BRAND_TENANT_RADIUS_INVALID"],
+      [{ logo: { light: "javascript:alert(1)", dark: null } }, "BRAND_TENANT_LOGO_INVALID"],
+    ] as const) {
+      type Refusal = { code?: string; details?: { findings?: { code: string }[] } };
+      const err = await tenancy
+        .saveTenantTheme({ idempotencyKey: idem(), theme: theme(over) }, A.owner)
+        .then(
+          () => null,
+          (e: unknown) => e as Refusal,
+        );
+      expect(err?.code).toBe("invalid_argument");
+      expect(err?.details?.findings?.[0]?.code).toBe(finding);
+    }
+  });
+
+  it("only settings.tenant.edit may save", async () => {
+    expect(
+      await code(tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: theme() }, A.coach)),
+    ).toBe("permission_denied");
+  });
+
+  it("is idempotent: a replay returns the first answer and does not write again", async () => {
+    const key = idem();
+    const first = await tenancy.saveTenantTheme(
+      { idempotencyKey: key, theme: theme({ primary: "#7A3FD1" }) },
+      A.owner,
+    );
+    const replay = await tenancy.saveTenantTheme(
+      { idempotencyKey: key, theme: theme({ primary: "#0E7C66" }) },
+      A.owner,
+    );
+    expect(replay).toEqual(first);
+    expect((await tenancy.tenantTheme(A.owner)).theme?.primary).toBe(first.theme?.primary);
+  });
+
+  it("reset (null) returns the academy to the Academorix baseline (7.6)", async () => {
+    await tenancy.saveTenantTheme({ idempotencyKey: idem(), theme: null }, B.owner);
+    expect((await tenancy.tenantTheme(B.owner)).theme).toBeNull();
+  });
+
+  it("isolation: B's owner never reads or writes A's theme", async () => {
+    await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ primary: "#7A3FD1" }) },
+      A.owner,
+    );
+    const aTheme = (await tenancy.tenantTheme(A.owner)).theme;
+    await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ primary: "#0E7C66", radius: "none" }) },
+      B.owner,
+    );
+    expect((await tenancy.tenantTheme(A.owner)).theme).toEqual(aTheme);
+    expect((await tenancy.tenantTheme(B.owner)).theme?.radius).toBe("none");
+    expect((await tenancy.tenantTheme(B.owner)).tenantId).toBe(B.tenantId);
+  });
+});

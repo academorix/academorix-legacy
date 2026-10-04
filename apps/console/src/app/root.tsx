@@ -24,6 +24,7 @@ import { CONFIG_ERROR } from "@/lib/config";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { ConsoleTenancy } from "@/lib/tenancy";
+import { ThemeSync } from "@/lib/theme-sync";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -107,6 +108,8 @@ export function ConsoleGate() {
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
       <ConsoleTenancy>
+        {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
+        <ThemeSync />
         <AssistantProvider>
           <ConsoleShell>
             <Suspense fallback={<PageSkeleton />}>

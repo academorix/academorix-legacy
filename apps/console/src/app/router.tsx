@@ -162,6 +162,7 @@ const AcademyCreate = named(settings, "AcademyCreateRoute");
 const GeneralSettings = named(settings, "GeneralSettingsPage");
 const UsersSettings = named(settings, "UsersSettingsPage");
 const PlanSettings = named(settings, "PlanSettingsPage");
+const BrandingSettings = named(settings, "BrandingSettingsPage");
 const StructureSettings = named(settings, "StructureSettingsPage");
 const SportsSettings = named(settings, "SportsInSettings");
 const SpecSettings = named(settings, "SpecSettingsPage");
@@ -389,6 +390,7 @@ const routes: RouteObject[] = [
               { path: "general", element: <GeneralSettings /> },
               { path: "users", element: <UsersSettings /> },
               { path: "plan", element: <PlanSettings /> },
+              { path: "branding", element: <BrandingSettings /> },
               { path: "structure", element: <StructureSettings /> },
               {
                 path: "sports",

@@ -6,6 +6,7 @@ export * from "./tenancy";
 export * from "./settings";
 export * from "./settings-fw";
 export * from "./generated/settings";
+export * from "./theming";
 export * from "./archive";
 export * from "./households";
 export * from "./scheduling";

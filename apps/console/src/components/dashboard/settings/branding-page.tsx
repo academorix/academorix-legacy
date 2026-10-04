@@ -1,0 +1,492 @@
+import { useTrack } from "@academorix/analytics/react";
+import { isApiError, type TenantThemeInputWire } from "@academorix/api";
+import { useSaveTenantTheme, useTenantTheme } from "@academorix/api/react";
+import {
+  EMPTY_TENANT_THEME,
+  missingScripts,
+  parseColor as parseThemeColor,
+  previewTheme,
+  RADIUS_STEP_IDS,
+  readTenantTheme,
+  toHex,
+  type Finding,
+  type FindingSubject,
+  type ModePreference,
+  type RadiusStep,
+  type TenantThemeInput,
+} from "@academorix/theming";
+import { useTenant } from "@academorix/tenancy";
+import {
+  Button,
+  ColorArea,
+  ColorField,
+  ColorPicker,
+  ColorSlider,
+  ColorSwatch,
+  Description,
+  Input,
+  Label,
+  parseColor,
+  Switch,
+  TextField,
+  toast,
+} from "@heroui/react";
+import { ArrowRotateLeft } from "@gravity-ui/icons";
+import { motion, useReducedMotion } from "motion/react";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import { useI18n } from "@/lib/i18n";
+import { useTheme } from "@/lib/theme";
+import { THEME_DEFS } from "@/lib/theme-defs";
+
+import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ViewSegment } from "../layout/view-segment";
+import { EnumCombobox } from "../pickers";
+import { ErrorNote, RowsSkeleton } from "../ui";
+import { BrandingPreview } from "./branding-preview";
+import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
+
+/*
+ * Settings → Branding (spec 043, requirement 7): the academy's Tenant Theme Input — logo pair,
+ * primary + accent colour, corners, typeface, default mode and the mode lock — with a live
+ * preview of the console, the phone app and an email computed from the UNSAVED input, the
+ * contrast findings beside the control that caused them, an idempotent save, server refusals
+ * mapped back to their control, and "Reset to Academorix defaults" behind a confirmation.
+ *
+ * Branding is on every plan (owner, 2026-10-04). INTEGRATION(042): read `useFlag("branding")`
+ * here so the page can be gated per plan later (`BRANDING_ENABLED` stands in for it).
+ * INTEGRATION(049): this is the Custom Page of the settings key `branding.theme`.
+ */
+const BRANDING_ENABLED = true;
+
+const toWire = (t: TenantThemeInput): TenantThemeInputWire => ({
+  logo: { ...t.logo },
+  primary: t.primary,
+  accent: t.accent,
+  radius: t.radius,
+  fontId: t.fontId,
+  defaultMode: t.defaultMode,
+  allowUserMode: t.allowUserMode,
+});
+
+/** Which control a finding belongs beside (7.3). */
+function controlOf(
+  f: Pick<Finding, "subject">,
+): "primary" | "accent" | "fontId" | "radius" | "defaultMode" | "logo" {
+  const s = f.subject;
+  if (
+    s === "primary" ||
+    s === "accent" ||
+    s === "fontId" ||
+    s === "radius" ||
+    s === "defaultMode" ||
+    s === "logo"
+  )
+    return s;
+  // Contrast findings name a token pair: the academy-accent family, links and keylines come
+  // from the accent colour; everything else (accent family, focus, tinted neutrals) from primary.
+  return /^token:(academy-accent|link|mark|keyline)/.test(s) ? "accent" : "primary";
+}
+
+export function BrandingSettingsPage() {
+  const { t } = useI18n();
+  const view = useTenantTheme();
+  if (!BRANDING_ENABLED) return null;
+  return (
+    <SettingsPage
+      description={t("theming.branding.description")}
+      title={t("theming.branding.title")}
+    >
+      {view.isPending ? (
+        <RowsSkeleton label={t("console.settings.loading")} rows={6} />
+      ) : view.isError ? (
+        <ErrorNote error={view.error} onRetry={() => void view.refetch()} />
+      ) : (
+        <BrandingEditor
+          key={JSON.stringify(view.data.theme)}
+          canEdit={view.data.canEdit}
+          saved={readTenantTheme(view.data.theme) ?? EMPTY_TENANT_THEME}
+        />
+      )}
+    </SettingsPage>
+  );
+}
+
+function BrandingEditor({ saved, canEdit }: { saved: TenantThemeInput; canEdit: boolean }) {
+  const { t } = useI18n();
+  const { resolvedTheme } = useTheme();
+  const { tenant } = useTenant();
+  const track = useTrack();
+  const save = useSaveTenantTheme();
+  const [draft, setDraft] = useState<TenantThemeInput>(saved);
+  const [serverFindings, setServerFindings] = useState<
+    Pick<Finding, "code" | "subject" | "expected">[]
+  >([]);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const reduce = useReducedMotion();
+
+  // 7.2: recompute on every edit; the deferred value keeps typing responsive (well under 100 ms).
+  const deferred = useDeferredValue(draft);
+  const output = useMemo(
+    () =>
+      previewTheme(
+        deferred,
+        { mode: resolvedTheme, preset: "academy", textSize: "md" },
+        THEME_DEFS,
+      ),
+    [deferred, resolvedTheme],
+  );
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+  const set = (patch: Partial<TenantThemeInput>) => {
+    setServerFindings([]);
+    setDraft((d) => ({ ...d, ...patch }));
+  };
+
+  const findings = [
+    ...serverFindings,
+    ...output.findings.filter((f) => f.code !== "CONTRAST_ADJUSTED" || f.mode === resolvedTheme),
+  ];
+  const at = (control: ReturnType<typeof controlOf>) =>
+    findings.filter((f) => controlOf(f) === control);
+
+  const onSave = () =>
+    save.mutate(
+      { theme: toWire(draft) },
+      {
+        onSuccess: () => {
+          toast.success(t("theming.branding.saved"));
+          track("branding_saved", {
+            has_logo_dark: !!draft.logo.dark,
+            radius: draft.radius,
+            font: draft.fontId ?? "baseline",
+            mode_locked: !draft.allowUserMode,
+            findings: output.findings.length,
+          });
+        },
+        onError: (e) => {
+          // 7.5: keep the draft, show the server's finding at its control.
+          if (isApiError(e, "invalid_argument") && e.details.length)
+            setServerFindings(
+              e.details.map((d) => ({
+                code: d.message as Finding["code"],
+                subject: d.field as FindingSubject,
+              })),
+            );
+          toast.danger(t("theming.branding.saveFailed"));
+        },
+      },
+    );
+
+  const fontOptions = [
+    { id: "", label: t("theming.branding.font.default") },
+    ...THEME_DEFS.fonts.list.map((f) => {
+      const missing = missingScripts(f);
+      return {
+        id: f.id,
+        label: f.label,
+        // 10.3: coverage as a label on the option; the missing script falls back to the default.
+        description: missing.length
+          ? t("theming.branding.font.missing", {
+              scripts: missing.map((s) => t(`theming.script.${s}`)).join(", "),
+            })
+          : undefined,
+      };
+    }),
+  ];
+
+  return (
+    <div className="space-y-5">
+      {!canEdit ? <ReadOnlyNote>{t("theming.branding.readOnly")}</ReadOnlyNote> : null}
+
+      <SettingsCard
+        helper={t("theming.branding.preview.helper")}
+        title={t("theming.branding.preview.title")}
+      >
+        <motion.div
+          key={output.hash}
+          animate={{ opacity: 1 }}
+          initial={{ opacity: reduce ? 1 : 0.6 }}
+          transition={{ duration: reduce ? 0 : 0.24 }}
+        >
+          <BrandingPreview academyName={tenant?.name ?? ""} mode={resolvedTheme} output={output} />
+        </motion.div>
+      </SettingsCard>
+
+      <SettingsCard
+        helper={t("theming.branding.logo.helper")}
+        title={t("theming.branding.logo.title")}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(["light", "dark"] as const).map((m) => (
+            <TextField
+              key={m}
+              isDisabled={!canEdit}
+              isInvalid={at("logo").length > 0}
+              value={draft.logo[m] ?? ""}
+              onChange={(v) => set({ logo: { ...draft.logo, [m]: v.trim() || null } })}
+            >
+              <Label>{t(`theming.branding.logo.${m}`)}</Label>
+              <Input dir="ltr" inputMode="url" placeholder="https://" />
+              <Description>
+                {m === "dark" && output.logo.darkDerived
+                  ? t("theming.branding.logo.derived")
+                  : t("theming.branding.logo.hint")}
+              </Description>
+            </TextField>
+          ))}
+        </div>
+        <FindingList findings={at("logo")} />
+      </SettingsCard>
+
+      <SettingsCard
+        helper={t("theming.branding.colours.helper")}
+        title={t("theming.branding.colours.title")}
+      >
+        <div className="grid gap-5 sm:grid-cols-2">
+          <ColorControl
+            description={t("theming.branding.primary.description")}
+            emptyLabel={t("theming.branding.default")}
+            findings={at("primary")}
+            isDisabled={!canEdit}
+            label={t("theming.branding.primary")}
+            value={draft.primary}
+            onChange={(primary) => set({ primary })}
+          />
+          <ColorControl
+            description={t("theming.branding.accent.description")}
+            emptyLabel={t("theming.branding.derived")}
+            findings={at("accent")}
+            isDisabled={!canEdit}
+            label={t("theming.branding.accent")}
+            value={draft.accent}
+            onChange={(accent) => set({ accent })}
+          />
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={t("theming.branding.shape.title")}>
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("theming.branding.radius")}</p>
+            <ViewSegment<RadiusStep>
+              ariaLabel={t("theming.branding.radius")}
+              options={RADIUS_STEP_IDS.map((r) => ({
+                id: r,
+                label: t(`theming.branding.radius.${r}`),
+                isDisabled: !canEdit,
+              }))}
+              value={draft.radius}
+              onChange={(radius) => set({ radius })}
+            />
+          </div>
+          <EnumCombobox
+            errorMessage={
+              at("fontId").length ? t("theming.finding.BRAND_TENANT_FONT_UNKNOWN") : undefined
+            }
+            isDisabled={!canEdit}
+            label={t("theming.branding.font")}
+            options={fontOptions}
+            value={draft.fontId ?? ""}
+            onChange={(id) => set({ fontId: id || null })}
+          />
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={t("theming.branding.mode.title")}>
+        <div className="space-y-4">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("theming.branding.defaultMode")}</p>
+            <ViewSegment<ModePreference>
+              ariaLabel={t("theming.branding.defaultMode")}
+              options={(["light", "dark", "system"] as const).map((m) => ({
+                id: m,
+                label: t(`theming.mode.${m}`),
+                isDisabled: !canEdit,
+              }))}
+              value={draft.defaultMode}
+              onChange={(defaultMode) => set({ defaultMode })}
+            />
+          </div>
+          <Switch
+            isDisabled={!canEdit}
+            isSelected={draft.allowUserMode}
+            onChange={(allowUserMode) => set({ allowUserMode })}
+          >
+            <Switch.Control>
+              <Switch.Thumb />
+            </Switch.Control>
+            <Switch.Content>
+              <Label>{t("theming.branding.allowUserMode")}</Label>
+              <Description>{t("theming.branding.allowUserMode.description")}</Description>
+            </Switch.Content>
+          </Switch>
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={t("theming.findings.title")}>
+        {output.findings.some((f) => f.code.startsWith("CONTRAST_")) ? (
+          <FindingList findings={output.findings.filter((f) => f.code.startsWith("CONTRAST_"))} />
+        ) : (
+          <p className="type-small text-muted">{t("theming.findings.none")}</p>
+        )}
+      </SettingsCard>
+
+      {canEdit ? (
+        <div className="flex justify-end">
+          <Button variant="tertiary" onPress={() => setConfirmReset(true)}>
+            <ArrowRotateLeft aria-hidden className="size-4" />
+            {t("theming.branding.reset")}
+          </Button>
+        </div>
+      ) : null}
+
+      <ConfirmDialog
+        isOpen={confirmReset}
+        spec={{
+          title: t("theming.branding.reset.title"),
+          body: t("theming.branding.reset.body"),
+          confirmLabel: t("theming.branding.reset.confirm"),
+          tone: "danger",
+        }}
+        onConfirm={() =>
+          save.mutateAsync({ theme: null }).then(() => {
+            setDraft(EMPTY_TENANT_THEME);
+            toast.success(t("theming.branding.saved"));
+          })
+        }
+        onOpenChange={setConfirmReset}
+      />
+      <ContextualSaveBar
+        dirty={dirty && canEdit}
+        saving={save.isPending}
+        onDiscard={() => setDraft(saved)}
+        onSave={onSave}
+      />
+    </div>
+  );
+}
+
+function FindingList({
+  findings,
+}: {
+  findings: readonly Pick<Finding, "code" | "subject" | "expected" | "mode">[];
+}) {
+  const { t } = useI18n();
+  if (!findings.length) return null;
+  return (
+    <ul className="mt-2 space-y-1" data-testid="branding-findings">
+      {findings.map((f, i) => (
+        <li
+          key={`${f.code}-${f.subject}-${f.mode ?? ""}-${i}`}
+          className="type-small flex gap-1.5 text-muted"
+        >
+          <span aria-hidden>
+            {f.code === "CONTRAST_ADJUSTED" || f.code === "BRAND_TENANT_LINK_DERIVED" ? "ℹ" : "⚠"}
+          </span>
+          <span>
+            {t.dynamic(`theming.finding.${f.code}`, f.code, {
+              colour: f.expected ? t.dynamic(`theming.semantic.${f.expected}`, f.expected) : "",
+              mode: f.mode ? t(`theming.mode.${f.mode}`) : "",
+            })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ColorControl({
+  label,
+  description,
+  emptyLabel,
+  value,
+  onChange,
+  findings,
+  isDisabled,
+}: {
+  label: string;
+  description: string;
+  emptyLabel: string;
+  value: string | null;
+  onChange: (v: string | null) => void;
+  findings: readonly Pick<Finding, "code" | "subject" | "expected" | "mode">[];
+  isDisabled: boolean;
+}) {
+  const { t } = useI18n();
+  // React Aria colours are sRGB: the hex goes in, the theming core normalises to oklch on save.
+  const hex = useMemo(() => {
+    if (!value) return null;
+    try {
+      return parseColor(value.startsWith("#") ? value : toHexSafe(value));
+    } catch {
+      return null;
+    }
+  }, [value]);
+  return (
+    <div className="space-y-2">
+      <ColorPicker
+        value={hex ?? parseColor("#7f7f7f")}
+        onChange={(c) => onChange(c.toString("hex"))}
+      >
+        <ColorPicker.Trigger className="w-full justify-start gap-3" isDisabled={isDisabled}>
+          <ColorSwatch size="lg" />
+          <span className="text-start">
+            <Label className="block">{label}</Label>
+            <span className="type-small block text-muted">
+              {value ? hex?.toString("hex") : emptyLabel}
+            </span>
+          </span>
+        </ColorPicker.Trigger>
+        <ColorPicker.Popover className="gap-2">
+          <ColorArea
+            aria-label={label}
+            className="max-w-full"
+            colorSpace="hsb"
+            xChannel="saturation"
+            yChannel="brightness"
+          >
+            <ColorArea.Thumb />
+          </ColorArea>
+          <ColorSlider aria-label={label} channel="hue" className="px-1" colorSpace="hsb">
+            <ColorSlider.Track>
+              <ColorSlider.Thumb />
+            </ColorSlider.Track>
+          </ColorSlider>
+        </ColorPicker.Popover>
+      </ColorPicker>
+      <div className="flex items-end gap-2">
+        <ColorField
+          // Uncontrolled, re-seeded when the colour changes elsewhere (the picker, a reset).
+          key={value ?? "none"}
+          aria-label={label}
+          className="flex-1"
+          defaultValue={hex}
+          isDisabled={isDisabled}
+          isInvalid={findings.some(
+            (f) => f.code.startsWith("BRAND_TENANT_") && f.code !== "BRAND_TENANT_LINK_DERIVED",
+          )}
+          onChange={(c) => {
+            if (c) onChange(c.toString("hex"));
+          }}
+        >
+          <ColorField.Group variant="secondary">
+            <ColorField.Input dir="ltr" placeholder="#0E7C66" />
+          </ColorField.Group>
+        </ColorField>
+        {value ? (
+          <Button isDisabled={isDisabled} size="sm" variant="ghost" onPress={() => onChange(null)}>
+            {t("theming.branding.useDefault")}
+          </Button>
+        ) : null}
+      </div>
+      <p className="type-small text-muted">{description}</p>
+      <FindingList findings={findings} />
+    </div>
+  );
+}
+
+/** oklch → hex for the picker (stored values are oklch after a save). */
+function toHexSafe(v: string): string {
+  const c = parseThemeColor(v);
+  return c ? toHex({ ...c, alpha: 1 }) : "#7f7f7f";
+}

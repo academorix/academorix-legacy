@@ -1,33 +1,91 @@
+import {
+  RuntimeApplyError,
+  type AppearancePreference,
+  type ThemeOutput,
+} from "@academorix/theming";
+import { applyNativeTheme } from "@academorix/theming/native";
 import * as SecureStore from "expo-secure-store";
 import { Uniwind } from "uniwind";
 
-/** The person's theme choice. Night (dark) is the brand default; light and system are opt-in. */
-export type Appearance = "system" | "light" | "dark";
+import {
+  computeMobileTheme,
+  readStoredAppearance,
+  readStoredTenantTheme,
+  writeStoredAppearance,
+  type SyncKV,
+} from "./theme-store";
 
-const KEY = "academorix.appearance";
+/*
+ * The app's theme at launch and on change (spec 043, requirement 6): the stored academy theme
+ * and the member's Appearance Preference → a Theme Output from @academorix/theming → Uniwind
+ * runtime variables for light and dark + the mode. Night stays the default.
+ */
+
+/** The person's mode choice. */
+export type Appearance = "system" | "light" | "dark";
 export const DEFAULT_APPEARANCE: Appearance = "dark";
 
-function isAppearance(v: unknown): v is Appearance {
-  return v === "system" || v === "light" || v === "dark";
-}
+/** SecureStore, synchronous reads (the first frame already has the right theme). */
+export const secureKV: SyncKV = {
+  getItem: (k) => {
+    try {
+      return SecureStore.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  setItem: (k, v) => {
+    void SecureStore.setItemAsync(k, v).catch(() => undefined);
+  },
+};
 
-/** The stored choice (synchronous, so the first frame already has the right theme). */
-export function storedAppearance(): Appearance {
+let current: ThemeOutput | null = null;
+
+/** The output currently applied (the runtime compares hashes). */
+export const appliedTheme = () => current;
+
+/**
+ * Apply an output; on failure keep the previous theme and report token NAMES only (6.5).
+ * INTEGRATION(error-tracker): the app has no crash/error tracker yet; this warns instead.
+ */
+export function applyAppTheme(output: ThemeOutput): boolean {
   try {
-    const v = SecureStore.getItem(KEY);
-    return isAppearance(v) ? v : DEFAULT_APPEARANCE;
-  } catch {
-    return DEFAULT_APPEARANCE;
+    applyNativeTheme(
+      {
+        updateCSSVariables: (theme, vars) =>
+          Uniwind.updateCSSVariables(theme as "light" | "dark", vars),
+        // Only switch when the mode really changes: a redundant setTheme restarts Uniwind's
+        // own theme transition (see app/_layout.tsx).
+        setTheme: (mode) => {
+          const now = Uniwind.hasAdaptiveThemes ? "system" : Uniwind.currentTheme;
+          if (now !== mode) Uniwind.setTheme(mode as "light" | "dark" | "system");
+        },
+      },
+      output,
+    );
+    current = output;
+    return true;
+  } catch (e) {
+    const tokens = e instanceof RuntimeApplyError ? e.tokens : ["unknown"];
+    console.warn(`[theme] apply failed; keeping the previous theme (${tokens.join(", ")})`);
+    return false;
   }
 }
 
-/** Apply the stored choice — call once at startup, before the first render. */
-export function applyStoredAppearance(): void {
-  Uniwind.setTheme(storedAppearance());
+/** The stored choice's mode (synchronous). */
+export function storedAppearance(): Appearance {
+  return readStoredAppearance(secureKV).appearance.mode;
 }
 
-/** Apply and persist a new choice (Settings → Appearance). */
-export function setAppearance(v: Appearance): void {
-  Uniwind.setTheme(v);
-  void SecureStore.setItemAsync(KEY, v).catch(() => undefined);
+/** Apply the stored theme — call once at startup, before the first render (6.2). */
+export function applyStoredAppearance(): void {
+  const { appearance, explicit } = readStoredAppearance(secureKV);
+  const { input } = readStoredTenantTheme(secureKV);
+  if (!applyAppTheme(computeMobileTheme(input, appearance, explicit)))
+    Uniwind.setTheme(appearance.mode);
+}
+
+/** Persist an appearance locally (the runtime also saves it to the account). */
+export function storeAppearance(a: AppearancePreference): void {
+  writeStoredAppearance(secureKV, a);
 }

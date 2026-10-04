@@ -13,9 +13,9 @@ export const TONE: Record<Tone, string> = {
 
 /** Paints `mark` inside `title` in the mark colour (grass volt on paper, volt on night). */
 export function MarkedTitle({ title, mark }: { title: string; mark?: string }) {
-  if (!mark) return <>{title}</>;
+  if (!mark) return title;
   const i = title.indexOf(mark);
-  if (i < 0) return <>{title}</>;
+  if (i < 0) return title;
   return (
     <>
       {title.slice(0, i)}

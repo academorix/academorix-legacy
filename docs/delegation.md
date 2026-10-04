@@ -23,6 +23,9 @@ repository follows when work is handed to a model other than Claude.
 6. **Review before commit.** The dispatcher reads the report, runs the gates itself (`pnpm verify`), and
    checks the diff against the brief's "may touch" and "must not touch" lists. Out-of-brief files are
    removed, not kept.
-7. **No secrets, ever.** Delegated runs never read `.env*` or `.secrets*`, never run `infisical` or
+7. **Scoped credentials.** `tools/scripts/delegate.mjs` runs opencode with `AWS_PROFILE=bedrock` (override with
+   `AWS_PROFILE`): the IAM user `academorix-bedrock-dev`, allowed `bedrock:InvokeModel*` / `Converse*` and nothing
+   else. Never the account root.
+8. **No secrets, ever.** Delegated runs never read `.env*` or `.secrets*`, never run `infisical` or
    `encore secret`, and never write a credential-looking value; test values are
    `sentinel-<topic>-<hex>-never-printed`.

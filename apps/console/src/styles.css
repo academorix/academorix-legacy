@@ -332,6 +332,8 @@ body {
 }
 .sidebar__menu-item-content {
   min-height: calc(var(--spacing) * 10);
+}
+
 /* Press feedback (every button): HeroUI v3's `isPending` only blocks presses, it draws nothing.
    Any button rendered with `isPending` gets a spinner before its label, in the label's colour,
    so a click that starts a request always shows it is working. Icon-only buttons swap the icon

@@ -6,9 +6,11 @@ import { authHandler } from "encore.dev/auth";
 import log from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
-import type { AuthData, AuthMethod } from "../lib/auth-data";
+import type { ActingFor, AuthData, AuthMethod } from "../lib/auth-data";
 import { toIamGrants } from "../lib/grants";
+import { SESSION_ENDED } from "../lib/support-access";
 import { getAuth } from "./better-auth";
+import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
 import { sessionMaxAgeHoursFor } from "./security-settings";
@@ -34,6 +36,8 @@ interface Identified {
   personID: string | null;
   sessionID: string | null;
   activeTenantId: string | null;
+  /** The Support Service's session id when this is an Impersonation Session (spec 046). */
+  impersonationId?: string | null;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -52,6 +56,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       // through it, and it re-checks that the session is still live first.
       sessionID: typeof claims.sid === "string" ? claims.sid : null,
       activeTenantId: claims.activeTenantId ?? null,
+      impersonationId: claims.impersonationId ?? null,
     };
   }
   const headers = new Headers();
@@ -61,7 +66,10 @@ async function identify(p: AuthParams): Promise<Identified | null> {
   const s = await getAuth().api.getSession({ headers });
   if (!s) return null;
   const user = s.user as typeof s.user & { personId?: string | null };
-  const session = s.session as typeof s.session & { activeTenantId?: string | null };
+  const session = s.session as typeof s.session & {
+    activeTenantId?: string | null;
+    impersonationId?: string | null;
+  };
   // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
   // `security.session.maxAgeHours` decides, counted from the session's creation.
   if (await sessionTooOld(user.id, session.createdAt)) return null;
@@ -72,6 +80,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     personID: user.personId ?? null,
     sessionID: session.id,
     activeTenantId: session.activeTenantId ?? null,
+    impersonationId: session.impersonationId ?? null,
   };
 }
 
@@ -86,10 +95,12 @@ export async function sessionTooOld(userUuid: string, createdAt: Date | string, 
 /** Build AuthData for a known user (also used by switch-tenant and the dev seed). */
 export async function authDataFor(id: Identified, scopeHeader: string | null): Promise<AuthData> {
   const userID = toPublicId("user", id.userUuid);
+  const { operator, actingFor, pinnedTenantId } = await supportAccessOf(userID, id.impersonationId);
+  const wantedTenant = pinnedTenantId ?? id.activeTenantId;
   let tenantID: string | null = null;
-  if (id.activeTenantId && tryFromPublicId("tenant", id.activeTenantId)) {
-    const m = await membershipOf(userID, id.activeTenantId);
-    tenantID = m ? id.activeTenantId : null;
+  if (wantedTenant && tryFromPublicId("tenant", wantedTenant)) {
+    const m = await membershipOf(userID, wantedTenant);
+    tenantID = m ? wantedTenant : null;
   }
   const base = {
     userID,
@@ -98,6 +109,8 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     method: id.method,
     sessionID: id.sessionID,
     tenantID,
+    operator,
+    actingFor,
   };
   if (!tenantID)
     return {
@@ -116,8 +129,10 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     scopeHeader && isLtreePath(scopeHeader) && r.grantedPaths.some((g) => isWithin(scopeHeader, g))
       ? scopeHeader
       : null;
+  // Inside an Impersonation Session without Special Allowance the Stripping List is removed
+  // here and in every later check (lib/grants.ts) — spec 046, criterion 3.4.
   const permissions = resolvePermissions(
-    toIamGrants({ userID, grants: r.grants }),
+    toIamGrants({ userID, grants: r.grants, actingFor }),
     activeScopePath,
   ).list();
   return {
@@ -130,6 +145,25 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     // A trial that ended without a plan: writes are refused centrally (lib/read-only.ts).
     tenantReadOnly: plan.readOnly,
   };
+}
+
+/**
+ * Support access (spec 046). An Impersonation Session resolves to its Acting-For Marker — or is
+ * refused (`unauthenticated`, "support access ended") once its grant was revoked or expired,
+ * within the context cache's 3 s — and an academy grant pins the session to its academy. Outside
+ * a session the Operator Flag comes from the roster only, never from a tenant role (5.2, 5.6);
+ * inside one it is false: the operator acts as the member, nothing more.
+ */
+async function supportAccessOf(
+  userID: string,
+  impersonationId: string | null | undefined,
+): Promise<{ operator: boolean; actingFor: ActingFor | null; pinnedTenantId: string | null }> {
+  if (!impersonationId)
+    return { operator: await isOperatorCached(userID), actingFor: null, pinnedTenantId: null };
+  const ctx = await impersonationContextCached(impersonationId);
+  if (!ctx.active || !ctx.actingFor || ctx.memberUserId !== userID)
+    throw APIError.unauthenticated(SESSION_ENDED);
+  return { operator: false, actingFor: ctx.actingFor, pinnedTenantId: ctx.tenantId };
 }
 
 /** The authHandler's body, exported for tests (which cannot send HTTP headers through clients). */

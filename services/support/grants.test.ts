@@ -1,0 +1,248 @@
+import { withGlobal, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it } from "vitest";
+import { support } from "~encore/clients";
+
+import { idem } from "../lib/testing";
+import { AccountGrantRow, SupportGrantRow } from "./entities";
+import { getOrm } from "./orm";
+import { supportWorld, type SupportWorld } from "./test-world";
+
+/*
+ * Requirements 1, 2 and 5.1 — Properties 4 (forward-only lifecycle that ends sessions),
+ * 5 (grantor authority) and 7 (roster changes only by a roster operator).
+ */
+describe("support grants", () => {
+  let W: SupportWorld;
+
+  beforeAll(async () => {
+    W = await supportWorld("supg");
+  });
+
+  it("1.2 / 1.3: an account grant is active with expiry = now + hours", async () => {
+    const before = Date.now();
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "account", hours: 24, reason: "My calendar does not sync" },
+      { authData: W.coach },
+    );
+    expect(g).toMatchObject({ scope: "account", status: "active", special: false, mine: true });
+    expect(g.id).toMatch(/^sag_/);
+    const exp = Date.parse(g.expiresAt);
+    expect(exp - before).toBeGreaterThanOrEqual(24 * 3_600_000 - 1000);
+    expect(exp - Date.now()).toBeLessThanOrEqual(24 * 3_600_000);
+    expect(g.canRevoke).toBe(true);
+  });
+
+  it("idempotent: the same key answers the same grant", async () => {
+    const key = idem();
+    const input = {
+      idempotencyKey: key,
+      scope: "account" as const,
+      hours: 1,
+      reason: "Same request twice",
+    };
+    const a = await support.createGrant(input, { authData: W.coach });
+    const b = await support.createGrant(input, { authData: W.coach });
+    expect(b.id).toBe(a.id);
+  });
+
+  it("validation: durations and reason length", async () => {
+    await expect(
+      support.createGrant(
+        { idempotencyKey: idem(), scope: "account", hours: 2, reason: "A good enough reason" },
+        { authData: W.coach },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+    await expect(
+      support.createGrant(
+        { idempotencyKey: idem(), scope: "account", hours: 1, reason: "short" },
+        { authData: W.coach },
+      ),
+    ).rejects.toMatchObject({ code: "invalid_argument" });
+  });
+
+  it("1.4: academy scope by a non-owner is permission_denied", async () => {
+    for (const who of [W.admin, W.coach])
+      await expect(
+        support.createGrant(
+          { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Academy-wide problem" },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+  });
+
+  it("1.5: an academy grant records the designated member, default the owner", async () => {
+    const own = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Owner view is broken" },
+      { authData: W.owner },
+    );
+    expect(own.impersonated.userId).toBe(W.owner.userID);
+    const coach = await support.createGrant(
+      {
+        idempotencyKey: idem(),
+        scope: "academy",
+        hours: 1,
+        reason: "The coach cannot see a team",
+        impersonatedUserId: W.coach.userID,
+      },
+      { authData: W.owner },
+    );
+    expect(coach.impersonated).toEqual({ userId: W.coach.userID, name: "Coach Carter" });
+    expect(coach.tenantId).toBe(W.tenantId);
+  });
+
+  it("2.4: owners and admins see academy grants; a coach sees only their own", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 72, reason: "Visible to the admins" },
+      { authData: W.owner },
+    );
+    expect((await support.listGrants({ authData: W.admin })).grants.map((x) => x.id)).toContain(
+      g.id,
+    );
+    expect((await support.listGrants({ authData: W.coach })).grants.map((x) => x.id)).not.toContain(
+      g.id,
+    );
+    const admin = (await support.listGrants({ authData: W.admin })).grants.find(
+      (x) => x.id === g.id,
+    )!;
+    expect(admin.canRevoke).toBe(false);
+  });
+
+  it("2.3 / Property 4: revoke is forward-only and idempotent", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "To be revoked soon" },
+      { authData: W.owner },
+    );
+    await expect(
+      support.revokeGrant({ id: g.id, idempotencyKey: idem() }, { authData: W.admin }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    const r1 = await support.revokeGrant(
+      { id: g.id, idempotencyKey: idem() },
+      { authData: W.owner },
+    );
+    expect(r1.status).toBe("revoked");
+    expect(r1.endedAt).not.toBeNull();
+    const r2 = await support.revokeGrant(
+      { id: g.id, idempotencyKey: idem() },
+      { authData: W.owner },
+    );
+    expect(r2.status).toBe("revoked");
+    expect(r2.endedAt).toBe(r1.endedAt);
+  });
+
+  it("2.1: the sweep expires grants past their expiry", async () => {
+    const acc = await support.createGrant(
+      { idempotencyKey: idem(), scope: "account", hours: 1, reason: "Expires in the test" },
+      { authData: W.coach },
+    );
+    const aca = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 1, reason: "Expires in the test too" },
+      { authData: W.owner },
+    );
+    const orm = await getOrm();
+    const past = new Date(Date.now() - 60_000);
+    await withGlobal(orm, (em) =>
+      em.nativeUpdate(AccountGrantRow, { id: acc.id as never }, { expiresAt: past }),
+    );
+    await withTenant(orm, W.owner, (em) =>
+      em.nativeUpdate(SupportGrantRow, { id: aca.id as never }, { expiresAt: past }),
+    );
+    // Before the sweep the view already reads expired; after it the row is.
+    const r = await support.expirySweep();
+    expect(r.expired).toBeGreaterThanOrEqual(2);
+    const rows = await withTenant(orm, W.owner, (em) =>
+      em.findOne(SupportGrantRow, { id: aca.id as never }),
+    );
+    expect(rows?.status).toBe("expired");
+    const list = await support.listGrants({ authData: W.coach });
+    expect(list.grants.find((x) => x.id === acc.id)?.status).toBe("expired");
+  });
+
+  it("support access is never managed from inside an Impersonation Session", async () => {
+    const inside = {
+      ...W.owner,
+      actingFor: {
+        operatorUserID: W.operator.userID,
+        operatorName: "Sam Support",
+        grantID: "sag_x",
+        grantScope: "academy",
+        sessionID: "ims_x",
+        special: false,
+        expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      },
+    };
+    await expect(
+      support.createGrant(
+        { idempotencyKey: idem(), scope: "account", hours: 1, reason: "Operator self-grant" },
+        { authData: inside },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(support.listGrants({ authData: inside })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    const s = await support.supportSession({ authData: inside });
+    expect(s.actingFor).toMatchObject({ operatorName: "Sam Support", memberName: "Reem Owner" });
+  });
+
+  it("5.1 / Property 7: the roster changes only through a roster operator", async () => {
+    await expect(
+      support.addOperator(
+        { userId: W.coach.userID, reason: "Not allowed to self-add" },
+        { authData: W.owner },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    // No caller (bootstrap) is refused once the roster has members.
+    await expect(
+      support.addOperator({ userId: W.coach.userID, reason: "Bootstrap is over by now" }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    const added = await support.addOperator(
+      { userId: W.admin.userID, reason: "New support hire", capabilities: ["support"] },
+      { authData: W.operator },
+    );
+    expect(added.capabilities).toEqual(["support"]);
+    expect((await support.isOperator({ userId: W.admin.userID })).operator).toBe(true);
+    expect((await support.isOperator({ userId: W.coach.userID })).operator).toBe(false);
+    const removed = await support.removeOperator(
+      { userId: W.admin.userID, reason: "Left the support team" },
+      { authData: W.operator },
+    );
+    expect(removed.removed).toBe(true);
+    expect((await support.isOperator({ userId: W.admin.userID })).operator).toBe(false);
+  });
+
+  it("operator routes are not_found for members", async () => {
+    await expect(support.operatorGrants({ authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+    await expect(support.operatorTenants({ authData: W.owner })).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  it("6.3: a ticket is created with an id", async () => {
+    const t = await support.createTicket(
+      {
+        idempotencyKey: idem(),
+        surface: "mobile",
+        route: "/schedule",
+        category: "problem",
+        message: "The schedule does not load for me",
+        appVersion: "2.3.0",
+        locale: "ar",
+      },
+      { authData: W.coach },
+    );
+    expect(t.id).toMatch(/^stk_/);
+    expect(t.status).toBe("open");
+    const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
+    expect(h.articles).toEqual([]);
+    expect(h.searchUrl).toMatch(/search$/);
+  });
+
+  it("6.7 / 6.8: Intercom stays off until the flag, the app id and the secret are set", async () => {
+    const r = await support.intercomIdentity({}, { authData: W.owner });
+    expect(r.enabled).toBe(false);
+    expect(r.userHash).toBeNull();
+    expect(r.attributes).toBeNull();
+    expect(r.region).toBe("eu");
+  });
+});

@@ -221,6 +221,13 @@ export const ID_PREFIX = {
   emergencyBroadcast: "emb",
   /** Safety: one "who viewed my child's data" entry. */
   accessLogEntry: "alg",
+  // --- support access (spec 046) ---
+  /** Support: a Grantor's time-boxed Support Grant (account or academy scope). */
+  supportGrant: "sag",
+  /** Support: an operator's Impersonation Session under a Support Grant. */
+  impersonationSession: "ims",
+  /** Support: a contact-support ticket. */
+  supportTicket: "stk",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

@@ -1,10 +1,17 @@
 import type { AcademorixGrant } from "@academorix/iam";
 
 import type { AuthData, GrantData } from "./auth-data";
+import { mustStrip, stripSpecialGrants } from "./support-access";
 
-/** AuthData's wire grants as @academorix/iam grants (the subject is the caller). */
-export function toIamGrants(a: Pick<AuthData, "userID" | "grants">): AcademorixGrant[] {
-  return a.grants.map((g: GrantData) => {
+/**
+ * AuthData's wire grants as @academorix/iam grants (the subject is the caller). Inside an
+ * Impersonation Session without Special Allowance (spec 046) the Stripping List is removed here,
+ * so every permission check that goes through AuthData is bounded the same way.
+ */
+export function toIamGrants(
+  a: Pick<AuthData, "userID" | "grants"> & Pick<Partial<AuthData>, "actingFor">,
+): AcademorixGrant[] {
+  const grants = a.grants.map((g: GrantData) => {
     const base = {
       id: g.id,
       subjectId: a.userID,
@@ -17,4 +24,5 @@ export function toIamGrants(a: Pick<AuthData, "userID" | "grants">): AcademorixG
       g.role ? { ...base, role: g.role } : { ...base, permission: g.permission }
     ) as AcademorixGrant;
   });
+  return mustStrip(a.actingFor) ? stripSpecialGrants(grants) : grants;
 }

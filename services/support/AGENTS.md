@@ -1,0 +1,36 @@
+# support — agent notes
+
+- Support power lives only in `operator_roster`. Never derive the Operator Flag from a tenant
+  role, never grant it through iam, never add an endpoint that changes the roster from outside
+  `internal.ts` (`addOperator` / `removeOperator`, roster capability, logged in
+  `operator_roster_changes`).
+- An Impersonation Session is minted ONLY by `POST /support/grants/:id/enter` → identity's
+  internal `impersonate`. Do not enable Better Auth's `admin` plugin: its "any admin can
+  impersonate anyone" routes bypass the grant.
+- `withPrivileged` (bypass clause) is used by exactly two cross-academy paths: the expiry sweep and
+  the operator's open-grants list (plus `anyGrantPrivileged` for "enter"). Every other read of
+  `support_grants` / `support_tickets` goes through `withTenant(AuthData)`.
+- Nothing in this service may be called as the member from inside a session except
+  `GET /support/session` and `PUT /support/sessions/:id/exit` (`refuseInsideSession`).
+- The Stripping List and the Financial Tag live in `services/lib/support-access.ts`; the
+  per-request record lives in `services/lib/impersonation.ts` + each service's
+  `support-recorder.ts`. A new tenant-data service mounts
+  `impersonationGuard(supportRecorder)` next to `readOnlyGuard`; a new endpoint that moves money
+  or changes bank / card details carries `tags: ["financial"]`.
+- Intercom receives exactly `INTERCOM_ATTRIBUTE_KEYS` (intercom.ts). Adding a key is a privacy
+  change: DPO sign-off first. `IntercomIdentitySecret` is set by a human; never read or log it.
+- INTEGRATION(049): `settings-stub.ts` holds the `support.*` definitions and default resolver until
+  the settings framework lands; INTEGRATION(042): the Intercom app id reaches the console through
+  Member Config.
+
+## PII
+
+| Data                                                        | Table                                      | Class    | Notes                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------- |
+| Grantor / impersonated member / operator display names      | `support_grants`, `account_grants`, `impersonation_sessions` | pii      | shown to the grantor, the academy's owners / admins (academy grants) and operators             |
+| Grant reason                                                | `support_grants`, `account_grants`         | pii      | the grantor's own words; shown to operators and in the audit diff (`internal` class)           |
+| Ticket message (free text), route, app version, locale      | `support_tickets`                          | pii      | may contain anything the member typed; sent to the support mailbox; retention 2 years (to do)  |
+| Screenshot reference                                        | `support_tickets.screenshot_ref`           | pii      | a platform/files id the member chose to attach; may show special-category data (warned)        |
+| Requests served in a session (method, path, outcome)        | `impersonation_requests`                   | internal | paths can carry record ids; special-category routes are redacted in the activity view          |
+| Operator roster (user ids, capabilities) and its change log | `operator_roster`, `operator_roster_changes` | internal | Academorix staff only                                                                          |
+| Intercom identity                                           | none (computed per request)                | pii      | user id, role, academy id + name, plan, locale only; `user_hash` from `IntercomIdentitySecret` |

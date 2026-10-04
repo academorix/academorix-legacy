@@ -56,6 +56,12 @@ export interface Analytics<C extends Catalog> {
   identify(distinctId: string, persona: "staff" | "coach" | "family" | "athlete"): void;
   reset(): void;
   consent: ConsentStore;
+  /**
+   * Support access (spec 046, criterion 8.3): while an Impersonation Session is active, session
+   * replay is off whatever the consent and route, and every event carries `impersonated: true`
+   * in its context. Pass false when the session ends.
+   */
+  setImpersonated(on: boolean): void;
   /** Is replay recording right now (consent + current route)? */
   readonly replaying: boolean;
 }
@@ -71,12 +77,14 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
   const blocked = opts.replayBlockedRoutes ?? REPLAY_BLOCKED_ROUTES;
   let currentPath = "/";
   let replaying = false;
+  let impersonated = false;
 
   const deliverTo = (s: ConsentState) =>
     adapters.filter((a) => a.category === "local" || allows(s, "analytics"));
 
   const syncReplay = () => {
-    const on = allows(consent.get(), "replay") && replayAllowedOn(currentPath, blocked);
+    const on =
+      !impersonated && allows(consent.get(), "replay") && replayAllowedOn(currentPath, blocked);
     if (on === replaying) return;
     replaying = on;
     for (const a of adapters) if (a.category === "analytics") a.setReplay?.(on);
@@ -99,7 +107,7 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
     const event: TrackedEvent = {
       name,
       props: clean.props,
-      context,
+      context: impersonated ? { ...context, impersonated: "true" } : context,
       at: now().toISOString(),
       dropped: clean.dropped,
     };
@@ -117,6 +125,10 @@ export function createAnalytics<const C extends Catalog>(opts: AnalyticsOptions<
     consent,
     get replaying() {
       return replaying;
+    },
+    setImpersonated(on) {
+      impersonated = on;
+      syncReplay();
     },
     track: (name, props) => send(name, props as Readonly<Record<string, unknown>>),
     page(path, referrerPath) {

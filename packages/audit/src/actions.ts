@@ -100,9 +100,14 @@ export type AuditTargetType =
   | "wearable_connection"
   | "epts_request"
   | "calendar_connection"
-  | "global_person";
+  | "global_person"
+  // support access (spec 046)
+  | "support_grant"
+  | "support_session";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
+  support_grant: "Support access",
+  support_session: "Support session",
   athlete: "Athlete",
   message_thread: "Message thread",
   message: "Message",
@@ -732,6 +737,49 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
   ),
   "global_person.registered": a("Academorix ID issued", "athletes", "global_person", "create"),
+  // support access (spec 046): grants, operator sessions and every request served in one
+  "support_grant.created": a(
+    "Support access granted",
+    "access",
+    "support_grant",
+    "create",
+    "security",
+  ),
+  "support_grant.revoked": a(
+    "Support access revoked",
+    "access",
+    "support_grant",
+    "transition",
+    "security",
+  ),
+  "support_grant.expired": a(
+    "Support access expired",
+    "access",
+    "support_grant",
+    "transition",
+    "security",
+  ),
+  "support_session.entered": a(
+    "Support session started",
+    "access",
+    "support_session",
+    "create",
+    "security",
+  ),
+  "support_session.ended": a(
+    "Support session ended",
+    "access",
+    "support_session",
+    "transition",
+    "security",
+  ),
+  "support_session.requested": a(
+    "Support session request",
+    "access",
+    "support_session",
+    "view",
+    "security",
+  ),
   // access (reads of sensitive records — the "who viewed" projection)
   "record.viewed": a("Record viewed", "access", "athlete", "view", "access"),
   "record.exported": a("Record exported", "access", "athlete", "export", "access"),

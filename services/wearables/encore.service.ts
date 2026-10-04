@@ -1,6 +1,8 @@
 import { Service } from "encore.dev/service";
 
+import { impersonationGuard } from "../lib/impersonation";
 import { readOnlyGuard } from "../lib/read-only";
+import { supportRecorder } from "./support-recorder";
 
 /**
  * wearables — the Footbar integration: OAuth (PKCE, server-side code exchange), encrypted
@@ -8,4 +10,6 @@ import { readOnlyGuard } from "../lib/read-only";
  * matching and load, suggestion inputs for development, paid EPTS timelines (aggregates only)
  * and the weekly request-budget meter.
  */
-export default new Service("wearables", { middlewares: [readOnlyGuard] });
+export default new Service("wearables", {
+  middlewares: [readOnlyGuard, impersonationGuard(supportRecorder)],
+});

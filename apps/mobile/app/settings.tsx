@@ -233,6 +233,30 @@ export default function Settings() {
         }}
       />
 
+      {/* Help & support (spec 046, 6.1). */}
+      <View className="gap-3">
+        <Eyebrow className="px-1">{t("support.help.title")}</Eyebrow>
+        <ListGroup className="rounded-md">
+          <ListGroup.Item
+            accessibilityRole="button"
+            accessibilityLabel={t("support.help.title")}
+            onPress={() =>
+              router.push({ pathname: "/help", params: { from: "/settings", entry: "settings" } })
+            }
+          >
+            <ListGroup.ItemContent>
+              <ListGroup.ItemTitle className="font-body-semibold">
+                {t("support.help.title")}
+              </ListGroup.ItemTitle>
+              <ListGroup.ItemDescription className="font-body">
+                {t("support.help.contact")} · {t("support.help.manageAccess")}
+              </ListGroup.ItemDescription>
+            </ListGroup.ItemContent>
+            <ListGroup.ItemSuffix />
+          </ListGroup.Item>
+        </ListGroup>
+      </View>
+
       <View className="gap-3">
         <Eyebrow className="px-1">{t("mobile.settings.about")}</Eyebrow>
         <ListGroup className="rounded-md">

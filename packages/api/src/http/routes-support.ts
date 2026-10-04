@@ -1,0 +1,103 @@
+/**
+ * Support access + help (spec 046) — services/support. Grants (create, list, revoke, activity),
+ * the session marker for the Impersonation Banner, the Operator Console (academies, open grants,
+ * enter / exit), route help, contact-support tickets and the Intercom identity for staff.
+ */
+import type { AcademorixClient } from "../client";
+import type { HttpRoute } from "./routes";
+
+const wire = async <T>(p: unknown): Promise<T> => (await p) as T;
+
+export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = {
+  createSupportGrant: {
+    service: "support",
+    endpoint: "POST /support/grants",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.createGrant({
+          idempotencyKey: i.idempotencyKey,
+          scope: i.scope,
+          hours: i.hours,
+          reason: i.reason,
+          ...(i.special !== undefined ? { special: i.special } : {}),
+          ...(i.impersonatedUserId !== undefined
+            ? { impersonatedUserId: i.impersonatedUserId }
+            : {}),
+        }),
+      ),
+  },
+  supportGrants: {
+    service: "support",
+    endpoint: "GET /support/grants",
+    impl: (c) => async () => wire((await c.enc.support.listGrants()).grants),
+  },
+  revokeSupportGrant: {
+    service: "support",
+    endpoint: "PUT /support/grants/:id/revoke",
+    impl: (c) => (i) => wire(c.enc.support.revokeGrant(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  supportGrantActivity: {
+    service: "support",
+    endpoint: "GET /support/grants/:id/activity",
+    impl: (c) => (id) => wire(c.enc.support.grantActivity(id)),
+  },
+  supportSession: {
+    service: "support",
+    endpoint: "GET /support/session",
+    impl: (c) => () => wire(c.enc.support.supportSession()),
+  },
+  operatorTenants: {
+    service: "support",
+    endpoint: "GET /support/operator/tenants",
+    impl: (c) => async () => wire((await c.enc.support.operatorTenants()).tenants),
+  },
+  operatorGrants: {
+    service: "support",
+    endpoint: "GET /support/operator/grants",
+    impl: (c) => async () => wire((await c.enc.support.operatorGrants()).grants),
+  },
+  enterSupportGrant: {
+    service: "support",
+    endpoint: "POST /support/grants/:id/enter",
+    impl: (c) => (i) => wire(c.enc.support.enterGrant(i.id, { idempotencyKey: i.idempotencyKey })),
+  },
+  exitSupportSession: {
+    service: "support",
+    endpoint: "PUT /support/sessions/:id/exit",
+    impl: (c) => (id) => wire(c.enc.support.exitSession(id)),
+  },
+  helpForRoute: {
+    service: "support",
+    endpoint: "GET /support/help",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.support.help({
+          route: q.route,
+          ...(q.locale !== undefined ? { locale: q.locale } : {}),
+        }),
+      ),
+  },
+  createSupportTicket: {
+    service: "support",
+    endpoint: "POST /support/tickets",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.createTicket({
+          idempotencyKey: i.idempotencyKey,
+          surface: i.surface,
+          route: i.route,
+          category: i.category,
+          message: i.message,
+          appVersion: i.appVersion,
+          locale: i.locale,
+          ...(i.screenshotRef ? { screenshotRef: i.screenshotRef } : {}),
+        }),
+      ),
+  },
+  intercomIdentity: {
+    service: "support",
+    endpoint: "GET /support/intercom/identity",
+    impl: (c) => (q) =>
+      wire(c.enc.support.intercomIdentity(q?.locale !== undefined ? { locale: q.locale } : {})),
+  },
+};

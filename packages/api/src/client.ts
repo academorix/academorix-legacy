@@ -105,6 +105,7 @@ import type { SettingsFrameworkApi } from "./settings-fw";
 import type { TenancyApi } from "./tenancy";
 import type { FacilitiesApi } from "./facilities";
 import type { AssistantApi } from "./assistant";
+import type { SupportApi } from "./support";
 import type { PersonLinksApi } from "./person-links";
 import type { MessagingApi } from "./messaging";
 import type { DocumentsApi } from "./documents";
@@ -296,6 +297,7 @@ export interface AcademorixClient
     SharesApi,
     ConsolePagesApi,
     AssistantApi,
+    SupportApi,
     AccessApi,
     SignupApi,
     ConfigApi,

@@ -295,6 +295,22 @@ describe("masked replay gating", () => {
     expect(analytics.replaying).toBe(false);
     expect(provider.replay).toEqual([true, false, true, false]);
   });
+
+  it("a support session (spec 046, 8.3) stops replay and tags every event", () => {
+    const { analytics, consent, provider } = setup();
+    consent.dispatch({ type: "accept_all" });
+    analytics.page("/athletes");
+    expect(analytics.replaying).toBe(true);
+    analytics.setImpersonated(true);
+    expect(analytics.replaying).toBe(false);
+    analytics.page("/schedule");
+    expect(analytics.replaying).toBe(false);
+    expect(provider.events.at(-1)?.context).toMatchObject({ impersonated: "true" });
+    analytics.setImpersonated(false);
+    expect(analytics.replaying).toBe(true);
+    analytics.track("help_opened", { route: "/schedule", category: "panel" });
+    expect(provider.events.at(-1)?.context).not.toHaveProperty("impersonated");
+  });
 });
 
 describe("adapters", () => {

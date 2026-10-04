@@ -774,6 +774,8 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.password_changed": () => ({ mobile: "/settings", console: "/settings/security" }),
   "account.access_changed": () => ({ mobile: "/settings", console: "/settings/users" }),
   "account.trial_reminder": () => ({ mobile: "/settings", console: "/settings/plan" }),
+  // Support access (spec 046): granted / entered / revoked / expired — the grants list.
+  "account.support_access": () => ({ mobile: "/help", console: "/help/support-access" }),
 };
 
 export function deepLinkFor(n: {

@@ -309,6 +309,10 @@ const Documents = named(
 );
 const Medical = named(() => import("@/components/dashboard/care/medical-view"), "MedicalView");
 
+// Support access + the operator console (spec 046).
+const SupportAccess = named(() => import("@/components/help/grants-list"), "SupportAccessView");
+const Operator = named(() => import("@/components/operator/operator-view"), "OperatorView");
+
 const page = (title: string, el: ReactNode) => <RoutePage title={title}>{el}</RoutePage>;
 
 /**
@@ -711,6 +715,10 @@ const routes: RouteObject[] = [
           { path: "ai/:assistant?", element: <AiRedirect /> },
           { path: "me", element: page("My profile", <MyProfile />) },
           { path: "me/security", element: page("Sign-in & security", <MySecurity />) },
+          // The "support entered your account" notification links here (spec 046, 2.2).
+          { path: "help/support-access", element: page("Support access", <SupportAccess />) },
+          // Gated by the server's Operator Flag inside the page (spec 046, 3.1).
+          { path: "operator", element: page("Operator console", <Operator />) },
           {
             path: "studio",
             element: (

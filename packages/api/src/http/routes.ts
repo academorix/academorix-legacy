@@ -9,6 +9,7 @@ import type { SignupOutboxEntry } from "../signup";
 import type { TenancySnapshot } from "../tenancy";
 import { clampLimit, collectAll, MAX_PAGE_SIZE } from "./pagination";
 import { ASSISTANT_ROUTES } from "./routes-assistant";
+import { ONBOARDING_ROUTES } from "./routes-onboarding";
 import { CALENDAR_ROUTES } from "./routes-calendar";
 import { CARE_ROUTES } from "./routes-care";
 import { CONFIG_ROUTES } from "./routes-config";
@@ -134,6 +135,8 @@ export const DEFAULT_HTTP_SERVICES: readonly string[] = [
   "calendar-sync",
   // Assistant interest capture (OPS, 2026-10-03): ask, launch list, own saved requests.
   "assistant",
+  // Onboarding (045): journey runs, drafts, summary, sample data.
+  "onboarding",
   // Share links (card / award / goal): the records they name are http now.
   "shares",
   // Finance (DEVELOP, 2026-10-03): expenses (setup, list, submit, decide, pay, vendors,
@@ -1146,6 +1149,7 @@ export const HTTP_ROUTES: HttpRoutes = {
 
   // Assistant: AI feature interest, waitlist.
   ...ASSISTANT_ROUTES,
+  ...ONBOARDING_ROUTES,
 
   // Engagement (ENGAGE): messaging, reports + dashboard analytics, front desk.
   ...ENGAGE_ROUTES,

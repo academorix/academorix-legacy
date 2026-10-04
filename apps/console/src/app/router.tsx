@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, useParams, type RouteObject } from "react-router";
 
-import { AppRoot, ConsoleGate, PageSkeleton, RouteError, RoutePage } from "./root";
+import { AppRoot, ConsoleGate, OnboardingGate, PageSkeleton, RouteError, RoutePage } from "./root";
 
 /*
  * The console's routes (React Router 7, data mode). Every page is lazy — one chunk per
@@ -181,6 +181,14 @@ const AthleteTransfer = named(athletes, "TransferRoute");
 const SignIn = named(() => import("@/routes/sign-in"), "default");
 const SignUp = named(() => import("@/routes/sign-up"), "default");
 const ForgotPassword = named(() => import("@/routes/forgot-password"), "default");
+const PersonalJourney = named(
+  () => import("@/components/onboarding/personal-journey"),
+  "PersonalJourneyPage",
+);
+const AcademyJourney = named(
+  () => import("@/components/onboarding/academy-journey"),
+  "AcademyJourneyPage",
+);
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
@@ -338,6 +346,14 @@ const routes: RouteObject[] = [
       // Spec 044 Requirement 9: where an expired session and a sign-out land (public).
       { path: "session-expired", element: page("Session ended", <SessionExpired />) },
       { path: "signed-out", element: page("Signed out", <SignedOut />) },
+      // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
+      {
+        element: <OnboardingGate />,
+        children: [
+          { path: "onboarding/personal", element: <RoutePage>{<PersonalJourney />}</RoutePage> },
+          { path: "onboarding/academy", element: <RoutePage>{<AcademyJourney />}</RoutePage> },
+        ],
+      },
       {
         element: <ConsoleGate />,
         children: [

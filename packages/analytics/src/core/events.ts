@@ -66,6 +66,23 @@ export const ACADEMORIX_EVENTS = defineEvents({
     surface: p.enum(["console", "mobile"]),
   },
   settings_search_miss: { query_length: p.number() },
+  // --- onboarding (spec 045 Req 9, 11.10): ids, enums and buckets only ---------------------
+  onboarding_step: {
+    journey: p.enum(["personal", "academy"]),
+    step_id: p.label(),
+    outcome: p.enum(["shown", "completed", "skipped"]),
+    surface: p.enum(["console", "mobile"]),
+    persona: p.enum(["coach", "family", "athlete", "staff"]),
+  },
+  onboarding_completed: {
+    journey: p.enum(["personal", "academy"]),
+    steps_skipped: p.number(),
+    duration_bucket: p.enum(["under_2m", "2_5m", "5_15m", "over_15m", "unknown"]),
+  },
+  onboarding_sample: {
+    action: p.enum(["load", "remove"]),
+    size: p.enum(["none", "minimal", "full"]),
+  },
 
   // --- key domain events ----------------------------------------------------------------
   rsvp_answered: {

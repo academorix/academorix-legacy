@@ -29,6 +29,8 @@ import {
   MetricKpi,
   useMetricFormat,
 } from "./analytics";
+import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+
 import { EmptyNote, ErrorNote, Panel, RowsSkeleton } from "./ui";
 
 /*
@@ -85,6 +87,7 @@ export function CoachDashboard() {
       variant="list"
     >
       <div className="space-y-6">
+        <OnboardingResumeCard />
         {!today.data || !stats.data ? (
           stats.isError ? (
             <ErrorNote error={stats.error} onRetry={() => void stats.refetch()} />

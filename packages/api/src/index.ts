@@ -35,3 +35,4 @@ export * from "./access";
 export * from "./flags";
 export * from "./config";
 export * from "./shares";
+export * from "./onboarding";

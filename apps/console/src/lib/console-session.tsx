@@ -22,6 +22,8 @@ import {
 } from "react";
 
 import { rememberAcademies } from "./auth-branding";
+import { clearConsoleJourneys } from "@/components/onboarding/local-cache";
+
 import { identity } from "./identity";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
@@ -222,6 +224,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // Onboarding drafts on this browser go with the session (spec 045, 2.6); the server runs stay.
+    clearConsoleJourneys(me?.activeTenantId, me?.user.id);
     try {
       await identity.signOut();
     } finally {
@@ -232,7 +236,7 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
       clearMemberCaches();
       setLiveMember(null);
     }
-  }, [clear, qc]);
+  }, [clear, qc, me]);
 
   const status: ConsoleStatus =
     signedIn === undefined

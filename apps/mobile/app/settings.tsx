@@ -8,6 +8,7 @@ import { Platform, Text, View } from "react-native";
 
 import { UserSettings } from "@/components/settings/user-settings";
 import { Pill } from "@/components/ui/pill";
+import { PersonalSetupRow } from "@/components/onboarding/onboarding-cards";
 import { Screen } from "@/components/ui/screen";
 import { Eyebrow } from "@/components/ui/typography";
 import { AppearanceEditor } from "@/components/appearance/appearance-editor";
@@ -48,6 +49,8 @@ export default function Settings() {
 
   return (
     <Screen contentClassName="gap-8">
+      {/* Spec 045: finish the personal setup; the security reminder. */}
+      <PersonalSetupRow />
       {/* Spec 043: mode, colour preset and text size (Settings → Appearance). */}
       <AppearanceEditor />
       {staff ? <BrandingReadOnly /> : null}

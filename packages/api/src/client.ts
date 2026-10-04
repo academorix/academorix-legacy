@@ -116,6 +116,7 @@ import type { ReportsApi } from "./reports";
 import type { ConsolePagesApi } from "./console-pages";
 import type { SignupApi } from "./signup";
 import type { ConfigApi } from "./config";
+import type { OnboardingApi } from "./onboarding";
 import type { AccessApi } from "./access";
 import type { ThemingApi } from "./theming";
 
@@ -298,7 +299,8 @@ export interface AcademorixClient
     AccessApi,
     SignupApi,
     ConfigApi,
-    ThemingApi {
+    ThemingApi,
+    OnboardingApi {
   // auth
   signIn(input: { email: string }): Promise<{ token: string }>;
   signOut(): Promise<void>;

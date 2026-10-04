@@ -2,8 +2,13 @@
   "$comment": "i18n check (scripts/check.mjs). shellFiles are repo-relative: the files that must read every user-facing string from the catalog. Add a file once it is fully adopted.",
   "source": "locales/en.json",
   "targets": ["locales/ar.json"],
-  "allowIdentical": ["console.assistant.contextLabel", "setting.option.locale.en"],
-  "allow": ["Academorix", "K", "⌘K", "—"],
+  "allowIdentical": [
+    "console.assistant.contextLabel",
+    "console.onb.fees.method.apple_pay",
+    "mobile.onb.academy.progress",
+    "setting.option.locale.en"
+  ],
+  "allow": ["Academorix", "K", "⌘K", "—", "Русский"],
   "shellFiles": [
     "apps/console/src/components/dashboard/shell.tsx",
     "apps/console/src/components/dashboard/settings/settings-shell.tsx",
@@ -29,6 +34,14 @@
     "apps/console/src/components/dashboard/plan/upgrade-prompt.tsx",
     "apps/console/src/routes/forgot-password.tsx",
     "apps/console/src/routes/reset-password.tsx",
-    "apps/mobile/app/forgot-password.tsx"
+    "apps/mobile/app/forgot-password.tsx",
+    "apps/console/src/components/onboarding/wizard-frame.tsx",
+    "apps/console/src/components/onboarding/journey-runner.tsx",
+    "apps/console/src/components/onboarding/personal-journey.tsx",
+    "apps/console/src/components/onboarding/academy-journey.tsx",
+    "apps/console/src/components/onboarding/sample-banner.tsx",
+    "apps/console/src/components/onboarding/resume-card.tsx",
+    "apps/mobile/app/onboarding.tsx",
+    "apps/mobile/components/onboarding/onboarding-cards.tsx"
   ]
 }

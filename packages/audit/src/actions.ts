@@ -419,6 +419,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "plan.changed": a("Plan changed", "settings", "settings", "update"),
   // remote config (042): a Platform Operator overrode a feature flag for this academy
   "feature_flag.overridden": a("Feature flag changed", "settings", "settings", "update"),
+  // onboarding (045): "start with sample data" and its one-click removal (size + row counts)
+  "sample_data.loaded": a("Sample data loaded", "settings", "settings", "create"),
+  "sample_data.removed": a("Sample data removed", "settings", "settings", "delete"),
   "policy.updated": a("Policy changed", "settings", "policy", "update"),
   "sport.terminology_changed": a("Sport terminology changed", "settings", "sport", "update"),
   // enrollment & CRM (M4)

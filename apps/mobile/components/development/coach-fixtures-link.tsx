@@ -7,9 +7,15 @@ import { Text, View } from "react-native";
 import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { useRouteOn } from "@/lib/modules";
+
+/** Competition: not offered (nor fetched) where its module is off in this environment. */
+export function CoachFixturesLink() {
+  return useRouteOn("/competition") ? <CoachFixturesLinkBody /> : null;
+}
 
 /** Coach Today: a link into fixtures & results, flagging started fixtures still to score. */
-export function CoachFixturesLink() {
+function CoachFixturesLinkBody() {
   const q = useFixtures({ when: "upcoming" });
   const fixtures = q.data ?? [];
   if (fixtures.length === 0) return null;

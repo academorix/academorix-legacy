@@ -4,6 +4,7 @@ import { useThemeColor } from "heroui-native";
 import { TAB_ICON } from "@/components/brand/tab-icons";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { nativeTabsLabelStyle } from "@/lib/typography";
+import { useModuleOn } from "@/lib/modules";
 
 /** Athlete tab set (Brand System mock e): Home · Schedule · Progress · Goals · Me. */
 export default function AthleteTabs() {
@@ -11,6 +12,7 @@ export default function AthleteTabs() {
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
   const script = useScript();
+  const goalsOn = useModuleOn("goals");
   return (
     <NativeTabs
       // Tab order follows the app language (Arabic: first tab on the right), not the device.
@@ -35,7 +37,7 @@ export default function AthleteTabs() {
         <NativeTabs.Trigger.Icon src={TAB_ICON.progress} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.progress")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(goals)">
+      <NativeTabs.Trigger hidden={!goalsOn} name="(goals)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.goals")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

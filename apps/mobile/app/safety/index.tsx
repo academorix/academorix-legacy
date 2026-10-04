@@ -123,29 +123,33 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
           trailing={c.liveCodes ? <Pill label={`${c.liveCodes} live`} tone="success" /> : null}
           onPress={() => router.push({ pathname: "/safety/pickup/[athleteId]", params })}
         />
-        <LinkRow
-          icon={ClipboardList}
-          title="Incidents"
-          detail={
-            c.incidentsAwaitingSignOff
-              ? `${c.incidentsAwaitingSignOff} awaiting your sign-off`
-              : "Nothing awaiting sign-off"
-          }
-          trailing={c.incidentsAwaitingSignOff ? <Pill label="Sign off" tone="warning" /> : null}
-          onPress={() =>
-            router.push({ pathname: "/safety/incidents", params: { athleteId: c.athleteId } })
-          }
-        />
-        <LinkRow
-          icon={ToggleRight}
-          title="Consents"
-          detail={
-            c.inTeamPhotos
-              ? "Photos, video, medical sharing and more"
-              : "Photo consent off — blurred in team media"
-          }
-          onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
-        />
+        {moduleOn("incidents") ? (
+          <LinkRow
+            icon={ClipboardList}
+            title="Incidents"
+            detail={
+              c.incidentsAwaitingSignOff
+                ? `${c.incidentsAwaitingSignOff} awaiting your sign-off`
+                : "Nothing awaiting sign-off"
+            }
+            trailing={c.incidentsAwaitingSignOff ? <Pill label="Sign off" tone="warning" /> : null}
+            onPress={() =>
+              router.push({ pathname: "/safety/incidents", params: { athleteId: c.athleteId } })
+            }
+          />
+        ) : null}
+        {moduleOn("consents") ? (
+          <LinkRow
+            icon={ToggleRight}
+            title="Consents"
+            detail={
+              c.inTeamPhotos
+                ? "Photos, video, medical sharing and more"
+                : "Photo consent off — blurred in team media"
+            }
+            onPress={() => router.push({ pathname: "/safety/consents/[athleteId]", params })}
+          />
+        ) : null}
         {moduleOn("medicalRecords") ? (
           <LinkRow
             icon={HeartPulse}
@@ -154,12 +158,14 @@ function ChildSafety({ child: c }: { child: FamilySafetyChild }) {
             onPress={() => router.push({ pathname: "/safety/medical/[athleteId]", params })}
           />
         ) : null}
-        <LinkRow
-          icon={Eye}
-          title="Who viewed my child's data"
-          detail="Every view of profile, medical card and documents"
-          onPress={() => router.push({ pathname: "/safety/access/[athleteId]", params })}
-        />
+        {moduleOn("accessLog") ? (
+          <LinkRow
+            icon={Eye}
+            title="Who viewed my child's data"
+            detail="Every view of profile, medical card and documents"
+            onPress={() => router.push({ pathname: "/safety/access/[athleteId]", params })}
+          />
+        ) : null}
       </RowGroup>
     </View>
   );

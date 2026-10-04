@@ -1,0 +1,58 @@
+import { QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
+
+import { resetPerUserState } from "./session-reset";
+
+describe("resetPerUserState (sign-out / account switch)", () => {
+  it("leaves no query data, mutation or API state from the previous person", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["me"], { user: { id: "usr_a" } });
+    qc.setQueryData(["family", "home"], { children: ["Ali"] });
+    const forgetApiState = vi.fn();
+    const clearImageCache = vi.fn();
+    const forgetMemberConfig = vi.fn();
+
+    await resetPerUserState({
+      forgetApiState,
+      queryClient: qc,
+      clearImageCache,
+      forgetMemberConfig,
+    });
+
+    expect(qc.getQueryCache().getAll()).toHaveLength(0);
+    expect(qc.getMutationCache().getAll()).toHaveLength(0);
+    expect(forgetApiState).toHaveBeenCalledTimes(1);
+    expect(clearImageCache).toHaveBeenCalledTimes(1);
+    expect(forgetMemberConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it("cancels an in-flight query so its late answer never reaches the next person", async () => {
+    const qc = new QueryClient();
+    let resolve!: (v: string) => void;
+    const pending = qc
+      .fetchQuery({
+        queryKey: ["family", "home"],
+        queryFn: () => new Promise<string>((r) => (resolve = r)),
+      })
+      .catch(() => "cancelled");
+
+    await resetPerUserState({ forgetApiState: () => undefined, queryClient: qc });
+    resolve("previous person's data");
+
+    expect(await pending).toBe("cancelled");
+    expect(qc.getQueryData(["family", "home"])).toBeUndefined();
+  });
+
+  it("still clears the cache when a cleanup step fails", async () => {
+    const qc = new QueryClient();
+    qc.setQueryData(["me"], { user: { id: "usr_a" } });
+    await resetPerUserState({
+      forgetApiState: () => Promise.reject(new Error("offline")),
+      queryClient: qc,
+      clearImageCache: () => {
+        throw new Error("no native module");
+      },
+    });
+    expect(qc.getQueryData(["me"])).toBeUndefined();
+  });
+});

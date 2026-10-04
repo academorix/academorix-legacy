@@ -123,8 +123,12 @@ export function jwtBearerAuth(opts: {
   const now = opts.now ?? Date.now;
   let cached: { jwt: string; refreshAt: number } | null = null;
   let inflight: Promise<string | null> | null = null;
+  // Bumped by `invalidate()`: a mint that started before it (e.g. for the person who just signed
+  // out) never caches its JWT, and nobody waiting after it joins that stale mint.
+  let generation = 0;
 
   async function mint(): Promise<string | null> {
+    const started = generation;
     const session = await opts.session.get();
     if (!session) return null;
     let res: Response;
@@ -145,16 +149,19 @@ export function jwtBearerAuth(opts: {
     if (!res.ok) return rotated ?? session;
     const body = (await res.json().catch(() => null)) as { token?: unknown } | null;
     if (typeof body?.token !== "string") return rotated ?? session;
+    if (started !== generation) return null;
     const exp = jwtExpiry(body.token);
     cached = { jwt: body.token, refreshAt: exp ? exp - 60_000 : now() + 5 * 60_000 };
     return body.token;
   }
 
   const fresh = () => {
-    inflight ??= mint().finally(() => {
-      inflight = null;
+    if (inflight) return inflight;
+    const p: Promise<string | null> = mint().finally(() => {
+      if (inflight === p) inflight = null;
     });
-    return inflight;
+    inflight = p;
+    return p;
   };
 
   return {
@@ -168,8 +175,14 @@ export function jwtBearerAuth(opts: {
       cached = null;
       return fresh();
     },
+    /**
+     * Drops the cached JWT (and detaches any mint in flight). Called when the tenant changes and
+     * on every sign-out / sign-in: the JWT names a person, so it must never outlive the session.
+     */
     invalidate(): void {
+      generation += 1;
       cached = null;
+      inflight = null;
     },
     async onToken(token: string): Promise<void> {
       await opts.session.set(token);

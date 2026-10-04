@@ -2,16 +2,21 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
-import { moduleOn } from "@/lib/config";
 import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
 import { nativeTabsLabelStyle } from "@/lib/typography";
+import { useModuleOn } from "@/lib/modules";
 
-/** Coach tab set (Brand System mock c): Today · Roster · Plans · Notes · Me. */
+/**
+ * Coach tab set (Brand System mock c): Today · Roster · Plans · Notes · Me. Plans is Coach
+ * Studio (module flag). Notes has no read model or endpoint yet (TASKS.md Requests), so the tab
+ * stays hidden in every environment until a feature backs it — never an empty placeholder.
+ */
 export default function CoachTabs() {
   // Active tab: the link role (grass-volt on paper, volt on night); idle: muted.
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
   const script = useScript();
+  const studioOn = useModuleOn("studio");
   return (
     <NativeTabs
       // Tab order follows the app language (Arabic: first tab on the right), not the device.
@@ -33,11 +38,11 @@ export default function CoachTabs() {
         <NativeTabs.Trigger.Label>{t("mobile.tab.roster")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       {/* Coach Studio is off in staging / production until it is wired (module flags). */}
-      <NativeTabs.Trigger hidden={!moduleOn("studio")} name="(plans)">
+      <NativeTabs.Trigger hidden={!studioOn} name="(plans)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.plans} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.plans")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="(notes)">
+      <NativeTabs.Trigger hidden name="(notes)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.notes} renderingMode="template" />
         <NativeTabs.Trigger.Label>{t("mobile.tab.notes")}</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>

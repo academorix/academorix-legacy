@@ -15,7 +15,8 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "icon": "./assets/brand/icon.png"
+      "icon": "./assets/brand/icon.png",
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "app.academorix.mobile",

@@ -3,13 +3,15 @@ import { useThemeColor } from "heroui-native";
 
 import { TAB_ICON } from "@/components/brand/tab-icons";
 import { moduleOn } from "@/lib/config";
-import { NATIVE_TABS_DIRECTION, useT } from "@/lib/i18n";
+import { NATIVE_TABS_DIRECTION, useScript, useT } from "@/lib/i18n";
+import { nativeTabsLabelStyle } from "@/lib/typography";
 
 /** Coach tab set (Brand System mock c): Today · Roster · Plans · Notes · Me. */
 export default function CoachTabs() {
   // Active tab: the link role (grass-volt on paper, volt on night); idle: muted.
   const [tint, idle] = useThemeColor(["link", "muted"]);
   const t = useT();
+  const script = useScript();
   return (
     <NativeTabs
       // Tab order follows the app language (Arabic: first tab on the right), not the device.
@@ -19,6 +21,8 @@ export default function CoachTabs() {
       sidebarAdaptable
       tintColor={tint}
       iconColor={{ default: idle, selected: tint }}
+      // Arabic labels in the brand's Arabic face, sized so five fit (lib/typography.ts).
+      labelStyle={nativeTabsLabelStyle(script)}
     >
       <NativeTabs.Trigger name="(today)">
         <NativeTabs.Trigger.Icon src={TAB_ICON.home} renderingMode="template" />

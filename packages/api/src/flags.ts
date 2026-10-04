@@ -120,6 +120,11 @@ export const MODULE_FLAGS = {
   // --- communication ----------------------------------------------------------------
   announcements: { label: "Announcements & delivery log", pilot: true },
   messages: { label: "Messaging threads", pilot: false },
+  marketing: {
+    label: "Marketing",
+    pilot: false,
+    note: "spec 048 Phase 1 (+ SMS). On in staging/production once legal review of the consent text and the SMS sender registration are done.",
+  },
   reports: { label: "Reports & exports", pilot: false },
   frontDesk: { label: "Front desk", pilot: false },
 } as const satisfies Record<string, ModuleFlag>;

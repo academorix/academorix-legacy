@@ -83,7 +83,8 @@ describe("templates", () => {
   it("Arabic subjects are translated (where the subject isn't the sender's own words)", async () => {
     const untranslated: string[] = [];
     for (const name of names) {
-      if (name === "announcement" || name === "report-digest") continue;
+      if (name === "announcement" || name === "report-digest" || name === "marketing-campaign")
+        continue;
       const en = await renderEmail(name, { ...preview(name), locale: "en" } as never);
       const ar = await renderEmail(name, { ...preview(name), locale: "ar" } as never);
       if (ar.subject === en.subject || !/[\u0600-\u06FF]/.test(ar.subject)) untranslated.push(name);
@@ -128,6 +129,16 @@ describe("templates", () => {
       const out = await renderEmail(name, p);
       expect(out.html).toContain(p.url);
       expect(out.text).toContain(p.url);
+    }
+  });
+
+  it("every marketing email carries its unsubscribe link, in English and Arabic (048 6.2)", async () => {
+    const p = preview("marketing-campaign");
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("marketing-campaign", { ...p, locale });
+      expect(out.html).toContain(p.unsubscribeUrl);
+      expect(out.text).toContain(p.unsubscribeUrl);
+      expect(out.subject).toBe(p.subject);
     }
   });
 

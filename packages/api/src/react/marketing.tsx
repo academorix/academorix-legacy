@@ -1,0 +1,191 @@
+import type { Id } from "@academorix/domain";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import type { AcademorixClient } from "../client";
+import { newIdempotencyKey } from "../idempotency";
+import type { AudiencePreviewInput, CampaignQuery, MarketingReportQuery } from "../marketing";
+import { useApi } from "./api-context";
+
+/*
+ * Marketing hooks (spec 048). Every key sits under "marketing"; any marketing write refreshes
+ * all of them (campaign lists, results, overview and consent views move together). Consent
+ * views are never cached between mounts (`gcTime: 0` — they hold a person's choices).
+ */
+
+export const marketingKeys = {
+  all: ["marketing"] as const,
+  overview: ["marketing", "overview"] as const,
+  campaigns: (q?: CampaignQuery) => ["marketing", "campaigns", q ?? {}] as const,
+  campaign: (id: string) => ["marketing", "campaign", id] as const,
+  results: (id: string) => ["marketing", "results", id] as const,
+  audiences: ["marketing", "audiences"] as const,
+  audienceOptions: ["marketing", "audience-options"] as const,
+  preview: (input: AudiencePreviewInput) => ["marketing", "preview", input] as const,
+  templates: ["marketing", "templates"] as const,
+  report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
+  settings: ["marketing", "settings"] as const,
+  personConsent: (userId: string) => ["marketing", "consent", userId] as const,
+  myConsent: ["marketing", "my-consent"] as const,
+  sms: ["marketing", "sms-provider"] as const,
+};
+
+type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
+  a: infer A,
+  ...r: never[]
+) => unknown
+  ? A
+  : never;
+type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
+
+function useMarketingWrite<K extends keyof AcademorixClient>(method: K) {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: WithoutKey<Arg<K>>) => {
+      const full = {
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      } as Arg<K>;
+      return (
+        api[method] as (
+          a: Arg<K>,
+        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
+      )(full);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: marketingKeys.all }),
+  });
+}
+
+// --- reads ---------------------------------------------------------------------------------------
+
+export const useMarketingOverview = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.overview,
+    queryFn: () => api.marketingOverview(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+export const useCampaigns = (q?: CampaignQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.campaigns(q), queryFn: () => api.campaigns(q) });
+};
+
+export const useCampaign = (campaignId: Id<"campaign"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.campaign(campaignId ?? ""),
+    queryFn: () => api.campaign(campaignId!),
+    enabled: !!campaignId,
+  });
+};
+
+/** Results refresh every 30 s while the campaign is sending (delivery webhooks keep arriving). */
+export const useCampaignResults = (
+  campaignId: Id<"campaign"> | null | undefined,
+  opts: { live?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.results(campaignId ?? ""),
+    queryFn: () => api.campaignResults(campaignId!),
+    enabled: !!campaignId,
+    refetchInterval: opts.live ? 30_000 : false,
+  });
+};
+
+export const useAudiences = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.audiences, queryFn: () => api.audiences() });
+};
+
+export const useMarketingAudienceOptions = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.audienceOptions,
+    queryFn: () => api.audienceOptions(),
+  });
+};
+
+/** Live recipient counts for the audience step (2.2). */
+export const useMarketingAudiencePreview = (
+  input: AudiencePreviewInput | null,
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.preview(input ?? { filters: {} as never, channels: [] }),
+    queryFn: () => api.previewMarketingAudience(input!),
+    enabled: !!input && (opts.enabled ?? true),
+    placeholderData: (prev) => prev,
+  });
+};
+
+export const useMarketingTemplates = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.templates, queryFn: () => api.marketingTemplates() });
+};
+
+export const useMarketingReport = (q?: MarketingReportQuery) => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.report(q), queryFn: () => api.marketingReport(q) });
+};
+
+export const useMarketingSettings = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.settings, queryFn: () => api.marketingSettings() });
+};
+
+export const usePersonMarketingConsent = (userId: Id<"user"> | null | undefined) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.personConsent(userId ?? ""),
+    queryFn: () => api.personMarketingConsent(userId!),
+    enabled: !!userId,
+    gcTime: 0,
+  });
+};
+
+export const useMyMarketingConsent = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.myConsent,
+    queryFn: () => api.myMarketingConsent(),
+    gcTime: 0,
+  });
+};
+
+export const useSmsProvider = (opts: { enabled?: boolean } = {}) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.sms,
+    queryFn: () => api.smsProvider(),
+    enabled: opts.enabled ?? true,
+  });
+};
+
+// --- writes --------------------------------------------------------------------------------------
+
+export const useCreateCampaign = () => useMarketingWrite("createCampaign");
+export const useUpdateCampaign = () => useMarketingWrite("updateCampaign");
+export const useScheduleCampaign = () => useMarketingWrite("scheduleCampaign");
+export const useApproveCampaign = () => useMarketingWrite("approveCampaign");
+export const useCancelCampaign = () => useMarketingWrite("cancelCampaign");
+export const useTestSendCampaign = () => useMarketingWrite("testSendCampaign");
+export const useCreateAudience = () => useMarketingWrite("createAudience");
+export const useUpdateAudience = () => useMarketingWrite("updateAudience");
+export const useCreateMarketingTemplate = () => useMarketingWrite("createMarketingTemplate");
+export const useUpdateMarketingTemplate = () => useMarketingWrite("updateMarketingTemplate");
+export const useUpdateMarketingSettings = () => useMarketingWrite("updateMarketingSettings");
+export const useRecordMarketingConsent = () => useMarketingWrite("recordMarketingConsent");
+export const useSetMyMarketingConsent = () => useMarketingWrite("setMyMarketingConsent");
+export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider");
+export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
+export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
+
+/** CSV export (5.3): a one-shot read, not cached. */
+export const useMarketingReportCsv = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (q?: MarketingReportQuery) => api.marketingReportCsv(q) });
+};

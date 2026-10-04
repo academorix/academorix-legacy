@@ -99,7 +99,13 @@ export type AuditTargetType =
   | "wearable_connection"
   | "epts_request"
   | "calendar_connection"
-  | "global_person";
+  | "global_person"
+  // marketing (spec 048)
+  | "campaign"
+  | "audience"
+  | "marketing_template"
+  | "marketing_consent"
+  | "provider_config";
 
 export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   athlete: "Athlete",
@@ -188,12 +194,18 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   global_person: "Academorix ID",
   membership: "Membership",
   announcement: "Announcement",
+  campaign: "Campaign",
+  audience: "Audience",
+  marketing_template: "Marketing template",
+  marketing_consent: "Marketing consent",
+  provider_config: "Messaging provider",
 };
 
 /** Which area of the product an action belongs to (the viewer's module filter). */
 export type AuditModule =
   | "athletes"
   | "communication"
+  | "marketing"
   | "medical"
   | "enrollment"
   | "billing"
@@ -340,6 +352,54 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "financial",
   ),
   "announcement.sent": a("Announcement sent", "communication", "announcement", "create"),
+  // marketing (spec 048): every campaign step, consent change and provider change
+  "campaign.created": a("Campaign created", "marketing", "campaign", "create"),
+  "campaign.updated": a("Campaign updated", "marketing", "campaign", "update"),
+  "campaign.scheduled": a("Campaign scheduled", "marketing", "campaign", "transition"),
+  "campaign.approved": a("Campaign approved", "marketing", "campaign", "transition"),
+  "campaign.sent": a("Campaign sent", "marketing", "campaign", "transition"),
+  "campaign.cancelled": a("Campaign cancelled", "marketing", "campaign", "transition"),
+  "campaign.test_sent": a("Campaign test sent", "marketing", "campaign", "create"),
+  "audience.saved": a("Audience saved", "marketing", "audience", "update"),
+  "marketing_template.saved": a(
+    "Marketing template saved",
+    "marketing",
+    "marketing_template",
+    "update",
+  ),
+  "marketing_consent.recorded": a(
+    "Marketing consent recorded",
+    "marketing",
+    "marketing_consent",
+    "create",
+  ),
+  "marketing_settings.changed": a("Marketing settings changed", "marketing", "settings", "update"),
+  "provider_config.changed": a(
+    "Messaging provider changed",
+    "marketing",
+    "provider_config",
+    "update",
+    "security",
+  ),
+  "provider_config.credentials_set": a(
+    "Messaging provider credentials replaced",
+    "marketing",
+    "provider_config",
+    "update",
+    "security",
+  ),
+  "provider_config.verified": a(
+    "Messaging provider verified",
+    "marketing",
+    "provider_config",
+    "transition",
+  ),
+  "provider_config.paused": a(
+    "Messaging provider paused",
+    "marketing",
+    "provider_config",
+    "transition",
+  ),
   // structure / seasons
   "season.created": a("Season created", "structure", "season", "create"),
   "season.status_changed": a("Season status changed", "structure", "season", "transition"),
@@ -732,6 +792,7 @@ export type AuditAction = keyof typeof AUDIT_ACTIONS;
 export const AUDIT_MODULE_LABELS: Record<AuditModule, string> = {
   athletes: "Athletes",
   communication: "Communication",
+  marketing: "Marketing",
   medical: "Medical",
   enrollment: "Enrollment & CRM",
   billing: "Billing",

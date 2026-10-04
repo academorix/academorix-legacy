@@ -217,6 +217,17 @@ export const ID_PREFIX = {
   emergencyBroadcast: "emb",
   /** Safety: one "who viewed my child's data" entry. */
   accessLogEntry: "alg",
+  // --- marketing (spec 048) ---
+  /** Marketing: a campaign or single send (promotional, category `marketing`). */
+  campaign: "mca",
+  /** Marketing: a saved audience (filters over guardians and adult athletes). */
+  audience: "mau",
+  /** Marketing: a reusable message template (per channel, EN / AR). */
+  marketingTemplate: "mtp",
+  /** Marketing: one append-only consent record (opt-in / opt-out per channel). */
+  marketingConsent: "mcn",
+  /** Marketing: one recipient × channel send of a campaign. */
+  marketingSend: "msd",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

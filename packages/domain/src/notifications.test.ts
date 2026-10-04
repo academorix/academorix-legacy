@@ -257,7 +257,10 @@ describe("inbox, deep links, actions", () => {
     const pay = toNotification(failedPayment, "ntf_2");
     expect(pay.mandatory).toBe(true);
     expect(pay.actions).toEqual([{ kind: "pay", label: "Pay", navigates: true }]);
-    expect(deepLinkFor({ category: "marketing", kind: "promotion", data: {} })).toBeNull();
+    // Marketing carries its preference link (spec 048, 6.2).
+    expect(deepLinkFor({ category: "marketing", kind: "promotion", data: {} })?.mobile).toBe(
+      "/notifications/preferences",
+    );
     expect(inlineActionsFor({ category: "messages", kind: "message", data: {} })).toEqual([]);
   });
 

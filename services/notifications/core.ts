@@ -22,8 +22,14 @@ import { appMeta } from "encore.dev";
 import log from "encore.dev/log";
 import { identity, people, tenancy } from "~encore/clients";
 
+import { envConfig } from "../lib/env-config";
 import { authAs } from "../lib/synthetic-auth";
+import { sha256Hex } from "../lib/token-crypto";
 import { sendEmail, sendPush, sendStub, type SendOutcome } from "./channels";
+import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
+import { ProviderError } from "./providers/sms";
+import { smsProvider } from "./providers/registry";
+import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
 import {
   DeliveryRow,
   NotificationRow,
@@ -106,6 +112,21 @@ export async function rememberTenant(em: EntityManager, tenantId: string) {
   );
 }
 
+/**
+ * The second consent layer (spec 048): marketing's latest consent per channel for a user, from
+ * the read model marketing keeps in sync (`syncMarketingConsent`). Absent ⇒ not consented.
+ */
+export async function marketingConsentOf(
+  em: EntityManager,
+  userId: string,
+): Promise<Partial<Record<string, boolean>>> {
+  const rows = await em.execute<{ channel: string; value: string }[]>(
+    `SELECT channel, value FROM marketing_consents WHERE user_id = ?`,
+    [fromPublicId("user", userId)],
+  );
+  return Object.fromEntries(rows.map((r) => [r.channel, r.value === "opt_in"]));
+}
+
 export interface DeliverResult {
   notificationId: string | null;
   duplicate: boolean;
@@ -127,7 +148,16 @@ export async function deliverIntent(
       userId: intent.recipientUserId as never,
       revokedAt: null,
     });
-    const plan = shouldDeliver(intent, prefs, now, { pushPermitted: devices > 0 });
+    const sms = await loadSmsConfig(em);
+    const plan = shouldDeliver(intent, prefs, now, {
+      pushPermitted: devices > 0,
+      // SMS is available per academy once its provider is verified (spec 048).
+      channelAvailable: { sms: sms?.status === "verified" },
+      marketingConsent:
+        intent.category === "marketing"
+          ? await marketingConsentOf(em, intent.recipientUserId)
+          : undefined,
+    });
     const inApp = plan.decisions.find((d) => d.channel === "in_app");
     const n = toNotification(intent, newPublicId("notification"));
     const inserted = await em.execute<{ id: string }[]>(
@@ -392,6 +422,19 @@ export async function emailFor(
         url,
         preferencesUrl,
       });
+    case "marketing.promotion":
+      // Spec 048: the academy's own words (already personalised by marketing) with the
+      // unsubscribe link every marketing email carries.
+      return renderEmail("marketing-campaign", {
+        ...frame,
+        subject: n.title,
+        body: n.body,
+        cta: str(d.url)
+          ? { label: locale === "ar" ? "اعرف المزيد" : "Find out more", url: String(d.url) }
+          : null,
+        unsubscribeUrl: str(d.unsubscribeUrl) ?? preferencesUrl,
+        preferencesUrl,
+      });
     case "account.trial_reminder":
       return renderEmail("trial-reminder", {
         locale,
@@ -453,10 +496,147 @@ async function attempt(
     if (!c)
       return { status: "bounced", error: "no email address for the recipient in this academy" };
     const mail = await emailFor(n, academy, c);
-    return sendEmail({ to: c.email, ...mail, idempotencyKey: dl.id });
+    const d = n.data as Record<string, unknown>;
+    const unsubscribe = n.category === "marketing" ? str(d.unsubscribeUrl) : null;
+    return sendEmail({
+      to: c.email,
+      ...mail,
+      idempotencyKey: dl.id,
+      fromName: n.category === "marketing" ? (str(d.fromName) ?? academy.name) : null,
+      replyTo: n.category === "marketing" ? str(d.replyTo) : null,
+      // RFC 8058 one-click unsubscribe on every marketing email (6.2).
+      headers: unsubscribe
+        ? {
+            "List-Unsubscribe": `<${unsubscribe}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }
+        : undefined,
+    });
   }
-  if (dl.channel === "sms" || dl.channel === "whatsapp") return sendStub(dl.channel);
+  if (dl.channel === "sms") return attemptSms(em, tenantId, dl, n);
+  if (dl.channel === "whatsapp") return sendStub(dl.channel);
   return { status: "sent", providerRef: n.id };
+}
+
+/** A recipient's mobile number in this academy (people), used to send and never stored. */
+async function phoneOf(tenantId: string, userId: string): Promise<string | null> {
+  try {
+    const r = await people.contactPhones({ userIds: [userId] }, { authData: system(tenantId) });
+    return r.phones[0]?.phone ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The public webhook URL a provider reports delivery status to (signed; see webhooks.ts). */
+export const smsCallbackUrl = (provider: string, tenantId: string) =>
+  `${envConfig().apiBaseUrl}/notifications/webhooks/sms/${provider}/${tenantId}`;
+
+/**
+ * SMS through the academy's provider (the SMS port). Not configured / not verified / paused ⇒
+ * skipped. A BYO authentication failure pauses the channel and tells the admin who set it up
+ * (7.7); nothing more is sent on SMS until it is verified again.
+ */
+async function attemptSms(
+  em: EntityManager,
+  tenantId: string,
+  dl: DeliveryE,
+  n: NotificationE,
+): Promise<SendOutcome> {
+  const cfg = await loadSmsConfig(em);
+  if (!cfg || cfg.status !== "verified")
+    return { status: "skipped", error: "sms is not set up for this academy" };
+  const creds = await credentialsFor(em, tenantId, cfg);
+  if (!creds) return { status: "skipped", error: "sms provider credentials are missing" };
+  const to = await phoneOf(tenantId, dl.recipientUserId);
+  if (!to)
+    return { status: "bounced", error: "no mobile number for the recipient in this academy" };
+  const provider = smsProvider(cfg.provider);
+  dl.provider = cfg.provider;
+  dl.accountModel = cfg.accountModel;
+  dl.toHash = sha256Hex(to);
+  try {
+    const r = await provider.send(
+      {
+        to,
+        from: cfg.sender,
+        body: n.body,
+        idempotencyKey: dl.id,
+        statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
+      },
+      creds,
+    );
+    dl.units = r.units;
+    return { status: "sent", providerRef: r.providerMessageId };
+  } catch (e) {
+    if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
+    if (e.code === "AUTH" && cfg.accountModel === "byo") {
+      await setSmsStatus(em, "paused", e.providerCode);
+      await notifyProviderPaused(tenantId, cfg.updatedBy, cfg.provider);
+    }
+    if (e.code === "RECIPIENT_INVALID") return { status: "bounced", error: e.providerCode };
+    return { status: "failed", error: e.providerCode };
+  }
+}
+
+async function notifyProviderPaused(
+  tenantId: string,
+  adminUserId: string | null,
+  provider: string,
+) {
+  if (!adminUserId) return;
+  const at = new Date();
+  try {
+    await deliverIntent(tenantId, {
+      category: "account",
+      kind: "provider_paused",
+      dedupeKey: `provider-paused:sms:${provider}:${at.toISOString().slice(0, 13)}`,
+      recipientUserId: adminUserId,
+      title: "SMS is paused",
+      body: `${provider === "twilio" ? "Twilio" : "Unifonic"} refused your academy's credentials. Replace them in Marketing → Settings and verify again; no SMS is sent until then.`,
+      createdAt: at.toISOString(),
+      channels: ["in_app", "email"],
+      data: { channel: "sms", provider },
+    } as NotificationIntent);
+  } catch (e) {
+    log.warn("provider-paused notice failed", {
+      error: e instanceof Error ? e.message : "error",
+    });
+  }
+}
+
+/** Marketing results (spec 048): publish a delivery's status when the intent carries a sendId. */
+export async function publishDelivery(
+  tenantId: string,
+  dl: Pick<DeliveryE, "id" | "recipientUserId" | "channel" | "provider" | "accountModel" | "units">,
+  n: Pick<NotificationE, "category" | "data">,
+  status: DeliveryUpdatedV1["status"],
+  error: string | null,
+  at = new Date(),
+) {
+  const d = n.data as Record<string, unknown>;
+  if (n.category !== "marketing" || typeof d.sendId !== "string") return;
+  try {
+    await deliveryUpdated.publish({
+      version: 1,
+      tenantId,
+      deliveryId: dl.id,
+      sendId: d.sendId,
+      campaignId: typeof d.campaignId === "string" ? d.campaignId : null,
+      recipientUserId: dl.recipientUserId,
+      channel: dl.channel,
+      status,
+      error,
+      provider: dl.provider ?? null,
+      accountModel: dl.accountModel ?? null,
+      units: dl.units ?? null,
+      occurredAt: at.toISOString(),
+    });
+  } catch (e) {
+    log.warn("delivery-updated publish failed", {
+      error: e instanceof Error ? e.message : "error",
+    });
+  }
 }
 
 /** Apply an outcome to a delivery row through the domain's transition rules. */
@@ -535,6 +715,14 @@ export async function dispatchDue(
         out = { status: "failed", error: e instanceof Error ? e.message.slice(0, 120) : "error" };
       }
       applyOutcome(dl, out, now);
+      await publishDelivery(
+        tenantId,
+        dl,
+        note,
+        out.status,
+        out.status === "sent" ? null : out.error,
+        now,
+      );
       n++;
     }
     await em.flush();

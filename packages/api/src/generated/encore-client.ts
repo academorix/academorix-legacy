@@ -46,6 +46,7 @@ export default class Client {
     public readonly frontdesk: frontdesk.ServiceClient
     public readonly iam: iam.ServiceClient
     public readonly identity: identity.ServiceClient
+    public readonly marketing: marketing.ServiceClient
     public readonly medical: medical.ServiceClient
     public readonly messaging: messaging.ServiceClient
     public readonly notifications: notifications.ServiceClient
@@ -86,6 +87,7 @@ export default class Client {
         this.frontdesk = new frontdesk.ServiceClient(base)
         this.iam = new iam.ServiceClient(base)
         this.identity = new identity.ServiceClient(base)
+        this.marketing = new marketing.ServiceClient(base)
         this.medical = new medical.ServiceClient(base)
         this.messaging = new messaging.ServiceClient(base)
         this.notifications = new notifications.ServiceClient(base)
@@ -9656,6 +9658,860 @@ export namespace identity {
 }
 
 /**
+ * marketing (spec 048) — promotional messages, kept apart from operational communication:
+ * campaigns and single sends, saved audiences (guardians and adult athletes only), templates
+ * with allow-listed personalisation, the append-only consent ledger and unsubscribe, results
+ * and reports, and the academy's marketing settings. Delivery is notifications' pipeline
+ * (category `marketing`, one idempotency key per recipient × channel).
+ */
+export namespace marketing {
+    export interface AudienceInputWire {
+        name: string
+        filters: src.AudienceFilters
+        idempotencyKey: string
+    }
+
+    export interface AudienceOptionsWire {
+        branches: {
+            id: string
+            name: string
+        }[]
+        teams: {
+            id: string
+            name: string
+            branchName: string
+            sportKey: string
+        }[]
+        sports: {
+            key: string
+            name: string
+        }[]
+    }
+
+    export interface AudiencePatchWire {
+        name?: string
+        filters?: src.AudienceFilters
+        archived?: boolean
+        idempotencyKey: string
+    }
+
+    export interface AudiencePreviewWire {
+        recipients: number
+        reachable: { [key: string]: number }
+        excludedNoConsent: { [key: string]: number }
+        excludedBlocked: number
+        byPersona: {
+            guardian: number
+            "adult_athlete": number
+        }
+        description: string
+        bucket: string
+        approvalRequired: boolean
+    }
+
+    export interface AudienceViewWire {
+        id: string
+        name: string
+        filters: src.AudienceFilters
+        description: string
+        updatedAt: string
+        lastCount: number | null
+    }
+
+    export interface CampaignCanWire {
+        edit: boolean
+        send: boolean
+        approve: boolean
+        cancel: boolean
+        testSend: boolean
+    }
+
+    export interface CampaignDetailWire {
+        audienceId: string | null
+        audience: src.AudienceFilters
+        templateId: string | null
+        content: src.MarketingContent
+        schedule: src.CampaignSchedule | null
+        nextSendTimes: string[]
+        approvalRequired: boolean
+        approvedByName: string | null
+        approvedAt: string | null
+        requestedByName: string | null
+        cancelledAt: string | null
+        version: number
+        can: CampaignCanWire
+        id: string
+        name: string
+        kind: string
+        state: string
+        channels: string[]
+        audienceLabel: string
+        recipients: number
+        sendAt: string | null
+        sentAt: string | null
+        createdByName: string
+        createdAt: string
+        results: src.CampaignResults
+    }
+
+    export interface CampaignInputWire {
+        name: string
+        kind: string
+        audienceId?: string | null
+        audience?: src.AudienceFilters | null
+        channels: string[]
+        templateId?: string | null
+        content: src.MarketingContent
+        idempotencyKey: string
+    }
+
+    export interface CampaignPatchWire {
+        version: number
+        name?: string
+        audienceId?: string | null
+        audience?: src.AudienceFilters | null
+        channels?: string[]
+        templateId?: string | null
+        content?: src.MarketingContent
+        idempotencyKey: string
+    }
+
+    export interface CampaignQueryWire {
+        state?: string
+        cursor?: string
+        limit?: number
+    }
+
+    export interface CampaignResultsViewWire {
+        campaignId: string
+        state: string
+        results: src.CampaignResults
+        recent: CampaignSendRowWire[]
+        updatedAt: string
+    }
+
+    export interface CampaignSendRowWire {
+        id: string
+        recipientName: string
+        channel: string
+        status: string
+        reason: string | null
+        at: string
+    }
+
+    export interface CampaignSummaryWire {
+        id: string
+        name: string
+        kind: string
+        state: string
+        channels: string[]
+        audienceLabel: string
+        recipients: number
+        sendAt: string | null
+        sentAt: string | null
+        createdByName: string
+        createdAt: string
+        results: src.CampaignResults
+    }
+
+    export interface ConsentCaptureWire {
+        userId: string
+        channels: string[]
+        value: string
+        source: string
+        textVersion: string
+        evidence?: string | null
+        idempotencyKey: string
+    }
+
+    export interface ConsentChannelStateWire {
+        channel: string
+        value: string
+        changedAt: string | null
+        textVersion: string | null
+    }
+
+    export interface ConsentRecordViewWire {
+        id: string
+        channel: string
+        value: string
+        source: string
+        textVersion: string | null
+        actorName: string | null
+        at: string
+    }
+
+    export interface MyConsentInputWire {
+        channel: string
+        value: string
+        textVersion: string
+        idempotencyKey: string
+    }
+
+    export interface MyConsentWire {
+        academyName: string
+        channels: ConsentChannelStateWire[]
+        consentText: {
+            version: string
+            en: string
+            ar: string
+        }
+    }
+
+    export interface OverviewWire {
+        campaigns: {
+            scheduled: number
+            awaitingApproval: number
+            sentThisMonth: number
+        }
+        latest: CampaignSummaryWire[]
+        consentedRecipients: { [key: string]: number }
+        channels: {
+            channel: string
+            available: boolean
+            note: string | null
+        }[]
+    }
+
+    export interface PersonConsentViewWire {
+        userId: string
+        name: string
+        channels: ConsentChannelStateWire[]
+        marketingBlocker: string | null
+        history: ConsentRecordViewWire[]
+        consentText: {
+            version: string
+            en: string
+            ar: string
+        }
+    }
+
+    export interface PreviewWire {
+        filters: src.AudienceFilters
+        channels: string[]
+    }
+
+    export interface ReportQueryWire {
+        from?: string
+        to?: string
+    }
+
+    export interface ReportQueryWire {
+        from?: string
+        to?: string
+    }
+
+    export interface ReportRowWire {
+        month: string
+        channel: string
+        campaigns: number
+        sent: number
+        delivered: number
+        failed: number
+        opened: number
+        clicked: number
+        unsubscribed: number
+        units: number
+    }
+
+    export interface ReportWire {
+        from: string
+        to: string
+        rows: ReportRowWire[]
+    }
+
+    export interface ScheduleWire {
+        version: number
+        schedule: src.CampaignSchedule
+        idempotencyKey: string
+    }
+
+    export interface SettingsPatchWire {
+        version: number
+        emailFromName?: string
+        emailReplyTo?: string | null
+        consentText?: {
+            en: string
+            ar: string
+        }
+        quietHours?: {
+            start: string
+            end: string
+        }
+        frequencyCap?: number
+        approvalThreshold?: number
+        idempotencyKey: string
+    }
+
+    export interface SettingsViewWire {
+        emailFromName: string
+        emailReplyTo: string | null
+        consentTextVersion: string
+        consentText: {
+            en: string
+            ar: string
+        }
+        quietHours: {
+            start: string
+            end: string
+        }
+        frequencyCap: number
+        approvalThreshold: number
+        timezone: string
+        canEdit: boolean
+        version: number
+    }
+
+    export interface TemplateInputWire {
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        idempotencyKey: string
+    }
+
+    export interface TemplatePatchWire {
+        name?: string
+        channels?: string[]
+        content?: src.MarketingContent
+        archived?: boolean
+        idempotencyKey: string
+    }
+
+    export interface TemplateViewWire {
+        id: string
+        name: string
+        channels: string[]
+        content: src.MarketingContent
+        updatedAt: string
+        updatedByName: string
+    }
+
+    export interface TestSendWire {
+        channels: string[]
+        locale: string
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export interface TransitionWire {
+        version: number
+        idempotencyKey: string
+    }
+
+    export class ServiceClient {
+        private baseClient: BaseClient
+
+        constructor(baseClient: BaseClient) {
+            this.baseClient = baseClient
+            this.approveCampaign = this.approveCampaign.bind(this)
+            this.audienceOptions = this.audienceOptions.bind(this)
+            this.audiences = this.audiences.bind(this)
+            this.campaign = this.campaign.bind(this)
+            this.campaignResults = this.campaignResults.bind(this)
+            this.campaigns = this.campaigns.bind(this)
+            this.cancelCampaign = this.cancelCampaign.bind(this)
+            this.createAudience = this.createAudience.bind(this)
+            this.createCampaign = this.createCampaign.bind(this)
+            this.createMarketingTemplate = this.createMarketingTemplate.bind(this)
+            this.marketingOverview = this.marketingOverview.bind(this)
+            this.marketingReport = this.marketingReport.bind(this)
+            this.marketingReportCsv = this.marketingReportCsv.bind(this)
+            this.marketingSettings = this.marketingSettings.bind(this)
+            this.marketingTemplates = this.marketingTemplates.bind(this)
+            this.myMarketingConsent = this.myMarketingConsent.bind(this)
+            this.personMarketingConsent = this.personMarketingConsent.bind(this)
+            this.previewMarketingAudience = this.previewMarketingAudience.bind(this)
+            this.recordMarketingConsent = this.recordMarketingConsent.bind(this)
+            this.scheduleCampaign = this.scheduleCampaign.bind(this)
+            this.setMyMarketingConsent = this.setMyMarketingConsent.bind(this)
+            this.testSendCampaign = this.testSendCampaign.bind(this)
+            this.unsubscribe = this.unsubscribe.bind(this)
+            this.updateAudience = this.updateAudience.bind(this)
+            this.updateCampaign = this.updateCampaign.bind(this)
+            this.updateMarketingSettings = this.updateMarketingSettings.bind(this)
+            this.updateMarketingTemplate = this.updateMarketingTemplate.bind(this)
+        }
+
+        /**
+         * `PUT /marketing/campaigns/:campaignId/approve` — `marketing.approve`, not the requester.
+         */
+        public async approveCampaign(campaignId: string, params: TransitionWire): Promise<CampaignDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/campaigns/${encodeURIComponent(campaignId)}/approve`, JSON.stringify(body), {headers})
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `GET /marketing/audience-options` — branches, teams and sports to filter on.
+         */
+        public async audienceOptions(): Promise<AudienceOptionsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/audience-options`)
+            return await resp.json() as AudienceOptionsWire
+        }
+
+        /**
+         * `GET /marketing/audiences` — saved audiences (not archived), A–Z.
+         */
+        public async audiences(): Promise<{
+    items: AudienceViewWire[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/audiences`)
+            return await resp.json() as {
+    items: AudienceViewWire[]
+}
+        }
+
+        /**
+         * `GET /marketing/campaigns/:campaignId`
+         */
+        public async campaign(campaignId: string): Promise<CampaignDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/campaigns/${encodeURIComponent(campaignId)}`)
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `GET /marketing/campaigns/:campaignId/results` — measures + the latest 50 rows (names only).
+         */
+        public async campaignResults(campaignId: string): Promise<CampaignResultsViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/campaigns/${encodeURIComponent(campaignId)}/results`)
+            return await resp.json() as CampaignResultsViewWire
+        }
+
+        /**
+         * `GET /marketing/campaigns` — newest first, cursor-paginated (≤ 100).
+         */
+        public async campaigns(params: CampaignQueryWire): Promise<{
+    items: CampaignSummaryWire[]
+    nextCursor: string | null
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                cursor: params.cursor,
+                limit:  params.limit === undefined ? undefined : String(params.limit),
+                state:  params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/campaigns`, undefined, {query})
+            return await resp.json() as {
+    items: CampaignSummaryWire[]
+    nextCursor: string | null
+}
+        }
+
+        /**
+         * `PUT /marketing/campaigns/:campaignId/cancel` — before sending only; nothing is sent (2.8).
+         */
+        public async cancelCampaign(campaignId: string, params: TransitionWire): Promise<CampaignDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/campaigns/${encodeURIComponent(campaignId)}/cancel`, JSON.stringify(body), {headers})
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `POST /marketing/audiences` — save named filters (3.1).
+         */
+        public async createAudience(params: AudienceInputWire): Promise<AudienceViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                filters: params.filters,
+                name:    params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/audiences`, JSON.stringify(body), {headers})
+            return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `POST /marketing/campaigns` — a draft (bulk, or single for a household).
+         */
+        public async createCampaign(params: CampaignInputWire): Promise<CampaignDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience:   params.audience,
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                kind:       params.kind,
+                name:       params.name,
+                templateId: params.templateId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/campaigns`, JSON.stringify(body), {headers})
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `POST /marketing/templates` — EN / AR content; unknown placeholders are refused (3.4).
+         */
+        public async createMarketingTemplate(params: TemplateInputWire): Promise<TemplateViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channels: params.channels,
+                content:  params.content,
+                name:     params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/templates`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateViewWire
+        }
+
+        /**
+         * `GET /marketing/overview` — counts, the latest three campaigns, consented people, channels.
+         */
+        public async marketingOverview(): Promise<OverviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/overview`)
+            return await resp.json() as OverviewWire
+        }
+
+        /**
+         * `GET /marketing/reports` — by month × channel (5.3; SMS units = 8.5 basic).
+         */
+        public async marketingReport(params: ReportQueryWire): Promise<ReportWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from: params.from,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/reports`, undefined, {query})
+            return await resp.json() as ReportWire
+        }
+
+        /**
+         * `GET /marketing/reports/export` — the same rows as CSV (no personal data).
+         */
+        public async marketingReportCsv(params: ReportQueryWire): Promise<{
+    filename: string
+    csv: string
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                from: params.from,
+                to:   params.to,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/reports/export`, undefined, {query})
+            return await resp.json() as {
+    filename: string
+    csv: string
+}
+        }
+
+        /**
+         * `GET /marketing/settings`
+         */
+        public async marketingSettings(): Promise<SettingsViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/settings`)
+            return await resp.json() as SettingsViewWire
+        }
+
+        /**
+         * `GET /marketing/templates` — templates + the personalisation fields they may use.
+         */
+        public async marketingTemplates(): Promise<{
+    items: TemplateViewWire[]
+    fields: {
+        field: string
+        label: string
+        example: string
+    }[]
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/templates`)
+            return await resp.json() as {
+    items: TemplateViewWire[]
+    fields: {
+        field: string
+        label: string
+        example: string
+    }[]
+}
+        }
+
+        /**
+         * `GET /me/marketing-consent` — the caller's own consent per channel with dates (6.6).
+         */
+        public async myMarketingConsent(): Promise<MyConsentWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/me/marketing-consent`)
+            return await resp.json() as MyConsentWire
+        }
+
+        /**
+         * `GET /marketing/consent/:userId` — a guardian / adult athlete's consent and history.
+         */
+        public async personMarketingConsent(userId: string): Promise<PersonConsentViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/marketing/consent/${encodeURIComponent(userId)}`)
+            return await resp.json() as PersonConsentViewWire
+        }
+
+        /**
+         * `POST /marketing/audiences/preview` — live counts per channel (2.2); no write.
+         */
+        public async previewMarketingAudience(params: PreviewWire): Promise<AudiencePreviewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/audiences/preview`, JSON.stringify(params))
+            return await resp.json() as AudiencePreviewWire
+        }
+
+        /**
+         * `POST /marketing/consent` — staff capture (6.6): the person agreed (or declined) to the
+         * shown consent text version, at registration or later. Recipients only — never a minor.
+         */
+        public async recordMarketingConsent(params: ConsentCaptureWire): Promise<PersonConsentViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channels:    params.channels,
+                evidence:    params.evidence,
+                source:      params.source,
+                textVersion: params.textVersion,
+                userId:      params.userId,
+                value:       params.value,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/consent`, JSON.stringify(body), {headers})
+            return await resp.json() as PersonConsentViewWire
+        }
+
+        /**
+         * `PUT /marketing/campaigns/:campaignId/schedule` — now, later or weekly. Over the approval
+         * threshold the campaign waits in `awaiting_approval` for another member (2.6); otherwise it is
+         * `scheduled` at the first send time outside quiet hours (2.5). "Now" dispatches at once.
+         */
+        public async scheduleCampaign(campaignId: string, params: ScheduleWire): Promise<CampaignDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                schedule: params.schedule,
+                version:  params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/marketing/campaigns/${encodeURIComponent(campaignId)}/schedule`, JSON.stringify(body), {headers})
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `PUT /me/marketing-consent` — the recipient's own toggle (mobile; source `mobile_self`).
+         */
+        public async setMyMarketingConsent(params: MyConsentInputWire): Promise<MyConsentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channel:     params.channel,
+                textVersion: params.textVersion,
+                value:       params.value,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/me/marketing-consent`, JSON.stringify(body), {headers})
+            return await resp.json() as MyConsentWire
+        }
+
+        /**
+         * `POST /marketing/campaigns/:campaignId/test-send` — to the requester's own address only (2.4).
+         */
+        public async testSendCampaign(campaignId: string, params: TestSendWire): Promise<{
+    results: {
+        channel: string
+        status: "sent" | "skipped" | "failed"
+        note: string | null
+    }[]
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                channels: params.channels,
+                locale:   params.locale,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/marketing/campaigns/${encodeURIComponent(campaignId)}/test-send`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    results: {
+        channel: string
+        status: "sent" | "skipped" | "failed"
+        note: string | null
+    }[]
+}
+        }
+
+        /**
+         * `GET|POST /marketing/unsubscribe/:token` — PUBLIC (the link in every marketing email, and the
+         * `List-Unsubscribe` one-click POST, RFC 8058). GET only shows a confirmation button (link
+         * scanners must not unsubscribe anyone); POST appends the opt-out. The token is random, stored
+         * hashed, and addresses one send; nothing about the person is shown. Rate-limited per IP.
+         */
+        public async unsubscribe(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE" | "HEAD" | "OPTIONS" | "TRACE", token: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/marketing/unsubscribe/${encodeURIComponent(token)}`, body, options)
+        }
+
+        /**
+         * `PATCH /marketing/audiences/:audienceId` — rename, refilter or archive.
+         */
+        public async updateAudience(audienceId: string, params: AudiencePatchWire): Promise<AudienceViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                archived: params.archived,
+                filters:  params.filters,
+                name:     params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/audiences/${encodeURIComponent(audienceId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as AudienceViewWire
+        }
+
+        /**
+         * `PATCH /marketing/campaigns/:campaignId` — draft / awaiting approval only (back to draft).
+         */
+        public async updateCampaign(campaignId: string, params: CampaignPatchWire): Promise<CampaignDetailWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                audience:   params.audience,
+                audienceId: params.audienceId,
+                channels:   params.channels,
+                content:    params.content,
+                name:       params.name,
+                templateId: params.templateId,
+                version:    params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/campaigns/${encodeURIComponent(campaignId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as CampaignDetailWire
+        }
+
+        /**
+         * `PATCH /marketing/settings` — within legal bounds (quiet hours ⊇ 21:00–07:00, cap 1–7).
+         */
+        public async updateMarketingSettings(params: SettingsPatchWire): Promise<SettingsViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                approvalThreshold: params.approvalThreshold,
+                consentText:       params.consentText,
+                emailFromName:     params.emailFromName,
+                emailReplyTo:      params.emailReplyTo,
+                frequencyCap:      params.frequencyCap,
+                quietHours:        params.quietHours,
+                version:           params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/settings`, JSON.stringify(body), {headers})
+            return await resp.json() as SettingsViewWire
+        }
+
+        /**
+         * `PATCH /marketing/templates/:templateId`
+         */
+        public async updateMarketingTemplate(templateId: string, params: TemplatePatchWire): Promise<TemplateViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                archived: params.archived,
+                channels: params.channels,
+                content:  params.content,
+                name:     params.name,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PATCH", `/marketing/templates/${encodeURIComponent(templateId)}`, JSON.stringify(body), {headers})
+            return await resp.json() as TemplateViewWire
+        }
+    }
+}
+
+/**
  * medical — special-category data in its own database: the medical card, the profile extension
  * (immunisations, emergency plan), clinical notes (medical staff only, behind a restrictive RLS
  * policy), clearances and injuries. Guardians and medical staff read the full profile, an on-duty
@@ -10631,6 +11487,54 @@ export namespace notifications {
         pushDevices: number
     }
 
+    export interface SmsCredentialsWire {
+        provider: string
+        values: { [key: string]: string }
+        idempotencyKey: string
+    }
+
+    export interface SmsProviderInputWire {
+        version: number
+        provider: string
+        accountModel: string
+        sender: string
+        idempotencyKey: string
+    }
+
+    export interface SmsProviderViewWire {
+        channel: "sms"
+        provider: src.SmsProviderId | null
+        accountModel: src.AccountModel
+        sender: string | null
+        status: "unconfigured" | "unverified" | "verified" | "paused"
+        pausedReason: string | null
+        verifiedAt: string | null
+        credentials: {
+            set: boolean
+            setAt: string | null
+            setByName: string | null
+        }
+        managedAvailable: {
+            unifonic: boolean
+            twilio: boolean
+        }
+        credentialFields: {
+            provider: src.SmsProviderId
+            fields: {
+                name: string
+                label: string
+                secret: boolean
+            }[]
+        }[]
+        canEdit: boolean
+        version: number
+    }
+
+    export interface SmsVerifyWire {
+        testNumber: string
+        idempotencyKey: string
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -10651,8 +11555,13 @@ export namespace notifications {
             this.seedCompetition = this.seedCompetition.bind(this)
             this.seedOps = this.seedOps.bind(this)
             this.sendAnnouncement = this.sendAnnouncement.bind(this)
+            this.setSmsProviderCredentials = this.setSmsProviderCredentials.bind(this)
+            this.smsProviderConfig = this.smsProviderConfig.bind(this)
+            this.smsWebhook = this.smsWebhook.bind(this)
             this.updateNotificationDefaults = this.updateNotificationDefaults.bind(this)
             this.updateNotificationPreferences = this.updateNotificationPreferences.bind(this)
+            this.updateSmsProviderConfig = this.updateSmsProviderConfig.bind(this)
+            this.verifySmsProviderConfig = this.verifySmsProviderConfig.bind(this)
         }
 
         /**
@@ -10949,6 +11858,45 @@ export namespace notifications {
         }
 
         /**
+         * `PUT /notifications/admin/providers/sms/credentials` — write-only BYO credentials (7.2, 7.4).
+         * Encrypted at rest; the response and the audit event carry no value. `sensitive` keeps the
+         * request out of traces.
+         */
+        public async setSmsProviderCredentials(params: SmsCredentialsWire): Promise<SmsProviderViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                provider: params.provider,
+                values:   params.values,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/admin/providers/sms/credentials`, JSON.stringify(body), {headers})
+            return await resp.json() as SmsProviderViewWire
+        }
+
+        /**
+         * `GET /notifications/admin/providers/sms` — the academy's SMS provider (no credential value).
+         */
+        public async smsProviderConfig(): Promise<SmsProviderViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/notifications/admin/providers/sms`)
+            return await resp.json() as SmsProviderViewWire
+        }
+
+        /**
+         * `POST /notifications/webhooks/sms/:provider/:tenantId` — PUBLIC (SMS provider → us):
+         * signature-verified per provider; 401 otherwise.
+         */
+        public async smsWebhook(method: "POST", provider: string, tenantId: string, body?: RequestInit["body"], options?: CallParameters): Promise<globalThis.Response> {
+            return this.baseClient.callAPI(method, `/notifications/webhooks/sms/${encodeURIComponent(provider)}/${encodeURIComponent(tenantId)}`, body, options)
+        }
+
+        /**
          * `PATCH /notifications/admin/settings` — the academy's defaults (notifications.settings.edit).
          */
         public async updateNotificationDefaults(params: {
@@ -11007,6 +11955,55 @@ export namespace notifications {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PATCH", `/notifications/preferences`, JSON.stringify(body), {headers})
             return await resp.json() as PreferencesViewWire
+        }
+
+        /**
+         * `PUT /notifications/admin/providers/sms` — choose provider, account model and sender.
+         */
+        public async updateSmsProviderConfig(params: SmsProviderInputWire): Promise<SmsProviderViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                accountModel: params.accountModel,
+                provider:     params.provider,
+                sender:       params.sender,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/notifications/admin/providers/sms`, JSON.stringify(body), {headers})
+            return await resp.json() as SmsProviderViewWire
+        }
+
+        /**
+         * `POST /notifications/admin/providers/sms/verify` — a provider call proving the credentials,
+         * then a test SMS to the admin's own number; `verified` only when both succeed (7.3). Resumes
+         * a paused channel (7.7).
+         */
+        public async verifySmsProviderConfig(params: SmsVerifyWire): Promise<{
+    status: "unconfigured" | "unverified" | "verified" | "paused"
+    message: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                testNumber: params.testNumber,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/notifications/admin/providers/sms/verify`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    status: "unconfigured" | "unverified" | "verified" | "paused"
+    message: string
+}
         }
     }
 }
@@ -20823,6 +21820,117 @@ export namespace front_desk {
 
 export namespace src {
     /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type AccountModel = "managed" | "byo"
+
+    /**
+     * Filters over guardians and adult athletes (3.1, Phase 1 subset).
+     */
+    export interface AudienceFilters {
+        /**
+         * Branches (scope ids); empty = the whole academy.
+         */
+        scopeIds: string[]
+
+        /**
+         * Teams; a guardian matches through their child's team.
+         */
+        teamIds: string[]
+
+        sportKeys: string[]
+        /**
+         * Empty = both personas.
+         */
+        personas: MarketingPersona[]
+
+        /**
+         * Recipient's language for this academy; empty = any.
+         */
+        languages: MarketingLocale[]
+
+        /**
+         * Only people with an effective opt-in on every listed channel.
+         */
+        consentChannels: MarketingChannel[]
+
+        /**
+         * A household single send: exactly these users (≤ 10), still consent-checked.
+         */
+        userIds?: string[]
+    }
+
+    export interface CampaignResults {
+        recipients: number
+        sent: number
+        delivered: number
+        failed: number
+        skipped: number
+        opened: number
+        clicked: number
+        unsubscribed: number
+        /**
+         * Phase 4 — always 0 until conversions ship.
+         */
+        conversions: number
+
+        byChannel: {
+            email?: {
+                sent: number
+                delivered: number
+                failed: number
+                skipped: number
+                opened: number
+                clicked: number
+                unsubscribed: number
+                conversions: number
+            }
+            push?: {
+                sent: number
+                delivered: number
+                failed: number
+                skipped: number
+                opened: number
+                clicked: number
+                unsubscribed: number
+                conversions: number
+            }
+            "in_app"?: {
+                sent: number
+                delivered: number
+                failed: number
+                skipped: number
+                opened: number
+                clicked: number
+                unsubscribed: number
+                conversions: number
+            }
+            sms?: {
+                sent: number
+                delivered: number
+                failed: number
+                skipped: number
+                opened: number
+                clicked: number
+                unsubscribed: number
+                conversions: number
+            }
+        }
+    }
+
+    export type CampaignSchedule = {
+        kind: "now"
+    } | {
+        kind: "at"
+        at: Iso
+    } | {
+        kind: "weekly"
+        days: number[]
+        time: string
+        until?: IsoDate | null
+    }
+
+    /**
      * ISO-8601 timestamp (UTC).
      */
     export type Iso = string
@@ -20831,6 +21939,61 @@ export namespace src {
      * Calendar date, `YYYY-MM-DD`.
      */
     export type IsoDate = string
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type MarketingChannel = "email" | "push" | "in_app" | "sms"
+
+    /**
+     * Content per channel per language. A channel without its own copy uses `default`.
+     */
+    export interface MarketingContent {
+        default: {
+            en?: MarketingCopy
+            ar?: MarketingCopy
+        }
+        email?: {
+            en?: MarketingCopy
+            ar?: MarketingCopy
+        }
+        push?: {
+            en?: MarketingCopy
+            ar?: MarketingCopy
+        }
+        "in_app"?: {
+            en?: MarketingCopy
+            ar?: MarketingCopy
+        }
+        sms?: {
+            en?: MarketingCopy
+            ar?: MarketingCopy
+        }
+    }
+
+    /**
+     * One language's copy. `subject` is email only; `title` is push / in-app only.
+     */
+    export interface MarketingCopy {
+        subject?: string | null
+        title?: string | null
+        body: string
+    }
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type MarketingLocale = "en" | "ar"
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type MarketingPersona = "guardian" | "adult_athlete"
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SmsProviderId = "unifonic" | "twilio"
 
     export type SportKey = "football" | "swimming" | "tennis" | "basketball" | "karate" | "generic"
 

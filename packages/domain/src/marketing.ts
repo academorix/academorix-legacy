@@ -1,0 +1,572 @@
+/**
+ * Marketing (spec 048) — the pure rules the marketing service, notifications, the console and
+ * the mobile app share: channels, the consent ledger, personalisation, SMS segments, the
+ * campaign state machine, quiet hours and frequency caps, the audience age rule, opt-out
+ * keywords and unsubscribe wording.
+ *
+ * Promotional messages are category `marketing` (never mandatory, opt-in only). Recipients are
+ * guardians and adult athletes (18+) — never a minor — and a promotional send needs an
+ * effective opt-in for that person, channel and academy.
+ */
+import type { Iso, IsoDate } from "./ids";
+import { inQuietHours, nextLocalTime, parseClock, type QuietHours } from "./notifications";
+import { ageOn } from "./people";
+
+// ───────────────────────────── channels and providers ─────────────────────────────
+
+/** Channels a campaign can use in Phase 1 (+ SMS by owner decision). WhatsApp is Phase 2. */
+export const MARKETING_CHANNELS = [
+  "email",
+  "push",
+  "in_app",
+  "sms",
+] as const satisfies readonly MarketingChannel[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type MarketingChannel = "email" | "push" | "in_app" | "sms";
+export const isMarketingChannel = (c: string): c is MarketingChannel =>
+  (MARKETING_CHANNELS as readonly string[]).includes(c);
+
+/** The SMS port's adapters. The academy admin picks one. */
+export const SMS_PROVIDERS = ["unifonic", "twilio"] as const satisfies readonly SmsProviderId[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type SmsProviderId = "unifonic" | "twilio";
+export const isSmsProvider = (p: string): p is SmsProviderId =>
+  (SMS_PROVIDERS as readonly string[]).includes(p);
+
+/**
+ * `managed`: Academorix's own provider account (platform credentials, `secret()`s).
+ * `byo`: the academy's own account; credentials are write-only and encrypted at rest.
+ */
+export const ACCOUNT_MODELS = ["managed", "byo"] as const satisfies readonly AccountModel[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type AccountModel = "managed" | "byo";
+
+/** Provider config lifecycle: a channel sends only while `verified`. */
+export type ProviderStatus = "unconfigured" | "unverified" | "verified" | "paused";
+
+// ───────────────────────────── consent ledger ─────────────────────────────
+
+export const CONSENT_SOURCES = [
+  "registration",
+  "console_staff",
+  "mobile_self",
+  "keyword",
+  "link",
+  "import_declared",
+] as const satisfies readonly ConsentSource[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type ConsentSource =
+  | "registration"
+  | "console_staff"
+  | "mobile_self"
+  | "keyword"
+  | "link"
+  | "import_declared";
+
+export type ConsentValue = "opt_in" | "opt_out" | "pending_double_opt_in";
+export type EffectiveConsentValue = "opt_in" | "opt_out" | "none";
+
+export interface ConsentRecordLike {
+  channel: string;
+  value: ConsentValue;
+  source: ConsentSource;
+  /** ISO time the record was made. */
+  at: Iso;
+}
+
+/**
+ * The effective consent for one channel: the latest record wins (ties: an opt-out wins, so a
+ * concurrent opt-out can never be shadowed). `import_declared` or a pending double opt-in is
+ * not an opt-in.
+ */
+export function effectiveConsent(
+  ledger: readonly ConsentRecordLike[],
+  channel: string,
+): EffectiveConsentValue {
+  let latest: ConsentRecordLike | null = null;
+  for (const r of ledger) {
+    if (r.channel !== channel) continue;
+    if (!latest || r.at > latest.at || (r.at === latest.at && r.value === "opt_out")) latest = r;
+  }
+  if (!latest) return "none";
+  if (latest.value === "opt_out") return "opt_out";
+  if (latest.value === "pending_double_opt_in" || latest.source === "import_declared")
+    return "none";
+  return "opt_in";
+}
+
+/** The consent text shown at capture; the version is recorded on every opt-in. */
+export const DEFAULT_CONSENT_TEXT_VERSION = "2026-10-v1";
+
+// ───────────────────────────── personalisation ─────────────────────────────
+
+/**
+ * Fields a template may use — non-sensitive only. Never a child's name, date of birth or any
+ * medical / safeguarding detail (AGENTS.md PII table).
+ */
+export const PERSONALISATION_FIELDS = [
+  "first_name",
+  "academy_name",
+  "team_name",
+] as const satisfies readonly PersonalisationField[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type PersonalisationField = "first_name" | "academy_name" | "team_name";
+
+const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
+
+/** Every `{{ field }}` name in a text, in order of appearance (duplicates kept once). */
+export function placeholdersIn(text: string): string[] {
+  const out: string[] = [];
+  for (const m of text.matchAll(PLACEHOLDER)) {
+    const name = m[1] ?? "";
+    if (!out.includes(name)) out.push(name);
+  }
+  return out;
+}
+
+/** Placeholders outside the allow-list (empty = the text is valid). */
+export function unknownFields(text: string): string[] {
+  return placeholdersIn(text).filter(
+    (f) => !(PERSONALISATION_FIELDS as readonly string[]).includes(f),
+  );
+}
+
+/** Replace placeholders; a missing value becomes "" and an unknown field is left untouched. */
+export function personalise(
+  text: string,
+  values: Partial<Record<PersonalisationField, string | null>>,
+): string {
+  return text.replace(PLACEHOLDER, (all, raw: string) => {
+    const f = raw.trim();
+    if (!(PERSONALISATION_FIELDS as readonly string[]).includes(f)) return all;
+    return values[f as PersonalisationField] ?? "";
+  });
+}
+
+// ───────────────────────────── content ─────────────────────────────
+
+export const MARKETING_LOCALES = ["en", "ar"] as const satisfies readonly MarketingLocale[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type MarketingLocale = "en" | "ar";
+/** Russian is planned: shown in editors as "planned", never sent. */
+export const PLANNED_MARKETING_LOCALES = ["ru"] as const;
+
+/** One language's copy. `subject` is email only; `title` is push / in-app only. */
+export interface MarketingCopy {
+  subject?: string | null;
+  title?: string | null;
+  body: string;
+}
+
+/** Content per channel per language. A channel without its own copy uses `default`. */
+export type MarketingContent = {
+  default: Partial<Record<MarketingLocale, MarketingCopy>>;
+} & Partial<Record<MarketingChannel, Partial<Record<MarketingLocale, MarketingCopy>>>>;
+
+/** The copy for a channel + language, falling back to the channel's English, then `default`. */
+export function copyFor(
+  content: MarketingContent,
+  channel: MarketingChannel,
+  locale: MarketingLocale,
+): MarketingCopy | null {
+  const ch = content[channel];
+  return ch?.[locale] ?? content.default[locale] ?? ch?.en ?? content.default.en ?? null;
+}
+
+/** Limits per field (SMS is bounded by segments, not here). */
+export const CONTENT_LIMITS = { subject: 150, title: 80, body: 4000 } as const;
+
+/** Problems with a content block (empty = valid): unknown fields, missing body, lengths. */
+export function validateContent(content: MarketingContent): string[] {
+  const problems: string[] = [];
+  const blocks: [string, MarketingCopy][] = [];
+  for (const [key, langs] of Object.entries(content)) {
+    if (!langs) continue;
+    for (const [lang, copy] of Object.entries(langs as Record<string, MarketingCopy>)) {
+      if (!(MARKETING_LOCALES as readonly string[]).includes(lang)) {
+        problems.push(`${key}: language ${lang} is not available yet`);
+        continue;
+      }
+      if (copy) blocks.push([`${key}.${lang}`, copy]);
+    }
+  }
+  if (!content.default?.en && !content.default?.ar && blocks.length === 0)
+    problems.push("Write the message");
+  for (const [where, copy] of blocks) {
+    if (!copy.body?.trim()) problems.push(`${where}: write the message`);
+    for (const [field, text] of [
+      ["subject", copy.subject],
+      ["title", copy.title],
+      ["body", copy.body],
+    ] as const) {
+      if (!text) continue;
+      if (text.length > CONTENT_LIMITS[field])
+        problems.push(`${where}: ${field} is longer than ${CONTENT_LIMITS[field]} characters`);
+      for (const f of unknownFields(text))
+        problems.push(`${where}: {{${f}}} is not a personalisation field`);
+    }
+  }
+  return problems;
+}
+
+// ───────────────────────────── SMS segments ─────────────────────────────
+
+const GSM7_BASIC =
+  "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà";
+const GSM7_EXTENDED = "^{}\\[~]|€\f";
+
+export interface SmsSegments {
+  encoding: "gsm7" | "ucs2";
+  /** Characters as the network counts them (extended GSM characters count twice). */
+  units: number;
+  segments: number;
+  /** Characters left in the current segment. */
+  remaining: number;
+}
+
+/** GSM-7 vs UCS-2 (Arabic is always UCS-2) and the segment count the provider will bill. */
+export function smsSegments(text: string): SmsSegments {
+  let gsm = true;
+  let units = 0;
+  for (const ch of text) {
+    if (GSM7_BASIC.includes(ch)) units += 1;
+    else if (GSM7_EXTENDED.includes(ch)) units += 2;
+    else {
+      gsm = false;
+      break;
+    }
+  }
+  if (!gsm) {
+    // UCS-2 counts UTF-16 code units (an emoji is two).
+    units = text.length;
+    const segments = units === 0 ? 0 : units <= 70 ? 1 : Math.ceil(units / 67);
+    const cap = segments <= 1 ? 70 : segments * 67;
+    return { encoding: "ucs2", units, segments, remaining: cap - units };
+  }
+  const segments = units === 0 ? 0 : units <= 160 ? 1 : Math.ceil(units / 153);
+  const cap = segments <= 1 ? 160 : segments * 153;
+  return { encoding: "gsm7", units, segments, remaining: cap - units };
+}
+
+// ───────────────────────────── opt-out keywords and footers ─────────────────────────────
+
+/** Inbound words that opt the sender out (EN + the three Arabic keywords, Open Question 6). */
+export const STOP_KEYWORDS = [
+  "stop",
+  "stopall",
+  "unsubscribe",
+  "cancel",
+  "end",
+  "quit",
+  "إيقاف",
+  "ايقاف",
+  "توقف",
+  "الغاء",
+  "إلغاء",
+] as const;
+
+/** Whether an inbound message is an opt-out keyword (whole message, case and spacing ignored). */
+export function isStopKeyword(text: string): boolean {
+  const t = text
+    .trim()
+    .toLowerCase()
+    .replace(/[.!؟?]+$/u, "");
+  return (STOP_KEYWORDS as readonly string[]).includes(t);
+}
+
+/** The opt-out line every promotional SMS ends with (6.2). */
+export function smsOptOutLine(locale: MarketingLocale): string {
+  return locale === "ar" ? "لإيقاف الرسائل أرسل STOP" : "Reply STOP to opt out";
+}
+
+/** The preference line every promotional push / in-app message carries (6.2). */
+export function preferenceLine(locale: MarketingLocale): string {
+  return locale === "ar"
+    ? "يمكنك إيقاف الرسائل التسويقية من إعدادات الإشعارات."
+    : "Turn off marketing messages in notification settings.";
+}
+
+/** The reply sent once after an opt-out keyword. */
+export function stopConfirmation(locale: MarketingLocale, academy: string): string {
+  return locale === "ar"
+    ? `تم إيقاف الرسائل التسويقية من ${academy}. لن تصلك رسائل أخرى.`
+    : `You're unsubscribed from ${academy} marketing messages. No more will be sent.`;
+}
+
+// ───────────────────────────── policy: quiet hours, caps, approval ─────────────────────────────
+
+export interface MarketingPolicy {
+  /** Academy-local window during which promotional sends are held. */
+  quietHours: { start: string; end: string };
+  /** Max promotional messages per recipient per channel per rolling 7 days. */
+  frequencyCap: number;
+  /** A campaign with more recipients than this needs a second member's approval. */
+  approvalThreshold: number;
+  /** IANA zone of the academy. */
+  timezone: string;
+}
+
+export const MARKETING_DEFAULTS: MarketingPolicy = {
+  quietHours: { start: "21:00", end: "08:00" },
+  frequencyCap: 3,
+  approvalThreshold: 200,
+  timezone: "Asia/Dubai",
+};
+
+/**
+ * Legal floor (UAE TDRA: no promotional SMS 21:00–07:00): quiet hours must start no later than
+ * 21:00 and end no earlier than 07:00. The cap is 1–7 per week; the threshold 1–100,000.
+ */
+export function validatePolicy(p: Omit<MarketingPolicy, "timezone">): string[] {
+  const out: string[] = [];
+  let start: number;
+  let end: number;
+  try {
+    start = parseClock(p.quietHours.start);
+    end = parseClock(p.quietHours.end);
+  } catch {
+    return ["Quiet hours are HH:MM"];
+  }
+  // The window must contain 21:00–07:00: it starts in [12:00, 21:00] and ends in [07:00, 12:00].
+  if (start < 12 * 60 || start > 21 * 60) out.push("Quiet hours must start by 21:00");
+  if (end < 7 * 60 || end > 12 * 60) out.push("Quiet hours must end at 07:00 or later");
+  if (!Number.isInteger(p.frequencyCap) || p.frequencyCap < 1 || p.frequencyCap > 7)
+    out.push("The frequency cap is 1 to 7 messages a week");
+  if (
+    !Number.isInteger(p.approvalThreshold) ||
+    p.approvalThreshold < 1 ||
+    p.approvalThreshold > 100_000
+  )
+    out.push("The approval threshold is 1 to 100,000 recipients");
+  return out;
+}
+
+const quiet = (p: MarketingPolicy): QuietHours => ({
+  enabled: true,
+  start: p.quietHours.start,
+  end: p.quietHours.end,
+});
+
+/** `at` itself when outside quiet hours, else the end of the quiet window (academy time). */
+export function nextAllowedSendAt(at: Date, policy: MarketingPolicy): Date {
+  if (!inQuietHours(quiet(policy), policy.timezone, at)) return at;
+  return nextLocalTime(policy.quietHours.end, policy.timezone, at);
+}
+
+export type CampaignSchedule =
+  | { kind: "now" }
+  | { kind: "at"; at: Iso }
+  /** Every listed weekday (0 = Sunday) at `time` academy-local, until `until` (inclusive). */
+  | { kind: "weekly"; days: number[]; time: string; until?: IsoDate | null };
+
+/** Problems with a schedule (empty = valid). */
+export function validateSchedule(s: CampaignSchedule, now: Date): string[] {
+  if (s.kind === "now") return [];
+  if (s.kind === "at") {
+    const t = Date.parse(s.at);
+    if (Number.isNaN(t)) return ["Pick a date and time"];
+    if (t < now.getTime() - 60_000) return ["The send time is in the past"];
+    return [];
+  }
+  const out: string[] = [];
+  if (!s.days.length || s.days.some((d) => !Number.isInteger(d) || d < 0 || d > 6))
+    out.push("Pick at least one weekday");
+  try {
+    parseClock(s.time);
+  } catch {
+    out.push("Pick a time");
+  }
+  if (s.until && !/^\d{4}-\d{2}-\d{2}$/.test(s.until)) out.push("The end date is YYYY-MM-DD");
+  return out;
+}
+
+function localWeekday(d: Date, timeZone: string): number {
+  const w = new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short" }).format(d);
+  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(w);
+}
+
+function localDate(d: Date, timeZone: string): IsoDate {
+  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(d);
+}
+
+/**
+ * The next `count` send times of a schedule after `after`, each already moved out of quiet
+ * hours (2.5 — the console shows the first three).
+ */
+export function sendTimes(
+  s: CampaignSchedule,
+  policy: MarketingPolicy,
+  after: Date,
+  count = 3,
+): Date[] {
+  if (s.kind === "now") return [nextAllowedSendAt(after, policy)];
+  if (s.kind === "at") return [nextAllowedSendAt(new Date(s.at), policy)];
+  const out: Date[] = [];
+  let cursor = new Date(after.getTime() - 60_000);
+  for (let i = 0; i < 8 * 7 && out.length < count; i++) {
+    const next = nextLocalTime(s.time, policy.timezone, cursor);
+    cursor = next;
+    if (!s.days.includes(localWeekday(next, policy.timezone))) continue;
+    if (s.until && localDate(next, policy.timezone) > s.until) break;
+    if (next.getTime() < after.getTime() - 60_000) continue;
+    out.push(nextAllowedSendAt(next, policy));
+  }
+  return out;
+}
+
+/** Whether one more message fits under the cap, given this recipient-channel's past sends. */
+export function underFrequencyCap(sentAt: readonly Date[], now: Date, cap: number): boolean {
+  const since = now.getTime() - 7 * 86_400_000;
+  return sentAt.filter((d) => d.getTime() > since && d.getTime() <= now.getTime()).length < cap;
+}
+
+/** Approval is required above the threshold (2.6). */
+export const needsApproval = (recipients: number, threshold: number) => recipients > threshold;
+
+// ───────────────────────────── campaign state machine ─────────────────────────────
+
+export const CAMPAIGN_STATES = [
+  "draft",
+  "scheduled",
+  "awaiting_approval",
+  "sending",
+  "sent",
+  "cancelled",
+] as const satisfies readonly CampaignState[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type CampaignState =
+  | "draft"
+  | "scheduled"
+  | "awaiting_approval"
+  | "sending"
+  | "sent"
+  | "cancelled";
+
+const CAMPAIGN_TRANSITIONS: Record<CampaignState, readonly CampaignState[]> = {
+  draft: ["scheduled", "awaiting_approval", "cancelled"],
+  awaiting_approval: ["scheduled", "draft", "cancelled"],
+  scheduled: ["sending", "draft", "cancelled"],
+  // A weekly campaign returns to `scheduled` after each occurrence.
+  sending: ["sent", "scheduled"],
+  sent: [],
+  cancelled: [],
+};
+
+export function canTransitionCampaign(from: CampaignState, to: CampaignState): boolean {
+  return CAMPAIGN_TRANSITIONS[from].includes(to);
+}
+
+/** Content, audience and channels are editable only before anything is queued. */
+export const campaignEditable = (s: CampaignState) => s === "draft" || s === "awaiting_approval";
+
+// ───────────────────────────── audiences ─────────────────────────────
+
+export const MARKETING_PERSONAS = [
+  "guardian",
+  "adult_athlete",
+] as const satisfies readonly MarketingPersona[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type MarketingPersona = "guardian" | "adult_athlete";
+
+/** Filters over guardians and adult athletes (3.1, Phase 1 subset). */
+export interface AudienceFilters {
+  /** Branches (scope ids); empty = the whole academy. */
+  scopeIds: string[];
+  /** Teams; a guardian matches through their child's team. */
+  teamIds: string[];
+  sportKeys: string[];
+  /** Empty = both personas. */
+  personas: MarketingPersona[];
+  /** Recipient's language for this academy; empty = any. */
+  languages: MarketingLocale[];
+  /** Only people with an effective opt-in on every listed channel. */
+  consentChannels: MarketingChannel[];
+  /** A household single send: exactly these users (≤ 10), still consent-checked. */
+  userIds?: string[];
+}
+
+export const emptyAudience = (): AudienceFilters => ({
+  scopeIds: [],
+  teamIds: [],
+  sportKeys: [],
+  personas: [],
+  languages: [],
+  consentChannels: [],
+});
+
+export const MAX_SINGLE_SEND_RECIPIENTS = 10;
+
+/** Adults only: an athlete is a Recipient from their 18th birthday (3.2). */
+export const isAdult = (dob: IsoDate, on: Date) => ageOn(dob.slice(0, 10), on) >= 18;
+
+// ───────────────────────────── analytics buckets ─────────────────────────────
+
+export type AudienceBucket = "1" | "2_50" | "51_200" | "201_1000" | "1000_plus";
+
+/** A recipient count as a catalogue enum (never the count itself). */
+export function audienceBucket(n: number): AudienceBucket {
+  if (n <= 1) return "1";
+  if (n <= 50) return "2_50";
+  if (n <= 200) return "51_200";
+  if (n <= 1000) return "201_1000";
+  return "1000_plus";
+}
+
+// ───────────────────────────── sends ─────────────────────────────
+
+export const MARKETING_SEND_STATUSES = [
+  "queued",
+  "handed",
+  "sent",
+  "delivered",
+  "failed",
+  "bounced",
+  "skipped",
+] as const satisfies readonly MarketingSendStatus[];
+/** Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types. */
+export type MarketingSendStatus =
+  | "queued"
+  | "handed"
+  | "sent"
+  | "delivered"
+  | "failed"
+  | "bounced"
+  | "skipped";
+
+/** Why a recipient-channel pair was not sent (counts in results, never a person's detail). */
+export type MarketingSkipReason =
+  | "no_consent"
+  | "blocked"
+  | "frequency_cap"
+  | "no_address"
+  | "channel_unavailable"
+  | "provider_error";
+
+export interface CampaignResults {
+  recipients: number;
+  sent: number;
+  delivered: number;
+  failed: number;
+  skipped: number;
+  opened: number;
+  clicked: number;
+  unsubscribed: number;
+  /** Phase 4 — always 0 until conversions ship. */
+  conversions: number;
+  byChannel: Partial<Record<MarketingChannel, Omit<CampaignResults, "byChannel" | "recipients">>>;
+}
+
+export function emptyResults(): CampaignResults {
+  return {
+    recipients: 0,
+    sent: 0,
+    delivered: 0,
+    failed: 0,
+    skipped: 0,
+    opened: 0,
+    clicked: 0,
+    unsubscribed: 0,
+    conversions: 0,
+    byChannel: {},
+  };
+}

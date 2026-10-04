@@ -1,0 +1,80 @@
+# marketing (`services/marketing`)
+
+Marketing (spec 048, Phase 1 + SMS by owner decision 2026-10-04): campaigns and single sends,
+saved audiences, templates with allow-listed personalisation, the append-only consent ledger
+and unsubscribe, results and reports, and the academy's marketing settings. Promotional
+messages only — operational notifications and announcements stay in `services/notifications`
+and the console's Communication group.
+
+Delivery is notifications' pipeline: each recipient × channel becomes one intent in category
+`marketing` with `dedupeKey = mkt:<sendId>` (`deliverMarketing`). Notifications applies the
+recipient's quiet hours, routes SMS through the academy's provider (Unifonic or Twilio, the SMS
+port in `notifications/providers/`) and refuses a marketing intent without an opt-in in its own
+read model (`syncMarketingConsent`) — the second consent layer.
+
+## Rules
+
+- Recipients are guardians and athletes aged 18+ (people's `marketingRecipients`); a minor —
+  including a minor's own login — is never returned, whatever the filters (3.2).
+- A pair is sent only with an effective opt-in for that person, channel and academy, and no CRM
+  opt-out (`marketingBlocker`, 6.1, 6.9). The ledger is append-only (trigger), latest record
+  wins, an opt-out wins a tie, `import_declared` never counts as an opt-in.
+- Quiet hours (default 21:00–08:00 academy time, never shorter than 21:00–07:00) move a send to
+  the end of the window; the frequency cap (default 3 per channel per 7 days, 1–7) skips the pair
+  with reason `frequency_cap` (6.5).
+- Above the approval threshold (default 200 reachable recipients) a campaign waits in
+  `awaiting_approval` until a member with `marketing.approve` other than the requester approves.
+- Every message carries its unsubscribe: an email link (+ `List-Unsubscribe` one-click), the
+  STOP line in SMS, the preference line / deep link in in-app and push (6.2).
+- Personalisation fields: `first_name`, `academy_name`, `team_name` only (3.4). No child's name.
+
+## Endpoints
+
+| Endpoint                   | Method | Path                                         | Permission                    |
+| -------------------------- | ------ | -------------------------------------------- | ----------------------------- |
+| `marketingOverview`        | GET    | `/marketing/overview`                        | `marketing.view`              |
+| `campaigns`                | GET    | `/marketing/campaigns`                       | `marketing.view`              |
+| `campaign`                 | GET    | `/marketing/campaigns/:campaignId`           | `marketing.view`              |
+| `createCampaign`           | POST   | `/marketing/campaigns`                       | `marketing.manage`            |
+| `updateCampaign`           | PATCH  | `/marketing/campaigns/:campaignId`           | `marketing.manage`            |
+| `scheduleCampaign`         | PUT    | `/marketing/campaigns/:campaignId/schedule`  | `marketing.manage`            |
+| `approveCampaign`          | PUT    | `/marketing/campaigns/:campaignId/approve`   | `marketing.approve` (≠ requester) |
+| `cancelCampaign`           | PUT    | `/marketing/campaigns/:campaignId/cancel`    | `marketing.manage`            |
+| `testSendCampaign`         | POST   | `/marketing/campaigns/:campaignId/test-send` | `marketing.manage` (to self)  |
+| `campaignResults`          | GET    | `/marketing/campaigns/:campaignId/results`   | `marketing.view`              |
+| `audiences` / `createAudience` / `updateAudience` | GET / POST / PATCH | `/marketing/audiences[/:audienceId]` | view / manage |
+| `audienceOptions`          | GET    | `/marketing/audience-options`                | `marketing.view`              |
+| `previewMarketingAudience` | POST   | `/marketing/audiences/preview`               | `marketing.view`              |
+| `marketingTemplates` / `createMarketingTemplate` / `updateMarketingTemplate` | GET / POST / PATCH | `/marketing/templates[/:templateId]` | view / manage |
+| `marketingReport` / `marketingReportCsv` | GET | `/marketing/reports`, `/marketing/reports/export` | `marketing.view` |
+| `marketingSettings` / `updateMarketingSettings` | GET / PATCH | `/marketing/settings` | view / `settings.tenant.edit` |
+| `personMarketingConsent`   | GET    | `/marketing/consent/:userId`                 | `marketing.view` or `registrations.review` |
+| `recordMarketingConsent`   | POST   | `/marketing/consent`                         | `marketing.manage` or `registrations.review` |
+| `myMarketingConsent` / `setMyMarketingConsent` | GET / PUT | `/me/marketing-consent` | the caller (opt-in: recipients only) |
+| `unsubscribe`              | GET / POST | `/marketing/unsubscribe/:token`          | **public** — random token, hashed; GET only confirms |
+| `runDispatch` (cron `marketing-dispatch`, 1 min) | POST | `/internal/marketing/dispatch/run` | internal |
+
+Writes carry `Idempotency-Key` (24 h replay, `cache.ts`). Schedules are limited to 30 per academy
+per hour and test sends to 20 per member per hour; the dispatcher hands at most 300 pairs per
+academy per run.
+
+## Events
+
+- publishes `marketing-consent-changed` v1, `campaign-state-changed` v1 (`events.ts`), audit
+  events for every campaign step, consent change and settings change (`audit-publish.ts`);
+- subscribes to notifications' `delivery-updated` (results) and `inbound-keyword` (SMS STOP →
+  opt-out, source `keyword`).
+
+## Integration stubs (parallel build)
+
+- `INTEGRATION(049)` — `settings.ts`: `defineSettings` stand-in and the `marketing.*` keys stored
+  in `marketing_settings` until the settings service owns them (`readSettings` /
+  `writeSettings` → `settingOf` / `PUT /settings/values`).
+- BYO SMS credentials: `notifications/sms-config.ts` `writeSecret` / `readSecret` /
+  `secretStatus` over `provider_credentials` → `settings.writeSecret` / `readSecret`.
+
+## Not in Phase 1
+
+WhatsApp, credits / top-ups and metering (Phase 2 — SMS already records provider, account model
+and units per send), automations (Phase 3), conversions, A/B tests, referrals (Phase 4), CSV
+import with double opt-in (6.8), open / click tracking (provider events not wired yet).

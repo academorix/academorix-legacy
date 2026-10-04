@@ -16,6 +16,7 @@ export * from "./front-desk";
 export * from "./enrollment";
 export * from "./development";
 export * from "./goals";
+export * from "./marketing";
 export * from "./competition";
 export * from "./finance";
 export * from "./facilities";

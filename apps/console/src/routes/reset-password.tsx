@@ -1,10 +1,12 @@
 import { isApiError } from "@academorix/api";
+import { firstPasswordProblem } from "@academorix/identity";
 import { useResetPassword } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 import { Button, Card } from "@heroui/react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router";
 
+import { PolicyChecklist, usePasswordPolicy } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field";
 import { SignupShell } from "@/components/signup/signup-shell";
 import { useI18n } from "@/lib/i18n";
@@ -13,13 +15,12 @@ import { useI18n } from "@/lib/i18n";
  * /reset-password (public): the page the reset email links to — `?token=…`, or
  * `?error=INVALID_TOKEN` when Better Auth already refused the link. The token is read once
  * into state and then dropped from the address bar, so it doesn't linger in history or get
- * copied along with the URL. New password (12–128) + confirmation → `resetPassword`; the
- * server signs the account's other sessions out. A spent or expired token shows the
+ * copied along with the URL. New password + confirmation → `resetPassword`; the server signs
+ * the account's other sessions out. The rule is the account's effective Password Policy (spec
+ * 044: the Platform Minimum, or a stricter academy minimum), shown as a live checklist; the
+ * server repeats it and adds the breach check. A spent or expired token shows the
  * "invalid link" state with a way to request a new one.
  */
-
-const MIN = 12;
-const MAX = 128;
 
 type View = "form" | "invalid" | "done";
 type Field = "password" | "confirm";
@@ -42,6 +43,9 @@ export default function ResetPasswordPage() {
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const policy = usePasswordPolicy(token);
+  const MIN = policy.minLength;
+  const MAX = policy.maxLength;
 
   useEffect(() => {
     if (params.has("token") || params.has("error"))
@@ -59,7 +63,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     if (!token) return setView("invalid");
     const next: Partial<Record<Field, string>> = {};
-    if (password.length < MIN || password.length > MAX) next.password = lengthError;
+    const problem = firstPasswordProblem(policy, password);
+    if (problem?.id === "not_common") next.password = t("auth.password.common");
+    else if (problem) next.password = lengthError;
     if (confirm !== password) next.confirm = t("console.passwordReset.error.mismatch");
     setErrors(next);
     setFormError(null);
@@ -76,6 +82,10 @@ export default function ResetPasswordPage() {
           if (isApiError(err, "invalid_argument")) {
             const message = err.message.toLowerCase();
             if (message.includes("invalid or has expired")) return setView("invalid");
+            if (message.includes("data breach"))
+              return setErrors({ password: t("auth.password.breached") });
+            if (message.includes("too common"))
+              return setErrors({ password: t("auth.password.common") });
             if (message.includes("characters")) return setErrors({ password: lengthError });
             if (message.includes("stronger"))
               return setErrors({ password: t("console.passwordReset.error.weak") });
@@ -91,7 +101,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <SignupShell docTitle={t("console.passwordReset.docTitle")}>
+    <SignupShell context="recovery" docTitle={t("console.passwordReset.docTitle")}>
       {view === "invalid" ? (
         <Card className="space-y-4 p-5">
           <div aria-live="polite" className="space-y-2" role="status">
@@ -149,6 +159,7 @@ export default function ResetPasswordPage() {
               }}
               onVisibleChange={setVisible}
             />
+            <PolicyChecklist password={password} policy={policy} />
             {/* One toggle shows both fields (the confirmation follows the new password). */}
             <PasswordField
               isRequired

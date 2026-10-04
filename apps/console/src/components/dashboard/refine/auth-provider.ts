@@ -24,7 +24,14 @@ export function createAuthProvider(get: () => ConsoleSessionView): AuthProvider 
     async login({ email, password }: { email: string; password: string }) {
       const r = await get().signIn({ email, method: "password", password });
       if (r.ok) return { success: true, redirectTo: "/" };
-      const message = r.reason === "no_console" ? `${r.name} uses the mobile app.` : r.message;
+      const message =
+        r.reason === "no_console"
+          ? `${r.name} uses the mobile app.`
+          : "message" in r
+            ? r.message
+            : r.reason === "two_factor"
+              ? "Two-step verification is needed: sign in from the sign-in page."
+              : "Sign-in was cancelled.";
       return { success: false, error: { name: "SignInError", message } };
     },
     async logout() {

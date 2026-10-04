@@ -1,0 +1,183 @@
+import { useTrack } from "@academorix/analytics/react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
+import { clsx } from "clsx";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+
+import { useI18n } from "@/lib/i18n";
+
+import type { AuthContextKind, Slide } from "./slides";
+
+/*
+ * The brand panel's carousel — the WAI-ARIA APG carousel pattern (spec 044, Requirement 3):
+ *
+ *   - advances every 7 s; pauses while hovered, while anything inside has focus, and when the
+ *     pause button is pressed (WCAG 2.2.2);
+ *   - previous / next / pause and one dot per slide, all keyboard reachable;
+ *   - reduced motion: the first slide, no automatic advance and no transition (3.5);
+ *   - a live region announces the new slide's TITLE only, and only when the person moved it or
+ *     rotation is paused (3.6) — automatic rotation is not read out;
+ *   - right-to-left: the controls and the slide motion mirror (2.5).
+ */
+
+export const SLIDE_INTERVAL_MS = 7_000;
+
+/** Whether `index` should move on by itself (pure; exported for tests). */
+export function shouldAutoAdvance(s: {
+  reducedMotion: boolean;
+  paused: boolean;
+  hovered: boolean;
+  focused: boolean;
+  count: number;
+}): boolean {
+  return !s.reducedMotion && !s.paused && !s.hovered && !s.focused && s.count > 1;
+}
+
+export function Carousel({
+  slides,
+  context,
+  held = false,
+}: {
+  slides: readonly Slide[];
+  context: AuthContextKind;
+  /** The person is working in the form: hold rotation so nothing moves beside them. */
+  held?: boolean;
+}) {
+  const { t, locale } = useI18n();
+  const track = useTrack();
+  const reducedMotion = useReducedMotion() ?? false;
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [userMoved, setUserMoved] = useState(false);
+  const seen = useRef(new Set<string>());
+  const count = slides.length;
+  const rtl = typeof document !== "undefined" && document.documentElement.dir === "rtl";
+  void locale; // re-render on a language switch (direction may change)
+
+  const auto = shouldAutoAdvance({
+    reducedMotion,
+    paused: paused || held,
+    hovered,
+    focused,
+    count,
+  });
+  useEffect(() => {
+    if (!auto) return;
+    const id = window.setTimeout(() => setIndex((i) => (i + 1) % count), SLIDE_INTERVAL_MS);
+    return () => window.clearTimeout(id);
+  }, [auto, index, count]);
+
+  const slide = slides[index % count]!;
+  useEffect(() => {
+    if (seen.current.has(slide.id)) return;
+    seen.current.add(slide.id);
+    track("auth_slide_viewed", { slide_id: slide.id, context });
+  }, [slide.id, context, track]);
+
+  const go = (next: number) => {
+    setUserMoved(true);
+    setIndex((next + count) % count);
+  };
+  const announce = paused || userMoved || reducedMotion;
+  const dx = (rtl ? -1 : 1) * 24;
+
+  return (
+    <section
+      aria-label={t("auth.carousel.label")}
+      aria-roledescription={t("auth.carousel.roledescription")}
+      className="flex w-full max-w-xl flex-col gap-8"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+      }}
+      onFocus={() => setFocused(true)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <div className="relative min-h-[22rem]">
+        <AnimatePresence initial={false} mode="wait">
+          <motion.div
+            key={slide.id}
+            animate={{ opacity: 1, x: 0 }}
+            aria-label={t("auth.carousel.slideOf", { n: index + 1, total: count })}
+            aria-roledescription={t("auth.carousel.slide")}
+            className="flex flex-col gap-6"
+            exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -dx }}
+            initial={reducedMotion ? false : { opacity: 0, x: dx }}
+            role="group"
+            transition={{ duration: reducedMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <slide.Visual />
+            <div className="space-y-2">
+              <h2 className="type-title text-[32px] leading-[1.05] italic">{t(slide.title)}</h2>
+              <p className="max-w-md text-base text-muted">{t(slide.body)}</p>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Title only, and only when the change was the person's or rotation is stopped. */}
+      <p aria-atomic aria-live={announce ? "polite" : "off"} className="sr-only">
+        {announce ? t(slide.title) : ""}
+      </p>
+
+      {count > 1 ? (
+        <div className="flex items-center gap-2">
+          <Button
+            isIconOnly
+            aria-label={t(paused ? "auth.carousel.play" : "auth.carousel.pause")}
+            size="sm"
+            variant="secondary"
+            onPress={() => setPaused((p) => !p)}
+          >
+            {paused ? (
+              <Play aria-hidden className="size-4" />
+            ) : (
+              <Pause aria-hidden className="size-4" />
+            )}
+          </Button>
+          <Button
+            isIconOnly
+            aria-label={t("auth.carousel.previous")}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(index - 1)}
+          >
+            <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Button>
+          <Button
+            isIconOnly
+            aria-label={t("auth.carousel.next")}
+            size="sm"
+            variant="ghost"
+            onPress={() => go(index + 1)}
+          >
+            <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
+          </Button>
+          <div className="ms-2 flex items-center gap-1">
+            {slides.map((s, i) => (
+              <button
+                key={s.id}
+                aria-current={i === index ? "true" : undefined}
+                aria-label={t("auth.carousel.goTo", { n: i + 1, title: t(s.title) })}
+                className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                type="button"
+                onClick={() => go(i)}
+              >
+                <span
+                  aria-hidden
+                  className={clsx(
+                    "block h-1.5 rounded-full transition-all",
+                    i === index ? "w-5 bg-foreground" : "w-1.5 bg-muted/50",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

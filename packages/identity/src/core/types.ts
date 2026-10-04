@@ -38,6 +38,8 @@ export interface IdentitySession {
    * HttpOnly cookie the page never sees.
    */
   token: string | null;
+  /** Whether the account has two-step verification on (undefined when the adapter can't tell). */
+  twoFactorEnabled?: boolean;
 }
 
 /** A workspace (academy) the identifier belongs to, for the picker. Hints only. */

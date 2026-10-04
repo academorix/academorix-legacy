@@ -1,10 +1,12 @@
 import { isApiError } from "@academorix/api";
+import { effectivePasswordPolicy, firstPasswordProblem } from "@academorix/identity";
 import { useRegisterAccount } from "@academorix/api/react";
 import { Envelope, Key } from "@gravity-ui/icons";
 import { Button, Card, FieldError, Input, Label, TextField } from "@heroui/react";
 import { useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router";
 
+import { PolicyChecklist } from "@/components/auth/policy-checklist";
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
@@ -14,13 +16,16 @@ import { landingUrl } from "@/lib/landing";
 import { signupCallbackURL, type PendingSignup } from "./pending";
 
 /*
- * Sign-up step 1 — the account: first/last name, work email, and a password (≥ 12
- * characters) or "email me a link" (passwordless: the link verifies and signs in at once).
+ * Sign-up step 1 — the account: first/last name, work email, and a password (the Platform
+ * Minimum, spec 044: 8+ characters, not a common password, not in a known breach — a live
+ * checklist) or "email me a link" (passwordless: the link verifies and signs in at once).
  * The server repeats every check and answers the same for an address that already exists.
  */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PASSWORD_MIN = 12;
+/** A new account has no academy yet: the Platform Minimum applies. */
+const POLICY = effectivePasswordPolicy();
+export const PASSWORD_MIN = POLICY.minLength;
 
 type Field = "firstName" | "lastName" | "email" | "password";
 
@@ -45,13 +50,19 @@ export function AccountStep({
   const [serverError, setServerError] = useState<string | null>(null);
   const [serverField, setServerField] = useState<Partial<Record<Field, string>>>({});
 
+  const passwordProblem = firstPasswordProblem(POLICY, password);
   const errors: Partial<Record<Field, string>> = {
     ...(firstName.trim() ? {} : { firstName: t("console.signup.error.firstName") }),
     ...(lastName.trim() ? {} : { lastName: t("console.signup.error.lastName") }),
     ...(EMAIL.test(email.trim()) ? {} : { email: t("console.signup.error.email") }),
-    ...(magicLink || password.length >= PASSWORD_MIN
+    ...(magicLink || !passwordProblem
       ? {}
-      : { password: t("console.signup.error.password") }),
+      : {
+          password:
+            passwordProblem.id === "not_common"
+              ? t("auth.password.common")
+              : t("console.signup.error.password", { min: PASSWORD_MIN }),
+        }),
     ...serverField,
   };
   const show = (f: Field) => (submitted ? errors[f] : serverField[f]);
@@ -167,7 +178,6 @@ export function AccountStep({
           <PasswordField
             isRequired
             autoComplete="new-password"
-            description={t("console.signup.passwordHint", { min: PASSWORD_MIN })}
             errorMessage={show("password")}
             isInvalid={Boolean(show("password"))}
             label={t("console.signup.password")}
@@ -180,6 +190,7 @@ export function AccountStep({
             }}
           />
         )}
+        {magicLink ? null : <PolicyChecklist password={password} policy={POLICY} />}
         <Button
           size="sm"
           variant="ghost"

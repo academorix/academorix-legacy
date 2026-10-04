@@ -150,7 +150,7 @@ export function renderAuthEmail(input: AuthEmail, locale: EmailLocale): Promise<
         firstName: input.firstName,
         device: formatDevice(input.device, locale),
         at: formatAt(input.at, locale),
-        reviewUrl: consolePage("/settings/security"),
+        reviewUrl: consolePage("/me/security"),
         resetUrl: consolePage("/forgot-password"),
         locale,
       });

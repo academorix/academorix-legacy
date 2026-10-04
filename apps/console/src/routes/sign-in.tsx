@@ -1,15 +1,18 @@
 import type { DemoAccount } from "@academorix/api";
+import { useTrack } from "@academorix/analytics/react";
 import { useApi, useDemoAccounts } from "@academorix/api/react";
 import { isIdentityError, routeLookup, validateTenantSwitch } from "@academorix/identity";
 import { ArrowLeft, ArrowRight, Envelope, Fingerprint, Smartphone } from "@gravity-ui/icons";
-import { Button, Card, FieldError, Input, Label, Link, TextField } from "@heroui/react";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Button, Card, Checkbox, FieldError, Input, Label, Link, TextField } from "@heroui/react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from "react-router";
 
-import { Wordmark } from "@/components/dashboard/wordmark";
-import { PasswordField } from "@/components/password-field";
+import { AuthFrame } from "@/components/auth/auth-frame";
+import { OtpField } from "@/components/auth/otp-field";
 import { ROLE_LABEL } from "@/components/dashboard/workspace/labels";
 import { WorkspaceLogo, WorkspacePicker } from "@/components/dashboard/workspace/workspace-picker";
+import { PasswordField } from "@/components/password-field";
+import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -17,19 +20,20 @@ import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/wor
 import { currentWorkspaceHint } from "@/lib/workspace-host";
 
 /*
- * Workspace-style sign-in (identifier first):
+ * Workspace-style sign-in (identifier first), in the Auth Frame (spec 044):
  *   1. email      → look up the academies the account belongs to
  *   2. workspace  → pick one (skipped with exactly one, or when the subdomain /
  *                   `?workspace=` hint names one you belong to)
- *   3. method     → password · passkey · magic link
- *   4. session    → the active tenant comes from the SESSION after a membership check,
- *                   never from the host.
+ *   3. method     → password (with the eye toggle) · passkey · magic link
+ *   4. two-factor → a TOTP or a backup code, when the account has two-step verification on
+ *   5. session    → the active tenant comes from the SESSION after a membership check,
+ *                   never from the host; then back to `?next=`.
  *
  * Every step goes through `@academorix/identity` (`lookup` → `routeLookup` → `signIn*`, Better
  * Auth). The live lookup never discloses an account's academies (no enumeration): it answers no
  * workspaces, so the method step runs without one and the academy comes from the session's
  * memberships after sign-in (`me`). The magic link is emailed and signs this browser in when
- * opened (it returns to this page).
+ * opened (it returns to this page with the same `next`).
  *
  * Local development only: the dev seed's accounts are listed under the form
  * (`useDemoAccounts` — the backend's local-only endpoint; empty everywhere else).
@@ -41,61 +45,66 @@ type Step =
   | { kind: "identify" }
   | { kind: "workspace"; email: string; workspaces: readonly Workspace[] }
   | ({ kind: "method" } & Chosen)
-  | ({ kind: "magic-sent" } & Chosen)
+  | ({ kind: "magic-sent"; sentAt: number } & Chosen)
+  | ({ kind: "two-factor"; factor: "totp" | "backup_code" } & Chosen)
   | { kind: "find" };
 
-function Shell({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <title>Sign in · Academorix Console</title>
-      <main
-        className="relative isolate grid min-h-dvh place-items-center bg-background px-4 py-10"
-        id="main"
-      >
-        {/* Brand programme field behind the sign-in and academy finder (low contrast, decorative). */}
-        <div
-          aria-hidden
-          className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-70"
-        />
-        <div className="w-full max-w-md space-y-6">
-          <div className="flex flex-col items-start gap-4">
-            <Wordmark className="h-7 text-[28px]" />
-            <div>
-              <h1 className="type-title text-[28px] leading-none italic">Academy console</h1>
-              <p className="type-small mt-2 text-muted">
-                For owners and academy staff. Coaches, families and athletes use the mobile app.
-              </p>
-            </div>
-          </div>
-          {children}
-        </div>
-      </main>
-    </>
-  );
-}
+type StepScreen = "email" | "workspace" | "method" | "magic_sent" | "two_factor" | "backup_code";
+type StepMethod = "password" | "passkey" | "magic_link" | "totp" | "backup_code" | "none";
+
+const RESEND_AFTER_S = 30;
 
 export default function SignInPage() {
   const api = useApi();
   const navigate = useNavigate();
+  const location = useLocation();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const { status, signIn } = useConsoleSession();
+  const { status, signIn, completeTwoFactor } = useConsoleSession();
   const { t } = useI18n();
+  const track = useTrack();
   const demo = useDemoAccounts();
+  const academy = useAuthAcademy();
 
   const hint = currentWorkspaceHint();
+  /** The email handed over by /session-expired (router state — never the URL). */
+  const carried = (location.state as { email?: unknown } | null)?.email;
 
   const [step, setStep] = useState<Step>({ kind: "identify" });
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(typeof carried === "string" ? carried : "");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [trust, setTrust] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [appOnly, setAppOnly] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+
+  const step$ = (
+    screen: StepScreen,
+    method: StepMethod,
+    outcome: "shown" | "success" | "failure",
+  ) =>
+    track("auth_step", {
+      screen,
+      method,
+      outcome,
+      surface: "console",
+      has_academy_context: Boolean(academy),
+    });
 
   // Already signed in (and not mid-flow): go straight in.
   useEffect(() => {
     if (status === "ready" && step.kind === "identify") void navigate(next, { replace: true });
   }, [status, step.kind, next, navigate]);
+
+  // Spec 044, 10.2: an error moves focus to the field it is about.
+  useEffect(() => {
+    if (!error) return;
+    if (step.kind === "identify") emailRef.current?.focus();
+    if (step.kind === "two-factor") codeRef.current?.focus();
+  }, [error, step.kind]);
 
   async function identify(address: string) {
     setBusy("identify");
@@ -105,39 +114,27 @@ export default function SignInPage() {
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
       const route = routeLookup(result, { surface: "console", hint });
+      step$("email", "none", "success");
       if (route.next === "app_only" && route.firstName) setAppOnly(route.firstName);
       else if (route.next === "not_found" && result.audience === "unknown")
         // The server doesn't disclose academies before sign-in: prove the account first.
         setStep({ kind: "method", email: address, workspace: null, workspaces: [] });
       else if (route.next === "app_only" || route.next === "not_found")
-        setError("We couldn't find a console account for that email.");
+        setError(t("auth.signIn.error.credentials"));
       else if (route.next === "method")
         setStep({ kind: "method", email: address, workspace: route.workspace, workspaces });
       else setStep({ kind: "workspace", email: address, workspaces });
     } catch {
-      setError("Something went wrong. Try again.");
+      step$("email", "none", "failure");
+      setError(t("auth.signIn.error.generic"));
     } finally {
       setBusy(null);
     }
   }
 
-  /** Every method ends here: create the session, then check membership of the chosen academy. */
-  async function complete(method: ConsoleSignIn["method"], target: Chosen) {
-    setBusy(method);
-    setError(null);
-    const input: ConsoleSignIn =
-      method === "password"
-        ? { email: target.email, method, password }
-        : { email: target.email, method };
-    const r = await signIn(input);
-    if (!r.ok) {
-      setBusy(null);
-      setError(r.reason === "no_console" ? `${r.name} uses the mobile app.` : r.message);
-      return;
-    }
-    // The session decides the tenant: it must be the academy that was chosen, if one was.
+  /** The session exists: check membership of the chosen academy, then go to `next`. */
+  async function enter(target: Chosen) {
     const me = await api.me();
-    setBusy(null);
     const chosen = target.workspace;
     if (chosen) {
       try {
@@ -154,6 +151,78 @@ export default function SignInPage() {
     void navigate(next, { replace: true });
   }
 
+  /** Every method ends here: create the session (or ask for the second factor). */
+  async function complete(method: ConsoleSignIn["method"], target: Chosen) {
+    setBusy(method);
+    setError(null);
+    const input: ConsoleSignIn =
+      method === "password"
+        ? { email: target.email, method, password }
+        : { email: target.email, method };
+    const r = await signIn(input);
+    setBusy(null);
+    if (!r.ok) {
+      step$("method", method, "failure");
+      if (r.reason === "two_factor") {
+        setPassword("");
+        setCode("");
+        setStep({ kind: "two-factor", factor: "totp", ...target });
+        step$("two_factor", "totp", "shown");
+      } else if (r.reason === "passkey") {
+        // Spec 044, 4.3: back on the method step, with the browser's reason.
+        setError(t(`auth.passkey.error.${r.errorName}`));
+      } else if (r.reason === "cancelled") {
+        // Spec 044, 4.3: a closed passkey prompt falls back to the method step.
+        setError(t("auth.signIn.error.passkeyCancelled"));
+      } else if (r.reason === "no_console") setError(`${r.name} uses the mobile app.`);
+      else if (r.reason === "unknown_account") setError(t("auth.signIn.error.credentials"));
+      else setError("message" in r ? r.message : t("auth.signIn.error.generic"));
+      return;
+    }
+    step$("method", method, "success");
+    await enter(target);
+  }
+
+  async function verifyCode(target: Chosen, factor: "totp" | "backup_code") {
+    if (!code.trim()) return setError(t("auth.twoFactor.empty"));
+    setBusy("two-factor");
+    setError(null);
+    const r = await completeTwoFactor({ factor, code, trustDevice: trust });
+    setBusy(null);
+    const screen = factor === "totp" ? "two_factor" : "backup_code";
+    if (!r.ok) {
+      step$(screen, factor, "failure");
+      setError(
+        r.reason === "rate_limited"
+          ? t("auth.twoFactor.rateLimited")
+          : r.reason === "invalid_code"
+            ? t("auth.twoFactor.invalid")
+            : r.reason === "no_console"
+              ? `${r.name} uses the mobile app.`
+              : t("auth.signIn.error.generic"),
+      );
+      return;
+    }
+    step$(screen, factor, "success");
+    await enter(target);
+  }
+
+  async function sendMagicLink(target: Chosen) {
+    setError(null);
+    try {
+      await identity.requestMagicLink({
+        email: target.email,
+        // Back to this page with the same destination (spec 044, 1.5).
+        callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+      });
+      step$("magic_sent", "magic_link", "shown");
+      setStep({ kind: "magic-sent", sentAt: Date.now(), ...target });
+    } catch {
+      step$("method", "magic_link", "failure");
+      setError(t("auth.signIn.error.magicLink"));
+    }
+  }
+
   const back = (to: Step) => (
     <Button
       size="sm"
@@ -164,177 +233,232 @@ export default function SignInPage() {
       }}
     >
       <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-      Back
+      {t("auth.signIn.back")}
     </Button>
   );
 
+  const frame = (children: React.ReactNode) => (
+    <AuthFrame context="signin" docTitle={t("auth.signIn.docTitle")}>
+      <div className="space-y-2">
+        <h1 className="type-title text-[28px] leading-none italic">{t("auth.signIn.title")}</h1>
+        <p className="type-small text-muted">{t("auth.signIn.subtitle")}</p>
+      </div>
+      {children}
+    </AuthFrame>
+  );
+
   if (step.kind === "find")
-    return (
-      <Shell>
-        <FindYourAcademy
-          onBack={() => setStep({ kind: "identify" })}
-          onFind={(address) => {
-            setEmail(address);
-            setStep({ kind: "identify" });
-            void identify(address);
-          }}
-        />
-      </Shell>
+    return frame(
+      <FindYourAcademy
+        onBack={() => setStep({ kind: "identify" })}
+        onFind={(address) => {
+          setEmail(address);
+          setStep({ kind: "identify" });
+          void identify(address);
+        }}
+      />,
     );
 
   if (step.kind === "workspace")
-    return (
-      <Shell>
-        <Card className="space-y-4 p-5">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="type-h3">Choose an academy</h2>
-              <p className="type-small text-muted">{step.email}</p>
-            </div>
-            {back({ kind: "identify" })}
+    return frame(
+      <Card className="space-y-4 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <h2 className="type-h3">Choose an academy</h2>
+            <p className="type-small text-muted" dir="ltr">
+              {step.email}
+            </p>
           </div>
-          <WorkspacePicker
-            workspaces={step.workspaces}
-            onPick={(w) =>
-              setStep({
-                kind: "method",
-                email: step.email,
-                workspace: w,
-                workspaces: step.workspaces,
-              })
-            }
-          />
-        </Card>
-      </Shell>
+          {back({ kind: "identify" })}
+        </div>
+        <WorkspacePicker
+          workspaces={step.workspaces}
+          onPick={(w) =>
+            setStep({
+              kind: "method",
+              email: step.email,
+              workspace: w,
+              workspaces: step.workspaces,
+            })
+          }
+        />
+      </Card>,
     );
+
+  if (step.kind === "two-factor") {
+    const chosen: Chosen = {
+      email: step.email,
+      workspace: step.workspace,
+      workspaces: step.workspaces,
+    };
+    const totp = step.factor === "totp";
+    return frame(
+      <Card className="space-y-5 p-5" data-testid="two-factor">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="type-h3">
+              {t(totp ? "auth.twoFactor.title" : "auth.twoFactor.backupTitle")}
+            </h2>
+            <p className="type-small text-muted">
+              {t(totp ? "auth.twoFactor.body" : "auth.twoFactor.backupBody")}
+            </p>
+          </div>
+          {back({ kind: "method", ...chosen })}
+        </div>
+        <form
+          noValidate
+          className="space-y-4"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault();
+            void verifyCode(chosen, step.factor);
+          }}
+        >
+          <OtpField
+            autoFocus
+            errorMessage={error}
+            inputRef={codeRef}
+            kind={totp ? "totp" : "backup"}
+            label={t(totp ? "auth.twoFactor.code" : "auth.twoFactor.backupCode")}
+            value={code}
+            onChange={(v) => {
+              setCode(v);
+              setError(null);
+            }}
+          />
+          <Checkbox isSelected={trust} onChange={setTrust}>
+            <Checkbox.Content>
+              <Checkbox.Control>
+                <Checkbox.Indicator />
+              </Checkbox.Control>
+              <span className="text-sm">{t("auth.twoFactor.trust")}</span>
+            </Checkbox.Content>
+          </Checkbox>
+          <Button fullWidth isPending={busy === "two-factor"} type="submit">
+            {t("auth.twoFactor.verify")}
+          </Button>
+        </form>
+        <Button
+          fullWidth
+          size="sm"
+          variant="ghost"
+          onPress={() => {
+            setCode("");
+            setError(null);
+            const factor = totp ? "backup_code" : "totp";
+            step$(factor === "totp" ? "two_factor" : "backup_code", factor, "shown");
+            setStep({ ...step, factor });
+          }}
+        >
+          {t(totp ? "auth.twoFactor.useBackup" : "auth.twoFactor.useApp")}
+        </Button>
+      </Card>,
+    );
+  }
 
   if (step.kind === "method" || step.kind === "magic-sent") {
     const w = step.workspace;
     const chosen: Chosen = { email: step.email, workspace: w, workspaces: step.workspaces };
-    return (
-      <Shell>
-        <Card className="space-y-5 p-5">
-          <div className="flex items-start justify-between gap-2">
-            {w ? (
-              <div className="flex min-w-0 items-center gap-3">
-                <WorkspaceLogo size={36} workspace={w} />
-                <div className="min-w-0">
-                  <h2 className="truncate font-semibold">{w.name}</h2>
-                  <p className="type-small truncate text-muted">
-                    {step.email} · {ROLE_LABEL[w.role] ?? w.role}
-                  </p>
-                </div>
-              </div>
-            ) : (
+    return frame(
+      <Card className="space-y-5 p-5">
+        <div className="flex items-start justify-between gap-2">
+          {w ? (
+            <div className="flex min-w-0 items-center gap-3">
+              <WorkspaceLogo size={36} workspace={w} />
               <div className="min-w-0">
-                <h2 className="type-h3">Sign in</h2>
-                <p className="type-small truncate text-muted">{step.email}</p>
+                <h2 className="truncate font-semibold">{w.name}</h2>
+                <p className="type-small truncate text-muted">
+                  <span dir="ltr">{step.email}</span> · {ROLE_LABEL[w.role] ?? w.role}
+                </p>
               </div>
-            )}
-            {back(
-              step.workspaces.length > 1
-                ? { kind: "workspace", email: step.email, workspaces: step.workspaces }
-                : { kind: "identify" },
-            )}
-          </div>
-
-          {step.kind === "magic-sent" ? (
-            <div className="space-y-3" role="status">
-              <p className="flex items-start gap-2">
-                <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
-                <span>
-                  We sent a sign-in link to <span className="font-semibold">{step.email}</span>. It
-                  works once, for 15 minutes.
-                </span>
-              </p>
-              <p className="type-small text-muted">
-                Open it on this device to finish signing in. No email? Check spam, or go back and
-                send a new one.
-              </p>
             </div>
           ) : (
-            <>
-              <form
-                noValidate
-                className="space-y-3"
-                onSubmit={(e: FormEvent) => {
-                  e.preventDefault();
-                  if (!password) return setError("Enter your password.");
-                  void complete("password", chosen);
-                }}
-              >
-                <PasswordField
-                  autoComplete="current-password"
-                  errorMessage={!password ? error : null}
-                  isInvalid={Boolean(error) && !password}
-                  label="Password"
-                  name="password"
-                  value={password}
-                  onChange={(v) => {
-                    setPassword(v);
-                    setError(null);
-                  }}
-                />
-                {/* The email travels in router state, never in the URL. */}
-                <p className="text-end">
-                  <Link
-                    className="text-sm"
-                    href="/forgot-password"
-                    routerOptions={{ state: { email: chosen.email } }}
-                  >
-                    {t("console.passwordReset.forgotLink")}
-                  </Link>
-                </p>
-                <Button fullWidth isPending={busy === "password"} type="submit">
-                  Sign in
-                </Button>
-              </form>
-              <div aria-hidden className="flex items-center gap-3 text-muted">
-                <span className="h-px flex-1 bg-separator" />
-                <span className="type-caption">or</span>
-                <span className="h-px flex-1 bg-separator" />
-              </div>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Button
-                  isPending={busy === "passkey"}
-                  variant="secondary"
-                  onPress={() => void complete("passkey", chosen)}
-                >
-                  <Fingerprint aria-hidden className="size-4" />
-                  Use a passkey
-                </Button>
-                <Button
-                  variant="secondary"
-                  onPress={() => {
-                    void identity
-                      .requestMagicLink({
-                        email: chosen.email,
-                        callbackURL: `${window.location.origin}/sign-in`,
-                      })
-                      .then(() => setStep({ kind: "magic-sent", ...chosen }))
-                      .catch(() => setError("We couldn't send the link. Try again."));
-                  }}
-                >
-                  <Envelope aria-hidden className="size-4" />
-                  Email me a link
-                </Button>
-              </div>
-            </>
+            <div className="min-w-0">
+              <h2 className="type-h3">{t("auth.signIn.heading")}</h2>
+              <p className="type-small truncate text-muted" dir="ltr">
+                {step.email}
+              </p>
+            </div>
           )}
-          {error && (password || step.kind === "magic-sent") ? (
-            <p className="type-small text-danger" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </Card>
-      </Shell>
+          {back(
+            step.workspaces.length > 1
+              ? { kind: "workspace", email: step.email, workspaces: step.workspaces }
+              : { kind: "identify" },
+          )}
+        </div>
+
+        {step.kind === "magic-sent" ? (
+          <MagicSent
+            email={step.email}
+            sentAt={step.sentAt}
+            onResend={() => void sendMagicLink(chosen)}
+          />
+        ) : (
+          <>
+            <form
+              noValidate
+              className="space-y-3"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                if (!password) return setError(t("auth.signIn.error.password"));
+                void complete("password", chosen);
+              }}
+            >
+              <PasswordField
+                autoFocus
+                autoComplete="current-password"
+                errorMessage={error}
+                isInvalid={Boolean(error)}
+                label={t("auth.signIn.password")}
+                name="password"
+                value={password}
+                onChange={(v) => {
+                  setPassword(v);
+                  setError(null);
+                }}
+              />
+              {/* The email travels in router state, never in the URL. */}
+              <p className="text-end">
+                <Link
+                  className="text-sm"
+                  href="/forgot-password"
+                  routerOptions={{ state: { email: chosen.email } }}
+                >
+                  {t("console.passwordReset.forgotLink")}
+                </Link>
+              </p>
+              <Button fullWidth isPending={busy === "password"} type="submit">
+                {t("auth.signIn.submit")}
+              </Button>
+            </form>
+            <div aria-hidden className="flex items-center gap-3 text-muted">
+              <span className="h-px flex-1 bg-separator" />
+              <span className="type-caption">{t("auth.signIn.or")}</span>
+              <span className="h-px flex-1 bg-separator" />
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                isPending={busy === "passkey"}
+                variant="secondary"
+                onPress={() => void complete("passkey", chosen)}
+              >
+                <Fingerprint aria-hidden className="size-4" />
+                {t("auth.signIn.passkey")}
+              </Button>
+              <Button variant="secondary" onPress={() => void sendMagicLink(chosen)}>
+                <Envelope aria-hidden className="size-4" />
+                {t("auth.signIn.magicLink")}
+              </Button>
+            </div>
+          </>
+        )}
+      </Card>,
     );
   }
 
   // --- identify ---
   const consoleAccounts = (demo.data ?? []).filter((a: DemoAccount) => a.consoleRole);
-  return (
-    <Shell>
+  return frame(
+    <>
       <Card className="p-5">
         <form
           noValidate
@@ -342,7 +466,7 @@ export default function SignInPage() {
           onSubmit={(e) => {
             e.preventDefault();
             if (email.trim()) void identify(email.trim());
-            else setError("Enter your work email.");
+            else setError(t("auth.signIn.error.email"));
           }}
         >
           <TextField
@@ -358,17 +482,22 @@ export default function SignInPage() {
               setAppOnly(null);
             }}
           >
-            <Label>Work email</Label>
-            <Input autoComplete="username email" placeholder="you@academy.com" />
+            <Label>{t("auth.signIn.email")}</Label>
+            <Input
+              ref={emailRef}
+              autoComplete="username email"
+              dir="ltr"
+              placeholder="you@academy.com"
+            />
             <FieldError>{error}</FieldError>
           </TextField>
           <Button fullWidth isPending={busy === "identify"} type="submit">
-            Continue
+            {t("auth.signIn.continue")}
           </Button>
         </form>
         <p className="mt-4 text-center">
           <Link className="text-sm" onPress={() => setStep({ kind: "find" })}>
-            Find your academy
+            {t("auth.signIn.findAcademy")}
           </Link>
         </p>
 
@@ -389,47 +518,89 @@ export default function SignInPage() {
         ) : null}
       </Card>
 
+      <p className="type-small text-center text-muted">
+        {t("auth.signIn.noAccount")}{" "}
+        <RouterLink
+          className="font-semibold text-link underline-offset-4 hover:underline"
+          to="/sign-up"
+        >
+          {t("auth.signIn.createAcademy")}
+        </RouterLink>
+      </p>
+
       {consoleAccounts.length === 0 ? null : (
         <section aria-labelledby="demo-accounts" className="space-y-2">
           <h2 className="type-label text-muted" id="demo-accounts">
             Dev seed accounts · local development
           </h2>
-          {
-            <ul className="space-y-2">
-              {consoleAccounts.map((a) => (
-                <li key={a.email}>
-                  <Button
-                    fullWidth
-                    className="h-auto justify-between py-3 text-start"
-                    isPending={busy === "identify" && email === a.email}
-                    variant="secondary"
-                    onPress={() => {
-                      setEmail(a.email);
-                      void identify(a.email);
-                    }}
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-semibold">
-                        {a.name}
-                        {a.consoleRole ? (
-                          <span className="type-small ms-2 font-normal text-muted">
-                            {ROLE_LABEL[a.consoleRole] ?? a.consoleRole}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span className="type-small block truncate font-normal text-muted">
-                        {a.email}
-                      </span>
+          <ul className="space-y-2">
+            {consoleAccounts.map((a) => (
+              <li key={a.email}>
+                <Button
+                  fullWidth
+                  className="h-auto justify-between py-3 text-start"
+                  isPending={busy === "identify" && email === a.email}
+                  variant="secondary"
+                  onPress={() => {
+                    setEmail(a.email);
+                    void identify(a.email);
+                  }}
+                >
+                  <span className="min-w-0">
+                    <span className="block font-semibold">
+                      {a.name}
+                      {a.consoleRole ? (
+                        <span className="type-small ms-2 font-normal text-muted">
+                          {ROLE_LABEL[a.consoleRole] ?? a.consoleRole}
+                        </span>
+                      ) : null}
                     </span>
-                    <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          }
+                    <span className="type-small block truncate font-normal text-muted">
+                      {a.email}
+                    </span>
+                  </span>
+                  <ArrowRight aria-hidden className="size-4 shrink-0 rtl:-scale-x-100" />
+                </Button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
-    </Shell>
+    </>,
+  );
+}
+
+/** "Check your email" with a resend that unlocks after 30 seconds (spec 044, 4.4). */
+function MagicSent({
+  email,
+  sentAt,
+  onResend,
+}: {
+  email: string;
+  sentAt: number;
+  onResend: () => void;
+}) {
+  const { t } = useI18n();
+  const [now, setNow] = useState(() => Date.now());
+  const left = Math.max(0, RESEND_AFTER_S - Math.floor((now - sentAt) / 1000));
+  useEffect(() => {
+    if (left === 0) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [left]);
+  return (
+    <div className="space-y-3" data-testid="magic-sent">
+      <p className="flex items-start gap-2" role="status">
+        <Envelope aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <span>{t("auth.signIn.magicSent", { email })}</span>
+      </p>
+      <p className="type-small text-muted">{t("auth.signIn.magicSentHint")}</p>
+      <Button fullWidth isDisabled={left > 0} size="sm" variant="secondary" onPress={onResend}>
+        {left > 0
+          ? t("auth.signIn.magicResendIn", { seconds: left })
+          : t("auth.signIn.magicResend")}
+      </Button>
+    </div>
   );
 }
 
@@ -444,15 +615,16 @@ function FindYourAcademy({
   onBack: () => void;
   onFind: (email: string) => void;
 }) {
+  const { t } = useI18n();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
     <Card className="space-y-4 p-5">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="type-h3">Find your academy</h2>
+        <h2 className="type-h3">{t("auth.signIn.findAcademy")}</h2>
         <Button size="sm" variant="ghost" onPress={onBack}>
           <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          Back
+          {t("auth.signIn.back")}
         </Button>
       </div>
       <form
@@ -461,7 +633,7 @@ function FindYourAcademy({
         onSubmit={(e) => {
           e.preventDefault();
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-            return setError("Enter a valid email address.");
+            return setError(t("auth.signIn.error.email"));
           onFind(email.trim());
         }}
       >
@@ -479,12 +651,12 @@ function FindYourAcademy({
             setError(null);
           }}
         >
-          <Label>Email</Label>
-          <Input autoComplete="email" placeholder="you@academy.com" />
+          <Label>{t("auth.signIn.email")}</Label>
+          <Input autoComplete="email" dir="ltr" placeholder="you@academy.com" />
           <FieldError>{error}</FieldError>
         </TextField>
         <Button fullWidth type="submit">
-          Continue
+          {t("auth.signIn.continue")}
         </Button>
       </form>
     </Card>

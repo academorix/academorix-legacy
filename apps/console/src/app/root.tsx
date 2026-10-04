@@ -83,12 +83,17 @@ function FullScreenSpinner({ label }: { label: string }) {
 export function ConsoleGate() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const { status } = useConsoleSession();
+  const { status, ended } = useConsoleSession();
 
   useEffect(() => {
-    if (status === "signed_out")
-      void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
-  }, [status, pathname, search, navigate]);
+    if (status !== "signed_out") return;
+    const next = encodeURIComponent(pathname + search);
+    // Spec 044 Requirement 9: an expired / revoked session keeps the way back; a sign-out ends
+    // on the signed-out screen.
+    if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
+    else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
+    else void navigate(`/sign-in?next=${next}`, { replace: true });
+  }, [status, ended, pathname, search, navigate]);
 
   if (status !== "ready") return <FullScreenSpinner label="Loading the console" />;
   return (

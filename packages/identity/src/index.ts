@@ -46,6 +46,7 @@ export {
   type BiometricReason,
   type BiometricResult,
 } from "./core/biometric";
+export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {
   ACADEMY_MIN_LENGTH_CEILING,

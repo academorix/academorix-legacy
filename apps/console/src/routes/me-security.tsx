@@ -1,0 +1,447 @@
+import {
+  isIdentityError,
+  passkeyErrorName,
+  type PasskeySummary,
+  type SessionSummary,
+} from "@academorix/identity";
+import { Display, Fingerprint, ShieldCheck, TrashBin } from "@gravity-ui/icons";
+import { Button, Card, Chip, Input, Label, Spinner, TextField, toast } from "@heroui/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import QRCode from "qrcode";
+import { useEffect, useState, type FormEvent } from "react";
+
+import { BackupCodes } from "@/components/auth/backup-codes";
+import { OtpField } from "@/components/auth/otp-field";
+import { PageShell } from "@/components/dashboard/layout";
+import { PasswordField } from "@/components/password-field";
+import { useI18n } from "@/lib/i18n";
+import { identity } from "@/lib/identity";
+
+/*
+ * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
+ *
+ *   Passkeys           list (name, date), add (the WebAuthn registration ceremony), remove (6.1)
+ *   Two-step           turn on: password → QR code + setup key → first code → backup codes shown
+ *                      once behind "I saved these codes" (6.2, 6.3); turn off; new backup codes
+ *   Signed-in devices  every session, sign one out, or every other one (6.8)
+ *
+ * Everything goes through `@academorix/identity` (Better Auth); changing a factor re-asks for the
+ * password. Nothing here is academy data — it follows the account into every academy.
+ */
+
+const KEYS = {
+  passkeys: ["identity", "passkeys"] as const,
+  sessions: ["identity", "sessions"] as const,
+  session: ["identity", "session"] as const,
+};
+
+export function MySecurityPage() {
+  const { t } = useI18n();
+  return (
+    <PageShell
+      description={t("auth.security.subtitle")}
+      title={t("auth.security.title")}
+      variant="document"
+    >
+      <title>{t("auth.security.docTitle")}</title>
+      <div className="space-y-6">
+        <PasskeysCard />
+        <TwoFactorCard />
+        <SessionsCard />
+      </div>
+    </PageShell>
+  );
+}
+
+function Section({
+  icon,
+  title,
+  body,
+  action,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  body: string;
+  action?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Card className="space-y-4 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary">
+            {icon}
+          </span>
+          <div className="min-w-0">
+            <h2 className="font-semibold">{title}</h2>
+            <p className="type-small text-muted">{body}</p>
+          </div>
+        </div>
+        {action}
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+const fmtDate = (iso: string | null, locale: string) =>
+  iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
+
+function PasskeysCard() {
+  const { t, locale } = useI18n();
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
+      toast.success(t("auth.security.passkeyAdded"));
+      setAdding(false);
+      setName("");
+      await qc.invalidateQueries({ queryKey: KEYS.passkeys });
+    } catch (err) {
+      // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
+      toast.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(p: PasskeySummary) {
+    try {
+      await identity.removePasskey(p.id);
+      toast.success(t("auth.security.passkeyRemoved"));
+      await qc.invalidateQueries({ queryKey: KEYS.passkeys });
+    } catch {
+      toast.danger(t("auth.security.error"));
+    }
+  }
+
+  return (
+    <Section
+      action={
+        adding ? null : (
+          <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
+            {t("auth.security.addPasskey")}
+          </Button>
+        )
+      }
+      body={t("auth.security.passkeysBody")}
+      icon={<Fingerprint aria-hidden className="size-5" />}
+      title={t("auth.security.passkeys")}
+    >
+      {adding ? (
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => void add(e)}>
+          <TextField className="min-w-0 flex-1" value={name} onChange={setName}>
+            <Label>{t("auth.security.passkeyName")}</Label>
+            <Input autoFocus maxLength={60} placeholder={t("auth.security.passkeyNameHint")} />
+          </TextField>
+          <Button isPending={busy} type="submit">
+            {t("auth.security.continue")}
+          </Button>
+          <Button variant="ghost" onPress={() => setAdding(false)}>
+            {t("auth.security.cancel")}
+          </Button>
+        </form>
+      ) : null}
+      {list.isPending ? (
+        <Spinner size="sm" />
+      ) : !list.data?.length ? (
+        <p className="type-small text-muted">{t("auth.security.noPasskeys")}</p>
+      ) : (
+        <ul className="divide-y divide-separator">
+          {list.data.map((p) => {
+            const label = p.name ?? t("auth.security.passkeyUnnamed");
+            return (
+              <li key={p.id} className="flex min-h-12 items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{label}</span>
+                  <span className="type-small text-muted">
+                    {t("auth.security.addedOn", { date: fmtDate(p.createdAt, locale) })}
+                  </span>
+                </span>
+                <Button
+                  isIconOnly
+                  aria-label={t("auth.security.removeNamed", { name: label })}
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => void remove(p)}
+                >
+                  <TrashBin aria-hidden className="size-4" />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+type TwoFactorFlow =
+  | { kind: "idle" }
+  | { kind: "password"; action: "enable" | "disable" | "regenerate" }
+  | { kind: "scan"; uri: string; secret: string; qr: string | null; codes: readonly string[] }
+  | { kind: "codes"; codes: readonly string[] };
+
+function TwoFactorCard() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const session = useQuery({ queryKey: KEYS.session, queryFn: () => identity.session() });
+  const on = session.data?.twoFactorEnabled === true;
+  const [flow, setFlow] = useState<TwoFactorFlow>({ kind: "idle" });
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (flow.kind !== "scan" || flow.qr) return;
+    let live = true;
+    void QRCode.toDataURL(flow.uri, { margin: 1, width: 192 }).then((qr) => {
+      if (live) setFlow((f) => (f.kind === "scan" ? { ...f, qr } : f));
+    });
+    return () => {
+      live = false;
+    };
+  }, [flow]);
+
+  const reset = () => {
+    setFlow({ kind: "idle" });
+    setPassword("");
+    setCode("");
+    setError(null);
+  };
+
+  async function withPassword(e: FormEvent) {
+    e.preventDefault();
+    if (flow.kind !== "password") return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (flow.action === "enable") {
+        const r = await identity.enrollTwoFactor({ password });
+        const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
+        setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
+      } else if (flow.action === "disable") {
+        await identity.disableTwoFactor({ password });
+        toast.success(t("auth.security.twoFactorOff"));
+        reset();
+        await qc.invalidateQueries({ queryKey: KEYS.session });
+      } else {
+        const codes = await identity.regenerateBackupCodes({ password });
+        setFlow({ kind: "codes", codes });
+      }
+      setPassword("");
+    } catch (err) {
+      setError(
+        isIdentityError(err, "invalid_credentials")
+          ? t("auth.security.wrongPassword")
+          : t("auth.security.error"),
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function activate(e: FormEvent) {
+    e.preventDefault();
+    if (flow.kind !== "scan") return;
+    if (code.length !== 6) return setError(t("auth.twoFactor.empty"));
+    setBusy(true);
+    setError(null);
+    try {
+      await identity.confirmTwoFactor({ code });
+      toast.success(t("auth.security.twoFactorOn"));
+      setFlow({ kind: "codes", codes: flow.codes });
+      setCode("");
+      await qc.invalidateQueries({ queryKey: KEYS.session });
+    } catch {
+      setError(t("auth.twoFactor.invalid"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section
+      action={
+        flow.kind === "idle" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Chip color={on ? "success" : "default"} size="sm" variant="soft">
+              <Chip.Label>{t(on ? "auth.security.on" : "auth.security.off")}</Chip.Label>
+            </Chip>
+            {on ? (
+              <>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setFlow({ kind: "password", action: "regenerate" })}
+                >
+                  {t("auth.security.regenerate")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onPress={() => setFlow({ kind: "password", action: "disable" })}
+                >
+                  {t("auth.security.turnOff")}
+                </Button>
+              </>
+            ) : (
+              <Button size="sm" onPress={() => setFlow({ kind: "password", action: "enable" })}>
+                {t("auth.security.turnOn")}
+              </Button>
+            )}
+          </div>
+        ) : null
+      }
+      body={t("auth.security.twoFactorBody")}
+      icon={<ShieldCheck aria-hidden className="size-5" />}
+      title={t("auth.security.twoFactor")}
+    >
+      {flow.kind === "password" ? (
+        <form className="space-y-3" onSubmit={(e) => void withPassword(e)}>
+          <p className="type-small text-muted">{t("auth.security.confirmPasswordBody")}</p>
+          <PasswordField
+            autoFocus
+            autoComplete="current-password"
+            errorMessage={error}
+            isInvalid={Boolean(error)}
+            label={t("auth.security.confirmPassword")}
+            name="password"
+            value={password}
+            onChange={(v) => {
+              setPassword(v);
+              setError(null);
+            }}
+          />
+          <div className="flex gap-2">
+            <Button isPending={busy} type="submit">
+              {t("auth.security.continue")}
+            </Button>
+            <Button variant="ghost" onPress={reset}>
+              {t("auth.security.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : flow.kind === "scan" ? (
+        <form className="space-y-4" onSubmit={(e) => void activate(e)}>
+          <p className="type-small">{t("auth.security.scan")}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            {flow.qr ? (
+              <img
+                alt={t("auth.security.qrAlt")}
+                className="size-48 rounded-md bg-white p-2"
+                src={flow.qr}
+              />
+            ) : (
+              <Spinner />
+            )}
+            <div className="min-w-0 space-y-1">
+              <p className="type-caption text-muted">{t("auth.security.setupKey")}</p>
+              <p className="font-mono text-sm break-all select-all" dir="ltr">
+                {flow.secret.replace(/(.{4})/g, "$1 ").trim()}
+              </p>
+            </div>
+          </div>
+          <OtpField
+            errorMessage={error}
+            kind="totp"
+            label={t("auth.security.enterCode")}
+            value={code}
+            onChange={(v) => {
+              setCode(v);
+              setError(null);
+            }}
+          />
+          <div className="flex gap-2">
+            <Button isPending={busy} type="submit">
+              {t("auth.security.activate")}
+            </Button>
+            <Button variant="ghost" onPress={reset}>
+              {t("auth.security.cancel")}
+            </Button>
+          </div>
+        </form>
+      ) : flow.kind === "codes" ? (
+        <BackupCodes codes={flow.codes} onDone={reset} />
+      ) : null}
+    </Section>
+  );
+}
+
+function SessionsCard() {
+  const { t, locale } = useI18n();
+  const qc = useQueryClient();
+  const list = useQuery({ queryKey: KEYS.sessions, queryFn: () => identity.listSessions() });
+
+  async function revoke(s: SessionSummary) {
+    try {
+      await identity.revokeSession(s.sessionId);
+      await qc.invalidateQueries({ queryKey: KEYS.sessions });
+    } catch {
+      toast.danger(t("auth.security.error"));
+    }
+  }
+
+  async function revokeOthers() {
+    try {
+      await identity.revokeOtherSessions();
+      toast.success(t("auth.security.signedOutOthers"));
+      await qc.invalidateQueries({ queryKey: KEYS.sessions });
+    } catch {
+      toast.danger(t("auth.security.error"));
+    }
+  }
+
+  const others = (list.data ?? []).filter((s) => !s.current).length;
+  return (
+    <Section
+      action={
+        others > 0 ? (
+          <Button size="sm" variant="secondary" onPress={() => void revokeOthers()}>
+            {t("auth.security.signOutOthers")}
+          </Button>
+        ) : null
+      }
+      body={t("auth.security.sessionsBody")}
+      icon={<Display aria-hidden className="size-5" />}
+      title={t("auth.security.sessions")}
+    >
+      {list.isPending ? (
+        <Spinner size="sm" />
+      ) : (
+        <ul className="divide-y divide-separator">
+          {(list.data ?? []).map((s) => (
+            <li key={s.sessionId} className="flex min-h-12 items-center justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <span className="block truncate font-medium">
+                  {s.current
+                    ? t("auth.security.thisDevice")
+                    : (s.device ?? t("auth.security.unknownDevice"))}
+                </span>
+                <span className="type-small text-muted">
+                  {t("auth.security.lastActive", {
+                    date: fmtDate(s.lastActiveAt ?? s.createdAt, locale),
+                  })}
+                </span>
+              </span>
+              {s.current ? null : (
+                <Button size="sm" variant="ghost" onPress={() => void revoke(s)}>
+                  {t("auth.security.signOutDevice")}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}

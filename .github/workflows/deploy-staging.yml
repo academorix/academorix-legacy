@@ -113,6 +113,8 @@ jobs:
         name: Build console (staging env)
         env:
           VITE_APP_ENV: staging
+          # Staging also shows modules that aren't in the production pilot yet, for testing.
+          VITE_MODULES_ON: studio
           # Stripe test-mode publishable key (public by design; Academorix sandbox).
           VITE_STRIPE_PUBLISHABLE_KEY: pk_test_51ULBRTDmTrZ35Pgoc0WgsJJcc71Izv284w02WG9smbm6Fc16f1v8iay88qDgyx7KnxGb0cEjqEg1u9CJYHO7qo6B00L3aNbJZQ
           VITE_API_URL: ${{ env.STAGING_API_URL }}

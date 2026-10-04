@@ -6,13 +6,14 @@ import { authHandler } from "encore.dev/auth";
 import log from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
-import type { ActingFor, AuthData, AuthMethod } from "../lib/auth-data";
+import type { ActingFor, AuthData, AuthMethod, SecondFactor } from "../lib/auth-data";
 import { toIamGrants } from "../lib/grants";
 import { SESSION_ENDED } from "../lib/support-access";
 import { getAuth } from "./better-auth";
 import { impersonationContextCached, isOperatorCached } from "./impersonation";
 import { verifyAccessJwt } from "./jwks";
 import { membershipOf } from "./membership-store";
+import { asSecondFactor } from "./second-factor";
 import { sessionMaxAgeHoursFor } from "./security-settings";
 
 /*
@@ -38,6 +39,8 @@ interface Identified {
   activeTenantId: string | null;
   /** The Support Service's session id when this is an Impersonation Session (spec 046). */
   impersonationId?: string | null;
+  /** The second factor the session's sign-in completed (identity/second-factor.ts). */
+  secondFactor?: SecondFactor | null;
 }
 
 const JWT = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
@@ -57,6 +60,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       sessionID: typeof claims.sid === "string" ? claims.sid : null,
       activeTenantId: claims.activeTenantId ?? null,
       impersonationId: claims.impersonationId ?? null,
+      secondFactor: asSecondFactor(claims.secondFactor),
     };
   }
   const headers = new Headers();
@@ -69,6 +73,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
   const session = s.session as typeof s.session & {
     activeTenantId?: string | null;
     impersonationId?: string | null;
+    secondFactor?: string | null;
   };
   // An academy may shorten the session lifetime (spec 044, 5.8): the member's strictest
   // `security.session.maxAgeHours` decides, counted from the session's creation.
@@ -81,6 +86,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
     sessionID: session.id,
     activeTenantId: session.activeTenantId ?? null,
     impersonationId: session.impersonationId ?? null,
+    secondFactor: asSecondFactor(session.secondFactor),
   };
 }
 
@@ -110,6 +116,8 @@ export async function authDataFor(id: Identified, scopeHeader: string | null): P
     sessionID: id.sessionID,
     tenantID,
     operator,
+    // Never inside an Impersonation Session: the operator's own sign-in is not the member's.
+    secondFactor: actingFor ? null : (id.secondFactor ?? null),
     actingFor,
   };
   if (!tenantID)

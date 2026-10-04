@@ -4,6 +4,11 @@
   role, never grant it through iam, never add an endpoint that changes the roster from outside
   `internal.ts` (`addOperator` / `removeOperator`, roster capability, logged in
   `operator_roster_changes`).
+- Every operator action (operator lists, enter, roster changes) goes through
+  `requireOperatorFlag` / `operatorFactorSatisfied` (policy.ts): the Operator Flag AND a second
+  factor on this sign-in (`AuthData.secondFactor` — TOTP, backup code or passkey, stamped on the
+  session by identity's `second-factor.ts`). Fail closed; never relax it per academy or per env.
+  The console reads the answer as `GET /support/session` → `operatorFactor`.
 - An Impersonation Session is minted ONLY by `POST /support/grants/:id/enter` → identity's
   internal `impersonate`. Do not enable Better Auth's `admin` plugin: its "any admin can
   impersonate anyone" routes bypass the grant.

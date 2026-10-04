@@ -86,6 +86,8 @@ export async function supportWorld(prefix = "sup"): Promise<SupportWorld> {
     operator: {
       ...authAs({ tenantID: null, userID: op.userId, name: "Sam Support" }),
       operator: true,
+      // Criterion 5.3: the operator signed in with a second factor.
+      secondFactor: "totp",
     },
   };
 }

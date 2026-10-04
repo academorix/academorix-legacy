@@ -70,6 +70,11 @@ export interface ActingForWire {
 export interface SupportSessionWire {
   /** The caller carries the Operator Flag (outside a session). */
   operator: boolean;
+  /**
+   * This sign-in completed a second factor, so the Operator Console opens (criterion 5.3).
+   * False whenever `operator` is false.
+   */
+  operatorFactor: boolean;
   capabilities: string[];
   /** Present inside an Impersonation Session: drives the Impersonation Banner. */
   actingFor: ActingForWire | null;

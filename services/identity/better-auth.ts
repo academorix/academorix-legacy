@@ -12,6 +12,7 @@ import { db } from "./db";
 import { consolePage, pendingLocaleOf, RESET_PASSWORD_TTL_SECONDS, sendAuthEmail } from "./mailer";
 import { authSecret, dashApiKey, isLocal, socialSecrets } from "./secrets";
 import { passwordPolicyPlugin } from "./password-policy";
+import { asSecondFactor, secondFactorForPath } from "./second-factor";
 import { noteSignIn } from "./sign-in-alert";
 
 /*
@@ -125,6 +126,12 @@ function create() {
       // New-sign-in security alert (identity/sign-in-alert.ts): hashed device label only.
       session: {
         create: {
+          // The second factor this sign-in completed, from the endpoint creating the session
+          // (identity/second-factor.ts). Always overwritten, so a session re-issued by another
+          // endpoint (2FA enable / disable) never inherits one; the Operator Console needs it.
+          before: async (session, ctx) => ({
+            data: { ...session, secondFactor: secondFactorForPath(ctx?.path) },
+          }),
           after: async (session) => {
             await noteSignIn(session);
           },
@@ -138,6 +145,8 @@ function create() {
         activeTenantId: { type: "string", required: false, input: false },
         // Support access (spec 046): set only by POST /internal/identity/impersonate.
         impersonationId: { type: "string", required: false, input: false },
+        // Spec 044 / 046: stamped by the session create hook above, never input.
+        secondFactor: { type: "string", required: false, input: false },
       },
     },
     user: {
@@ -165,6 +174,8 @@ function create() {
             // A JWT minted from an Impersonation Session stays one (spec 046).
             impersonationId:
               (session as { impersonationId?: string | null }).impersonationId ?? null,
+            // The session's second factor (spec 046, 5.3) travels with the token it mints.
+            secondFactor: asSecondFactor((session as { secondFactor?: unknown }).secondFactor),
           }),
         },
       }),

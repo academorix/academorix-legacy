@@ -1890,6 +1890,12 @@ export namespace commerce {
         addedAt: string
     }
 
+    export interface SeedCommerceResult {
+        tenants: number
+        skipped: number
+        errors: string[]
+    }
+
     export interface TaxRegime {
         country: string
         name: string
@@ -3528,18 +3534,10 @@ export namespace commerce {
 }
         }
 
-        public async seedCommerce(): Promise<{
-    tenants: number
-    skipped: number
-    errors: string[]
-}> {
+        public async seedCommerce(): Promise<SeedCommerceResult> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-commerce`)
-            return await resp.json() as {
-    tenants: number
-    skipped: number
-    errors: string[]
-}
+            return await resp.json() as SeedCommerceResult
         }
 
         /**
@@ -6190,7 +6188,8 @@ export namespace development {
         }
 
         /**
-         * `POST /dev/seed-goals` — gives 6–10 athletes of every seeded academy 1–3 goals across the four
+         * `POST /dev/seed-goals` (open, local / development only) and `seedGoalsDemo` (private, the
+         * demo-world run, staging included) — give 6–10 athletes of every seeded academy 1–3 goals across the four
          * types and states (one proposed, one behind, one achieved…). Local only; a no-op for a tenant
          * that already has goals. The seed script calls it after `/dev/seed`, once people's events
          * have built development's read models.
@@ -20223,6 +20222,12 @@ export namespace support {
          */
         operator: boolean
 
+        /**
+         * This sign-in completed a second factor, so the Operator Console opens (criterion 5.3).
+         * False whenever `operator` is false.
+         */
+        operatorFactor: boolean
+
         capabilities: string[]
         /**
          * Present inside an Impersonation Session: drives the Impersonation Banner.
@@ -20546,6 +20551,118 @@ export namespace tenancy {
         plan: AcademyPlanWire
     }
 
+    export interface DemoCoverageSummary {
+        /**
+         * Tenant-owned tables across every service.
+         */
+        tables: number
+
+        /**
+         * Of those, tables with at least one row in a demo tenant.
+         */
+        withRows: number
+
+        /**
+         * Rows across those tables in the demo tenants.
+         */
+        rows: number
+
+        /**
+         * `service.table` of every tenant-owned table still empty.
+         */
+        empty: string[]
+
+        /**
+         * Services whose count could not be read (the error, by service).
+         */
+        unreadable: string[]
+    }
+
+    export interface DemoPurgeSummary {
+        /**
+         * Services whose database was emptied.
+         */
+        services: number
+
+        /**
+         * Tenants (every academy, demo or not) whose rows were deleted.
+         */
+        tenants: number
+
+        /**
+         * Rows deleted across every service.
+         */
+        deleted: number
+
+        /**
+         * `service.table` left with rows: append-only by design (ledger, audit, signatures …).
+         */
+        retained: string[]
+    }
+
+    export type DemoRunMode = "seed" | "reset"
+
+    export interface DemoRunQueued {
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        /**
+         * GET this path (same X-Seed-Key) for the status.
+         */
+        statusPath: string
+    }
+
+    export interface DemoRunResult {
+        mode: DemoRunMode
+        purge: DemoPurgeSummary | null
+        tenants: {
+            slug: string
+            tenantId: string
+            created: boolean
+        }[]
+        /**
+         * Demo-world people (sign-in accounts and generated guardians).
+         */
+        users: number
+
+        /**
+         * Sign-in accounts given an email + password credential on this run.
+         */
+        passwordAccounts: number
+
+        steps: DemoRunStep[]
+        coverage: DemoCoverageSummary
+    }
+
+    export type DemoRunStatus = "queued" | "running" | "succeeded" | "failed"
+
+    export interface DemoRunStep {
+        /**
+         * e.g. `tenancy`, `development.goals`, `commerce`, `coverage`.
+         */
+        name: string
+
+        ok: boolean
+        /**
+         * A short summary (counts, or the error message). Never a credential or personal data.
+         */
+        detail: string
+    }
+
+    export interface DemoSeedRunRecord {
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        requestedAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        result: DemoRunResult | null
+        /**
+         * A failed run's message (never a credential).
+         */
+        error: string | null
+    }
+
     export interface DemoWorldResult {
         staff: number
         seasons: number
@@ -20579,6 +20696,21 @@ export namespace tenancy {
     export interface EntityStatusRequest {
         idempotencyKey: string
         status: "active" | "archived"
+    }
+
+    export interface OpsResetRequest {
+        /**
+         * Must equal this environment's name (e.g. "staging"): the reset wipes EVERY app table.
+         */
+        confirm?: string
+
+        seedKey?: string
+        idempotencyKey?: string
+    }
+
+    export interface OpsSeedRequest {
+        seedKey?: string
+        idempotencyKey?: string
     }
 
     export interface OrganizationWire {
@@ -20663,6 +20795,10 @@ export namespace tenancy {
         capacity: number
     }
 
+    export interface RunStatusRequest {
+        seedKey?: string
+    }
+
     export interface SaveScopeNodeRequest {
         idempotencyKey: string
         /**
@@ -20717,9 +20853,31 @@ export namespace tenancy {
         }[]
         grants: number
         /**
+         * Sign-in accounts that got an email + password credential on this run.
+         */
+        passwordAccounts: number
+
+        /**
          * The demo world loaded through the services (first run of Elite only).
          */
         world: DemoWorldResult | null
+    }
+
+    export interface SeedWorldRequest {
+        /**
+         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
+         */
+        demoPassword?: string
+
+        /**
+         * Wipe EVERY app table of every service first.
+         */
+        reset?: boolean
+
+        /**
+         * With `reset`: this environment's name (`local` for `encore run`).
+         */
+        confirm?: string
     }
 
     export interface SetScopeLevelsRequest {
@@ -20843,12 +21001,16 @@ export namespace tenancy {
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.renameAccount = this.renameAccount.bind(this)
+            this.resetDemo = this.resetDemo.bind(this)
             this.rolloverSeason = this.rolloverSeason.bind(this)
             this.saveScopeNode = this.saveScopeNode.bind(this)
             this.saveScopeSettings = this.saveScopeSettings.bind(this)
             this.saveTenantTheme = this.saveTenantTheme.bind(this)
             this.scopeSettings = this.scopeSettings.bind(this)
             this.seed = this.seed.bind(this)
+            this.seedDemo = this.seedDemo.bind(this)
+            this.seedDemoRun = this.seedDemoRun.bind(this)
+            this.seedWorld = this.seedWorld.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setScopeLevels = this.setScopeLevels.bind(this)
             this.setSportEnabled = this.setSportEnabled.bind(this)
@@ -21464,6 +21626,23 @@ export namespace tenancy {
             return await resp.json() as contracts.AccountWire
         }
 
+        public async resetDemo(params: OpsResetRequest): Promise<DemoRunQueued> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+                "x-seed-key":      params.seedKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                confirm: params.confirm,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/reset-demo`, JSON.stringify(body), {headers})
+            return await resp.json() as DemoRunQueued
+        }
+
         /**
          * `POST /tenancy/rollover` — creates next-season teams for the plan's `create` items (or the
          * chosen `teamIds`); a team the target already has is skipped, so a repeat creates nothing.
@@ -21574,6 +21753,39 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed`, JSON.stringify(params))
             return await resp.json() as SeedResult
+        }
+
+        public async seedDemo(params: OpsSeedRequest): Promise<DemoRunQueued> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+                "x-seed-key":      params.seedKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/ops/seed-demo`, undefined, {headers})
+            return await resp.json() as DemoRunQueued
+        }
+
+        public async seedDemoRun(runId: string, params: RunStatusRequest): Promise<DemoSeedRunRecord> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-seed-key": params.seedKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/ops/seed-demo/runs/${encodeURIComponent(runId)}`, undefined, {headers})
+            return await resp.json() as DemoSeedRunRecord
+        }
+
+        /**
+         * `POST /dev/seed-world` — the whole demo world (what staging gets) on a local / development
+         * backend. Open like the other `/dev/seed*` endpoints, and like them not_found anywhere else.
+         */
+        public async seedWorld(params: SeedWorldRequest): Promise<DemoRunResult> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world`, JSON.stringify(params))
+            return await resp.json() as DemoRunResult
         }
 
         /**

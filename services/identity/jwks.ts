@@ -20,6 +20,8 @@ export interface AccessClaims extends JWTPayload {
   sid?: string;
   /** Set when the JWT was minted from an Impersonation Session (spec 046). */
   impersonationId?: string | null;
+  /** The second factor the session's sign-in completed (identity/second-factor.ts). */
+  secondFactor?: string | null;
 }
 
 let cache: { at: number; keys: Map<string, { key: VerifyKey; alg: string }> } | null = null;

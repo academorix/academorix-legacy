@@ -8,6 +8,9 @@
 
 export type AuthMethod = "session_cookie" | "bearer" | "jwt";
 
+/** The second factor a sign-in completed (spec 044): a TOTP code, a backup code or a passkey. */
+export type SecondFactor = "totp" | "backup_code" | "passkey";
+
 export interface GrantData {
   /** `grt_…`-style public id of the grant row. */
   id: string;
@@ -50,6 +53,13 @@ export interface AuthData {
    * Never derived from a tenant role or grant. Absent = false.
    */
   operator?: boolean;
+  /**
+   * The second factor this session's sign-in completed, recorded by identity on the Better Auth
+   * session row when it is created (identity/second-factor.ts). Null / absent = none: a password,
+   * magic-link, social, trusted-device, dev or impersonation session. The Operator Console
+   * requires it on every sign-in (spec 046, criterion 5.3).
+   */
+  secondFactor?: SecondFactor | null;
   /**
    * Present only inside an Impersonation Session (spec 046): an Academorix operator acting as
    * this user under the user's Support Grant. Absent = null. Set only by the authHandler from

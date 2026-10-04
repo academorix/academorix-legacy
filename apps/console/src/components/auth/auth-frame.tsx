@@ -1,6 +1,6 @@
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import { clsx } from "clsx";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@/components/dashboard/wordmark";
@@ -14,9 +14,14 @@ import { TipLine } from "./tip-line";
 /*
  * The Auth Frame (spec 044, Requirement 2) — every authentication screen of the console:
  *
- *   ≥ 1024 px   two columns: the form column (≤ 480 px) on the reading-start side, the Brand Panel
- *               filling the rest (the carousel, or the academy when a Workspace Hint names one);
+ *   ≥ 1280 px   5/12 form column on the reading-start side, 7/12 Brand Panel (the carousel, or
+ *               the academy when a Workspace Hint names one);
+ *   1024–1279   half and half;
  *   < 1024 px   one column, the Tip Line above the form.
+ *
+ * The form content is a real column (≈ 440 px, wider for a dense step), centred both ways in its
+ * half; the panel is an inset, lit stage (`.auth-stage` in styles.css) whose content width is
+ * capped, so ultra-wide screens add air, not stretch.
  *
  * The brand programme field stays behind the form column on every width (2.4). With Academy
  * Context the academy's logo and name lead the form column and the Academorix wordmark gives way
@@ -25,7 +30,7 @@ import { TipLine } from "./tip-line";
  *
  * The academy's theme on these pages is spec 043's — INTEGRATION(043): wrap the frame in the
  * theming package's provider fed from `academy.theme` (the bootstrap payload, spec 042) once both
- * exist; until then only the logo, the name and an accent bar carry the academy's colour.
+ * exist; until then the logo, the name, an accent bar and the stage's light carry its colour.
  */
 
 export type AuthFrameContext = AuthContextKind | "recovery";
@@ -58,18 +63,20 @@ export function AuthFrame({
       <main
         className={clsx(
           "min-h-dvh bg-background lg:grid",
+          // 1024–1279: half and half; ≥ 1280: 5/12 form, 7/12 panel. A denser step leans the
+          // split towards the form until there is room for both.
           wide
-            ? "lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)]"
-            : "lg:grid-cols-[minmax(0,30rem)_minmax(0,1fr)]",
+            ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+            : "lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
         )}
         data-auth-frame={academy ? "academy" : context}
         id="main"
       >
-        <div className="relative isolate flex min-h-dvh min-w-0 flex-col px-4 py-6 sm:px-8 lg:py-10">
-          {/* Brand programme field behind the form column (low contrast, decorative). */}
+        <div className="relative isolate flex min-h-dvh min-w-0 flex-col px-4 py-6 sm:px-8 lg:px-10 lg:py-8 xl:px-14">
+          {/* Brand programme field behind the form column: a faint texture at the top corner. */}
           <div
             aria-hidden
-            className="brand-pattern-programme-field brand-pattern-sides pointer-events-none absolute inset-0 -z-10 opacity-70"
+            className="brand-pattern-programme-field pointer-events-none absolute inset-0 -z-10 opacity-40 [mask-image:radial-gradient(ellipse_80%_45%_at_0%_0%,black,transparent_75%)] rtl:[mask-image:radial-gradient(ellipse_80%_45%_at_100%_0%,black,transparent_75%)]"
             data-testid="auth-pattern"
           />
           <header className="flex items-center justify-between gap-3">
@@ -81,7 +88,10 @@ export function AuthFrame({
             <LanguageSwitch />
           </header>
           <div
-            className="mx-auto flex w-full min-w-0 max-w-md flex-1 flex-col justify-center gap-6 py-8"
+            className={clsx(
+              "mx-auto flex w-full min-w-0 flex-1 flex-col justify-center gap-6 py-10",
+              wide ? "max-w-xl" : "max-w-[27.5rem]",
+            )}
             // The Tip Line stops on the first interaction with the form (3.7).
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFormFocused(false);
@@ -122,23 +132,39 @@ function BrandPanel({
   held: boolean;
 }) {
   const { t } = useI18n();
+  // Under Academy Context the stage is lit in the academy's colour instead of volt.
+  const glow = academy?.brandColor
+    ? ({ "--stage-glow": academy.brandColor } as CSSProperties)
+    : undefined;
   return (
     <aside
       aria-label={t("auth.frame.panel")}
-      className="relative isolate hidden min-w-0 overflow-hidden bg-background text-foreground lg:flex lg:items-center lg:justify-center lg:p-12 xl:p-16"
+      className="sticky top-0 hidden h-dvh min-h-[40rem] min-w-0 self-start p-3 ps-0 lg:block"
       data-testid="auth-brand-panel"
-      // The night stage: an inverted surface whatever the page's theme (brand kit: no glass).
-      data-theme="dark"
     >
+      {/* The stage: inset, rounded, lit; the aside is sticky so a long form scrolls past it. */}
       <div
-        aria-hidden
-        className="brand-pattern-lanes pointer-events-none absolute inset-0 -z-10 opacity-40"
-      />
-      {academy ? (
-        <AcademyPanel academy={academy} />
-      ) : (
-        <Carousel context={context} held={held} slides={SLIDES[context]} />
-      )}
+        className="auth-stage flex h-full overflow-hidden rounded-[1.75rem] text-foreground ring-1 ring-foreground/5"
+        style={glow}
+      >
+        <div
+          aria-hidden
+          className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"
+        />
+        <div className="relative mx-auto flex w-full max-w-[52rem] min-w-0 flex-col px-10 py-10 xl:px-16 xl:py-14">
+          {academy ? (
+            <AcademyPanel academy={academy} />
+          ) : (
+            <>
+              <p className="mb-8 flex items-center gap-2.5 text-sm font-semibold text-muted">
+                <span aria-hidden className="block h-4 w-1.5 -skew-x-12 rounded-[1px] bg-accent" />
+                {t("auth.panel.kicker")}
+              </p>
+              <Carousel context={context} held={held} slides={SLIDES[context]} />
+            </>
+          )}
+        </div>
+      </div>
     </aside>
   );
 }
@@ -178,22 +204,28 @@ function AcademyPanel({ academy }: { academy: AuthAcademy }) {
   const { t } = useI18n();
   return (
     <div
-      className="flex w-full max-w-md flex-col items-start gap-6"
+      className="flex h-full w-full flex-col justify-center gap-8"
       data-testid="auth-academy-context"
     >
-      <AcademyLogo academy={academy} size={88} />
-      {academy.brandColor ? (
-        <span
-          aria-hidden
-          className="block h-1.5 w-16 rounded-full"
-          style={{ background: academy.brandColor }}
-        />
-      ) : null}
-      <div className="space-y-2">
-        <h2 className="type-title text-[40px] leading-[1.05] italic">
+      <div className="flex items-center gap-5">
+        <span className="rounded-2xl bg-surface p-2 shadow-2xl shadow-black/25">
+          <AcademyLogo academy={academy} size={96} />
+        </span>
+        {academy.brandColor ? (
+          <span
+            aria-hidden
+            className="block h-10 w-2.5 -skew-x-12 rounded-[2px]"
+            style={{ background: academy.brandColor }}
+          />
+        ) : null}
+      </div>
+      <div className="max-w-[40rem] space-y-4">
+        <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
           {t("auth.frame.academyWelcome", { name: academy.name })}
         </h2>
-        <p className="text-base text-muted">{t("auth.frame.academyBody")}</p>
+        <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+          {t("auth.frame.academyBody")}
+        </p>
       </div>
     </div>
   );

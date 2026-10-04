@@ -9,6 +9,7 @@ import { PasswordField } from "@/components/password-field";
 import { STRICT } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { isNetworkFailure } from "@/lib/network-error";
 
 import { signupCallbackURL, type PendingSignup } from "./pending";
 
@@ -102,9 +103,11 @@ export function VerifyStep({
                 setResendError(
                   isApiError(e, "resource_exhausted")
                     ? t("console.signup.error.rateLimited")
-                    : isApiError(e)
-                      ? e.message
-                      : t("console.signup.error.generic"),
+                    : isNetworkFailure(e)
+                      ? t("auth.error.network")
+                      : isApiError(e)
+                        ? e.message
+                        : t("console.signup.error.generic"),
                 ),
               );
           }}
@@ -293,9 +296,11 @@ function OtherDevice({ email, onSignedIn }: { email: string; onSignedIn: () => v
           ? t("console.signup.verify.wrongPassword")
           : isIdentityError(err, "rate_limited")
             ? t("console.signup.error.rateLimited")
-            : isIdentityError(err)
-              ? err.message
-              : t("console.signup.error.generic"),
+            : isNetworkFailure(err)
+              ? t("auth.error.network")
+              : isIdentityError(err)
+                ? err.message
+                : t("console.signup.error.generic"),
       );
     } finally {
       setBusy(false);

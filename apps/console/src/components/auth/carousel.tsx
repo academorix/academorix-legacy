@@ -88,7 +88,7 @@ export function Carousel({
     <section
       aria-label={t("auth.carousel.label")}
       aria-roledescription={t("auth.carousel.roledescription")}
-      className="flex w-full max-w-xl flex-col gap-8"
+      className="flex h-full min-h-0 w-full flex-col"
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
@@ -96,24 +96,28 @@ export function Carousel({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <div className="relative min-h-[22rem]">
+      <div className="relative grid min-h-0 flex-1">
         <AnimatePresence initial={false} mode="wait">
           <motion.div
             key={slide.id}
             animate={{ opacity: 1, x: 0 }}
             aria-label={t("auth.carousel.slideOf", { n: index + 1, total: count })}
             aria-roledescription={t("auth.carousel.slide")}
-            className="flex flex-col gap-6"
+            className="flex min-h-0 flex-col justify-center gap-10 xl:gap-12"
             exit={reducedMotion ? { opacity: 1 } : { opacity: 0, x: -dx }}
             initial={reducedMotion ? false : { opacity: 0, x: dx }}
             role="group"
-            transition={{ duration: reducedMotion ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: reducedMotion ? 0 : 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
-            <slide.Visual />
-            <div className="space-y-2">
-              <h2 className="type-title text-[32px] leading-[1.05] italic">{t(slide.title)}</h2>
-              <p className="max-w-md text-base text-muted">{t(slide.body)}</p>
+            <div className="max-w-[40rem] space-y-4">
+              <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
+                {t(slide.title)}
+              </h2>
+              <p className="max-w-[34rem] text-lg leading-relaxed text-muted xl:text-xl">
+                {t(slide.body)}
+              </p>
             </div>
+            <slide.Visual />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -124,10 +128,11 @@ export function Carousel({
       </p>
 
       {count > 1 ? (
-        <div className="flex items-center gap-2">
+        <div className="mt-8 flex items-center gap-2">
           <Button
             isIconOnly
             aria-label={t(paused ? "auth.carousel.play" : "auth.carousel.pause")}
+            className="rounded-full"
             size="sm"
             variant="secondary"
             onPress={() => setPaused((p) => !p)}
@@ -141,6 +146,7 @@ export function Carousel({
           <Button
             isIconOnly
             aria-label={t("auth.carousel.previous")}
+            className="rounded-full"
             size="sm"
             variant="ghost"
             onPress={() => go(index - 1)}
@@ -150,32 +156,47 @@ export function Carousel({
           <Button
             isIconOnly
             aria-label={t("auth.carousel.next")}
+            className="rounded-full"
             size="sm"
             variant="ghost"
             onPress={() => go(index + 1)}
           >
             <ChevronRight aria-hidden className="size-4 rtl:-scale-x-100" />
           </Button>
-          <div className="ms-2 flex items-center gap-1">
+          <div className="ms-2 flex items-center">
             {slides.map((s, i) => (
               <button
                 key={s.id}
                 aria-current={i === index ? "true" : undefined}
                 aria-label={t("auth.carousel.goTo", { n: i + 1, title: t(s.title) })}
-                className="grid size-6 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="grid h-6 place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 type="button"
                 onClick={() => go(i)}
               >
                 <span
                   aria-hidden
                   className={clsx(
-                    "block h-1.5 rounded-full transition-all",
-                    i === index ? "w-5 bg-foreground" : "w-1.5 bg-muted/50",
+                    "relative block h-1.5 overflow-hidden rounded-full transition-all duration-300",
+                    i === index ? "w-10 bg-foreground/20" : "w-1.5 bg-foreground/30",
                   )}
-                />
+                >
+                  {i === index ? (
+                    // Time to the next slide while it rotates; a full bar while it is held.
+                    <motion.span
+                      key={`${slide.id}-${auto ? "run" : "hold"}`}
+                      animate={{ scaleX: 1 }}
+                      className="absolute inset-0 origin-left rounded-full bg-foreground rtl:origin-right"
+                      initial={{ scaleX: auto ? 0 : 1 }}
+                      transition={{ duration: auto ? SLIDE_INTERVAL_MS / 1000 : 0, ease: "linear" }}
+                    />
+                  ) : null}
+                </span>
               </button>
             ))}
           </div>
+          <span aria-hidden className="ms-auto font-mono text-xs text-muted tabular-nums" dir="ltr">
+            {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+          </span>
         </div>
       ) : null}
     </section>

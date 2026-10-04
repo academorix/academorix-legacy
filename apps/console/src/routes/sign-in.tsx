@@ -16,6 +16,7 @@ import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
+import { isNetworkFailure } from "@/lib/network-error";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import { currentWorkspaceHint } from "@/lib/workspace-host";
 
@@ -124,9 +125,9 @@ export default function SignInPage() {
       else if (route.next === "method")
         setStep({ kind: "method", email: address, workspace: route.workspace, workspaces });
       else setStep({ kind: "workspace", email: address, workspaces });
-    } catch {
+    } catch (e) {
       step$("email", "none", "failure");
-      setError(t("auth.signIn.error.generic"));
+      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.generic"));
     } finally {
       setBusy(null);
     }
@@ -174,7 +175,8 @@ export default function SignInPage() {
       } else if (r.reason === "cancelled") {
         // Spec 044, 4.3: a closed passkey prompt falls back to the method step.
         setError(t("auth.signIn.error.passkeyCancelled"));
-      } else if (r.reason === "no_console") setError(`${r.name} uses the mobile app.`);
+      } else if (r.reason === "network") setError(t("auth.error.network"));
+      else if (r.reason === "no_console") setError(`${r.name} uses the mobile app.`);
       else if (r.reason === "unknown_account") setError(t("auth.signIn.error.credentials"));
       else setError("message" in r ? r.message : t("auth.signIn.error.generic"));
       return;
@@ -199,7 +201,9 @@ export default function SignInPage() {
             ? t("auth.twoFactor.invalid")
             : r.reason === "no_console"
               ? `${r.name} uses the mobile app.`
-              : t("auth.signIn.error.generic"),
+              : r.reason === "network"
+                ? t("auth.error.network")
+                : t("auth.signIn.error.generic"),
       );
       return;
     }
@@ -217,9 +221,9 @@ export default function SignInPage() {
       });
       step$("magic_sent", "magic_link", "shown");
       setStep({ kind: "magic-sent", sentAt: Date.now(), ...target });
-    } catch {
+    } catch (e) {
       step$("method", "magic_link", "failure");
-      setError(t("auth.signIn.error.magicLink"));
+      setError(t(isNetworkFailure(e) ? "auth.error.network" : "auth.signIn.error.magicLink"));
     }
   }
 

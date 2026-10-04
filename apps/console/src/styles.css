@@ -332,4 +332,33 @@ body {
 }
 .sidebar__menu-item-content {
   min-height: calc(var(--spacing) * 10);
+/* Press feedback (every button): HeroUI v3's `isPending` only blocks presses, it draws nothing.
+   Any button rendered with `isPending` gets a spinner before its label, in the label's colour,
+   so a click that starts a request always shows it is working. Icon-only buttons swap the icon
+   for the spinner. */
+.button[data-pending] {
+  cursor: progress;
+}
+.button[data-pending]::before {
+  content: "";
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 9999px;
+  animation: button-pending-spin 0.7s linear infinite;
+}
+.button--icon-only[data-pending] > * {
+  display: none;
+}
+@keyframes button-pending-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .button[data-pending]::before {
+    animation-duration: 2s;
+  }
 }

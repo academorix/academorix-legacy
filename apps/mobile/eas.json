@@ -5,7 +5,10 @@
   },
   "build": {
     "base": {
-      "pnpm": "10.12.4"
+      "pnpm": "10.12.4",
+      "env": {
+        "EXPO_NO_CAPABILITY_SYNC": "1"
+      }
     },
     "development": {
       "extends": "base",
@@ -53,7 +56,8 @@
     },
     "production": {
       "ios": {
-        "appleTeamId": "X9L33G82W3"
+        "appleTeamId": "X9L33G82W3",
+        "ascAppId": "6818081943"
       },
       "android": {
         "track": "internal",
